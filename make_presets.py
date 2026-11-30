@@ -1,0 +1,26 @@
+"""Build original procedural preset manifests. No assets copied from reference videos."""
+from pathlib import Path
+import json, zipfile
+ROOT=Path(__file__).resolve().parent
+P=ROOT/'Визуализации'; P.mkdir(exist_ok=True)
+def field(id,label,default='',**kw):return dict(id=id,label=label,default=default,**kw)
+def image(id,label):return dict(id=id,label=label)
+A=field('artist','Исполнитель','Имя исполнителя'); T=field('track','Название песни','Название песни'); H=field('title','Главный текст','Название песни'); S=field('subtitle','Дополнительный текст','Музыкальная визуализация'); C=image('cover','Фото / обложка'); BG=image('background','Фоновое фото')
+def bind(channel,gain=1):return dict(channel=channel,gain=gain)
+rows=[
+('01-stage','01 · Световая сцена','stage',[H,S],[],{'burst':bind('onset',1.1),'lights':bind('beat',.9)},'Тёмная сцена, прожекторы и цветные частицы. Вспышки привязаны к музыкальным акцентам, линия к форме сигнала.','1.mp4'),
+('02-sunset','02 · Тропический закат','sunset',[field('title','Верхняя надпись','Летний закат'),A,T],[],{'speaker':bind('bass',1.1)},'Ретро-магнитофон на фоне заката, движение пальм, частотный индикатор, три редактируемых текста.','2.mp4'),
+('03-walk','03 · Один среди толпы','walk',[H,A,T,field('lyrics','Строки по времени (LRC)','',type='lyrics')],[],{'walk':bind('beat',.6)},'Оригинальная рисованная сцена: главный персонаж и прохожие, строки текста по времени. Для синхронизации строк введите метки LRC.','3.mp4'),
+('04-club','04 · Неоновая сцена','club',[A,T],[C],{'speaker':bind('bass',1),'lights':bind('beat',1.1)},'Динамики, прожекторы, обложка, таймер и спектр. Бас управляет мембранами, удары — светом.','4.mp4'),
+('05-halo','05 · Неоновое кольцо','halo',[A,T],[C],{'ring':bind('bass',1.0)},'Круговой частотный спектр, двухцветное свечение, центральная обложка и две подписи.','5.mp4'),
+('06-hud','06 · Техно-интерфейс','hud',[A,T,field('extra','Дополнительная подпись','AUDIO SYSTEM')],[C,BG],{},'Контурный крупный текст, две фотографии, многослойная спектральная сетка.','6.mp4'),
+('07-miami','07 · Неоновый город','miami',[A,T],[],{'title':bind('bass',.8),'glow':bind('energy',.9)},'Пальмы, закат, город, неоновая типографика и мягкая пульсация названия.','7.mp4'),
+('08-avatar','08 · Волна и аватар','avatar',[A,T],[C,BG],{'avatar':bind('bass',1),'camera':bind('beat',.7)},'Фото в центре, фоновое фото, зеркальный спектр по бокам и нижняя линия сигнала.','8.mp4'),
+('08b-boombox','08.1 · Бумбокс','boombox',[A,T],[C],{'speaker':bind('bass',1.15)},'Ретро-магнитофон, вставляемая обложка, текст на дисплее, два индикатора громкости и динамики.','8_1.mp4'),
+('09-cassette','09 · Кассетный вечер','cassette',[A,T],[],{'light':bind('bass',.65)},'Ретро-комната с кассетным устройством, вращающиеся катушки и текст на корпусе.','9.mp4'),
+('10-glitch','10 · Цветовая волна','glitch',[H,A,T],[],{'glitch':bind('beat',.8)},'Многослойный цветовой фон, реакция названия на удары, центральная форма сигнала.','10.mp4'),
+]
+for id,name,scene,texts,images,bindings,desc,ref in rows:
+    manifest={'version':1,'id':id,'name':name,'scene':scene,'texts':texts,'images':images,'bindings':bindings,'reactivity':{'sub':1,'bass':1,'mid':1,'high':1,'energy':1,'onset':1,'beat':1},'description':desc,'reference':ref,'status':'original procedural prototype','assets':[]}
+    with zipfile.ZipFile(P/(id+'.mvpreset'),'w',zipfile.ZIP_DEFLATED) as z:z.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
+print(len(rows),'presets')

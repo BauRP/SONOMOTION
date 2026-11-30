@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+ffmpeg.exe
+Готовые видео/
+Визуализации/*.pending
+tests/preview_frames/
+tests/preview.png

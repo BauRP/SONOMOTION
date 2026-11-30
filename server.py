@@ -1,0 +1,228 @@
+"""Offline loopback host and bounded, frame-by-frame FFmpeg export."""
+from __future__ import annotations
+import http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
+from pathlib import Path
+ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
+HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
+LIB = HOME / 'Визуализации'
+OUT = HOME / 'Готовые видео'
+TOKEN = secrets.token_urlsafe(24)
+MAX_UPLOAD=512*1024*1024
+MAX_ASSET=128*1024*1024
+SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
+RESERVED_IDS={'__proto__','constructor','prototype'}
+PRESETS={}; JOBS={}; LOCK=threading.RLock()
+
+def ffmpeg():
+    for p in [ROOT/'ffmpeg.exe', Path(sys.executable).parent/'ffmpeg.exe', HOME/'ffmpeg.exe', ROOT/'ffmpeg', HOME/'ffmpeg']:
+        if p.is_file(): return str(p)
+    path=shutil.which('ffmpeg')
+    if path: return path
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception: return None
+
+def init():
+    LIB.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
+    built=ROOT/'Визуализации'
+    if built.resolve()!=LIB.resolve():
+        for p in built.glob('*.mvpreset'):
+            if not (LIB/p.name).exists(): shutil.copyfile(p,LIB/p.name)
+
+def valid_path(s):
+    return isinstance(s,str) and len(s)<240 and not s.startswith(('/', '\\')) and '\\' not in s and ':' not in s and all(x not in ('','.','..') for x in s.split('/'))
+
+def validate_layer(l, fields, declared, channels):
+    kinds={'background','image','video','text','bars','wave','ring','light','particles'}
+    if l.get('type') not in kinds: raise ValueError('Неизвестный тип слоя')
+    ranges={'x':(-2,3),'y':(-2,3),'w':(.001,4),'h':(.001,4),'opacity':(0,1),'scaleGain':(-.8,2),'opacityGain':(-2,2),'moveX':(-2,2),'moveY':(-2,2),'rotation':(-100,100),'rotationGain':(-20,20),'spin':(-20,20),'size':(.005,.5),'count':(1,180)}
+    for overlay in (l,l.get('portrait',{}),l.get('landscape',{})):
+        if not isinstance(overlay,dict): raise ValueError('Неверная раскладка слоя')
+        a={**l,**overlay}
+        if a.get('type') not in kinds: raise ValueError('Неизвестный тип слоя')
+        if 'signal' in a and a['signal'] not in channels: raise ValueError('Неизвестный аудиоканал')
+        if 'field' in a and a['field'] not in fields: raise ValueError('Неизвестное поле слоя')
+        if 'asset' in a and a['asset'] not in declared: raise ValueError('Неизвестный ресурс слоя')
+        for key,(lo,hi) in ranges.items():
+            if key in a and (type(a[key]) not in (float,int) or not math.isfinite(a[key]) or not lo<=a[key]<=hi): raise ValueError('Некорректный параметр слоя: '+key)
+        for key in ('color','glow','font','weight','shape','text'):
+            if key in a and (not isinstance(a[key],str) or len(a[key])>500): raise ValueError('Некорректный стиль слоя')
+
+def scan():
+    result=[]; errors=[]; found={}
+    for p in sorted(LIB.glob('*.mvpreset')):
+        try:
+            with zipfile.ZipFile(p) as z:
+                info=z.infolist(); names=[i.filename for i in info if not i.is_dir()]
+                if len(info)>200 or len(set(names))!=len(names) or sum(i.file_size for i in info)>512*1024*1024 or any(not valid_path(i.filename) or i.file_size>MAX_ASSET or i.flag_bits&1 for i in info if not i.is_dir()): raise ValueError('Недопустимая структура пакета')
+                if z.getinfo('manifest.json').file_size>256*1024: raise ValueError('Манифест слишком большой')
+                m=json.loads(z.read('manifest.json'),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
+                if not isinstance(m,dict): raise ValueError('Неверный манифест')
+                if m.get('version')!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
+                if len(m['name'])>160: raise ValueError('Слишком длинное название')
+                if m['id'] in found: raise ValueError('Повторяющийся ID')
+                if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','layers'): raise ValueError('Неизвестная сцена')
+                for key in ['texts','images']:
+                    fields=m.get(key,[])
+                    if not isinstance(fields,list) or len(fields)>12 or any(not isinstance(f,dict) or not isinstance(f.get('id'),str) or not SAFE_ID.fullmatch(f['id']) or f['id'] in RESERVED_IDS or not isinstance(f.get('label'),str) for f in fields): raise ValueError('Некорректные поля')
+                    if len({f['id'] for f in fields})!=len(fields): raise ValueError('Повторяющиеся поля')
+                declared=m.get('assets',[])
+                if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
+                for a in declared:
+                    if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'): raise ValueError('Недопустимый ресурс')
+                if m.get('scene')=='layers':
+                    layers=m.get('layers')
+                    if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles') for l in layers): raise ValueError('Неверные слои')
+                channels={'sub','bass','mid','high','energy','onset','beat'}
+                fields={f['id'] for key in ('texts','images') for f in m.get(key,[])}
+                if len(fields)!=sum(len(m.get(key,[])) for key in ('texts','images')): raise ValueError('Повторяющиеся идентификаторы текста и фото')
+                for f in m.get('texts',[]):
+                    if not isinstance(f.get('default',''),str) or len(f.get('default',''))>30000: raise ValueError('Неверный текст по умолчанию')
+                for l in m.get('layers',[]): validate_layer(l,fields,declared,channels)
+                bindings=m.get('bindings',{}); reactivity=m.get('reactivity',{})
+                if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
+                if any(not isinstance(v,dict) or v.get('channel') not in channels or not isinstance(v.get('gain',1),(int,float)) or not 0<=v.get('gain',1)<=4 for v in bindings.values()): raise ValueError('Неверная привязка сигнала')
+                if any(k not in channels or not isinstance(v,(int,float)) or not 0<=v<=4 for k,v in reactivity.items()): raise ValueError('Неверная чувствительность')
+                m['_revision']=f'{p.stat().st_mtime_ns}:{p.stat().st_size}'
+                found[m['id']]=p; result.append(m)
+        except Exception as e: errors.append({'file':p.name,'error':str(e)})
+    with LOCK: PRESETS.clear(); PRESETS.update(found)
+    return {'presets':result,'errors':errors}
+
+def clean_job(j):
+    try:
+        if j['proc'].poll() is None: j['proc'].kill(); j['proc'].wait(timeout=5)
+    except Exception: pass
+    try: j['log'].close()
+    except Exception: pass
+    shutil.rmtree(j['tmp'],ignore_errors=True)
+
+def expire_jobs():
+    while True:
+        time.sleep(15)
+        with LOCK:
+            expired=[]
+            for k,v in list(JOBS.items()):
+                if time.monotonic()-v['last']>180 and v['lock'].acquire(blocking=False):
+                    JOBS.pop(k,None); expired.append(v)
+        for j in expired:
+            try: clean_job(j)
+            finally: j['lock'].release()
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version='HTTP/1.0'
+    def log_message(self,*args): pass
+    def send(self,code,data,typ='application/json; charset=utf-8'):
+        if not isinstance(data,bytes): data=json.dumps(data,ensure_ascii=False).encode()
+        self.send_response(code); self.send_header('Content-Type',typ); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data)
+    def get_body(self,limit):
+        n=int(self.headers.get('Content-Length','0'))
+        if n<0 or n>limit: raise ValueError('Слишком большой файл')
+        b=self.rfile.read(n)
+        if len(b)!=n: raise ValueError('Неполные данные')
+        return b
+    def authorized(self): return secrets.compare_digest(self.headers.get('X-MVS-Token',''),TOKEN)
+    def allowed_host(self):
+        return self.headers.get('Host') == f'127.0.0.1:{self.server.server_address[1]}'
+    def do_GET(self):
+        if not self.allowed_host(): return self.send(403,{'error':'Forbidden host'})
+        path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        try:
+            if path=='/api/info': return self.send(200,{'token':TOKEN,'ffmpeg':bool(ffmpeg()),'folder':str(LIB),'output':str(OUT)}) if self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none') else self.send(403,{'error':'Forbidden'})
+            if path=='/api/presets': return self.send(200,scan())
+            if path.startswith('/asset/'):
+                _,_,pid,asset=path.split('/',3)
+                with LOCK: p=PRESETS.get(pid)
+                if not p or not valid_path(asset): return self.send(404,{'error':'Нет ресурса'})
+                with zipfile.ZipFile(p) as z:
+                    m=json.loads(z.read('manifest.json'))
+                    if asset not in m.get('assets',[]): return self.send(404,{'error':'Нет ресурса'})
+                    return self.send(200,z.read(asset),mimetypes.guess_type(asset)[0] or 'application/octet-stream')
+            name=path.lstrip('/') or 'index.html'
+            if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js'): return self.send(404,{'error':'Не найдено'})
+            return self.send(200,(ROOT/'web'/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/javascript')
+        except Exception as e: self.send(400,{'error':str(e)})
+    def do_POST(self):
+        if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
+        u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
+        try:
+            if u.path=='/api/open-folder':
+                folder=OUT if q.get('kind',[''])[0]=='output' else LIB
+                if sys.platform=='win32': os.startfile(str(folder))
+                else: subprocess.Popen(['xdg-open',str(folder)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                return self.send(200,{'ok':True})
+            if u.path=='/api/import':
+                data=self.get_body(256*1024*1024); name=q.get('name',['new.mvpreset'])[0]
+                if not name.endswith('.mvpreset') or Path(name).name!=name or '/' in name or '\\' in name or ':' in name: raise ValueError('Неверное имя файла')
+                p=LIB/name
+                if p.exists(): raise ValueError('Файл с таким именем уже существует')
+                with LOCK:
+                    if p.exists(): raise ValueError('Файл с таким именем уже существует')
+                    pending=p.with_suffix('.pending')
+                    try: pending.write_bytes(data); pending.replace(p)
+                    finally: pending.unlink(missing_ok=True)
+                    r=scan()
+                if any(x['file']==name for x in r['errors']): p.unlink(missing_ok=True); scan(); raise ValueError('Пакет не прошёл проверку')
+                return self.send(200,r)
+            if u.path=='/api/export/start':
+                exe=ffmpeg()
+                if not exe: raise ValueError('FFmpeg не найден. Поместите ffmpeg.exe рядом с программой.')
+                w,h=int(q['w'][0]),int(q['h'][0]); n=int(q['frames'][0]); title=q.get('title',['Видео'])[0]
+                if (w,h) not in [(1280,720),(1920,1080),(720,1280),(1080,1920)] or not 1<=n<=60*60*60*6: raise ValueError('Неверные параметры экспорта')
+                with LOCK:
+                    if JOBS: raise ValueError('Другой экспорт уже выполняется')
+                    audio=self.get_body(MAX_UPLOAD); tmp=Path(tempfile.mkdtemp(prefix='.sonomotion-export-',dir=OUT)); (tmp/'audio').write_bytes(audio)
+                    safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
+                    target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
+                    try: proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
+                    except Exception: log.close(); shutil.rmtree(tmp,ignore_errors=True); raise
+                    jid=secrets.token_hex(16); JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                return self.send(200,{'id':jid})
+            if u.path.startswith('/api/export/'):
+                action=u.path.rsplit('/',1)[1]; jid=q.get('id',[''])[0]
+                with LOCK: j=JOBS.get(jid)
+                if not j: raise ValueError('Экспорт не найден')
+                with j['lock']:
+                    j['last']=time.monotonic()
+                    if action=='frames':
+                        data=self.get_body(32*1024*1024); count=int(q['count'][0]); start=int(q['start'][0])
+                        if count<1 or count>30 or start!=j['written'] or start+count>j['n'] or data.count(b'\xff\xd8')<count: raise ValueError('Неверная последовательность кадров')
+                        try: j['proc'].stdin.write(data); j['proc'].stdin.flush()
+                        except (BrokenPipeError,OSError):
+                            msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
+                            with LOCK: JOBS.pop(jid,None)
+                            clean_job(j); raise ValueError('FFmpeg остановился: '+msg)
+                        j['written']+=count; return self.send(200,{'written':j['written']})
+                    if action=='finish':
+                        if j['written']!=j['n']: raise ValueError('Не все кадры переданы')
+                        try:
+                            j['proc'].stdin.close(); rc=j['proc'].wait(timeout=180); j['log'].close()
+                            if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
+                            os.replace(j['tmp']/'output.mp4',j['target']); filename=j['target'].name
+                        finally:
+                            with LOCK: JOBS.pop(jid,None)
+                            clean_job(j)
+                        return self.send(200,{'file':filename})
+                    if action=='cancel':
+                        with LOCK: JOBS.pop(jid,None)
+                        clean_job(j); return self.send(200,{'ok':True})
+            self.send(404,{'error':'Не найдено'})
+        except Exception as e: self.send(400,{'error':str(e)})
+
+def main():
+    init(); scan(); s=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler); port=s.server_address[1]
+    url=f'http://127.0.0.1:{port}/'; print(url,flush=True)
+    threading.Thread(target=expire_jobs,daemon=True).start()
+    if '--self-test' in sys.argv:
+        assert (ROOT/'web'/'index.html').is_file() and ffmpeg() and len(scan()['presets'])>=11
+        subprocess.run([ffmpeg(),'-version'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        s.server_close(); return
+    if '--no-browser' not in sys.argv: webbrowser.open(url)
+    try: s.serve_forever()
+    except KeyboardInterrupt: pass
+    finally:
+        for j in list(JOBS.values()): clean_job(j)
+        s.server_close()
+if __name__=='__main__': main()
