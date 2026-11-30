@@ -1,0 +1,76 @@
+name: SONOMOTION Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server.py'
+      - 'make_presets.py'
+      - 'web/**'
+      - 'tests/**'
+      - '.github/workflows/windows.yml'
+      - 'START_WINDOWS.bat'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npm install --no-save --package-lock=false skia-canvas@3.0.8
+      - name: Prepare and test
+        run: |
+          python make_presets.py
+          python -m compileall -q server.py make_presets.py
+          node --check web/engine.js
+          node --check web/app.js
+          node --check web/audio-worker.js
+          python server.py --self-test
+          node tests/test_rhythm.mjs
+          python tests/test_streaming.py
+          node tests/test_render.mjs
+  windows:
+    needs: checks
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install packaging dependencies
+        run: python -m pip install pyinstaller==6.12.0 imageio-ffmpeg==0.6.0
+      - name: Generate 11 presets and prepare FFmpeg
+        shell: pwsh
+        run: |
+          python make_presets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item $ffmpeg ffmpeg.exe
+      - name: Build and self-test Windows portable application
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onedir --name SONOMOTION --add-data 'web;web' --add-data 'Визуализации;Визуализации' --add-binary 'ffmpeg.exe;.' server.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:SONOMOTION_HOME = "$env:RUNNER_TEMP\sonomotion-smoke"
+          & dist/SONOMOTION/SONOMOTION.exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item README.md,AGENTS2.md,ARCHITECTURE.md dist/SONOMOTION/
+          Get-FileHash dist/SONOMOTION/SONOMOTION.exe -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SONOMOTION-Windows-x64
+          path: dist/SONOMOTION/
+          if-no-files-found: error

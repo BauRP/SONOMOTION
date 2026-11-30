@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {render,emptySignal} from '../web/engine.js';
+const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
+try {
+  const [chunk]=await once(child.stdout,'data');
+  const base=chunk.toString().trim().replace(/\/$/,'');
+  assert(base.startsWith('http://127.0.0.1:'));
+  const response=await fetch(base+'/api/presets'); assert(response.ok);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,11);
+  const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
+  const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
+  let total=0;
+  for(const p of presets) for(const [w,h] of [[640,360],[360,640]]) {
+    const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
+    render(ctx,p,m,quiet,1,w,h,{cover}); const a=canvas.toBufferSync('png');
+    render(ctx,p,m,loud,1,w,h,{cover}); const b=canvas.toBufferSync('png');
+    assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
+    render(ctx,p,m,loud,1,w,h,{cover}); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic'); total++;
+  }
+  assert.equal(total,22); console.log('22 layouts: audio response and deterministic frame PASS');
+} finally {child.kill();}

@@ -11,7 +11,7 @@ MAX_UPLOAD=512*1024*1024
 MAX_ASSET=128*1024*1024
 SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
 RESERVED_IDS={'__proto__','constructor','prototype'}
-PRESETS={}; JOBS={}; LOCK=threading.RLock()
+PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock()
 
 def ffmpeg():
     for p in [ROOT/'ffmpeg.exe', Path(sys.executable).parent/'ffmpeg.exe', HOME/'ffmpeg.exe', ROOT/'ffmpeg', HOME/'ffmpeg']:
@@ -116,12 +116,53 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def send(self,code,data,typ='application/json; charset=utf-8'):
         if not isinstance(data,bytes): data=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(code); self.send_header('Content-Type',typ); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data)
-    def get_body(self,limit):
+    def body_length(self,limit):
         n=int(self.headers.get('Content-Length','0'))
         if n<0 or n>limit: raise ValueError('Слишком большой файл')
+        return n
+    def get_body(self,limit):
+        n=self.body_length(limit)
         b=self.rfile.read(n)
         if len(b)!=n: raise ValueError('Неполные данные')
         return b
+    def save_body(self,path,limit):
+        n=self.body_length(limit)
+        if not n: raise ValueError('Пустой аудиофайл')
+        with open(path,'wb') as out:
+            while n:
+                chunk=self.rfile.read(min(n,1024*1024))
+                if not chunk: raise ValueError('Неполные данные')
+                out.write(chunk); n-=len(chunk)
+    def send_asset(self,z,asset):
+        info=z.getinfo(asset); size=info.file_size
+        if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'):
+            raise ValueError('Недопустимый ресурс')
+        start,end=0,size-1
+        range_value=self.headers.get('Range')
+        if range_value:
+            match=re.fullmatch(r'bytes=(\d*)-(\d*)',range_value)
+            if match and size and (match[1] or match[2]):
+                if match[1]:
+                    start=int(match[1]); end=min(size-1,int(match[2])) if match[2] else size-1
+                else:
+                    start=max(0,size-int(match[2]))
+            else: start=size
+            if start>=size or end<start:
+                self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.send_header('Content-Length','0'); self.end_headers(); return
+        with z.open(info) as stream:
+            if start: stream.seek(start)
+            self.send_response(206 if range_value else 200)
+            self.send_header('Content-Type',mimetypes.guess_type(asset)[0] or 'application/octet-stream')
+            self.send_header('Content-Length',str(end-start+1)); self.send_header('Accept-Ranges','bytes')
+            self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff')
+            if range_value: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+            self.end_headers(); remaining=end-start+1
+            try:
+                while remaining:
+                    chunk=stream.read(min(remaining,256*1024))
+                    if not chunk: break
+                    self.wfile.write(chunk); remaining-=len(chunk)
+            except (BrokenPipeError,ConnectionResetError): pass
     def authorized(self): return secrets.compare_digest(self.headers.get('X-MVS-Token',''),TOKEN)
     def allowed_host(self):
         return self.headers.get('Host') == f'127.0.0.1:{self.server.server_address[1]}'
@@ -136,9 +177,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with LOCK: p=PRESETS.get(pid)
                 if not p or not valid_path(asset): return self.send(404,{'error':'Нет ресурса'})
                 with zipfile.ZipFile(p) as z:
+                    if z.getinfo('manifest.json').file_size>256*1024: raise ValueError('Манифест слишком большой')
                     m=json.loads(z.read('manifest.json'))
                     if asset not in m.get('assets',[]): return self.send(404,{'error':'Нет ресурса'})
-                    return self.send(200,z.read(asset),mimetypes.guess_type(asset)[0] or 'application/octet-stream')
+                    return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
             if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js'): return self.send(404,{'error':'Не найдено'})
             return self.send(200,(ROOT/'web'/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/javascript')
@@ -170,21 +212,32 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not exe: raise ValueError('FFmpeg не найден. Поместите ffmpeg.exe рядом с программой.')
                 w,h=int(q['w'][0]),int(q['h'][0]); n=int(q['frames'][0]); title=q.get('title',['Видео'])[0]
                 if (w,h) not in [(1280,720),(1920,1080),(720,1280),(1080,1920)] or not 1<=n<=60*60*60*6: raise ValueError('Неверные параметры экспорта')
-                with LOCK:
-                    if JOBS: raise ValueError('Другой экспорт уже выполняется')
-                    audio=self.get_body(MAX_UPLOAD); tmp=Path(tempfile.mkdtemp(prefix='.sonomotion-export-',dir=OUT)); (tmp/'audio').write_bytes(audio)
+                if not START_LOCK.acquire(blocking=False): raise ValueError('Другой экспорт уже выполняется')
+                tmp=None; log=None
+                try:
+                    with LOCK:
+                        if JOBS: raise ValueError('Другой экспорт уже выполняется')
+                    tmp=Path(tempfile.mkdtemp(prefix='.sonomotion-export-',dir=OUT))
+                    self.save_body(tmp/'audio',MAX_UPLOAD)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
-                    try: proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
-                    except Exception: log.close(); shutil.rmtree(tmp,ignore_errors=True); raise
-                    jid=secrets.token_hex(16); JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
+                    jid=secrets.token_hex(16)
+                    with LOCK: JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                except Exception:
+                    if log: log.close()
+                    if tmp: shutil.rmtree(tmp,ignore_errors=True)
+                    raise
+                finally: START_LOCK.release()
                 return self.send(200,{'id':jid})
             if u.path.startswith('/api/export/'):
                 action=u.path.rsplit('/',1)[1]; jid=q.get('id',[''])[0]
                 with LOCK: j=JOBS.get(jid)
                 if not j: raise ValueError('Экспорт не найден')
                 with j['lock']:
+                    with LOCK:
+                        if JOBS.get(jid) is not j: raise ValueError('Экспорт уже завершён')
                     j['last']=time.monotonic()
                     if action=='frames':
                         data=self.get_body(32*1024*1024); count=int(q['count'][0]); start=int(q['start'][0])
