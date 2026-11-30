@@ -40,6 +40,7 @@ jobs:
           node tests/test_rhythm.mjs
           python tests/test_streaming.py
           node tests/test_render.mjs
+          node tests/test_export.mjs
   windows:
     needs: checks
     runs-on: windows-latest

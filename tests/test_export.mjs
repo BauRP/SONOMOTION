@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {once} from 'node:events';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {render,emptySignal} from '../web/engine.js';
+const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+const home=mkdtempSync(join(tmpdir(),'sono-export-'));
+const py=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+try {
+  const [chunk]=await once(py.stdout,'data');const base=chunk.toString().trim().replace(/\/$/,'');assert(base.startsWith('http://127.0.0.1:'));
+  const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);
+  const {presets}=await (await fetch(base+'/api/presets')).json();
+  async function post(path,body=Buffer.alloc(0)){const r=await fetch(base+path,{method:'POST',headers:{'X-MVS-Token':info.token},body});const data=await r.json();assert(r.ok,JSON.stringify(data));return data;}
+  const sr=24000,frames=24,n=sr*frames/60,wav=Buffer.alloc(44+n*2);
+  wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
+  for(let i=0;i<n;i++)wav.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*70/sr)),44+i*2);
+  for(const [id,w,h] of [['08b-boombox',1280,720],['09-cassette',1080,1920]]){
+    const p=presets.find(x=>x.id===id);assert(p,id);const c=new Canvas(w,h),ctx=c.getContext('2d'),s=emptySignal();s.energy=.6;s.bass=.75;s.mid=.4;s.bands.fill(.5);
+    const j=await post(`/api/export/start?w=${w}&h=${h}&frames=${frames}&title=smoke`,wav);
+    for(let start=0;start<frames;start+=6){const batch=[];for(let i=start;i<start+6;i++){s.beat=i%12===0?1:0;render(ctx,p,{artist:'Artist',track:'Track'},s,i/60,w,h,{});batch.push(c.toBufferSync('jpg',{quality:.92}));}await post(`/api/export/frames?id=${j.id}&count=6&start=${start}`,Buffer.concat(batch));}
+    const done=await post(`/api/export/finish?id=${j.id}`);const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)]));
+    const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,frames);assert(Math.abs(+probe.format.duration-frames/60)<.07);console.log(id,w,h,'MP4 H264/AAC 60 FPS PASS');
+  }
+} finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}
