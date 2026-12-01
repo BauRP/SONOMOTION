@@ -73,6 +73,10 @@ def validate_layer(l, fields, declared, channels):
             for prop,rule in mods.items():
                 if not isinstance(rule,dict) or type(rule.get('gain')) not in (int,float) or not math.isfinite(rule['gain']) or not limits[prop][0]<=rule['gain']<=limits[prop][1]:
                     raise ValueError('Неверная сила музыкальной реакции')
+                if 'curve' in rule and rule['curve'] not in ('linear','smooth','soft','strong'):
+                    raise ValueError('Неверная кривая реакции')
+                if 'threshold' in rule and (type(rule['threshold']) not in (int,float) or not math.isfinite(rule['threshold']) or not 0<=rule['threshold']<=.95):
+                    raise ValueError('Неверный порог реакции')
                 channel=rule.get('channel')
                 if channel=='band':
                     band=rule.get('band')
@@ -80,6 +84,23 @@ def validate_layer(l, fields, declared, channels):
                         raise ValueError('Неверный диапазон музыкальных частот')
                 elif not isinstance(channel,str) or channel not in channels:
                     raise ValueError('Неизвестный канал реакции слоя')
+        if 'animation' in a:
+            animations=a['animation']
+            limits={'scale':(-.8,2),'opacity':(-1,1),'moveX':(-2,2),'moveY':(-2,2),'rotation':(-20,20)}
+            if not isinstance(animations,dict) or any(k not in limits for k in animations):
+                raise ValueError('Неверная анимация слоя')
+            for prop,rule in animations.items():
+                if not isinstance(rule,dict):
+                    raise ValueError('Неверная анимация слоя')
+                lo,hi=limits[prop]
+                for key,minimum,maximum,default in (('amplitude',lo,hi,None),('period',.25,3600,None),('phase',0,1,0)):
+                    value=rule.get(key,default)
+                    if type(value) not in (int,float) or not math.isfinite(value) or not minimum<=value<=maximum:
+                        raise ValueError('Неверный параметр анимации: '+key)
+                if rule.get('wave','sine') not in ('sine','triangle','cosine'):
+                    raise ValueError('Неверная форма анимации')
+        if 'fit' in a and (a['type'] not in ('image','video') or a['fit'] not in ('cover','contain')):
+            raise ValueError('Неверный способ размещения изображения')
         for key in ('color','glow','font','weight','shape','text'):
             if key in a and (not isinstance(a[key],str) or len(a[key])>500): raise ValueError('Некорректный стиль слоя')
 
@@ -395,7 +416,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200,{'id':jid})
             if u.path.startswith('/api/export/'):
                 action=u.path.rsplit('/',1)[1]; jid=q.get('id',[''])[0]
-                with LOCK: j=JOBS.get(jid)
+                with LOCK:
+                    j=JOBS.get(jid)
+                    if j and action=='touch': j['last']=time.monotonic()
+                if j and action=='touch': return self.send(200,{'ok':True})
                 if not j: raise ValueError('Экспорт не найден')
                 with j['lock']:
                     with LOCK:

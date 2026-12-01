@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -20,3 +20,12 @@ const packet={n:1,stride:71,frames:new Float32Array(71),wave:new Float32Array(64
 packet.frames[70]=.25;const sig=signalAt(packet,0);assert.equal(sig.beat,.25);assert.equal(sig.rhythm,.5);
 assert.equal(layerMotion({signal:'rhythm',scaleGain:.4},sig,0).scale,1.2);
 console.log('Rhythm envelope preserves original beat and works in preset reactions');
+
+const animated={opacity:.5,animation:{moveX:{period:4,amplitude:.2},opacity:{period:4,amplitude:.1,wave:'cosine'},scale:{period:4,amplitude:.1,wave:'triangle'}},modulations:{moveY:{channel:'bass',gain:.5,threshold:.2,curve:'strong'}}};
+const m0=layerMotion(animated,quiet,0),m1=layerMotion(animated,loud,1),m4=layerMotion(animated,quiet,4);
+assert.equal(m0.x,0);assert(Math.abs(m1.x-.2)<1e-6);assert(Math.abs(m1.y-.28125)<1e-6);assert(Math.abs(m0.opacity-.6)<1e-6);assert(Math.abs(m0.scale-.9)<1e-6);assert.deepEqual(m0,m4);
+assert.equal(layerMotion({modulations:{scale:{channel:'high',gain:1,threshold:.5}}},loud,0).scale,1);
+const photo=new Canvas(100,40),pc=photo.getContext('2d');pc.fillStyle='#ffb22c';pc.fillRect(0,0,100,40);
+const layerPreset={scene:'layers',layers:[{type:'background',color:'#101020'},{type:'image',asset:'photo',w:.8,h:.8,fit:'contain',animation:{moveX:{period:4,amplitude:.1}}},{type:'text',text:'Әнші Ғажап',y:.8,w:.4,size:.1}]};
+for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,layerPreset,{},quiet,0,w,h,{photo});const a=c.toBufferSync('png');render(ctx,layerPreset,{},quiet,1,w,h,{photo});assert(!a.equals(c.toBufferSync('png')));render(ctx,layerPreset,{},quiet,4,w,h,{photo});assert(a.equals(c.toBufferSync('png')));invalidateTextMetrics();render(ctx,layerPreset,{},quiet,0,w,h,{photo});assert(a.equals(c.toBufferSync('png')));}
+console.log('Idle animation, response curves, photo fit and font cache: PASS');

@@ -9,3 +9,19 @@ for patch in [{'blend':'invalid'},{'gradient':[{'at':1,'color':'#ffffff'},{'at':
     except ValueError: pass
     else: raise AssertionError('Invalid layer accepted')
 print('Layer modulation and visual effect validation: PASS')
+
+validate_layer({'type':'image','fit':'contain','animation':{'moveX':{'amplitude':.2,'period':4,'wave':'sine'}},'modulations':{'opacity':{'channel':'bass','gain':.5,'curve':'strong','threshold':.2}}},set(),[],channels)
+for item in [
+ {'type':'image','fit':'stretch'},
+ {'type':'text','fit':'contain'},
+ {'type':'light','animation':{'scale':{'amplitude':.2,'period':0}}},
+ {'type':'light','animation':{'scale':{'amplitude':float('inf'),'period':2}}},
+ {'type':'light','animation':{'rotation':{'amplitude':2,'period':2,'wave':'invalid'}}},
+ {'type':'light','animation':{'opacity':{'amplitude':.2,'period':2,'phase':1.1}}},
+ {'type':'light','modulations':{'scale':{'channel':'bass','gain':.2,'threshold':1}}},
+ {'type':'light','modulations':{'scale':{'channel':'bass','gain':.2,'curve':'invalid'}}},
+]:
+    try: validate_layer(item,set(),[],channels)
+    except ValueError: pass
+    else: raise AssertionError('Invalid animation or reaction accepted')
+print('Animation, curve and photo-fit validation: PASS')
