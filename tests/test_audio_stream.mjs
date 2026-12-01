@@ -25,7 +25,7 @@ try {
   const direct=await analyse({samples:pcm,rate:sr,duration:12});const streamed=await analyse({remote:{id:meta.id,samples:meta.samples,token},rate:sr,duration:12});
   assert.deepEqual(streamed.frames,direct.frames);assert.deepEqual(streamed.wave,direct.wave);
   const premature=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600');assert.equal(premature.status,400);
-  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration:12});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);
+  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration:12});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);assert.deepEqual(disk.tempo,direct.tempo);assert.deepEqual(streamed.tempo,direct.tempo);
   for(let start=0;start<disk.n;start+=600){const count=Math.min(600,disk.n-start);const response=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start='+start+'&count='+count);assert(response.ok,await response.clone().text());const b=new Float32Array(await response.arrayBuffer());assert.deepEqual(b.subarray(0,count*71),direct.frames.subarray(start*71,(start+count)*71));assert.deepEqual(b.subarray(count*71),direct.wave.subarray(start*64,(start+count)*64));}
   assert.equal((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=1&count=600')).status,400);
   assert((await post('/api/audio/touch?id='+meta.id)).ok);

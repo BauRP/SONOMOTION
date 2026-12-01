@@ -107,7 +107,7 @@ def scan():
                 if m.get('scene')=='layers':
                     layers=m.get('layers')
                     if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles') for l in layers): raise ValueError('Неверные слои')
-                channels={'sub','bass','mid','high','energy','onset','beat'}
+                channels={'sub','bass','mid','high','energy','onset','beat','rhythm'}
                 fields={f['id'] for key in ('texts','images') for f in m.get(key,[])}
                 if len(fields)!=sum(len(m.get(key,[])) for key in ('texts','images')): raise ValueError('Повторяющиеся идентификаторы текста и фото')
                 for f in m.get('texts',[]):
