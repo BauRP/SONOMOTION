@@ -256,6 +256,24 @@ def scan():
         return {'presets':result,'errors':errors}
 
 
+def copy_export_audio(session,target,frames):
+    # Serialize against session release/expiry; link where possible, otherwise
+    # copy bounded source bytes across volumes. Never use client-supplied paths.
+    with LOCK:
+        j=AUDIO.get(session)
+        if not j: raise ValueError('Музыкальный анализ недоступен. Загрузите песню заново.')
+        n=(j['samples']+399)//400
+        if j.get('normalized_written',0)!=n or frames!=n:
+            raise ValueError('Музыкальный анализ не соответствует экспорту')
+        source=j['tmp']/'input'
+        if not source.is_file(): raise ValueError('Исходная музыка недоступна')
+        j['last']=time.monotonic()
+        try: os.link(source,target)
+        except OSError:
+            require_space(target.parent,source.stat().st_size)
+            shutil.copyfile(source,target)
+        j['last']=time.monotonic()
+
 def publish_no_replace(source,target):
     # Windows rename fails if destination exists; POSIX rename would overwrite.
     if os.name=='nt': os.rename(source,target)
@@ -442,7 +460,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if not size or size%4: raise ValueError('Пустая или повреждённая песня')
                     if size>limit*AUDIO_RATE*4:
                         raise ValueError('Длительность превышает 6 часов' if limit==AUDIO_LIMIT else f'Для этой песни недостаточно свободного места (доступно около {limit//60} мин)')
-                    (tmp/'input').unlink()
+                    # Retain the bounded original upload for repeated exports in this session.
                     require_space(tmp,analysis_size(size//4))
                     aid=secrets.token_hex(16)
                     with LOCK: AUDIO[aid]={'tmp':tmp,'samples':size//4,'last':time.monotonic()}
@@ -541,7 +559,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with LOCK:
                         if JOBS: raise ValueError('Другой экспорт уже выполняется')
                     tmp=Path(tempfile.mkdtemp(prefix='.sonomotion-export-',dir=OUT))
-                    self.save_body(tmp/'audio',MAX_UPLOAD)
+                    session=q.get('audio_session',[''])[0]
+                    if session:
+                        if self.body_length(MAX_UPLOAD): raise ValueError('Нельзя одновременно передавать файл и ID анализа')
+                        copy_export_audio(session,tmp/'audio',n)
+                    else: self.save_body(tmp/'audio',MAX_UPLOAD)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
@@ -589,6 +611,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             size=part.stat().st_size if part.exists() else 0
                             finish_timeout=max(180,min(1800,60+math.ceil(size/(8*1024*1024))))
                             j['proc'].stdin.close(); rc=j['proc'].wait(timeout=finish_timeout); j['log'].close()
+                            if j.get('cancelled'): raise ValueError('Экспорт отменён')
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')

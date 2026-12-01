@@ -1,7 +1,7 @@
 """Exercise cancellation lock ordering and no-clobber publication."""
 import pathlib, sys, tempfile, threading
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from server import JOBS, LOCK, cancel_export, publish_no_replace
+from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio
 
 class Process:
     def __init__(self): self.stopped=threading.Event(); self.stdin=None
@@ -20,6 +20,22 @@ with tempfile.TemporaryDirectory() as temp:
     target.unlink()
     publish_no_replace(source,target)
     assert target.read_bytes()==b'new'
+    session=root/'audio'; session.mkdir()
+    (session/'input').write_bytes(b'original audio bytes')
+    AUDIO['audio-test']={'tmp':session,'samples':800,'last':0,'normalized_written':2}
+    destination=root/'cached-audio'
+    try:
+        copy_export_audio('audio-test',destination,1)
+    except ValueError: pass
+    else: raise AssertionError('Mismatched export length accepted')
+    assert not destination.exists()
+    copy_export_audio('audio-test',destination,2)
+    assert destination.read_bytes()==(session/'input').read_bytes()
+    destination.unlink()
+    copy_export_audio('audio-test',destination,2)
+    AUDIO.pop('audio-test')
+    (session/'input').unlink()
+    assert destination.read_bytes()==b'original audio bytes'
     tmp=root/'job'; tmp.mkdir()
     proc=Process(); lock=threading.Lock()
     j={'proc':proc,'tmp':tmp,'log':(tmp/'ffmpeg.log').open('wb'),'lock':lock}
