@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtempSync,rmSync,readdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const home=mkdtempSync(join(tmpdir(),'sono-browser-'));
+const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+let browser;
+try{
+ const [chunk]=await once(child.stdout,'data');const base=chunk.toString().trim().replace(/\/$/,'');assert(base.startsWith('http://127.0.0.1:'));
+ const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);
+ browser=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base);
+ await page.locator('#catalog button[data-id="05-halo"]').click();
+ await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
+ await page.locator('[data-field="track"]').fill('Тестовая песня');
+ const sr=24000,n=sr*2,wav=Buffer.alloc(44+n*2);
+ wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
+ for(let i=0;i<n;i++){const t=i/sr;wav.writeInt16LE(Math.round(7000*Math.sin(t*2*Math.PI*75)*Math.exp(-(t%.5)*18)+1800*Math.sin(t*2*Math.PI*440)),44+i*2);}
+ await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
+ await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ assert.match(await page.locator('#status').textContent(),/Музыка готова/);
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>document.getElementById('audio').currentTime>.20,{},{timeout:10000});
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>document.getElementById('audio').paused);
+ await page.locator('#seek').evaluate(el=>{el.value='1.25';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>Math.abs(document.getElementById('audio').currentTime-1.25)<.08);
+ await page.locator('#aspect').selectOption('portrait');
+ await page.locator('#res').selectOption('720');
+ assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);
+ await page.locator('#export').click();
+ await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:'),{},{timeout:180000});
+ const files=readdirSync(info.output).filter(x=>x.endsWith('.mp4'));assert.equal(files.length,1);
+ const p=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,files[0])]));
+ const v=p.streams.find(x=>x.codec_type==='video'),a=p.streams.find(x=>x.codec_type==='audio');
+ assert.equal(v.width,720);assert.equal(v.height,1280);assert.equal(v.codec_name,'h264');assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,120);assert.equal(a.codec_name,'aac');assert(Math.abs(+p.format.duration-2)<.08);assert.deepEqual(errors,[]);
+ console.log('Browser: preset, Cyrillic/Kazakh fields, WAV analysis, playback, seek, portrait export H264/AAC 60 FPS PASS');
+}finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}

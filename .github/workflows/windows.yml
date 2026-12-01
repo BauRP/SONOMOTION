@@ -30,7 +30,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          npm install --no-save --package-lock=false skia-canvas@3.0.8
+          npm install --no-save --package-lock=false skia-canvas@3.0.8 playwright@1.51.1
+          npx playwright install --with-deps chromium
       - name: Prepare and test
         run: |
           python make_presets.py
@@ -49,6 +50,7 @@ jobs:
           node tests/test_layers.mjs
           python tests/test_layer_validation.py
           node tests/test_export.mjs
+          node tests/test_browser.mjs
   windows:
     needs: checks
     runs-on: windows-latest

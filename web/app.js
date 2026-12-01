@@ -12,7 +12,7 @@ function imgs(p){if(!images.has(p.id))images.set(p.id,{});return images.get(p.id
 function sceneImages(p){let a=assets.get(p.id);return {...(a?.revision===p._revision?a.items:{}),...imgs(p)}}
 function dims(preview=false){let h=Number($('res').value),land=$('aspect').value==='landscape';let w=Math.round(h*16/9);if(preview){h=540;w=960;}return land?[w,h]:[h,w]}
 function resize(){let [w,h]=dims(true);cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;draw(true)}
-function resetAnalysisCache(){analysisBlocks.clear();analysisPending.clear();analysisError=false;}
+function resetAnalysisCache(){analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
 function frameIndex(d,t){return Math.max(0,Math.min(d.n-1,Math.round(t*60)))}
 function getBlock(d,start){
  if(analysisBlocks.has(start)){const b=analysisBlocks.get(start);analysisBlocks.delete(start);analysisBlocks.set(start,b);return Promise.resolve(b)}
@@ -35,8 +35,8 @@ function getBlock(d,start){
 function previewSignal(d,t){
  if(!d?.disk)return signalAt(d,t);
  const f=frameIndex(d,t),start=Math.floor(f/600)*600,block=analysisBlocks.get(start);
- if(!block){if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(data===d){analysisError=true;audio.pause();status(e.message,true)}});return null;}
- if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
+ if(!block){frameTime=-1;if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(data===d){analysisError=true;audio.pause();status(e.message,true)}});return null;}
+ analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }
 async function exportSignal(d,t){if(!d.disk)return signalAt(d,t);const f=frameIndex(d,t),start=Math.floor(f/600)*600;return signalAt(await getBlock(d,start),(f-start)/60);}
