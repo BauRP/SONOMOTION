@@ -1,6 +1,6 @@
 """Offline loopback host and bounded, frame-by-frame FFmpeg export."""
 from __future__ import annotations
-import hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
+import functools, hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames, verify_encoded_frames
@@ -28,6 +28,28 @@ def ffmpeg():
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception: return None
+
+@functools.lru_cache(maxsize=4)
+def probe_ffmpeg_binary(exe,stamp,size):
+    try:
+        version=subprocess.run([exe,'-version'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8)
+        if version.returncode or not version.stdout.startswith('ffmpeg version'):
+            return False,False,'FFmpeg не запускается или не является совместимым FFmpeg'
+        result=subprocess.run([exe,'-hide_banner','-encoders'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8)
+        encoders=set(re.findall(r'^\\s*[VAS][A-Z.]{5}\\s+(\\S+)',result.stdout,re.MULTILINE))
+        if result.returncode or not {'libx264','aac'}<=encoders:
+            return True,False,'FFmpeg не поддерживает необходимые кодировщики H.264/AAC'
+        return True,True,''
+    except (OSError,subprocess.SubprocessError):
+        return False,False,'Не удалось запустить FFmpeg'
+
+def ffmpeg_status():
+    exe=ffmpeg()
+    if not exe: return False,False,'FFmpeg не найден'
+    try:
+        stat=Path(exe).stat()
+        return probe_ffmpeg_binary(exe,stat.st_mtime_ns,stat.st_size)
+    except OSError: return False,False,'FFmpeg недоступен'
 
 def preset_digest(path):
     digest=hashlib.sha256()
@@ -400,7 +422,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.allowed_host(): return self.send(403,{'error':'Forbidden host'})
         path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         try:
-            if path=='/api/info': return self.send(200,{'token':TOKEN,'ffmpeg':bool(ffmpeg()),'folder':str(LIB),'output':str(OUT)}) if self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none') else self.send(403,{'error':'Forbidden'})
+            if path=='/api/info':
+                if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
+                decode,encode,reason=ffmpeg_status()
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(OUT)})
             if path.startswith('/playback/'):
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')
@@ -569,7 +594,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 finally: pending.unlink(missing_ok=True)
             if u.path=='/api/export/start':
                 exe=ffmpeg()
-                if not exe: raise ValueError('FFmpeg не найден. Поместите ffmpeg.exe рядом с программой.')
+                _,encode,reason=ffmpeg_status()
+                if not exe or not encode: raise ValueError(reason or 'FFmpeg недоступен')
                 w,h=int(q['w'][0]),int(q['h'][0]); n=int(q['frames'][0]); title=q.get('title',['Видео'])[0]
                 if (w,h) not in [(1280,720),(1920,1080),(720,1280),(1080,1920)] or not 1<=n<=60*60*60*6: raise ValueError('Неверные параметры экспорта')
                 if not START_LOCK.acquire(blocking=False): raise ValueError('Другой экспорт уже выполняется')
@@ -652,8 +678,9 @@ def main():
     url=f'http://127.0.0.1:{port}/'; print(url,flush=True)
     threading.Thread(target=expire_jobs,daemon=True).start()
     if '--self-test' in sys.argv:
-        assert (ROOT/'web'/'index.html').is_file() and ffmpeg() and len(scan()['presets'])>=11
-        subprocess.run([ffmpeg(),'-version'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        assert (ROOT/'web'/'index.html').is_file() and len(scan()['presets'])>=11
+        decode,encode,reason=ffmpeg_status()
+        if not decode or not encode: raise RuntimeError(reason)
         s.server_close(); return
     if '--no-browser' not in sys.argv: webbrowser.open(url)
     try: s.serve_forever()

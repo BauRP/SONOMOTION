@@ -24,7 +24,7 @@ try{
  assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
- const sr=24000,duration=10.2,n=sr*duration,wav=Buffer.alloc(44+n*2);
+ const sr=24000,n=244800,duration=n/sr,wav=Buffer.alloc(44+n*2);
  wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
  for(let i=0;i<n;i++){const t=i/sr;wav.writeInt16LE(Math.round(7000*Math.sin(t*2*Math.PI*75)*Math.exp(-(t%.5)*18)+1800*Math.sin(t*2*Math.PI*440)),44+i*2);}
  await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
@@ -57,7 +57,7 @@ try{
  await page.locator('#presetFile').setInputFiles(presetFile);
  await page.locator('#catalog button[data-id="video-loop-test"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
- const short=Buffer.from(wav.subarray(0,44+sr*2*.8));short.writeUInt32LE(short.length-8,4);short.writeUInt32LE(short.length-44,40);
+ const short=Buffer.from(wav.subarray(0,44+Math.round(sr*.8)*2));short.writeUInt32LE(short.length-8,4);short.writeUInt32LE(short.length-44,40);
  await page.locator('#music').setInputFiles({name:'video-test.wav',mimeType:'audio/wav',buffer:short});
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  await page.locator('#aspect').selectOption('landscape');

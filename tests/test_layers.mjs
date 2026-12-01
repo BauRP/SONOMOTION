@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -88,6 +88,12 @@ assert.equal(tempoAtFrame(variableTempo,1200).periodFrames,45);
 assert.equal(tempoAtFrame(variableTempo,2400),null);
 const localPacket={...variableTempo,n:2,stride:71,frames:new Float32Array(142),wave:new Float32Array(128),frameOffset:1200};
 localPacket.frames[70]=.25;
-assert.equal(signalAt(localPacket,0).rhythm,rhythmEnvelope(.25,variableTempo.tempoSections.sections[1]));
-assert.equal(signalAt({...localPacket,frameOffset:2400},0).rhythm,.25);
+const firstEnvelope=rhythmEnvelope(.25,variableTempo.tempoSections.sections[0]),secondEnvelope=rhythmEnvelope(.25,variableTempo.tempoSections.sections[1]);
+assert(Math.abs(signalAt(localPacket,0).rhythm-(firstEnvelope+secondEnvelope)/2)<1e-12);
+assert(Math.abs(signalAt({...localPacket,frameOffset:2400},0).rhythm-(secondEnvelope+.25)/2)<1e-12);
+assert.equal(localRhythm(.25,variableTempo,1170),firstEnvelope);
+assert.equal(localRhythm(.25,variableTempo,1230),secondEnvelope);
+assert.equal(localRhythm(.25,variableTempo,2430),.25);
+for(let i=1170;i<=1230;i++){assert.equal(localRhythm(0,variableTempo,i),0);assert.equal(localRhythm(1,variableTempo,i),1);assert(Math.abs(localRhythm(.25,variableTempo,i)-localRhythm(.25,{...variableTempo,frameOffset:600},i-600))<1e-12);}
+console.log('Local rhythm transition is continuous and uses absolute frame offsets: PASS');
 console.log('Local rhythm uses absolute frame offsets in disk blocks: PASS');
