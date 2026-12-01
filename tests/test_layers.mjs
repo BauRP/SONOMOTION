@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -29,3 +29,10 @@ const photo=new Canvas(100,40),pc=photo.getContext('2d');pc.fillStyle='#ffb22c';
 const layerPreset={scene:'layers',layers:[{type:'background',color:'#101020'},{type:'image',asset:'photo',w:.8,h:.8,fit:'contain',animation:{moveX:{period:4,amplitude:.1}}},{type:'text',text:'Әнші Ғажап',y:.8,w:.4,size:.1}]};
 for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,layerPreset,{},quiet,0,w,h,{photo});const a=c.toBufferSync('png');render(ctx,layerPreset,{},quiet,1,w,h,{photo});assert(!a.equals(c.toBufferSync('png')));render(ctx,layerPreset,{},quiet,4,w,h,{photo});assert(a.equals(c.toBufferSync('png')));invalidateTextMetrics();render(ctx,layerPreset,{},quiet,0,w,h,{photo});assert(a.equals(c.toBufferSync('png')));}
 console.log('Idle animation, response curves, photo fit and font cache: PASS');
+
+assert(Math.abs(reactionValue({channel:'band',band:[1,2],threshold:.2,curve:'strong'},loud)-.140625)<1e-6);
+assert.equal(reactionValue({channel:'bass'},quiet),0);
+assert.equal(reactionValue({channel:'bass'},loud),.8);
+const scene={scene:'halo',bindings:{ring:{channel:'band',band:[1,2],curve:'strong',gain:2}}};
+for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,scene,{artist:'Әнші',track:'Песня'},loud,1,w,h);const a=c.toBufferSync('png');render(ctx,{...scene,bindings:{ring:{channel:'bass',gain:0}}},{artist:'Әнші',track:'Песня'},loud,1,w,h);assert(!a.equals(c.toBufferSync('png')));}
+console.log('Named scene bindings: selected frequency range and response curve');

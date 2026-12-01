@@ -39,6 +39,25 @@ def init():
 def valid_path(s):
     return isinstance(s,str) and len(s)<240 and not s.startswith(('/', '\\')) and '\\' not in s and ':' not in s and all(x not in ('','.','..') for x in s.split('/'))
 
+def validate_binding(rule, channels):
+    if not isinstance(rule,dict):
+        raise ValueError('Неверная привязка сигнала')
+    gain=rule.get('gain',1)
+    if type(gain) not in (int,float) or not math.isfinite(gain) or not 0<=gain<=4:
+        raise ValueError('Неверная сила привязки')
+    channel=rule.get('channel')
+    if channel=='band':
+        band=rule.get('band')
+        if not isinstance(band,list) or len(band)!=2 or any(type(i) is not int for i in band) or not 0<=band[0]<=band[1]<=63:
+            raise ValueError('Неверный диапазон частот привязки')
+    elif not isinstance(channel,str) or channel not in channels:
+        raise ValueError('Неизвестный канал привязки')
+    threshold=rule.get('threshold',0)
+    if type(threshold) not in (int,float) or not math.isfinite(threshold) or not 0<=threshold<=.95:
+        raise ValueError('Неверный порог привязки')
+    if rule.get('curve','linear') not in ('linear','smooth','soft','strong'):
+        raise ValueError('Неверная кривая привязки')
+
 def validate_layer(l, fields, declared, channels):
     kinds={'background','image','video','text','bars','wave','ring','light','particles'}
     if l.get('type') not in kinds: raise ValueError('Неизвестный тип слоя')
@@ -137,7 +156,7 @@ def scan():
                 for l in m.get('layers',[]): validate_layer(l,fields,declared,channels)
                 bindings=m.get('bindings',{}); reactivity=m.get('reactivity',{})
                 if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
-                if any(not isinstance(v,dict) or v.get('channel') not in channels or not isinstance(v.get('gain',1),(int,float)) or not 0<=v.get('gain',1)<=4 for v in bindings.values()): raise ValueError('Неверная привязка сигнала')
+                for v in bindings.values(): validate_binding(v,channels)
                 if any(k not in channels or not isinstance(v,(int,float)) or not 0<=v<=4 for k,v in reactivity.items()): raise ValueError('Неверная чувствительность')
                 m['_revision']=f'{p.stat().st_mtime_ns}:{p.stat().st_size}'
                 found[m['id']]=p; result.append(m)

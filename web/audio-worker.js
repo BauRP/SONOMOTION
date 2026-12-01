@@ -5,13 +5,24 @@ const reversed=Uint16Array.from({length:N},(_,i)=>{let v=0;for(let bit=N>>1;bit;
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let i=1;i<N;i++){let j=reversed[i];if(i<j){let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(91);let previous=-1,total=0;
+ const counts=new Uint32Array(185);let previous=-1,total=0;
  return {
-  push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<=90)counts[gap]++;}previous=frame;},
+  push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;}previous=frame;},
   result(){if(total<6)return null;let best=0,center=0;
    for(let i=20;i<=90;i++){let score=0;for(let j=Math.max(20,i-2);j<=Math.min(90,i+2);j++)score+=counts[j];if(score>best){best=score;center=i;}}
-   if(best/total<.65)return null;let sum=0;for(let j=Math.max(20,center-2);j<=Math.min(90,center+2);j++)sum+=j*counts[j];
-   const periodFrames=sum/best;return {bpm:Math.round(36000/periodFrames)/10,confidence:best/total,periodFrames};
+   // Retain the regular estimator; recover missed accents only with a dominant direct period.
+   if(best/total>=.65){let sum=0;for(let j=Math.max(20,center-2);j<=Math.min(90,center+2);j++)sum+=j*counts[j];
+    const periodFrames=sum/best;return {bpm:Math.round(36000/periodFrames)/10,confidence:best/total,periodFrames};}
+   let candidate=null;
+   for(let p=20;p<=90;p++){let direct=0,missed=0,sum=0;
+    for(let j=Math.max(20,p-2);j<=Math.min(90,p+2);j++){direct+=counts[j];sum+=j*counts[j];}
+    for(let j=2*p-4;j<=2*p+4;j++){missed+=counts[j];sum+=j*.5*counts[j];}
+    if(direct<4||direct/total<.5||(direct+missed)/total<.75||!missed)continue;
+    const score=direct+.65*missed,periodFrames=sum/(direct+missed);
+    if(!candidate||score>candidate.score||(score===candidate.score&&Math.abs(p-periodFrames)<candidate.error))candidate={score,error:Math.abs(p-periodFrames),periodFrames};
+   }
+   if(!candidate)return null;const {periodFrames,score}=candidate;
+   return {bpm:Math.round(36000/periodFrames)/10,confidence:score/total,periodFrames};
   }
  };
 }

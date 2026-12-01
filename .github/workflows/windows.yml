@@ -81,6 +81,19 @@ jobs:
           & dist/SONOMOTION/SONOMOTION.exe --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md,AGENTS2.md,ARCHITECTURE.md dist/SONOMOTION/
+          $root = Resolve-Path dist/SONOMOTION
+          $bundled = Join-Path $root '_internal/ffmpeg.exe'
+          if (!(Test-Path $bundled)) { throw 'Bundled FFmpeg missing' }
+          $presetDir = Join-Path $root '_internal/Визуализации'
+          if (@(Get-ChildItem $presetDir -Filter '*.mvpreset' -File).Count -ne 11) { throw 'Expected 11 bundled presets' }
+          $encoders = & $bundled -hide_banner -encoders 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $encoders -notmatch '\blibx264\b' -or $encoders -notmatch '\baac\b') { throw 'Required encoders missing' }
+          $inventory = Join-Path $root 'FFMPEG-BUILD-INFO.txt'
+          & $bundled -version 2>&1 | Out-File -Encoding utf8 $inventory
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg version failed' }
+          & $bundled -L 2>&1 | Out-File -Append -Encoding utf8 $inventory
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg license info failed' }
+          Get-FileHash $bundled -Algorithm SHA256 | Format-List | Out-File -Append -Encoding utf8 $inventory
           Get-FileHash dist/SONOMOTION/SONOMOTION.exe -Algorithm SHA256
       - uses: actions/upload-artifact@v4
         with:

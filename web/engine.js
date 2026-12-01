@@ -297,17 +297,22 @@ function glitch(c,w,h,s,t,m,img){
 export function fmtTime(t){let n=Math.max(0,Math.floor(t||0));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`}
 let lyricSource=null,lyricEntries=[];
 export function activeLyric(str,t){if(typeof str!=='string'||!str)return '';if(str!==lyricSource){let entries=[],offset=Number(str.match(/^\s*\[offset:([+-]?\d+)\]/im)?.[1]||0)/1000;for(const line of str.split(/\r?\n/)){let prefix=line.match(/^\s*((?:\[\d+:\d+(?:\.\d+)?\])+)/);if(!prefix)continue;let text=line.slice(prefix[0].length).trim();for(const mark of prefix[1].matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)){let time=Number(mark[1])*60+Number(mark[2])+offset;if(Number.isFinite(time))entries.push([time,text]);}}entries.sort((a,b)=>a[0]-b[0]);lyricSource=str;lyricEntries=entries;}let lo=0,hi=lyricEntries.length;while(lo<hi){let mid=(lo+hi)>>>1;if(lyricEntries[mid][0]<=t)lo=mid+1;else hi=mid;}return lo?lyricEntries[lo-1][1]:'';}
+export function reactionValue(rule,s){
+ let v=0;
+ if(rule.channel==='band'){const [lo,hi]=rule.band;for(let i=lo;i<=hi;i++)v+=clamp(Number(s.bands?.[i])||0);v/=hi-lo+1;}
+ else if(typeof s[rule.channel]==='number'&&Number.isFinite(s[rule.channel]))v=clamp(s[rule.channel]);
+ const threshold=rule.threshold??0;
+ if(threshold)v=clamp((v-threshold)/(1-threshold));
+ switch(rule.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
+ return v;
+}
 export function layerMotion(a,s,t){
  const clip=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
  const level=key=>typeof s[key]==='number'&&Number.isFinite(s[key])?clip(s[key]):0;
  const legacy=level(a.signal);
  function reaction(name,fallback){
   const r=a.modulations?.[name];if(!r)return legacy*(a[fallback]??0);
-  let v=0;if(r.channel==='band'){const [lo,hi]=r.band;for(let i=lo;i<=hi;i++)v+=clip(Number(s.bands?.[i])||0);v/=hi-lo+1;}else v=level(r.channel);
-  const threshold=r.threshold??0;
-  if(threshold)v=clip((v-threshold)/(1-threshold));
-  switch(r.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
-  return v*r.gain;
+  return reactionValue(r,s)*r.gain;
  }
  function idle(name){
   const r=a.animation?.[name];if(!r)return 0;
@@ -319,4 +324,4 @@ export function layerMotion(a,s,t){
 }
 function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h,ww=(a.w??1)*w,hh=(a.h??1)*h;const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=a.color||'#fff';switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=imgs[a.field]||imgs[a.asset];if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':label(c,m[a.field]??a.text??'',0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;case 'bars':bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{let r=Math.min(ww,hh)/2;for(let i=0;i<64;i++){let ang=i/64*TAU,rr=r*(1+.24*s.bands[i]);line(c,[[Math.cos(ang)*r,Math.sin(ang)*r],[Math.cos(ang)*rr,Math.sin(ang)*rr]],col,2)}break;}case 'light':glow(c,0,0,Math.max(ww,hh)/2,col);break;case 'particles':c.translate(-ww/2,-hh/2);particle(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)));break;}}finally{c.restore();}}}
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,layers};
-export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){let v=typeof adjusted[rule.channel]==="number"?adjusted[rule.channel]:0;adjusted.fx[key]=clamp(v*(rule.gain??1));}ctx.save();ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);ctx.restore();}
+export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}ctx.save();ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);ctx.restore();}

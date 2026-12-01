@@ -25,3 +25,12 @@ for item in [
     except ValueError: pass
     else: raise AssertionError('Invalid animation or reaction accepted')
 print('Animation, curve and photo-fit validation: PASS')
+
+from server import validate_binding
+validate_binding({'channel':'band','band':[1,12],'threshold':.25,'curve':'smooth','gain':2},channels)
+validate_binding({'channel':'bass'},channels)
+for rule in [{'channel':'band','band':[3,2]},{'channel':'band','band':[0,64]},{'channel':'bass','gain':float('inf')},{'channel':'bass','threshold':True},{'channel':'bass','curve':'invalid'},{'channel':[]}]:
+    try: validate_binding(rule,channels)
+    except ValueError: pass
+    else: raise AssertionError('Invalid binding accepted')
+print('Named scene binding validation: PASS')

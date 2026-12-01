@@ -25,3 +25,9 @@ for(const p of [20,24,30,40,48,60,90])assert(Math.abs(track(Array(14).fill(p)).b
 assert.equal(track([30,30]),null);
 assert.equal(track([20,30,50,22,45,70,21,60,35,28,80,41,52,65]),null);
 console.log('Approximate tempo: regular cadences, uncertain intervals and silence');
+
+const recovered=track([30,30,60,30,60,30,60,30,60,30]);
+assert(recovered&&Math.abs(recovered.bpm-120)<.1&&recovered.confidence>=.75);
+assert.equal(track([30,60,45,60,70,30,90,25,30,60,41,55]),null);
+assert.equal(track([120,120,120,120,120,120,120]),null);
+console.log('Tempo recovery with missed accents and rejection of ambiguous cadences');
