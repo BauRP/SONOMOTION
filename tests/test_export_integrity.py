@@ -19,3 +19,22 @@ with tempfile.TemporaryDirectory() as temp:
     except ValueError: pass
     else: raise AssertionError('Missing encoder record accepted')
 print('Final encoder frame integrity: PASS')
+
+# The real encoder fixture complements the structural progress-record tests.
+import subprocess, shutil
+from export_frames import verify_mp4
+exe=shutil.which('ffmpeg')
+assert exe, 'FFmpeg required by CI'
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp); valid=root/'valid.mp4'; silent=root/'noaudio.mp4'
+    subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t','0.4','-movflags','+faststart',str(valid)],check=True,timeout=30)
+    verify_mp4(valid,24,64,64)
+    def reject(path,frames=24,w=64,h=64):
+        try: verify_mp4(path,frames,w,h)
+        except ValueError: pass
+        else: raise AssertionError('Invalid MP4 accepted')
+    reject(valid,23); reject(valid,w=32); reject(valid,h=32)
+    damaged=root/'truncated.mp4'; damaged.write_bytes(valid.read_bytes()[:-1]); reject(damaged)
+    subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-c:v','libx264',str(silent)],check=True,timeout=30)
+    reject(silent)
+print('Real MP4 track metadata, dimensions, frame count, truncation and missing audio: PASS')

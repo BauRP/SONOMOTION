@@ -3,7 +3,7 @@ from __future__ import annotations
 import functools, hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
-from export_frames import validate_frames, verify_encoded_frames
+from export_frames import validate_frames, verify_encoded_frames, verify_mp4
 from disk_budget import require_space, decode_limit, analysis_size
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
@@ -62,6 +62,7 @@ def smoke_encode(exe):
         cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.1','-f','lavfi','-i','anullsrc=r=24000:cl=mono','-map','0:v:0','-map','1:a:0','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t','0.1','-progress',str(progress),'-nostats',str(output)]
         subprocess.run(cmd,check=True,timeout=30,capture_output=True)
         verify_encoded_frames(progress,6)
+        verify_mp4(output,6,64,64)
         if not output.is_file() or not output.stat().st_size: raise RuntimeError('FFmpeg не создал тестовый MP4')
         subprocess.run([exe,'-hide_banner','-loglevel','error','-nostdin','-i',str(output),'-map','0:v:0','-map','0:a:0','-f','null','-'],check=True,timeout=30,capture_output=True)
 
@@ -733,6 +734,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
+                            verify_mp4(part,j['n'],j['width'],j['height'])
                             with LOCK:
                                 if j.get('cancelled'): raise ValueError('Экспорт отменён')
                                 try: publish_no_replace(part,j['target'])

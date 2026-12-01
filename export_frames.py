@@ -75,3 +75,93 @@ def verify_encoded_frames(path, expected):
             raise ValueError('Количество закодированных кадров не совпадает')
     except (OSError,ValueError) as exc:
         raise ValueError('Не подтверждена целостность кадров MP4') from exc
+
+# Read bounded MP4 metadata before publication; no full-file decoding.
+
+def boxes(stream,start,end):
+    while start<end:
+        if end-start<8: raise ValueError('Неполный заголовок MP4')
+        stream.seek(start)
+        header=stream.read(8)
+        size=int.from_bytes(header[:4],'big'); kind=header[4:8]; offset=start+8
+        if size==1:
+            if end-offset<8: raise ValueError('Неполный размер MP4')
+            size=int.from_bytes(stream.read(8),'big'); offset+=8
+        elif size==0: size=end-start
+        if size<offset-start or size>end-start: raise ValueError('Повреждённый блок MP4')
+        yield kind,(offset,start+size)
+        start+=size
+
+
+def one(stream,area,kind):
+    found=None
+    for name,span in boxes(stream,*area):
+        if name==kind:
+            if found is not None: raise ValueError('Повторный блок MP4')
+            found=span
+    if found is None: raise ValueError('Отсутствует блок MP4: '+kind.decode('ascii'))
+    return found
+
+
+def read(stream,area,n):
+    if area[1]-area[0]<n: raise ValueError('Неполные метаданные MP4')
+    stream.seek(area[0]); data=stream.read(n)
+    if len(data)!=n: raise ValueError('Неполные метаданные MP4')
+    return data
+
+
+def number(data,start,count=4):
+    return int.from_bytes(data[start:start+count],'big')
+
+
+def clock(stream,area):
+    version=read(stream,area,1)[0]
+    if version==0:
+        data=read(stream,area,20); scale=number(data,12); duration=number(data,16)
+    elif version==1:
+        data=read(stream,area,32); scale=number(data,20); duration=number(data,24,8)
+    else: raise ValueError('Неизвестная версия времени MP4')
+    if not scale or not duration: raise ValueError('Неверная длительность MP4')
+    return scale,duration
+
+
+def track_duration(stream,area):
+    version=read(stream,area,1)[0]
+    if version==0: return number(read(stream,area,24),20)
+    if version==1: return number(read(stream,area,36),28,8)
+    raise ValueError('Неизвестная версия дорожки MP4')
+
+
+def verify_mp4(path,frames,width,height):
+    """Check the non-fragmented H.264/AAC layout produced by our encoder."""
+    with path.open('rb') as stream:
+        stream.seek(0,2); size=stream.tell(); root=(0,size)
+        one(stream,root,b'ftyp')
+        moov=one(stream,root,b'moov'); mdat=one(stream,root,b'mdat')
+        if mdat[1]<=mdat[0]: raise ValueError('Пустой MP4')
+        scale,total=clock(stream,one(stream,moov,b'mvhd'))
+        expected=frames/60
+        if abs(total/scale-expected)>.1: raise ValueError('Неверная длительность видео')
+        tracks={}
+        for kind,track in boxes(stream,*moov):
+            if kind!=b'trak': continue
+            media=one(stream,track,b'mdia')
+            handler=read(stream,one(stream,media,b'hdlr'),12)[8:12]
+            if handler not in (b'vide',b'soun') or handler in tracks: raise ValueError('Неверный состав дорожек MP4')
+            duration=track_duration(stream,one(stream,track,b'tkhd'))/scale
+            if not duration or abs(duration-expected)>.1: raise ValueError('Длительность дорожки не совпадает с экспортом')
+            media_scale,media_duration=clock(stream,one(stream,media,b'mdhd'))
+            table=one(stream,one(stream,media,b'minf'),b'stbl')
+            desc=one(stream,table,b'stsd'); head=read(stream,desc,8)
+            if number(head,4)!=1: raise ValueError('Неверное описание кодека MP4')
+            entries=list(boxes(stream,desc[0]+8,desc[1]))
+            if len(entries)!=1: raise ValueError('Неверное описание дорожки MP4')
+            codec,entry=entries[0]
+            count=number(read(stream,one(stream,table,b'stsz'),12),8)
+            if handler==b'vide':
+                if codec!=b'avc1' or count!=frames or abs(media_duration/media_scale-expected)>1e-6: raise ValueError('Неверные кадры или кодек MP4')
+                visual=read(stream,entry,28)
+                if (number(visual,24,2),number(visual,26,2))!=(width,height): raise ValueError('Неверное разрешение MP4')
+            elif codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')
+            tracks[handler]=duration
+        if set(tracks)!={b'vide',b'soun'}: raise ValueError('Не найдены видео и звук MP4')
