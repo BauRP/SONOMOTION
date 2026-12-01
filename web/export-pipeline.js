@@ -1,0 +1,34 @@
+// One ordered upload plus at most one prepared batch; exact frame times stay with the caller.
+const MIB=1024*1024;
+export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgress){
+ let start=0,carry=null,pending=null,failure=null;
+ const check=()=>{if(aborted())throw Error('Экспорт отменён');if(failure)throw failure;};
+ async function acknowledge(){
+  if(!pending)return;
+  const result=await pending;pending=null;check();
+  onProgress(result.written);
+ }
+ while(start<n){
+  check();
+  const batch=[];let bytes=0;
+  while(batch.length<12&&start+batch.length<n){
+   check();
+   const frame=carry??await makeFrame(start+batch.length);carry=null;
+   check();
+   if(!frame||!Number.isInteger(frame.size)||frame.size<=0||frame.size>32*MIB)throw Error('Недопустимый размер кадра');
+   // A large single frame remains valid under the original 32 MiB server limit.
+   if(batch.length&&bytes+frame.size>12*MIB){carry=frame;break;}
+   batch.push(frame);bytes+=frame.size;
+   if(bytes>=12*MIB)break;
+  }
+  await acknowledge();check();
+  const count=batch.length,offset=start;
+  // Convert rejection into a settled result immediately, even while next batch renders.
+  pending=Promise.resolve().then(()=>sendBatch(offset,batch)).then(ack=>{
+   if(ack?.written!==offset+count)throw Error('Не подтверждена запись кадров');
+   return ack;
+  }).catch(e=>{failure=e instanceof Error?e:Error(String(e));return null;});
+  start+=count;
+ }
+ await acknowledge();check();
+}

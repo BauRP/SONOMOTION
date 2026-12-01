@@ -44,6 +44,8 @@ jobs:
           node --check web/engine.js
           node --check web/app.js
           node --check web/audio-worker.js
+          node --check web/export-pipeline.js
+          node tests/test_export_pipeline.mjs
           python server.py --self-test
       - name: Audio and preset integration
         run: |

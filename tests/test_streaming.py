@@ -47,13 +47,29 @@ with tempfile.TemporaryDirectory() as td:
         (lib/'valid.mvpreset').unlink()
         with get('/api/presets') as r: assert not any(x['id']=='unique-import' for x in json.load(r)['presets'])
         with get('/api/presets') as r: assert any(x['id']=='range' and x['name']=='Range' for x in json.load(r)['presets'])
-        with get('/asset/range/clip.mp4',{'Range':'bytes=1024-2047'}) as r:
+        with get('/api/presets') as r: revision=next(p['_revision'] for p in json.load(r)['presets'] if p['id']=='range')
+        from urllib.parse import urlencode
+        resource='/asset/range/clip.mp4?'+urlencode({'rev':revision})
+        with get(resource,{'Range':'bytes=1024-2047'}) as r:
             assert r.status==206 and r.headers['Content-Range']==f'bytes 1024-2047/{len(payload)}' and r.read()==payload[1024:2048]
         with get('/asset/range/clip.mp4',{'Range':'bytes=-33'}) as r: assert r.status==206 and r.read()==payload[-33:]
         with get('/asset/range/clip.mp4') as r: assert r.status==200 and r.read()==payload
         try: get('/asset/range/clip.mp4',{'Range':f'bytes={len(payload)}-'})
         except urllib.error.HTTPError as e: assert e.code==416; e.close()
         else: raise AssertionError('Invalid range accepted')
+        # Replace archive between range reads: old revision must never serve new bytes.
+        with zipfile.ZipFile(lib/'range.mvpreset','w') as z:
+            z.writestr('manifest.json',json.dumps(dict(version=1,id='range',name='Range updated',scene='layers',texts=[],images=[],layers=[],assets=['clip.mp4'])))
+            z.writestr('clip.mp4',b'new-resource')
+        try: get(resource)
+        except urllib.error.HTTPError as e: assert e.code==409; e.close()
+        else: raise AssertionError('Unvalidated replaced resource served')
+        with get('/api/presets') as r: updated=next(p['_revision'] for p in json.load(r)['presets'] if p['id']=='range')
+        assert updated!=revision
+        try: get(resource)
+        except urllib.error.HTTPError as e: assert e.code==409; e.close()
+        else: raise AssertionError('Stale revision served new resource')
+        with get('/asset/range/clip.mp4?'+urlencode({'rev':updated})) as r: assert r.read()==b'new-resource'
     finally:
         p.terminate(); p.wait(timeout=10)
 print('HTTP streaming, explicit and suffix ranges, invalid range: PASS')

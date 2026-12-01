@@ -305,19 +305,22 @@ def read_preset(p):
     return m
 
 PRESET_CACHE={}
+def preset_identity(stat):
+    return (stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+
 def scan():
     with PRESET_LOCK:
         result=[]; errors=[]; found={}; fresh={}
         for p in sorted(LIB.glob('*.mvpreset')):
             try:
                 stat=p.stat()
-                identity=(stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+                identity=preset_identity(stat)
                 entry=PRESET_CACHE.get(p)
                 if entry and entry[0]==identity: m=entry[1]
                 else:
                     m=read_preset(p)
                     after=p.stat()
-                    if identity!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+                    if identity!=preset_identity(after):
                         raise ValueError('Пакет изменился во время чтения')
                     m['_revision']=':'.join(map(str,identity))
                 fresh[p]=(identity,m)
@@ -490,15 +493,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/presets': return self.send(200,scan())
             if path.startswith('/asset/'):
                 _,_,pid,asset=path.split('/',3)
-                with LOCK: p=PRESETS.get(pid)
-                if not p or not valid_path(asset): return self.send(404,{'error':'Нет ресурса'})
-                with zipfile.ZipFile(p) as z:
-                    if z.getinfo('manifest.json').file_size>256*1024: raise ValueError('Манифест слишком большой')
-                    m=json.loads(z.read('manifest.json'))
-                    if asset not in m.get('assets',[]): return self.send(404,{'error':'Нет ресурса'})
-                    return self.send_asset(z,asset)
+                with PRESET_LOCK:
+                    with LOCK: p=PRESETS.get(pid)
+                    entry=PRESET_CACHE.get(p)
+                if not p or not entry or not valid_path(asset): return self.send(404,{'error':'Нет ресурса'})
+                identity,m=entry
+                revision=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('rev',[''])[0]
+                if (revision and revision!=m['_revision']) or not p.is_file():
+                    return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
+                if asset not in m.get('assets',[]): return self.send(404,{'error':'Нет ресурса'})
+                # Read the exact opened archive, not a second lookup of its path.
+                with p.open('rb') as source:
+                    if preset_identity(os.fstat(source.fileno()))!=identity:
+                        return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
+                    with zipfile.ZipFile(source) as z: return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
-            if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js'): return self.send(404,{'error':'Не найдено'})
+            if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js','export-pipeline.js'): return self.send(404,{'error':'Не найдено'})
             return self.send(200,(ROOT/'web'/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/javascript')
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):

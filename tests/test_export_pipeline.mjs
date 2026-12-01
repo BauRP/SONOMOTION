@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {streamExportFrames} from '../web/export-pipeline.js';
+const M=1024*1024;
+const ids=[],sent=[],confirmed=[];
+let active=0,maxActive=0,release;
+const gate=new Promise(r=>release=r);
+const sizes=[6,6,10,4,20,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1].map(x=>x*M);
+const run=streamExportFrames(sizes.length,async i=>{ids.push(i);return {id:i,size:sizes[i]};},async(start,batch)=>{
+ assert.equal(active,0);active++;maxActive=Math.max(active,maxActive);
+ assert.equal(start,sent.length);sent.push(...batch.map(x=>x.id));
+ assert(batch.length<=12);assert(batch.length===1||batch.reduce((a,b)=>a+b.size,0)<=12*M);
+ if(start===0)await gate;
+ active--;return {written:start+batch.length};
+},()=>false,n=>confirmed.push(n));
+for(let i=0;i<10;i++)await Promise.resolve();
+assert(ids.length>=4,'next batch must render during first upload');
+release();await run;
+assert.deepEqual(ids,Array.from({length:sizes.length},(_,i)=>i));
+assert.deepEqual(sent,ids);assert.equal(confirmed.at(-1),sizes.length);assert.equal(maxActive,1);
+await assert.rejects(streamExportFrames(1,async()=>({size:33*M}),async()=>{throw Error('unexpected')},()=>false,()=>{}),/размер/);
+await assert.rejects(streamExportFrames(1,async()=>({size:1}),async()=>({written:0}),()=>false,()=>{}),/Не подтверждена/);
+let sends=0;
+await assert.rejects(streamExportFrames(25,async()=>({size:1}),async()=>{sends++;throw Error('network failed')},()=>false,()=>{}),/network failed/);
+assert.equal(sends,1);
+let stop=false;
+await assert.rejects(streamExportFrames(25,async i=>{if(i===13)stop=true;return {size:1}},async(start,batch)=>({written:start+batch.length}),()=>stop,()=>{}),/отменён/);
+console.log('Ordered overlapping frame pipeline, byte limits, carry, errors and cancellation: PASS');

@@ -25,7 +25,7 @@ try {
   assert.equal((await post('/api/export/cancel?id='+cancelled.id)).ok,true);
   assert.deepEqual(readdirSync(info.output),before);
   const late=await fetch(base+'/api/export/frames?id='+cancelled.id+'&start=1&count=1',{method:'POST',headers:{'X-MVS-Token':info.token},body:cancelFrame});assert.equal(late.status,400);await late.text();
-  for(const [id,w,h] of [['08b-boombox',1280,720],['09-cassette',1080,1920]]){
+  for(const [id,w,h] of [['08b-boombox',1280,720],['09-cassette',1080,1920],['05-halo',1920,1080],['08-avatar',720,1280]]){
     const p=presets.find(x=>x.id===id);assert(p,id);const c=new Canvas(w,h),ctx=c.getContext('2d'),s=emptySignal();s.energy=.6;s.bass=.75;s.mid=.4;s.bands.fill(.5);
     const j=await post(`/api/export/start?w=${w}&h=${h}&frames=${frames}&title=smoke`,wav);
     assert.equal((await post('/api/export/touch?id='+j.id)).ok,true);
