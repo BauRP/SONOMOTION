@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -85,3 +85,19 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  if(w<h)assert.equal(bw,w*.88);
 }
 console.log('Sunset deck fits portrait and landscape; reflection stops above caption: PASS');
+
+const isolated=emptySignal();isolated.high=1;
+assert.equal(speakerPulse(isolated,'bass'),0);assert.equal(speakerPulse(isolated,'mid'),0);assert.equal(speakerPulse(isolated,'high'),.7);
+isolated.high=0;isolated.mid=1;
+assert.equal(speakerPulse(isolated,'high'),0);assert.equal(speakerPulse(isolated,'mid'),.65);
+isolated.mid=0;isolated.fx={speaker:.8};
+assert.equal(speakerPulse(isolated,'bass'),.8);assert(Math.abs(speakerPulse(isolated,'mid')-.28)<1e-9);
+for(const [w,h] of [[640,360],[360,640]])for(const scene of ['club','boombox']){
+ const c=new Canvas(w,h),ctx=c.getContext('2d'),preset={scene,bindings:{speaker:{channel:'bass',gain:1}}},m={artist:'Әнші',track:'Ғажап'};
+ render(ctx,preset,m,emptySignal(),1,w,h,{});const quiet=c.toBufferSync('png');
+ for(const band of ['mid','high']){
+  const s=emptySignal();s[band]=1;render(ctx,preset,m,s,1,w,h,{});const peak=c.toBufferSync('png');
+  assert(!quiet.equals(peak),scene+' '+band);render(ctx,preset,m,s,1,w,h,{});assert(peak.equals(c.toBufferSync('png')));
+ }
+}
+console.log('Separate bass/mid/high driver response and deterministic scene pixels: PASS');

@@ -78,15 +78,23 @@ function tempoTracker(){
 }
 // Local tempo is estimated from actual detected accents, never a generated beat grid.
 function sectionTempoTracker(n){
- const sectionFrames=1200,sections=[];let current=0,tracker=tempoTracker();
+ const sectionFrames=1200,sections=[];let current=0,tracker=tempoTracker(),lastFrame=-1;
  const enabled=n>sectionFrames;
  function advance(frame){
   const index=Math.min(Math.ceil(n/sectionFrames)-1,Math.floor(frame/sectionFrames));
   while(current<index){sections.push(tracker.result());tracker=tempoTracker();current++;}
  }
  return {
-  push(frame){if(enabled){advance(frame);tracker.push(frame);}},
-  pause(frame){if(enabled){advance(frame);tracker.pause();}},
+  push(frame){if(enabled){
+   if(!Number.isInteger(frame)||frame<0||frame<=lastFrame)return;
+   const previousSection=current;
+   advance(frame);
+   // Preserve one measured interval across an adjacent section boundary,
+   // never bridge silence or invent an accent.
+   if(current===previousSection+1&&lastFrame>=0&&frame-lastFrame<=90)tracker.push(lastFrame);
+   tracker.push(frame);lastFrame=frame;
+  }},
+  pause(frame){if(enabled){advance(frame);tracker.pause();lastFrame=-1;}},
   result(){if(!enabled)return null;advance(n-1);sections.push(tracker.result());return {sectionFrames,sections};}
  };
 }
@@ -151,4 +159,24 @@ for(let f=0;f<n;f++){
 }
 
 const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections});else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections},[raw.buffer,wave.buffer]);}
-self.onmessage=({data})=>{try{const g=analyse(data);let step=g.next();if(data.remote){(async()=>{while(!step.done){const {action,phase,start,count,body}=step.value;const q=new URLSearchParams({id:data.remote.id,start,count});if(phase)q.set('phase',phase);const path=action?'/api/audio/analysis/'+action:'/api/audio/chunk';const r=await fetch(path+'?'+q,{method:'POST',headers:{'X-MVS-Token':data.remote.token},body});if(!r.ok)throw Error('Не удалось обработать блок аудио');if(action==='write'){const ack=await r.json();if(ack.written!==start+count)throw Error('Блок не сохранён');step=g.next();}else{const b=await r.arrayBuffer();if(b.byteLength!==count*4*(action?135:1))throw Error('Неполные аудиоданные');step=g.next(new Float32Array(b));}}})().catch(e=>self.postMessage({error:e.message}));}else if(!step.done)throw Error('Неожиданный запрос аудио');}catch(e){self.postMessage({error:e.message});}};
+async function requestAnalysisBlock(remote,{action,phase,start,count,body}){
+ const q=new URLSearchParams({id:remote.id,start,count});if(phase)q.set('phase',phase);
+ const path=action?'/api/audio/analysis/'+action:'/api/audio/chunk';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ try{
+  const r=await fetch(path+'?'+q,{method:'POST',headers:{'X-MVS-Token':remote.token},body,signal:controller.signal});
+  if(!r.ok)throw Error('Не удалось обработать блок аудио');
+  if(action==='write'){
+   const ack=await r.json();if(ack.written!==start+count)throw Error('Блок не сохранён');
+   return undefined;
+  }
+  const b=await r.arrayBuffer();if(b.byteLength!==count*4*(action?135:1))throw Error('Неполные аудиоданные');
+  return new Float32Array(b);
+ }catch(e){if(controller.signal.aborted)throw Error('Истекло время обработки блока аудио');throw e;}
+ finally{clearTimeout(timer);}
+}
+self.onmessage=({data})=>{try{
+ const g=analyse(data);let step=g.next();
+ if(data.remote){(async()=>{while(!step.done)step=g.next(await requestAnalysisBlock(data.remote,step.value));})().catch(e=>self.postMessage({error:e.message}));}
+ else if(!step.done)throw Error('Неожиданный запрос аудио');
+}catch(e){self.postMessage({error:e.message});}};

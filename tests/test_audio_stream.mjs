@@ -18,11 +18,20 @@ try {
   const sr=24000,duration=65.25,n=sr*duration,wav=Buffer.alloc(44+n*2);
   wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
   const pcm=new Float32Array(n);for(let i=0;i<n;i++){let t=i/sr;let x=t>=22&&t<27?0:Math.round((2500*Math.sin(t*2*Math.PI*440)+8000*Math.sin(t*2*Math.PI*70)*Math.exp(-(t%.5)*30)));wav.writeInt16LE(x,44+i*2);pcm[i]=x/32768;}
-  function analyse(data){return new Promise((resolve,reject)=>{const self={postMessage(r){if(r.error)reject(Error(r.error));if(r.done)resolve(r);}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Uint16Array,Array,Number,URLSearchParams,fetch:(p,o)=>fetch(base+p,o)});self.onmessage({data});});}
+  function analyse(data){return new Promise((resolve,reject)=>{const self={postMessage(r){if(r.error)reject(Error(r.error));if(r.done)resolve(r);}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Uint16Array,Array,Number,URLSearchParams,AbortController,setTimeout,clearTimeout,fetch:(p,o)=>fetch(base+p,o)});self.onmessage({data});});}
   let r=await post('/api/audio/prepare',wav);assert(r.ok,await r.clone().text());const meta=await r.json();assert.equal(meta.samples,n);assert.equal(meta.duration,duration);
   const again=await post('/api/audio/prepare',wav);assert.equal(again.status,400);assert.match((await again.json()).error,/Предыдущий анализ/);
   const bad=await post('/api/audio/chunk?id='+meta.id+'&start=0&count=240001');assert.equal(bad.status,400);
   const noAuth=await fetch(base+'/api/audio/chunk?id='+meta.id+'&start=0&count=1',{method:'POST'});assert.equal(noAuth.status,403);
+  // Simulated stalled response body must abort the worker request and never emit a completed analysis.
+  const timeoutWorker=await new Promise((resolve,reject)=>{
+    let requests=0;const self={postMessage(r){if(r.done)reject(Error('Unexpected completed analysis'));if(r.error)resolve({error:r.error,requests});}};
+    vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Uint16Array,Array,Number,URLSearchParams,AbortController,setTimeout:fn=>setTimeout(fn,10),clearTimeout,fetch:async(p,o)=>{
+      requests++;return {ok:true,arrayBuffer:()=>new Promise((res,rej)=>o.signal.addEventListener('abort',()=>rej(Error('aborted')),{once:true}))};
+    }});
+    self.onmessage({data:{remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration}});
+  });
+  assert.match(timeoutWorker.error,/Истекло время/);assert.equal(timeoutWorker.requests,1);
   const direct=await analyse({samples:pcm,rate:sr,duration});const streamed=await analyse({remote:{id:meta.id,samples:meta.samples,token},rate:sr,duration});
   assert.deepEqual(streamed.frames,direct.frames);assert.deepEqual(streamed.wave,direct.wave);
   const premature=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600');assert.equal(premature.status,400);

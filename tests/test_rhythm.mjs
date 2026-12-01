@@ -125,3 +125,14 @@ for(const [n,stride] of [[1,1],[601,1],[12001,2],[25001,3]]){
  }
 }
 console.log('Exact sampled normalization, reusable typed buffer and disk/direct equivalence: PASS');
+
+for(const gap of [20,30,45,90]){
+ const c={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};vm.createContext(c);vm.runInContext(src,c);
+ const make=()=>vm.runInContext('sectionTempoTracker(1800)',c);
+ const cross=make(),paused=make();
+ const prior=1200-gap;cross.push(prior);paused.push(prior);paused.pause(1199);
+ for(let i=0;i<6;i++){cross.push(1200+i*gap);paused.push(1200+i*gap);}
+ assert.equal(cross.result().sections[1].bpm,Math.round(36000/gap)/10);
+ assert.equal(paused.result().sections[1],null);
+}
+console.log('Measured boundary intervals retained; no crossing silent breaks: PASS');
