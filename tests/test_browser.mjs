@@ -17,6 +17,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);
  await page.locator('#catalog button[data-id="05-halo"]').click();
+ await page.waitForFunction(()=>document.getElementById('sceneName').textContent.includes('Неоновое кольцо'));
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
  const sr=24000,n=sr*2,wav=Buffer.alloc(44+n*2);
@@ -25,6 +26,7 @@ try{
  await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  assert.match(await page.locator('#status').textContent(),/Музыка готова/);
+ await page.waitForFunction(()=>document.getElementById('audio').readyState>=2,{},{timeout:15000});
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').currentTime>.20,{},{timeout:10000});
  await page.locator('#play').click();
@@ -35,7 +37,8 @@ try{
  await page.locator('#res').selectOption('720');
  assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);
  await page.locator('#export').click();
- await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:'),{},{timeout:180000});
+ await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:180000});
+ assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
  const files=readdirSync(info.output).filter(x=>x.endsWith('.mp4'));assert.equal(files.length,1);
  const p=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,files[0])]));
  const v=p.streams.find(x=>x.codec_type==='video'),a=p.streams.find(x=>x.codec_type==='audio');
