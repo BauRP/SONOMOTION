@@ -204,7 +204,16 @@ function hud(c,w,h,s,t,m,img){
  for(let j=0;j<4;j++){let x=pad+cw*rnd(j+8),y=h*(.12+.48*rnd(j+25));glow(c,x,y,u*.055,'rgba(255,54,66,.20)');circle(c,x,y,3+3*s.beat,'#ff4b5e');line(c,[[x-10,y],[x+10,y]],'#d75258',1)}
  let px=p?w*.5:w*.82,py=p?h*.24:h*.34,iw=Math.min(w*(p?.37:.19),u*.32);picture(c,img.cover,px-iw/2,py-iw/2,iw,iw);c.strokeStyle='#74c3a9';c.strokeRect(px-iw/2-3,py-iw/2-3,iw+6,iw+6);glassSheen(c,px-iw/2,py-iw/2,iw,iw,.15);for(const sign of [-1,1])for(const side of [-1,1]){let x=px+sign*(iw*.5+7),y=py+side*(iw*.5+7);line(c,[[x-sign*iw*.13,y],[x,y],[x,y-side*iw*.13]],'#83e4c3',1.8);}
  for(let j=0;j<3;j++){rect(c,px-iw/2,py+iw*(.55+j*.085),iw,.045*iw,'#17392e');rect(c,px-iw/2,py+iw*(.55+j*.085),iw*(.2+.8*(s.bands[j*17]||0)),.045*iw,'#57c1a0')}
- const tx=p?w*.5:pad+u*.018,ty=p?h*.48:h*.34,align=p?'center':'left';label(c,m.artist,tx,ty,Math.min(u*.13,w*.095),{max:p?cw*.92:w*.60,align,outline:true,width:2,color:'#6da68f',weight:'900'});label(c,m.track,tx,ty+h*.16,Math.min(u*.075,w*.065),{max:p?cw*.92:w*.60,align,weight:'900',color:'#f4f9f6'});label(c,m.extra,pad+9,h*.09,u*.019,{max:cw*.7,align:'left',color:'#74d2af'});
+ const tx=p?w*.5:pad+u*.018,ty=p?h*.48:h*.34,align=p?'center':'left';
+ const artist=String(m.artist||''),words=artist.trim().split(/\s+/),two=words.length>1&&artist.length>9;
+ let top=artist,bottom='';
+ if(two){let split=1,best=Infinity;for(let i=1;i<words.length;i++){let diff=Math.abs(words.slice(0,i).join(' ').length-words.slice(i).join(' ').length);if(diff<best){best=diff;split=i;}}top=words.slice(0,split).join(' ');bottom=words.slice(split).join(' ');}
+ const sz=Math.min(u*.13,w*.095),max=p?cw*.92:w*.53;
+ const titleOpts={max,align,outline:true,width:2.1,color:'#6da68f',weight:'900',glow:'#2a7866',blur:4+5*s.energy};
+ label(c,top,tx,ty-(two?h*.045:0),sz,titleOpts);if(two)label(c,bottom,tx,ty+h*.09,sz,titleOpts);
+ if(!p){for(let i=0;i<2;i++){let xx=w*(.61+i*.029),yy=ty-(two?h*.045:0),r=u*.032;line(c,[[xx-r*.7,yy-r],[xx+r*.3,yy],[xx-r*.7,yy+r]],'#79d6ae',2);}}
+ label(c,m.track,tx,ty+h*(two?.23:.16),Math.min(u*.075,w*.065),{max:p?cw*.92:w*.60,align,weight:'900',color:'#f4f9f6',glow:'#c4eae0',blur:4});
+ label(c,m.extra,pad+9,h*.09,u*.019,{max:cw*.7,align:'left',color:'#74d2af'});
  const base=h*.88,rows=[];
  // Perspective spectral terrain: peak heights follow real frequency bands.
  for(let j=0;j<10;j++){let row=[],dep=j/9;

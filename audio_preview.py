@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from disk_budget import require_space
 
 AUDIO_FORMATS = 'mp3,wav,flac,mov,ogg,aac,matroska,webm'
 
@@ -30,15 +31,17 @@ class PreviewCache:
             source = tmp / 'input'
             output = tmp / 'preview.mp3'
             save_input(source)
+            require_space(tmp,0)
             subprocess.run([exe, '-hide_banner', '-loglevel', 'error', '-nostdin',
                 '-protocol_whitelist', 'file,pipe', '-format_whitelist', AUDIO_FORMATS,
                 '-i', str(source), '-map', '0:a:0', '-vn', '-ac', '2', '-ar', '48000',
                 '-t', str(duration_limit), '-c:a', 'libmp3lame', '-b:a', '192k',
-                '-y', str(output)], check=True, timeout=300,
+                '-y', str(output)], check=True, timeout=max(300,min(1800,duration_limit//12)),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if not output.is_file() or output.stat().st_size == 0:
                 raise ValueError('Не удалось подготовить звук')
             source.unlink()
+            require_space(tmp,0)
             key = secrets.token_urlsafe(24)
             with self.lock:
                 self.items[key] = {'tmp': tmp, 'path': output, 'last': time.monotonic(), 'readers': 0, 'retired': False}

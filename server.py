@@ -4,6 +4,7 @@ import http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, t
 from pathlib import Path
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames
+from disk_budget import require_space, decode_limit, analysis_size
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
 LIB = HOME / 'Визуализации'
@@ -14,7 +15,7 @@ MAX_ASSET=128*1024*1024
 SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
 RESERVED_IDS={'__proto__','constructor','prototype'}
 PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock()
-AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=7200
+AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=21600
 PLAYBACK=PreviewCache()
 
 
@@ -165,6 +166,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def save_body(self,path,limit):
         n=self.body_length(limit)
         if not n: raise ValueError('Пустой аудиофайл')
+        require_space(path.parent,n)
         with open(path,'wb') as out:
             while n:
                 chunk=self.rfile.read(min(n,1024*1024))
@@ -279,11 +281,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if AUDIO: raise ValueError('Предыдущий анализ ещё не завершён')
                     tmp=Path(tempfile.mkdtemp(prefix='sonomotion-audio-'))
                     self.save_body(tmp/'input',MAX_UPLOAD)
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(AUDIO_LIMIT+1),'-f','f32le','-y',str(tmp/'pcm')]
-                    subprocess.run(cmd,check=True,timeout=300,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    limit=decode_limit(tmp,AUDIO_LIMIT)
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(limit+1),'-f','f32le','-y',str(tmp/'pcm')]
+                    subprocess.run(cmd,check=True,timeout=max(300,min(1800,limit//12)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                     size=(tmp/'pcm').stat().st_size
-                    if not size or size%4 or size>AUDIO_LIMIT*AUDIO_RATE*4: raise ValueError('Пустая песня или длительность больше 120 минут')
+                    if not size or size%4: raise ValueError('Пустая или повреждённая песня')
+                    if size>limit*AUDIO_RATE*4:
+                        raise ValueError('Длительность превышает 6 часов' if limit==AUDIO_LIMIT else f'Для этой песни недостаточно свободного места (доступно около {limit//60} мин)')
                     (tmp/'input').unlink()
+                    require_space(tmp,analysis_size(size//4))
                     aid=secrets.token_hex(16)
                     with LOCK: AUDIO[aid]={'tmp':tmp,'samples':size//4,'last':time.monotonic()}
                     self.send(200,{'id':aid,'samples':size//4,'rate':AUDIO_RATE,'duration':size/4/AUDIO_RATE})
@@ -314,6 +320,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             raise ValueError('Неверная последовательность анализа')
                         data=self.get_body(length)
                         if len(data)!=length: raise ValueError('Неполные данные анализа')
+                        if phase=='raw': require_space(j['tmp'],length)
                         with path.open('r+b' if path.exists() else 'wb') as f:
                             f.seek(start*135*4); f.write(data)
                         j[field]=start+count
@@ -398,6 +405,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         data=self.get_body(32*1024*1024); count=int(q['count'][0]); start=int(q['start'][0])
                         if count<1 or count>30 or start!=j['written'] or start+count>j['n']: raise ValueError('Неверная последовательность кадров')
                         validate_frames(data,count,j['width'],j['height'])
+                        require_space(j['tmp'],max(8*1024*1024,len(data)*2))
                         try: j['proc'].stdin.write(data); j['proc'].stdin.flush()
                         except (BrokenPipeError,OSError):
                             msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
@@ -407,7 +415,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if action=='finish':
                         if j['written']!=j['n']: raise ValueError('Не все кадры переданы')
                         try:
-                            j['proc'].stdin.close(); rc=j['proc'].wait(timeout=180); j['log'].close()
+                            part=j['tmp']/'output.mp4'
+                            size=part.stat().st_size if part.exists() else 0
+                            finish_timeout=max(180,min(1800,60+math.ceil(size/(8*1024*1024))))
+                            j['proc'].stdin.close(); rc=j['proc'].wait(timeout=finish_timeout); j['log'].close()
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             os.replace(j['tmp']/'output.mp4',j['target']); filename=j['target'].name
                         finally:
