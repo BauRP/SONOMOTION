@@ -2,6 +2,7 @@
 from __future__ import annotations
 import http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
+from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
 LIB = HOME / 'Визуализации'
@@ -13,6 +14,7 @@ SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
 RESERVED_IDS={'__proto__','constructor','prototype'}
 PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock()
 AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=7200
+PLAYBACK=PreviewCache()
 
 
 def ffmpeg():
@@ -103,6 +105,7 @@ def clean_job(j):
 def expire_jobs():
     while True:
         time.sleep(15)
+        PLAYBACK.prune()
         with LOCK:
             expired=[]
             for k,v in list(AUDIO.items()):
@@ -176,6 +179,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         try:
             if path=='/api/info': return self.send(200,{'token':TOKEN,'ffmpeg':bool(ffmpeg()),'folder':str(LIB),'output':str(OUT)}) if self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none') else self.send(403,{'error':'Forbidden'})
+            if path.startswith('/playback/'):
+                if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
+                key=path.removeprefix('/playback/')
+                try:
+                    with PLAYBACK.open(key) as (stream,size):
+                        requested=self.headers.get('Range')
+                        bounds=byte_range(requested,size)
+                        if bounds is None:
+                            self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.send_header('Content-Length','0'); self.end_headers(); return
+                        start,end=bounds
+                        stream.seek(start)
+                        self.send_response(206 if requested else 200)
+                        self.send_header('Content-Type','audio/mpeg')
+                        self.send_header('Content-Length',str(end-start+1))
+                        self.send_header('Accept-Ranges','bytes')
+                        self.send_header('Cache-Control','no-store')
+                        self.send_header('Cross-Origin-Resource-Policy','same-origin')
+                        self.send_header('X-Content-Type-Options','nosniff')
+                        if requested: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+                        self.end_headers()
+                        remaining=end-start+1
+                        try:
+                            while remaining:
+                                chunk=stream.read(min(remaining,256*1024))
+                                if not chunk: break
+                                self.wfile.write(chunk); remaining-=len(chunk)
+                        except (BrokenPipeError,ConnectionResetError): pass
+                        return
+                except FileNotFoundError: return self.send(404,{'error':'Копия воспроизведения недоступна'})
             if path=='/api/presets': return self.send(200,scan())
             if path.startswith('/asset/'):
                 _,_,pid,asset=path.split('/',3)
@@ -194,6 +226,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
         u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
         try:
+            if u.path=='/api/playback/prepare':
+                exe=ffmpeg()
+                if not exe: raise ValueError('FFmpeg не найден')
+                key=PLAYBACK.prepare(exe,lambda path:self.save_body(path,MAX_UPLOAD),AUDIO_LIMIT)
+                try: return self.send(200,{'id':key,'url':'/playback/'+key})
+                except Exception:
+                    PLAYBACK.release(key)
+                    raise
+            if u.path in ('/api/playback/release','/api/playback/touch'):
+                key=q.get('id',[''])[0]
+                if u.path.endswith('/release'):
+                    PLAYBACK.release(key)
+                    return self.send(200,{'ok':True})
+                return self.send(200,{'ok':PLAYBACK.touch(key)})
             if u.path=='/api/audio/prepare':
                 exe=ffmpeg()
                 if not exe: raise ValueError('FFmpeg не найден')
@@ -204,7 +250,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if AUDIO: raise ValueError('Предыдущий анализ ещё не завершён')
                     tmp=Path(tempfile.mkdtemp(prefix='sonomotion-audio-'))
                     self.save_body(tmp/'input',MAX_UPLOAD)
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist','mp3,wav,flac,mov,ogg,aac,matroska,webm','-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(AUDIO_LIMIT+1),'-f','f32le','-y',str(tmp/'pcm')]
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(AUDIO_LIMIT+1),'-f','f32le','-y',str(tmp/'pcm')]
                     subprocess.run(cmd,check=True,timeout=300,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                     size=(tmp/'pcm').stat().st_size
                     if not size or size%4 or size>AUDIO_LIMIT*AUDIO_RATE*4: raise ValueError('Пустая песня или длительность больше 120 минут')
@@ -266,7 +312,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self.save_body(tmp/'audio',MAX_UPLOAD)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
                     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
                     jid=secrets.token_hex(16)
                     with LOCK: JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
@@ -323,5 +369,6 @@ def main():
     finally:
         for j in list(JOBS.values()): clean_job(j)
         for j in list(AUDIO.values()): shutil.rmtree(j['tmp'],ignore_errors=True)
+        PLAYBACK.close()
         s.server_close()
 if __name__=='__main__': main()

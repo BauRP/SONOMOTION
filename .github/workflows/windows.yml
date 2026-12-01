@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'server.py'
+      - 'audio_preview.py'
       - 'make_presets.py'
       - 'web/**'
       - 'tests/**'
@@ -32,13 +33,15 @@ jobs:
       - name: Prepare and test
         run: |
           python make_presets.py
-          python -m compileall -q server.py make_presets.py
+          python -m compileall -q server.py make_presets.py audio_preview.py
           node --check web/engine.js
           node --check web/app.js
           node --check web/audio-worker.js
           python server.py --self-test
           node tests/test_rhythm.mjs
           node tests/test_audio_stream.mjs
+          python tests/test_audio_preview.py
+          python tests/test_playback_http.py
           node tests/test_lyrics.mjs
           python tests/test_streaming.py
           node tests/test_render.mjs
