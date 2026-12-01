@@ -7,6 +7,7 @@ function fft(re,im){for(let i=1;i<N;i++){let j=reversed[i];if(i<j){let r=re[i],v
 function tempoTracker(){
  const counts=new Uint32Array(185);let previous=-1,total=0;
  return {
+  pause(){previous=-1;},
   push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;}previous=frame;},
   result(){if(total<6)return null;let best=0,center=0;
    for(let i=20;i<=90;i++){let score=0;for(let j=Math.max(20,i-2);j<=Math.min(90,i+2);j++)score+=counts[j];if(score>best){best=score;center=i;}}
@@ -43,7 +44,7 @@ for(let f=0;f<n;f++){
   let threshold=Math.max(.22,fluxAvg*1.55,fluxAvg+1.65*Math.sqrt(Math.max(0,fluxVar)));
   let kick=bassRaw-prevBass>.18&&bassRaw>.25&&rms-prevRms>-.04;
   let accent=flux>threshold&&flux-fluxAvg>.12&&(f*H+N/2<length||rms>prevRms+.025);
-  if(r<.0001){quiet++;beat=0;}else{quiet=0;if((accent||kick)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);}else beat*=.80;}
+  if(r<.0001){quiet++;beat=0;if(quiet===90)tempo.pause();}else{quiet=0;if((accent||kick)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);}else beat*=.80;}
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
   for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;if(quiet>=12)smooth[j]=0;raw[off+j]=Math.min(1,smooth[j]);}

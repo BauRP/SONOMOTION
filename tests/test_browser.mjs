@@ -18,6 +18,10 @@ try{
  await page.goto(base);
  await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>document.getElementById('sceneName').textContent.includes('Неоновое кольцо'));
+ await page.evaluate(()=>{window.__catalogThumb=document.querySelector('[data-id="05-halo"] canvas');});
+ await page.locator('#catalog button[data-id="04-club"]').click();
+ await page.locator('#catalog button[data-id="05-halo"]').click();
+ assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
  const sr=24000,n=sr*2,wav=Buffer.alloc(44+n*2);

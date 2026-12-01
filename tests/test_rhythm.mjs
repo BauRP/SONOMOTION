@@ -31,3 +31,13 @@ assert(recovered&&Math.abs(recovered.bpm-120)<.1&&recovered.confidence>=.75);
 assert.equal(track([30,60,45,60,70,30,90,25,30,60,41,55]),null);
 assert.equal(track([120,120,120,120,120,120,120]),null);
 console.log('Tempo recovery with missed accents and rejection of ambiguous cadences');
+const pauseContext={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};vm.createContext(pauseContext);vm.runInContext(src,pauseContext);
+const paused=vm.runInContext('tempoTracker()',pauseContext);for(let j=0;j<4;j++){for(let i=0;i<3;i++)paused.push(j*200+i*30);paused.pause();}
+assert.equal(paused.result().bpm,120);
+for(const [hz,period] of [[180,.4],[1600,.6],[5000,.75]]){
+ const input=Float32Array.from({length:sr*7},(_,i)=>{const t=i/sr,u=(t-.5)%period;return .04*Math.sin(2*Math.PI*330*t)+(t>=.5&&u<.065?.65*Math.sin(2*Math.PI*hz*u)*Math.exp(-u*50):0)});
+ const out=analyse(input),hits=[];for(let i=0;i<out.n;i++)if(out.frames[i*71+70]===1)hits.push(i/60);
+ assert(out.tempo&&Math.abs(out.tempo.bpm-60/period)<3);
+ for(let t=.5;t<6.95;t+=period)assert(hits.some(v=>Math.abs(v-t)<.06),'Missed transient '+hz+' Hz at '+t);
+}
+console.log('Tempo across silent breaks and synthetic mid/high transients: PASS');

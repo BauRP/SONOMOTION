@@ -308,16 +308,29 @@ export function reactionValue(rule,s){
 }
 // Convert an inclusive source band range to equally spaced display bins.
 export function spectrumLevels(s,options,count,mirror=false){
- const [lo,hi]=options.band??[0,63],length=hi-lo+1,values=new Float32Array(count);
+ const [lo,hi]=options.band??[0,63],length=hi-lo+1,values=new Float32Array(count),threshold=options.threshold??0,gain=options.gain??1;
  for(let i=0;i<count;i++){
-  let u=mirror?Math.abs((i+.5)/count*2-1):(i+.5)/count;
-  if(options.direction==='reverse')u=1-u;
-  const index=lo+Math.min(length-1,Math.floor(u*length));
-  const half=mirror?Math.max(1,Math.ceil(count/2)):count;
-  // Average complete source bins when reducing the number of display bars.
-  const radius=Math.max(0,(length/half-1)/2);
-  const start=Math.max(lo,Math.ceil(index-radius)),end=Math.min(hi,Math.floor(index+radius));
-  values[i]=clamp(reactionValue({...options,channel:'band',band:[start,end]},s)*(options.gain??1));
+  const center=mirror?Math.abs((i+.5)/count*2-1):(i+.5)/count;
+  const u=options.direction==='reverse'?1-center:center;
+  const half=mirror?Math.max(1,count/2):count;
+  let v=0;
+  if(length<=half){v=clamp(Number(s.bands[lo+Math.min(length-1,Math.floor(u*length))])||0);}
+  else{
+   // Every source bin contributes by the portion of its interval covered by this display cell.
+   let a,b;
+   if(mirror){const x=i/count*2-1,y=(i+1)/count*2-1;a=x*y<=0?0:Math.min(Math.abs(x),Math.abs(y));b=Math.max(Math.abs(x),Math.abs(y));}
+   else{a=i/count;b=(i+1)/count;}
+   if(options.direction==='reverse')[a,b]=[1-b,1-a];
+   a*=length;b*=length;
+   for(let k=Math.floor(a);k<Math.min(length,Math.ceil(b));k++){
+    const weight=Math.max(0,Math.min(b,k+1)-Math.max(a,k));
+    v+=clamp(Number(s.bands[lo+k])||0)*weight;
+   }
+   v/=b-a;
+  }
+  if(threshold)v=clamp((v-threshold)/(1-threshold));
+  switch(options.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
+  values[i]=clamp(v*gain);
  }
  return values;
 }

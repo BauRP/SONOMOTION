@@ -46,3 +46,7 @@ assert.equal(spectrumLevels(narrow,{band:[10,10],threshold:.5,curve:'strong'},8)
 const spectralPreset={scene:'layers',layers:[{type:'background',color:'#101020'},{type:'bars',count:16,w:.85,h:.22,y:.7,color:'#ff9f46',spectrum:{band:[9,10],gap:.6}},{type:'ring',count:32,w:.4,h:.4,y:.4,color:'#42caff',spectrum:{band:[9,10],reach:.7,thickness:3},portrait:{w:.7,h:.28}}]};
 for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,spectralPreset,{},quiet,1,w,h);const a=c.toBufferSync('png');render(ctx,spectralPreset,{},narrow,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,spectralPreset,{},narrow,1,w,h);assert(b.equals(c.toBufferSync('png')));}
 console.log('Custom spectrum: range, direction, mirror, reaction, two layouts and deterministic output');
+
+for(const n of [8,13,31]){for(const direction of ['forward','reverse']){for(let k=0;k<64;k++){const impulse=emptySignal();impulse.bands[k]=1;const v=spectrumLevels(impulse,{direction},n);assert(Math.abs(v.reduce((a,b)=>a+b,0)-n/64)<1e-6,'Lost band '+k+' at '+n);}}}
+const full=emptySignal();full.bands.fill(.5);for(const n of [8,13,31,64,128])assert(spectrumLevels(full,{},n,true).every(v=>Math.abs(v-.5)<1e-6));
+console.log('Full source spectrum coverage on reduction, including edge bands: PASS');
