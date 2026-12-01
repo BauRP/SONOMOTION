@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -78,3 +78,10 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const two
  }
 }
 console.log('HUD title and spectral terrain remain separate in all four sizes: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const {bw,bh,cy,reflectionStart,reflectionEnd}=sunsetDeckLayout(w,h);
+ assert(bw<=w*.88+1e-8&&cy-bh/2>h*.2&&reflectionStart<reflectionEnd&&reflectionEnd<h*.91);
+ if(w<h)assert.equal(bw,w*.88);
+}
+console.log('Sunset deck fits portrait and landscape; reflection stops above caption: PASS');

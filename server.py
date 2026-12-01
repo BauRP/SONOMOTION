@@ -524,9 +524,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
         n=int(self.headers.get('Content-Length','0'))
         if n<0 or n>limit: raise ValueError('Слишком большой файл')
         return n
+    def read_body_chunk(self,n):
+        try: chunk=self.rfile.read(n)
+        except OSError:
+            self._body_read_failed=True
+            raise
+        self._body_received+=len(chunk)
+        return chunk
+    def discard_rejected_upload(self,path):
+        # Authorized, size-bounded uploads only. Drain outside all job locks
+        # so the client receives the rejection instead of a reset while writing.
+        limits={'/api/audio/prepare':MAX_UPLOAD,'/api/playback/prepare':MAX_UPLOAD,'/api/export/start':MAX_UPLOAD,'/api/import':256*1024*1024,'/api/export/frames':32*1024*1024,'/api/audio/analysis/write':324000}
+        if path not in limits or self._body_read_failed: return
+        try: remaining=self.body_length(limits[path])-self._body_received
+        except ValueError: return
+        if remaining<=0: return
+        old_timeout=self.connection.gettimeout(); deadline=time.monotonic()+10
+        try:
+            while remaining>0:
+                left=deadline-time.monotonic()
+                if left<=0: break
+                self.connection.settimeout(min(2,left))
+                chunk=self.rfile.read1(min(remaining,64*1024))
+                if not chunk: break
+                remaining-=len(chunk)
+        except OSError: pass
+        finally: self.connection.settimeout(old_timeout)
     def get_body(self,limit):
         n=self.body_length(limit)
-        b=self.rfile.read(n)
+        b=self.read_body_chunk(n)
         if len(b)!=n: raise ValueError('Неполные данные')
         return b
     def save_body(self,path,limit):
@@ -535,7 +561,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         require_space(path.parent,n)
         with open(path,'wb') as out:
             while n:
-                chunk=self.rfile.read(min(n,1024*1024))
+                chunk=self.read_body_chunk(min(n,1024*1024))
                 if not chunk: raise ValueError('Неполные данные')
                 out.write(chunk); n-=len(chunk)
     def send_asset(self,z,asset):
@@ -630,6 +656,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(200,(ROOT/'web'/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/javascript')
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):
+        self._body_received=0; self._body_read_failed=False
         if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
         u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
         try:
@@ -872,7 +899,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             with LOCK: JOBS.pop(jid,None)
                         return self.send(200,{'file':filename})
             self.send(404,{'error':'Не найдено'})
-        except Exception as e: self.send(400,{'error':str(e)})
+        except Exception as e:
+            self.discard_rejected_upload(u.path)
+            self.send(400,{'error':str(e)})
 
 def main():
     init(); scan(); s=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler); port=s.server_address[1]

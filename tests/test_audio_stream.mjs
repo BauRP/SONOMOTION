@@ -20,7 +20,7 @@ try {
   const pcm=new Float32Array(n);for(let i=0;i<n;i++){let t=i/sr;let x=t>=22&&t<27?0:Math.round((2500*Math.sin(t*2*Math.PI*440)+8000*Math.sin(t*2*Math.PI*70)*Math.exp(-(t%.5)*30)));wav.writeInt16LE(x,44+i*2);pcm[i]=x/32768;}
   function analyse(data){return new Promise((resolve,reject)=>{const self={postMessage(r){if(r.error)reject(Error(r.error));if(r.done)resolve(r);}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Uint16Array,Array,Number,URLSearchParams,fetch:(p,o)=>fetch(base+p,o)});self.onmessage({data});});}
   let r=await post('/api/audio/prepare',wav);assert(r.ok,await r.clone().text());const meta=await r.json();assert.equal(meta.samples,n);assert.equal(meta.duration,duration);
-  const again=await post('/api/audio/prepare',wav);assert.equal(again.status,400);
+  const again=await post('/api/audio/prepare',wav);assert.equal(again.status,400);assert.match((await again.json()).error,/Предыдущий анализ/);
   const bad=await post('/api/audio/chunk?id='+meta.id+'&start=0&count=240001');assert.equal(bad.status,400);
   const noAuth=await fetch(base+'/api/audio/chunk?id='+meta.id+'&start=0&count=1',{method:'POST'});assert.equal(noAuth.status,403);
   const direct=await analyse({samples:pcm,rate:sr,duration});const streamed=await analyse({remote:{id:meta.id,samples:meta.samples,token},rate:sr,duration});
