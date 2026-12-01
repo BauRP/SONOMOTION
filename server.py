@@ -138,7 +138,7 @@ def validate_binding(rule, channels):
     if rule.get('curve','linear') not in ('linear','smooth','soft','strong'):
         raise ValueError('Неверная кривая привязки')
 
-def validate_layer(l, fields, declared, channels):
+def validate_layer(l, fields, declared, channels, *, text_fields=None, image_fields=None):
     kinds={'background','image','video','text','bars','wave','ring','light','particles'}
     if l.get('type') not in kinds: raise ValueError('Неизвестный тип слоя')
     ranges={'x':(-2,3),'y':(-2,3),'w':(.001,4),'h':(.001,4),'opacity':(0,1),'scaleGain':(-.8,2),'opacityGain':(-2,2),'moveX':(-2,2),'moveY':(-2,2),'rotation':(-100,100),'rotationGain':(-20,20),'spin':(-20,20),'size':(.005,.5),'count':(1,180)}
@@ -149,6 +149,12 @@ def validate_layer(l, fields, declared, channels):
         if 'signal' in a and a['signal'] not in channels: raise ValueError('Неизвестный аудиоканал')
         if 'field' in a and a['field'] not in fields: raise ValueError('Неизвестное поле слоя')
         if 'asset' in a and a['asset'] not in declared: raise ValueError('Неизвестный ресурс слоя')
+        if 'field' in a and text_fields is not None and a['type']=='text' and a['field'] not in text_fields:
+            raise ValueError('Текстовый слой ссылается не на текст')
+        if 'field' in a and image_fields is not None and a['type'] in ('image','video') and a['field'] not in image_fields:
+            raise ValueError('Графический слой ссылается не на фото')
+        if 'asset' in a and a['type'] in ('image','video') and Path(a['asset']).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm'):
+            raise ValueError('Графический слой ссылается не на изображение или видео')
         for key,(lo,hi) in ranges.items():
             if key in a and (type(a[key]) not in (float,int) or not math.isfinite(a[key]) or not lo<=a[key]<=hi): raise ValueError('Некорректный параметр слоя: '+key)
         if 'blend' in a and a['blend'] not in ('source-over','screen','lighter','multiply','overlay','soft-light'):
@@ -282,7 +288,7 @@ def read_preset(p):
         if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
         for a in declared:
             if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'): raise ValueError('Недопустимый ресурс')
-        if m.get('scene')=='layers':
+        if m.get('scene')=='layers' or 'layers' in m:
             layers=m.get('layers')
             if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles') for l in layers): raise ValueError('Неверные слои')
         channels={'sub','bass','mid','high','energy','onset','beat','rhythm'}
@@ -296,7 +302,9 @@ def read_preset(p):
         fonts=m.get('fonts',{})
         if not isinstance(fonts,dict) or any(not isinstance(k,str) or k not in declared or Path(k).suffix.lower() not in ('.ttf','.otf','.woff2') or not isinstance(v,str) or not v.strip() or len(v)>128 for k,v in fonts.items()):
             raise ValueError('Некорректное описание шрифтов')
-        for l in m.get('layers',[]): validate_layer(l,fields,declared,channels)
+        text_fields={f['id'] for f in m.get('texts',[])}
+        image_fields={f['id'] for f in m.get('images',[])}
+        for l in m.get('layers',[]): validate_layer(l,fields,declared,channels,text_fields=text_fields,image_fields=image_fields)
         bindings=m.get('bindings',{}); reactivity=m.get('reactivity',{})
         if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
         for v in bindings.values(): validate_binding(v,channels)

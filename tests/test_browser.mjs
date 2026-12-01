@@ -27,9 +27,18 @@ try{
  const sr=24000,n=244800,duration=n/sr,wav=Buffer.alloc(44+n*2);
  wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
  for(let i=0;i<n;i++){const t=i/sr;wav.writeInt16LE(Math.round(7000*Math.sin(t*2*Math.PI*75)*Math.exp(-(t%.5)*18)+1800*Math.sin(t*2*Math.PI*440)),44+i*2);}
+ // Hold the first analysis write to verify the file chooser is locked for the worker lifetime.
+ let releaseAnalysis,enteredAnalysis;
+ const gate=new Promise(resolve=>releaseAnalysis=resolve);
+ const entered=new Promise(resolve=>enteredAnalysis=resolve);
+ let held=false;
+ await page.route('**/api/audio/analysis/write?*',async route=>{if(!held){held=true;enteredAnalysis();await gate;}await route.continue();});
  await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
+ try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
+ await page.unroute('**/api/audio/analysis/write?*');
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  assert.match(await page.locator('#status').textContent(),/Музыка готова/);
+ assert.equal(await page.locator('#music').isEnabled(),true);
  // Empty new file must not discard a successfully prepared song.
  await page.locator('#music').setInputFiles({name:'empty.wav',mimeType:'audio/wav',buffer:Buffer.alloc(0)});
  await page.waitForFunction(()=>document.getElementById('status').textContent==='Пустой аудиофайл');

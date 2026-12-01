@@ -10,6 +10,17 @@ with tempfile.TemporaryDirectory() as tmp:
             z.writestr('a.ttf',b'not decoded in schema test')
         return read_preset(path)
     assert put(base)['id']=='contract'
+    assert put({**base,'images':[{'id':'cover','label':'Фото'}],'layers':[{'type':'text','field':'words'},{'type':'image','field':'cover'}]})['id']=='contract'
+    for patch in [
+        {'layers':[{'type':'image','field':'words'}]},
+        {'images':[{'id':'cover','label':'Фото'}],'layers':[{'type':'text','field':'cover'}]},
+        {'layers':[{'type':'image','asset':'a.ttf'}]},
+        {'layers':[{'type':'text','field':'words','portrait':{'type':'image'}}]},
+        {'scene':'halo','layers':None},
+    ]:
+        try: put({**base,**patch})
+        except ValueError: pass
+        else: raise AssertionError('Invalid layer reference accepted: '+repr(patch))
     for patch in [{'fonts':[]},{'fonts':{'missing.ttf':'Family'}},{'fonts':{'a.ttf':123}},{'fonts':{'a.ttf':''}},{'texts':[{'id':'words','label':'Words','type':'unknown'}]},{'texts':[{'id':'words','label':'Words','maxLength':-1}]},{'texts':[{'id':'words','label':'Words','maxLength':True}]}]:
         try: put({**base,**patch})
         except ValueError: pass
