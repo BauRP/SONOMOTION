@@ -167,8 +167,8 @@ function sunset(c,w,h,s,t,m,img){
  label(c,m.title,cx,h*.16,Math.min(48,u*.07),{max:w*.88,weight:'800',italic:true,glow:'#933b45'});label(c,[m.artist,m.track].filter(Boolean).join('  •  '),cx,h*.91,Math.min(26,u*.036),{max:w*.9,color:'#ffe6d0'});
 }
 function person(c,x,y,k,t,col,front=false){c.save();c.translate(x,y);c.scale(k,k);let a=Math.sin(t*4.6),b=Math.sin(t*4.6+Math.PI);c.lineCap='round';circle(c,0,-137,17,front?'#b97d5b':col);c.beginPath();c.ellipse(-3,-146,17,10,-.35,0,TAU);c.fillStyle=front?'#2b2426':col;c.fill();rounded(c,-24,-117,44,70,14,col);line(c,[[-12,-55],[-13+a*24,-28],[-13+a*42,0]],front?'#202329':col,17);line(c,[[10,-55],[10+b*24,-28],[10+b*42,0]],front?'#292c34':col,17);line(c,[[-12,-1],[-4+a*42,2]],front?'#aeb1b9':col,10);line(c,[[11+b*42,-1],[20+b*42,2]],front?'#aeb1b9':col,10);line(c,[[-17,-101],[-26+a*9,-60]],col,12);c.restore()}
-function streetWalker(c,x,y,k,t,front,dir,variant=0){
- c.save();c.translate(x,y);c.scale(k*dir,k);let stride=Math.sin(t*4.7),bob=Math.cos(t*9.4)*1.8;c.translate(0,bob);
+function streetWalker(c,x,y,k,t,front,dir,variant=0,accent=0){
+ c.save();c.translate(x,y);c.scale(k*dir,k);let stride=Math.sin(t*4.7),bob=Math.cos(t*9.4)*1.8-3*clamp(accent);c.translate(0,bob);
  const ink=front?'#342729':'#25476d',coat=front?'#c9581b':variant%2?'#446989':'#315878',skin=front?'#e1a276':'#7499b9',pants=front?'#25272c':'#25435d';
  function path(points,fill){poly(c,points,fill);line(c,[...points,points[0]],ink,1.1)}
  for(let side of [-1,1]){let a=stride*side,px=side*7,kx=px+a*16,fx=px+a*31,fy=-Math.max(0,-a)*10;path([[px-8,-68],[px+10,-65],[kx+9,-31],[fx+8,fy-7],[fx-6,fy-5],[kx-8,-29]],side===-1?pants:front?'#35343a':'#315473');path([[fx-9,fy-8],[fx+8,fy-8],[fx+17,fy-3],[fx+17,fy+1],[fx-10,fy+1]],front?'#a69b92':'#416888');line(c,[[fx-9,fy],[fx+17,fy]],front?'#ded0c0':'#6384a1',1.6);}
@@ -178,10 +178,14 @@ function streetWalker(c,x,y,k,t,front,dir,variant=0){
  path([[-10,-132],[-10,-145],[-18,-153],[-13,-168],[4,-173],[16,-165],[18,-155],[25,-149],[19,-146],[18,-138],[7,-136],[7,-127]],skin);
  path([[-16,-150],[-21,-157],[-18,-170],[-8,-178],[8,-179],[20,-172],[21,-161],[12,-153],[8,-165],[1,-157],[-6,-166],[-12,-151]],front?'#372b2b':'#27445e');line(c,[[-14,-169],[-6,-175],[7,-174],[16,-168]],front?'#665049':'#52728c',1.2);circle(c,14,-155,1.2,ink);line(c,[[18,-142],[13,-142]],ink,.8);c.restore();
 }
+export function walkLayout(w,h){
+ const u=Math.min(w,h),k=u*.00305;
+ return {ground:h*.80,k,leadScale:k*(w<h?1.28:1)};
+}
 function walk(c,w,h,s,t,m,img,p){
- const ground=h*.80,u=Math.min(w,h),cx=w/2,k=u*.00305;rect(c,0,0,w,h,grad(c,0,0,w*.4,h,[[0,'#568fc5'],[.40,'#559bd9'],[.74,'#387bb7'],[1,'#153958']]));glow(c,cx,h*.43,u*.65,'#80bbef3b');atmospheric(c,cx,h*.28,u*.92,'#b4dfff42',.24);rect(c,0,ground,w,h-ground,grad(c,0,ground,0,h,[[0,'#326ea600'],[.45,'#15395b24'],[1,'#0f2b4d70']]));
+ const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2;rect(c,0,0,w,h,grad(c,0,0,w*.4,h,[[0,'#568fc5'],[.40,'#559bd9'],[.74,'#387bb7'],[1,'#153958']]));glow(c,cx,h*.43,u*.65,'#80bbef3b');atmospheric(c,cx,h*.28,u*.92,'#b4dfff42',.24);rect(c,0,ground,w,h-ground,grad(c,0,ground,0,h,[[0,'#326ea600'],[.45,'#15395b24'],[1,'#0f2b4d70']]));
  for(let j=0;j<9;j++){let depth=j%3,scale=k*(.48+depth*.20),dir=j%2?1:-1,x=((rnd(j+2)*w+dir*t*(22+depth*30))%(w+u*.40)+w+u*.40)%(w+u*.40)-u*.20,y=ground-u*(.18-depth*.075);c.save();c.globalAlpha=.19+depth*.14;streetWalker(c,x,y,scale,t+j,false,dir,j);c.restore();}
- c.save();c.translate(cx,ground+u*.006);c.scale(1,.17);glow(c,0,0,u*.13,'#17354b99');c.restore();streetWalker(c,cx,ground,k,t+.045*fx(s,'walk',s.beat),true,1);
+ c.save();c.translate(cx,ground+u*.006);c.scale(1,.17);glow(c,0,0,u*.13,'#17354b99');c.restore();streetWalker(c,cx,ground,leadScale,t+.045*fx(s,'walk',s.beat),true,1,0,fx(s,'walk',s.beat));
  for(let j=0;j<2;j++){let dir=j?1:-1,x=((rnd(j+31)*w+dir*t*(75+j*42))%(w+u*.80)+w+u*.80)%(w+u*.80)-u*.40;c.save();c.globalAlpha=.58;c.filter=j?'blur(3.4px)':'blur(2px)';streetWalker(c,x,ground+u*.17,k*1.55,t+j,false,dir,j);c.restore();}
  let lyric=activeLyric(m.lyrics,t)||m.title;label(c,lyric,cx,h*.15,Math.min(u*.062,w*.067),{max:w*.86,font:'Georgia, serif',italic:true,weight:'400',color:'#f3d7b3',glow:'#d56a32',blur:2+4*s.energy});label(c,m.artist,cx,h*.88,u*.022,{max:w*.9});label(c,m.track,cx,h*.91,u*.018,{max:w*.9,color:'#c7e1f8'});shade(c,w,h);
 }

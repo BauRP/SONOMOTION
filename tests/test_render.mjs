@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -58,3 +58,12 @@ for(const n of [3,12,22,24,34,50])for(const direction of ['forward','reverse']){
 }
 for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert.equal(plasmaPeaks(s).filter(x=>x===1).length,1);}
 console.log('Built-in compact frequency coverage and plasma peaks: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const {ground,k,leadScale}=walkLayout(w,h);
+ assert(ground-184*leadScale>=h*.18,'Lead overlaps lyric region');
+ assert(ground+4*leadScale<h*.88,'Lead overlaps artist line');
+ assert(leadScale*60<w/2);
+ assert.equal(leadScale,k*(w<h?1.28:1));
+}
+console.log('Walk lead framing in all four output sizes: PASS');

@@ -99,3 +99,13 @@ for(const invalid of [NaN,Infinity,-Infinity]){
  assert.throws(()=>analyse(Float32Array.from([0,invalid,0])),/Повреждённые отсчёты/);
 }
 console.log('Invalid non-finite PCM rejected before FFT: PASS');
+
+for(const period of [20,24,30,45,60,90]){
+ const gaps=[period,period,4*period,period,4*period,period,period,4*period,period,4*period];
+ const out=track(gaps);
+ assert(out&&Math.abs(out.bpm-3600/period)<.1&&out.confidence>=.65,'Four-period gap '+period);
+}
+assert.equal(track(Array(12).fill(120)),null);
+assert.equal(track([30,120,30,120,30,120,30,120,30,120]),null);
+assert.equal(track([30,120,30,120,30,30,30,30,7,8]),null);
+console.log('Sparse four-period accent recovery and ambiguous rejection PASS');

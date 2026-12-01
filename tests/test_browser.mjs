@@ -61,6 +61,30 @@ try{
  await page.locator('#aspect').selectOption('portrait');
  await page.locator('#res').selectOption('720');
  assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);
+ // Hold a frame upload and verify the real AbortSignal, then the next export.
+ await page.evaluate(()=>{
+  const original=window.fetch;window.__originalExportFetch=original;
+  window.__frameUploadStarted=false;window.__frameUploadAborted=false;
+  window.fetch=function(input,options){
+   if(String(input).includes('/api/export/frames?')){
+    window.__frameUploadStarted=true;
+    return new Promise((resolve,reject)=>{
+     const signal=options?.signal;
+     const fail=()=>{window.__frameUploadAborted=true;reject(new DOMException('Aborted','AbortError'));};
+     if(signal?.aborted)fail();else signal?.addEventListener('abort',fail,{once:true});
+    });
+   }
+   return original.call(this,input,options);
+  };
+ });
+ try{
+  await page.locator('#export').click();
+  await page.waitForFunction(()=>window.__frameUploadStarted,{},{timeout:30000});
+  await page.locator('#cancel').click();
+  await page.waitForFunction(()=>window.__frameUploadAborted&&!document.getElementById('export').disabled,{},{timeout:30000});
+  assert.match(await page.locator('#status').textContent(),/Экспорт отменён/);
+  assert.equal(readdirSync(info.output).filter(x=>x.endsWith('.mp4')).length,0);
+ }finally{await page.evaluate(()=>{window.fetch=window.__originalExportFetch;delete window.__originalExportFetch;});}
  const startRequest=page.waitForRequest(r=>r.url().includes('/api/export/start'));
  await page.locator('#export').click();
  const sent=await startRequest;assert(new URL(sent.url()).searchParams.get('audio_session'));assert.equal(sent.postDataBuffer()?.length??0,0);
