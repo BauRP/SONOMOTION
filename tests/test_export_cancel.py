@@ -1,7 +1,7 @@
 """Exercise cancellation lock ordering and no-clobber publication."""
 import pathlib, sys, tempfile, threading
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio
+from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, write_export_batch, stop_stalled_writers
 
 class Process:
     def __init__(self): self.stopped=threading.Event(); self.stdin=None
@@ -63,3 +63,48 @@ with tempfile.TemporaryDirectory() as temp:
     assert not thread.is_alive() and not errors
     assert 'test' not in JOBS and not tmp.exists()
 print('Export cancellation unlocks blocked writer; publication preserves existing files: PASS')
+
+# A write watchdog must ignore healthy writes and stop a blocked encoder
+# even while the client heartbeat is fresh and the per-job lock is held.
+import time
+class StalledPipe:
+    def __init__(self,proc): self.proc=proc; self.entered=threading.Event()
+    def write(self,data):
+        self.entered.set()
+        assert self.proc.stopped.wait(5),'watchdog did not stop the encoder'
+        raise BrokenPipeError('encoder stopped')
+    def flush(self): raise AssertionError('unreachable')
+proc=Process();proc.stdin=StalledPipe(proc)
+j={'proc':proc,'lock':threading.Lock(),'last':time.monotonic()}
+errors=[]
+def writer():
+    with j['lock']:
+        try: write_export_batch(j,b'frames')
+        except Exception as e: errors.append(e)
+with LOCK: JOBS['stalled']=j
+thread=threading.Thread(target=writer,daemon=True);thread.start()
+try:
+    assert proc.stdin.entered.wait(2)
+    start=j['write_started']
+    stop_stalled_writers(start+179)
+    assert not proc.stopped.is_set()
+    j['last']=start+180
+    stop_stalled_writers(start+180)
+    thread.join(5)
+    assert not thread.is_alive() and len(errors)==1 and isinstance(errors[0],TimeoutError)
+    assert j['stalled'] and 'write_started' not in j
+finally:
+    proc.kill();thread.join(5)
+    with LOCK: JOBS.pop('stalled',None)
+class NormalPipe:
+    def write(self,data): return len(data)
+    def flush(self): pass
+proc=Process();proc.stdin=NormalPipe();j={'proc':proc}
+with LOCK: JOBS['healthy']=j
+try:
+    write_export_batch(j,b'frames')
+    stop_stalled_writers(time.monotonic()+1000)
+    assert not proc.stopped.is_set() and 'write_started' not in j
+finally:
+    with LOCK: JOBS.pop('healthy',None)
+print('Encoder write timeout is independent of heartbeat and preserves healthy jobs: PASS')

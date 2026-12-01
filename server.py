@@ -453,9 +453,42 @@ def clean_job(j):
     except Exception: pass
     shutil.rmtree(j['tmp'],ignore_errors=True)
 
+EXPORT_WRITE_TIMEOUT=180
+
+def write_export_batch(job,data):
+    # Watch the actual encoder write, not browser heartbeats. The caller
+    # holds the per-job lock; the watchdog uses only the global lock.
+    with LOCK:
+        if job.get('cancelled'): raise OSError('Экспорт отменён')
+        job['write_started']=time.monotonic()
+    try:
+        if job['proc'].stdin.write(data)!=len(data):
+            raise OSError('Неполная запись кадров')
+        job['proc'].stdin.flush()
+    finally:
+        with LOCK:
+            job.pop('write_started',None)
+            if job.get('stalled'):
+                raise TimeoutError('FFmpeg перестал принимать кадры')
+
+def stop_stalled_writers(now,timeout=EXPORT_WRITE_TIMEOUT):
+    # Serialize the timeout flag and process kill against the completion of
+    # a write, so a late watchdog cannot kill a subsequent batch.
+    with LOCK:
+        for job in JOBS.values():
+            started=job.get('write_started')
+            if started is None or now-started<timeout: continue
+            job['stalled']=True
+            try:
+                if job['proc'].poll() is None: job['proc'].kill()
+            except OSError:
+                # Retry at the next tick if the OS did not stop the process.
+                pass
+
 def expire_jobs():
     while True:
         time.sleep(15)
+        stop_stalled_writers(time.monotonic())
         PLAYBACK.prune()
         with LOCK:
             expired=[]
@@ -765,16 +798,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if j.get('cancelled'): raise ValueError('Экспорт отменён')
                     j['last']=time.monotonic()
                     if action=='frames':
-                        data=self.get_body(32*1024*1024); count=int(q['count'][0]); start=int(q['start'][0])
+                        # A disconnected or stalled sender must not hold the
+                        # per-job lock forever while supplying a frame batch.
+                        self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
+                        try: data=self.get_body(32*1024*1024)
+                        except OSError:
+                            clean_job(j)
+                            with LOCK: JOBS.pop(jid,None)
+                            raise ValueError('Передача кадров прервана. Запустите экспорт заново.')
+                        finally: self.connection.settimeout(None)
+                        count=int(q['count'][0]); start=int(q['start'][0])
                         if count<1 or count>30 or start!=j['written'] or start+count>j['n']: raise ValueError('Неверная последовательность кадров')
                         validate_frames(data,count,j['width'],j['height'])
                         require_space(j['tmp'],max(8*1024*1024,len(data)*2))
-                        try: j['proc'].stdin.write(data); j['proc'].stdin.flush()
-                        except (BrokenPipeError,OSError):
-                            msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
+                        try: write_export_batch(j,data)
+                        except OSError:
+                            try: msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
+                            except OSError: msg=''
                             clean_job(j)
                             with LOCK: JOBS.pop(jid,None)
-                            raise ValueError('Экспорт отменён' if j.get('cancelled') else 'FFmpeg остановился: '+msg)
+                            if j.get('cancelled'): raise ValueError('Экспорт отменён')
+                            if j.get('stalled'): raise ValueError('FFmpeg перестал принимать кадры. Запустите экспорт заново.')
+                            raise ValueError('FFmpeg остановился: '+msg)
                         if j.get('cancelled'): raise ValueError('Экспорт отменён')
                         j['written']+=count; return self.send(200,{'written':j['written']})
                     if action=='finish':
