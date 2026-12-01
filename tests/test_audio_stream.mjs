@@ -14,24 +14,24 @@ try {
   const {token}=await (await fetch(base+'/api/info')).json();
   const post=(path,body)=>fetch(base+path,{method:'POST',headers:{'X-MVS-Token':token},body});
   const src=fs.readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
-  const sr=24000,n=sr*12,wav=Buffer.alloc(44+n*2);
+  const sr=24000,duration=65.25,n=sr*duration,wav=Buffer.alloc(44+n*2);
   wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
-  const pcm=new Float32Array(n);for(let i=0;i<n;i++){let t=i/sr;let x=Math.round((2500*Math.sin(t*2*Math.PI*440)+8000*Math.sin(t*2*Math.PI*70)*Math.exp(-(t%.5)*30)));wav.writeInt16LE(x,44+i*2);pcm[i]=x/32768;}
+  const pcm=new Float32Array(n);for(let i=0;i<n;i++){let t=i/sr;let x=t>=22&&t<27?0:Math.round((2500*Math.sin(t*2*Math.PI*440)+8000*Math.sin(t*2*Math.PI*70)*Math.exp(-(t%.5)*30)));wav.writeInt16LE(x,44+i*2);pcm[i]=x/32768;}
   function analyse(data){return new Promise((resolve,reject)=>{const self={postMessage(r){if(r.error)reject(Error(r.error));if(r.done)resolve(r);}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Uint16Array,Array,Number,URLSearchParams,fetch:(p,o)=>fetch(base+p,o)});self.onmessage({data});});}
-  let r=await post('/api/audio/prepare',wav);assert(r.ok,await r.clone().text());const meta=await r.json();assert.equal(meta.samples,n);assert.equal(meta.duration,12);
+  let r=await post('/api/audio/prepare',wav);assert(r.ok,await r.clone().text());const meta=await r.json();assert.equal(meta.samples,n);assert.equal(meta.duration,duration);
   const again=await post('/api/audio/prepare',wav);assert.equal(again.status,400);
   const bad=await post('/api/audio/chunk?id='+meta.id+'&start=0&count=240001');assert.equal(bad.status,400);
   const noAuth=await fetch(base+'/api/audio/chunk?id='+meta.id+'&start=0&count=1',{method:'POST'});assert.equal(noAuth.status,403);
-  const direct=await analyse({samples:pcm,rate:sr,duration:12});const streamed=await analyse({remote:{id:meta.id,samples:meta.samples,token},rate:sr,duration:12});
+  const direct=await analyse({samples:pcm,rate:sr,duration});const streamed=await analyse({remote:{id:meta.id,samples:meta.samples,token},rate:sr,duration});
   assert.deepEqual(streamed.frames,direct.frames);assert.deepEqual(streamed.wave,direct.wave);
   const premature=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600');assert.equal(premature.status,400);
-  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration:12});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);assert.deepEqual(JSON.parse(JSON.stringify(disk.tempo)),JSON.parse(JSON.stringify(direct.tempo)));assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempo)),JSON.parse(JSON.stringify(direct.tempo)));
+  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);assert.deepEqual(JSON.parse(JSON.stringify(disk.tempo)),JSON.parse(JSON.stringify(direct.tempo)));assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempo)),JSON.parse(JSON.stringify(direct.tempo)));
   for(let start=0;start<disk.n;start+=600){const count=Math.min(600,disk.n-start);const response=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start='+start+'&count='+count);assert(response.ok,await response.clone().text());const b=new Float32Array(await response.arrayBuffer());assert.deepEqual(b.subarray(0,count*71),direct.frames.subarray(start*71,(start+count)*71));assert.deepEqual(b.subarray(count*71),direct.wave.subarray(start*64,(start+count)*64));}
   assert.equal((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=1&count=600')).status,400);
   assert((await post('/api/audio/touch?id='+meta.id)).ok);
   assert((await post('/api/audio/release?id='+meta.id)).ok);assert.equal((await post('/api/audio/chunk?id='+meta.id+'&start=0&count=1')).status,400);
   const input=join(home,'test.wav');fs.writeFileSync(input,wav);
-  for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);execFileSync('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-12)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}
+  for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);execFileSync('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-duration)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}
   assert.equal((await post('/api/audio/prepare',Buffer.from('invalid audio'))).status,400);
   console.log('Native WAV/MP3/FLAC/M4A decode, block boundary exact FFT/wave, auth, bounds, release and invalid input: PASS');
 } finally {const closed=once(child,'exit');child.kill();await closed;rmSync(home,{recursive:true,force:true});}

@@ -40,15 +40,51 @@ function previewSignal(d,t){
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }
-function createExportSignal(d){let currentStart=-1,currentBlock=null;return async t=>{if(!d.disk)return signalAt(d,t);const f=frameIndex(d,t),start=Math.floor(f/600)*600;if(start!==currentStart){currentBlock=await getBlock(d,start);currentStart=start;}return signalAt(currentBlock,(f-start)/60);};}
-function draw(force=false){if(!selected||exporting)return;let t=audio.currentTime||0;if(force||t!==frameTime){const signal=previewSignal(data,t);if(signal){syncPreviewVideos(sceneImages(selected),t);render(ctx,selected,model(selected),signal,t,cv.width,cv.height,sceneImages(selected));frameTime=t;}}$('elapsed').textContent=playbackClock(t);if(Number.isFinite(audio.duration))$('seek').value=t;}
+function createExportSignal(d){
+ let currentStart=-1,currentBlock=null;
+ return async t=>{
+  if(!d.disk)return signalAt(d,t);
+  const f=frameIndex(d,t),start=Math.floor(f/600)*600;
+  if(start!==currentStart){
+   currentBlock=await getBlock(d,start);currentStart=start;
+   // Prefetch exactly one next block; failure is retried at its actual boundary.
+   if(start+600<d.n)getBlock(d,start+600).catch(()=>{});
+  }
+  return signalAt(currentBlock,(f-start)/60);
+ };
+}
+function draw(force=false){
+ if(!selected||exporting)return;let t=audio.currentTime||0;
+ if(force||t!==frameTime){
+  const signal=previewSignal(data,t),im=sceneImages(selected);
+  if(signal){
+   const precise=audio.paused||audio.seeking;
+   if(syncPreviewVideos(im,t,precise)){render(ctx,selected,model(selected),signal,t,cv.width,cv.height,im);frameTime=t;}
+   else frameTime=-1;
+  }
+ }
+ $('elapsed').textContent=playbackClock(t);if(Number.isFinite(audio.duration))$('seek').value=t;
+}
 function loop(ms){if(!exporting&&ms-previewStamp>=32){previewStamp=ms;draw()}raf=requestAnimationFrame(loop)}
 function disposeAssets(id){const old=assets.get(id);if(old){for(const v of Object.values(old.items)){if(v instanceof HTMLVideoElement){v.pause();v.removeAttribute('src');v.load()}}for(const f of old.fonts||[])document.fonts.delete(f);if(old.fonts?.length){invalidateTextMetrics();catalogFontVersion++;}assets.delete(id)}}
 const assetLoads=new Map();
 function loadAssets(p){const key=p.id+'\u0000'+p._revision;if(assetLoads.has(key))return assetLoads.get(key);const request=loadAssetsOnce(p);assetLoads.set(key,request);const clear=()=>{if(assetLoads.get(key)===request)assetLoads.delete(key)};request.then(clear,clear);return request;}
 async function loadAssetsOnce(p){if(assets.get(p.id)?.revision===p._revision)return;let obj={},fonts=[];try{for(let name of p.assets||[]){try{let src='/asset/'+encodeURIComponent(p.id)+'/'+name.split('/').map(encodeURIComponent).join('/');if(/\.(png|jpg|jpeg|webp)$/i.test(name)){let i=new Image();i.src=src;await i.decode();obj[name]=i;}else if(/\.(mp4|webm)$/i.test(name)){let v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;obj[name]=v;await new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(Error('Видеофон не загрузился')),15000);function finish(err){clearTimeout(timer);v.removeEventListener('loadeddata',ok);v.removeEventListener('error',bad);err?reject(err):resolve()}function ok(){finish()}function bad(){finish(Error('Не удалось открыть видеофон'))}v.addEventListener('loadeddata',ok,{once:true});v.addEventListener('error',bad,{once:true});v.src=src;v.load()});if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth||!v.videoHeight)throw Error('Некорректная длительность видеофона');}else if(/\.(ttf|otf|woff2)$/i.test(name)){let family=(p.fonts||{})[name];if(family){let font=new FontFace(family,`url("${src}")`);await font.load();fonts.push(font);}}}catch(e){throw Error('Не удалось загрузить ресурс '+name+': '+e.message)}}if(selected?.id===p.id&&selected?._revision===p._revision&&all.some(x=>x.id===p.id&&x._revision===p._revision)){disposeAssets(p.id);for(const f of fonts)document.fonts.add(f);if(fonts.length){invalidateTextMetrics();catalogFontVersion++;}assets.set(p.id,{revision:p._revision,items:obj,fonts});return}}finally{if(assets.get(p.id)?.items!==obj)for(const v of Object.values(obj))if(v instanceof HTMLVideoElement){v.pause();v.removeAttribute('src');v.load()}}}
 function videoTime(v,t){return Number.isFinite(v.duration)&&v.duration>0?Math.max(0,Math.min(v.duration-.001,Math.max(0,t%v.duration))):0;}
-function syncPreviewVideos(im,t){for(let v of Object.values(im))if(v instanceof HTMLVideoElement&&v.readyState>=2&&!v.seeking&&Math.abs(v.currentTime-videoTime(v,t))>.055){v.currentTime=videoTime(v,t);v.onseeked=()=>{if(!exporting){v.onseeked=null;draw(true)}}}}
+function syncPreviewVideos(im,t,precise=false){
+ let ready=true;
+ for(const v of new Set(Object.values(im))){
+  if(!(v instanceof HTMLVideoElement))continue;
+  const target=videoTime(v,t),tolerance=precise?.002:.055;
+  if(v.error||v.readyState<2||v.seeking){if(precise)ready=false;continue;}
+  if(Math.abs(v.currentTime-target)>tolerance){
+   if(precise)ready=false;
+   v.onseeked=()=>{v.onseeked=null;if(!exporting){frameTime=-1;draw(true)}};
+   v.currentTime=target;
+  }
+ }
+ return ready;
+}
 function seekVideoFrame(v,target){
  const ready=()=>!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-target)<.002;
  if(v.error)return Promise.reject(Error('Ошибка видеофона'));
@@ -64,7 +100,7 @@ function seekVideoFrame(v,target){
   try{if(Math.abs(v.currentTime-target)>=.002)v.currentTime=target;check();}catch(e){finish(e)}
  });
 }
-async function seekExportVideos(im,t){await Promise.all([...new Set(Object.values(im))].filter(v=>v instanceof HTMLVideoElement).map(v=>seekVideoFrame(v,videoTime(v,t))));}
+async function seekExportVideos(im,t){await Promise.all([...new Set(Object.values(im))].filter(v=>v instanceof HTMLVideoElement).map(v=>{v.onseeked=null;return seekVideoFrame(v,videoTime(v,t))}));}
 const catalogEntries=new Map();let catalogFontVersion=0;
 function buildCatalog(){
  const cat=$('catalog'),live=new Set(all.map(p=>p.id));$('count').textContent=String(all.length);
@@ -116,11 +152,11 @@ let finished=false;
 async function finish(error,result){if(finished||gen!==loadGeneration)return;finished=true;worker.terminate();analysisWorker=null;preparePending=true;try{if(error||!result?.disk)await releaseAudio();else await getBlock(result,0);}catch(e){error=e.message;await releaseAudio();}preparePending=false;if(gen!==loadGeneration)return;if(error){status('Ошибка анализа: '+error,true);progress(null);}else{data=result;musicFile=f;$('seek').max=duration;$('duration').textContent=playbackClock(duration);progress(null);status('Музыка готова'+(result.tempo?' · Темп около '+Math.round(result.tempo.bpm)+' BPM':'')+'. Выберите пресет и нажмите ▶.');draw(true);if(audio.error)void fallbackPlayback();}updateControls();}
 worker.onerror=e=>finish(e.message);worker.onmessage=({data:r})=>{if(gen!==loadGeneration)return;if(r.error)return finish(r.error);if(r.progress!==undefined){progress(r.progress);return}if(r.done)finish(null,r);};worker.postMessage(payload,transfer);
 }catch(e){await releaseAudio();if(gen===loadGeneration){progress(null);status('Не удалось открыть аудио: '+e.message,true)}}finally{preparePending=false;updateControls()}};
-$('play').onclick=async()=>{if(audio.paused){try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>{analysisError=false;audio.currentTime=Number($('seek').value);draw(true)};audio.onseeked=()=>draw(true);$('rewind').onclick=()=>{analysisError=false;audio.currentTime=0;draw(true)};$('aspect').onchange=resize;
+$('play').onclick=async()=>{if(audio.paused){if(analysisError){analysisError=false;frameTime=-1;draw(true)}try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>{analysisError=false;audio.currentTime=Number($('seek').value);draw(true)};audio.onseeked=()=>draw(true);$('rewind').onclick=()=>{analysisError=false;audio.currentTime=0;draw(true)};$('aspect').onchange=resize;
 $('refresh').onclick=()=>scan(true);$('openLib').onclick=()=>api('/api/open-folder',new Blob()).catch(e=>status(e.message,true));$('openOut').onclick=()=>api('/api/open-folder?kind=output',new Blob()).catch(e=>status(e.message,true));$('presetFile').onchange=async()=>{try{let f=$('presetFile').files[0];if(f){await api(url('/api/import',{name:f.name}),f);await scan(true);status('Пресет добавлен.')}}catch(e){status(e.message,true)}$('presetFile').value=''};
 function blobFrame(canvas){return new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('Не удалось получить кадр')),'image/jpeg',.94))}
 $('cancel').onclick=()=>{abortExport=true;$('cancel').disabled=true;status('Останавливаем экспорт…')};
-$('export').onclick=async()=>{if(exporting||playbackPending||!data||!musicFile||!selected||!readyAssets)return;exporting=true;abortExport=false;$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m={...model(p)},im={...sceneImages(p)},f=musicFile;progress(0);status('Подготовка экспорта…');try{let r=await api(url('/api/export/start',{w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))}),f);job=r.id;let start=0,carryFrame=null;const frameSignal=createExportSignal(data);while(start<n){if(abortExport)throw Error('Экспорт отменён');let batch=[],bytes=0,count=0;while(count<12&&start+count<n){if(abortExport)throw Error('Экспорт отменён');let frame=carryFrame;carryFrame=null;if(!frame){let t=(start+count)/60;await seekExportVideos(im,t);render(cx,p,m,await frameSignal(t),t,w,h,im);frame=await blobFrame(can);}if(frame.size>32*1024*1024)throw Error('Один кадр слишком большой');if(count&&bytes+frame.size>24*1024*1024){carryFrame=frame;break;}batch.push(frame);bytes+=frame.size;count++;if(bytes>=24*1024*1024)break;}if(abortExport)throw Error('Экспорт отменён');const ack=await api(url('/api/export/frames',{id:job,start,count}),new Blob(batch,{type:'application/octet-stream'}));if(ack.written!==start+count)throw Error('Не подтверждена запись кадров');start+=count;progress(start/n);status(`Экспорт: ${Math.floor(start/n*100)}% · ${playbackClock(start/60)} / ${playbackClock(n/60)} · ${w}×${h}, 60 FPS`);}if(abortExport)throw Error('Экспорт отменён');$('cancel').disabled=true;status('Завершение MP4…');let res=await api(url('/api/export/finish',{id:job}),new Blob());job=null;status('Видео сохранено: '+res.file);progress(1);}catch(e){if(job){try{await api(url('/api/export/cancel',{id:job}),new Blob())}catch{}}job=null;status(e.message,!abortExport);progress(null)}finally{exporting=false;$('cancel').disabled=false;updateControls();draw(true)}};
+$('export').onclick=async()=>{if(exporting||playbackPending||!data||!musicFile||!selected||!readyAssets)return;exporting=true;abortExport=false;$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m={...model(p)},im={...sceneImages(p)},f=musicFile;progress(0);status('Подготовка экспорта…');try{let r=await api(url('/api/export/start',{w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))}),f);job=r.id;let start=0,carryFrame=null;const frameSignal=createExportSignal(data);while(start<n){if(abortExport)throw Error('Экспорт отменён');let batch=[],bytes=0,count=0;while(count<12&&start+count<n){if(abortExport)throw Error('Экспорт отменён');let frame=carryFrame;carryFrame=null;if(!frame){let t=(start+count)/60;await seekExportVideos(im,t);render(cx,p,m,await frameSignal(t),t,w,h,im);frame=await blobFrame(can);}if(frame.size>32*1024*1024)throw Error('Один кадр слишком большой');if(count&&bytes+frame.size>24*1024*1024){carryFrame=frame;break;}batch.push(frame);bytes+=frame.size;count++;if(bytes>=24*1024*1024)break;}if(abortExport)throw Error('Экспорт отменён');const ack=await api(url('/api/export/frames',{id:job,start,count}),new Blob(batch,{type:'application/octet-stream'}));if(ack.written!==start+count)throw Error('Не подтверждена запись кадров');start+=count;progress(start/n);status(`Экспорт: ${Math.floor(start/n*100)}% · ${playbackClock(start/60)} / ${playbackClock(n/60)} · ${w}×${h}, 60 FPS`);}if(abortExport)throw Error('Экспорт отменён');$('cancel').disabled=true;status('Завершение MP4…');let res=await api(url('/api/export/finish',{id:job}),new Blob());job=null;status('Видео сохранено: '+res.file);progress(1);}catch(e){if(job){try{await api(url('/api/export/cancel',{id:job}),new Blob())}catch{}}job=null;status(e.message,!abortExport);progress(null)}finally{can.width=1;can.height=1;exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true)}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&audioSession&&!exporting)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});
 document.fonts?.addEventListener('loadingdone',()=>{invalidateTextMetrics();catalogFontVersion++;if(!exporting)buildCatalog();frameTime=-1;draw(true)});

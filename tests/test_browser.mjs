@@ -59,6 +59,11 @@ try{
  await page.locator('#music').setInputFiles({name:'video-test.wav',mimeType:'audio/wav',buffer:short});
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  await page.locator('#aspect').selectOption('landscape');
+ await page.locator('#seek').evaluate(el=>{el.value='0.28';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>{const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return p[0]>p[2]+80;},{},{timeout:15000});
+ await page.waitForFunction(()=>Math.abs(document.getElementById('audio').currentTime-.28)<.01&&!document.getElementById('audio').seeking);
+ await page.locator('#seek').evaluate(el=>{el.value='0.32';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>{const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return p[2]>p[0]+80;},{},{timeout:15000});
  await page.locator('#seek').evaluate(el=>{el.value='0.4';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>{const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return p[2]>p[0]+80;},{},{timeout:15000});
  await page.locator('#export').click();

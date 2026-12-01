@@ -55,3 +55,9 @@ assert(swing&&Math.abs(swing.bpm-120)<.1&&swing.confidence>=.8);
 assert.equal(track(Array(20).fill(15)),null);
 assert.equal(track([9,20,11,41,16,25,10,19,15,42,9,35]),null);
 console.log('Unequal rhythmic subdivisions: stable alternating pattern and ambiguous rejection PASS');
+
+const silentBreak=Float32Array.from({length:sr*8},(_,i)=>{const t=i/sr;return t>=3&&t<5?0:.22*Math.sin(t*2*Math.PI*440);});
+const silentBreakResult=analyse(silentBreak);
+for(let i=200;i<290;i++){assert(silentBreakResult.frames.subarray(i*71,(i+1)*71).every(v=>v===0));assert(silentBreakResult.wave.subarray(i*64,(i+1)*64).every(v=>v===0));}
+assert(silentBreakResult.frames.every(Number.isFinite));
+console.log('Silent windows: zero spectrum/wave and finite analysis after sound returns');
