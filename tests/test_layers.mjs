@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -69,3 +69,15 @@ assert.deepEqual(waveformPoints(waveSig,100,80,{direction:'reverse',rectified:tr
 const effects={scene:'layers',layers:[{type:'background',gradientMode:'radial',gradient:[{at:0,color:'#364060'},{at:1,color:'#080810'}]},{type:'wave',w:.8,h:.4,colorReaction:tint,waveform:{gain:2,style:'dots',thickness:5},portrait:{waveform:{style:'fill',gain:1}}}]};
 for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,effects,{},quiet,1,w,h);const a=c.toBufferSync('png');waveSig.bass=.8;render(ctx,effects,{},waveSig,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,effects,{},waveSig,1,w,h);assert(b.equals(c.toBufferSync('png')));}
 console.log('Musical colour, waveform styles and radial gradient in both orientations: PASS');
+
+const square={w:.8,h:.5,aspectRatio:1};
+assert.deepEqual(layerSize(square,1280,720),[360,360]);
+assert.deepEqual(layerSize(square,720,1280),[576,576]);
+assert.deepEqual(layerSize({w:.8,h:.5},1280,720),[1024,360]);
+const ps={seed:4,speed:.05,angle:-1.57,size:.01,shape:'streak',response:{channel:'bass',gain:1}};
+const low=particlePositions(quiet,2,320,180,ps,40),high=particlePositions(loud,2,320,180,ps,40);
+assert.deepEqual(high,particlePositions(loud,2,320,180,ps,40));assert.notDeepEqual(low,high);
+assert(high.every((p,i)=>p.x>=0&&p.x<320&&p.y>=0&&p.y<180&&p.r>low[i].r&&p.alpha>=low[i].alpha));
+const dynamic={scene:'layers',layers:[{type:'background',color:'#080810'},{type:'light',w:.7,h:.3,color:'#44bbee',lightStyle:{core:.25,response:{channel:'bass'}},portrait:{w:.8,h:.2}},{type:'particles',w:.9,h:.8,count:50,color:'#ff9f50',particleStyle:ps},{type:'ring',w:.8,h:.4,aspectRatio:1,spectrum:{band:[0,63]}}]};
+for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,dynamic,{},quiet,2,w,h);const a=c.toBufferSync('png');render(ctx,dynamic,{},loud,2,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,dynamic,{},loud,2,w,h);assert(b.equals(c.toBufferSync('png')));}
+console.log('Physical aspect, deterministic musical particles and elliptical lights: PASS');

@@ -57,3 +57,12 @@ for item in [{'type':'text','waveform':{}},{'type':'wave','waveform':{'gain':5}}
     except ValueError: pass
     else: raise AssertionError('Invalid effect accepted')
 print('Waveform, musical colour and gradient validation: PASS')
+
+validate_layer({'type':'image','aspectRatio':1,'portrait':{'aspectRatio':1.5}},set(),[],channels)
+validate_layer({'type':'particles','particleStyle':{'shape':'streak','seed':23,'speed':.1,'response':{'channel':'bass'}}},set(),[],channels)
+validate_layer({'type':'light','lightStyle':{'core':.3,'response':{'channel':'band','band':[0,12]}}},set(),[],channels)
+for item in [{'type':'text','aspectRatio':1},{'type':'ring','aspectRatio':0},{'type':'image','aspectRatio':True},{'type':'particles','particleStyle':{'seed':-1}},{'type':'particles','particleStyle':{'speed':.6}},{'type':'particles','particleStyle':{'shape':'bad'}},{'type':'particles','particleStyle':{'response':{'channel':'bad'}}},{'type':'image','lightStyle':{}},{'type':'light','lightStyle':{'core':1}},{'type':'light','portrait':{'lightStyle':{'radiusGain':2}}}]:
+    try: validate_layer(item,set(),[],channels)
+    except ValueError: pass
+    else: raise AssertionError('Invalid particle, light or aspect parameter accepted')
+print('Particle, light and physical aspect validation: PASS')

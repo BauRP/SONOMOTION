@@ -429,6 +429,56 @@ function spectrumLayer(c,s,a,w,h,col){
   for(let i=0;i<count;i++){const bh=Math.max(1,v[i]*h*reach),bw=Math.max(1,step*(1-gap));rect(c,-w/2+i*step+(step-bw)/2,-bh,bw,a.mirror?bh*2:bh,col);}
  }
 }
+// Fit a fixed physical aspect inside the declared layer rectangle.
+export function layerSize(a,w,h){
+ let ww=(a.w??1)*w,hh=(a.h??1)*h;
+ if(a.aspectRatio){ww=Math.min(ww,hh*a.aspectRatio);hh=Math.min(hh,ww/a.aspectRatio);}
+ return [ww,hh];
+}
+export function particlePositions(s,t,w,h,o,count){
+ const speed=o.speed??.04,angle=o.angle??-Math.PI/2,seed=o.seed??0;
+ const amount=o.response?clamp(reactionValue(o.response,s)*(o.response.gain??1)):0;
+ const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4;
+ const wrap=v=>v-Math.floor(v);
+ const out=[];
+ for(let i=0;i<count;i++){
+  const k=i+seed*181,heading=angle+(rnd(k+101)-.5)*spread;
+  const travel=t*speed*span*(.65+.7*rnd(k+73));
+  // A bounded oscillating offset reacts to sound, without integrating frame history.
+  const pulse=amount*(o.travel??.035)*span;
+  const x=wrap(rnd(k+1)+(travel+pulse)*Math.cos(heading)/w)*w;
+  const y=wrap(rnd(k+2)+(travel+pulse)*Math.sin(heading)/h)*h;
+  const r=Math.max(.25,size*span*(.65+.7*rnd(k+9))*(1+(o.sizeGain??1)*amount));
+  const alpha=clamp((o.opacity??.4)*(.65+.35*rnd(k+31))+(o.opacityGain??.45)*amount);
+  out.push({x,y,r,alpha,heading});
+ }
+ return out;
+}
+function styledParticles(c,s,t,w,h,col,a){
+ const o=a.particleStyle,count=Math.floor(clamp(a.count??40,1,180)),alpha=c.globalAlpha;
+ c.save();try{
+  c.beginPath();c.rect(0,0,w,h);c.clip();
+  for(const p of particlePositions(s,t,w,h,o,count)){
+   c.globalAlpha=alpha*p.alpha;
+   if(o.shape==='streak'){
+    const length=p.r*(o.length??4);
+    line(c,[[p.x-Math.cos(p.heading)*length,p.y-Math.sin(p.heading)*length],[p.x,p.y]],col,p.r*2);
+   }else circle(c,p.x,p.y,p.r,col);
+  }
+ }finally{c.restore();}
+}
+function styledLight(c,s,w,h,col,o){
+ const amount=o.response?clamp(reactionValue(o.response,s)*(o.response.gain??1)):0;
+ const power=clamp((o.intensity??.7)+(o.intensityGain??.3)*amount);
+ const r=1+(o.radiusGain??.25)*amount;
+ c.save();try{
+  c.scale(w*r/2,h*r/2);
+  c.globalAlpha*=power;
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,col);g.addColorStop(o.core??.12,col);g.addColorStop(1,'transparent');
+  rect(c,-1,-1,2,2,g);
+ }finally{c.restore();}
+}
 export function layerMotion(a,s,t){
  const clip=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
  const level=key=>typeof s[key]==='number'&&Number.isFinite(s[key])?clip(s[key]):0;
@@ -445,6 +495,6 @@ export function layerMotion(a,s,t){
  }
  return {scale:clip(1+reaction('scale','scaleGain')+idle('scale'),.2,3),opacity:clip((a.opacity??1)+reaction('opacity','opacityGain')+idle('opacity')),x:reaction('moveX','moveX')+idle('moveX'),y:reaction('moveY','moveY')+idle('moveY'),rotation:(a.rotation??0)+(a.spin??0)*t+reaction('rotation','rotationGain')+idle('rotation'),signal:legacy};
 }
-function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h,ww=(a.w??1)*w,hh=(a.h??1)*h;const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=imgs[a.field]||imgs[a.asset];if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout)drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}let r=Math.min(ww,hh)/2;for(let i=0;i<64;i++){let ang=i/64*TAU,rr=r*(1+.24*s.bands[i]);line(c,[[Math.cos(ang)*r,Math.sin(ang)*r],[Math.cos(ang)*rr,Math.sin(ang)*rr]],col,2)}break;}case 'light':glow(c,0,0,Math.max(ww,hh)/2,col);break;case 'particles':c.translate(-ww/2,-hh/2);particle(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)));break;}}finally{c.restore();}}}
+function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=imgs[a.field]||imgs[a.asset];if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout)drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}let r=Math.min(ww,hh)/2;for(let i=0;i<64;i++){let ang=i/64*TAU,rr=r*(1+.24*s.bands[i]);line(c,[[Math.cos(ang)*r,Math.sin(ang)*r],[Math.cos(ang)*rr,Math.sin(ang)*rr]],col,2)}break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else glow(c,0,0,Math.max(ww,hh)/2,col);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else particle(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)));break;}}finally{c.restore();}}}
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();}}

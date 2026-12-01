@@ -174,6 +174,25 @@ def validate_layer(l, fields, declared, channels):
             for key,lo,hi,kind in (('reach',0,1,None),('gap',0,.9,'bars'),('thickness',.1,12,'ring')):
                 if key in spec and ((kind and a['type']!=kind) or type(spec[key]) not in (int,float) or not math.isfinite(spec[key]) or not lo<=spec[key]<=hi):
                     raise ValueError('Неверный параметр спектра: '+key)
+        if 'aspectRatio' in a:
+            ratio=a['aspectRatio']
+            if a['type'] not in ('image','video','ring','light','particles') or type(ratio) not in (int,float) or not math.isfinite(ratio) or not .1<=ratio<=10:
+                raise ValueError('Неверные пропорции объекта')
+        if 'particleStyle' in a or 'lightStyle' in a:
+            for key,kind,limits,extra in (
+                ('particleStyle','particles',{'speed':(0,.5),'angle':(-100,100),'spread':(0,6.283186),'size':(.0005,.03),'travel':(0,.2),'sizeGain':(0,3),'opacity':(0,1),'opacityGain':(0,1),'length':(1,12)},('shape','seed')),
+                ('lightStyle','light',{'intensity':(0,1),'intensityGain':(0,1),'radiusGain':(0,1),'core':(0,.85)},())):
+                if key not in a: continue
+                spec=a[key]
+                if a['type']!=kind or not isinstance(spec,dict) or any(k not in (*limits,*extra,'response') for k in spec):
+                    raise ValueError('Неверные параметры эффекта: '+key)
+                for prop,(lo,hi) in limits.items():
+                    if prop in spec and (type(spec[prop]) not in (int,float) or not math.isfinite(spec[prop]) or not lo<=spec[prop]<=hi):
+                        raise ValueError('Неверный параметр эффекта: '+prop)
+                if 'response' in spec: validate_binding(spec['response'],channels)
+                if kind=='particles':
+                    if spec.get('shape','dot') not in ('dot','streak') or type(spec.get('seed',0)) is not int or not 0<=spec.get('seed',0)<=10000:
+                        raise ValueError('Неверная форма или seed частиц')
         if 'gradientMode' in a and (a['type']!='background' or 'gradient' not in a or a['gradientMode'] not in ('linear','radial')):
             raise ValueError('Неверная форма градиента')
         if 'colorReaction' in a:
