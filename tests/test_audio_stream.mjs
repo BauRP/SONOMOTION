@@ -46,6 +46,16 @@ try {
     const started=await post(cachedStart);assert(started.ok,await started.clone().text());
     const job=await started.json();assert((await post('/api/export/cancel?id='+job.id)).ok);
   }
+  const replacement='/api/audio/prepare?replace='+meta.id;
+  assert.equal((await post(replacement,Buffer.from('invalid audio'))).status,400);
+  assert((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600')).ok);
+  const candidateResponse=await post(replacement,wav);assert(candidateResponse.ok,await candidateResponse.clone().text());
+  const candidate=await candidateResponse.json();
+  assert.notEqual(candidate.id,meta.id);
+  assert.equal((await post(replacement,wav)).status,400);
+  assert.equal((await post('/api/audio/prepare?replace='+candidate.id,wav)).status,400);
+  assert((await post('/api/audio/release?id='+candidate.id)).ok);
+  assert((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600')).ok);
   assert((await post('/api/audio/release?id='+meta.id)).ok);
   assert.equal((await post(playbackStart)).status,400);
   assert.equal((await post(cachedStart)).status,400);assert.equal((await post('/api/audio/chunk?id='+meta.id+'&start=0&count=1')).status,400);

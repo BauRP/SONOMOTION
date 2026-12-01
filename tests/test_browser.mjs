@@ -44,6 +44,13 @@ try{
  await page.waitForFunction(()=>document.getElementById('status').textContent==='Пустой аудиофайл');
  assert.equal(await page.locator('#export').isEnabled(),true);
  assert.equal(await page.locator('#trackFile').textContent(),'smoke.wav');
+ // Nonempty invalid music must leave the prior source, analysis, seek and export intact.
+ const oldSource=await page.locator('#audio').evaluate(el=>el.src);
+ await page.locator('#music').setInputFiles({name:'broken.wav',mimeType:'audio/wav',buffer:Buffer.from('invalid audio')});
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Предыдущая песня сохранена.'),{},{timeout:60000});
+ assert.equal(await page.locator('#trackFile').textContent(),'smoke.wav');
+ assert.equal(await page.locator('#audio').evaluate(el=>el.src),oldSource);
+ assert.equal(await page.locator('#export').isEnabled(),true);
  await page.waitForFunction(()=>document.getElementById('audio').readyState>=2,{},{timeout:15000});
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').currentTime>.20,{},{timeout:10000});

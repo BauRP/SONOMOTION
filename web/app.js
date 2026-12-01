@@ -2,7 +2,7 @@ import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics} from './engin
 import {streamExportFrames} from './export-pipeline.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
 const analysisBlocks=new Map(),analysisPending=new Map();let analysisError=false;
-let audioSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
+let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
 let readyAssets=false;let info,all=[],selected=null,models=new Map(),images=new Map(),assets=new Map(),data=null,musicFile=null,musicURL=null,analysisWorker=null,loadGeneration=0,exporting=false,abortExport=false,job=null,signature='',frameTime=-1,raf=0,scanBusy=false,assetGen=0,previewStamp=0;
 function status(s,error=false){$('status').textContent=s;$('status').className=error?'error':'';}
 function playbackClock(t){const seconds=Math.max(0,Math.floor(t||0));if(seconds<3600)return fmtTime(seconds);return Math.floor(seconds/3600)+':'+String(Math.floor(seconds/60)%60).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
@@ -21,15 +21,20 @@ function dims(preview=false){let h=Number($('res').value),land=$('aspect').value
 function resize(){let [w,h]=dims(true);cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;draw(true)}
 function resetAnalysisCache(){analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
 function frameIndex(d,t){return Math.max(0,Math.min(d.n-1,Math.round(t*60)))}
+async function readAnalysisBlock(d,start,id){
+ const count=Math.min(600,d.n-start);
+ const r=await fetch(url('/api/audio/analysis/read',{id,phase:'normalized',start,count}),{method:'POST',headers:{'X-MVS-Token':info.token}});
+ if(!r.ok)throw Error('Не удалось прочитать музыкальный анализ');
+ const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
+ const values=new Float32Array(buf);
+ return {n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
+}
 function getBlock(d,start){
  if(analysisBlocks.has(start)){const b=analysisBlocks.get(start);analysisBlocks.delete(start);analysisBlocks.set(start,b);return Promise.resolve(b)}
  if(analysisPending.has(start))return analysisPending.get(start);
- const count=Math.min(600,d.n-start),id=audioSession;
+ const id=audioSession;
  const request=(async()=>{
-  const r=await fetch(url('/api/audio/analysis/read',{id,phase:'normalized',start,count}),{method:'POST',headers:{'X-MVS-Token':info.token}});
-  if(!r.ok)throw Error('Не удалось прочитать музыкальный анализ');
-  const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
-  const values=new Float32Array(buf),block={n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
+  const block=await readAnalysisBlock(d,start,id);
   if(id!==audioSession)throw Error('Музыка изменена');
   analysisBlocks.set(start,block);while(analysisBlocks.size>3)analysisBlocks.delete(analysisBlocks.keys().next().value);
   return block;
@@ -140,10 +145,11 @@ let scanTask=null;
 function scan(force=false){if(exporting)return Promise.resolve();if(scanTask)return force?scanTask.then(()=>scan(true)):scanTask;const task=scanOnce(force);scanTask=task;const clear=()=>{if(scanTask===task)scanTask=null};task.then(clear,clear);return task;}
 async function scanOnce(force=false){if(scanBusy||exporting)return;scanBusy=true;try{let r=await api('/api/presets');if(exporting)return;let next=JSON.stringify(r);if(next!==signature||force){signature=next;let current=selected?.id;for(let p of r.presets){let old=all.find(x=>x.id===p.id);if(old&&old._revision!==p._revision){disposeAssets(p.id);let m=models.get(p.id);if(m){let next={};for(let f of p.texts||[])next[f.id]=m[f.id]??f.default??'';models.set(p.id,next)}}}for(const id of assets.keys())if(!r.presets.some(p=>p.id===id))disposeAssets(id);all=r.presets;$('presetErrors').textContent=r.errors.map(x=>x.file+': '+x.error).join(' · ');let p=all.find(x=>x.id===current)||all[0];if(p){if(selected?.id!==p.id||selected?._revision!==p._revision||!readyAssets){await select(p)}else{selected=p;buildCatalog()}}else{readyAssets=false;selected=null;ctx.clearRect(0,0,cv.width,cv.height);buildCatalog();$('fields').textContent='Добавьте пресет';$('sceneName').textContent='Нет визуализаций'};} }catch(e){status('Ошибка библиотеки: '+e.message,true)}finally{scanBusy=false;updateControls()}}
 function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('rewind').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto();$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('aspect').disabled=exporting;$('res').disabled=exporting;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button,#refresh,#presetFile').forEach(x=>x.disabled=exporting);}
-async function releaseAudio(){const id=audioSession;audioSession=null;resetAnalysisCache();if(id)try{await api(url('/api/audio/release',{id}),new Blob())}catch{}}
+async function releaseAudioId(id){if(id)try{await api(url('/api/audio/release',{id}),new Blob())}catch{}}
+async function releaseAudio(){const id=audioSession;audioSession=null;resetAnalysisCache();await releaseAudioId(id)}
 async function releasePlayback(){const id=playbackSession;playbackSession=null;if(id)try{await api(url('/api/playback/release',{id}),new Blob())}catch{}}
 async function fallbackPlayback(resume=false){
- if(!musicFile||!(info?.audioDecode??info?.ffmpeg)||playbackPending||playbackFailed||playbackSession||exporting)return false;
+ if(!musicFile||preparePending||!(info?.audioDecode??info?.ffmpeg)||playbackPending||playbackFailed||playbackSession||exporting)return false;
  const gen=loadGeneration,f=musicFile,t=audio.currentTime||0;
  playbackPending=true;playbackFailed=true;updateControls();status('Подготовка совместимого звука для воспроизведения…');
  try{
@@ -164,14 +170,62 @@ async function fallbackPlayback(resume=false){
  }catch(e){audio.removeAttribute('src');audio.load();await releasePlayback();status('Воспроизведение недоступно: '+e.message+'. Экспорт исходной музыки доступен.',true);return false}
  finally{playbackPending=false;updateControls()}
 }
-$('music').onchange=async()=>{let f=$('music').files[0];$('music').value='';if(!f||exporting||preparePending||playbackPending)return;if(!f.size||f.size>512*1024*1024){status(f.size?'Максимальный размер аудио — 512 МБ':'Пустой аудиофайл',true);return;}let gen=++loadGeneration;audio.pause();audio.removeAttribute('src');audio.load();playbackFailed=false;$('seek').value=0;$('elapsed').textContent='0:00';$('duration').textContent='0:00';if(analysisWorker)analysisWorker.terminate();analysisWorker=null;data=null;musicFile=null;preparePending=true;updateControls();if(musicURL)URL.revokeObjectURL(musicURL);musicURL=URL.createObjectURL(f);audio.src=musicURL;audio.load();$('trackFile').textContent=f.name;status('Подготовка аудио…');progress(0);try{await releasePlayback();await releaseAudio();let payload,transfer=[],duration;
-if(info.audioDecode??info.ffmpeg){const r=await api('/api/audio/prepare',f);audioSession=r.id;duration=r.duration;payload={remote:{id:r.id,samples:r.samples,token:info.token,disk:true},rate:r.rate,duration};}
-else{let ac=new AudioContext({sampleRate:24000}),decoded;try{decoded=await ac.decodeAudioData(await f.arrayBuffer())}finally{await ac.close()}duration=decoded.duration;if(duration>3600)throw Error('Без FFmpeg максимальная длительность — 60 минут');const rate=decoded.sampleRate,mono=new Float32Array(decoded.length);for(let j=0;j<decoded.numberOfChannels;j++){let ch=decoded.getChannelData(j);for(let i=0;i<mono.length;i++)mono[i]+=ch[i]/decoded.numberOfChannels;}payload={samples:mono,rate,duration};transfer=[mono.buffer];}
-if(gen!==loadGeneration){await releaseAudio();return}status('Анализ частот, ритма и музыкальных акцентов…');let worker=new Worker('audio-worker.js');analysisWorker=worker;
-let finished=false;
-async function finish(error,result){if(finished||gen!==loadGeneration)return;finished=true;worker.terminate();analysisWorker=null;preparePending=true;try{if(error||!result?.disk)await releaseAudio();else await getBlock(result,0);}catch(e){error=e.message;await releaseAudio();}preparePending=false;if(gen!==loadGeneration)return;if(error){audio.removeAttribute('src');audio.load();if(musicURL){URL.revokeObjectURL(musicURL);musicURL=null;}$('trackFile').textContent='Выберите аудиофайл';status('Ошибка анализа: '+error,true);progress(null);}else{data=result;musicFile=f;$('seek').max=duration;$('duration').textContent=playbackClock(duration);progress(null);status('Музыка готова'+tempoDescription(result)+'. Выберите пресет и нажмите ▶.');draw(true);if(audio.error)void fallbackPlayback();}updateControls();}
-worker.onerror=e=>finish(e.message||'Ошибка обработчика музыки');worker.onmessageerror=()=>finish('Не удалось прочитать результат анализа');worker.onmessage=({data:r})=>{if(gen!==loadGeneration)return;if(r.error)return finish(r.error);if(r.progress!==undefined){progress(r.progress);return}if(r.done)finish(null,r);};worker.postMessage(payload,transfer);
-}catch(e){if(analysisWorker){analysisWorker.terminate();analysisWorker=null;}await releaseAudio();if(gen===loadGeneration){preparePending=false;audio.removeAttribute('src');audio.load();if(musicURL){URL.revokeObjectURL(musicURL);musicURL=null;}$('trackFile').textContent='Выберите аудиофайл';progress(null);status('Не удалось открыть аудио: '+e.message,true)}}finally{updateControls()}};
+$('music').onchange=async()=>{
+ const f=$('music').files[0];$('music').value='';
+ if(!f||exporting||preparePending||playbackPending)return;
+ if(!f.size||f.size>512*1024*1024){status(f.size?'Максимальный размер аудио — 512 МБ':'Пустой аудиофайл',true);return;}
+ const gen=++loadGeneration;let candidate=null,worker=null,finished=false,newURL=null;
+ audio.pause();preparePending=true;updateControls();status('Подготовка аудио…');progress(0);
+ async function finish(error,result,duration){
+  if(finished)return;finished=true;
+  if(worker)worker.terminate();analysisWorker=null;
+  let first=null;
+  try{
+   if(!error){
+    if(!result||!Number.isInteger(result.n)||result.n<1)throw Error('Неверный результат анализа');
+    if(result.disk)first=await readAnalysisBlock(result,0,candidate);
+    newURL=URL.createObjectURL(f);
+   }
+  }catch(e){error=e.message;}
+  if(error||gen!==loadGeneration){
+   if(newURL)URL.revokeObjectURL(newURL);
+   await releaseAudioId(candidate);candidateSession=null;preparePending=false;progress(null);updateControls();
+   status('Не удалось открыть аудио: '+(error||'выбор изменён')+(musicFile?'. Предыдущая песня сохранена.':''),true);
+   return;
+  }
+  // Commit only after analysis and first block have succeeded. Old playback and source stay intact until this point.
+  const oldSession=audioSession,oldURL=musicURL;
+  audio.removeAttribute('src');audio.load();
+  await releasePlayback();
+  resetAnalysisCache();audioSession=candidate;candidateSession=null;data=result;musicFile=f;musicURL=newURL;
+  if(first)analysisBlocks.set(0,first);
+  playbackFailed=false;$('trackFile').textContent=f.name;$('seek').value=0;$('seek').max=duration;
+  $('elapsed').textContent='0:00';$('duration').textContent=playbackClock(duration);
+  audio.src=musicURL;audio.load();if(oldURL)URL.revokeObjectURL(oldURL);
+  await releaseAudioId(oldSession);
+  preparePending=false;progress(null);status('Музыка готова'+tempoDescription(result)+'. Выберите пресет и нажмите ▶.');updateControls();draw(true);if(audio.error)void fallbackPlayback();
+ }
+ try{
+  let payload,transfer=[],duration;
+  if(info.audioDecode??info.ffmpeg){
+   const path=audioSession?url('/api/audio/prepare',{replace:audioSession}):'/api/audio/prepare';
+   const r=await api(path,f);candidate=r.id;candidateSession=candidate;duration=r.duration;
+   payload={remote:{id:candidate,samples:r.samples,token:info.token,disk:true},rate:r.rate,duration};
+  }else{
+   const ac=new AudioContext({sampleRate:24000});let decoded;
+   try{decoded=await ac.decodeAudioData(await f.arrayBuffer())}finally{await ac.close()}
+   duration=decoded.duration;if(duration>3600)throw Error('Без FFmpeg максимальная длительность — 60 минут');
+   const rate=decoded.sampleRate,mono=new Float32Array(decoded.length);
+   for(let j=0;j<decoded.numberOfChannels;j++){const ch=decoded.getChannelData(j);for(let i=0;i<mono.length;i++)mono[i]+=ch[i]/decoded.numberOfChannels;}
+   payload={samples:mono,rate,duration};transfer=[mono.buffer];
+  }
+  status('Анализ частот, ритма и музыкальных акцентов…');worker=new Worker('audio-worker.js');analysisWorker=worker;
+  worker.onerror=e=>finish(e.message||'Ошибка обработчика музыки',null,duration);
+  worker.onmessageerror=()=>finish('Не удалось прочитать результат анализа',null,duration);
+  worker.onmessage=({data:r})=>{if(finished||gen!==loadGeneration)return;if(r.error)return finish(r.error,null,duration);if(r.progress!==undefined){progress(r.progress);return;}if(r.done)void finish(null,r,duration);};
+  worker.postMessage(payload,transfer);
+ }catch(e){await finish(e.message,null,0);}
+};
 $('play').onclick=async()=>{if(audio.paused){if(analysisError){analysisError=false;frameTime=-1;draw(true)}try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>{analysisError=false;audio.currentTime=Number($('seek').value);draw(true)};audio.onseeked=()=>draw(true);$('rewind').onclick=()=>{analysisError=false;audio.currentTime=0;draw(true)};$('aspect').onchange=resize;
 $('refresh').onclick=()=>scan(true);$('openLib').onclick=()=>api('/api/open-folder',new Blob()).catch(e=>status(e.message,true));$('openOut').onclick=()=>api('/api/open-folder?kind=output',new Blob()).catch(e=>status(e.message,true));$('presetFile').onchange=async()=>{try{let f=$('presetFile').files[0];if(f){await api(url('/api/import',{name:f.name}),f);await scan(true);if(!exporting)status('Пресет добавлен.')}}catch(e){status(e.message,true)}$('presetFile').value=''};
 function blobFrame(canvas){return new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('Не удалось получить кадр')),'image/jpeg',.94))}
@@ -188,7 +242,7 @@ function requestExportCancel(){
 $('cancel').onclick=()=>{abortExport=true;$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
 $('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||!data||!musicFile||!selected||!readyAssets)return;exporting=true;abortExport=false;cancelRequest=null;$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m={...model(p)},im={...sceneImages(p)},f=musicFile;progress(0);status('Подготовка экспорта…');try{const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await api(request.path,request.body);job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const frameSignal=createExportSignal(data);
 await streamExportFrames(n,async index=>{const t=index/60;await seekExportVideos(im,t);render(cx,p,m,await frameSignal(t),t,w,h,im);return blobFrame(can);},(start,batch)=>api(url('/api/export/frames',{id:job,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'})),()=>abortExport,written=>{progress(written/n);status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/60)} / ${playbackClock(n/60)} · ${w}×${h}, 60 FPS`);});if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await api(url('/api/export/finish',{id:job}),new Blob());job=null;status('Видео сохранено: '+res.file);progress(1);}catch(e){let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Экспорт остановлен: '+e.message):e.message,!abortExport||!cancelled);progress(null)}finally{cancelRequest=null;can.width=1;can.height=1;exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true)}};
-window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
+window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});
 document.fonts?.addEventListener('loadingdone',()=>{invalidateTextMetrics();catalogFontVersion++;if(!exporting)buildCatalog();frameTime=-1;draw(true)});
-(async()=>{try{info=await api('/api/info');await scan();resize();loop();status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>scan(),3500);setInterval(()=>{if(exporting&&job)api(url('/api/export/touch',{id:job}),new Blob()).catch(()=>{});if(audioSession)api(url('/api/audio/touch',{id:audioSession}),new Blob()).catch(()=>{});if(playbackSession)api(url('/api/playback/touch',{id:playbackSession}),new Blob()).catch(()=>{})},60000)}catch(e){status(e.message,true)}})();
+(async()=>{try{info=await api('/api/info');await scan();resize();loop();status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>scan(),3500);setInterval(()=>{if(exporting&&job)api(url('/api/export/touch',{id:job}),new Blob()).catch(()=>{});if(candidateSession)api(url('/api/audio/touch',{id:candidateSession}),new Blob()).catch(()=>{});if(audioSession)api(url('/api/audio/touch',{id:audioSession}),new Blob()).catch(()=>{});if(playbackSession)api(url('/api/playback/touch',{id:playbackSession}),new Blob()).catch(()=>{})},60000)}catch(e){status(e.message,true)}})();

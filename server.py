@@ -556,8 +556,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not AUDIO_LOCK.acquire(blocking=False): raise ValueError('Подготовка другой песни ещё выполняется')
                 tmp=None; aid=None
                 try:
+                    replace=q.get('replace',[''])[0]
                     with LOCK:
-                        if AUDIO: raise ValueError('Предыдущий анализ ещё не завершён')
+                        if replace:
+                            previous=AUDIO.get(replace)
+                            if len(AUDIO)!=1 or not previous or previous.get('normalized_written',0)!=(previous['samples']+399)//400:
+                                raise ValueError('Предыдущая песня недоступна или другая замена уже выполняется')
+                            previous['last']=time.monotonic()
+                        elif AUDIO: raise ValueError('Предыдущий анализ ещё не завершён')
                     tmp=Path(tempfile.mkdtemp(prefix='sonomotion-audio-'))
                     self.save_body(tmp/'input',MAX_UPLOAD)
                     limit=decode_limit(tmp,AUDIO_LIMIT)
