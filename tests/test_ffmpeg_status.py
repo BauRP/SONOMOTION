@@ -12,6 +12,7 @@ def probe(version,encoders):
 version=result('ffmpeg version 7.1')
 good=result('Encoders:\n V....D libx264 H.264\n A..... aac AAC\n')
 assert probe(version,good)==(True,True,'')
+assert probe(version,result(' V....D libx264 H.264\n A..... aac AAC\n S..... srt subtitle'))==(True,True,'')
 assert probe(version,result(' V..... libx264rgb H.264\n A..... aac AAC\n'))[:2]==(True,False)
 assert probe(version,result(' V..... libx264 H.264\n'))[:2]==(True,False)
 assert probe(result('other tool'),good)[:2]==(False,False)

@@ -36,7 +36,11 @@ def probe_ffmpeg_binary(exe,stamp,size):
         if version.returncode or not version.stdout.startswith('ffmpeg version'):
             return False,False,'FFmpeg не запускается или не является совместимым FFmpeg'
         result=subprocess.run([exe,'-hide_banner','-encoders'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8)
-        encoders=set(re.findall(r'^\\s*[VAS][A-Z.]{5}\\s+(\\S+)',result.stdout,re.MULTILINE))
+        encoders=set()
+        for line in result.stdout.splitlines():
+            parts=line.split()
+            if len(parts)>=2 and len(parts[0])==6 and parts[0][0] in 'VAS' and all(c in '.ABCDEFGHIJKLMNOPQRSTUVWXYZ' for c in parts[0]):
+                encoders.add(parts[1])
         if result.returncode or not {'libx264','aac'}<=encoders:
             return True,False,'FFmpeg не поддерживает необходимые кодировщики H.264/AAC'
         return True,True,''
@@ -50,6 +54,16 @@ def ffmpeg_status():
         stat=Path(exe).stat()
         return probe_ffmpeg_binary(exe,stat.st_mtime_ns,stat.st_size)
     except OSError: return False,False,'FFmpeg недоступен'
+
+def smoke_encode(exe):
+    # Test the exact bundled binary, not a PATH substitute or a list of names.
+    with tempfile.TemporaryDirectory(prefix='sono-encoder-test-') as tmp:
+        root=Path(tmp); output=root/'test.mp4'; progress=root/'progress.txt'
+        cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.1','-f','lavfi','-i','anullsrc=r=24000:cl=mono','-map','0:v:0','-map','1:a:0','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t','0.1','-progress',str(progress),'-nostats',str(output)]
+        subprocess.run(cmd,check=True,timeout=30,capture_output=True)
+        verify_encoded_frames(progress,6)
+        if not output.is_file() or not output.stat().st_size: raise RuntimeError('FFmpeg не создал тестовый MP4')
+        subprocess.run([exe,'-hide_banner','-loglevel','error','-nostdin','-i',str(output),'-map','0:v:0','-map','0:a:0','-f','null','-'],check=True,timeout=30,capture_output=True)
 
 def preset_digest(path):
     digest=hashlib.sha256()
@@ -276,6 +290,12 @@ def read_preset(p):
         if len(fields)!=sum(len(m.get(key,[])) for key in ('texts','images')): raise ValueError('Повторяющиеся идентификаторы текста и фото')
         for f in m.get('texts',[]):
             if not isinstance(f.get('default',''),str) or len(f.get('default',''))>30000: raise ValueError('Неверный текст по умолчанию')
+            if f.get('type','text') not in ('text','lyrics'): raise ValueError('Неизвестный тип текстового поля')
+            if 'maxLength' in f and (type(f['maxLength']) is not int or not 1<=f['maxLength']<=30000):
+                raise ValueError('Неверная длина текстового поля')
+        fonts=m.get('fonts',{})
+        if not isinstance(fonts,dict) or any(not isinstance(k,str) or k not in declared or Path(k).suffix.lower() not in ('.ttf','.otf','.woff2') or not isinstance(v,str) or not v.strip() or len(v)>128 for k,v in fonts.items()):
+            raise ValueError('Некорректное описание шрифтов')
         for l in m.get('layers',[]): validate_layer(l,fields,declared,channels)
         bindings=m.get('bindings',{}); reactivity=m.get('reactivity',{})
         if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
@@ -284,15 +304,27 @@ def read_preset(p):
         m['_revision']=f'{p.stat().st_mtime_ns}:{p.stat().st_size}'
     return m
 
+PRESET_CACHE={}
 def scan():
     with PRESET_LOCK:
-        result=[]; errors=[]; found={}
+        result=[]; errors=[]; found={}; fresh={}
         for p in sorted(LIB.glob('*.mvpreset')):
             try:
-                m=read_preset(p)
+                stat=p.stat()
+                identity=(stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
+                entry=PRESET_CACHE.get(p)
+                if entry and entry[0]==identity: m=entry[1]
+                else:
+                    m=read_preset(p)
+                    after=p.stat()
+                    if identity!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+                        raise ValueError('Пакет изменился во время чтения')
+                    m['_revision']=':'.join(map(str,identity))
+                fresh[p]=(identity,m)
                 if m['id'] in found: raise ValueError('Повторяющийся ID')
                 found[m['id']]=p; result.append(m)
             except Exception as e: errors.append({'file':p.name,'error':str(e)})
+        PRESET_CACHE.clear(); PRESET_CACHE.update(fresh)
         with LOCK: PRESETS.clear(); PRESETS.update(found)
         return {'presets':result,'errors':errors}
 
@@ -582,6 +614,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 try:
                     self.save_body(pending,256*1024*1024)
                     manifest=read_preset(pending)
+                    with zipfile.ZipFile(pending) as archive:
+                        bad=archive.testzip()
+                        if bad is not None: raise ValueError('Повреждённый ресурс: '+bad)
                     with PRESET_LOCK:
                         current=scan()
                         if any(x['id']==manifest['id'] for x in current['presets']):
@@ -681,6 +716,7 @@ def main():
         assert (ROOT/'web'/'index.html').is_file() and len(scan()['presets'])>=11
         decode,encode,reason=ffmpeg_status()
         if not decode or not encode: raise RuntimeError(reason)
+        smoke_encode(ffmpeg())
         s.server_close(); return
     if '--no-browser' not in sys.argv: webbrowser.open(url)
     try: s.serve_forever()

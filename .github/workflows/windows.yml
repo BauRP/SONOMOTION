@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y ffmpeg
           npm install --no-save --package-lock=false skia-canvas@3.0.8 playwright@1.51.1
           npx playwright install --with-deps chromium
-      - name: Prepare and test
+      - name: Generate presets and check startup
         run: |
           python make_presets.py
           sha256sum Визуализации/*.mvpreset > /tmp/sono-presets.sha256
@@ -45,6 +45,8 @@ jobs:
           node --check web/app.js
           node --check web/audio-worker.js
           python server.py --self-test
+      - name: Audio and preset integration
+        run: |
           node tests/test_rhythm.mjs
           node tests/test_audio_stream.mjs
           python tests/test_audio_preview.py
@@ -55,10 +57,13 @@ jobs:
           node tests/test_render.mjs
           node tests/test_layers.mjs
           python tests/test_layer_validation.py
+          python tests/test_preset_contract.py
           python tests/test_stock_presets.py
           python tests/test_export_integrity.py
           python tests/test_export_cancel.py
           python tests/test_ffmpeg_status.py
+      - name: Real MP4 and browser workflow
+        run: |
           node tests/test_export.mjs
           node tests/test_browser.mjs
   windows:

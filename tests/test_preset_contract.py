@@ -1,0 +1,17 @@
+import pathlib,sys,tempfile,json,zipfile
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
+from server import read_preset
+base=dict(version=1,id='contract',name='Contract',scene='layers',texts=[{'id':'words','label':'Текст','type':'lyrics','maxLength':3000}],images=[],layers=[],assets=['a.ttf'],fonts={'a.ttf':'Test Font'})
+with tempfile.TemporaryDirectory() as tmp:
+    path=pathlib.Path(tmp)/'test.mvpreset'
+    def put(m):
+        with zipfile.ZipFile(path,'w') as z:
+            z.writestr('manifest.json',json.dumps(m))
+            z.writestr('a.ttf',b'not decoded in schema test')
+        return read_preset(path)
+    assert put(base)['id']=='contract'
+    for patch in [{'fonts':[]},{'fonts':{'missing.ttf':'Family'}},{'fonts':{'a.ttf':123}},{'fonts':{'a.ttf':''}},{'texts':[{'id':'words','label':'Words','type':'unknown'}]},{'texts':[{'id':'words','label':'Words','maxLength':-1}]},{'texts':[{'id':'words','label':'Words','maxLength':True}]}]:
+        try: put({**base,**patch})
+        except ValueError: pass
+        else: raise AssertionError('Invalid contract accepted: '+repr(patch))
+print('Preset text and font contracts: PASS')

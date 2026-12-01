@@ -28,6 +28,24 @@ with tempfile.TemporaryDirectory() as td:
         assert not (lib/'00-duplicate.mvpreset').exists() and not (lib/'zz-duplicate.mvpreset').exists() and not (lib/'broken.mvpreset').exists()
         with upload('valid.mvpreset',packet('unique-import','Valid')) as r: assert any(x['id']=='unique-import' for x in json.load(r)['presets'])
         assert not list(lib.glob('*.pending'))
+        with get('/api/presets') as r: before_scan=json.load(r)
+        with get('/api/presets') as r: assert json.load(r)==before_scan
+        # Actual resource corruption in a stored ZIP: manifest stays valid, CRC fails.
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_STORED) as z:
+            z.writestr('manifest.json',json.dumps(dict(version=1,id='crc-test',name='CRC',scene='layers',texts=[],images=[],layers=[],assets=['bad.png'])))
+            z.writestr('bad.png',b'UNIQUE_TEST_PAYLOAD')
+        corrupt=buf.getvalue().replace(b'UNIQUE_TEST_PAYLOAD',b'BROKEN_TEST_PAYLOAD')
+        try: upload('crc.mvpreset',corrupt)
+        except urllib.error.HTTPError as e: assert e.code==400; e.close()
+        else: raise AssertionError('Corrupt resource accepted')
+        assert not (lib/'crc.mvpreset').exists()
+        # Replacing an existing package in the library must refresh its manifest.
+        with zipfile.ZipFile(lib/'valid.mvpreset','w') as z:
+            z.writestr('manifest.json',json.dumps(dict(version=1,id='unique-import',name='Updated valid',scene='layers',texts=[],images=[],layers=[],assets=[])))
+        with get('/api/presets') as r: assert any(x['id']=='unique-import' and x['name']=='Updated valid' for x in json.load(r)['presets'])
+        (lib/'valid.mvpreset').unlink()
+        with get('/api/presets') as r: assert not any(x['id']=='unique-import' for x in json.load(r)['presets'])
         with get('/api/presets') as r: assert any(x['id']=='range' and x['name']=='Range' for x in json.load(r)['presets'])
         with get('/asset/range/clip.mp4',{'Range':'bytes=1024-2047'}) as r:
             assert r.status==206 and r.headers['Content-Range']==f'bytes 1024-2047/{len(payload)}' and r.read()==payload[1024:2048]
