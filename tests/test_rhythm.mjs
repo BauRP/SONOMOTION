@@ -61,3 +61,7 @@ const silentBreakResult=analyse(silentBreak);
 for(let i=200;i<290;i++){assert(silentBreakResult.frames.subarray(i*71,(i+1)*71).every(v=>v===0));assert(silentBreakResult.wave.subarray(i*64,(i+1)*64).every(v=>v===0));}
 assert(silentBreakResult.frames.every(Number.isFinite));
 console.log('Silent windows: zero spectrum/wave and finite analysis after sound returns');
+
+const sparse=track([30,30,90,30,90,30,90,30,30,90]);assert(sparse&&sparse.bpm===120&&sparse.confidence>=.65);
+assert.equal(track([30,90,42,60,75,90,31,30,25,90,64,30]),null);
+console.log('Sparse accents: stable triple-period recovery and ambiguous rejection PASS');

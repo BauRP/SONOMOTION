@@ -1,4 +1,4 @@
-import json, os, pathlib, subprocess, sys, tempfile, urllib.request, urllib.error, zipfile
+import io, json, os, pathlib, subprocess, sys, tempfile, urllib.request, urllib.error, zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as td:
     home=pathlib.Path(td); lib=home/'Визуализации'; lib.mkdir()
@@ -11,6 +11,23 @@ with tempfile.TemporaryDirectory() as td:
         base=p.stdout.readline().strip().rstrip('/'); assert base.startswith('http://127.0.0.1:')
         def get(path,headers=None): return urllib.request.urlopen(urllib.request.Request(base+path,headers=headers or {}),timeout=10)
         with get('/api/presets') as r: assert any(x['id']=='range' for x in json.load(r)['presets'])
+        with get('/api/info') as r: token=json.load(r)['token']
+        original=(lib/'range.mvpreset').read_bytes()
+        def packet(id,name):
+            b=io.BytesIO()
+            with zipfile.ZipFile(b,'w') as z: z.writestr('manifest.json',json.dumps(dict(version=1,id=id,name=name,scene='layers',texts=[],images=[],layers=[],assets=[])))
+            return b.getvalue()
+        def upload(name,body):
+            return urllib.request.urlopen(urllib.request.Request(base+'/api/import?name='+name,data=body,headers={'X-MVS-Token':token}),timeout=15)
+        for name,body in [('00-duplicate.mvpreset',packet('range','Duplicate')),('zz-duplicate.mvpreset',packet('range','Duplicate')),('broken.mvpreset',b'not a zip'),('range.mvpreset',packet('other','Replacement'))]:
+            try: upload(name,body)
+            except urllib.error.HTTPError as e: assert e.code==400; e.close()
+            else: raise AssertionError('Invalid import accepted: '+name)
+        assert (lib/'range.mvpreset').read_bytes()==original
+        assert not (lib/'00-duplicate.mvpreset').exists() and not (lib/'zz-duplicate.mvpreset').exists() and not (lib/'broken.mvpreset').exists()
+        with upload('valid.mvpreset',packet('unique-import','Valid')) as r: assert any(x['id']=='unique-import' for x in json.load(r)['presets'])
+        assert not list(lib.glob('*.pending'))
+        with get('/api/presets') as r: assert any(x['id']=='range' and x['name']=='Range' for x in json.load(r)['presets'])
         with get('/asset/range/clip.mp4',{'Range':'bytes=1024-2047'}) as r:
             assert r.status==206 and r.headers['Content-Range']==f'bytes 1024-2047/{len(payload)}' and r.read()==payload[1024:2048]
         with get('/asset/range/clip.mp4',{'Range':'bytes=-33'}) as r: assert r.status==206 and r.read()==payload[-33:]

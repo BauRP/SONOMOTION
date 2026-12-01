@@ -14,7 +14,7 @@ MAX_UPLOAD=512*1024*1024
 MAX_ASSET=128*1024*1024
 SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
 RESERVED_IDS={'__proto__','constructor','prototype'}
-PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock()
+PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock(); PRESET_LOCK=threading.RLock()
 AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=21600
 PLAYBACK=PreviewCache()
 
@@ -209,46 +209,52 @@ def validate_layer(l, fields, declared, channels):
         for key in ('color','glow','font','weight','shape','text'):
             if key in a and (not isinstance(a[key],str) or len(a[key])>500): raise ValueError('Некорректный стиль слоя')
 
+def read_preset(p):
+    with zipfile.ZipFile(p) as z:
+        info=z.infolist(); names=[i.filename for i in info if not i.is_dir()]
+        if len(info)>200 or len(set(names))!=len(names) or sum(i.file_size for i in info)>512*1024*1024 or any(not valid_path(i.filename) or i.file_size>MAX_ASSET or i.flag_bits&1 for i in info if not i.is_dir()): raise ValueError('Недопустимая структура пакета')
+        if z.getinfo('manifest.json').file_size>256*1024: raise ValueError('Манифест слишком большой')
+        m=json.loads(z.read('manifest.json'),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
+        if not isinstance(m,dict): raise ValueError('Неверный манифест')
+        if m.get('version')!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
+        if len(m['name'])>160: raise ValueError('Слишком длинное название')
+        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','layers'): raise ValueError('Неизвестная сцена')
+        for key in ['texts','images']:
+            fields=m.get(key,[])
+            if not isinstance(fields,list) or len(fields)>12 or any(not isinstance(f,dict) or not isinstance(f.get('id'),str) or not SAFE_ID.fullmatch(f['id']) or f['id'] in RESERVED_IDS or not isinstance(f.get('label'),str) for f in fields): raise ValueError('Некорректные поля')
+            if len({f['id'] for f in fields})!=len(fields): raise ValueError('Повторяющиеся поля')
+        declared=m.get('assets',[])
+        if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
+        for a in declared:
+            if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'): raise ValueError('Недопустимый ресурс')
+        if m.get('scene')=='layers':
+            layers=m.get('layers')
+            if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles') for l in layers): raise ValueError('Неверные слои')
+        channels={'sub','bass','mid','high','energy','onset','beat','rhythm'}
+        fields={f['id'] for key in ('texts','images') for f in m.get(key,[])}
+        if len(fields)!=sum(len(m.get(key,[])) for key in ('texts','images')): raise ValueError('Повторяющиеся идентификаторы текста и фото')
+        for f in m.get('texts',[]):
+            if not isinstance(f.get('default',''),str) or len(f.get('default',''))>30000: raise ValueError('Неверный текст по умолчанию')
+        for l in m.get('layers',[]): validate_layer(l,fields,declared,channels)
+        bindings=m.get('bindings',{}); reactivity=m.get('reactivity',{})
+        if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
+        for v in bindings.values(): validate_binding(v,channels)
+        if any(k not in channels or not isinstance(v,(int,float)) or not 0<=v<=4 for k,v in reactivity.items()): raise ValueError('Неверная чувствительность')
+        m['_revision']=f'{p.stat().st_mtime_ns}:{p.stat().st_size}'
+    return m
+
 def scan():
-    result=[]; errors=[]; found={}
-    for p in sorted(LIB.glob('*.mvpreset')):
-        try:
-            with zipfile.ZipFile(p) as z:
-                info=z.infolist(); names=[i.filename for i in info if not i.is_dir()]
-                if len(info)>200 or len(set(names))!=len(names) or sum(i.file_size for i in info)>512*1024*1024 or any(not valid_path(i.filename) or i.file_size>MAX_ASSET or i.flag_bits&1 for i in info if not i.is_dir()): raise ValueError('Недопустимая структура пакета')
-                if z.getinfo('manifest.json').file_size>256*1024: raise ValueError('Манифест слишком большой')
-                m=json.loads(z.read('manifest.json'),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
-                if not isinstance(m,dict): raise ValueError('Неверный манифест')
-                if m.get('version')!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
-                if len(m['name'])>160: raise ValueError('Слишком длинное название')
+    with PRESET_LOCK:
+        result=[]; errors=[]; found={}
+        for p in sorted(LIB.glob('*.mvpreset')):
+            try:
+                m=read_preset(p)
                 if m['id'] in found: raise ValueError('Повторяющийся ID')
-                if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','layers'): raise ValueError('Неизвестная сцена')
-                for key in ['texts','images']:
-                    fields=m.get(key,[])
-                    if not isinstance(fields,list) or len(fields)>12 or any(not isinstance(f,dict) or not isinstance(f.get('id'),str) or not SAFE_ID.fullmatch(f['id']) or f['id'] in RESERVED_IDS or not isinstance(f.get('label'),str) for f in fields): raise ValueError('Некорректные поля')
-                    if len({f['id'] for f in fields})!=len(fields): raise ValueError('Повторяющиеся поля')
-                declared=m.get('assets',[])
-                if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
-                for a in declared:
-                    if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'): raise ValueError('Недопустимый ресурс')
-                if m.get('scene')=='layers':
-                    layers=m.get('layers')
-                    if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles') for l in layers): raise ValueError('Неверные слои')
-                channels={'sub','bass','mid','high','energy','onset','beat','rhythm'}
-                fields={f['id'] for key in ('texts','images') for f in m.get(key,[])}
-                if len(fields)!=sum(len(m.get(key,[])) for key in ('texts','images')): raise ValueError('Повторяющиеся идентификаторы текста и фото')
-                for f in m.get('texts',[]):
-                    if not isinstance(f.get('default',''),str) or len(f.get('default',''))>30000: raise ValueError('Неверный текст по умолчанию')
-                for l in m.get('layers',[]): validate_layer(l,fields,declared,channels)
-                bindings=m.get('bindings',{}); reactivity=m.get('reactivity',{})
-                if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
-                for v in bindings.values(): validate_binding(v,channels)
-                if any(k not in channels or not isinstance(v,(int,float)) or not 0<=v<=4 for k,v in reactivity.items()): raise ValueError('Неверная чувствительность')
-                m['_revision']=f'{p.stat().st_mtime_ns}:{p.stat().st_size}'
                 found[m['id']]=p; result.append(m)
-        except Exception as e: errors.append({'file':p.name,'error':str(e)})
-    with LOCK: PRESETS.clear(); PRESETS.update(found)
-    return {'presets':result,'errors':errors}
+            except Exception as e: errors.append({'file':p.name,'error':str(e)})
+        with LOCK: PRESETS.clear(); PRESETS.update(found)
+        return {'presets':result,'errors':errors}
+
 
 def clean_job(j):
     try:
@@ -483,18 +489,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 else: subprocess.Popen(['xdg-open',str(folder)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 return self.send(200,{'ok':True})
             if u.path=='/api/import':
-                data=self.get_body(256*1024*1024); name=q.get('name',['new.mvpreset'])[0]
+                name=q.get('name',['new.mvpreset'])[0]
                 if not name.endswith('.mvpreset') or Path(name).name!=name or '/' in name or '\\' in name or ':' in name: raise ValueError('Неверное имя файла')
                 p=LIB/name
-                if p.exists(): raise ValueError('Файл с таким именем уже существует')
-                with LOCK:
-                    if p.exists(): raise ValueError('Файл с таким именем уже существует')
-                    pending=p.with_suffix('.pending')
-                    try: pending.write_bytes(data); pending.replace(p)
-                    finally: pending.unlink(missing_ok=True)
-                    r=scan()
-                if any(x['file']==name for x in r['errors']): p.unlink(missing_ok=True); scan(); raise ValueError('Пакет не прошёл проверку')
-                return self.send(200,r)
+                if p.exists() or p.is_symlink(): raise ValueError('Файл с таким именем уже существует')
+                fd,temporary=tempfile.mkstemp(prefix='.import-',suffix='.pending',dir=LIB)
+                os.close(fd); pending=Path(temporary)
+                try:
+                    self.save_body(pending,256*1024*1024)
+                    manifest=read_preset(pending)
+                    with PRESET_LOCK:
+                        current=scan()
+                        if any(x['id']==manifest['id'] for x in current['presets']):
+                            raise ValueError('Пресет с таким ID уже существует')
+                        # Atomic no-clobber publication on the same filesystem.
+                        try: os.link(pending,p)
+                        except FileExistsError: raise ValueError('Файл с таким именем уже существует')
+                        r=scan()
+                    return self.send(200,r)
+                finally: pending.unlink(missing_ok=True)
             if u.path=='/api/export/start':
                 exe=ffmpeg()
                 if not exe: raise ValueError('FFmpeg не найден. Поместите ffmpeg.exe рядом с программой.')
