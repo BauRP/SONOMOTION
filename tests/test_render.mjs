@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -49,3 +49,12 @@ for(const n of [32,44,64])for(let k=0;k<64;k++){
  assert(spectrumLevels(signal,{},n).some(v=>v>0),'Lost frequency '+k+' at '+n+' bars');
 }
 console.log('Both aspect ratios: four cabinets fit, avatar tails stay on own side, all frequency bins contribute: PASS');
+
+// Compact built-in groups must retain all original frequency bins.
+for(const n of [3,12,22,24,34,50])for(const direction of ['forward','reverse']){
+ const s=emptySignal();
+ for(let k=0;k<64;k++){s.bands.fill(0);s.bands[k]=1;assert(spectrumLevels(s,{direction},n).some(v=>v>0),'Lost frequency '+k+' at '+n+' cells');}
+ s.bands.fill(.7);assert(spectrumLevels(s,{direction},n).every(v=>Math.abs(v-.7)<1e-6));
+}
+for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert.equal(plasmaPeaks(s).filter(x=>x===1).length,1);}
+console.log('Built-in compact frequency coverage and plasma peaks: PASS');
