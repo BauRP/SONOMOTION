@@ -104,13 +104,15 @@ try{
  console.log('Browser: external local video background, seek, looping and real MP4 frames PASS');
  const editField=page.locator('[data-field="track"]');
  await editField.fill('Әнші — мой текст');
- const revision={...manifest,texts:[{id:'track',label:'Название',default:'Changed default'},{id:'newtext',label:'Новая строка',default:'Новый текст'}]};
+ const revision={...manifest,assets:['loop.webm','unused.webm','portrait.webm'],layers:[{...manifest.layers[0],portrait:{asset:'portrait.webm'}}],texts:[{id:'track',label:'Название',default:'Changed default'},{id:'newtext',label:'Новая строка',default:'Новый текст'}]};
+ const mediaRequests=[];page.on('request',req=>{if(req.url().includes('/asset/video-loop-test/'))mediaRequests.push(new URL(req.url()).pathname);});
  const installed=join(info.folder,'video-loop.mvpreset');
- function replacePreset(){execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile,os; p=sys.argv[1]; z=zipfile.ZipFile(p+".pending","w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close(); os.replace(p+".pending",p)',installed,JSON.stringify(revision),video]);}
+ function replacePreset(){execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile,os; p=sys.argv[1]; z=zipfile.ZipFile(p+".pending","w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.write(sys.argv[3],"unused.webm"); z.write(sys.argv[3],"portrait.webm"); z.close(); os.replace(p+".pending",p)',installed,JSON.stringify(revision),video]);}
  replacePreset();
  await page.locator('#refresh').click();
  await page.waitForFunction(()=>document.querySelector('[data-field="newtext"]')?.value==='Новый текст'&&!document.getElementById('export').disabled);
  assert.equal(await editField.inputValue(),'Әнші — мой текст');
+ assert(mediaRequests.some(p=>p.endsWith('/portrait.webm')));assert(!mediaRequests.some(p=>p.endsWith('/unused.webm')));
  revision.texts[1].default='Обновлённый текст';
  replacePreset();
  await page.locator('#refresh').click();
