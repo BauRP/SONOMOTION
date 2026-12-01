@@ -3,6 +3,7 @@ from __future__ import annotations
 import http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
+from export_frames import validate_frames
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
 LIB = HOME / 'Визуализации'
@@ -50,6 +51,34 @@ def validate_layer(l, fields, declared, channels):
         if 'asset' in a and a['asset'] not in declared: raise ValueError('Неизвестный ресурс слоя')
         for key,(lo,hi) in ranges.items():
             if key in a and (type(a[key]) not in (float,int) or not math.isfinite(a[key]) or not lo<=a[key]<=hi): raise ValueError('Некорректный параметр слоя: '+key)
+        if 'blend' in a and a['blend'] not in ('source-over','screen','lighter','multiply','overlay','soft-light'):
+            raise ValueError('Неверное наложение слоя')
+        if 'gradientAngle' in a and (type(a['gradientAngle']) not in (int,float) or not math.isfinite(a['gradientAngle']) or abs(a['gradientAngle'])>100):
+            raise ValueError('Неверный угол градиента')
+        if 'gradient' in a:
+            stops=a['gradient']
+            if a['type']!='background' or not isinstance(stops,list) or not 2<=len(stops)<=8:
+                raise ValueError('Неверный градиент')
+            last=-1
+            for stop in stops:
+                if not isinstance(stop,dict) or type(stop.get('at')) not in (float,int) or not math.isfinite(stop['at']) or not last<=stop['at']<=1 or stop['at']<0 or not isinstance(stop.get('color'),str) or not re.fullmatch(r'#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?',stop['color']):
+                    raise ValueError('Неверная точка градиента')
+                last=stop['at']
+        if 'modulations' in a:
+            mods=a['modulations']
+            limits={'scale':(-.8,2),'opacity':(-2,2),'moveX':(-2,2),'moveY':(-2,2),'rotation':(-20,20)}
+            if not isinstance(mods,dict) or any(k not in limits for k in mods):
+                raise ValueError('Неверная музыкальная реакция слоя')
+            for prop,rule in mods.items():
+                if not isinstance(rule,dict) or type(rule.get('gain')) not in (int,float) or not math.isfinite(rule['gain']) or not limits[prop][0]<=rule['gain']<=limits[prop][1]:
+                    raise ValueError('Неверная сила музыкальной реакции')
+                channel=rule.get('channel')
+                if channel=='band':
+                    band=rule.get('band')
+                    if not isinstance(band,list) or len(band)!=2 or any(type(i) is not int for i in band) or not 0<=band[0]<=band[1]<=63:
+                        raise ValueError('Неверный диапазон музыкальных частот')
+                elif not isinstance(channel,str) or channel not in channels:
+                    raise ValueError('Неизвестный канал реакции слоя')
         for key in ('color','glow','font','weight','shape','text'):
             if key in a and (not isinstance(a[key],str) or len(a[key])>500): raise ValueError('Некорректный стиль слоя')
 
@@ -350,7 +379,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
                     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
                     jid=secrets.token_hex(16)
-                    with LOCK: JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                    with LOCK: JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
                 except Exception:
                     if log: log.close()
                     if tmp: shutil.rmtree(tmp,ignore_errors=True)
@@ -367,7 +396,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     j['last']=time.monotonic()
                     if action=='frames':
                         data=self.get_body(32*1024*1024); count=int(q['count'][0]); start=int(q['start'][0])
-                        if count<1 or count>30 or start!=j['written'] or start+count>j['n'] or data.count(b'\xff\xd8')<count: raise ValueError('Неверная последовательность кадров')
+                        if count<1 or count>30 or start!=j['written'] or start+count>j['n']: raise ValueError('Неверная последовательность кадров')
+                        validate_frames(data,count,j['width'],j['height'])
                         try: j['proc'].stdin.write(data); j['proc'].stdin.flush()
                         except (BrokenPipeError,OSError):
                             msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
