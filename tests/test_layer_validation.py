@@ -49,3 +49,11 @@ for item in [{'type':'wave','textLayout':{}},{'type':'text','textLayout':{'align
     except ValueError: pass
     else: raise AssertionError('Invalid text layout accepted')
 print('Text layout validation: PASS')
+
+validate_layer({'type':'wave','waveform':{'style':'dots','gain':2,'rectified':True},'colorReaction':{'from':'#000000','to':'#ff8040','channel':'bass'},'portrait':{'waveform':{'style':'fill'}}},set(),[],channels)
+validate_layer({'type':'background','gradientMode':'radial','gradient':[{'at':0,'color':'#000000'},{'at':1,'color':'#ffffff'}]},set(),[],channels)
+for item in [{'type':'text','waveform':{}},{'type':'wave','waveform':{'gain':5}},{'type':'wave','waveform':{'rectified':1}},{'type':'wave','waveform':{'style':'bad'}},{'type':'image','colorReaction':{'from':'#000000','to':'#ffffff','channel':'bass'}},{'type':'light','colorReaction':{'from':'bad','to':'#ffffff','channel':'bass'}},{'type':'light','colorReaction':{'from':'#000000','to':'#ffffff','channel':'band','band':[0,64]}},{'type':'background','gradientMode':'radial'}]:
+    try: validate_layer(item,set(),[],channels)
+    except ValueError: pass
+    else: raise AssertionError('Invalid effect accepted')
+print('Waveform, musical colour and gradient validation: PASS')

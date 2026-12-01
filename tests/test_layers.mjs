@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -60,3 +60,12 @@ for(const [w,h] of [[220,90],[100,160]]){
 const timed={scene:'layers',texts:[{id:'words',type:'lyrics'}],layers:[{type:'background',color:'#101020'},{type:'text',field:'words',size:.12,w:.65,h:.30,textLayout:{align:'center'},portrait:{w:.7,h:.35,textLayout:{align:'left',lineHeight:1.3}}}]};
 for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d'),m={words:'[00:01] '+sentence+'\n[00:03] Мир\n[00:05]'};render(ctx,timed,m,quiet,0,w,h);const a=c.toBufferSync('png');render(ctx,timed,m,quiet,2,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,timed,m,quiet,5,w,h);assert(a.equals(c.toBufferSync('png')));render(ctx,timed,m,quiet,2,w,h);assert(b.equals(c.toBufferSync('png')));}
 console.log('Bounded text layout and synchronized lyric rendering in both orientations: PASS');
+
+const tint={from:'#000000',to:'#ff8040',channel:'bass',gain:1};
+assert.equal(reactionColor('#fff',tint,quiet),'#000000');assert.equal(reactionColor('#fff',tint,loud),'#cc6633');
+const waveSig=emptySignal();waveSig.wave[0]=-.5;waveSig.wave[63]=.75;
+assert.deepEqual(waveformPoints(waveSig,100,80,{gain:2})[0],[-50,-40]);
+assert.deepEqual(waveformPoints(waveSig,100,80,{direction:'reverse',rectified:true})[0],[-50,30]);
+const effects={scene:'layers',layers:[{type:'background',gradientMode:'radial',gradient:[{at:0,color:'#364060'},{at:1,color:'#080810'}]},{type:'wave',w:.8,h:.4,colorReaction:tint,waveform:{gain:2,style:'dots',thickness:5},portrait:{waveform:{style:'fill',gain:1}}}]};
+for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,effects,{},quiet,1,w,h);const a=c.toBufferSync('png');waveSig.bass=.8;render(ctx,effects,{},waveSig,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,effects,{},waveSig,1,w,h);assert(b.equals(c.toBufferSync('png')));}
+console.log('Musical colour, waveform styles and radial gradient in both orientations: PASS');

@@ -174,6 +174,27 @@ def validate_layer(l, fields, declared, channels):
             for key,lo,hi,kind in (('reach',0,1,None),('gap',0,.9,'bars'),('thickness',.1,12,'ring')):
                 if key in spec and ((kind and a['type']!=kind) or type(spec[key]) not in (int,float) or not math.isfinite(spec[key]) or not lo<=spec[key]<=hi):
                     raise ValueError('Неверный параметр спектра: '+key)
+        if 'gradientMode' in a and (a['type']!='background' or 'gradient' not in a or a['gradientMode'] not in ('linear','radial')):
+            raise ValueError('Неверная форма градиента')
+        if 'colorReaction' in a:
+            rule=a['colorReaction']
+            if a['type'] not in ('background','text','bars','wave','ring','light','particles') or (a['type']=='background' and 'gradient' in a) or not isinstance(rule,dict):
+                raise ValueError('Неверная цветовая реакция')
+            if any(k not in ('from','to','channel','band','gain','threshold','curve') for k in rule):
+                raise ValueError('Неизвестный параметр цветовой реакции')
+            for key in ('from','to'):
+                if not isinstance(rule.get(key),str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',rule[key]):
+                    raise ValueError('Неверный цвет музыкальной реакции')
+            validate_binding(rule,channels)
+        if 'waveform' in a:
+            spec=a['waveform']
+            if a['type']!='wave' or not isinstance(spec,dict) or any(k not in ('gain','thickness','glow','direction','style','rectified') for k in spec):
+                raise ValueError('Неверная форма звуковой волны')
+            if spec.get('direction','forward') not in ('forward','reverse') or spec.get('style','line') not in ('line','fill','dots') or type(spec.get('rectified',False)) is not bool:
+                raise ValueError('Неверный стиль звуковой волны')
+            for key,lo,hi in (('gain',0,4),('thickness',.1,12),('glow',0,32)):
+                if key in spec and (type(spec[key]) not in (int,float) or not math.isfinite(spec[key]) or not lo<=spec[key]<=hi):
+                    raise ValueError('Неверный параметр волны: '+key)
         if 'textLayout' in a:
             layout=a['textLayout']
             if a['type']!='text' or not isinstance(layout,dict) or any(k not in ('align','wrap','lineHeight') for k in layout):
