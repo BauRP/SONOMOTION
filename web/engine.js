@@ -398,7 +398,7 @@ function glitch(c,w,h,s,t,m,img){
  for(let j=0;j<14;j++)for(let i=0;i<35;i++){let x=cx+(i-17)*w/34*(.65+j*.035),y=cy+sign*(h*.15+j*h*.022+Math.sin(i*.35+j*.4+t)*u*.012);circle(c,x,y,.6+1.5*rnd(i+j*51),`hsla(${(i*9+j*18+t*8)%360},90%,65%,${.10+.18*s.energy})`)}}
  rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));const size=Math.min(u*.067,w*.075),shift=hit*u*.012*Math.sin(t*29);if(hit>.05){label(c,m.title,cx+shift,cy-h*.055,size,{max:w*.86,weight:'900',color:'#ff43ac',alpha:hit*.8});label(c,m.title,cx-shift,cy-h*.055,size,{max:w*.86,weight:'900',color:'#33e9ff',alpha:hit*.8})}label(c,m.title,cx,cy-h*.055,size,{max:w*.86,weight:'900',glow:'#ce69fa'});for(let j=4;j>=0;j--){let pts=[];for(let i=0;i<64;i++){let f=i/63,amp=Math.sin(f*Math.PI)**.6,v=s.wave[i]||0;pts.push([w*.18+f*w*.64,cy+h*.09+v*u*.075*(1+j*.20)*amp+j*.9]);}c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}label(c,[m.artist,m.track].filter(Boolean).join('  —  '),cx,h*.91,u*.026,{max:w*.9,color:'#d2c5e6',weight:'400'});shade(c,w,h);
 }
-export function fmtTime(t){let n=Math.max(0,Math.floor(t||0));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`}
+export function fmtTime(t){const n=Number.isFinite(t)?Math.max(0,Math.floor(t)):0,seconds=String(n%60).padStart(2,'0');if(n<3600)return Math.floor(n/60)+':'+seconds;return Math.floor(n/3600)+':'+String(Math.floor(n/60)%60).padStart(2,'0')+':'+seconds;}
 const lyricCache=new Map();
 export function activeLyric(str,t){
  if(typeof str!=='string'||!str)return '';

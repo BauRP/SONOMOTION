@@ -32,3 +32,16 @@ export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgres
  }
  await acknowledge();check();
 }
+
+// Stop waiting for a shared analysis read without cancelling it for preview.
+export function waitForExportValue(value,signal){
+ if(!signal)return Promise.resolve(value);
+ return new Promise((resolve,reject)=>{
+  let done=false;
+  function finish(error,result){if(done)return;done=true;signal.removeEventListener('abort',cancel);error?reject(error):resolve(result);}
+  function cancel(){finish(Error('Экспорт отменён'));}
+  signal.addEventListener('abort',cancel,{once:true});
+  Promise.resolve(value).then(v=>finish(null,v),e=>finish(e instanceof Error?e:Error(String(e))));
+  if(signal.aborted)cancel();
+ });
+}

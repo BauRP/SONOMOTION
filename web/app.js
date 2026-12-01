@@ -1,11 +1,11 @@
 import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics} from './engine.js';
-import {streamExportFrames} from './export-pipeline.js';
+import {streamExportFrames,waitForExportValue} from './export-pipeline.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
 const analysisBlocks=new Map(),analysisPending=new Map();let analysisError=false;
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
 let readyAssets=false;let info,all=[],selected=null,models=new Map(),images=new Map(),assets=new Map(),data=null,musicFile=null,musicURL=null,analysisWorker=null,loadGeneration=0,exporting=false,abortExport=false,job=null,signature='',frameTime=-1,raf=0,scanBusy=false,assetGen=0,previewStamp=0;
 function status(s,error=false){$('status').textContent=s;$('status').className=error?'error':'';}
-function playbackClock(t){const seconds=Math.max(0,Math.floor(t||0));if(seconds<3600)return fmtTime(seconds);return Math.floor(seconds/3600)+':'+String(Math.floor(seconds/60)%60).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+function playbackClock(t){return fmtTime(t);}
 function tempoDescription(d){
  const values=d.tempoSections?.sections?.filter(x=>x&&x.confidence>=.65).map(x=>x.bpm)||[];
  if(values.length>1){const lo=Math.min(...values),hi=Math.max(...values);if(hi-lo>=10)return ' · Темп меняется: около '+Math.round(lo)+'–'+Math.round(hi)+' BPM';}
@@ -74,13 +74,14 @@ function previewSignal(d,t){
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }
-function createExportSignal(d){
+function createExportSignal(d,signal){
  let currentStart=-1,currentBlock=null;
  return async t=>{
+  if(signal?.aborted)throw Error('Экспорт отменён');
   if(!d.disk)return signalAt(d,t);
   const f=frameIndex(d,t),start=Math.floor(f/600)*600;
   if(start!==currentStart){
-   currentBlock=await getBlock(d,start);currentStart=start;
+   currentBlock=await waitForExportValue(getBlock(d,start),signal);currentStart=start;
    // Prefetch exactly one next block; failure is retried at its actual boundary.
    if(start+600<d.n)getBlock(d,start+600).catch(()=>{});
   }
@@ -342,7 +343,7 @@ function requestExportCancel(){
  return cancelRequest;
 }
 $('cancel').onclick=()=>{abortExport=true;exportAbortController?.abort();$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
-$('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||!data||!musicFile||!selected||!readyAssets)return;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m={...model(p)},im={...sceneImages(p)},f=musicFile;progress(0);status('Подготовка экспорта…');try{const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await api(request.path,request.body);job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const frameSignal=createExportSignal(data),exportId=job,signal=exportAbortController.signal;
+$('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||!data||!musicFile||!selected||!readyAssets)return;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m={...model(p)},im={...sceneImages(p)},f=musicFile;progress(0);status('Подготовка экспорта…');try{const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await api(request.path,request.body);job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal),exportId=job;
 await streamExportFrames(n,async index=>{const t=index/60;await seekExportVideos(im,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,values,t,w,h,im);return blobFrame(can);},(start,batch)=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),signal),()=>abortExport,written=>{progress(written/n);status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/60)} / ${playbackClock(n/60)} · ${w}×${h}, 60 FPS`);});if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await api(url('/api/export/finish',{id:job}),new Blob());job=null;status('Видео сохранено: '+res.file);progress(1);}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Экспорт остановлен: '+e.message):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;can.width=1;can.height=1;exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true)}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});

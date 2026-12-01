@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {streamExportFrames} from '../web/export-pipeline.js';
+import {streamExportFrames,waitForExportValue} from '../web/export-pipeline.js';
 const M=1024*1024;
 const ids=[],sent=[],confirmed=[];
 let active=0,maxActive=0,release;
@@ -30,3 +30,14 @@ let checks=0,queuedSends=0;
 await assert.rejects(streamExportFrames(1,async()=>({size:1}),async()=>{queuedSends++;return {written:1}},()=>++checks>=5,()=>{}),/отменён/);
 assert.equal(queuedSends,0);
 console.log('Queued upload is suppressed after cancellation: PASS');
+
+const controller=new AbortController();let releaseRead;
+const sharedRead=new Promise(resolve=>releaseRead=resolve);
+const waiting=waitForExportValue(sharedRead,controller.signal);
+controller.abort();
+await assert.rejects(waiting,/отменён/);
+releaseRead(123);assert.equal(await sharedRead,123);
+assert.equal(await waitForExportValue(Promise.resolve(42),new AbortController().signal),42);
+await assert.rejects(waitForExportValue(Promise.reject(Error('read failed')),new AbortController().signal),/read failed/);
+await assert.rejects(waitForExportValue(Promise.reject(Error('late read')),controller.signal),/отменён/);
+console.log('Export cancellation releases shared analysis wait without invalidating preview: PASS');
