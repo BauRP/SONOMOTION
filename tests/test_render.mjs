@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -24,3 +24,28 @@ try {
   }
   assert.equal(total,22); console.log('22 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const {pw,sw,cabinets}=clubCabinetLayout(w,h);
+ for(const {side,frontX,rearX} of cabinets){
+  assert(frontX-sw/2>=0&&frontX+sw/2<=w);
+  assert(rearX-sw*.39>=0&&rearX+sw*.39<=w);
+  assert(Math.abs(frontX-w/2)-sw/2>=pw/2);
+  assert((rearX-frontX)*side>0);
+ }
+ const r=Math.min(w,h)*.15,[left,right]=avatarSpectrumLayout(w,h,r);
+ assert.equal(left.edge,0);assert.equal(right.edge,w);
+ assert(left.edge<=left.outer&&left.outer<left.inner&&left.inner<w/2);
+ assert(right.inner<right.outer&&right.outer<=right.edge&&right.inner>w/2);
+ assert(Math.abs(left.outer+right.outer-w)<1e-8);
+}
+const signal=emptySignal();
+signal.wave=Float32Array.from({length:64},(_,i)=>i/63);
+assert.equal(interpolatedWave(signal,0),0);assert.equal(interpolatedWave(signal,1),1);
+let last=-1;
+for(let i=0;i<80;i++){const v=interpolatedWave(signal,i/79);assert(v>=last);last=v;}
+for(const n of [32,44,64])for(let k=0;k<64;k++){
+ signal.bands.fill(0);signal.bands[k]=1;
+ assert(spectrumLevels(signal,{},n).some(v=>v>0),'Lost frequency '+k+' at '+n+' bars');
+}
+console.log('Both aspect ratios: four cabinets fit, avatar tails stay on own side, all frequency bins contribute: PASS');
