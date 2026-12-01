@@ -65,3 +65,18 @@ console.log('Silent windows: zero spectrum/wave and finite analysis after sound 
 const sparse=track([30,30,90,30,90,30,90,30,30,90]);assert(sparse&&sparse.bpm===120&&sparse.confidence>=.65);
 assert.equal(track([30,90,42,60,75,90,31,30,25,90,64,30]),null);
 console.log('Sparse accents: stable triple-period recovery and ambiguous rejection PASS');
+
+const segmentContext={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};vm.createContext(segmentContext);vm.runInContext(src,segmentContext);
+const segment=vm.runInContext('sectionTempoTracker(3600)',segmentContext);
+for(let i=30;i<1200;i+=30)segment.push(i);
+for(let i=1230;i<2400;i+=45)segment.push(i);
+const segments=segment.result();
+assert.equal(segments.sectionFrames,1200);assert.equal(segments.sections.length,3);
+assert.equal(segments.sections[0].bpm,120);assert.equal(segments.sections[1].bpm,80);assert.equal(segments.sections[2],null);
+assert.equal(vm.runInContext('sectionTempoTracker(1200).result()',segmentContext),null);
+const changing=Float32Array.from({length:sr*40},(_,i)=>{const t=i/sr,period=t<20?.5:.75,local=t<20?t:t-20,u=(local-.5)%period;return .04*Math.sin(2*Math.PI*330*t)+(local>=.5&&u<.065?.65*Math.sin(2*Math.PI*70*u)*Math.exp(-u*50):0)});
+const variable=analyse(changing);
+assert(variable.tempoSections.sections.every(x=>x&&x.confidence>=.65));
+assert(Math.abs(variable.tempoSections.sections[0].bpm-120)<3);
+assert(Math.abs(variable.tempoSections.sections[1].bpm-80)<3);
+console.log('Local rhythm: variable tempo, uncertain section and unchanged short-song path PASS');

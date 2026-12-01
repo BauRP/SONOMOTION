@@ -53,6 +53,20 @@ function tempoTracker(){
   }
  };
 }
+// Local tempo is estimated from actual detected accents, never a generated beat grid.
+function sectionTempoTracker(n){
+ const sectionFrames=1200,sections=[];let current=0,tracker=tempoTracker();
+ const enabled=n>sectionFrames;
+ function advance(frame){
+  const index=Math.min(Math.ceil(n/sectionFrames)-1,Math.floor(frame/sectionFrames));
+  while(current<index){sections.push(tracker.result());tracker=tempoTracker();current++;}
+ }
+ return {
+  push(frame){if(enabled){advance(frame);tracker.push(frame);}},
+  pause(frame){if(enabled){advance(frame);tracker.pause();}},
+  result(){if(!enabled)return null;advance(n-1);sections.push(tracker.result());return {sectionFrames,sections};}
+ };
+}
 const edges=Array.from({length:B+1},(_,j)=>25*Math.pow(12000/25,j/B)*N/SR);
 const bandRanges=Array.from({length:B},(_,j)=>{let a=Math.max(1,Math.floor(edges[j])),b=Math.min(N/2,Math.max(a+1,Math.ceil(edges[j+1])));return [a,b]});
 const groupRanges=[[20,60],[60,250],[250,2000],[2000,12000]].map(([lo,hi])=>{let a=Math.max(1,Math.ceil(lo*N/SR)),b=Math.min(N/2,Math.max(a+1,Math.ceil(hi*N/SR)));return [a,b]});
@@ -84,7 +98,7 @@ function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Mat
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=yield {start:base,count};}for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.hypot(re[k],im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center-400+Math.round(j*800/63);wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=new Float32Array(count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
-let norms=Array.from({length:B+6},(_,j)=>Math.max(j<B?.012:.0002,percentile(Array.from({length:Math.ceil(n/stride)},(_,f)=>disk?normSamples[f*(B+6)+j]:raw[f*stride*(B+7)+j]),.96)));const tempo=tempoTracker();let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0;
+let norms=Array.from({length:B+6},(_,j)=>Math.max(j<B?.012:.0002,percentile(Array.from({length:Math.ceil(n/stride)},(_,f)=>disk?normSamples[f*(B+6)+j]:raw[f*stride*(B+7)+j]),.96)));const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0;
 for(let f=0;f<n;f++){
   let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
   let off=local*(B+7),r=raw[off+B+4];
@@ -93,7 +107,7 @@ for(let f=0;f<n;f++){
   let threshold=Math.max(.22,fluxAvg*1.55,fluxAvg+1.65*Math.sqrt(Math.max(0,fluxVar)));
   let kick=bassRaw-prevBass>.18&&bassRaw>.25&&rms-prevRms>-.04;
   let accent=flux>threshold&&flux-fluxAvg>.12&&(f*H+N/2<length||rms>prevRms+.025);
-  if(r<.0001){quiet++;beat=0;if(quiet===90)tempo.pause();}else{quiet=0;if((accent||kick)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);}else beat*=.80;}
+  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if((accent||kick)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
   for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;if(quiet>=12)smooth[j]=0;raw[off+j]=Math.min(1,smooth[j]);}
@@ -101,5 +115,5 @@ for(let f=0;f<n;f++){
   if(disk&&(local===599||f===n-1)){const count=local+1,body=new Float32Array(count*135);body.set(raw);body.set(wave,count*71);yield {action:'write',phase:'normalized',start:f-local,count,body};self.postMessage({progress:.85+.15*(f+1)/n});}
 }
 
-const estimatedTempo=tempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo});else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo},[raw.buffer,wave.buffer]);}
+const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections});else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections},[raw.buffer,wave.buffer]);}
 self.onmessage=({data})=>{try{const g=analyse(data);let step=g.next();if(data.remote){(async()=>{while(!step.done){const {action,phase,start,count,body}=step.value;const q=new URLSearchParams({id:data.remote.id,start,count});if(phase)q.set('phase',phase);const path=action?'/api/audio/analysis/'+action:'/api/audio/chunk';const r=await fetch(path+'?'+q,{method:'POST',headers:{'X-MVS-Token':data.remote.token},body});if(!r.ok)throw Error('Не удалось обработать блок аудио');if(action==='write'){const ack=await r.json();if(ack.written!==start+count)throw Error('Блок не сохранён');step=g.next();}else{const b=await r.arrayBuffer();if(b.byteLength!==count*4*(action?135:1))throw Error('Неполные аудиоданные');step=g.next(new Float32Array(b));}}})().catch(e=>self.postMessage({error:e.message}));}else if(!step.done)throw Error('Неожиданный запрос аудио');}catch(e){self.postMessage({error:e.message});}};

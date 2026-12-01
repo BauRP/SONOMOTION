@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -81,3 +81,13 @@ assert(high.every((p,i)=>p.x>=0&&p.x<320&&p.y>=0&&p.y<180&&p.r>low[i].r&&p.alpha
 const dynamic={scene:'layers',layers:[{type:'background',color:'#080810'},{type:'light',w:.7,h:.3,color:'#44bbee',lightStyle:{core:.25,response:{channel:'bass'}},portrait:{w:.8,h:.2}},{type:'particles',w:.9,h:.8,count:50,color:'#ff9f50',particleStyle:ps},{type:'ring',w:.8,h:.4,aspectRatio:1,spectrum:{band:[0,63]}}]};
 for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,dynamic,{},quiet,2,w,h);const a=c.toBufferSync('png');render(ctx,dynamic,{},loud,2,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,dynamic,{},loud,2,w,h);assert(b.equals(c.toBufferSync('png')));}
 console.log('Physical aspect, deterministic musical particles and elliptical lights: PASS');
+
+const variableTempo={tempo:{periodFrames:30,confidence:1},tempoSections:{sectionFrames:1200,sections:[{periodFrames:30,confidence:1},{periodFrames:45,confidence:1},null]}};
+assert.equal(tempoAtFrame(variableTempo,1199).periodFrames,30);
+assert.equal(tempoAtFrame(variableTempo,1200).periodFrames,45);
+assert.equal(tempoAtFrame(variableTempo,2400),null);
+const localPacket={...variableTempo,n:2,stride:71,frames:new Float32Array(142),wave:new Float32Array(128),frameOffset:1200};
+localPacket.frames[70]=.25;
+assert.equal(signalAt(localPacket,0).rhythm,rhythmEnvelope(.25,variableTempo.tempoSections.sections[1]));
+assert.equal(signalAt({...localPacket,frameOffset:2400},0).rhythm,.25);
+console.log('Local rhythm uses absolute frame offsets in disk blocks: PASS');

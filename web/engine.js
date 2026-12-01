@@ -8,7 +8,14 @@ export function rhythmEnvelope(beat,tempo){
  return Math.pow(b,30/tempo.periodFrames);
 }
 export const emptySignal=()=>({bands:new Float32Array(64),wave:new Float32Array(64),sub:0,bass:0,mid:0,high:0,energy:0,onset:0,beat:0,rhythm:0});
-export function signalAt(data,t){if(!data)return emptySignal();let f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames;return {bands:a.subarray(o,o+64),wave:data.wave.subarray(f*64,f*64+64),sub:a[o+64],bass:a[o+65],mid:a[o+66],high:a[o+67],energy:a[o+68],onset:a[o+69],beat:a[o+70],rhythm:rhythmEnvelope(a[o+70],data.tempo)};}
+export function tempoAtFrame(data,frame){
+ const local=data.tempoSections;
+ if(!local||!Array.isArray(local.sections)||local.sectionFrames!==1200)return data.tempo;
+ const index=Math.floor((frame+(data.frameOffset??0))/local.sectionFrames);
+ // Uncertain sections deliberately use the observed beat envelope, not a guessed tempo.
+ return local.sections[index]??null;
+}
+export function signalAt(data,t){if(!data)return emptySignal();let f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames;return {bands:a.subarray(o,o+64),wave:data.wave.subarray(f*64,f*64+64),sub:a[o+64],bass:a[o+65],mid:a[o+66],high:a[o+67],energy:a[o+68],onset:a[o+69],beat:a[o+70],rhythm:rhythmEnvelope(a[o+70],tempoAtFrame(data,f))};}
 function fx(s,key,fallback=0){return s.fx?.[key]??fallback;}
 function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
 function grad(c,x,y,x2,y2,stops){let g=c.createLinearGradient(x,y,x2,y2);stops.forEach(([p,v])=>g.addColorStop(p,v));return g;}

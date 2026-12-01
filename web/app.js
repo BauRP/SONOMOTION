@@ -5,6 +5,11 @@ let audioSession=null,preparePending=false,playbackSession=null,playbackPending=
 let readyAssets=false;let info,all=[],selected=null,models=new Map(),images=new Map(),assets=new Map(),data=null,musicFile=null,musicURL=null,analysisWorker=null,loadGeneration=0,exporting=false,abortExport=false,job=null,signature='',frameTime=-1,raf=0,scanBusy=false,assetGen=0,previewStamp=0;
 function status(s,error=false){$('status').textContent=s;$('status').className=error?'error':'';}
 function playbackClock(t){const seconds=Math.max(0,Math.floor(t||0));if(seconds<3600)return fmtTime(seconds);return Math.floor(seconds/3600)+':'+String(Math.floor(seconds/60)%60).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+function tempoDescription(d){
+ const values=d.tempoSections?.sections?.filter(x=>x&&x.confidence>=.65).map(x=>x.bpm)||[];
+ if(values.length>1){const lo=Math.min(...values),hi=Math.max(...values);if(hi-lo>=10)return ' · Темп меняется: около '+Math.round(lo)+'–'+Math.round(hi)+' BPM';}
+ return d.tempo?' · Темп около '+Math.round(d.tempo.bpm)+' BPM':'';
+}
 function progress(v){$('progressBox').hidden=v===null;$('progress').value=v||0;}
 async function api(path,body){let opt=body===undefined?{}:{method:'POST',headers:{'X-MVS-Token':info.token},body};let r=await fetch(path,opt);let j=await r.json();if(!r.ok)throw Error(j.error||`HTTP ${r.status}`);return j;}
 function url(path,q){return path+'?'+new URLSearchParams(q)}
@@ -23,7 +28,7 @@ function getBlock(d,start){
   const r=await fetch(url('/api/audio/analysis/read',{id,phase:'normalized',start,count}),{method:'POST',headers:{'X-MVS-Token':info.token}});
   if(!r.ok)throw Error('Не удалось прочитать музыкальный анализ');
   const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
-  const values=new Float32Array(buf),block={n:count,stride:71,tempo:d.tempo,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
+  const values=new Float32Array(buf),block={n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
   if(id!==audioSession)throw Error('Музыка изменена');
   analysisBlocks.set(start,block);while(analysisBlocks.size>3)analysisBlocks.delete(analysisBlocks.keys().next().value);
   return block;
@@ -151,7 +156,7 @@ if(info.ffmpeg){const r=await api('/api/audio/prepare',f);audioSession=r.id;dura
 else{let ac=new AudioContext({sampleRate:24000}),decoded;try{decoded=await ac.decodeAudioData(await f.arrayBuffer())}finally{await ac.close()}duration=decoded.duration;if(duration>3600)throw Error('Без FFmpeg максимальная длительность — 60 минут');const rate=decoded.sampleRate,mono=new Float32Array(decoded.length);for(let j=0;j<decoded.numberOfChannels;j++){let ch=decoded.getChannelData(j);for(let i=0;i<mono.length;i++)mono[i]+=ch[i]/decoded.numberOfChannels;}payload={samples:mono,rate,duration};transfer=[mono.buffer];}
 if(gen!==loadGeneration){await releaseAudio();return}status('Анализ частот, ритма и музыкальных акцентов…');let worker=new Worker('audio-worker.js');analysisWorker=worker;
 let finished=false;
-async function finish(error,result){if(finished||gen!==loadGeneration)return;finished=true;worker.terminate();analysisWorker=null;preparePending=true;try{if(error||!result?.disk)await releaseAudio();else await getBlock(result,0);}catch(e){error=e.message;await releaseAudio();}preparePending=false;if(gen!==loadGeneration)return;if(error){status('Ошибка анализа: '+error,true);progress(null);}else{data=result;musicFile=f;$('seek').max=duration;$('duration').textContent=playbackClock(duration);progress(null);status('Музыка готова'+(result.tempo?' · Темп около '+Math.round(result.tempo.bpm)+' BPM':'')+'. Выберите пресет и нажмите ▶.');draw(true);if(audio.error)void fallbackPlayback();}updateControls();}
+async function finish(error,result){if(finished||gen!==loadGeneration)return;finished=true;worker.terminate();analysisWorker=null;preparePending=true;try{if(error||!result?.disk)await releaseAudio();else await getBlock(result,0);}catch(e){error=e.message;await releaseAudio();}preparePending=false;if(gen!==loadGeneration)return;if(error){status('Ошибка анализа: '+error,true);progress(null);}else{data=result;musicFile=f;$('seek').max=duration;$('duration').textContent=playbackClock(duration);progress(null);status('Музыка готова'+tempoDescription(result)+'. Выберите пресет и нажмите ▶.');draw(true);if(audio.error)void fallbackPlayback();}updateControls();}
 worker.onerror=e=>finish(e.message);worker.onmessage=({data:r})=>{if(gen!==loadGeneration)return;if(r.error)return finish(r.error);if(r.progress!==undefined){progress(r.progress);return}if(r.done)finish(null,r);};worker.postMessage(payload,transfer);
 }catch(e){await releaseAudio();if(gen===loadGeneration){progress(null);status('Не удалось открыть аудио: '+e.message,true)}}finally{preparePending=false;updateControls()}};
 $('play').onclick=async()=>{if(audio.paused){if(analysisError){analysisError=false;frameTime=-1;draw(true)}try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>{analysisError=false;audio.currentTime=Number($('seek').value);draw(true)};audio.onseeked=()=>draw(true);$('rewind').onclick=()=>{analysisError=false;audio.currentTime=0;draw(true)};$('aspect').onchange=resize;
