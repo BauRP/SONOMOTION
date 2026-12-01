@@ -38,3 +38,17 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-c:v','libx264',str(silent)],check=True,timeout=30)
     reject(silent)
 print('Real MP4 track metadata, dimensions, frame count, truncation and missing audio: PASS')
+
+import io, struct
+from export_frames import verify_video_timing
+def timing(entries):
+    b=struct.pack('>II',0,len(entries))+b''.join(struct.pack('>II',*x) for x in entries)
+    return io.BytesIO(b),(0,len(b))
+stream,area=timing([(12,256)])
+verify_video_timing(stream,area,12,15360)
+for entries in [[(6,255),(6,257)],[(11,256)],[(0,256),(12,256)],[(13,256)]]:
+    stream,area=timing(entries)
+    try: verify_video_timing(stream,area,12,15360)
+    except ValueError: pass
+    else: raise AssertionError('Invalid frame timing accepted')
+print('Exact constant 60 FPS sample timing: PASS')

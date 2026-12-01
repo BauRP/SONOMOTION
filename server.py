@@ -329,10 +329,31 @@ PRESET_CACHE={}; PRESET_FAILURES={}
 def preset_identity(stat):
     return (stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
 
+def load_preset_preferences(path):
+    try:
+        if path.stat().st_size>1024*1024: return {}
+        saved=json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(saved,dict): return {}
+        # Values are compared to discovered filenames, never used to open a path.
+        return {k:v for k,v in saved.items() if re.fullmatch(r'[a-z0-9_-]{1,60}',k) and isinstance(v,str) and v.endswith('.mvpreset') and valid_path(v) and '/' not in v}
+    except (OSError,ValueError): return {}
+
+def save_preset_preferences(path,values):
+    fd,name=tempfile.mkstemp(prefix='.preset-index-',suffix='.tmp',dir=path.parent)
+    tmp=Path(name)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as stream:
+            json.dump(values,stream,ensure_ascii=False,sort_keys=True)
+            stream.flush(); os.fsync(stream.fileno())
+        os.replace(tmp,path)
+    finally: tmp.unlink(missing_ok=True)
+
 def scan():
     with PRESET_LOCK:
-        # Keep the currently accepted package for an ID while it remains valid.
-        # On a fresh start the deterministic filename order is the tie breaker.
+        # Current accepted paths take precedence; a persisted preference restores
+        # that choice after restart, only if the package still passes validation.
+        preference_path=HOME/'.preset-preferences.json'
+        preferences=load_preset_preferences(preference_path)
         with LOCK: previous=dict(PRESETS)
         result=[]; errors=[]; found={}; fresh={}; failures={}; candidates=[]
         for p in sorted(LIB.glob('*.mvpreset')):
@@ -364,7 +385,8 @@ def scan():
         winners={}
         for p,m in candidates:
             pid=m['id']
-            if pid not in winners or previous.get(pid)==p: winners[pid]=p
+            preferred=previous[pid].name if pid in previous else preferences.get(pid)
+            if pid not in winners or p.name==preferred: winners[pid]=p
         for p,m in candidates:
             pid=m['id']
             if winners[pid]!=p:
@@ -373,6 +395,10 @@ def scan():
         PRESET_CACHE.clear(); PRESET_CACHE.update(fresh)
         PRESET_FAILURES.clear(); PRESET_FAILURES.update(failures)
         with LOCK: PRESETS.clear(); PRESETS.update(found)
+        current={pid:p.name for pid,p in found.items()}
+        if current!=preferences:
+            try: save_preset_preferences(preference_path,current)
+            except OSError: errors.append({'file':preference_path.name,'error':'Не удалось сохранить выбор пакетов между запусками'})
         return {'presets':result,'errors':errors}
 
 

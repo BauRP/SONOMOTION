@@ -132,6 +132,24 @@ def track_duration(stream,area):
     raise ValueError('Неизвестная версия дорожки MP4')
 
 
+def verify_video_timing(stream,area,frames,scale):
+    header=read(stream,area,8)
+    entries=number(header,4)
+    if header[:4]!=b'\0\0\0\0' or not 1<=entries<=frames or area[1]-area[0]!=8+8*entries:
+        raise ValueError('Неверная таблица времени кадров MP4')
+    total=0
+    for offset in range(0,entries,4096):
+        n=min(4096,entries-offset)
+        start=area[0]+8+offset*8
+        data=read(stream,(start,area[1]),n*8)
+        for i in range(0,len(data),8):
+            count,delta=number(data,i),number(data,i+4)
+            if not count or delta*60!=scale: raise ValueError('Видео не имеет постоянных 60 FPS')
+            total+=count
+            if total>frames: raise ValueError('Неверное количество кадров MP4')
+    if total!=frames: raise ValueError('Неверное количество кадров MP4')
+
+
 def verify_mp4(path,frames,width,height):
     """Check the non-fragmented H.264/AAC layout produced by our encoder."""
     with path.open('rb') as stream:
@@ -160,6 +178,7 @@ def verify_mp4(path,frames,width,height):
             count=number(read(stream,one(stream,table,b'stsz'),12),8)
             if handler==b'vide':
                 if codec!=b'avc1' or count!=frames or abs(media_duration/media_scale-expected)>1e-6: raise ValueError('Неверные кадры или кодек MP4')
+                verify_video_timing(stream,one(stream,table,b'stts'),frames,media_scale)
                 visual=read(stream,entry,28)
                 if (number(visual,24,2),number(visual,26,2))!=(width,height): raise ValueError('Неверное разрешение MP4')
             elif codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')

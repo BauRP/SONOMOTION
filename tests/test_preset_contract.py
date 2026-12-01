@@ -31,3 +31,32 @@ with tempfile.TemporaryDirectory() as tmp:
     except ValueError as e: assert 'ключ' in str(e)
     else: raise AssertionError('Ambiguous manifest accepted')
 print('Preset text, font, version and unique manifest contracts: PASS')
+
+# Restart with a lexically earlier duplicate, then recover if the preferred
+# package is removed. Only validated discovered files may win.
+import server
+from unittest.mock import patch
+with tempfile.TemporaryDirectory() as tmp:
+    home=pathlib.Path(tmp); lib=home/'library'; lib.mkdir()
+    def packet(path,name):
+        with zipfile.ZipFile(path,'w') as z:
+            z.writestr('manifest.json',json.dumps(dict(version=1,id='same-id',name=name,scene='layers',layers=[])))
+    def reset():
+        server.PRESETS.clear();server.PRESET_CACHE.clear();server.PRESET_FAILURES.clear()
+    with patch.object(server,'HOME',home),patch.object(server,'LIB',lib):
+        reset()
+        packet(lib/'zz-original.mvpreset','Original')
+        assert server.scan()['presets'][0]['name']=='Original'
+        packet(lib/'00-copy.mvpreset','Duplicate')
+        assert server.scan()['presets'][0]['name']=='Original'
+        reset()
+        assert server.scan()['presets'][0]['name']=='Original'
+        (lib/'zz-original.mvpreset').unlink()
+        assert server.scan()['presets'][0]['name']=='Duplicate'
+        reset()
+        assert server.scan()['presets'][0]['name']=='Duplicate'
+        (home/'.preset-preferences.json').write_text('{"same-id":"../outside.mvpreset"}')
+        reset()
+        assert server.scan()['presets'][0]['name']=='Duplicate'
+        reset()
+print('Preset identity survives restart and invalid preference safely falls back: PASS')
