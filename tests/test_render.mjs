@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -67,3 +67,14 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  assert.equal(leadScale,k*(w<h?1.28:1));
 }
 console.log('Walk lead framing in all four output sizes: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const two of [false,true]){
+ const l=hudTextTerrainLayout(w,h,two);
+ assert(l.amplitude>0&&l.depth>0);
+ assert(l.top>l.trackY+l.trackSize*.5);
+ for(let j=0;j<10;j++)for(const peak of [0,.5,1]){
+  const dep=j/9,y=l.base-dep*l.depth-peak*l.amplitude*(1-dep*.53);
+  assert(y>=l.top-1e-8&&y<=l.base+1e-8);
+ }
+}
+console.log('HUD title and spectral terrain remain separate in all four sizes: PASS');

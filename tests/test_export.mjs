@@ -41,4 +41,19 @@ try {
     const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,frames);assert(Math.abs(+probe.format.duration-frames/60)<.07);console.log(id,w,h,'MP4 H264/AAC 60 FPS PASS');
     const stale=await fetch(base+'/api/export/touch?id='+j.id,{method:'POST',headers:{'X-MVS-Token':info.token}});assert.equal(stale.status,400);await stale.text();
   }
+  const longFrames=1201,longSamples=longFrames*400,longWav=Buffer.alloc(44+longSamples*2);
+  wav.copy(longWav,0,0,44);longWav.writeUInt32LE(longWav.length-8,4);longWav.writeUInt32LE(longWav.length-44,40);
+  for(let i=0;i<longSamples;i++)longWav.writeInt16LE(Math.round(4000*Math.sin(i*2*Math.PI*440/sr)),44+i*2);
+  const longJob=await post('/api/export/start?w=1280&h=720&frames='+longFrames+'&title=extended-smoke',longWav);
+  const staticFrame=new Canvas(1280,720).toBufferSync('jpg',{quality:.92});
+  for(let start=0;start<longFrames;start+=12){
+    const count=Math.min(12,longFrames-start);
+    const ack=await post('/api/export/frames?id='+longJob.id+'&start='+start+'&count='+count,Buffer.concat(Array(count).fill(staticFrame)));
+    assert.equal(ack.written,start+count);
+  }
+  const longDone=await post('/api/export/finish?id='+longJob.id);
+  const longProbe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,longDone.file)]));
+  const lv=longProbe.streams.find(x=>x.codec_type==='video'),la=longProbe.streams.find(x=>x.codec_type==='audio');
+  assert.equal(lv.codec_name,'h264');assert.equal(la.codec_name,'aac');assert.equal(lv.r_frame_rate,'60/1');assert.equal(+lv.nb_frames,longFrames);assert(Math.abs(+longProbe.format.duration-longFrames/60)<.08);
+  console.log('Extended 1201-frame HTTP export: final partial batch, H264/AAC, 60 FPS and duration PASS');
 } finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}

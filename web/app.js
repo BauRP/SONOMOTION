@@ -39,13 +39,18 @@ function dims(preview=false){let h=Number($('res').value),land=$('aspect').value
 function resize(){let [w,h]=dims(true);cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;draw(true)}
 function resetAnalysisCache(){analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
 function frameIndex(d,t){return Math.max(0,Math.min(d.n-1,Math.round(t*60)))}
+function analysisBlockStart(d,t){return Math.floor(frameIndex(d,t)/600)*600;}
 async function readAnalysisBlock(d,start,id){
- const count=Math.min(600,d.n-start);
- const r=await fetch(url('/api/audio/analysis/read',{id,phase:'normalized',start,count}),{method:'POST',headers:{'X-MVS-Token':info.token}});
- if(!r.ok)throw Error('Не удалось прочитать музыкальный анализ');
- const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
- const values=new Float32Array(buf);
- return {n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
+ const count=Math.min(600,d.n-start),controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),30000);
+ try{
+  const r=await fetch(url('/api/audio/analysis/read',{id,phase:'normalized',start,count}),{method:'POST',headers:{'X-MVS-Token':info.token},signal:controller.signal});
+  if(!r.ok)throw Error('Не удалось прочитать музыкальный анализ');
+  const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
+  const values=new Float32Array(buf);
+  return {n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
+ }catch(e){if(controller.signal.aborted)throw Error('Истекло время чтения музыкального анализа');throw e;}
+ finally{clearTimeout(timer);}
 }
 function getBlock(d,start){
  if(analysisBlocks.has(start)){const b=analysisBlocks.get(start);analysisBlocks.delete(start);analysisBlocks.set(start,b);return Promise.resolve(b)}
@@ -64,8 +69,8 @@ function getBlock(d,start){
 }
 function previewSignal(d,t){
  if(!d?.disk)return signalAt(d,t);
- const f=frameIndex(d,t),start=Math.floor(f/600)*600,block=analysisBlocks.get(start);
- if(!block){frameTime=-1;if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(data===d){analysisError=true;audio.pause();status(e.message,true)}});return null;}
+ const f=frameIndex(d,t),start=analysisBlockStart(d,t),block=analysisBlocks.get(start);
+ if(!block){frameTime=-1;if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }

@@ -58,6 +58,29 @@ try{
  await page.waitForFunction(()=>document.getElementById('audio').paused);
  await page.locator('#seek').evaluate(el=>{el.value='10.05';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>Math.abs(document.getElementById('audio').currentTime-10.05)<.08);
+ await page.locator('#music').setInputFiles({name:'smoke-again.wav',mimeType:'audio/wav',buffer:wav});
+ await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ let failOld,enteredOld;
+ const oldGate=new Promise(resolve=>failOld=resolve),oldEntered=new Promise(resolve=>enteredOld=resolve);
+ await page.route('**/api/audio/analysis/read?*',async route=>{
+  if(new URL(route.request().url()).searchParams.get('start')==='600'){
+   enteredOld();await oldGate;await route.fulfill({status:500,body:'stale block'});return;
+  }
+  await route.continue();
+ });
+ try{
+  await page.locator('#seek').evaluate(el=>{el.value='10.05';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await oldEntered;
+  await page.locator('#seek').evaluate(el=>{el.value='0.2';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForFunction(()=>Math.abs(document.getElementById('audio').currentTime-.2)<.03);
+  const failed=page.waitForResponse(r=>r.status()===500&&r.url().includes('/api/audio/analysis/read?'));
+  failOld();await failed;
+  await page.locator('#play').click();
+  await page.waitForFunction(()=>document.getElementById('audio').currentTime>.45&&!document.getElementById('audio').paused);
+  assert(!/Не удалось прочитать музыкальный анализ/.test(await page.locator('#status').textContent()));
+  await page.locator('#play').click();
+ }finally{failOld();await page.unroute('**/api/audio/analysis/read?*');}
+
  await page.locator('#aspect').selectOption('portrait');
  await page.locator('#res').selectOption('720');
  assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);
