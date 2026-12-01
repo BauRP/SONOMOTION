@@ -28,6 +28,7 @@ try {
     await rejectBatch(single,2);
     await rejectBatch(single.subarray(0,single.length-2),1);
     await rejectBatch(new Canvas(64,64).toBufferSync('jpg'),1);
+    const incomplete=await fetch(base+'/api/export/finish?id='+j.id,{method:'POST',headers:{'X-MVS-Token':info.token},body:Buffer.alloc(0)});assert.equal(incomplete.status,400);await incomplete.text();
     for(let start=0;start<frames;start+=6){const batch=[];for(let i=start;i<start+6;i++){s.beat=i%12===0?1:0;render(ctx,p,{artist:'Artist',track:'Track'},s,i/60,w,h,{});batch.push(c.toBufferSync('jpg',{quality:.92}));}await post(`/api/export/frames?id=${j.id}&count=6&start=${start}`,Buffer.concat(batch));}
     const done=await post(`/api/export/finish?id=${j.id}`);const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)]));
     const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,frames);assert(Math.abs(+probe.format.duration-frames/60)<.07);console.log(id,w,h,'MP4 H264/AAC 60 FPS PASS');

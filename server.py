@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
-from export_frames import validate_frames
+from export_frames import validate_frames, verify_encoded_frames
 from disk_budget import require_space, decode_limit, analysis_size
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
@@ -479,7 +479,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self.save_body(tmp/'audio',MAX_UPLOAD)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
                     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
                     jid=secrets.token_hex(16)
                     with LOCK: JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
@@ -519,7 +519,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             finish_timeout=max(180,min(1800,60+math.ceil(size/(8*1024*1024))))
                             j['proc'].stdin.close(); rc=j['proc'].wait(timeout=finish_timeout); j['log'].close()
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
-                            os.replace(j['tmp']/'output.mp4',j['target']); filename=j['target'].name
+                            verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
+                            if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
+                            os.replace(part,j['target']); filename=j['target'].name
                         finally:
                             with LOCK: JOBS.pop(jid,None)
                             clean_job(j)

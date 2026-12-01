@@ -5,10 +5,14 @@ const reversed=Uint16Array.from({length:N},(_,i)=>{let v=0;for(let bit=N>>1;bit;
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let i=1;i<N;i++){let j=reversed[i];if(i<j){let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(185);let previous=-1,total=0;
+ const counts=new Uint32Array(185),pairs=new Uint32Array(91);let previous=-1,previousGap=0,total=0,pairTotal=0;
  return {
-  pause(){previous=-1;},
-  push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;}previous=frame;},
+  pause(){previous=-1;previousGap=0;},
+  push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;
+    if(previousGap){pairTotal++;const combined=previousGap+gap;
+     if(Math.min(gap,previousGap)>=9&&Math.min(gap,previousGap)<20&&Math.abs(gap-previousGap)>=4&&combined>=20&&combined<=90)pairs[combined]++;
+    }
+    previousGap=gap;}previous=frame;},
   result(){if(total<6)return null;let best=0,center=0;
    for(let i=20;i<=90;i++){let score=0;for(let j=Math.max(20,i-2);j<=Math.min(90,i+2);j++)score+=counts[j];if(score>best){best=score;center=i;}}
    // Retain the regular estimator; recover missed accents only with a dominant direct period.
@@ -22,8 +26,19 @@ function tempoTracker(){
     const score=direct+.65*missed,periodFrames=sum/(direct+missed);
     if(!candidate||score>candidate.score||(score===candidate.score&&Math.abs(p-periodFrames)<candidate.error))candidate={score,error:Math.abs(p-periodFrames),periodFrames};
    }
-   if(!candidate)return null;const {periodFrames,score}=candidate;
-   return {bpm:Math.round(36000/periodFrames)/10,confidence:score/total,periodFrames};
+   if(candidate){const {periodFrames,score}=candidate;
+    return {bpm:Math.round(36000/periodFrames)/10,confidence:score/total,periodFrames};}
+   // Unequal, repeating short/long subdivisions can hide the underlying period.
+   // Only accept the combined period when adjacent pairs agree overwhelmingly.
+   if(pairTotal<6)return null;
+   let paired=0,pairedSum=0;
+   for(let p=20;p<=90;p++){
+    let count=0,sum=0;for(let j=Math.max(20,p-2);j<=Math.min(90,p+2);j++){count+=pairs[j];sum+=j*pairs[j];}
+    if(count>paired){paired=count;pairedSum=sum;}
+   }
+   if(paired/pairTotal<.85)return null;
+   const periodFrames=pairedSum/paired;
+   return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*paired/pairTotal,periodFrames};
   }
  };
 }

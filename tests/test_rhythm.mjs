@@ -49,3 +49,9 @@ const input=Float32Array.from([0,1,0,1,0,1,0]);const mixed=resample(input,36000,
 const up=resample(Float32Array.from([0,1,0]),12000,6);assert.deepEqual(Array.from(up),[0,.5,1,.5,0,0]);
 for(const rate of [44100,32000,16000]){const pcm=Float32Array.from({length:rate*5},(_,i)=>{const t=i/rate,u=(t-.5)%.5;return .08*Math.sin(t*2*Math.PI*440)+(t>=.5&&u<.075?.8*Math.sin(2*Math.PI*70*u)*Math.exp(-u*27):0)});const out=analyse(pcm,rate);assert.equal(out.n,300);assert(out.tempo&&Math.abs(out.tempo.bpm-120)<8);assert(out.frames.every(Number.isFinite));}
 console.log('Fractional and low-rate resampling: constant, interpolation and musical cadence PASS');
+
+const swing=track(Array.from({length:18},(_,i)=>i%2?18:12));
+assert(swing&&Math.abs(swing.bpm-120)<.1&&swing.confidence>=.8);
+assert.equal(track(Array(20).fill(15)),null);
+assert.equal(track([9,20,11,41,16,25,10,19,15,42,9,35]),null);
+console.log('Unequal rhythmic subdivisions: stable alternating pattern and ambiguous rejection PASS');

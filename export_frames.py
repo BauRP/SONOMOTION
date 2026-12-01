@@ -52,3 +52,26 @@ def validate_frames(data, count, width, height):
             raise ValueError('Незавершённый JPEG-кадр')
     if pos != size:
         raise ValueError('Количество JPEG-кадров не совпадает')
+
+def verify_encoded_frames(path, expected):
+    """Require a final FFmpeg progress record with the expected encoded frame count."""
+    try:
+        with path.open('rb') as stream:
+            stream.seek(0,2)
+            size=stream.tell()
+            stream.seek(max(0,size-65536))
+            data=stream.read().decode('ascii',errors='replace')
+        # Only trust the final complete record, never an earlier intermediate count.
+        current={}
+        final=None
+        for line in data.splitlines():
+            key,sep,value=line.partition('=')
+            if not sep: continue
+            current[key.strip()]=value.strip()
+            if key.strip()=='progress':
+                final=current
+                current={}
+        if current or not final or final.get('progress')!='end' or int(final.get('frame','-1'))!=expected:
+            raise ValueError('Количество закодированных кадров не совпадает')
+    except (OSError,ValueError) as exc:
+        raise ValueError('Не подтверждена целостность кадров MP4') from exc

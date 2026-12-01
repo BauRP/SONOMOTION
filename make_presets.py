@@ -22,5 +22,7 @@ rows=[
 ]
 for id,name,scene,texts,images,bindings,desc,ref in rows:
     manifest={'version':1,'id':id,'name':name,'scene':scene,'texts':texts,'images':images,'bindings':bindings,'reactivity':{'sub':1,'bass':1,'mid':1,'high':1,'energy':1,'onset':1,'beat':1},'description':desc,'reference':ref,'status':'original procedural prototype','assets':[]}
-    with zipfile.ZipFile(P/(id+'.mvpreset'),'w',zipfile.ZIP_DEFLATED) as z:z.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
+    # Fixed metadata makes identical stock packages byte-identical across builds of the same toolchain.
+    info=zipfile.ZipInfo('manifest.json',date_time=(2026,1,1,0,0,0)); info.create_system=3; info.external_attr=0o100644<<16; info.compress_type=zipfile.ZIP_STORED
+    with zipfile.ZipFile(P/(id+'.mvpreset'),'w') as z:z.writestr(info,json.dumps(manifest,ensure_ascii=False,indent=2).encode('utf-8'))
 print(len(rows),'presets')
