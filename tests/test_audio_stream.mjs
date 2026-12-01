@@ -23,7 +23,13 @@ try {
   const bad=await post('/api/audio/chunk?id='+meta.id+'&start=0&count=240001');assert.equal(bad.status,400);
   const noAuth=await fetch(base+'/api/audio/chunk?id='+meta.id+'&start=0&count=1',{method:'POST'});assert.equal(noAuth.status,403);
   const direct=await analyse({samples:pcm,rate:sr,duration:12});const streamed=await analyse({remote:{id:meta.id,samples:meta.samples,token},rate:sr,duration:12});
-  assert.deepEqual(streamed.frames,direct.frames);assert.deepEqual(streamed.wave,direct.wave);assert((await post('/api/audio/release?id='+meta.id)).ok);assert.equal((await post('/api/audio/chunk?id='+meta.id+'&start=0&count=1')).status,400);
+  assert.deepEqual(streamed.frames,direct.frames);assert.deepEqual(streamed.wave,direct.wave);
+  const premature=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600');assert.equal(premature.status,400);
+  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration:12});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);
+  for(let start=0;start<disk.n;start+=600){const count=Math.min(600,disk.n-start);const response=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start='+start+'&count='+count);assert(response.ok,await response.clone().text());const b=new Float32Array(await response.arrayBuffer());assert.deepEqual(b.subarray(0,count*71),direct.frames.subarray(start*71,(start+count)*71));assert.deepEqual(b.subarray(count*71),direct.wave.subarray(start*64,(start+count)*64));}
+  assert.equal((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=1&count=600')).status,400);
+  assert((await post('/api/audio/touch?id='+meta.id)).ok);
+  assert((await post('/api/audio/release?id='+meta.id)).ok);assert.equal((await post('/api/audio/chunk?id='+meta.id+'&start=0&count=1')).status,400);
   const input=join(home,'test.wav');fs.writeFileSync(input,wav);
   for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);execFileSync('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-12)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}
   assert.equal((await post('/api/audio/prepare',Buffer.from('invalid audio'))).status,400);

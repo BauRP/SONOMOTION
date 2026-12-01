@@ -265,6 +265,41 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise
                 finally: AUDIO_LOCK.release()
                 return
+            if u.path in ('/api/audio/analysis/write','/api/audio/analysis/read','/api/audio/touch'):
+                aid=q.get('id',[''])[0]
+                with LOCK:
+                    j=AUDIO.get(aid)
+                    if not j: raise ValueError('Анализ недоступен')
+                    j['last']=time.monotonic()
+                    if u.path.endswith('/touch'): return self.send(200,{'ok':True})
+                    n=(j['samples']+399)//400
+                    start,count=int(q['start'][0]),int(q['count'][0])
+                    phase=q.get('phase',[''])[0]
+                    if phase not in ('raw','normalized') or start<0 or start>=n or start%600 or count!=min(600,n-start):
+                        raise ValueError('Неверный диапазон анализа')
+                    length=count*135*4
+                    path=j['tmp']/'analysis'
+                    if u.path.endswith('/write'):
+                        field='raw_written' if phase=='raw' else 'normalized_written'
+                        if start!=j.get(field,0) or (phase=='normalized' and j.get('raw_written',0)!=n):
+                            raise ValueError('Неверная последовательность анализа')
+                        data=self.get_body(length)
+                        if len(data)!=length: raise ValueError('Неполные данные анализа')
+                        with path.open('r+b' if path.exists() else 'wb') as f:
+                            f.seek(start*135*4); f.write(data)
+                        j[field]=start+count
+                        if phase=='normalized' and start+count==n:
+                            (j['tmp']/'pcm').unlink(missing_ok=True)
+                        return self.send(200,{'written':start+count})
+                    if phase=='raw':
+                        if j.get('raw_written',0)!=n or start!=j.get('normalized_written',0):
+                            raise ValueError('Исходный блок анализа недоступен')
+                    elif j.get('normalized_written',0)!=n:
+                        raise ValueError('Анализ ещё не готов')
+                    with path.open('rb') as f:
+                        f.seek(start*135*4); data=f.read(length)
+                    if len(data)!=length: raise ValueError('Неполный блок анализа')
+                return self.send(200,data,'application/octet-stream')
             if u.path in ('/api/audio/chunk','/api/audio/release'):
                 aid=q.get('id',[''])[0]
                 with LOCK:
