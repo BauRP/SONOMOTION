@@ -41,3 +41,11 @@ for(const [hz,period] of [[180,.4],[1600,.6],[5000,.75]]){
  for(let t=.5;t<6.95;t+=period)assert(hits.some(v=>Math.abs(v-t)<.06),'Missed transient '+hz+' Hz at '+t);
 }
 console.log('Tempo across silent breaks and synthetic mid/high transients: PASS');
+
+const resamplerContext={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};vm.createContext(resamplerContext);vm.runInContext(src,resamplerContext);
+const resample=vm.runInContext('resampleMono',resamplerContext);
+const constant=new Float32Array(44100).fill(.25);assert(resample(constant,44100,24000).every(x=>x===.25));
+const input=Float32Array.from([0,1,0,1,0,1,0]);const mixed=resample(input,36000,4);assert(Math.abs(mixed[0]-1/3)<1e-6&&Math.abs(mixed[1]-1/3)<1e-6&&Math.abs(mixed[2]-2/3)<1e-6);
+const up=resample(Float32Array.from([0,1,0]),12000,6);assert.deepEqual(Array.from(up),[0,.5,1,.5,0,0]);
+for(const rate of [44100,32000,16000]){const pcm=Float32Array.from({length:rate*5},(_,i)=>{const t=i/rate,u=(t-.5)%.5;return .08*Math.sin(t*2*Math.PI*440)+(t>=.5&&u<.075?.8*Math.sin(2*Math.PI*70*u)*Math.exp(-u*27):0)});const out=analyse(pcm,rate);assert.equal(out.n,300);assert(out.tempo&&Math.abs(out.tempo.bpm-120)<8);assert(out.frames.every(Number.isFinite));}
+console.log('Fractional and low-rate resampling: constant, interpolation and musical cadence PASS');

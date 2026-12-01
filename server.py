@@ -1,6 +1,6 @@
 """Offline loopback host and bounded, frame-by-frame FFmpeg export."""
 from __future__ import annotations
-import http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
+import hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames
@@ -29,12 +29,56 @@ def ffmpeg():
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception: return None
 
+def preset_digest(path):
+    digest=hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda:stream.read(1024*1024),b''): digest.update(block)
+    return digest.hexdigest()
+
+def atomic_copy_preset(source,target):
+    fd,tmp=tempfile.mkstemp(prefix='.stock-',suffix='.pending',dir=target.parent)
+    os.close(fd)
+    tmp=Path(tmp)
+    try:
+        shutil.copyfile(source,tmp)
+        # Preserve file integrity if interrupted before publication.
+        os.replace(tmp,target)
+    finally: tmp.unlink(missing_ok=True)
+
+def sync_stock_presets(built,library,ledger):
+    if built.resolve()==library.resolve(): return
+    try:
+        saved=json.loads(ledger.read_text(encoding='utf-8'))
+        if not isinstance(saved,dict): saved={}
+    except (OSError,ValueError): saved={}
+    managed={}
+    for source in sorted(built.glob('*.mvpreset')):
+        target=library/source.name
+        new_hash=preset_digest(source)
+        if target.is_symlink(): continue
+        if target.exists():
+            if not target.is_file(): continue
+            existing=preset_digest(target)
+            if existing==new_hash:
+                managed[source.name]=new_hash
+                continue
+            if existing!=saved.get(source.name): continue
+            # Only replace a known, unchanged prior stock package.
+            if preset_digest(target)!=existing: continue
+        atomic_copy_preset(source,target)
+        managed[source.name]=new_hash
+    fd,tmp=tempfile.mkstemp(prefix='.stock-index-',suffix='.tmp',dir=ledger.parent)
+    tmp=Path(tmp)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as stream:
+            json.dump(managed,stream,ensure_ascii=False,sort_keys=True)
+            stream.flush(); os.fsync(stream.fileno())
+        os.replace(tmp,ledger)
+    finally: tmp.unlink(missing_ok=True)
+
 def init():
     LIB.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
-    built=ROOT/'Визуализации'
-    if built.resolve()!=LIB.resolve():
-        for p in built.glob('*.mvpreset'):
-            if not (LIB/p.name).exists(): shutil.copyfile(p,LIB/p.name)
+    sync_stock_presets(ROOT/'Визуализации',LIB,HOME/'.stock-presets.json')
 
 def valid_path(s):
     return isinstance(s,str) and len(s)<240 and not s.startswith(('/', '\\')) and '\\' not in s and ':' not in s and all(x not in ('','.','..') for x in s.split('/'))

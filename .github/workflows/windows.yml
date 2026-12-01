@@ -51,6 +51,7 @@ jobs:
           node tests/test_render.mjs
           node tests/test_layers.mjs
           python tests/test_layer_validation.py
+          python tests/test_stock_presets.py
           node tests/test_export.mjs
           node tests/test_browser.mjs
   windows:
