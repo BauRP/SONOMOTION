@@ -306,6 +306,31 @@ export function reactionValue(rule,s){
  switch(rule.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
  return v;
 }
+// Convert an inclusive source band range to equally spaced display bins.
+export function spectrumLevels(s,options,count,mirror=false){
+ const [lo,hi]=options.band??[0,63],length=hi-lo+1,values=new Float32Array(count);
+ for(let i=0;i<count;i++){
+  let u=mirror?Math.abs((i+.5)/count*2-1):(i+.5)/count;
+  if(options.direction==='reverse')u=1-u;
+  const index=lo+Math.min(length-1,Math.floor(u*length));
+  const half=mirror?Math.max(1,Math.ceil(count/2)):count;
+  // Average complete source bins when reducing the number of display bars.
+  const radius=Math.max(0,(length/half-1)/2);
+  const start=Math.max(lo,Math.ceil(index-radius)),end=Math.min(hi,Math.floor(index+radius));
+  values[i]=clamp(reactionValue({...options,channel:'band',band:[start,end]},s)*(options.gain??1));
+ }
+ return values;
+}
+function spectrumLayer(c,s,a,w,h,col){
+ const count=Math.floor(clamp(a.count??(a.type==='ring'?64:48),8,128)),v=spectrumLevels(s,a.spectrum,count,!!a.mirror);
+ if(a.type==='ring'){
+  const r=Math.min(w,h)/2,reach=a.spectrum.reach??.24;
+  for(let i=0;i<count;i++){const ang=i/count*TAU,rr=r*(1+reach*v[i]);line(c,[[Math.cos(ang)*r,Math.sin(ang)*r],[Math.cos(ang)*rr,Math.sin(ang)*rr]],col,a.spectrum.thickness??2);}
+ }else{
+  const step=w/count,gap=a.spectrum.gap??.35,reach=a.spectrum.reach??1;
+  for(let i=0;i<count;i++){const bh=Math.max(1,v[i]*h*reach),bw=Math.max(1,step*(1-gap));rect(c,-w/2+i*step+(step-bw)/2,-bh,bw,a.mirror?bh*2:bh,col);}
+ }
+}
 export function layerMotion(a,s,t){
  const clip=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
  const level=key=>typeof s[key]==='number'&&Number.isFinite(s[key])?clip(s[key]):0;
@@ -322,6 +347,6 @@ export function layerMotion(a,s,t){
  }
  return {scale:clip(1+reaction('scale','scaleGain')+idle('scale'),.2,3),opacity:clip((a.opacity??1)+reaction('opacity','opacityGain')+idle('opacity')),x:reaction('moveX','moveX')+idle('moveX'),y:reaction('moveY','moveY')+idle('moveY'),rotation:(a.rotation??0)+(a.spin??0)*t+reaction('rotation','rotationGain')+idle('rotation'),signal:legacy};
 }
-function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h,ww=(a.w??1)*w,hh=(a.h??1)*h;const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=a.color||'#fff';switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=imgs[a.field]||imgs[a.asset];if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':label(c,m[a.field]??a.text??'',0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;case 'bars':bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{let r=Math.min(ww,hh)/2;for(let i=0;i<64;i++){let ang=i/64*TAU,rr=r*(1+.24*s.bands[i]);line(c,[[Math.cos(ang)*r,Math.sin(ang)*r],[Math.cos(ang)*rr,Math.sin(ang)*rr]],col,2)}break;}case 'light':glow(c,0,0,Math.max(ww,hh)/2,col);break;case 'particles':c.translate(-ww/2,-hh/2);particle(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)));break;}}finally{c.restore();}}}
+function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h,ww=(a.w??1)*w,hh=(a.h??1)*h;const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=a.color||'#fff';switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=imgs[a.field]||imgs[a.asset];if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':label(c,m[a.field]??a.text??'',0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}let r=Math.min(ww,hh)/2;for(let i=0;i<64;i++){let ang=i/64*TAU,rr=r*(1+.24*s.bands[i]);line(c,[[Math.cos(ang)*r,Math.sin(ang)*r],[Math.cos(ang)*rr,Math.sin(ang)*rr]],col,2)}break;}case 'light':glow(c,0,0,Math.max(ww,hh)/2,col);break;case 'particles':c.translate(-ww/2,-hh/2);particle(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)));break;}}finally{c.restore();}}}
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}ctx.save();ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);ctx.restore();}

@@ -118,6 +118,18 @@ def validate_layer(l, fields, declared, channels):
                         raise ValueError('Неверный параметр анимации: '+key)
                 if rule.get('wave','sine') not in ('sine','triangle','cosine'):
                     raise ValueError('Неверная форма анимации')
+        if 'spectrum' in a:
+            spec=a['spectrum']
+            if a['type'] not in ('bars','ring') or not isinstance(spec,dict):
+                raise ValueError('Неверный спектр слоя')
+            if any(k not in ('band','gain','threshold','curve','direction','reach','gap','thickness') for k in spec):
+                raise ValueError('Неизвестный параметр спектра')
+            validate_binding({**spec,'channel':'band','band':spec.get('band',[0,63])},channels)
+            if spec.get('direction','forward') not in ('forward','reverse'):
+                raise ValueError('Неверное направление спектра')
+            for key,lo,hi,kind in (('reach',0,1,None),('gap',0,.9,'bars'),('thickness',.1,12,'ring')):
+                if key in spec and ((kind and a['type']!=kind) or type(spec[key]) not in (int,float) or not math.isfinite(spec[key]) or not lo<=spec[key]<=hi):
+                    raise ValueError('Неверный параметр спектра: '+key)
         if 'fit' in a and (a['type'] not in ('image','video') or a['fit'] not in ('cover','contain')):
             raise ValueError('Неверный способ размещения изображения')
         for key in ('color','glow','font','weight','shape','text'):

@@ -34,3 +34,11 @@ for rule in [{'channel':'band','band':[3,2]},{'channel':'band','band':[0,64]},{'
     except ValueError: pass
     else: raise AssertionError('Invalid binding accepted')
 print('Named scene binding validation: PASS')
+
+validate_layer({'type':'bars','spectrum':{'band':[9,10],'gap':.4,'gain':2,'curve':'smooth'}},set(),[],channels)
+validate_layer({'type':'ring','spectrum':{'band':[0,63],'reach':.7,'thickness':3},'portrait':{'spectrum':{'direction':'reverse'}}},set(),[],channels)
+for item in [{'type':'text','spectrum':{}},{'type':'ring','spectrum':{'gap':.5}},{'type':'bars','spectrum':{'thickness':2}},{'type':'bars','spectrum':{'band':[1,64]}},{'type':'ring','spectrum':{'reach':1.1}},{'type':'bars','spectrum':{'direction':'bad'}},{'type':'bars','spectrum':{'gap':float('nan')}},{'type':'ring','portrait':{'spectrum':{'thickness':0}}}]:
+    try: validate_layer(item,set(),[],channels)
+    except ValueError: pass
+    else: raise AssertionError('Invalid spectrum accepted')
+print('Spectrum parameter validation: PASS')

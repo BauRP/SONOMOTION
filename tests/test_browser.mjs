@@ -44,4 +44,28 @@ try{
  const v=p.streams.find(x=>x.codec_type==='video'),a=p.streams.find(x=>x.codec_type==='audio');
  assert.equal(v.width,720);assert.equal(v.height,1280);assert.equal(v.codec_name,'h264');assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,120);assert.equal(a.codec_name,'aac');assert(Math.abs(+p.format.duration-2)<.08);assert.deepEqual(errors,[]);
  console.log('Browser: preset, Cyrillic/Kazakh fields, WAV analysis, playback, seek, portrait export H264/AAC 60 FPS PASS');
+ const video=join(home,'loop.webm'),presetFile=join(home,'video-loop.mvpreset');
+ execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=red:s=160x90:r=30:d=0.3','-f','lavfi','-i','color=c=blue:s=160x90:r=30:d=0.3','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-pix_fmt','yuv420p',video]);
+ const manifest={version:1,id:'video-loop-test',name:'Video loop test',scene:'layers',assets:['loop.webm'],texts:[{id:'track',label:'Название',default:'Video loop test'}],layers:[{type:'video',asset:'loop.webm',w:1,h:1,fit:'cover'}]};
+ execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
+ await page.locator('#presetFile').setInputFiles(presetFile);
+ await page.locator('#catalog button[data-id="video-loop-test"]').click();
+ await page.waitForFunction(()=>!document.getElementById('export').disabled);
+ const short=Buffer.from(wav.subarray(0,44+sr*2*.8));short.writeUInt32LE(short.length-8,4);short.writeUInt32LE(short.length-44,40);
+ await page.locator('#music').setInputFiles({name:'video-test.wav',mimeType:'audio/wav',buffer:short});
+ await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ await page.locator('#aspect').selectOption('landscape');
+ await page.locator('#seek').evaluate(el=>{el.value='0.4';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>{const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return p[2]>p[0]+80;},{},{timeout:15000});
+ await page.locator('#export').click();
+ await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:180000});
+ assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
+ const output=readdirSync(info.output).filter(x=>x.endsWith('.mp4')&&!files.includes(x));assert.equal(output.length,1);
+ const movie=join(info.output,output[0]);
+ for(const [time,blue] of [[.1,false],[.4,true],[.7,false]]){
+   const rgb=execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',movie,'-frames:v','1','-vf','scale=1:1','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
+   assert.equal(rgb.length,3);assert(blue?rgb[2]>rgb[0]+80:rgb[0]>rgb[2]+80,'Wrong video frame at '+time);
+ }
+ assert.deepEqual(errors,[]);
+ console.log('Browser: external local video background, seek, looping and real MP4 frames PASS');
 }finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}

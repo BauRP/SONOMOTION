@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -36,3 +36,13 @@ assert.equal(reactionValue({channel:'bass'},loud),.8);
 const scene={scene:'halo',bindings:{ring:{channel:'band',band:[1,2],curve:'strong',gain:2}}};
 for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,scene,{artist:'Әнші',track:'Песня'},loud,1,w,h);const a=c.toBufferSync('png');render(ctx,{...scene,bindings:{ring:{channel:'bass',gain:0}}},{artist:'Әнші',track:'Песня'},loud,1,w,h);assert(!a.equals(c.toBufferSync('png')));}
 console.log('Named scene bindings: selected frequency range and response curve');
+
+const narrow=emptySignal();narrow.bands[9]=.25;narrow.bands[10]=.75;
+assert.deepEqual(Array.from(spectrumLevels(narrow,{band:[9,10]},4)),[.25,.25,.75,.75]);
+assert.deepEqual(Array.from(spectrumLevels(narrow,{band:[9,10],direction:'reverse'},4)),[.75,.75,.25,.25]);
+assert.deepEqual(Array.from(spectrumLevels(narrow,{band:[9,10]},4,true)),[.75,.25,.25,.75]);
+assert(spectrumLevels(narrow,{band:[11,63]},8).every(x=>x===0));
+assert.equal(spectrumLevels(narrow,{band:[10,10],threshold:.5,curve:'strong'},8)[0],.25);
+const spectralPreset={scene:'layers',layers:[{type:'background',color:'#101020'},{type:'bars',count:16,w:.85,h:.22,y:.7,color:'#ff9f46',spectrum:{band:[9,10],gap:.6}},{type:'ring',count:32,w:.4,h:.4,y:.4,color:'#42caff',spectrum:{band:[9,10],reach:.7,thickness:3},portrait:{w:.7,h:.28}}]};
+for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d');render(ctx,spectralPreset,{},quiet,1,w,h);const a=c.toBufferSync('png');render(ctx,spectralPreset,{},narrow,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,spectralPreset,{},narrow,1,w,h);assert(b.equals(c.toBufferSync('png')));}
+console.log('Custom spectrum: range, direction, mirror, reaction, two layouts and deterministic output');
