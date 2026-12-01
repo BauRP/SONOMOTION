@@ -38,6 +38,7 @@ jobs:
           node --check web/audio-worker.js
           python server.py --self-test
           node tests/test_rhythm.mjs
+          node tests/test_audio_stream.mjs
           node tests/test_lyrics.mjs
           python tests/test_streaming.py
           node tests/test_render.mjs

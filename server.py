@@ -12,6 +12,8 @@ MAX_ASSET=128*1024*1024
 SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
 RESERVED_IDS={'__proto__','constructor','prototype'}
 PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock()
+AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=7200
+
 
 def ffmpeg():
     for p in [ROOT/'ffmpeg.exe', Path(sys.executable).parent/'ffmpeg.exe', HOME/'ffmpeg.exe', ROOT/'ffmpeg', HOME/'ffmpeg']:
@@ -103,6 +105,9 @@ def expire_jobs():
         time.sleep(15)
         with LOCK:
             expired=[]
+            for k,v in list(AUDIO.items()):
+                if time.monotonic()-v['last']>300:
+                    AUDIO.pop(k); shutil.rmtree(v['tmp'],ignore_errors=True)
             for k,v in list(JOBS.items()):
                 if time.monotonic()-v['last']>180 and v['lock'].acquire(blocking=False):
                     JOBS.pop(k,None); expired.append(v)
@@ -189,6 +194,46 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
         u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
         try:
+            if u.path=='/api/audio/prepare':
+                exe=ffmpeg()
+                if not exe: raise ValueError('FFmpeg не найден')
+                if not AUDIO_LOCK.acquire(blocking=False): raise ValueError('Подготовка другой песни ещё выполняется')
+                tmp=None; aid=None
+                try:
+                    with LOCK:
+                        if AUDIO: raise ValueError('Предыдущий анализ ещё не завершён')
+                    tmp=Path(tempfile.mkdtemp(prefix='sonomotion-audio-'))
+                    self.save_body(tmp/'input',MAX_UPLOAD)
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist','mp3,wav,flac,mov,ogg,aac,matroska,webm','-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(AUDIO_LIMIT+1),'-f','f32le','-y',str(tmp/'pcm')]
+                    subprocess.run(cmd,check=True,timeout=300,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    size=(tmp/'pcm').stat().st_size
+                    if not size or size%4 or size>AUDIO_LIMIT*AUDIO_RATE*4: raise ValueError('Пустая песня или длительность больше 120 минут')
+                    (tmp/'input').unlink()
+                    aid=secrets.token_hex(16)
+                    with LOCK: AUDIO[aid]={'tmp':tmp,'samples':size//4,'last':time.monotonic()}
+                    self.send(200,{'id':aid,'samples':size//4,'rate':AUDIO_RATE,'duration':size/4/AUDIO_RATE})
+                except Exception:
+                    with LOCK:
+                        if aid: AUDIO.pop(aid,None)
+                    if tmp: shutil.rmtree(tmp,ignore_errors=True)
+                    raise
+                finally: AUDIO_LOCK.release()
+                return
+            if u.path in ('/api/audio/chunk','/api/audio/release'):
+                aid=q.get('id',[''])[0]
+                with LOCK:
+                    j=AUDIO.get(aid)
+                    if u.path.endswith('/release'):
+                        if j: AUDIO.pop(aid); shutil.rmtree(j['tmp'],ignore_errors=True)
+                        return self.send(200,{'ok':True})
+                    if not j: raise ValueError('Аудиоданные недоступны')
+                    start,count=int(q['start'][0]),int(q['count'][0])
+                    if start<0 or count<1 or count>240000 or start+count>j['samples']: raise ValueError('Неверный диапазон аудио')
+                    j['last']=time.monotonic()
+                    with open(j['tmp']/'pcm','rb') as f:
+                        f.seek(start*4); chunk=f.read(count*4)
+                if len(chunk)!=count*4: raise ValueError('Неполные аудиоданные')
+                return self.send(200,chunk,'application/octet-stream')
             if u.path=='/api/open-folder':
                 folder=OUT if q.get('kind',[''])[0]=='output' else LIB
                 if sys.platform=='win32': os.startfile(str(folder))
@@ -277,5 +322,6 @@ def main():
     except KeyboardInterrupt: pass
     finally:
         for j in list(JOBS.values()): clean_job(j)
+        for j in list(AUDIO.values()): shutil.rmtree(j['tmp'],ignore_errors=True)
         s.server_close()
 if __name__=='__main__': main()
