@@ -150,6 +150,58 @@ def verify_video_timing(stream,area,frames,scale):
     if total!=frames: raise ValueError('Неверное количество кадров MP4')
 
 
+def table_rows(stream,area,header_size,count,width):
+    if area[1]-area[0]!=header_size+count*width:
+        raise ValueError('Неверная длина таблицы MP4')
+    for index in range(0,count,4096):
+        start=area[0]+header_size+index*width
+        data=read(stream,(start,area[1]),min(4096,count-index)*width)
+        for offset in range(0,len(data),width):
+            yield data[offset:offset+width]
+
+
+def verify_sample_storage(stream,table,mdat,count):
+    """Validate actual sample extents without loading media or huge tables."""
+    sizes=one(stream,table,b'stsz'); head=read(stream,sizes,12)
+    fixed=number(head,4)
+    if head[:4]!=b'\0'*4 or number(head,8)!=count or not 1<=count<=mdat[1]-mdat[0]:
+        raise ValueError('Неверные размеры отсчётов MP4')
+    if sizes[1]-sizes[0]!=12+(0 if fixed else count*4):
+        raise ValueError('Неверная таблица размеров MP4')
+    offsets=[(kind,area) for kind,area in boxes(stream,*table) if kind in (b'stco',b'co64')]
+    if len(offsets)!=1: raise ValueError('Неверная таблица смещений MP4')
+    kind,area=offsets[0]; header=read(stream,area,8); chunks=number(header,4)
+    if header[:4]!=b'\0'*4 or not 1<=chunks<=count: raise ValueError('Неверное число блоков MP4')
+    mapping=one(stream,table,b'stsc'); header=read(stream,mapping,8); runs=number(header,4)
+    if header[:4]!=b'\0'*4 or not 1<=runs<=chunks: raise ValueError('Неверная карта блоков MP4')
+    entries=iter(table_rows(stream,mapping,8,runs,12))
+    def run(row):
+        first,amount,desc=(number(row,i) for i in (0,4,8))
+        if not 1<=first<=chunks or not 1<=amount<=count or desc!=1:
+            raise ValueError('Неверная карта блоков MP4')
+        return first,amount
+    first,amount=run(next(entries)); following=next(entries,None)
+    if first!=1: raise ValueError('Неверный первый блок MP4')
+    sizes_iter=iter(table_rows(stream,sizes,12,count,4)) if not fixed else None
+    used=0; previous_end=mdat[0]
+    for chunk,row in enumerate(table_rows(stream,area,8,chunks,4 if kind==b'stco' else 8),1):
+        if following is not None and chunk>=number(following,0):
+            first,amount=run(following)
+            if first!=chunk: raise ValueError('Неверная последовательность блоков MP4')
+            following=next(entries,None)
+        if used+amount>count: raise ValueError('Лишние отсчёты MP4')
+        length=fixed*amount
+        if not fixed:
+            for _ in range(amount):
+                size=number(next(sizes_iter),0)
+                if not size: raise ValueError('Пустой отсчёт MP4')
+                length+=size
+        offset=int.from_bytes(row,'big'); end=offset+length
+        if offset<previous_end or end>mdat[1]: raise ValueError('Данные отсчётов MP4 за пределами файла')
+        previous_end=end; used+=amount
+    if following is not None or used!=count: raise ValueError('Неполные отсчёты MP4')
+
+
 def verify_mp4(path,frames,width,height):
     """Check the non-fragmented H.264/AAC layout produced by our encoder."""
     with path.open('rb') as stream:
@@ -182,5 +234,6 @@ def verify_mp4(path,frames,width,height):
                 visual=read(stream,entry,28)
                 if (number(visual,24,2),number(visual,26,2))!=(width,height): raise ValueError('Неверное разрешение MP4')
             elif codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')
+            verify_sample_storage(stream,table,mdat,count)
             tracks[handler]=duration
         if set(tracks)!={b'vide',b'soun'}: raise ValueError('Не найдены видео и звук MP4')

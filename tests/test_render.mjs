@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -101,3 +101,11 @@ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['club','boombox']){
  }
 }
 console.log('Separate bass/mid/high driver response and deterministic scene pixels: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const l=glitchWaveLayout(w,h);
+ assert(l.amplitude>0&&l.x>=0&&l.x+l.width<=w);
+ assert(l.y-l.amplitude*1.8>=h*.50&&l.y+l.amplitude*1.8+3.6<=h*.66+1e-8);
+ assert(Math.abs(l.width/w-(w<h?.8:.64))<1e-8);
+}
+console.log('Glitch waveform stays inside the central panel in both orientations: PASS');

@@ -34,6 +34,23 @@ with tempfile.TemporaryDirectory() as temp:
         except ValueError: pass
         else: raise AssertionError('Invalid MP4 accepted')
     reject(valid,23); reject(valid,w=32); reject(valid,h=32)
+    # Keep all box sizes, codecs and durations valid while corrupting only
+    # the real sample storage. Metadata-only validation must not accept it.
+    from export_frames import boxes, one, read, number
+    import struct
+    original=valid.read_bytes()
+    with valid.open('rb') as stream:
+        root_area=(0,len(original)); moov=one(stream,root_area,b'moov'); mdat=one(stream,root_area,b'mdat')
+        for kind,track in boxes(stream,*moov):
+            if kind!=b'trak': continue
+            table=one(stream,one(stream,one(stream,track,b'mdia'),b'minf'),b'stbl')
+            offset=one(stream,table,b'stco')[0]+8
+            sizes=one(stream,table,b'stsz'); fixed=number(read(stream,sizes,12),4)
+            size_pos=sizes[0]+(4 if fixed else 12)
+            mapping=one(stream,table,b'stsc')[0]+8
+            for pos,value in [(offset,mdat[1]),(size_pos,0xffffffff if fixed else 0),(mapping,2)]:
+                data=bytearray(original); struct.pack_into('>I',data,pos,value)
+                corrupt=root/'corrupt-sample-table.mp4'; corrupt.write_bytes(data); reject(corrupt)
     damaged=root/'truncated.mp4'; damaged.write_bytes(valid.read_bytes()[:-1]); reject(damaged)
     subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-c:v','libx264',str(silent)],check=True,timeout=30)
     reject(silent)

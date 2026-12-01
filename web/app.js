@@ -7,9 +7,12 @@ let readyAssets=false;let info,all=[],selected=null,models=new Map(),images=new 
 function status(s,error=false){$('status').textContent=s;$('status').className=error?'error':'';}
 function playbackClock(t){return fmtTime(t);}
 function tempoDescription(d){
- const values=d.tempoSections?.sections?.filter(x=>x&&x.confidence>=.65).map(x=>x.bpm)||[];
+ const reliable=x=>x&&x.confidence>=.65&&Number.isFinite(x.bpm)&&x.bpm>0;
+ const values=d.tempoSections?.sections?.filter(reliable).map(x=>x.bpm)||[];
  if(values.length>1){const lo=Math.min(...values),hi=Math.max(...values);if(hi-lo>=10)return ' · Темп меняется: около '+Math.round(lo)+'–'+Math.round(hi)+' BPM';}
- return d.tempo?' · Темп около '+Math.round(d.tempo.bpm)+' BPM':'';
+ if(reliable(d.tempo))return ' · Темп около '+Math.round(d.tempo.bpm)+' BPM';
+ if(values.length)return ' · Темп на отдельных участках: около '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' BPM';
+ return '';
 }
 function progress(v){$('progressBox').hidden=v===null;$('progress').value=v||0;}
 async function api(path,body,signal){let opt=body===undefined?{}:{method:'POST',headers:{'X-MVS-Token':info.token},body};if(signal)opt.signal=signal;let r=await fetch(path,opt);let j=await r.json();if(!r.ok)throw Error(j.error||`HTTP ${r.status}`);return j;}
