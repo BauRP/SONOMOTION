@@ -40,6 +40,23 @@ with tempfile.TemporaryDirectory() as td:
         except urllib.error.HTTPError as e: assert e.code==400; e.close()
         else: raise AssertionError('Corrupt resource accepted')
         assert not (lib/'crc.mvpreset').exists()
+        # Files copied directly into the watched folder obey the same CRC contract.
+        external=lib/'external.mvpreset'
+        external.write_bytes(corrupt)
+        with get('/api/presets') as r: rejected=json.load(r)
+        assert not any(x['id']=='crc-test' for x in rejected['presets'])
+        assert any(x['file']==external.name for x in rejected['errors'])
+        with get('/api/presets') as r: assert json.load(r)==rejected
+        external.write_bytes(buf.getvalue())
+        with get('/api/presets') as r: assert any(x['id']=='crc-test' for x in json.load(r)['presets'])
+        external.unlink()
+        # External duplicate names cannot displace an already accepted package.
+        duplicate=lib/'00-external-duplicate.mvpreset'
+        duplicate.write_bytes(packet('range','External duplicate'))
+        with get('/api/presets') as r: catalog=json.load(r)
+        assert next(x['name'] for x in catalog['presets'] if x['id']=='range')=='Range'
+        assert any(x['file']==duplicate.name and 'ID' in x['error'] for x in catalog['errors'])
+        duplicate.unlink()
         # Replacing an existing package in the library must refresh its manifest.
         with zipfile.ZipFile(lib/'valid.mvpreset','w') as z:
             z.writestr('manifest.json',json.dumps(dict(version=1,id='unique-import',name='Updated valid',scene='layers',texts=[],images=[],layers=[],assets=[])))

@@ -21,8 +21,13 @@ with tempfile.TemporaryDirectory() as tmp:
         try: put({**base,**patch})
         except ValueError: pass
         else: raise AssertionError('Invalid layer reference accepted: '+repr(patch))
-    for patch in [{'fonts':[]},{'fonts':{'missing.ttf':'Family'}},{'fonts':{'a.ttf':123}},{'fonts':{'a.ttf':''}},{'texts':[{'id':'words','label':'Words','type':'unknown'}]},{'texts':[{'id':'words','label':'Words','maxLength':-1}]},{'texts':[{'id':'words','label':'Words','maxLength':True}]}]:
+    for patch in [{'version':True},{'version':1.0},{'assets':['a.ttf','a.ttf']},{'fonts':[]},{'fonts':{'missing.ttf':'Family'}},{'fonts':{'a.ttf':123}},{'fonts':{'a.ttf':''}},{'texts':[{'id':'words','label':'Words','type':'unknown'}]},{'texts':[{'id':'words','label':'Words','maxLength':-1}]},{'texts':[{'id':'words','label':'Words','maxLength':True}]}]:
         try: put({**base,**patch})
         except ValueError: pass
         else: raise AssertionError('Invalid contract accepted: '+repr(patch))
-print('Preset text and font contracts: PASS')
+    with zipfile.ZipFile(path,'w') as z:
+        z.writestr('manifest.json','{"version":1,"id":"first","id":"second","name":"Duplicate","scene":"layers","layers":[]}')
+    try: read_preset(path)
+    except ValueError as e: assert 'ключ' in str(e)
+    else: raise AssertionError('Ambiguous manifest accepted')
+print('Preset text, font, version and unique manifest contracts: PASS')

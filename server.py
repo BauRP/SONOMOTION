@@ -271,14 +271,21 @@ def validate_layer(l, fields, declared, channels, *, text_fields=None, image_fie
         for key in ('color','glow','font','weight','shape','text'):
             if key in a and (not isinstance(a[key],str) or len(a[key])>500): raise ValueError('Некорректный стиль слоя')
 
-def read_preset(p):
+def unique_manifest_object(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result: raise ValueError('Повторяющийся ключ манифеста: '+key)
+        result[key]=value
+    return result
+
+def read_preset(p,*,check_resources=False):
     with zipfile.ZipFile(p) as z:
         info=z.infolist(); names=[i.filename for i in info if not i.is_dir()]
         if len(info)>200 or len(set(names))!=len(names) or sum(i.file_size for i in info)>512*1024*1024 or any(not valid_path(i.filename) or i.file_size>MAX_ASSET or i.flag_bits&1 for i in info if not i.is_dir()): raise ValueError('Недопустимая структура пакета')
         if z.getinfo('manifest.json').file_size>256*1024: raise ValueError('Манифест слишком большой')
-        m=json.loads(z.read('manifest.json'),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
+        m=json.loads(z.read('manifest.json'),object_pairs_hook=unique_manifest_object,parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
         if not isinstance(m,dict): raise ValueError('Неверный манифест')
-        if m.get('version')!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
+        if type(m.get('version')) is not int or m['version']!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
         if len(m['name'])>160: raise ValueError('Слишком длинное название')
         if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','layers'): raise ValueError('Неизвестная сцена')
         for key in ['texts','images']:
@@ -287,6 +294,7 @@ def read_preset(p):
             if len({f['id'] for f in fields})!=len(fields): raise ValueError('Повторяющиеся поля')
         declared=m.get('assets',[])
         if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
+        if len(set(declared))!=len(declared): raise ValueError('Повторяющийся ресурс')
         for a in declared:
             if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'): raise ValueError('Недопустимый ресурс')
         if m.get('scene')=='layers' or 'layers' in m:
@@ -310,37 +318,60 @@ def read_preset(p):
         if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
         for v in bindings.values(): validate_binding(v,channels)
         if any(k not in channels or not isinstance(v,(int,float)) or not 0<=v<=4 for k,v in reactivity.items()): raise ValueError('Неверная чувствительность')
+        if check_resources:
+            bad=z.testzip()
+            if bad is not None: raise ValueError('Повреждённый ресурс: '+bad)
         stat=os.fstat(p.fileno()) if hasattr(p,'fileno') else p.stat()
         m['_revision']=f'{stat.st_mtime_ns}:{stat.st_size}'
     return m
 
-PRESET_CACHE={}
+PRESET_CACHE={}; PRESET_FAILURES={}
 def preset_identity(stat):
     return (stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
 
 def scan():
     with PRESET_LOCK:
-        result=[]; errors=[]; found={}; fresh={}
+        # Keep the currently accepted package for an ID while it remains valid.
+        # On a fresh start the deterministic filename order is the tie breaker.
+        with LOCK: previous=dict(PRESETS)
+        result=[]; errors=[]; found={}; fresh={}; failures={}; candidates=[]
         for p in sorted(LIB.glob('*.mvpreset')):
+            identity=None
             try:
-                stat=p.stat()
-                identity=preset_identity(stat)
+                identity=preset_identity(p.stat())
                 entry=PRESET_CACHE.get(p)
+                rejected=PRESET_FAILURES.get(p)
+                if rejected and rejected[0]==identity:
+                    raise ValueError(rejected[1])
                 if entry and entry[0]==identity: m,handle_identity=entry[1:]
                 else:
                     with p.open('rb') as source:
                         handle_identity=preset_identity(os.fstat(source.fileno()))
                         if identity!=preset_identity(p.stat()):
                             raise ValueError('Пакет изменился во время открытия')
-                        m=read_preset(source)
+                        m=read_preset(source,check_resources=True)
                         if handle_identity!=preset_identity(os.fstat(source.fileno())) or identity!=preset_identity(p.stat()):
                             raise ValueError('Пакет изменился во время чтения')
                     m['_revision']=':'.join(map(str,identity))
                 fresh[p]=(identity,m,handle_identity)
-                if m['id'] in found: raise ValueError('Повторяющийся ID')
-                found[m['id']]=p; result.append(m)
-            except Exception as e: errors.append({'file':p.name,'error':str(e)})
+                candidates.append((p,m))
+            except Exception as exc:
+                message=str(exc); errors.append({'file':p.name,'error':message})
+                # Cache deterministic archive/contract failures only, not transient
+                # filesystem errors or a package being written at this moment.
+                if identity is not None and isinstance(exc,(ValueError,KeyError,TypeError,zipfile.BadZipFile,NotImplementedError)) and 'изменился во время' not in message:
+                    failures[p]=(identity,message)
+        winners={}
+        for p,m in candidates:
+            pid=m['id']
+            if pid not in winners or previous.get(pid)==p: winners[pid]=p
+        for p,m in candidates:
+            pid=m['id']
+            if winners[pid]!=p:
+                errors.append({'file':p.name,'error':'Повторяющийся ID'}); continue
+            found[pid]=p; result.append(m)
         PRESET_CACHE.clear(); PRESET_CACHE.update(fresh)
+        PRESET_FAILURES.clear(); PRESET_FAILURES.update(failures)
         with LOCK: PRESETS.clear(); PRESETS.update(found)
         return {'presets':result,'errors':errors}
 
@@ -651,10 +682,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 os.close(fd); pending=Path(temporary)
                 try:
                     self.save_body(pending,256*1024*1024)
-                    manifest=read_preset(pending)
-                    with zipfile.ZipFile(pending) as archive:
-                        bad=archive.testzip()
-                        if bad is not None: raise ValueError('Повреждённый ресурс: '+bad)
+                    manifest=read_preset(pending,check_resources=True)
                     with PRESET_LOCK:
                         current=scan()
                         if any(x['id']==manifest['id'] for x in current['presets']):
