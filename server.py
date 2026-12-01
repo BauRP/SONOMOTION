@@ -256,9 +256,31 @@ def scan():
         return {'presets':result,'errors':errors}
 
 
+def publish_no_replace(source,target):
+    # Windows rename fails if destination exists; POSIX rename would overwrite.
+    if os.name=='nt': os.rename(source,target)
+    else: os.link(source,target)
+
+def cancel_export(jid,j):
+    with LOCK:
+        if JOBS.get(jid) is not j: raise ValueError('Экспорт уже завершён')
+        j['cancelled']=True
+    try:
+        if j['proc'].poll() is None: j['proc'].kill()
+    except OSError:
+        if j['proc'].poll() is None: raise
+    with j['lock']:
+        with LOCK:
+            if JOBS.get(jid) is not j: return
+        clean_job(j)
+        with LOCK: JOBS.pop(jid,None)
+
 def clean_job(j):
     try:
         if j['proc'].poll() is None: j['proc'].kill(); j['proc'].wait(timeout=5)
+    except Exception: pass
+    try:
+        if j['proc'].stdin: j['proc'].stdin.close()
     except Exception: pass
     try: j['log'].close()
     except Exception: pass
@@ -503,7 +525,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if any(x['id']==manifest['id'] for x in current['presets']):
                             raise ValueError('Пресет с таким ID уже существует')
                         # Atomic no-clobber publication on the same filesystem.
-                        try: os.link(pending,p)
+                        try: publish_no_replace(pending,p)
                         except FileExistsError: raise ValueError('Файл с таким именем уже существует')
                         r=scan()
                     return self.send(200,r)
@@ -539,9 +561,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if j and action=='touch': j['last']=time.monotonic()
                 if j and action=='touch': return self.send(200,{'ok':True})
                 if not j: raise ValueError('Экспорт не найден')
+                if action=='cancel':
+                    cancel_export(jid,j)
+                    return self.send(200,{'ok':True})
                 with j['lock']:
                     with LOCK:
                         if JOBS.get(jid) is not j: raise ValueError('Экспорт уже завершён')
+                        if j.get('cancelled'): raise ValueError('Экспорт отменён')
                     j['last']=time.monotonic()
                     if action=='frames':
                         data=self.get_body(32*1024*1024); count=int(q['count'][0]); start=int(q['start'][0])
@@ -551,8 +577,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         try: j['proc'].stdin.write(data); j['proc'].stdin.flush()
                         except (BrokenPipeError,OSError):
                             msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
+                            clean_job(j)
                             with LOCK: JOBS.pop(jid,None)
-                            clean_job(j); raise ValueError('FFmpeg остановился: '+msg)
+                            raise ValueError('Экспорт отменён' if j.get('cancelled') else 'FFmpeg остановился: '+msg)
+                        if j.get('cancelled'): raise ValueError('Экспорт отменён')
                         j['written']+=count; return self.send(200,{'written':j['written']})
                     if action=='finish':
                         if j['written']!=j['n']: raise ValueError('Не все кадры переданы')
@@ -564,14 +592,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
-                            os.replace(part,j['target']); filename=j['target'].name
+                            with LOCK:
+                                if j.get('cancelled'): raise ValueError('Экспорт отменён')
+                                try: publish_no_replace(part,j['target'])
+                                except FileExistsError: raise ValueError('Видео с таким именем уже существует')
+                                filename=j['target'].name
+                                JOBS.pop(jid,None)
                         finally:
-                            with LOCK: JOBS.pop(jid,None)
                             clean_job(j)
+                            with LOCK: JOBS.pop(jid,None)
                         return self.send(200,{'file':filename})
-                    if action=='cancel':
-                        with LOCK: JOBS.pop(jid,None)
-                        clean_job(j); return self.send(200,{'ok':True})
             self.send(404,{'error':'Не найдено'})
         except Exception as e: self.send(400,{'error':str(e)})
 

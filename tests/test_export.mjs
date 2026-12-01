@@ -3,7 +3,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {render,emptySignal} from '../web/engine.js';
@@ -18,6 +18,13 @@ try {
   const sr=24000,frames=24,n=sr*frames/60,wav=Buffer.alloc(44+n*2);
   wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
   for(let i=0;i<n;i++)wav.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*70/sr)),44+i*2);
+  const before=readdirSync(info.output);
+  const cancelled=await post('/api/export/start?w=1280&h=720&frames=24&title=cancel-test',wav);
+  const cancelFrame=new Canvas(1280,720).toBufferSync('jpg',{quality:.92});
+  await post('/api/export/frames?id='+cancelled.id+'&start=0&count=1',cancelFrame);
+  assert.equal((await post('/api/export/cancel?id='+cancelled.id)).ok,true);
+  assert.deepEqual(readdirSync(info.output),before);
+  const late=await fetch(base+'/api/export/frames?id='+cancelled.id+'&start=1&count=1',{method:'POST',headers:{'X-MVS-Token':info.token},body:cancelFrame});assert.equal(late.status,400);await late.text();
   for(const [id,w,h] of [['08b-boombox',1280,720],['09-cassette',1080,1920]]){
     const p=presets.find(x=>x.id===id);assert(p,id);const c=new Canvas(w,h),ctx=c.getContext('2d'),s=emptySignal();s.energy=.6;s.bass=.75;s.mid=.4;s.bands.fill(.5);
     const j=await post(`/api/export/start?w=${w}&h=${h}&frames=${frames}&title=smoke`,wav);

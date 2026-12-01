@@ -57,6 +57,7 @@ jobs:
           python tests/test_layer_validation.py
           python tests/test_stock_presets.py
           python tests/test_export_integrity.py
+          python tests/test_export_cancel.py
           node tests/test_export.mjs
           node tests/test_browser.mjs
   windows:
@@ -78,6 +79,10 @@ jobs:
           $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item $ffmpeg ffmpeg.exe
+          python tests/test_streaming.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_export_cancel.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build and self-test Windows portable application
         shell: pwsh
         run: |
