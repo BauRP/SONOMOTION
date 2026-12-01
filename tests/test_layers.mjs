@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -50,3 +50,13 @@ console.log('Custom spectrum: range, direction, mirror, reaction, two layouts an
 for(const n of [8,13,31]){for(const direction of ['forward','reverse']){for(let k=0;k<64;k++){const impulse=emptySignal();impulse.bands[k]=1;const v=spectrumLevels(impulse,{direction},n);assert(Math.abs(v.reduce((a,b)=>a+b,0)-n/64)<1e-6,'Lost band '+k+' at '+n);}}}
 const full=emptySignal();full.bands.fill(.5);for(const n of [8,13,31,64,128])assert(spectrumLevels(full,{},n,true).every(v=>Math.abs(v-.5)<1e-6));
 console.log('Full source spectrum coverage on reduction, including edge bands: PASS');
+
+const textCanvas=new Canvas(320,180),tc=textCanvas.getContext('2d'),sentence='Қазақша ұзын атау — Русское название — English title';
+for(const [w,h] of [[220,90],[100,160]]){
+ const result=layoutText(tc,sentence,w,h,40,{lineHeight:1.2});assert(result.fits);assert.equal(result.lines.join(''),sentence);assert(result.lines.length>1);assert(result.lines.length*result.size*result.lineHeight<=h+1e-6);
+ tc.font='600 '+result.size+'px Arial,sans-serif';assert(result.lines.every(line=>tc.measureText(line).width<=w+1e-6));
+ assert.deepEqual(layoutText(tc,sentence,w,h,40,{lineHeight:1.2}),result);
+}
+const timed={scene:'layers',texts:[{id:'words',type:'lyrics'}],layers:[{type:'background',color:'#101020'},{type:'text',field:'words',size:.12,w:.65,h:.30,textLayout:{align:'center'},portrait:{w:.7,h:.35,textLayout:{align:'left',lineHeight:1.3}}}]};
+for(const [w,h] of [[320,180],[180,320]]){const c=new Canvas(w,h),ctx=c.getContext('2d'),m={words:'[00:01] '+sentence+'\n[00:03] Мир\n[00:05]'};render(ctx,timed,m,quiet,0,w,h);const a=c.toBufferSync('png');render(ctx,timed,m,quiet,2,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(ctx,timed,m,quiet,5,w,h);assert(a.equals(c.toBufferSync('png')));render(ctx,timed,m,quiet,2,w,h);assert(b.equals(c.toBufferSync('png')));}
+console.log('Bounded text layout and synchronized lyric rendering in both orientations: PASS');

@@ -174,6 +174,15 @@ def validate_layer(l, fields, declared, channels):
             for key,lo,hi,kind in (('reach',0,1,None),('gap',0,.9,'bars'),('thickness',.1,12,'ring')):
                 if key in spec and ((kind and a['type']!=kind) or type(spec[key]) not in (int,float) or not math.isfinite(spec[key]) or not lo<=spec[key]<=hi):
                     raise ValueError('Неверный параметр спектра: '+key)
+        if 'textLayout' in a:
+            layout=a['textLayout']
+            if a['type']!='text' or not isinstance(layout,dict) or any(k not in ('align','wrap','lineHeight') for k in layout):
+                raise ValueError('Неверная раскладка текста')
+            if layout.get('align','center') not in ('left','center','right') or type(layout.get('wrap',True)) is not bool:
+                raise ValueError('Неверное выравнивание текста')
+            line_height=layout.get('lineHeight',1.2)
+            if type(line_height) not in (int,float) or not math.isfinite(line_height) or not 1<=line_height<=2:
+                raise ValueError('Неверный межстрочный интервал')
         if 'fit' in a and (a['type'] not in ('image','video') or a['fit'] not in ('cover','contain')):
             raise ValueError('Неверный способ размещения изображения')
         for key in ('color','glow','font','weight','shape','text'):

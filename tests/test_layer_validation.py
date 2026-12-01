@@ -42,3 +42,10 @@ for item in [{'type':'text','spectrum':{}},{'type':'ring','spectrum':{'gap':.5}}
     except ValueError: pass
     else: raise AssertionError('Invalid spectrum accepted')
 print('Spectrum parameter validation: PASS')
+
+validate_layer({'type':'text','textLayout':{'align':'left','wrap':True,'lineHeight':1.3},'portrait':{'textLayout':{'align':'right'}}},set(),[],channels)
+for item in [{'type':'wave','textLayout':{}},{'type':'text','textLayout':{'align':'top'}},{'type':'text','textLayout':{'wrap':1}},{'type':'text','textLayout':{'lineHeight':.2}},{'type':'text','textLayout':{'lineHeight':float('inf')}},{'type':'text','portrait':{'textLayout':{'unknown':1}}}]:
+    try: validate_layer(item,set(),[],channels)
+    except ValueError: pass
+    else: raise AssertionError('Invalid text layout accepted')
+print('Text layout validation: PASS')
