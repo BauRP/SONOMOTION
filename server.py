@@ -471,6 +471,18 @@ def write_export_batch(job,data):
             if job.get('stalled'):
                 raise TimeoutError('FFmpeg перестал принимать кадры')
 
+def close_export_input(job):
+    # Closing a buffered pipe can also wait on its reader. Use the same
+    # watchdog as a frame write, but leave the existing muxer wait budget alone.
+    with LOCK:
+        if job.get('cancelled'): raise OSError('Экспорт отменён')
+        job['write_started']=time.monotonic()
+    try: job['proc'].stdin.close()
+    finally:
+        with LOCK:
+            job.pop('write_started',None)
+            if job.get('stalled'): raise TimeoutError('FFmpeg завис при завершении записи')
+
 def stop_stalled_writers(now,timeout=EXPORT_WRITE_TIMEOUT):
     # Serialize the timeout flag and process kill against the completion of
     # a write, so a late watchdog cannot kill a subsequent batch.
@@ -678,38 +690,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             if u.path in ('/api/audio/analysis/write','/api/audio/analysis/read','/api/audio/touch'):
                 aid=q.get('id',[''])[0]
+                # Validate before receiving the body; never hold the global lock
+                # across a potentially stalled socket read.
                 with LOCK:
                     j=AUDIO.get(aid)
                     if not j: raise ValueError('Анализ недоступен')
                     j['last']=time.monotonic()
-                    if u.path.endswith('/touch'): return self.send(200,{'ok':True})
-                    n=(j['samples']+399)//400
-                    start,count=int(q['start'][0]),int(q['count'][0])
-                    phase=q.get('phase',[''])[0]
-                    if phase not in ('raw','normalized') or start<0 or start>=n or start%600 or count!=min(600,n-start):
-                        raise ValueError('Неверный диапазон анализа')
-                    length=count*135*4
-                    path=j['tmp']/'analysis'
-                    if u.path.endswith('/write'):
+                    if u.path.endswith('/touch'): operation='touch'
+                    else:
+                        operation='write' if u.path.endswith('/write') else 'read'
+                        n=(j['samples']+399)//400
+                        start,count=int(q['start'][0]),int(q['count'][0])
+                        phase=q.get('phase',[''])[0]
+                        if phase not in ('raw','normalized') or start<0 or start>=n or start%600 or count!=min(600,n-start):
+                            raise ValueError('Неверный диапазон анализа')
+                        length=count*135*4
+                if operation=='touch': return self.send(200,{'ok':True})
+                if operation=='write':
+                    self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
+                    try: data=self.get_body(length)
+                    finally: self.connection.settimeout(None)
+                    if len(data)!=length: raise ValueError('Неполные данные анализа')
+                    with LOCK:
+                        if AUDIO.get(aid) is not j: raise ValueError('Анализ недоступен')
                         field='raw_written' if phase=='raw' else 'normalized_written'
                         if start!=j.get(field,0) or (phase=='normalized' and j.get('raw_written',0)!=n):
                             raise ValueError('Неверная последовательность анализа')
-                        data=self.get_body(length)
-                        if len(data)!=length: raise ValueError('Неполные данные анализа')
+                        path=j['tmp']/'analysis'
                         if phase=='raw': require_space(j['tmp'],length)
-                        with path.open('r+b' if path.exists() else 'wb') as f:
-                            f.seek(start*135*4); f.write(data)
+                        with path.open('r+b' if path.exists() else 'wb') as out:
+                            out.seek(start*135*4)
+                            if out.write(data)!=length: raise OSError('Неполная запись анализа')
                         j[field]=start+count
+                        j['last']=time.monotonic()
                         if phase=='normalized' and start+count==n:
                             (j['tmp']/'pcm').unlink(missing_ok=True)
-                        return self.send(200,{'written':start+count})
+                    return self.send(200,{'written':start+count})
+                with LOCK:
+                    if AUDIO.get(aid) is not j: raise ValueError('Анализ недоступен')
                     if phase=='raw':
                         if j.get('raw_written',0)!=n or start!=j.get('normalized_written',0):
                             raise ValueError('Исходный блок анализа недоступен')
                     elif j.get('normalized_written',0)!=n:
                         raise ValueError('Анализ ещё не готов')
-                    with path.open('rb') as f:
-                        f.seek(start*135*4); data=f.read(length)
+                    with (j['tmp']/'analysis').open('rb') as inp:
+                        inp.seek(start*135*4); data=inp.read(length)
+                    j['last']=time.monotonic()
                     if len(data)!=length: raise ValueError('Неполный блок анализа')
                 return self.send(200,data,'application/octet-stream')
             if u.path in ('/api/audio/chunk','/api/audio/release'):
@@ -800,9 +826,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if action=='frames':
                         # A disconnected or stalled sender must not hold the
                         # per-job lock forever while supplying a frame batch.
+                        self.body_length(32*1024*1024)
                         self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
                         try: data=self.get_body(32*1024*1024)
-                        except OSError:
+                        except (OSError,ValueError):
                             clean_job(j)
                             with LOCK: JOBS.pop(jid,None)
                             raise ValueError('Передача кадров прервана. Запустите экспорт заново.')
@@ -828,7 +855,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             part=j['tmp']/'output.mp4'
                             size=part.stat().st_size if part.exists() else 0
                             finish_timeout=max(180,min(1800,60+math.ceil(size/(8*1024*1024))))
-                            j['proc'].stdin.close(); rc=j['proc'].wait(timeout=finish_timeout); j['log'].close()
+                            close_export_input(j); rc=j['proc'].wait(timeout=finish_timeout); j['log'].close()
                             if j.get('cancelled'): raise ValueError('Экспорт отменён')
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])

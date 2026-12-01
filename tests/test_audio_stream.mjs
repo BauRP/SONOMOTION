@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createConnection} from 'node:net';
 import vm from 'node:vm';
 import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
@@ -54,6 +55,20 @@ try {
   assert.notEqual(candidate.id,meta.id);
   assert.equal((await post(replacement,wav)).status,400);
   assert.equal((await post('/api/audio/prepare?replace='+candidate.id,wav)).status,400);
+  // A slow analysis writer may not prevent other local operations or resurrect a released session.
+  const endpoint=new URL(base),socket=createConnection({host:endpoint.hostname,port:Number(endpoint.port)});
+  try{
+    await once(socket,'connect');
+    socket.write('POST /api/audio/analysis/write?id='+candidate.id+'&phase=raw&start=0&count=600 HTTP/1.0\r\nHost: '+endpoint.host+'\r\nX-MVS-Token: '+token+'\r\nContent-Length: 324000\r\n\r\n');
+    await new Promise(resolve=>setTimeout(resolve,100));
+    const release=await fetch(base+'/api/audio/release?id='+candidate.id,{method:'POST',headers:{'X-MVS-Token':token},signal:AbortSignal.timeout(3000)});
+    assert(release.ok,await release.clone().text());
+    const response=[];socket.on('data',b=>response.push(b));const ended=once(socket,'end');
+    socket.end(Buffer.alloc(324000));
+    const timer=setTimeout(()=>socket.destroy(Error('analysis response timeout')),5000);
+    try{await ended;}finally{clearTimeout(timer);}
+    assert(Buffer.concat(response).toString().startsWith('HTTP/1.0 400'));
+  }finally{socket.destroy();}
   assert((await post('/api/audio/release?id='+candidate.id)).ok);
   assert((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600')).ok);
   assert((await post('/api/audio/release?id='+meta.id)).ok);

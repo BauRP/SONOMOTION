@@ -94,3 +94,8 @@ for(const amp of [.015,.3]){
  for(let i=30;i<out.n;i++)assert(out.frames[i*71+70]!==1,'False accent in steady tone');
 }
 console.log('Quiet rhythmic accents after loud sections and steady-tone guard: PASS');
+
+for(const invalid of [NaN,Infinity,-Infinity]){
+ assert.throws(()=>analyse(Float32Array.from([0,invalid,0])),/Повреждённые отсчёты/);
+}
+console.log('Invalid non-finite PCM rejected before FFT: PASS');

@@ -1,7 +1,7 @@
 """Exercise cancellation lock ordering and no-clobber publication."""
 import pathlib, sys, tempfile, threading
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, write_export_batch, stop_stalled_writers
+from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, write_export_batch, stop_stalled_writers, close_export_input
 
 class Process:
     def __init__(self): self.stopped=threading.Event(); self.stdin=None
@@ -108,3 +108,26 @@ try:
 finally:
     with LOCK: JOBS.pop('healthy',None)
 print('Encoder write timeout is independent of heartbeat and preserves healthy jobs: PASS')
+
+class StalledClose:
+    def __init__(self,proc): self.proc=proc; self.entered=threading.Event()
+    def close(self):
+        self.entered.set()
+        assert self.proc.stopped.wait(5)
+        raise BrokenPipeError('encoder stopped')
+proc=Process();proc.stdin=StalledClose(proc);j={'proc':proc};errors=[]
+def closer():
+    try: close_export_input(j)
+    except Exception as e: errors.append(e)
+with LOCK: JOBS['closing']=j
+thread=threading.Thread(target=closer,daemon=True);thread.start()
+try:
+    assert proc.stdin.entered.wait(2)
+    stop_stalled_writers(j['write_started']+180)
+    thread.join(5)
+    assert not thread.is_alive() and len(errors)==1 and isinstance(errors[0],TimeoutError)
+    assert 'write_started' not in j
+finally:
+    proc.kill();thread.join(5)
+    with LOCK: JOBS.pop('closing',None)
+print('Encoder close watchdog: PASS')
