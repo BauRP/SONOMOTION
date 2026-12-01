@@ -98,16 +98,24 @@ function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Mat
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=yield {start:base,count};}for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.hypot(re[k],im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center-400+Math.round(j*800/63);wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=new Float32Array(count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
-let norms=Array.from({length:B+6},(_,j)=>Math.max(j<B?.012:.0002,percentile(Array.from({length:Math.ceil(n/stride)},(_,f)=>disk?normSamples[f*(B+6)+j]:raw[f*stride*(B+7)+j]),.96)));const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0;
+let norms=Array.from({length:B+6},(_,j)=>Math.max(j<B?.012:.0002,percentile(Array.from({length:Math.ceil(n/stride)},(_,f)=>disk?normSamples[f*(B+6)+j]:raw[f*stride*(B+7)+j]),.96)));const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 for(let f=0;f<n;f++){
   let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
   let off=local*(B+7),r=raw[off+B+4];
   let bassRaw=Math.min(2,(raw[off+B]/norms[B]+raw[off+B+1]/norms[B+1])/2);
   let rms=Math.min(2,r/norms[B+4]),flux=Math.min(3,raw[off+B+5]/norms[B+5]);
   let threshold=Math.max(.22,fluxAvg*1.55,fluxAvg+1.65*Math.sqrt(Math.max(0,fluxVar)));
+  // Adapt accent sensitivity to local dynamics without changing the spectrum.
+  let localFlux=flux/Math.max(.025,localPeak);
+  let localThreshold=Math.max(.22,localAvg*1.8,localAvg+2*Math.sqrt(Math.max(0,localVar)));
+  // Require absolute spectral change relative to signal energy, to reject
+  // small FFT fluctuations of steady notes after the peak has decayed.
+  let localAccent=localFlux>localThreshold&&localFlux-localAvg>.12&&flux>.004&&raw[off+B+5]>r*.04&&f*H+N/2<length;
+  let ld=Math.min(3,localFlux)-localAvg;localAvg+=.045*ld;localVar=.955*localVar+.045*ld*ld;
+  localPeak=Math.max(flux,localPeak*.94);
   let kick=bassRaw-prevBass>.18&&bassRaw>.25&&rms-prevRms>-.04;
   let accent=flux>threshold&&flux-fluxAvg>.12&&(f*H+N/2<length||rms>prevRms+.025);
-  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if((accent||kick)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
+  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if((accent||kick||localAccent)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
   for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;if(quiet>=12)smooth[j]=0;raw[off+j]=Math.min(1,smooth[j]);}

@@ -80,3 +80,17 @@ assert(variable.tempoSections.sections.every(x=>x&&x.confidence>=.65));
 assert(Math.abs(variable.tempoSections.sections[0].bpm-120)<3);
 assert(Math.abs(variable.tempoSections.sections[1].bpm-80)<3);
 console.log('Local rhythm: variable tempo, uncertain section and unchanged short-song path PASS');
+
+for(const hz of [70,5000]){
+ const input=Float32Array.from({length:sr*12},(_,i)=>{let t=i/sr,k=Math.floor((t-.5)/.5),u=(t-.5)-k*.5;return .01*Math.sin(t*2*Math.PI*330)+(t>=.5&&u<.065?(k<12?.8:.015)*Math.sin(2*Math.PI*hz*u)*Math.exp(-u*45):0)});
+ const out=analyse(input),hits=[];for(let i=0;i<out.n;i++)if(out.frames[i*71+70]===1)hits.push(i/60);
+ const quiet=Array.from({length:11},(_,i)=>6.5+i*.5);
+ assert(quiet.filter(t=>hits.some(v=>Math.abs(v-t)<.065)).length>=10,'Quiet accents lost at '+hz+' Hz');
+ assert(out.tempo&&Math.abs(out.tempo.bpm-120)<3);
+ assert(hits.filter(h=>h>.1&&h<11.95&&!Array.from({length:23},(_,i)=>.5+i*.5).some(t=>Math.abs(h-t)<.065)).length===0);
+}
+for(const amp of [.015,.3]){
+ const out=analyse(Float32Array.from({length:sr*3},(_,i)=>amp*Math.sin(2*Math.PI*440*i/sr)));
+ for(let i=30;i<out.n;i++)assert(out.frames[i*71+70]!==1,'False accent in steady tone');
+}
+console.log('Quiet rhythmic accents after loud sections and steady-tone guard: PASS');
