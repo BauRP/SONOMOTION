@@ -24,7 +24,7 @@ export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgres
   await acknowledge();check();
   const count=batch.length,offset=start;
   // Convert rejection into a settled result immediately, even while next batch renders.
-  pending=Promise.resolve().then(()=>sendBatch(offset,batch)).then(ack=>{
+  pending=Promise.resolve().then(()=>{check();return sendBatch(offset,batch)}).then(ack=>{
    if(ack?.written!==offset+count)throw Error('Не подтверждена запись кадров');
    return ack;
   }).catch(e=>{failure=e instanceof Error?e:Error(String(e));return null;});
