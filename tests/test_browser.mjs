@@ -30,6 +30,11 @@ try{
  await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  assert.match(await page.locator('#status').textContent(),/Музыка готова/);
+ // Empty new file must not discard a successfully prepared song.
+ await page.locator('#music').setInputFiles({name:'empty.wav',mimeType:'audio/wav',buffer:Buffer.alloc(0)});
+ await page.waitForFunction(()=>document.getElementById('status').textContent==='Пустой аудиофайл');
+ assert.equal(await page.locator('#export').isEnabled(),true);
+ assert.equal(await page.locator('#trackFile').textContent(),'smoke.wav');
  await page.waitForFunction(()=>document.getElementById('audio').readyState>=2,{},{timeout:15000});
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').currentTime>.20,{},{timeout:10000});
@@ -56,6 +61,8 @@ try{
  execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
  await page.locator('#presetFile').setInputFiles(presetFile);
  await page.locator('#catalog button[data-id="video-loop-test"]').click();
+ await page.waitForFunction(()=>!document.getElementById('export').disabled);
+ await page.locator('#refresh').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  const short=Buffer.from(wav.subarray(0,44+Math.round(sr*.8)*2));short.writeUInt32LE(short.length-8,4);short.writeUInt32LE(short.length-44,40);
  await page.locator('#music').setInputFiles({name:'video-test.wav',mimeType:'audio/wav',buffer:short});

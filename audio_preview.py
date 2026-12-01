@@ -19,7 +19,7 @@ class PreviewCache:
         self.preparing = threading.Lock()
         self.items = {}
 
-    def prepare(self, exe, save_input, duration_limit):
+    def prepare(self, exe, save_input, duration_limit, *, prepared=False):
         if not self.preparing.acquire(blocking=False):
             raise ValueError('Подготовка воспроизведения уже выполняется')
         tmp = None
@@ -30,8 +30,14 @@ class PreviewCache:
             tmp = Path(tempfile.mkdtemp(prefix='sonomotion-preview-'))
             source = tmp / 'input'
             output = tmp / 'preview.mp3'
-            save_input(source)
-            require_space(tmp,0)
+            saved=save_input(source)
+            duration=saved if prepared else None
+            # Prepared audio has a known duration; reserve space for the complete
+            # 192 kbps MP3 plus headers before starting the encoder.
+            if duration is not None:
+                if not 0<duration<=duration_limit: raise ValueError('Неверная длительность музыки')
+                require_space(tmp,int(duration*24000)+1024*1024)
+            else: require_space(tmp,0)
             subprocess.run([exe, '-hide_banner', '-loglevel', 'error', '-nostdin',
                 '-protocol_whitelist', 'file,pipe', '-format_whitelist', AUDIO_FORMATS,
                 '-i', str(source), '-map', '0:a:0', '-vn', '-ac', '2', '-ar', '48000',

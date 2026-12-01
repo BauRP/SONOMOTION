@@ -301,7 +301,8 @@ def read_preset(p):
         if not isinstance(bindings,dict) or not isinstance(reactivity,dict): raise ValueError('Неверные правила реакции')
         for v in bindings.values(): validate_binding(v,channels)
         if any(k not in channels or not isinstance(v,(int,float)) or not 0<=v<=4 for k,v in reactivity.items()): raise ValueError('Неверная чувствительность')
-        m['_revision']=f'{p.stat().st_mtime_ns}:{p.stat().st_size}'
+        stat=os.fstat(p.fileno()) if hasattr(p,'fileno') else p.stat()
+        m['_revision']=f'{stat.st_mtime_ns}:{stat.st_size}'
     return m
 
 PRESET_CACHE={}
@@ -316,14 +317,17 @@ def scan():
                 stat=p.stat()
                 identity=preset_identity(stat)
                 entry=PRESET_CACHE.get(p)
-                if entry and entry[0]==identity: m=entry[1]
+                if entry and entry[0]==identity: m,handle_identity=entry[1:]
                 else:
-                    m=read_preset(p)
-                    after=p.stat()
-                    if identity!=preset_identity(after):
-                        raise ValueError('Пакет изменился во время чтения')
+                    with p.open('rb') as source:
+                        handle_identity=preset_identity(os.fstat(source.fileno()))
+                        if identity!=preset_identity(p.stat()):
+                            raise ValueError('Пакет изменился во время открытия')
+                        m=read_preset(source)
+                        if handle_identity!=preset_identity(os.fstat(source.fileno())) or identity!=preset_identity(p.stat()):
+                            raise ValueError('Пакет изменился во время чтения')
                     m['_revision']=':'.join(map(str,identity))
-                fresh[p]=(identity,m)
+                fresh[p]=(identity,m,handle_identity)
                 if m['id'] in found: raise ValueError('Повторяющийся ID')
                 found[m['id']]=p; result.append(m)
             except Exception as e: errors.append({'file':p.name,'error':str(e)})
@@ -332,15 +336,14 @@ def scan():
         return {'presets':result,'errors':errors}
 
 
-def copy_export_audio(session,target,frames):
-    # Serialize against session release/expiry; link where possible, otherwise
-    # copy bounded source bytes across volumes. Never use client-supplied paths.
+def copy_prepared_audio(session,target,frames=None):
+    # Hold the session until a private link or copy exists. No client file paths.
     with LOCK:
         j=AUDIO.get(session)
         if not j: raise ValueError('Музыкальный анализ недоступен. Загрузите песню заново.')
         n=(j['samples']+399)//400
-        if j.get('normalized_written',0)!=n or frames!=n:
-            raise ValueError('Музыкальный анализ не соответствует экспорту')
+        if j.get('normalized_written',0)!=n or (frames is not None and frames!=n):
+            raise ValueError('Музыкальный анализ не завершён или не соответствует экспорту')
         source=j['tmp']/'input'
         if not source.is_file(): raise ValueError('Исходная музыка недоступна')
         j['last']=time.monotonic()
@@ -349,6 +352,10 @@ def copy_export_audio(session,target,frames):
             require_space(target.parent,source.stat().st_size)
             shutil.copyfile(source,target)
         j['last']=time.monotonic()
+        return j['samples']/AUDIO_RATE
+
+def copy_export_audio(session,target,frames):
+    return copy_prepared_audio(session,target,frames)
 
 def publish_no_replace(source,target):
     # Windows rename fails if destination exists; POSIX rename would overwrite.
@@ -497,14 +504,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with LOCK: p=PRESETS.get(pid)
                     entry=PRESET_CACHE.get(p)
                 if not p or not entry or not valid_path(asset): return self.send(404,{'error':'Нет ресурса'})
-                identity,m=entry
+                identity,m,handle_identity=entry
                 revision=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('rev',[''])[0]
-                if (revision and revision!=m['_revision']) or not p.is_file():
+                if (revision and revision!=m['_revision']) or not p.is_file() or preset_identity(p.stat())!=identity:
                     return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
                 if asset not in m.get('assets',[]): return self.send(404,{'error':'Нет ресурса'})
                 # Read the exact opened archive, not a second lookup of its path.
                 with p.open('rb') as source:
-                    if preset_identity(os.fstat(source.fileno()))!=identity:
+                    if preset_identity(p.stat())!=identity or preset_identity(os.fstat(source.fileno()))!=handle_identity:
                         return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
                     with zipfile.ZipFile(source) as z: return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
@@ -518,7 +525,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path=='/api/playback/prepare':
                 exe=ffmpeg()
                 if not exe: raise ValueError('FFmpeg не найден')
-                key=PLAYBACK.prepare(exe,lambda path:self.save_body(path,MAX_UPLOAD),AUDIO_LIMIT)
+                session=q.get('audio_session',[''])[0]
+                if session:
+                    if self.body_length(MAX_UPLOAD): raise ValueError('Нельзя одновременно передавать файл и ID анализа')
+                    save=lambda path:copy_prepared_audio(session,path)
+                else:
+                    save=lambda path:self.save_body(path,MAX_UPLOAD)
+                key=PLAYBACK.prepare(exe,save,AUDIO_LIMIT,prepared=bool(session))
                 try: return self.send(200,{'id':key,'url':'/playback/'+key})
                 except Exception:
                     PLAYBACK.release(key)

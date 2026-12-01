@@ -34,6 +34,12 @@ try {
   for(let start=0;start<disk.n;start+=600){const count=Math.min(600,disk.n-start);const response=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start='+start+'&count='+count);assert(response.ok,await response.clone().text());const b=new Float32Array(await response.arrayBuffer());assert.deepEqual(b.subarray(0,count*71),direct.frames.subarray(start*71,(start+count)*71));assert.deepEqual(b.subarray(count*71),direct.wave.subarray(start*64,(start+count)*64));}
   assert.equal((await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=1&count=600')).status,400);
   assert((await post('/api/audio/touch?id='+meta.id)).ok);
+  const playbackStart='/api/playback/prepare?audio_session='+meta.id;
+  assert.equal((await post(playbackStart,wav)).status,400);
+  const compatible=await post(playbackStart);assert(compatible.ok,await compatible.clone().text());
+  const preview=await compatible.json();const previewResponse=await fetch(base+preview.url);assert(previewResponse.ok);
+  const previewBytes=await previewResponse.arrayBuffer();assert(previewBytes.byteLength>1000);
+  assert((await post('/api/playback/release?id='+preview.id)).ok);
   assert.equal((await post(cachedStart,wav)).status,400);
   assert.equal((await post(cachedStart.replace('frames='+direct.n,'frames=1'))).status,400);
   for(let i=0;i<2;i++){
@@ -41,6 +47,7 @@ try {
     const job=await started.json();assert((await post('/api/export/cancel?id='+job.id)).ok);
   }
   assert((await post('/api/audio/release?id='+meta.id)).ok);
+  assert.equal((await post(playbackStart)).status,400);
   assert.equal((await post(cachedStart)).status,400);assert.equal((await post('/api/audio/chunk?id='+meta.id+'&start=0&count=1')).status,400);
   const input=join(home,'test.wav');fs.writeFileSync(input,wav);
   for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);execFileSync('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-duration)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}

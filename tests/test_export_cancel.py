@@ -1,7 +1,7 @@
 """Exercise cancellation lock ordering and no-clobber publication."""
 import pathlib, sys, tempfile, threading
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio
+from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio
 
 class Process:
     def __init__(self): self.stopped=threading.Event(); self.stdin=None
@@ -32,6 +32,14 @@ with tempfile.TemporaryDirectory() as temp:
     copy_export_audio('audio-test',destination,2)
     assert destination.read_bytes()==(session/'input').read_bytes()
     destination.unlink()
+    assert copy_prepared_audio('audio-test',destination)==800/24000
+    assert destination.read_bytes()==b'original audio bytes'
+    destination.unlink()
+    AUDIO['audio-test']['normalized_written']=1
+    try: copy_prepared_audio('audio-test',destination)
+    except ValueError: pass
+    else: raise AssertionError('Incomplete prepared audio accepted')
+    AUDIO['audio-test']['normalized_written']=2
     copy_export_audio('audio-test',destination,2)
     AUDIO.pop('audio-test')
     (session/'input').unlink()
