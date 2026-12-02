@@ -167,3 +167,11 @@ for(const offset of [0,1,400,1024,2048]){
  assert(im.every(x=>x===0));
 }
 console.log('Interior FFT window preserves values, RMS and zero imaginary input: PASS');
+
+for(const cycle of [[9,12,15],[11,15,18],[10,13,19]]){
+ const gaps=Array.from({length:6},()=>cycle).flat(),result=track(gaps);
+ assert(result&&Math.abs(result.bpm-3600/cycle.reduce((a,b)=>a+b,0))<.1&&result.confidence>=.8);
+}
+assert.equal(track([9,12,15,10,19,11,17,9,13,18,12,16,10,19,12,15]),null);
+assert.equal(track(Array(20).fill(12)),null);
+console.log('Repeating unequal three-part subdivisions: PASS');

@@ -62,7 +62,10 @@ function getBlock(d,start){
  const id=audioSession,controller=new AbortController();
  analysisControllers.set(start,controller);
  const request=(async()=>{
-  const block=await readAnalysisBlock(d,start,id,controller);
+  let block;
+  try{block=await readAnalysisBlock(d,start,id,controller);}
+  catch(e){if(controller.obsolete)throw Object.assign(Error('Запрос заменён новой позицией'),{name:'ObsoleteAnalysisRead'});throw e;}
+  if(controller.obsolete)throw Object.assign(Error('Запрос заменён новой позицией'),{name:'ObsoleteAnalysisRead'});
   if(controller.signal.aborted||id!==audioSession)throw Error('Музыка изменена');
   analysisBlocks.set(start,block);while(analysisBlocks.size>3)analysisBlocks.delete(analysisBlocks.keys().next().value);
   return block;
@@ -72,10 +75,18 @@ function getBlock(d,start){
  request.then(clear,clear);
  return request;
 }
+// A rapid seek must not wait behind two obsolete prefetch/read requests.
+function prioritizePreviewBlock(start){
+ if(exporting||analysisPending.has(start)||analysisPending.size<2)return;
+ const stale=[...analysisControllers.keys()].filter(key=>key!==start).sort((a,b)=>Math.abs(b-start)-Math.abs(a-start))[0];
+ const controller=analysisControllers.get(stale);
+ if(!controller)return;
+ controller.obsolete=true;analysisControllers.delete(stale);analysisPending.delete(stale);controller.abort();
+}
 function previewSignal(d,t){
  if(!d?.disk)return signalAt(d,t);
  const f=frameIndex(d,t),start=analysisBlockStart(d,t),block=analysisBlocks.get(start);
- if(!block){frameTime=-1;if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
+ if(!block){frameTime=-1;if(!analysisError)prioritizePreviewBlock(start);if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }

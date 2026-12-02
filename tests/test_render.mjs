@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -156,3 +156,11 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  if(w<h){assert(l.hx-l.hr*1.79>=0);assert(l.hy+l.hr*.75<h);}
 }
 console.log('Radio portrait framing and cassette foreground placement: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const l=miamiLayout(w,h);
+ assert(l.artistY+l.artistSize*.55<l.trackY-l.trackSize*.5);
+ assert(l.trackY+l.trackSize*.55<l.hy);
+ assert.equal(l.hy,h*(w<h?.71:.81));
+}
+console.log('Miami portrait and landscape text and skyline separation: PASS');
