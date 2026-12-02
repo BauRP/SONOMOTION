@@ -43,7 +43,7 @@ function resize(){let [w,h]=dims(true);cv.width=w;cv.height=h;$('shapeTag').text
 function resetAnalysisCache(){for(const controller of analysisControllers.values())controller.abort();analysisControllers.clear();analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
 function frameIndex(d,t){return Math.max(0,Math.min(d.n-1,Math.round(t*60)))}
 function analysisBlockStart(d,t){return Math.floor(frameIndex(d,t)/600)*600;}
-async function readAnalysisBlock(d,start,id,controller){
+async function readAnalysisBlock(d,start,id,controller=new AbortController()){
  const count=Math.min(600,d.n-start);
  const timer=setTimeout(()=>controller.abort(),30000);
  try{

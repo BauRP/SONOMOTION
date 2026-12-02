@@ -88,6 +88,12 @@ try:
     start=j['write_started']
     stop_stalled_writers(start+179)
     assert not proc.stopped.is_set()
+    # A rounded absolute deadline must expire at equality even when
+    # floating-point subtraction would yield 179.99999999999997.
+    j['write_started']=start=1024.0000000000002
+    assert (start+180)-start<=180
+    stop_stalled_writers(start+179.999)
+    assert not proc.stopped.is_set()
     j['last']=start+180
     stop_stalled_writers(start+180)
     thread.join(5)

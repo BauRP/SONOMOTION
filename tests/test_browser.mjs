@@ -36,8 +36,10 @@ try{
  await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
  try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
  await page.unroute('**/api/audio/analysis/write?*');
- await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ // Fail immediately on the actual preparation error, rather than hiding it in a 60s timeout.
+ await page.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:60000});
  assert.match(await page.locator('#status').textContent(),/Музыка готова/);
+ assert(await page.locator('#export').isEnabled());
  assert.equal(await page.locator('#music').isEnabled(),true);
  // A fully rendered paused frame must not repeatedly rewrite its clock.
  await page.waitForFunction(()=>document.getElementById('audio').paused);

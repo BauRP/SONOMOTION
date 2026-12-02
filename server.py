@@ -489,7 +489,7 @@ def stop_stalled_writers(now,timeout=EXPORT_WRITE_TIMEOUT):
     with LOCK:
         for job in JOBS.values():
             started=job.get('write_started')
-            if started is None or now-started<timeout: continue
+            if started is None or now<started+timeout: continue
             job['stalled']=True
             try:
                 if job['proc'].poll() is None: job['proc'].kill()

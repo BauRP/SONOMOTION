@@ -164,3 +164,13 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  assert.equal(l.hy,h*(w<h?.71:.81));
 }
 console.log('Miami portrait and landscape text and skyline separation: PASS');
+
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'club'},m={artist:'Әнші',track:'Ғажап'};
+ render(ctx,p,m,emptySignal(),1,w,h,{});const quiet=canvas.toBufferSync('png');
+ for(const band of [0,12,24,36,48,63]){
+  const s=emptySignal();s.bands[band]=1;render(ctx,p,m,s,1,w,h,{});const peak=canvas.toBufferSync('png');
+  assert(!quiet.equals(peak));render(ctx,p,m,s,1,w,h,{});assert(peak.equals(canvas.toBufferSync('png')));
+ }
+}
+console.log('Club six spectral lights and deterministic output: PASS');
