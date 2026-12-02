@@ -88,6 +88,28 @@ try{
   await page.locator('#play').click();
  }finally{failOld();await page.unroute('**/api/audio/analysis/read?*');}
 
+ // A current-block failure must hold playback until a successful retry.
+ let releaseRetry,enterRetry,attempts=0;
+ const retryGate=new Promise(r=>releaseRetry=r),retryEntered=new Promise(r=>enterRetry=r);
+ await page.route('**/api/audio/analysis/read?*',async route=>{
+  if(new URL(route.request().url()).searchParams.get('start')!=='600')return route.continue();
+  attempts++;
+  if(attempts===1)return route.fulfill({status:500,body:'temporary failure'});
+  enterRetry();await retryGate;return route.continue();
+ });
+ try{
+  await page.locator('#seek').evaluate(el=>{el.value='10.05';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Не удалось прочитать музыкальный анализ'));
+  await page.locator('#play').click();
+  await retryEntered;
+  assert.equal(await page.locator('#audio').evaluate(el=>el.paused),true);
+  assert.equal(await page.locator('#play').isDisabled(),true);
+  releaseRetry();
+  await page.waitForFunction(()=>!document.getElementById('audio').paused&&document.getElementById('audio').currentTime>10.1,{},{timeout:10000});
+  await page.locator('#play').click();
+  await page.waitForFunction(()=>document.getElementById('audio').paused);
+ }finally{releaseRetry();await page.unroute('**/api/audio/analysis/read?*');}
+
  await page.locator('#aspect').selectOption('portrait');
  await page.locator('#res').selectOption('720');
  assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);

@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -196,3 +196,20 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  }
 }
 console.log('HUD portrait separation and all 64 frequency columns: PASS');
+
+for(const t of [0,.1,.3,1,10,21600]){
+ for(const side of [-1,1]){
+  const quiet=walkerArmPose(t,side,0),hit=walkerArmPose(t,side,1);
+  assert.equal(quiet.shoulder[0],side*17);assert.equal(quiet.hand[1],-80);assert.equal(hit.hand[1],-84);
+  assert(Math.abs(quiet.hand[0]-side*18)<=24+1e-8);
+  assert(Math.abs(hit.hand[0]-side*18)<=29+1e-8);
+  assert.deepEqual(hit,walkerArmPose(t,side,1));
+ }
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'walk'},m={artist:'Әнші',track:'Ғажап',title:'Жаңа ән'};
+ const s=emptySignal();render(ctx,p,m,s,.7,w,h,{});const quiet=canvas.toBufferSync('png');
+ s.beat=1;render(ctx,p,m,s,.7,w,h,{});const accent=canvas.toBufferSync('png');
+ assert(!quiet.equals(accent));render(ctx,p,m,s,.7,w,h,{});assert(accent.equals(canvas.toBufferSync('png')));
+}
+console.log('Walk articulated gait and deterministic musical accent: PASS');

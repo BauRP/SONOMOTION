@@ -93,20 +93,24 @@ function previewSignal(d,t){
 // Do not resume audio over a stale frame after a failed disk read.
 async function recoverPreviewAnalysis(){
  if(!analysisError)return true;
- const d=data;
- if(!d?.disk||exporting||playbackPending||preparePending||!readyAssets)return false;
- const start=analysisBlockStart(d,audio.currentTime||0);
- playbackPending=true;analysisError=false;updateControls();
+ const d=data,preset=selected,t=audio.currentTime||0;
+ if(!d?.disk||!preset||exporting||playbackPending||preparePending||!readyAssets)return false;
+ const start=analysisBlockStart(d,t);
+ const current=()=>data===d&&!exporting&&readyAssets&&selected?.id===preset.id&&selected?._revision===preset._revision&&audio.currentTime===t;
+ // Keep the failed state until the requested analysis and video frames are ready.
+ playbackPending=true;updateControls();
  status('Восстановление музыкального анализа…');
  try{
   prioritizePreviewBlock(start);
   await getBlock(d,start);
-  if(data!==d||exporting||!readyAssets)return false;
-  frameTime=-1;draw(true);
-  if(!readyAssets||analysisError)return false;
+  if(!current())return false;
+  await seekExportVideos(sceneImages(selected),t);
+  if(!current())return false;
+  analysisError=false;frameTime=-1;draw(true);
+  if(!current()||analysisError||frameTime!==t){if(data===d&&readyAssets)analysisError=true;return false;}
   status('Музыкальный анализ восстановлен.');
   return true;
- }catch(e){if(data===d){analysisError=true;audio.pause();status('Не удалось восстановить анализ: '+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
+ }catch(e){if(current()){analysisError=true;audio.pause();status('Не удалось восстановить анализ: '+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
  finally{playbackPending=false;updateControls();}
 }
 function createExportSignal(d,signal){
