@@ -241,3 +241,10 @@ for(const [full,x,y,z] of [[36,9,12,15],[42,11,14,17],[48,13,16,19]]){
 }
 assert.equal(track([42,11,14,17,42,9,10,11,42,12,13,18,42,10,11,12,42,13,14,19]),null);
 console.log('Mixed full and unequal triplet rhythm: PASS');
+
+for(const p of [24,28,32]){
+ const gaps=Array.from({length:2},()=>[-4,-3,-2,0,2,3,4,0].map(x=>p+x)).flat();
+ const v=track(gaps);assert(v&&Math.abs(v.bpm-3600/p)<.1&&v.confidence>=.85);
+}
+assert.equal(track([24,32,24,32,24,32,24,32,24,32]),null);
+console.log('Fast live cadence and alternating-cluster rejection: PASS');

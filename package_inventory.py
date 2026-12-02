@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import zipfile
+from server import read_preset
 
 MANIFEST = 'PACKAGE-INVENTORY.json'
 STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'club',
@@ -26,15 +27,12 @@ def inventory(root):
         raise ValueError('Expected exact eleven bundled presets')
     for p in presets:
         try:
-            with zipfile.ZipFile(p) as archive:
-                if archive.namelist().count('manifest.json') != 1:
-                    raise ValueError('Expected one manifest')
-                if archive.getinfo('manifest.json').file_size > 1024 * 1024:
-                    raise ValueError('Oversized manifest')
-                manifest = json.loads(archive.read('manifest.json'))
-                if not isinstance(manifest, dict) or type(manifest.get('version')) is not int or manifest['version'] != 1 or manifest.get('id') != p.stem or manifest.get('scene') != STOCK[p.stem]:
-                    raise ValueError('Wrong stock preset identity')
-        except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError) as exc:
+            # Use the same bounded schema, safe paths, and CRC validation as
+            # the actual application. A valid hash alone cannot certify a preset.
+            manifest = read_preset(p, check_resources=True)
+            if manifest['id'] != p.stem or manifest['scene'] != STOCK[p.stem]:
+                raise ValueError('Wrong stock preset identity')
+        except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError, KeyError, TypeError) as exc:
             raise ValueError('Invalid bundled preset: ' + p.name) from exc
     files = []
     for path in sorted(root.rglob('*')):

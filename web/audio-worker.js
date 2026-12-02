@@ -114,7 +114,7 @@ function tempoTracker(){
    if(longGap)return {bpm:Math.round(36000/longGap.periodFrames)/10,confidence:longGap.score/total,periodFrames:longGap.periodFrames};
    // Elastic live pulse: keep strict estimators first and reject alternating clusters.
    let elastic=null;
-   if(total>=8)for(let p=35;p<=86;p++){
+   if(total>=8)for(let p=24;p<=86;p++){
     let count=0,sum=0,left=0,right=0,core=0,occupied=0;
     for(let j=p-4;j<=p+4;j++){
      const n=counts[j];count+=n;sum+=j*n;if(n)occupied++;

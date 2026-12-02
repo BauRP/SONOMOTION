@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as tmp:
     presets.mkdir()
     def stock(preset, scene=None):
         with zipfile.ZipFile(presets / (preset + '.mvpreset'), 'w') as z:
-            z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'scene':scene or STOCK[preset]}))
+            z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'name':preset,'scene':scene or STOCK[preset]}))
     for preset in STOCK:
         stock(preset)
     original = write_inventory(root)
@@ -55,6 +55,31 @@ with tempfile.TemporaryDirectory() as tmp:
         raise AssertionError('Accepted wrong stock identity before inventory creation')
     first.write_bytes(b'not a zip')
     reject(root)
+    def invalid_stock(manifest, resources=()):
+        with zipfile.ZipFile(first, 'w') as z:
+            z.writestr('manifest.json', json.dumps(manifest))
+            for name, content in resources:
+                z.writestr(name, content)
+        try:
+            write_inventory(root)
+        except ValueError:
+            return
+        raise AssertionError('Accepted invalid stock package at creation')
+    base = {'version':1,'id':'01-stage','name':'Stage','scene':'stage'}
+    invalid_stock({**base, 'assets':['missing.png']})
+    invalid_stock(base, [('../outside.png', b'x')])
+    invalid_stock({**base, 'bindings':{'burst':{'channel':'unknown','gain':1}}})
+    # Corrupt a declared ZIP member without changing its recorded CRC.
+    with zipfile.ZipFile(first, 'w', compression=zipfile.ZIP_STORED) as z:
+        z.writestr('manifest.json', json.dumps({**base,'assets':['cover.png']}))
+        z.writestr('cover.png', b'CRC-SAMPLE-UNIQUE')
+    first.write_bytes(first.read_bytes().replace(b'CRC-SAMPLE-UNIQUE', b'CRC-SAMPLE-BROKEN'))
+    try:
+        write_inventory(root)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Accepted resource with wrong CRC')
     first.write_bytes(original_preset)
     verify_inventory(root)
     extra = root / 'extra.dll'

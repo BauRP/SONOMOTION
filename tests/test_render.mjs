@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -307,3 +307,15 @@ for(let k=0;k<64;k++){
 }
 assert(cassettePalmLevels(emptySignal()).every(x=>x===0));
 console.log('Cassette palm fronds cover all source bands: PASS');
+
+for(let k=0;k<64;k++){
+ const s=emptySignal();s.bands[k]=1;
+ assert(avatarCrowdLevels(s).some(x=>x>0));assert(sunsetCloudLevels(s).some(x=>x>0));
+}
+assert(avatarCrowdLevels(emptySignal()).every(x=>x===0));
+assert(sunsetCloudLevels(emptySignal()).every(x=>x===0));
+for(const [w,h] of [[640,360],[360,640]])for(const scene of ['avatar','sunset']){
+ const can=new Canvas(w,h),ctx=can.getContext('2d'),s=emptySignal(),p={scene},m={title:'Әуен',artist:'Әнші',track:'Тест'};
+ render(ctx,p,m,s,1,w,h);const quiet=can.toBufferSync('png');s.bands.fill(.8);render(ctx,p,m,s,1,w,h);const active=can.toBufferSync('png');assert(!quiet.equals(active));render(ctx,p,m,s,1,w,h);assert(active.equals(can.toBufferSync('png')));
+}
+console.log('Avatar background walkers and Sunset clouds: full spectrum, both layouts and deterministic frames PASS');
