@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -264,3 +264,19 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  }
 }
 console.log('Stage floor cache preserves all 960 reference strokes: PASS');
+
+{
+ const quiet=emptySignal(),hit=emptySignal(),peak=100;
+ for(let k=0;k<64;k++){
+  hit.bands.fill(0);hit.bands[k]=1;
+  assert(Array.from({length:80},(_,i)=>i/79).some(f=>avatarSpectrumAmplitude(hit,f,peak)-avatarSpectrumAmplitude(quiet,f,peak)>.1),'Invisible avatar band '+k);
+ }
+ for(let i=0;i<80;i++){const f=i/79;assert(Number.isFinite(avatarSpectrumAmplitude(quiet,f,peak)));assert(avatarSpectrumAmplitude(quiet,f,peak)>0);}
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),s=emptySignal(),m={artist:'Әнші',track:'Әуен'};
+ render(ctx,{scene:'avatar'},m,s,1,w,h,{});const quiet=canvas.toBufferSync('png');
+ s.bands[63]=1;render(ctx,{scene:'avatar'},m,s,1,w,h,{});const high=canvas.toBufferSync('png');
+ assert(!quiet.equals(high));render(ctx,{scene:'avatar'},m,s,1,w,h,{});assert(high.equals(canvas.toBufferSync('png')));
+}
+console.log('Avatar spectral arms: all bands visible and deterministic high edge in both orientations PASS');

@@ -272,6 +272,38 @@ try{
  assert.equal(await editField.inputValue(),'Әнші — мой текст');
  assert.deepEqual(errors,[]);
  console.log('Browser: live preset revision preserves edits and updates untouched defaults PASS');
+ // Two preloaded video assets are intentionally retained; only the visible one
+ // participates in seek/recovery and the fixed-time export.
+ await page.evaluate(()=>{
+  const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
+  window.__videoSeekDescriptor=d;window.__videoSeeks=[];
+  Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{...d,set(t){
+   if(this instanceof HTMLVideoElement)window.__videoSeeks.push(new URL(this.currentSrc||this.src).pathname);
+   return d.set.call(this,t);
+  }});
+ });
+ try{
+  for(const [aspect,time,file] of [['landscape',.15,'loop.webm'],['portrait',.4,'portrait.webm']]){
+   await page.evaluate(()=>window.__videoSeeks.length=0);
+   await page.locator('#aspect').selectOption(aspect);
+   await page.locator('#seek').evaluate((el,t)=>{el.value=String(t);el.dispatchEvent(new Event('input',{bubbles:true}));},time);
+   await page.waitForFunction(({time,file})=>{
+    const a=document.getElementById('audio'),c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;
+    return !a.seeking&&Math.abs(a.currentTime-time)<.01&&window.__videoSeeks.some(x=>x.endsWith('/'+file))&&(time>.3?p[2]>p[0]+80:p[0]>p[2]+80);
+   },{time,file},{timeout:15000});
+   assert((await page.evaluate(()=>window.__videoSeeks)).every(x=>x.endsWith('/'+file)));
+  }
+  await page.evaluate(()=>window.__videoSeeks.length=0);
+  await page.locator('#export').click();
+  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:180000});
+  assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
+  const seeks=await page.evaluate(()=>window.__videoSeeks);assert(seeks.length>0&&seeks.every(x=>x.endsWith('/portrait.webm')));
+ }finally{
+  await page.evaluate(()=>{Object.defineProperty(HTMLMediaElement.prototype,'currentTime',window.__videoSeekDescriptor);delete window.__videoSeekDescriptor;delete window.__videoSeeks;});
+  await page.locator('#aspect').selectOption('landscape');
+ }
+ console.log('Browser: active orientation alone seeks video in preview and export PASS');
+
  // Force one native play failure and inspect the actual frame before resume.
  await page.locator('#seek').evaluate(el=>{el.value='0.28';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>{const a=document.getElementById('audio'),c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return !a.seeking&&Math.abs(a.currentTime-.28)<.01&&p[0]>p[2]+80;});

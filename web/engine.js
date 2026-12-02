@@ -455,6 +455,14 @@ export function interpolatedWave(s,f){
  const a=s.wave[i]||0,b=s.wave[Math.min(63,i+1)]||0;
  return a+(b-a)*mix;
 }
+export function avatarSpectrumAmplitude(s,f,peak){
+ const pos=clamp(f),idx=Math.min(63,Math.floor(pos*64)),v=clamp(Number(s.bands[idx])||0);
+ // Keep the established inner shape, but taper the outer arm without
+ // collapsing the last quarter of the high-frequency bars to zero.
+ const phase=pos<=.65?pos*1.25+.035:.8475+(pos-.65)*(.1175/.35);
+ const shape=Math.pow(Math.sin(Math.PI*phase),.8)*Math.exp(-pos*.72);
+ return peak*shape*(.12+.83*v+.17*s.bass);
+}
 export function avatarPortraitLayout(w,h,pulse=0){
  const u=Math.min(w,h),portrait=w<h,r=u*(portrait?.18:.147)*(1+.025*clamp(pulse));
  return {cx:w/2,cy:h*.50,u,portrait,r,peak:u*(portrait?.125:.15)};
@@ -472,8 +480,7 @@ function avatar(c,w,h,s,t,m,img){
  for(const {inner,outer,edge} of spectrum){
   const pts=[],top=[],bottom=[];
   for(let i=0;i<80;i++){
-   const f=i/79,x=inner+(outer-inner)*f,idx=Math.min(63,Math.floor(f*64)),v=s.bands[idx]||0;
-   const shape=Math.pow(Math.sin(Math.PI*Math.min(1,f*1.25+.035)),.8)*Math.exp(-f*.72),a=peak*shape*(.12+.83*v+.17*s.bass);
+   const f=i/79,x=inner+(outer-inner)*f,a=avatarSpectrumAmplitude(s,f,peak);
    line(c,[[x,cy-a],[x,cy+a]],'#31cff08c',1.25);
    if(i%2===0)line(c,[[x,cy-a*.77],[x,cy+a*.77]],'#80e8ff70',.65);
    top.push([x,cy-a*.31]);bottom.push([x,cy+a*.31]);pts.push([x,cy+interpolatedWave(s,f)*a*.56]);
@@ -482,7 +489,7 @@ function avatar(c,w,h,s,t,m,img){
   for(let j=0;j<24;j++){const f=j/23,x=outer+(edge-outer)*f,v=tailBands[j],a=(1-f)*v*(3+u*.014*s.onset);line(c,[[x,cy-a],[x,cy+a]],'#c6f6ff65',.7);}
  }
  glow(c,cx,cy,r*1.7,'#35cfe929');
- picture(c,img.cover,cx-r,cy-r,r*2,r*2,'circle',1+.025*s.bass);circle(c,cx,cy,r,null,'#effaff',2.2);c.save();c.globalAlpha=.12+.50*pulse;c.shadowColor='#61e6ff';c.shadowBlur=8+8*s.high;circle(c,cx,cy,r*1.035,null,'#7beeff',1.5+2*pulse);c.restore();
+ picture(c,img.cover,cx-r,cy-r,r*2,r*2,'circle',1+.025*fx(s,'avatar',s.bass));circle(c,cx,cy,r,null,'#effaff',2.2);c.save();c.globalAlpha=.12+.50*pulse;c.shadowColor='#61e6ff';c.shadowBlur=8+8*s.high;circle(c,cx,cy,r*1.035,null,'#7beeff',1.5+2*pulse);c.restore();
  label(c,[m.artist,m.track].filter(Boolean).join('  —  '),cx,h*.74,u*.040,{max:w*.88,weight:'900',glow:'#000000',blur:4});
  const ww=w*(portrait?.72:.28),wy=h*.855,wh=u*.045;wave(c,s,cx-ww/2,wy,ww,wh,'#edf4f5');
  label(c,fmtTime(t),cx,h*.935,u*.020,{color:'#c4c9cf',weight:'600'});shade(c,w,h);
