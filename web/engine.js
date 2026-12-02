@@ -238,6 +238,7 @@ export function walkLayout(w,h){
  const u=Math.min(w,h),k=u*.00305;
  return {ground:h*.80,k,leadScale:k*(w<h?1.28:1)};
 }
+export function foregroundWalkerLevels(s){return spectrumLevels(s,{},2);}
 function walk(c,w,h,s,t,m,img,p){
  const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2;rect(c,0,0,w,h,grad(c,0,0,w*.4,h,[[0,'#568fc5'],[.40,'#559bd9'],[.74,'#387bb7'],[1,'#153958']]));glow(c,cx,h*.43,u*.65,'#80bbef3b');atmospheric(c,cx,h*.28,u*.92,'#b4dfff42',.24);rect(c,0,ground,w,h-ground,grad(c,0,ground,0,h,[[0,'#326ea600'],[.45,'#15395b24'],[1,'#0f2b4d70']]));
  const crowdBands=spectrumLevels(s,{},9);
@@ -248,7 +249,8 @@ function walk(c,w,h,s,t,m,img,p){
  streetWalker(c,cx,ground,leadScale,t,true,1,0,stepAccent);
  // Foreground silhouettes cannot obscure the lyric and credit zones.
  c.save();c.beginPath();c.rect(0,h*.20,w,h*.64);c.clip();
- for(let j=0;j<2;j++){let dir=j?1:-1,x=((rnd(j+31)*w+dir*t*(75+j*42))%(w+u*.80)+w+u*.80)%(w+u*.80)-u*.40;c.save();c.globalAlpha=.58;c.filter=j?'blur(3.4px)':'blur(2px)';streetWalker(c,x,ground+u*.17,k*1.55,t+j,false,dir,j);c.restore();}
+ const foreground=foregroundWalkerLevels(s);
+ for(let j=0;j<2;j++){let dir=j?1:-1,x=((rnd(j+31)*w+dir*t*(75+j*42))%(w+u*.80)+w+u*.80)%(w+u*.80)-u*.40,level=foreground[j];c.save();c.globalAlpha=.58+.08*level;c.filter=j?'blur(3.4px)':'blur(2px)';streetWalker(c,x,ground+u*.17,k*1.55,t+j,false,dir,j,level*.55);c.restore();}
  c.restore();
  let lyric=activeLyric(m.lyrics,t)||m.title;label(c,lyric,cx,h*.15,Math.min(u*.062,w*.067),{max:w*.86,font:'Georgia, serif',italic:true,weight:'400',color:'#f3d7b3',glow:'#d56a32',blur:2+4*s.energy});label(c,m.artist,cx,h*.88,u*.022,{max:w*.9});label(c,m.track,cx,h*.91,u*.018,{max:w*.9,color:'#c7e1f8'});shade(c,w,h);
 }
@@ -440,10 +442,12 @@ export function miamiLayout(w,h){
   artistSize:Math.min(w*(portrait?.15:.113),u*(portrait?.15:.13)),
   trackSize:Math.min(w*(portrait?.095:.073),u*(portrait?.095:.08))};
 }
+export function miamiWindowLevels(s){return spectrumLevels(s,{},43);}
 function miami(c,w,h,s,t,m,img){
  const u=Math.min(w,h),{hy,artistY,trackY,artistSize,trackSize}=miamiLayout(w,h),cx=w/2;rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#65418f'],[.33,'#ca64a3'],[.62,'#fba2a2'],[.79,'#ffd0ab'],[1,'#ac6f91']]));glow(c,cx,hy-u*.20,u*.66,'#ffd5a468');atmospheric(c,cx,hy-u*.14,u*.78,'#ffc48b66',.60,.43);
- const windowLit=`rgba(255,228,202,${.65+.35*clamp(s.high)})`;
- for(let depth=0;depth<3;depth++){let n=depth===0?19:depth===1?25:18,ground=hy-depth*.009*u;for(let i=0;i<n;i++){let bw=w/n*1.03,x=i*w/n+(depth-1)*w/n*.27,bh=u*(.035+rnd(i+depth*77)*(.12+depth*.025)),y=ground-bh;rect(c,x,y,bw,bh,['#db94a9','#ecabb3','#b8759e'][depth]);rect(c,x+bw*.07,y-3,bw*.87,4,['#e4a8ae','#f7c1b5','#dfa0b1'][depth]);if(depth===2){rect(c,x+bw*.24,y-bw*.16,bw*.52,bw*.16,'#d59aae');line(c,[[x+bw*.50,y-bw*.16],[x+bw*.50,y-bw*.28]],'#b57da1',1.3);}if(depth>0){for(let a=0;a<Math.floor(bw/10);a++)for(let b=0;b<Math.floor(bh/12);b++)if(rnd(i*97+a*13+b)>.23)rect(c,x+4+a*10,y+5+b*12,4,5,rnd(b+i)>.64?windowLit:'#a16d9b');}}}
+ const windows=miamiWindowLevels(s);
+ for(let depth=0;depth<3;depth++){let n=depth===0?19:depth===1?25:18,ground=hy-depth*.009*u;for(let i=0;i<n;i++){let bw=w/n*1.03,x=i*w/n+(depth-1)*w/n*.27,bh=u*(.035+rnd(i+depth*77)*(.12+depth*.025)),y=ground-bh;rect(c,x,y,bw,bh,['#db94a9','#ecabb3','#b8759e'][depth]);rect(c,x+bw*.07,y-3,bw*.87,4,['#e4a8ae','#f7c1b5','#dfa0b1'][depth]);if(depth===2){rect(c,x+bw*.24,y-bw*.16,bw*.52,bw*.16,'#d59aae');line(c,[[x+bw*.50,y-bw*.16],[x+bw*.50,y-bw*.28]],'#b57da1',1.3);}if(depth>0){const v=windows[(depth===1?0:25)+i],windowLit=`rgba(255,228,202,${.65+.35*clamp(Math.max(s.high,v))})`;
+ for(let a=0;a<Math.floor(bw/10);a++)for(let b=0;b<Math.floor(bh/12);b++)if(rnd(i*97+a*13+b)>.23)rect(c,x+4+a*10,y+5+b*12,4,5,rnd(b+i)>.64?windowLit:'#a16d9b');}}}
  const palms=spectrumLevels(s,{},9);
  for(let j=0;j<7;j++)featherPalm(c,w*(.06+j*.15),hy,u*(.0008+rnd(j+2)*.0007),(j%2?-.09:.10),t,'#a0619866',palms[j]);
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#704a7d'],[.16,'#d690a1'],[.48,'#aa7490'],[1,'#664567']]));perspectiveWater(c,w,h,hy,t,'#ffd8e6',s);line(c,[[0,hy+u*.015],[w,hy+u*.015]],'#ffdccd',3);line(c,[[0,hy+u*.045],[w,hy+u*.045]],'#eb90d7',1.5);

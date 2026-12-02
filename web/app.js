@@ -50,8 +50,8 @@ function sceneVideoSources(p,im,portrait){
 function dims(preview=false){let h=Number($('res').value),land=$('aspect').value==='landscape';let w=Math.round(h*16/9);if(preview){h=540;w=960;}return land?[w,h]:[h,w]}
 function resize(){
  const [w,h]=dims(true),changed=cv.width!==w||cv.height!==h;
- if(changed)cancelPreviewRecovery();
- cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;
+ if(changed){cancelPreviewRecovery();cv.width=w;cv.height=h;}
+ $('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;
  if(changed&&!audio.paused&&data&&readyAssets&&!playbackPending&&!preparePending&&!exporting){
   void resumeBufferedPreview(data);return;
  }
@@ -294,10 +294,14 @@ function syncPreviewVideos(videos,t,precise=false){
  let ready=true;
  for(const v of videos){
   const target=videoTime(v,t),tolerance=precise?.002:.055;
-  if(v.error||v.readyState<2||v.seeking){if(precise)ready=false;continue;}
+  // Metadata is sufficient to request a new position. A decoder with no
+  // current frame must not wait indefinitely for the previous position.
+  if(v.error||v.readyState<1||v.seeking){ready=false;continue;}
+  if(v.readyState<2)ready=false;
   if(Math.abs(v.currentTime-target)>tolerance){
    if(precise)ready=false;
-   v.onseeked=()=>{v.onseeked=null;if(!exporting){frameTime=-1;draw(true)}};
+   const generation=assetGen,portrait=cv.width<cv.height;
+   v.onseeked=()=>{v.onseeked=null;if(!exporting&&generation===assetGen&&(cv.width<cv.height)===portrait){frameTime=-1;draw(true)}};
    v.currentTime=target;
   }
  }

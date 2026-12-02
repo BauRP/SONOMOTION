@@ -276,22 +276,33 @@ try{
  // participates in seek/recovery and the fixed-time export.
  await page.evaluate(()=>{
   const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
-  window.__videoSeekDescriptor=d;window.__videoSeeks=[];
+  window.__videoSeekDescriptor=d;window.__videoSeeks=[];window.__videoMedia=new Map();
   Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{...d,set(t){
-   if(this instanceof HTMLVideoElement)window.__videoSeeks.push(new URL(this.currentSrc||this.src).pathname);
+   if(this instanceof HTMLVideoElement){const path=new URL(this.currentSrc||this.src,location.href).pathname;window.__videoSeeks.push(path);window.__videoMedia.set(path,this);}
    return d.set.call(this,t);
   }});
  });
  try{
   for(const [aspect,time,file] of [['landscape',.15,'loop.webm'],['portrait',.4,'portrait.webm']]){
-   await page.evaluate(()=>window.__videoSeeks.length=0);
    await page.locator('#aspect').selectOption(aspect);
-   await page.locator('#seek').evaluate((el,t)=>{el.value=String(t);el.dispatchEvent(new Event('input',{bubbles:true}));},time);
-   await page.waitForFunction(({time,file})=>{
+   // Establish a different decoded position before recording target seeks.
+   // A correct already-positioned source need not call the native setter.
+   const seek=async t=>page.locator('#seek').evaluate((el,t)=>{el.value=String(t);el.dispatchEvent(new Event('input',{bubbles:true}));},t);
+   const waitFrame=async t=>page.waitForFunction(({time,file})=>{
     const a=document.getElementById('audio'),c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;
-    return !a.seeking&&Math.abs(a.currentTime-time)<.01&&window.__videoSeeks.some(x=>x.endsWith('/'+file))&&(time>.3?p[2]>p[0]+80:p[0]>p[2]+80);
-   },{time,file},{timeout:15000});
-   assert((await page.evaluate(()=>window.__videoSeeks)).every(x=>x.endsWith('/'+file)));
+    const media=[...window.__videoMedia].find(([path])=>path.endsWith('/'+file))?.[1];
+    return !a.seeking&&Math.abs(a.currentTime-time)<.01&&media&&!media.seeking&&media.readyState>=2&&Math.abs(media.currentTime-time)<.003&&(time>.3?p[2]>p[0]+80:p[0]>p[2]+80);
+   },{time:t,file},{timeout:15000});
+   try{
+    await seek(.07);await waitFrame(.07);
+    await page.evaluate(()=>window.__videoSeeks.length=0);
+    await seek(time);await waitFrame(time);
+    const seeks=await page.evaluate(()=>window.__videoSeeks);
+    assert(seeks.length>0&&seeks.every(x=>x.endsWith('/'+file)));
+   }catch(error){
+    console.error('Orientation seek diagnostics',aspect,await page.evaluate(()=>({clock:document.getElementById('audio').currentTime,seeks:window.__videoSeeks,media:[...window.__videoMedia].map(([path,v])=>({path,time:v.currentTime,ready:v.readyState,seeking:v.seeking,error:v.error?.code})),status:document.getElementById('status').textContent})));
+    throw error;
+   }
   }
   await page.evaluate(()=>window.__videoSeeks.length=0);
   await page.locator('#export').click();
@@ -299,18 +310,21 @@ try{
   assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
   const seeks=await page.evaluate(()=>window.__videoSeeks);assert(seeks.length>0&&seeks.every(x=>x.endsWith('/portrait.webm')));
  }finally{
-  await page.evaluate(()=>{Object.defineProperty(HTMLMediaElement.prototype,'currentTime',window.__videoSeekDescriptor);delete window.__videoSeekDescriptor;delete window.__videoSeeks;});
+  await page.evaluate(()=>{Object.defineProperty(HTMLMediaElement.prototype,'currentTime',window.__videoSeekDescriptor);delete window.__videoSeekDescriptor;delete window.__videoSeeks;delete window.__videoMedia;});
   await page.locator('#aspect').selectOption('landscape');
  }
  console.log('Browser: active orientation alone seeks video in preview and export PASS');
  // Changing the canvas format during playback holds the clock until the
  // matching video frame is prepared, and resumes at that position.
+ const orientationAudio=Buffer.from(wav.subarray(0,44+sr*4*2));orientationAudio.writeUInt32LE(orientationAudio.length-8,4);orientationAudio.writeUInt32LE(orientationAudio.length-44,40);
+ await page.locator('#music').setInputFiles({name:'orientation-test.wav',mimeType:'audio/wav',buffer:orientationAudio});
+ await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  await page.locator('#seek').evaluate(el=>{el.value='.12';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.locator('#play').click();
  await page.waitForFunction(()=>!document.getElementById('audio').paused);
  await page.evaluate(()=>{
   const a=document.getElementById('audio'),native=a.play.bind(a);
-  window.__orientationResume=[];
+  window.__orientationResume=[];window.__orientationOriginalPlay=a.play;
   a.play=function(){const c=document.getElementById('preview');window.__orientationResume.push({portrait:c.width<c.height,seeking:a.seeking});return native();};
  });
  await page.locator('#aspect').selectOption('portrait');
@@ -319,6 +333,7 @@ try{
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').paused);
  await page.locator('#aspect').selectOption('landscape');
+ await page.evaluate(()=>{document.getElementById('audio').play=window.__orientationOriginalPlay;delete window.__orientationOriginalPlay;delete window.__orientationResume;});
  console.log('Browser: playback resumes after changing orientation PASS');
 
 
