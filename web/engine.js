@@ -52,6 +52,12 @@ function fittedSize(c,txt,sz,max,prefix,weight,family){
 function label(c,txt,x,y,sz,opts={}){if(!txt)return;c.save();c.textAlign=opts.align||'center';c.textBaseline='middle';let family=opts.font||'Arial, sans-serif',max=opts.max||1000,weight=opts.weight||'600',prefix=opts.italic?'italic ':'';
  let size=fittedSize(c,txt,sz,max,prefix,weight,family);c.font=`${prefix}${weight} ${size}px ${family}`;
  c.globalAlpha*=opts.alpha??1;if(opts.glow){c.shadowColor=opts.glow;c.shadowBlur=opts.blur||14;}if(opts.outline){c.strokeStyle=opts.color||'#fff';c.lineWidth=opts.width||1.5;c.strokeText(txt,x,y,max)}else{c.fillStyle=opts.color||'#fff';c.fillText(txt,x,y,max)}c.restore()}
+// Keep combining marks and emoji sequences attached to their base.
+const graphemeSegmenter=typeof Intl!=='undefined'&&typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+export function* textClusters(value){
+ if(graphemeSegmenter){for(const part of graphemeSegmenter.segment(value))yield part.segment;}
+ else yield* Array.from(value);
+}
 // Fit text in the declared rectangle, with a bounded cache.
 export function layoutText(c,value,w,h,maxSize,options={}){
  const txt=String(value),lineHeight=options.lineHeight??1.2,family=options.font||'Arial,sans-serif',weight=options.weight||'600',prefix=options.italic?'italic ':'',wrap=options.wrap!==false;
@@ -69,7 +75,7 @@ export function layoutText(c,value,w,h,maxSize,options={}){
     if(c.measureText(row+word).width<=w){row+=word;continue;}
     if(row){lines.push(row);row='';}
     if(c.measureText(word).width<=w){row=word;continue;}
-    for(const ch of Array.from(word)){if(row&&c.measureText(row+ch).width>w){lines.push(row);row='';}row+=ch;}
+    for(const ch of textClusters(word)){if(row&&c.measureText(row+ch).width>w){lines.push(row);row='';}row+=ch;}
    }
    lines.push(row);
   }

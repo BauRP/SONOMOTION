@@ -22,6 +22,12 @@ try{
  await page.locator('#catalog button[data-id="04-club"]').click();
  await page.locator('#catalog button[data-id="05-halo"]').click();
  assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
+ await page.locator('#aspect').selectOption('portrait');
+ assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>c.width===135&&c.height===240)));
+ assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
+ await page.locator('#aspect').selectOption('landscape');
+ assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>c.width===240&&c.height===135)));
+ console.log('Browser: catalog thumbnails match selected aspect and retain canvas identity PASS');
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
  const sr=24000,n=480400,duration=n/sr,wav=Buffer.alloc(44+n*2);

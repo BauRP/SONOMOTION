@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -127,3 +127,13 @@ console.log('Legacy bars and particles react to every source band: PASS');
  assert.equal(depth,0);
 }
 console.log('Failed image drawing unwinds the canvas stack: PASS');
+
+{
+ const glyphs=['А\u0301','е\u0308','👩‍🎤','🇰🇿','Қ','Ғ','Ұ'],value=glyphs.join('');
+ assert.deepEqual([...textClusters(value)],glyphs);
+ const ctx={font:'',measureText(str){return {width:[...textClusters(str)].length};}};
+ const result=layoutText(ctx,value,1,100,10);
+ assert(result.fits);assert.deepEqual(result.lines,glyphs);
+ assert.equal(result.lines.join(''),value);
+}
+console.log('Long-word wrapping retains grapheme boundaries and exact text PASS');

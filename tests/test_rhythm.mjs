@@ -259,3 +259,10 @@ console.log('Fast live cadence and alternating-cluster rejection: PASS');
  }
 }
 console.log('Deduplicated band peaks retain exact FFT range results: PASS');
+
+for(const p of [87,88,90]){
+ const gaps=Array.from({length:2},()=>[-4,-3,-2,0,2,3,4,0].map(x=>p+x)).flat();
+ const v=track(gaps);assert(v&&Math.abs(v.bpm-3600/p)<.1&&v.confidence>=.85);
+}
+assert.equal(track([82,90,82,90,82,90,82,90,82,90]),null);
+console.log('Slow live cadence and alternating-cluster rejection: PASS');

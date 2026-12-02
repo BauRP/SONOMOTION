@@ -21,6 +21,14 @@ with tempfile.TemporaryDirectory() as tmp:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b'fixture')
+    notices = root / 'THIRD-PARTY-NOTICES'
+    for name in ('pyinstaller', 'imageio-ffmpeg'):
+        (notices / name).mkdir()
+        (notices / name / 'LICENSE.txt').write_text('notice', encoding='utf-8')
+    notice_inventory = {'python':'3.12 fixture','python_license_present':False,
+                        'build_environment_packages':[{'name':name,'version':'1','files':[name+'/LICENSE.txt']} for name in ('pyinstaller','imageio-ffmpeg')]}
+    notice_path = notices / 'inventory.json'
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
     presets = root / '_internal/Визуализации'
     presets.mkdir()
     def stock(preset, scene=None):
@@ -81,6 +89,26 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         raise AssertionError('Accepted resource with wrong CRC')
     first.write_bytes(original_preset)
+    verify_inventory(root)
+    def reject_notice_write():
+        try:
+            write_inventory(root)
+        except ValueError:
+            return
+        raise AssertionError('Accepted invalid notice references')
+    license_file = notices / 'pyinstaller/LICENSE.txt'
+    license_file.unlink()
+    reject_notice_write()
+    license_file.write_text('notice', encoding='utf-8')
+    notice_inventory['build_environment_packages'][0]['files'] = ['../README.md']
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    reject_notice_write()
+    notice_inventory['build_environment_packages'][0]['files'] = ['pyinstaller/LICENSE.txt']
+    notice_inventory['python_license_present'] = True
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    reject_notice_write()
+    notice_inventory['python_license_present'] = False
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
     verify_inventory(root)
     extra = root / 'extra.dll'
     extra.write_bytes(b'extra')

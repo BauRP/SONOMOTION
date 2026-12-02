@@ -1,7 +1,7 @@
 """Inventory the actual portable payload; not a redistribution clearance."""
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 import zipfile
 from server import read_preset
@@ -16,12 +16,46 @@ REQUIRED = ('SONOMOTION.exe', '_internal/ffmpeg.exe', '_internal/web/index.html'
             'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'README.md')
 
 
+def verify_notice_references(root):
+    folder = root / 'THIRD-PARTY-NOTICES'
+    try:
+        data = json.loads((folder / 'inventory.json').read_text(encoding='utf-8'))
+        records = data['build_environment_packages']
+        if type(data['python_license_present']) is not bool or not isinstance(data['python'], str) or not data['python'] or not isinstance(records, list):
+            raise ValueError('Invalid notice inventory')
+        names = set()
+        for record in records:
+            name, version, files = record['name'], record['version'], record['files']
+            if not isinstance(name, str) or not name or name in names or not isinstance(version, str) or not version or not isinstance(files, list):
+                raise ValueError('Invalid notice package')
+            names.add(name)
+            seen = set()
+            for filename in files:
+                if not isinstance(filename, str) or '\\' in filename or ':' in filename:
+                    raise ValueError('Unsafe notice filename')
+                path = PurePosixPath(filename)
+                if path.is_absolute() or '..' in path.parts or path.as_posix() != filename or filename in seen or len(path.parts) < 2 or path.parts[0] != name:
+                    raise ValueError('Unsafe or duplicate notice filename')
+                seen.add(filename)
+                target = folder / filename
+                if not target.is_file() or target.is_symlink() or not target.stat().st_size:
+                    raise ValueError('Missing or empty notice: ' + filename)
+        if not {'pyinstaller', 'imageio-ffmpeg'} <= names:
+            raise ValueError('Required build package notice records missing')
+        python_license = folder / 'Python-LICENSE.txt'
+        if data['python_license_present'] != python_license.is_file() or (python_license.is_file() and (python_license.is_symlink() or not python_license.stat().st_size)):
+            raise ValueError('Python notice inventory does not match payload')
+    except (KeyError, TypeError, OSError, ValueError) as exc:
+        raise ValueError('Invalid third-party notice inventory: ' + str(exc)) from exc
+
+
 def inventory(root):
     root = Path(root)
     for name in REQUIRED:
         path = root / name
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError('Missing or empty portable file: ' + name)
+    verify_notice_references(root)
     presets = list((root / '_internal/Визуализации').glob('*.mvpreset'))
     if {p.stem for p in presets} != set(STOCK) or any(not p.is_file() or p.is_symlink() or not p.stat().st_size for p in presets):
         raise ValueError('Expected exact eleven bundled presets')
