@@ -3,6 +3,8 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import sys
+import os
+import tempfile
 import zipfile
 from server import read_preset
 
@@ -88,7 +90,16 @@ def inventory(root):
 def write_inventory(root):
     root = Path(root)
     result = inventory(root)
-    (root / MANIFEST).write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    fd, name = tempfile.mkstemp(prefix='.inventory-', suffix='.tmp', dir=root)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            stream.write(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, root / MANIFEST)
+    finally:
+        temporary.unlink(missing_ok=True)
     return result
 
 

@@ -266,3 +266,10 @@ for(const p of [87,88,90]){
 }
 assert.equal(track([82,90,82,90,82,90,82,90,82,90]),null);
 console.log('Slow live cadence and alternating-cluster rejection: PASS');
+
+for(const cycle of [[48,9,11,13,15],[56,11,13,15,17],[64,13,15,17,19]]){
+ const v=track(Array.from({length:10},()=>cycle).flat());
+ assert(v&&Math.abs(v.bpm-3600/cycle[0])<.1&&v.confidence>=.8);
+}
+assert.equal(track(Array.from({length:10},()=>[48,12,12,12,12]).flat()),null);
+console.log('Mixed full and unequal four-part rhythm: PASS');

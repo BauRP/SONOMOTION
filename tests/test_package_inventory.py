@@ -38,6 +38,18 @@ with tempfile.TemporaryDirectory() as tmp:
         stock(preset)
     original = write_inventory(root)
     verify_inventory(root)
+    # Failed replacement leaves the previous inventory and no temporary file.
+    from unittest.mock import patch
+    previous = (root / MANIFEST).read_bytes()
+    with patch('package_inventory.os.replace', side_effect=OSError('simulated failure')):
+        try:
+            write_inventory(root)
+        except OSError:
+            pass
+        else:
+            raise AssertionError('Unexpected inventory replacement success')
+    assert (root / MANIFEST).read_bytes() == previous
+    assert not list(root.glob('.inventory-*.tmp'))
     assert write_inventory(root) == original
     assert all(f['path'] != MANIFEST for f in original['files'])
     binary = root / '_internal/ffmpeg.exe'

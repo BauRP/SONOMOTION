@@ -41,3 +41,16 @@ assert.equal(await waitForExportValue(Promise.resolve(42),new AbortController().
 await assert.rejects(waitForExportValue(Promise.reject(Error('read failed')),new AbortController().signal),/read failed/);
 await assert.rejects(waitForExportValue(Promise.reject(Error('late read')),controller.signal),/отменён/);
 console.log('Export cancellation releases shared analysis wait without invalidating preview: PASS');
+
+{
+ // Full six-hour frame count with synthetic frame objects; tests ordering,
+ // batching and bounded concurrent uploads, not a six-hour encoded video.
+ const n=1296000;let produced=0,acknowledged=0,sent=0,inFlight=0,peak=0;
+ await streamExportFrames(n,async i=>{assert.equal(i,produced++);return {id:i,size:4096};},async(start,batch)=>{
+  assert.equal(start,sent);assert.equal(inFlight++,0);peak=Math.max(peak,inFlight);
+  for(const frame of batch)assert.equal(frame.id,sent++);
+  inFlight--;return {written:sent};
+ },()=>false,n=>{assert(n>acknowledged);acknowledged=n;});
+ assert.equal(produced,n);assert.equal(sent,n);assert.equal(acknowledged,n);assert.equal(peak,1);
+}
+console.log('Six-hour synthetic frame pipeline: exact ordered count, one upload at a time PASS');
