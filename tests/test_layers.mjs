@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -97,3 +97,20 @@ assert.equal(localRhythm(.25,variableTempo,2430),.25);
 for(let i=1170;i<=1230;i++){assert.equal(localRhythm(0,variableTempo,i),0);assert.equal(localRhythm(1,variableTempo,i),1);assert(Math.abs(localRhythm(.25,variableTempo,i)-localRhythm(.25,{...variableTempo,frameOffset:600},i-600))<1e-12);}
 console.log('Local rhythm transition is continuous and uses absolute frame offsets: PASS');
 console.log('Local rhythm uses absolute frame offsets in disk blocks: PASS');
+
+for(const mirror of [false,true])for(const count of [8,13,48])for(let k=0;k<64;k++){
+ const s=emptySignal();s.bands[k]=1;
+ assert(spectrumLevels(s,{},count,mirror).some(v=>v>0));
+}
+for(const [w,h] of [[320,180],[180,320]])for(const mirror of [false,true]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'layers',layers:[{type:'background',color:'#000000'},{type:'bars',count:8,mirror,w:.9,h:.3,color:'#ffffff'}]};
+ const s=emptySignal();render(ctx,p,{},s,1,w,h);const quiet=canvas.toBufferSync('png');
+ for(const k of [7,15,31,47,63]){
+  s.bands.fill(0);s.bands[k]=1;render(ctx,p,{},s,1,w,h);assert(!quiet.equals(canvas.toBufferSync('png')),'Legacy bars lost '+k);
+ }
+}
+for(const count of [25,40,50,180])for(let k=0;k<64;k++){
+ const s=emptySignal();s.bands[k]=1;
+ assert(musicalParticleLevels(s,count).some(v=>v>0));
+}
+console.log('Legacy bars and particles react to every source band: PASS');

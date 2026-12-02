@@ -201,3 +201,11 @@ for(const ratio of [1,2,3,4,8])for(const size of [1,9,1201]){
  assert.deepEqual(resample(pcm,24000*ratio,length),referenceResample(pcm,ratio,length));
 }
 console.log('Integer sample rate optimization: exact partial windows PASS');
+
+for(const cycle of [[9,12,15,18],[10,13,16,19],[9,13,16,19]]){
+ const result=track(Array.from({length:8},()=>cycle).flat());
+ assert(result&&Math.abs(result.bpm-3600/cycle.reduce((a,b)=>a+b,0))<.1&&result.confidence>=.8);
+}
+assert.equal(track(Array(32).fill(12)),null);
+assert.equal(track([9,12,15,18,13,19,10,16,9,16,19,12,10,18,13,15,19,10,12,16,9,15,18,13]),null);
+console.log('Four-part repeating motif, ambiguous patterns rejected: PASS');

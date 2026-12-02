@@ -17,9 +17,10 @@ const fftSwaps=Uint16Array.from(Array.from(reversed,(j,i)=>i<j?[i,j]:[]).flat())
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91);let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0;
+ const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),recent=new Int32Array(4);
+ let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0;
  return {
-  pause(){previous=-1;previousGap=0;olderGap=0;},
+  pause(){previous=-1;previousGap=0;olderGap=0;history=0;},
   push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;
     if(previousGap){pairTotal++;const combined=previousGap+gap;
      if(Math.min(gap,previousGap)>=9&&Math.min(gap,previousGap)<20&&Math.abs(gap-previousGap)>=4&&combined>=20&&combined<=90)pairs[combined]++;
@@ -30,7 +31,13 @@ function tempoTracker(){
      // Three unequal subdivisions, all shorter than a directly estimated beat.
      if(lo>=9&&hi<20&&hi-lo>=5&&Math.abs(gap-previousGap)>=2&&Math.abs(gap-olderGap)>=2&&Math.abs(previousGap-olderGap)>=2)triples[combined]++;
     }
-    olderGap=previousGap;previousGap=gap;}previous=frame;},
+    // Only recognize a four-part motif when each measured interval repeats
+    // its counterpart one cycle later; equal subdivisions remain ambiguous.
+    const slot=history%4,prior=recent[slot];recent[slot]=gap;
+    if(history>=4){quadTotal++;const sorted=Array.from(recent).sort((a,b)=>a-b);
+     if(Math.abs(gap-prior)<=1&&sorted[0]>=9&&sorted[3]<20&&sorted[3]-sorted[0]>=6&&sorted.every((v,i)=>i===0||v-sorted[i-1]>=2))quadruples[sorted.reduce((a,b)=>a+b,0)]++;
+    }
+    history++;olderGap=previousGap;previousGap=gap;}previous=frame;},
   result(){if(total<6)return null;let best=0,center=0;
    for(let i=20;i<=90;i++){let score=0;for(let j=Math.max(20,i-2);j<=Math.min(90,i+2);j++)score+=counts[j];if(score>best){best=score;center=i;}}
    // Retain the regular estimator; recover missed accents only with a dominant direct period.
@@ -118,15 +125,26 @@ function tempoTracker(){
    }
    // Recover a repeating three-part subdivision only after the existing
    // regular and paired estimators fail. Never create additional accents.
-   if(tripleTotal<10)return null;
    let tripled=0,tripledSum=0;
-   for(let p=27;p<=57;p++){
-    let count=0,sum=0;for(let j=p-1;j<=p+1;j++){count+=triples[j];sum+=j*triples[j];}
-    if(count>tripled){tripled=count;tripledSum=sum;}
+   if(tripleTotal>=10){
+    for(let p=27;p<=57;p++){
+     let count=0,sum=0;for(let j=p-1;j<=p+1;j++){count+=triples[j];sum+=j*triples[j];}
+     if(count>tripled){tripled=count;tripledSum=sum;}
+    }
+    if(tripled/tripleTotal>=.9){
+     const periodFrames=tripledSum/tripled;
+     return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*tripled/tripleTotal,periodFrames};
+    }
    }
-   if(tripled/tripleTotal<.9)return null;
-   const periodFrames=tripledSum/tripled;
-   return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*tripled/tripleTotal,periodFrames};
+   if(quadTotal<12)return null;
+   let bestQuad=0,quadSum=0;
+   for(let p=36;p<=76;p++){
+    let count=0,sum=0;for(let j=p-1;j<=p+1;j++){count+=quadruples[j];sum+=j*quadruples[j];}
+    if(count>bestQuad){bestQuad=count;quadSum=sum;}
+   }
+   if(bestQuad/quadTotal<.9)return null;
+   const periodFrames=quadSum/bestQuad;
+   return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*bestQuad/quadTotal,periodFrames};
   }
  };
 }
@@ -206,8 +224,9 @@ if(start>=0&&start+N<=length&&offset>=0&&offset+N<=source.length)rms=fillFFTWind
 else for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}
 let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=new Float32Array(count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
+let normalizationBlock=null;
 for(let f=0;f<n;f++){
-  let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};if(body.length!==count*135)throw Error('Неполный блок анализа');validatePCM(body);raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
+  let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};if(body.length!==count*135)throw Error('Неполный блок анализа');normalizationBlock=validatePCM(body);raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
   let off=local*(B+7),r=raw[off+B+4];
   let bassRaw=Math.min(2,(raw[off+B]/norms[B]+raw[off+B+1]/norms[B+1])/2);
   let rms=Math.min(2,r/norms[B+4]),flux=Math.min(3,raw[off+B+5]/norms[B+5]);
@@ -227,7 +246,7 @@ for(let f=0;f<n;f++){
   prevBass=bassRaw;prevRms=rms;
   for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;if(quiet>=12)smooth[j]=0;raw[off+j]=Math.min(1,smooth[j]);}
   raw[off+B+5]=r<.0001?0:Math.min(1,flux);raw[off+B+6]=beat;
-  if(disk&&(local===599||f===n-1)){const count=local+1,body=new Float32Array(count*135);body.set(raw);body.set(wave,count*71);yield {action:'write',phase:'normalized',start:f-local,count,body};self.postMessage({progress:.85+.15*(f+1)/n});}
+  if(disk&&(local===599||f===n-1)){const count=local+1;yield {action:'write',phase:'normalized',start:f-local,count,body:normalizationBlock};normalizationBlock=null;self.postMessage({progress:.85+.15*(f+1)/n});}
 }
 
 const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections});else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections},[raw.buffer,wave.buffer]);}
