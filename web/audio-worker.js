@@ -213,6 +213,24 @@ function sectionTempoTracker(n){
 }
 const edges=Array.from({length:B+1},(_,j)=>25*Math.pow(12000/25,j/B)*N/SR);
 const bandRanges=Array.from({length:B},(_,j)=>{let a=Math.max(1,Math.floor(edges[j])),b=Math.min(N/2,Math.max(a+1,Math.ceil(edges[j+1])));return [a,b]});
+// Adjacent low-frequency bands can resolve to the exact same FFT bins.
+// Evaluate each identical range once, preserving the previous peak and rounding.
+const bandPlan=(()=>{
+ const unique=new Map(),plan=[];
+ for(let j=0;j<B;j++){
+  const [a,b]=bandRanges[j],key=a+':'+b;
+  let cell=unique.get(key);
+  if(!cell){cell={a,b,indices:[]};unique.set(key,cell);plan.push(cell);}
+  cell.indices.push(j);
+ }
+ return plan;
+})();
+function writeBandPeaks(mags,raw,off){
+ for(const {a,b,indices} of bandPlan){
+  let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);
+  const peak=Math.sqrt(v);for(const j of indices)raw[off+j]=peak;
+ }
+}
 const groupRanges=[[20,60],[60,250],[250,2000],[2000,12000]].map(([lo,hi])=>{let a=Math.max(1,Math.ceil(lo*N/SR)),b=Math.min(N/2,Math.max(a+1,Math.ceil(hi*N/SR)));return [a,b]});
 const hann=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(N-1)));
 function validatePCM(samples){
@@ -265,7 +283,7 @@ for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||c
 const source=remote?block:mono,offset=start-(remote?base:0);
 if(start>=0&&start+N<=length&&offset>=0&&offset+N<=source.length)rms=fillFFTWindow(source,offset,re,im);
 else for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}
-let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
+let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null;
 for(let f=0;f<n;f++){
@@ -287,7 +305,8 @@ for(let f=0;f<n;f++){
   if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if((accent||kick||localAccent)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
-  for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;if(quiet>=12)smooth[j]=0;raw[off+j]=Math.min(1,smooth[j]);}
+  if(quiet>=12){if(quiet===12)smooth.fill(0);raw.fill(0,off,off+B+5);}
+  else for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;raw[off+j]=Math.min(1,smooth[j]);}
   raw[off+B+5]=r<.0001?0:Math.min(1,flux);raw[off+B+6]=beat;
   if(disk&&(local===599||f===n-1)){const count=local+1;yield {action:'write',phase:'normalized',start:f-local,count,body:normalizationBlock};normalizationBlock=null;self.postMessage({progress:.85+.15*(f+1)/n});}
 }

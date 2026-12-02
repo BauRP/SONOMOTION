@@ -248,3 +248,14 @@ for(const p of [24,28,32]){
 }
 assert.equal(track([24,32,24,32,24,32,24,32,24,32]),null);
 console.log('Fast live cadence and alternating-cluster rejection: PASS');
+
+{
+ const get=new Function('self',src+'\nreturn {bandRanges,bandPlan,writeBandPeaks};')({});
+ assert(get.bandPlan.length<64);
+ for(let sample=0;sample<16;sample++){
+  const mags=Float64Array.from({length:1024},(_,i)=>sample===0?0:Math.abs(Math.sin((i+sample)*.031)*Math.cos(i*.23+sample)));
+  const expected=Float32Array.from(get.bandRanges,([lo,hi])=>{let max=0;for(let k=lo;k<hi;k++)max=Math.max(max,mags[k]);return Math.sqrt(max);});
+  const out=new Float32Array(71);get.writeBandPeaks(mags,out,0);assert.deepEqual(out.subarray(0,64),expected);
+ }
+}
+console.log('Deduplicated band peaks retain exact FFT range results: PASS');
