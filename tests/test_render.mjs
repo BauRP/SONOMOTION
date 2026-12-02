@@ -213,3 +213,11 @@ for(const [w,h] of [[640,360],[360,640]]){
  assert(!quiet.equals(accent));render(ctx,p,m,s,.7,w,h,{});assert(accent.equals(canvas.toBufferSync('png')));
 }
 console.log('Walk articulated gait and deterministic musical accent: PASS');
+
+for(const [w,h] of [[640,360],[360,640]])for(const scene of ['glitch','walk']){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene},m={artist:'Әнші',track:'Ғажап',title:'Әуен'};
+ const s=emptySignal();render(ctx,p,m,s,1,w,h,{});const quiet=canvas.toBufferSync('png');
+ s.bands.fill(1);render(ctx,p,m,s,1,w,h,{});const loud=canvas.toBufferSync('png');
+ assert(!quiet.equals(loud),scene);render(ctx,p,m,s,1,w,h,{});assert(loud.equals(canvas.toBufferSync('png')));
+}
+console.log('Glitch particles and Walk crowd react to frequency-only input: PASS');

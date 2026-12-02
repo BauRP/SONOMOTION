@@ -90,27 +90,27 @@ function previewSignal(d,t){
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }
-// Do not resume audio over a stale frame after a failed disk read.
+// Do not start audio over a stale frame after seeking or a failed read.
 async function recoverPreviewAnalysis(){
- if(!analysisError)return true;
  const d=data,preset=selected,t=audio.currentTime||0;
- if(!d?.disk||!preset||exporting||playbackPending||preparePending||!readyAssets)return false;
- const start=analysisBlockStart(d,t);
+ if(!d||!preset||exporting||playbackPending||preparePending||!readyAssets)return false;
+ const start=d.disk?analysisBlockStart(d,t):null;
+ if(!analysisError&&frameTime===t&&(!d.disk||analysisBlocks.has(start)))return true;
+ const recovering=analysisError;
  const current=()=>data===d&&!exporting&&readyAssets&&selected?.id===preset.id&&selected?._revision===preset._revision&&audio.currentTime===t;
  // Keep the failed state until the requested analysis and video frames are ready.
  playbackPending=true;updateControls();
- status('Восстановление музыкального анализа…');
+ status(recovering?'Восстановление музыкального анализа…':'Подготовка кадра для воспроизведения…');
  try{
-  prioritizePreviewBlock(start);
-  await getBlock(d,start);
+  if(d.disk){prioritizePreviewBlock(start);await getBlock(d,start);}
   if(!current())return false;
   await seekExportVideos(sceneImages(selected),t);
   if(!current())return false;
   analysisError=false;frameTime=-1;draw(true);
   if(!current()||analysisError||frameTime!==t){if(data===d&&readyAssets)analysisError=true;return false;}
-  status('Музыкальный анализ восстановлен.');
+  status(recovering?'Музыкальный анализ восстановлен.':'Кадр готов к воспроизведению.');
   return true;
- }catch(e){if(current()){analysisError=true;audio.pause();status('Не удалось восстановить анализ: '+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
+ }catch(e){if(current()){analysisError=true;audio.pause();status((recovering?'Не удалось восстановить анализ: ':'Не удалось подготовить кадр: ')+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
  finally{playbackPending=false;updateControls();}
 }
 function createExportSignal(d,signal){
@@ -376,7 +376,7 @@ $('music').onchange=async()=>{
   worker.postMessage(payload,transfer);
  }catch(e){await finish(e.message,null,0);}
 };
-$('play').onclick=async()=>{if(audio.paused){if(analysisError&&!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>{analysisError=false;audio.currentTime=Number($('seek').value);draw(true)};audio.onseeked=()=>draw(true);$('rewind').onclick=()=>{analysisError=false;audio.currentTime=0;draw(true)};$('aspect').onchange=resize;
+$('play').onclick=async()=>{if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>{analysisError=false;audio.currentTime=Number($('seek').value);draw(true)};audio.onseeked=()=>draw(true);$('rewind').onclick=()=>{analysisError=false;audio.currentTime=0;draw(true)};$('aspect').onchange=resize;
 $('refresh').onclick=()=>scan(true);$('openLib').onclick=()=>api('/api/open-folder',new Blob()).catch(e=>status(e.message,true));$('openOut').onclick=()=>api('/api/open-folder?kind=output',new Blob()).catch(e=>status(e.message,true));$('presetFile').onchange=async()=>{try{let f=$('presetFile').files[0];if(f){await api(url('/api/import',{name:f.name}),f);await scan(true);if(!exporting)status('Пресет добавлен.')}}catch(e){status(e.message,true)}$('presetFile').value=''};
 function blobFrame(canvas){return new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('Не удалось получить кадр')),'image/jpeg',.94))}
 function exportAudioRequest(params,source,d,session){
