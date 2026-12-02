@@ -48,7 +48,15 @@ function sceneVideoSources(p,im,portrait){
  return [...new Set(values.filter(v=>v instanceof HTMLVideoElement))];
 }
 function dims(preview=false){let h=Number($('res').value),land=$('aspect').value==='landscape';let w=Math.round(h*16/9);if(preview){h=540;w=960;}return land?[w,h]:[h,w]}
-function resize(){let [w,h]=dims(true);if(cv.width!==w||cv.height!==h)cancelPreviewRecovery();cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;draw(true)}
+function resize(){
+ const [w,h]=dims(true),changed=cv.width!==w||cv.height!==h;
+ if(changed)cancelPreviewRecovery();
+ cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;
+ if(changed&&!audio.paused&&data&&readyAssets&&!playbackPending&&!preparePending&&!exporting){
+  void resumeBufferedPreview(data);return;
+ }
+ draw(true);
+}
 function resetAnalysisCache(){for(const controller of analysisControllers.values())controller.abort();analysisControllers.clear();analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
 function frameIndex(d,t){return Math.max(0,Math.min(d.n-1,Math.round(t*60)))}
 function analysisBlockStart(d,t){return Math.floor(frameIndex(d,t)/600)*600;}
@@ -95,9 +103,10 @@ function prioritizePreviewBlock(start){
 // Keep sound and frame time together when the next analysis block is late.
 async function resumeBufferedPreview(d){
  if(data!==d||exporting||playbackPending||preparePending||analysisError||!readyAssets||audio.paused)return;
+ const generation=assetGen,portrait=cv.width<cv.height;
  audio.pause();
  if(!await recoverPreviewAnalysis())return;
- if(data!==d||exporting||!readyAssets||audio.seeking||analysisError||frameTime!==audio.currentTime)return;
+ if(data!==d||generation!==assetGen||(cv.width<cv.height)!==portrait||exporting||!readyAssets||audio.seeking||analysisError||frameTime!==audio.currentTime)return;
  try{await audio.play()}catch(e){status('Не удалось продолжить воспроизведение: '+e.message+'. Нажмите ▶.',true);}
 }
 function previewSignal(d,t){

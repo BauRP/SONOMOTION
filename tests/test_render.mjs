@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -280,3 +280,15 @@ for(const [w,h] of [[640,360],[360,640]]){
  assert(!quiet.equals(high));render(ctx,{scene:'avatar'},m,s,1,w,h,{});assert(high.equals(canvas.toBufferSync('png')));
 }
 console.log('Avatar spectral arms: all bands visible and deterministic high edge in both orientations PASS');
+
+for(let k=0;k<64;k++){
+ const s=emptySignal();s.bands[k]=1;assert(cityWindowLevels(s).some(x=>x>0));
+}
+assert(cityWindowLevels(emptySignal()).every(x=>x===0));
+for(const [w,h] of [[640,360],[360,640]]){
+ const can=new Canvas(w,h),ctx=can.getContext('2d'),s=emptySignal(),p={scene:'cassette'},m={artist:'Әнші',track:'Әуен'};
+ render(ctx,p,m,s,1,w,h);const quiet=can.toBufferSync('png');
+ s.bands.fill(.75);render(ctx,p,m,s,1,w,h);const active=can.toBufferSync('png');
+ assert(!quiet.equals(active));render(ctx,p,m,s,1,w,h);assert(active.equals(can.toBufferSync('png')));
+}
+console.log('Cassette city illumination responds to full spectrum in both formats: PASS');

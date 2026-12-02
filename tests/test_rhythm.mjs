@@ -227,3 +227,10 @@ console.log('Four-part repeating motif, ambiguous patterns rejected: PASS');
  assert.equal(rawCount,3);
 }
 console.log('Raw disk upload uses one bounded buffer, including final partial block: PASS');
+
+for(const [full,left,right] of [[26,9,17],[30,12,18],[32,13,19]]){
+ const gaps=Array.from({length:8},()=>[full,left,right]).flat(),result=track(gaps);
+ assert(result&&Math.abs(result.bpm-3600/full)<.1&&result.confidence>=.85);
+}
+assert.equal(track([30,12,18,30,9,10,30,13,15,30,11,12,30,16,19]),null);
+console.log('Mixed full and disjoint subdivided beats: PASS');

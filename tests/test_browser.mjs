@@ -303,6 +303,24 @@ try{
   await page.locator('#aspect').selectOption('landscape');
  }
  console.log('Browser: active orientation alone seeks video in preview and export PASS');
+ // Changing the canvas format during playback holds the clock until the
+ // matching video frame is prepared, and resumes at that position.
+ await page.locator('#seek').evaluate(el=>{el.value='.12';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>!document.getElementById('audio').paused);
+ await page.evaluate(()=>{
+  const a=document.getElementById('audio'),native=a.play.bind(a);
+  window.__orientationResume=[];
+  a.play=function(){const c=document.getElementById('preview');window.__orientationResume.push({portrait:c.width<c.height,seeking:a.seeking});return native();};
+ });
+ await page.locator('#aspect').selectOption('portrait');
+ await page.waitForFunction(()=>window.__orientationResume.length===1&&!document.getElementById('audio').paused,{},{timeout:15000});
+ assert.deepEqual(await page.evaluate(()=>window.__orientationResume),[{portrait:true,seeking:false}]);
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>document.getElementById('audio').paused);
+ await page.locator('#aspect').selectOption('landscape');
+ console.log('Browser: playback resumes after changing orientation PASS');
+
 
  // Force one native play failure and inspect the actual frame before resume.
  await page.locator('#seek').evaluate(el=>{el.value='0.28';el.dispatchEvent(new Event('input',{bubbles:true}));});

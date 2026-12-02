@@ -17,14 +17,20 @@ const fftSwaps=Uint16Array.from(Array.from(reversed,(j,i)=>i<j?[i,j]:[]).flat())
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),recent=new Int32Array(4);
- let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0;
+ const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),mixedPairs=new Uint32Array(39),recent=new Int32Array(4);
+ let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0,shortPending=0;
  return {
-  pause(){previous=-1;previousGap=0;olderGap=0;history=0;},
+  pause(){previous=-1;previousGap=0;olderGap=0;history=0;shortPending=0;},
   push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;
     if(previousGap){pairTotal++;const combined=previousGap+gap;
      if(Math.min(gap,previousGap)>=9&&Math.min(gap,previousGap)<20&&Math.abs(gap-previousGap)>=4&&combined>=20&&combined<=90)pairs[combined]++;
     }
+    // Pair only disjoint short gaps. A directly measured full beat cannot
+    // be counted again as part of a subdivision.
+    if(gap>=9&&gap<20){
+     if(shortPending){if(Math.abs(gap-shortPending)>=4)mixedPairs[gap+shortPending]++;shortPending=0;}
+     else shortPending=gap;
+    }else shortPending=0;
     if(olderGap&&previousGap){
      tripleTotal++;
      const combined=olderGap+previousGap+gap,lo=Math.min(olderGap,previousGap,gap),hi=Math.max(olderGap,previousGap,gap);
@@ -138,15 +144,29 @@ function tempoTracker(){
      return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*tripled/tripleTotal,periodFrames};
     }
    }
-   if(quadTotal<12)return null;
-   let bestQuad=0,quadSum=0;
-   for(let p=36;p<=76;p++){
-    let count=0,sum=0;for(let j=p-1;j<=p+1;j++){count+=quadruples[j];sum+=j*quadruples[j];}
-    if(count>bestQuad){bestQuad=count;quadSum=sum;}
+   if(quadTotal>=12){
+    let bestQuad=0,quadSum=0;
+    for(let p=36;p<=76;p++){
+     let count=0,sum=0;for(let j=p-1;j<=p+1;j++){count+=quadruples[j];sum+=j*quadruples[j];}
+     if(count>bestQuad){bestQuad=count;quadSum=sum;}
+    }
+    if(bestQuad/quadTotal>=.9){
+     const periodFrames=quadSum/bestQuad;
+     return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*bestQuad/quadTotal,periodFrames};
+    }
    }
-   if(bestQuad/quadTotal<.9)return null;
-   const periodFrames=quadSum/bestQuad;
-   return {bpm:Math.round(36000/periodFrames)/10,confidence:.85*bestQuad/quadTotal,periodFrames};
+   // Mixed full and subdivided beats: require both independent kinds of
+   // evidence and reject unrelated patterns. No generated beat grid.
+   let mixed=null;
+   for(let p=22;p<=34;p++){
+    let direct=0,split=0,sum=0;
+    for(let j=p-2;j<=p+2;j++){direct+=counts[j];split+=mixedPairs[j];sum+=j*(counts[j]+mixedPairs[j]);}
+    if(direct<4||direct/total<.25||split<3||(direct+2*split)/total<.9)continue;
+    const periodFrames=sum/(direct+split),score=direct+1.6*split,error=Math.abs(p-periodFrames);
+    if(!mixed||score>mixed.score||(score===mixed.score&&error<mixed.error))mixed={periodFrames,score,error};
+   }
+   if(!mixed)return null;
+   return {bpm:Math.round(36000/mixed.periodFrames)/10,confidence:mixed.score/total,periodFrames:mixed.periodFrames};
   }
  };
 }
