@@ -313,14 +313,20 @@ export function haloLayout(w,h){
   artistY:cy+r*.17,artistSize:r*(portrait?.19:.163),
   trackY:cy+r*(portrait?.37:.36),trackSize:r*(portrait?.12:.103)};
 }
+// Independent low/high spectral halves retain the same geometry in both layouts.
+export function haloSpectrum(s,side){
+ const band=side<0?[0,31]:[32,63];
+ return {arcs:spectrumLevels(s,{band},12),lines:spectrumLevels(s,{band},34),sparks:spectrumLevels(s,{band},24),edges:spectrumLevels(s,{band,direction:'reverse'},22)};
+}
 function halo(c,w,h,s,t,m,img){
  const {cx,cy,r,portrait,ir,iy,artistY,artistSize,trackY,trackSize}=haloLayout(w,h),hot='#ff4b98',cold='#29f4e4',pulse=fx(s,'ring',s.bass),accent=clamp(Math.max(s.beat,s.rhythm||0)),power=.20+.80*s.energy;
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#061219'],[.52,'#102a36'],[1,'#06151d']]));
  glow(c,cx,cy,r*1.65,'#174d6259');
  function arc(rad,from,to,col,width,alpha,blur=0){c.save();c.strokeStyle=col;c.lineWidth=width;c.globalAlpha=clamp(alpha);c.lineCap='round';if(blur){c.shadowColor=col;c.shadowBlur=blur;}c.beginPath();c.arc(cx,cy,rad,from,to);c.stroke();c.restore();}
  for(let j=0;j<4;j++){const rr=r*(1.32+j*.14);arc(rr,-2.94+t*.025+j*.12,-.15+t*.025+j*.12,'#5799a9',1.1+j*.4,.12-j*.018,2);arc(rr,.24-t*.016,2.95-t*.016,'#1e7d8b',1.2,.07,3);}
- const arcs=spectrumLevels(s,{},12),lines=spectrumLevels(s,{},34),sparks=spectrumLevels(s,{},24),edges=spectrumLevels(s,{direction:'reverse'},22);
+ const spectra=new Map([-1,1].map(side=>[side,haloSpectrum(s,side)]));
  for(const side of [-1,1]){
+  const {arcs,lines,sparks}=spectra.get(side);
   const col=side<0?hot:cold,mid=side*Math.PI/2,dir=side;
   c.save();c.globalCompositeOperation='screen';glow(c,cx,cy+side*r*.45,r*.87,col+'36');c.restore();
   const span=.94+.55*pulse,rr=r*(.99+.014*accent);
@@ -333,9 +339,10 @@ function halo(c,w,h,s,t,m,img){
    arc(rad,mid+.018,mid+spread,col,1.2+f,.19+.64*v,4+7*v);
   }
   for(let j=0;j<34;j++){let f=j/33,rad=r*(.30+.66*f),v=lines[j],ww=r*(.014+.04*f+.09*v)*f,y=cy+dir*rad;line(c,[[cx-ww,y],[cx-r*.012,y]],col+'a0',1);line(c,[[cx+r*.012,y],[cx+ww,y]],col+'a0',1);}
-  for(let j=0;j<24;j++){const a=mid+(rnd(j+17+side*2)-.5)*2.7,d=r*(.65+.4*rnd(j+60)),v=sparks[j];c.save();c.globalAlpha=.10+v*.55;circle(c,cx+Math.cos(a)*d,cy+Math.sin(a)*d,1+accent*rnd(j)*1.5,col);c.restore();}
+  for(let j=0;j<24;j++){const a=mid+(rnd(j+17+side*2)-.5)*2.7,d=r*(.65+.4*rnd(j+60)),v=sparks[j];c.save();c.globalAlpha=.10+v*.55;circle(c,cx+Math.cos(a)*d,cy+Math.sin(a)*d,1+accent*rnd(j)*1.5+v*.8,col);c.restore();}
  }
  for(const side of [-1,1]){
+  const {edges}=spectra.get(side);
   const x=cx+side*r,amp=.03+.10*s.high+.19*accent;c.save();c.globalCompositeOperation='screen';c.translate(x,cy);c.scale(1,.23);glow(c,0,0,r*(.35+amp),'#ebf8ff'+(accent>.5?'b0':'50'));c.restore();
   for(let j=0;j<22;j++){const f=j/21,v=edges[j],xx=cx+side*r*(.58+.41*f),a=r*(.003+.037*v+.055*accent)*Math.sin(Math.PI*f/2);line(c,[[xx,cy-a],[xx,cy+a]],side<0?'#ffe0fa':'#bafffb',1.3);}
  }

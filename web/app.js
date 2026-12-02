@@ -83,10 +83,18 @@ function prioritizePreviewBlock(start){
  if(!controller)return;
  controller.obsolete=true;analysisControllers.delete(stale);analysisPending.delete(stale);controller.abort();
 }
+// Keep sound and frame time together when the next analysis block is late.
+async function resumeBufferedPreview(d){
+ if(data!==d||exporting||playbackPending||preparePending||analysisError||!readyAssets||audio.paused)return;
+ audio.pause();
+ if(!await recoverPreviewAnalysis())return;
+ if(data!==d||exporting||!readyAssets||audio.seeking||analysisError||frameTime!==audio.currentTime)return;
+ try{await audio.play()}catch(e){status('Не удалось продолжить воспроизведение: '+e.message+'. Нажмите ▶.',true);}
+}
 function previewSignal(d,t){
  if(!d?.disk)return signalAt(d,t);
  const f=frameIndex(d,t),start=analysisBlockStart(d,t),block=analysisBlocks.get(start);
- if(!block){frameTime=-1;if(!analysisError)prioritizePreviewBlock(start);if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
+ if(!block){frameTime=-1;if(!analysisError&&!audio.paused&&!playbackPending){void resumeBufferedPreview(d);return null;}if(!analysisError)prioritizePreviewBlock(start);if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }
@@ -122,7 +130,7 @@ async function recoverPreviewAnalysis(){
   await seekExportVideos(sceneImages(selected),t);
   if(!current())return false;
   analysisError=false;frameTime=-1;draw(true);
-  if(!current()||audio.seeking||analysisError||frameTime!==t||!previewVideosReady(sceneImages(preset),t)){if(data===d&&readyAssets)analysisError=true;return false;}
+  if(!current()||audio.seeking||analysisError||frameTime!==t||!previewVideosReady(sceneImages(preset),t)){if(current())analysisError=true;return false;}
   status(recovering?'Музыкальный анализ восстановлен.':'Кадр готов к воспроизведению.');
   return true;
  }catch(e){if(current()){analysisError=true;audio.pause();status((recovering?'Не удалось восстановить анализ: ':'Не удалось подготовить кадр: ')+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}

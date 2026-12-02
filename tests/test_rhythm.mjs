@@ -183,3 +183,10 @@ const reference=[];
 for(let i=0;i<reverse.length;i++)if(i<reverse[i])reference.push(i,reverse[i]);
 assert.deepEqual(Array.from(swaps),reference);
 console.log('Precomputed FFT swaps preserve the exact original permutation: PASS');
+
+for(const p of [20,30,45,60,90]){
+ const gaps=[p,p,5*p,p,2*p,p,5*p,p,p,3*p],v=track(gaps);
+ assert(v&&Math.abs(v.bpm-3600/p)<.1&&v.confidence>=.65);
+}
+assert.equal(track([30,150,21,150,70,90,24,40,60,51]),null);
+console.log('Sparse five-period gaps require strong direct evidence: PASS');

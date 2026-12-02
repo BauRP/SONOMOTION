@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -239,3 +239,18 @@ for(const count of [8,9,13,35,64,90,128])for(const mirror of [true,false]){
  for(const direction of ['forward','reverse'])assert(spectrumLevels(s,{band:[3,59],direction},count,mirror).every(v=>Math.abs(v-.42)<1e-6));
 }
 console.log('Palm musical sway and stable cached spectrum mapping: PASS');
+
+for(let k=0;k<64;k++){
+ const s=emptySignal();s.bands[k]=1;
+ const active=haloSpectrum(s,k<32?-1:1),other=haloSpectrum(s,k<32?1:-1);
+ for(const name of ['arcs','lines','sparks','edges']){
+  assert(active[name].some(v=>v>0));assert(other[name].every(v=>v===0));
+ }
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),s=emptySignal(),m={artist:'Әнші',track:'Ғажап'};
+ s.bands[8]=1;render(ctx,{scene:'halo'},m,s,1,w,h,{});const low=canvas.toBufferSync('png');
+ s.bands.fill(0);s.bands[48]=1;render(ctx,{scene:'halo'},m,s,1,w,h,{});const high=canvas.toBufferSync('png');
+ assert(!low.equals(high));render(ctx,{scene:'halo'},m,s,1,w,h,{});assert(high.equals(canvas.toBufferSync('png')));
+}
+console.log('Halo independent frequency halves, both orientations and deterministic frames: PASS');

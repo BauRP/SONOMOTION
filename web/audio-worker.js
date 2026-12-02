@@ -17,7 +17,7 @@ const fftSwaps=Uint16Array.from(Array.from(reversed,(j,i)=>i<j?[i,j]:[]).flat())
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(365),pairs=new Uint32Array(91),triples=new Uint32Array(91);let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0;
+ const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91);let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0;
  return {
   pause(){previous=-1;previousGap=0;olderGap=0;},
   push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;
@@ -70,6 +70,25 @@ function tempoTracker(){
     if(!extended||score>extended.score||(score===extended.score&&Math.abs(p-periodFrames)<extended.error))extended={score,periodFrames,error:Math.abs(p-periodFrames)};
    }
    if(extended)return {bpm:Math.round(36000/extended.periodFrames)/10,confidence:extended.score/total,periodFrames:extended.periodFrames};
+   // Very sparse accents: a five-beat gap is accepted only alongside
+   // at least six directly measured beats and two such gaps.
+   let longGap=null;
+   for(let p=20;p<=90;p++){
+    let direct=0,count=0,sum=0,score=0,five=0;
+    for(let multiple=1;multiple<=5;multiple++){
+     const lo=multiple===1?Math.max(20,p-2):multiple*p-4;
+     const hi=multiple===1?Math.min(90,p+2):multiple*p+4;
+     let hits=0;
+     for(let j=lo;j<=hi;j++){hits+=counts[j];sum+=j/multiple*counts[j];}
+     if(multiple===1)direct=hits;
+     if(multiple===5)five=hits;
+     count+=hits;score+=hits*[1,.65,.45,.35,.25][multiple-1];
+    }
+    if(direct<6||direct/total<.6||five<2||count/total<.9)continue;
+    const periodFrames=sum/count,error=Math.abs(p-periodFrames);
+    if(!longGap||score>longGap.score||(score===longGap.score&&error<longGap.error))longGap={score,periodFrames,error};
+   }
+   if(longGap)return {bpm:Math.round(36000/longGap.periodFrames)/10,confidence:longGap.score/total,periodFrames:longGap.periodFrames};
    // Elastic live pulse: keep strict estimators first and reject alternating clusters.
    let elastic=null;
    if(total>=8)for(let p=35;p<=86;p++){

@@ -116,6 +116,31 @@ try{
   await page.waitForFunction(()=>document.getElementById('audio').paused);
  }finally{releaseFirst();releaseRetry();await page.unroute('**/api/audio/analysis/read?*');}
 
+ // A delayed next block during real playback must pause the sound, then resume.
+ await page.locator('#music').setInputFiles({name:'smoke-buffer.wav',mimeType:'audio/wav',buffer:wav});
+ await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ let bufferRelease,bufferEnter;
+ const bufferGate=new Promise(r=>bufferRelease=r),bufferEntered=new Promise(r=>bufferEnter=r);
+ await page.route('**/api/audio/analysis/read?*',async route=>{
+  if(new URL(route.request().url()).searchParams.get('start')==='600'){bufferEnter();await bufferGate;}
+  return route.continue();
+ });
+ try{
+  await page.locator('#seek').evaluate(el=>{el.value='9.7';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await bufferEntered;
+  await page.waitForFunction(()=>!document.getElementById('audio').seeking);
+  await page.locator('#play').click();
+  await page.waitForFunction(()=>{const a=document.getElementById('audio');return a.paused&&a.currentTime>=9.96&&document.getElementById('play').disabled;},{},{timeout:15000});
+  const heldTime=await page.locator('#audio').evaluate(el=>el.currentTime);
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('#audio').evaluate(el=>el.currentTime),heldTime);
+  bufferRelease();
+  await page.waitForFunction(t=>{const a=document.getElementById('audio');return !a.paused&&a.currentTime>t+.1;},heldTime,{timeout:15000});
+  await page.locator('#play').click();
+  await page.waitForFunction(()=>document.getElementById('audio').paused);
+ }finally{bufferRelease();await page.unroute('**/api/audio/analysis/read?*');}
+ console.log('Browser: delayed analysis block holds and resumes sound at the matching frame PASS');
+
  await page.locator('#aspect').selectOption('portrait');
  await page.locator('#res').selectOption('720');
  assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);
