@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -146,3 +146,13 @@ for(const [w,h] of [[1280,720],[1920,1080]])for(let j=0;j<5;j++){
  assert.equal(l.r,Math.min(w,h)*(.026+v*.145));
 }
 console.log('Stage five burst positions: bounded portrait and original landscape: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const {hy,bw,bh,cy}=radioLayout(w,h);
+ assert(bw<=w*.88&&cy-bh*.705>=h*.015-1e-8&&cy+bh*.5<hy);
+ if(w<h)assert.equal(bw,w*.88);
+ const cbw=Math.min(w*(w<h?.78:.43),h*.65),cbh=cbw*.67,ccy=h*(w<h?.64:.56);
+ const l=cassetteHeadphoneLayout(w,h,ccy,cbh);
+ if(w<h){assert(l.hx-l.hr*1.79>=0);assert(l.hy+l.hr*.75<h);}
+}
+console.log('Radio portrait framing and cassette foreground placement: PASS');

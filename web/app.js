@@ -232,12 +232,12 @@ function seekVideoFrame(v,target,signal){
 async function seekExportVideos(im,t,signal){await Promise.all([...new Set(Object.values(im))].filter(v=>v instanceof HTMLVideoElement).map(v=>{v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 const catalogEntries=new Map();let catalogFontVersion=0;
 function buildCatalog(){
- const cat=$('catalog'),live=new Set(all.map(p=>p.id));$('count').textContent=String(all.length);
+ const cat=$('catalog'),live=new Set(all.map(p=>p.id)),count=$('count');if(count.textContent!==String(all.length))count.textContent=String(all.length);
  for(const [id,e] of catalogEntries)if(!live.has(id)){e.button.remove();catalogEntries.delete(id);}
  for(let index=0;index<all.length;index++){
   const p=all[index];let e=catalogEntries.get(p.id);
   if(!e){const button=document.createElement('button'),thumb=document.createElement('canvas'),label=document.createElement('span');thumb.width=240;thumb.height=135;button.dataset.id=p.id;button.append(thumb,label);e={button,thumb,label,key:null,refs:[]};catalogEntries.set(p.id,e);}
-  const {button,thumb,label}=e;button.className='preset'+(selected?.id===p.id?' selected':'');button.setAttribute('aria-pressed',String(selected?.id===p.id));button.disabled=exporting;label.textContent=p.name;button.onclick=()=>select(p);
+  const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==exporting)button.disabled=exporting;if(label.textContent!==p.name)label.textContent=p.name;button.onclick=()=>select(p);
   if(cat.children[index]!==button)cat.insertBefore(button,cat.children[index]??null);
   const m=model(p),im=sceneImages(p),refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,catalogFontVersion]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
