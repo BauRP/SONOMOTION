@@ -114,3 +114,16 @@ for(const count of [25,40,50,180])for(let k=0;k<64;k++){
  assert(musicalParticleLevels(s,count).some(v=>v>0));
 }
 console.log('Legacy bars and particles react to every source band: PASS');
+
+{
+ const canvas=new Canvas(320,180),ctx=canvas.getContext('2d');let depth=0;
+ const proxy=new Proxy(ctx,{get(target,key){
+  if(key==='save')return()=>{depth++;target.save();};
+  if(key==='restore')return()=>{depth--;target.restore();};
+  if(key==='drawImage')return()=>{throw Error('decode failed');};
+  const v=Reflect.get(target,key,target);return typeof v==='function'?v.bind(target):v;
+ },set(target,key,value){return Reflect.set(target,key,value,target);}});
+ assert.throws(()=>render(proxy,{scene:'layers',layers:[{type:'image',asset:'photo'}]}, {},quiet,0,320,180,{photo}),/decode failed/);
+ assert.equal(depth,0);
+}
+console.log('Failed image drawing unwinds the canvas stack: PASS');

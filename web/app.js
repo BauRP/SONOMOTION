@@ -99,42 +99,50 @@ function previewSignal(d,t){
  return signalAt(block,(f-start)/60);
 }
 // Media seeking can outlive currentTime's synchronous update.
-function waitPreviewAudioSeek(media){
+function waitPreviewAudioSeek(media,signal){
+ if(signal?.aborted)return Promise.reject(Error('Подготовка кадра отменена'));
  if(!media.seeking)return Promise.resolve();
  return new Promise((resolve,reject)=>{
   let done=false,timer;
-  function finish(err){if(done)return;done=true;clearTimeout(timer);media.removeEventListener('seeked',check);media.removeEventListener('error',bad);media.removeEventListener('emptied',bad);err?reject(err):resolve();}
+  function finish(err){if(done)return;done=true;clearTimeout(timer);media.removeEventListener('seeked',check);media.removeEventListener('error',bad);media.removeEventListener('emptied',bad);signal?.removeEventListener('abort',cancel);err?reject(err):resolve();}
   function check(){if(!media.seeking)finish();}
   function bad(){finish(Error('Не удалось перемотать музыку'));}
+  function cancel(){finish(Error('Подготовка кадра отменена'));}
   timer=setTimeout(()=>finish(Error('Музыка не отвечает при перемотке')),8000);
   media.addEventListener('seeked',check);media.addEventListener('error',bad);media.addEventListener('emptied',bad);
-  if(media.error)bad();else check();
+  signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();else if(media.error)bad();else check();
  });
 }
-// Do not start audio over a stale frame after seeking or a failed read.
+// The selection owns its recovery, so disposal cannot leave a pending media wait.
+let previewRecovery=null;
+function cancelPreviewRecovery(){previewRecovery?.abort();}
 async function recoverPreviewAnalysis(){
- const d=data,preset=selected,t=audio.currentTime||0,g=assetGen;
+ const d=data,preset=selected,g=assetGen;let t=audio.currentTime||0;
  if(!d||!preset||exporting||playbackPending||preparePending||!readyAssets)return false;
- const start=d.disk?analysisBlockStart(d,t):null;
+ let start=d.disk?analysisBlockStart(d,t):null;
  if(!analysisError&&!audio.seeking&&frameTime===t&&(!d.disk||analysisBlocks.has(start))&&previewVideosReady(sceneImages(preset),t))return true;
  const recovering=analysisError;
- const current=()=>data===d&&g===assetGen&&!exporting&&readyAssets&&selected?.id===preset.id&&selected?._revision===preset._revision&&audio.currentTime===t;
+ const controller=new AbortController();previewRecovery=controller;const signal=controller.signal;
+ const sameScene=()=>!signal.aborted&&data===d&&g===assetGen&&!exporting&&readyAssets&&selected?.id===preset.id&&selected?._revision===preset._revision;
+ const current=()=>sameScene()&&audio.currentTime===t;
  // Keep the failed state until the requested analysis and video frames are ready.
  playbackPending=true;updateControls();
  status(recovering?'Восстановление музыкального анализа…':'Подготовка кадра для воспроизведения…');
  try{
-  if(audio.seeking)await waitPreviewAudioSeek(audio);
+  if(audio.seeking)await waitPreviewAudioSeek(audio,signal);
+  if(!sameScene()||audio.seeking)return false;
+  // The browser may clamp the requested seek to a real decodable position.
+  t=audio.currentTime||0;start=d.disk?analysisBlockStart(d,t):null;
+  if(d.disk){prioritizePreviewBlock(start);await waitForExportValue(getBlock(d,start),signal);}
   if(!current()||audio.seeking)return false;
-  if(d.disk){prioritizePreviewBlock(start);await getBlock(d,start);}
-  if(!current()||audio.seeking)return false;
-  await seekExportVideos(sceneImages(selected),t);
+  await seekExportVideos(sceneImages(selected),t,signal);
   if(!current())return false;
   analysisError=false;frameTime=-1;draw(true);
   if(!current()||audio.seeking||analysisError||frameTime!==t||!previewVideosReady(sceneImages(preset),t)){if(current())analysisError=true;return false;}
   status(recovering?'Музыкальный анализ восстановлен.':'Кадр готов к воспроизведению.');
   return true;
  }catch(e){if(current()){analysisError=true;audio.pause();status((recovering?'Не удалось восстановить анализ: ':'Не удалось подготовить кадр: ')+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
- finally{playbackPending=false;updateControls();}
+ finally{if(previewRecovery===controller)previewRecovery=null;playbackPending=false;updateControls();}
 }
 function createExportSignal(d,signal){
  let currentStart=-1,currentBlock=null;
@@ -285,12 +293,12 @@ function seekVideoFrame(v,target,signal){
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>finish(Error('Видеофон не отвечает')),8000);
   let done=false;
-  function finish(err){if(done)return;done=true;clearTimeout(timer);for(const event of ['seeked','loadeddata','canplay'])v.removeEventListener(event,check);v.removeEventListener('error',bad);signal?.removeEventListener('abort',cancel);err?reject(err):resolve();}
+  function finish(err){if(done)return;done=true;clearTimeout(timer);for(const event of ['seeked','loadeddata','canplay'])v.removeEventListener(event,check);v.removeEventListener('error',bad);v.removeEventListener('emptied',bad);signal?.removeEventListener('abort',cancel);err?reject(err):resolve();}
   function cancel(){finish(Error('Экспорт отменён'));}
   function check(){if(v.error)bad();else if(ready())finish();}
   function bad(){finish(Error('Ошибка видеофона'))}
   for(const event of ['seeked','loadeddata','canplay'])v.addEventListener(event,check);
-  v.addEventListener('error',bad);
+  v.addEventListener('error',bad);v.addEventListener('emptied',bad);
   signal?.addEventListener('abort',cancel,{once:true});
   if(signal?.aborted){cancel();return;}
   try{if(Math.abs(v.currentTime-target)>=.002)v.currentTime=target;check();}catch(e){finish(e)}
@@ -328,10 +336,10 @@ async function resumeScenePlayback(intent,g){
  if(!ok||!readyAssets||exporting||audio.seeking||analysisError||frameTime!==audio.currentTime)return;
  try{await audio.play()}catch(e){status('Не удалось продолжить воспроизведение: '+e.message+'. Нажмите ▶.',true);}
 }
-async function select(p){if(exporting)return;if(!audio.paused)selectionResume={data,load:loadGeneration};const resume=selectionResume;if(selected?.id!==p.id||selected?._revision!==p._revision)cancelAssetLoad();let g=++assetGen;if(selected?.id===p.id&&!readyAssets)disposeAssets(p.id);readyAssets=false;if(!audio.paused)audio.pause();selected=p;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);frameTime=-1;ctx.clearRect(0,0,cv.width,cv.height);updateControls();buildCatalog();$('sceneName').textContent=p.name;$('description').textContent=p.description||'';let el=$('fields');el.textContent='';let m=model(p),im=imgs(p);for(let f of p.texts||[]){let l=document.createElement('label');l.className='field';let title=document.createElement('span');title.textContent=f.label;l.append(title);let inp=document.createElement(f.type==='lyrics'?'textarea':'input');if(f.type!=='lyrics'){inp.type='text';inp.maxLength=f.maxLength||160}else{inp.placeholder='[00:05.20] Первая строка\n[00:10.00] Вторая строка';inp.maxLength=f.maxLength||30000;}inp.value=m[f.id]||'';inp.dataset.field=f.id;inp.oninput=()=>{editText(p,f,inp.value);refreshEditedPreset()};l.append(inp);el.append(l)}for(let f of p.images||[]){let l=document.createElement('div');l.className='field';let title=document.createElement('span');title.textContent=f.label;l.append(title);let row=document.createElement('div');row.className='image-field';let thumb=document.createElement('img');thumb.alt='';if(im[f.id])thumb.src=im[f.id].src;let input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='img_'+f.id;let choose=document.createElement('label');choose.className='button secondary';choose.htmlFor=input.id;choose.textContent='Фото';let photoVersion=0;let remove=document.createElement('button');remove.className='secondary';remove.textContent='×';remove.title='Убрать фото';remove.onclick=()=>{if(exporting)return;photoVersion++;if(im[f.id])URL.revokeObjectURL(im[f.id].src);delete im[f.id];thumb.removeAttribute('src');refreshEditedPreset()};input.onchange=async()=>{const version=++photoVersion;let file=input.files[0];if(!file)return;const pending={generation:g};photoLoads.add(pending);updateControls();try{if(file.size>30*1024*1024)throw Error('Изображение больше 30 МБ');let i=new Image();i.src=URL.createObjectURL(file);try{await i.decode()}catch(e){URL.revokeObjectURL(i.src);throw e}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}if(i.naturalWidth*i.naturalHeight>16000000){const ratio=Math.sqrt(16000000/(i.naturalWidth*i.naturalHeight));const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.floor(i.naturalWidth*ratio));scaled.height=Math.max(1,Math.floor(i.naturalHeight*ratio));try{scaled.getContext('2d').drawImage(i,0,0,scaled.width,scaled.height);const b=await new Promise((resolve,reject)=>scaled.toBlob(v=>v?resolve(v):reject(Error('Не удалось уменьшить фото')),'image/png'));const reduced=new Image();reduced.src=URL.createObjectURL(b);try{await reduced.decode()}catch(e){URL.revokeObjectURL(reduced.src);throw e}URL.revokeObjectURL(i.src);i=reduced;}catch(e){URL.revokeObjectURL(i.src);throw e}finally{scaled.width=1;scaled.height=1;}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}}if(im[f.id])URL.revokeObjectURL(im[f.id].src);im[f.id]=i;thumb.src=i.src;refreshEditedPreset()}catch(e){if(g===assetGen&&version===photoVersion)status('Ошибка изображения: '+e.message,true)}finally{photoLoads.delete(pending);if(version===photoVersion)input.value='';updateControls()}};row.append(thumb,choose,remove,input);l.append(row);el.append(l)}if(!el.children.length)el.textContent='В этом пресете нет редактируемых полей.';draw(true);try{await loadAssets(p);if(g===assetGen){readyAssets=true;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);buildCatalog();draw(true);if(resume)await resumeScenePlayback(resume,g)}}catch(e){if(g===assetGen){selectionResume=null;readyAssets=false;status(e.message,true)}}finally{updateControls()}}
+async function select(p){if(exporting)return;cancelPreviewRecovery();if(!audio.paused)selectionResume={data,load:loadGeneration};const resume=selectionResume;if(selected?.id!==p.id||selected?._revision!==p._revision)cancelAssetLoad();let g=++assetGen;if(selected?.id===p.id&&!readyAssets)disposeAssets(p.id);readyAssets=false;if(!audio.paused)audio.pause();selected=p;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);frameTime=-1;ctx.clearRect(0,0,cv.width,cv.height);updateControls();buildCatalog();$('sceneName').textContent=p.name;$('description').textContent=p.description||'';let el=$('fields');el.textContent='';let m=model(p),im=imgs(p);for(let f of p.texts||[]){let l=document.createElement('label');l.className='field';let title=document.createElement('span');title.textContent=f.label;l.append(title);let inp=document.createElement(f.type==='lyrics'?'textarea':'input');if(f.type!=='lyrics'){inp.type='text';inp.maxLength=f.maxLength||160}else{inp.placeholder='[00:05.20] Первая строка\n[00:10.00] Вторая строка';inp.maxLength=f.maxLength||30000;}inp.value=m[f.id]||'';inp.dataset.field=f.id;inp.oninput=()=>{editText(p,f,inp.value);refreshEditedPreset()};l.append(inp);el.append(l)}for(let f of p.images||[]){let l=document.createElement('div');l.className='field';let title=document.createElement('span');title.textContent=f.label;l.append(title);let row=document.createElement('div');row.className='image-field';let thumb=document.createElement('img');thumb.alt='';if(im[f.id])thumb.src=im[f.id].src;let input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='img_'+f.id;let choose=document.createElement('label');choose.className='button secondary';choose.htmlFor=input.id;choose.textContent='Фото';let photoVersion=0;let remove=document.createElement('button');remove.className='secondary';remove.textContent='×';remove.title='Убрать фото';remove.onclick=()=>{if(exporting)return;photoVersion++;if(im[f.id])URL.revokeObjectURL(im[f.id].src);delete im[f.id];thumb.removeAttribute('src');refreshEditedPreset()};input.onchange=async()=>{const version=++photoVersion;let file=input.files[0];if(!file)return;const pending={generation:g};photoLoads.add(pending);updateControls();try{if(file.size>30*1024*1024)throw Error('Изображение больше 30 МБ');let i=new Image();i.src=URL.createObjectURL(file);try{await i.decode()}catch(e){URL.revokeObjectURL(i.src);throw e}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}if(i.naturalWidth*i.naturalHeight>16000000){const ratio=Math.sqrt(16000000/(i.naturalWidth*i.naturalHeight));const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.floor(i.naturalWidth*ratio));scaled.height=Math.max(1,Math.floor(i.naturalHeight*ratio));try{scaled.getContext('2d').drawImage(i,0,0,scaled.width,scaled.height);const b=await new Promise((resolve,reject)=>scaled.toBlob(v=>v?resolve(v):reject(Error('Не удалось уменьшить фото')),'image/png'));const reduced=new Image();reduced.src=URL.createObjectURL(b);try{await reduced.decode()}catch(e){URL.revokeObjectURL(reduced.src);throw e}URL.revokeObjectURL(i.src);i=reduced;}catch(e){URL.revokeObjectURL(i.src);throw e}finally{scaled.width=1;scaled.height=1;}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}}if(im[f.id])URL.revokeObjectURL(im[f.id].src);im[f.id]=i;thumb.src=i.src;refreshEditedPreset()}catch(e){if(g===assetGen&&version===photoVersion)status('Ошибка изображения: '+e.message,true)}finally{photoLoads.delete(pending);if(version===photoVersion)input.value='';updateControls()}};row.append(thumb,choose,remove,input);l.append(row);el.append(l)}if(!el.children.length)el.textContent='В этом пресете нет редактируемых полей.';draw(true);try{await loadAssets(p);if(g===assetGen){readyAssets=true;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);buildCatalog();draw(true);if(resume)await resumeScenePlayback(resume,g)}}catch(e){if(g===assetGen){selectionResume=null;readyAssets=false;status(e.message,true)}}finally{updateControls()}}
 let scanTask=null;
 function scan(force=false){if(exporting)return Promise.resolve();if(scanTask)return force?scanTask.then(()=>scan(true)):scanTask;const task=scanOnce(force);scanTask=task;const clear=()=>{if(scanTask===task)scanTask=null};task.then(clear,clear);return task;}
-async function scanOnce(force=false){if(scanBusy||exporting)return;scanBusy=true;try{let r=await api('/api/presets');if(exporting)return;let next=JSON.stringify(r);if(next!==signature||force){signature=next;let current=selected?.id;for(let p of r.presets){let old=all.find(x=>x.id===p.id);if(old&&old._revision!==p._revision){disposeAssets(p.id);models.delete(p.id)}}for(const id of assets.keys())if(!r.presets.some(p=>p.id===id))disposeAssets(id);all=r.presets;$('presetErrors').textContent=r.errors.map(x=>x.file+': '+x.error).join(' · ');let p=all.find(x=>x.id===current)||all[0];if(p){if(selected?.id!==p.id||selected?._revision!==p._revision||!readyAssets){await select(p)}else{selected=p;buildCatalog()}}else{++assetGen;selectionResume=null;cancelAssetLoad();readyAssets=false;selected=null;frameTime=-1;audio.pause();$('description').textContent='';ctx.clearRect(0,0,cv.width,cv.height);buildCatalog();$('fields').textContent='Добавьте пресет';$('sceneName').textContent='Нет визуализаций'};} }catch(e){status('Ошибка библиотеки: '+e.message,true)}finally{scanBusy=false;updateControls()}}
+async function scanOnce(force=false){if(scanBusy||exporting)return;scanBusy=true;try{let r=await api('/api/presets');if(exporting)return;let next=JSON.stringify(r);if(next!==signature||force){signature=next;let current=selected?.id;for(let p of r.presets){let old=all.find(x=>x.id===p.id);if(old&&old._revision!==p._revision){disposeAssets(p.id);models.delete(p.id)}}for(const id of assets.keys())if(!r.presets.some(p=>p.id===id))disposeAssets(id);all=r.presets;$('presetErrors').textContent=r.errors.map(x=>x.file+': '+x.error).join(' · ');let p=all.find(x=>x.id===current)||all[0];if(p){if(selected?.id!==p.id||selected?._revision!==p._revision||!readyAssets){await select(p)}else{selected=p;buildCatalog()}}else{++assetGen;selectionResume=null;cancelPreviewRecovery();cancelAssetLoad();readyAssets=false;selected=null;frameTime=-1;audio.pause();$('description').textContent='';ctx.clearRect(0,0,cv.width,cv.height);buildCatalog();$('fields').textContent='Добавьте пресет';$('sceneName').textContent='Нет визуализаций'};} }catch(e){status('Ошибка библиотеки: '+e.message,true)}finally{scanBusy=false;updateControls()}}
 function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('rewind').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto();$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('aspect').disabled=exporting;$('res').disabled=exporting;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button,#refresh,#presetFile').forEach(x=>x.disabled=exporting);}
 async function releaseAudioId(id){if(id)try{await api(url('/api/audio/release',{id}),new Blob())}catch{}}
 async function releaseAudio(){const id=audioSession;audioSession=null;resetAnalysisCache();await releaseAudioId(id)}

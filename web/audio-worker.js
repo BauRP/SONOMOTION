@@ -34,8 +34,10 @@ function tempoTracker(){
     // Only recognize a four-part motif when each measured interval repeats
     // its counterpart one cycle later; equal subdivisions remain ambiguous.
     const slot=history%4,prior=recent[slot];recent[slot]=gap;
-    if(history>=4){quadTotal++;const sorted=Array.from(recent).sort((a,b)=>a-b);
-     if(Math.abs(gap-prior)<=1&&sorted[0]>=9&&sorted[3]<20&&sorted[3]-sorted[0]>=6&&sorted.every((v,i)=>i===0||v-sorted[i-1]>=2))quadruples[sorted.reduce((a,b)=>a+b,0)]++;
+    if(history>=4){quadTotal++;
+     if(gap>=9&&gap<20&&Math.abs(gap-prior)<=1){const sorted=Array.from(recent).sort((a,b)=>a-b);
+      if(sorted[0]>=9&&sorted[3]<20&&sorted[3]-sorted[0]>=6&&sorted.every((v,i)=>i===0||v-sorted[i-1]>=2))quadruples[sorted.reduce((a,b)=>a+b,0)]++;
+     }
     }
     history++;olderGap=previousGap;previousGap=gap;}previous=frame;},
   result(){if(total<6)return null;let best=0,center=0;
@@ -217,12 +219,14 @@ function fillFFTWindow(source,offset,re,im){
 }
 function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Math.ceil(remote.samples/H):Math.ceil(duration*60);if(!n||n>1296000)throw Error('Неверная длительность');if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=remote?remote.samples:Math.ceil(duration*SR),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),win=hann,prev=new Float64Array(N/2);let mags=new Float64Array(N/2);
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
+// The raw upload is awaited before the next block is filled.
+const rawPacket=disk?new Float32Array(capacity*135):null;
 let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});if(block.length!==count)throw Error('Неполные аудиоданные');}
 const source=remote?block:mono,offset=start-(remote?base:0);
 if(start>=0&&start+N<=length&&offset>=0&&offset+N<=source.length)rms=fillFFTWindow(source,offset,re,im);
 else for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}
-let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=new Float32Array(count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
+let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null;
 for(let f=0;f<n;f++){

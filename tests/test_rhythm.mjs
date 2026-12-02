@@ -209,3 +209,21 @@ for(const cycle of [[9,12,15,18],[10,13,16,19],[9,13,16,19]]){
 assert.equal(track(Array(32).fill(12)),null);
 assert.equal(track([9,12,15,18,13,19,10,16,9,16,19,12,10,18,13,15,19,10,12,16,9,15,18,13]),null);
 console.log('Four-part repeating motif, ambiguous patterns rejected: PASS');
+
+{
+ const self={postMessage(){}},make=new Function('self',src+'\nreturn analyse;')(self);
+ const samples=600*2*400+1,g=make({remote:{samples,disk:true},rate:24000,duration:samples/24000});
+ let step=g.next(),rawBuffer=null,rawCount=0,blocks=new Map();
+ while(!step.done){
+  const q=step.value;
+  if(!q.action){step=g.next(new Float32Array(q.count));continue;}
+  if(q.action==='read'){step=g.next(blocks.get(q.start).slice());continue;}
+  if(q.phase==='raw'){
+   if(rawBuffer===null)rawBuffer=q.body.buffer;else assert.equal(q.body.buffer,rawBuffer);
+   assert.equal(q.body.length,q.count*135);blocks.set(q.start,q.body.slice());rawCount++;
+  }else assert(q.body.every(x=>x===0));
+  step=g.next();
+ }
+ assert.equal(rawCount,3);
+}
+console.log('Raw disk upload uses one bounded buffer, including final partial block: PASS');

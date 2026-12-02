@@ -141,6 +141,27 @@ try{
  }finally{bufferRelease();await page.unroute('**/api/audio/analysis/read?*');}
  console.log('Browser: delayed analysis block holds and resumes sound at the matching frame PASS');
 
+ // A scene switch cancels an outstanding play preparation without waiting for the HTTP timeout.
+ await page.locator('#music').setInputFiles({name:'smoke-cancel-recovery.wav',mimeType:'audio/wav',buffer:wav});
+ await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ let releaseRecovery,enterRecovery;
+ const recoveryGate=new Promise(r=>releaseRecovery=r),recoveryEntered=new Promise(r=>enterRecovery=r);
+ await page.route('**/api/audio/analysis/read?*',async route=>{
+  if(new URL(route.request().url()).searchParams.get('start')==='600'){enterRecovery();await recoveryGate;}
+  return route.continue();
+ });
+ try{
+  await page.locator('#seek').evaluate(el=>{el.value='10.1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await recoveryEntered;
+  await page.locator('#play').click();
+  assert(await page.locator('#play').isDisabled());
+  await page.locator('#catalog button[data-id="04-club"]').click();
+  await page.waitForFunction(()=>!document.getElementById('play').disabled,{},{timeout:5000});
+  assert(await page.locator('#audio').evaluate(a=>a.paused));
+ }finally{releaseRecovery();await page.unroute('**/api/audio/analysis/read?*');}
+ await page.locator('#catalog button[data-id="05-halo"]').click();
+ await page.waitForFunction(()=>!document.getElementById('export').disabled);
+ console.log('Browser: stale scene recovery does not lock player controls PASS');
  await page.locator('#aspect').selectOption('portrait');
  await page.locator('#res').selectOption('720');
  assert.equal(await page.locator('#preview').evaluate(el=>el.width<el.height),true);
