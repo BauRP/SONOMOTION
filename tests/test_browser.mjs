@@ -335,6 +335,28 @@ try{
  await page.locator('#aspect').selectOption('landscape');
  await page.evaluate(()=>{document.getElementById('audio').play=window.__orientationOriginalPlay;delete window.__orientationOriginalPlay;delete window.__orientationResume;});
  console.log('Browser: playback resumes after changing orientation PASS');
+ // A real drag holds audio through all input events; only change
+ // requests resume, after the target video frame has been decoded.
+ await page.locator('#seek').evaluate(el=>{el.value='.10';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>!document.getElementById('audio').paused);
+ await page.evaluate(()=>{
+  const a=document.getElementById('audio'),native=a.play.bind(a);window.__dragPlay=a.play;window.__dragResumes=[];
+  a.play=function(){const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;window.__dragResumes.push({position:a.currentTime,seeking:a.seeking,blue:p[2]>p[0]+80,red:p[0]>p[2]+80});return native();};
+  const slider=document.getElementById('seek');slider.value='.2';slider.dispatchEvent(new Event('input',{bubbles:true}));slider.value='.4';slider.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await page.waitForFunction(()=>document.getElementById('audio').paused&&!document.getElementById('audio').seeking);
+ assert.equal(await page.evaluate(()=>window.__dragResumes.length),0);
+ await page.locator('#seek').evaluate(el=>el.dispatchEvent(new Event('change',{bubbles:true})));
+ await page.waitForFunction(()=>window.__dragResumes.length===1&&!document.getElementById('audio').paused,{},{timeout:15000});
+ let resumedSeek=await page.evaluate(()=>window.__dragResumes[0]);assert(resumedSeek.blue&&!resumedSeek.seeking&&Math.abs(resumedSeek.position-.4)<.01);
+ await page.locator('#rewind').click();
+ await page.waitForFunction(()=>window.__dragResumes.length===2&&!document.getElementById('audio').paused,{},{timeout:15000});
+ resumedSeek=await page.evaluate(()=>window.__dragResumes[1]);assert(resumedSeek.red&&!resumedSeek.seeking&&resumedSeek.position<.01);
+ await page.locator('#play').click();await page.waitForFunction(()=>document.getElementById('audio').paused);
+ await page.evaluate(()=>{document.getElementById('audio').play=window.__dragPlay;delete window.__dragPlay;delete window.__dragResumes;});
+ console.log('Browser: seek drag and rewind resume only with current decoded frame PASS');
+
 
 
  // Force one native play failure and inspect the actual frame before resume.

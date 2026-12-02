@@ -234,3 +234,10 @@ for(const [full,left,right] of [[26,9,17],[30,12,18],[32,13,19]]){
 }
 assert.equal(track([30,12,18,30,9,10,30,13,15,30,11,12,30,16,19]),null);
 console.log('Mixed full and disjoint subdivided beats: PASS');
+
+for(const [full,x,y,z] of [[36,9,12,15],[42,11,14,17],[48,13,16,19]]){
+ const result=track(Array.from({length:8},()=>[full,x,y,z]).flat());
+ assert(result&&Math.abs(result.bpm-3600/full)<.1&&result.confidence>=.8);
+}
+assert.equal(track([42,11,14,17,42,9,10,11,42,12,13,18,42,10,11,12,42,13,14,19]),null);
+console.log('Mixed full and unequal triplet rhythm: PASS');

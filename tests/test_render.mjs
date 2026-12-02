@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -300,3 +300,10 @@ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['miami','walk']){
  render(ctx,p,m,s,1,w,h);const quiet=can.toBufferSync('png');s.bands.fill(.8);render(ctx,p,m,s,1,w,h);const active=can.toBufferSync('png');assert(!quiet.equals(active));render(ctx,p,m,s,1,w,h);assert(active.equals(can.toBufferSync('png')));
 }
 console.log('Miami skyline and Walk foreground groups: complete spectrum and deterministic layouts PASS');
+
+for(let k=0;k<64;k++){
+ const s=emptySignal();s.bands[k]=1;
+ assert(cassettePalmLevels(s).some(x=>x>0));
+}
+assert(cassettePalmLevels(emptySignal()).every(x=>x===0));
+console.log('Cassette palm fronds cover all source bands: PASS');

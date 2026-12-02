@@ -17,10 +17,10 @@ const fftSwaps=Uint16Array.from(Array.from(reversed,(j,i)=>i<j?[i,j]:[]).flat())
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),mixedPairs=new Uint32Array(39),recent=new Int32Array(4);
- let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0,shortPending=0;
+ const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),mixedPairs=new Uint32Array(39),mixedTriples=new Uint32Array(58),shortRun=new Int32Array(3),recent=new Int32Array(4);
+ let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0,shortPending=0,shortCount=0;
  return {
-  pause(){previous=-1;previousGap=0;olderGap=0;history=0;shortPending=0;},
+  pause(){previous=-1;previousGap=0;olderGap=0;history=0;shortPending=0;shortCount=0;},
   push(frame){if(!Number.isInteger(frame)||frame<0||frame<=previous)return;if(previous>=0){const gap=frame-previous;total++;if(gap>=20&&gap<counts.length)counts[gap]++;
     if(previousGap){pairTotal++;const combined=previousGap+gap;
      if(Math.min(gap,previousGap)>=9&&Math.min(gap,previousGap)<20&&Math.abs(gap-previousGap)>=4&&combined>=20&&combined<=90)pairs[combined]++;
@@ -31,6 +31,14 @@ function tempoTracker(){
      if(shortPending){if(Math.abs(gap-shortPending)>=4)mixedPairs[gap+shortPending]++;shortPending=0;}
      else shortPending=gap;
     }else shortPending=0;
+    if(gap>=9&&gap<20){
+     shortRun[shortCount++]=gap;
+     if(shortCount===3){
+      const [x,y,z]=shortRun,lo=Math.min(x,y,z),hi=Math.max(x,y,z);
+      if(hi-lo>=5&&Math.abs(x-y)>=2&&Math.abs(x-z)>=2&&Math.abs(y-z)>=2)mixedTriples[x+y+z]++;
+      shortCount=0;
+     }
+    }else shortCount=0;
     if(olderGap&&previousGap){
      tripleTotal++;
      const combined=olderGap+previousGap+gap,lo=Math.min(olderGap,previousGap,gap),hi=Math.max(olderGap,previousGap,gap);
@@ -165,8 +173,19 @@ function tempoTracker(){
     const periodFrames=sum/(direct+split),score=direct+1.6*split,error=Math.abs(p-periodFrames);
     if(!mixed||score>mixed.score||(score===mixed.score&&error<mixed.error))mixed={periodFrames,score,error};
    }
-   if(!mixed)return null;
-   return {bpm:Math.round(36000/mixed.periodFrames)/10,confidence:mixed.score/total,periodFrames:mixed.periodFrames};
+   if(mixed)return {bpm:Math.round(36000/mixed.periodFrames)/10,confidence:mixed.score/total,periodFrames:mixed.periodFrames};
+   // Full beats alternating with measured unequal triplets. Count
+   // disjoint triples only; a regular estimator always takes priority.
+   let mixedThree=null;
+   for(let p=29;p<=55;p++){
+    let direct=0,split=0,sum=0;
+    for(let j=p-2;j<=p+2;j++){direct+=counts[j];split+=mixedTriples[j];sum+=j*(counts[j]+mixedTriples[j]);}
+    if(direct<4||direct/total<.25||split<3||(direct+3*split)/total<.95)continue;
+    const periodFrames=sum/(direct+split),score=direct+2.4*split,error=Math.abs(p-periodFrames);
+    if(!mixedThree||score>mixedThree.score||(score===mixedThree.score&&error<mixedThree.error))mixedThree={periodFrames,score,error};
+   }
+   if(!mixedThree)return null;
+   return {bpm:Math.round(36000/mixedThree.periodFrames)/10,confidence:mixedThree.score/total,periodFrames:mixedThree.periodFrames};
   }
  };
 }
