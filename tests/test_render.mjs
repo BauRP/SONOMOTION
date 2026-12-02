@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -254,3 +254,13 @@ for(const [w,h] of [[640,360],[360,640]]){
  assert(!low.equals(high));render(ctx,{scene:'halo'},m,s,1,w,h,{});assert(high.equals(canvas.toBufferSync('png')));
 }
 console.log('Halo independent frequency halves, both orientations and deterministic frames: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+ const hy=h*.69,u=Math.min(w,h);
+ for(let i=0;i<240;i++){
+  const f=rnd(i+91),x=rnd(i+123)*w,y=hy+(h-hy)*f*f,l=u*(.018+.12*f)*rnd(i+8);
+  assert.deepEqual(stageFloorStroke(w,h,hy,i),{x,y,end:x+l,alpha:.018+.06*rnd(i+77),width:.6+f*1.5});
+ }
+}
+console.log('Stage floor cache preserves all 960 reference strokes: PASS');

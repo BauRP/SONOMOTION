@@ -190,3 +190,14 @@ for(const p of [20,30,45,60,90]){
 }
 assert.equal(track([30,150,21,150,70,90,24,40,60,51]),null);
 console.log('Sparse five-period gaps require strong direct evidence: PASS');
+
+function referenceResample(pcm,ratio,length){
+ const expected=new Float32Array(length);
+ for(let i=0;i<length;i++){const from=i*ratio,to=Math.min(pcm.length,(i+1)*ratio);if(to<=from)continue;let sum=0;for(let j=Math.floor(from);j<Math.ceil(to);j++){const weight=Math.max(0,Math.min(to,j+1)-Math.max(from,j));if(weight)sum+=(pcm[j]||0)*weight;}expected[i]=sum/(to-from);}
+ return expected;
+}
+for(const ratio of [1,2,3,4,8])for(const size of [1,9,1201]){
+ const pcm=Float32Array.from({length:size},(_,i)=>Math.sin(i*.21)*.7),length=Math.ceil(size/ratio)+2;
+ assert.deepEqual(resample(pcm,24000*ratio,length),referenceResample(pcm,ratio,length));
+}
+console.log('Integer sample rate optimization: exact partial windows PASS');

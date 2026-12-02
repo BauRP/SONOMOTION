@@ -162,7 +162,14 @@ function validatePCM(samples){
 }
 function resampleMono(samples,rate,length){
  const mono=new Float32Array(length),ratio=rate/SR;
- if(ratio>=1){
+ if(Number.isInteger(ratio)&&ratio>=1){
+  for(let i=0;i<length;i++){
+   const from=i*ratio,to=Math.min(samples.length,from+ratio);
+   if(to<=from)continue;
+   let sum=0;for(let j=from;j<to;j++)sum+=samples[j]||0;
+   mono[i]=sum/(to-from);
+  }
+ }else if(ratio>=1){
   for(let i=0;i<length;i++){
    const from=i*ratio,to=Math.min(samples.length,(i+1)*ratio);
    if(to<=from)continue;

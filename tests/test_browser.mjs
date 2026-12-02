@@ -183,6 +183,30 @@ try{
  const manifest={version:1,id:'video-loop-test',name:'Video loop test',scene:'layers',assets:['loop.webm'],texts:[{id:'track',label:'Название',default:'Video loop test'}],layers:[{type:'video',asset:'loop.webm',w:1,h:1,fit:'cover'}]};
  execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
  await page.locator('#presetFile').setInputFiles(presetFile);
+ await page.locator('#catalog button[data-id="video-loop-test"]').waitFor();
+ await page.locator('#catalog button[data-id="05-halo"]').click();
+ await page.waitForFunction(()=>!document.getElementById('export').disabled);
+ await page.locator('#seek').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>!document.getElementById('audio').paused);
+ let releaseScene;
+ const sceneGate=new Promise(r=>releaseScene=r);
+ const sceneRoute=/\/asset\/video-loop-test\/loop\.webm(?:\?|$)/;
+ await page.route(sceneRoute,async route=>{await sceneGate;return route.continue();});
+ try{
+  const requested=page.waitForRequest(sceneRoute);
+  await page.locator('#catalog button[data-id="video-loop-test"]').click();
+  await requested;
+  await page.waitForFunction(()=>document.getElementById('audio').paused);
+  const held=await page.locator('#audio').evaluate(a=>a.currentTime);
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('#audio').evaluate(a=>a.currentTime),held);
+  releaseScene();
+  await page.waitForFunction(t=>{const a=document.getElementById('audio');return !a.paused&&a.currentTime>t+.05;},held,{timeout:20000});
+  await page.locator('#play').click();
+  await page.waitForFunction(()=>document.getElementById('audio').paused);
+ }finally{releaseScene();await page.unroute(sceneRoute);}
+ console.log('Browser: scene switching holds clock until new frame is ready PASS');
  await page.locator('#catalog button[data-id="video-loop-test"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  await page.locator('#refresh').click();

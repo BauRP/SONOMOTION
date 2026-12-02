@@ -33,7 +33,7 @@ function grad(c,x,y,x2,y2,stops){let g=c.createLinearGradient(x,y,x2,y2);stops.f
 function radial(c,x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,Math.max(1,r));g.addColorStop(0,col);g.addColorStop(1,'transparent');return g;}
 function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h);}
 function circle(c,x,y,r,fill,stroke=null,sw=1){if(r<=0)return;c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=sw;c.stroke()}}
-function line(c,pts,color,width=1){if(!pts.length)return;c.beginPath();c.moveTo(...pts[0]);for(let p of pts.slice(1))c.lineTo(...p);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}
+function line(c,pts,color,width=1){if(!pts.length)return;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}
 function poly(c,pts,col){c.beginPath();c.moveTo(...pts[0]);for(let p of pts.slice(1))c.lineTo(...p);c.closePath();c.fillStyle=col;c.fill()}
 function glow(c,x,y,r,col){rect(c,x-r,y-r,r*2,r*2,radial(c,x,y,r,col));}
 function rounded(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.stroke()}}
@@ -148,6 +148,12 @@ export function stageBurstLayout(w,h,j,t,v){
  }
  return {x,y,r};
 }
+// Cache static floor coefficients, not rendered frames.
+const stageFloor=Array.from({length:240},(_,i)=>[rnd(i+91),rnd(i+123),rnd(i+8),rnd(i+77)]);
+export function stageFloorStroke(w,h,hy,i){
+ const [f,x0,length,alpha]=stageFloor[i],u=Math.min(w,h),x=x0*w,y=hy+(h-hy)*f*f;
+ return {x,y,end:x+u*(.018+.12*f)*length,alpha:.018+.06*alpha,width:.6+f*1.5};
+}
 function stage(c,w,h,s,t,m,img,p){
  const cx=w/2,hy=h*.69,u=Math.min(w,h),pulse=clamp(Math.max(fx(s,'burst',s.onset),s.rhythm*.60)),light=fx(s,'lights',s.beat),beamBands=spectrumLevels(s,{},4);
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#080909'],[.65,'#111315'],[1,'#22262a']]));
@@ -160,7 +166,7 @@ function stage(c,w,h,s,t,m,img,p){
  atmospheric(c,w*.85,h*.10,u*.43,'#aebec147',.37+.24*light);
  atmospheric(c,w*.15,hy+h*.085,u*.43,'#c7dbdf4d',.26+.23*light,.15);
  atmospheric(c,w*.85,hy+h*.085,u*.43,'#c7dbdf4d',.26+.23*light,.15);
- for(let i=0;i<240;i++){let f=rnd(i+91),y=hy+(h-hy)*f*f,x=rnd(i+123)*w,l=u*(.018+.12*f)*rnd(i+8);line(c,[[x,y],[x+l,y]],`rgba(166,179,184,${.018+.06*rnd(i+77)})`,.6+f*1.5);}
+ for(let i=0;i<240;i++){const {x,y,end,alpha,width}=stageFloorStroke(w,h,hy,i);line(c,[[x,y],[end,y]],`rgba(166,179,184,${alpha})`,width);}
  const colors=['#ff5c36','#ffcb46','#25caff','#35f8d1','#ff3e9a'],burstBands=plasmaPeaks(s);
  for(let j=0;j<5;j++){let v=clamp(burstBands[j]*.50+pulse*.80);if(v<.025)continue;const {x,y,r}=stageBurstLayout(w,h,j,t,v),col=colors[j];
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=v*.7;glow(c,x,y,r*1.7,col+'74');
