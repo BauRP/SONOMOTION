@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -184,3 +184,15 @@ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['boombox','cassette
  }
 }
 console.log('Tape scenes retain deterministic energy/high reactions in both orientations: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const cover=hudCoverLayout(w,h),layout=hudTextTerrainLayout(w,h,true);
+ if(w<h)assert(cover.py+cover.iw*.765<layout.ty-h*.045-layout.sz*.5);
+ const cw=w-2*Math.min(w,h)*.045,quiet=emptySignal(),flat=hudTerrainRows(w,cw,quiet,layout.base,layout.depth,layout.amplitude);
+ for(let k=0;k<64;k++){
+  const s=emptySignal();s.bands[k]=1;const rows=hudTerrainRows(w,cw,s,layout.base,layout.depth,layout.amplitude);
+  assert(rows.every((row,j)=>row[k][1]<flat[j][k][1]&&row[k][1]>=layout.top-1e-8));
+  assert(rows.every(row=>row.length===64&&row.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y))));
+ }
+}
+console.log('HUD portrait separation and all 64 frequency columns: PASS');

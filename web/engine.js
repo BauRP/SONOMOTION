@@ -335,11 +335,24 @@ export function hudTextTerrainLayout(w,h,two){
  const amplitude=Math.min(u*.24,Math.max(0,base-top)-depth);
  return {ty,sz,trackY,trackSize,base,top,depth,amplitude};
 }
+export function hudCoverLayout(w,h){
+ const p=w<h,u=Math.min(w,h);
+ const iw=Math.min(w*(p?.40:.19),u*(p?.40:.32));
+ return {px:p?w*.5:w*.82,py:h*(p?.21:.34),iw};
+}
+export function hudTerrainRows(w,cw,s,base,depth,amplitude){
+ const peaks=Float64Array.from({length:64},(_,i)=>Math.pow(clamp(Number(s.bands[i])||0),.85));
+ return Array.from({length:10},(_,j)=>{
+  const dep=j/9;
+  return Array.from(peaks,(peak,i)=>[w/2+(i/63-.5)*cw*(1-dep*.20),base-dep*depth-peak*amplitude*(1-dep*.53)]);
+ });
+}
 function hud(c,w,h,s,t,m,img){
  const p=w<h,u=Math.min(w,h),pad=u*.045,cw=w-2*pad;rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#101b1b'],[.52,'#2c3434'],[1,'#091014']]));if(img.background){c.save();c.globalAlpha=.36;picture(c,img.background,0,0,w,h);c.restore()}else{for(let j=0;j<4;j++)atmospheric(c,w*(.12+j*.25),h*(.24+.36*rnd(j+4)),u*.48,'#83968f48',.22+.14*s.energy,.76);}
  for(let i=0;i<18;i++)line(c,[[pad,h*(.07+i*.049)],[w-pad,h*(.07+i*.049)]],'#67c4ae17',1);for(let i=0;i<22;i++)line(c,[[pad+i*cw/21,h*.07],[pad+i*cw/21,h*.91]],'#67c4ae15',1);c.strokeStyle='#448a7c';c.strokeRect(pad,h*.06,cw,h*.88);
- for(let j=0;j<4;j++){let x=pad+cw*rnd(j+8),y=h*(.12+.48*rnd(j+25));glow(c,x,y,u*.055,'rgba(255,54,66,.20)');circle(c,x,y,3+3*s.beat,'#ff4b5e');line(c,[[x-10,y],[x+10,y]],'#d75258',1)}
- let px=p?w*.5:w*.82,py=p?h*.24:h*.34,iw=Math.min(w*(p?.37:.19),u*.32);picture(c,img.cover,px-iw/2,py-iw/2,iw,iw);c.strokeStyle='#74c3a9';c.strokeRect(px-iw/2-3,py-iw/2-3,iw+6,iw+6);glassSheen(c,px-iw/2,py-iw/2,iw,iw,.15);for(const sign of [-1,1])for(const side of [-1,1]){let x=px+sign*(iw*.5+7),y=py+side*(iw*.5+7);line(c,[[x-sign*iw*.13,y],[x,y],[x,y-side*iw*.13]],'#83e4c3',1.8);}
+ const targets=spectrumLevels(s,{},4);
+ for(let j=0;j<4;j++){let x=pad+cw*rnd(j+8),y=h*(.12+.48*rnd(j+25)),v=targets[j];glow(c,x,y,u*(.055+.025*v),`rgba(255,54,66,${.20+.26*v})`);circle(c,x,y,3+3*s.beat+2*v,'#ff4b5e');line(c,[[x-10-5*v,y],[x+10+5*v,y]],'#d75258',1);}
+ const {px,py,iw}=hudCoverLayout(w,h);picture(c,img.cover,px-iw/2,py-iw/2,iw,iw);c.strokeStyle='#74c3a9';c.strokeRect(px-iw/2-3,py-iw/2-3,iw+6,iw+6);glassSheen(c,px-iw/2,py-iw/2,iw,iw,.15);for(const sign of [-1,1])for(const side of [-1,1]){let x=px+sign*(iw*.5+7),y=py+side*(iw*.5+7);line(c,[[x-sign*iw*.13,y],[x,y],[x,y-side*iw*.13]],'#83e4c3',1.8);}
  const meters=spectrumLevels(s,{},3);
  for(let j=0;j<3;j++){rect(c,px-iw/2,py+iw*(.55+j*.085),iw,.045*iw,'#17392e');rect(c,px-iw/2,py+iw*(.55+j*.085),iw*(.2+.8*meters[j]),.045*iw,'#57c1a0')}
  const tx=p?w*.5:pad+u*.018,align=p?'center':'left';
@@ -352,15 +365,15 @@ function hud(c,w,h,s,t,m,img){
  if(!p){for(let i=0;i<2;i++){let xx=w*(.61+i*.029),yy=ty-(two?h*.045:0),r=u*.032;line(c,[[xx-r*.7,yy-r],[xx+r*.3,yy],[xx-r*.7,yy+r]],'#79d6ae',2);}}
  label(c,m.track,tx,trackY,trackSize,{max:p?cw*.92:w*.60,align,weight:'900',color:'#f4f9f6',glow:'#c4eae0',blur:4});
  label(c,m.extra,pad+9,h*.09,u*.019,{max:cw*.7,align:'left',color:'#74d2af'});
- const rows=[];
- // Perspective spectral terrain: peak heights follow real frequency bands.
- for(let j=0;j<10;j++){let row=[],dep=j/9;
-  for(let i=0;i<64;i++){let f=i/63,v=s.bands[i]||0,peak=Math.pow(v,.85),xx=w/2+(f-.5)*cw*(1-dep*.20),yy=base-dep*depth-peak*amplitude*(1-dep*.53);row.push([xx,yy]);}
-  rows.push(row);
- }
+ const rows=hudTerrainRows(w,cw,s,base,depth,amplitude);
+ // Fill the existing foreground terrain with a soft spectral glow.
+ const foreground=rows[0],crest=grad(c,0,base-amplitude,0,base,[[0,`rgba(91,238,208,${.12+.18*s.mid})`],[1,'rgba(12,39,35,0)']]);
+ c.save();c.beginPath();c.rect(pad,Math.max(0,base-amplitude-depth),cw,amplitude+depth+1);c.clip();
+ poly(c,[[foreground[0][0],base],...foreground,[foreground[63][0],base]],crest);
+ c.restore();
  c.save();c.globalCompositeOperation='screen';
  for(let j=9;j>=0;j--){if(j===0){c.shadowColor='#b9efff';c.shadowBlur=13+8*s.energy;}line(c,rows[j],j===0?'#f1ffff':'#90c5cb65',j===0?2:1);c.shadowBlur=0;}
- for(let i=0;i<64;i+=3)line(c,rows.map(row=>row[i]),'#b8e4e45c',1);
+ for(let i=0;i<64;i+=3)line(c,rows.map(row=>row[i]),`rgba(184,228,228,${.25+.20*clamp(s.bands[i]||0)+.10*s.high})`,1);
  c.restore();shade(c,w,h);
 }
 function featherPalm(c,x,y,k,lean,t,color){
