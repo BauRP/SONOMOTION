@@ -95,7 +95,7 @@ async function recoverPreviewAnalysis(){
  const d=data,preset=selected,t=audio.currentTime||0;
  if(!d||!preset||exporting||playbackPending||preparePending||!readyAssets)return false;
  const start=d.disk?analysisBlockStart(d,t):null;
- if(!analysisError&&frameTime===t&&(!d.disk||analysisBlocks.has(start)))return true;
+ if(!analysisError&&!audio.seeking&&frameTime===t&&(!d.disk||analysisBlocks.has(start))&&previewVideosReady(sceneImages(preset),t))return true;
  const recovering=analysisError;
  const current=()=>data===d&&!exporting&&readyAssets&&selected?.id===preset.id&&selected?._revision===preset._revision&&audio.currentTime===t;
  // Keep the failed state until the requested analysis and video frames are ready.
@@ -237,6 +237,9 @@ async function loadAssetsOnce(p,signal){
  }finally{if(assets.get(p.id)?.items!==obj)releaseMedia(obj);}
 }
 function videoTime(v,t){return Number.isFinite(v.duration)&&v.duration>0?Math.max(0,Math.min(v.duration-.001,Math.max(0,t%v.duration))):0;}
+function previewVideosReady(im,t){
+ return [...new Set(Object.values(im))].every(v=>!(v instanceof HTMLVideoElement)||(!v.error&&v.readyState>=2&&!v.seeking&&Math.abs(v.currentTime-videoTime(v,t))<.002));
+}
 function syncPreviewVideos(im,t,precise=false){
  let ready=true;
  for(const v of new Set(Object.values(im))){
@@ -314,11 +317,15 @@ async function fallbackPlayback(resume=false){
   });
   if(gen!==loadGeneration)return false;
   if(t>0)audio.currentTime=Math.min(t,audio.duration||t);
+  frameTime=-1;
   status('Совместимое воспроизведение готово. Экспорт использует оригинал.');
-  if(resume)try{await audio.play()}catch{status('Нажмите ▶ для воспроизведения.')}
-  return true;
  }catch(e){audio.removeAttribute('src');audio.load();await releasePlayback();status('Воспроизведение недоступно: '+e.message+'. Экспорт исходной музыки доступен.',true);return false}
  finally{playbackPending=false;updateControls()}
+ // Keep the compatible source even if preparing the current frame fails.
+ if(resume&&await recoverPreviewAnalysis()){
+  try{await audio.play()}catch{status('Нажмите ▶ для воспроизведения.')}
+ }
+ return true;
 }
 $('music').onchange=async()=>{
  const f=$('music').files[0];$('music').value='';

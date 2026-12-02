@@ -202,4 +202,20 @@ try{
  assert.equal(await editField.inputValue(),'Әнші — мой текст');
  assert.deepEqual(errors,[]);
  console.log('Browser: live preset revision preserves edits and updates untouched defaults PASS');
+ // Force one native play failure and inspect the actual frame before resume.
+ await page.locator('#seek').evaluate(el=>{el.value='0.28';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>{const a=document.getElementById('audio'),c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return !a.seeking&&Math.abs(a.currentTime-.28)<.01&&p[0]>p[2]+80;});
+ await page.evaluate(()=>{
+  const a=document.getElementById('audio'),native=a.play.bind(a);let first=true;window.__compatiblePlay=[];
+  a.play=function(){if(first){first=false;return Promise.reject(new DOMException('test decoder failure','NotSupportedError'));}
+   const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;
+   window.__compatiblePlay.push({position:a.currentTime,red:p[0]>p[2]+80});return native();};
+ });
+ await page.locator('#play').click();
+ await page.waitForFunction(()=>window.__compatiblePlay.length>0,{},{timeout:30000});
+ const resumed=await page.evaluate(()=>window.__compatiblePlay[0]);assert(resumed.red);assert(Math.abs(resumed.position-.28)<.03);
+ await page.waitForFunction(()=>!document.getElementById('play').disabled);
+ assert.equal(await page.locator('#export').isEnabled(),true);
+ assert.deepEqual(errors,[]);
+ console.log('Browser: compatible audio resumes only after preparing current video frame PASS');
 }finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}

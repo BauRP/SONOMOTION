@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -221,3 +221,10 @@ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['glitch','walk']){
  assert(!quiet.equals(loud),scene);render(ctx,p,m,s,1,w,h,{});assert(loud.equals(canvas.toBufferSync('png')));
 }
 console.log('Glitch particles and Walk crowd react to frequency-only input: PASS');
+
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),s=emptySignal();
+ const paint=()=>{ctx.clearRect(0,0,w,h);perspectiveWater(ctx,w,h,h*.6,2,'#ffb46f',s);return canvas.toBufferSync('png');};
+ const quiet=paint();s.bands.fill(1);const peak=paint();assert(!quiet.equals(peak));assert(peak.equals(paint()));
+}
+console.log('Water spectrum and deterministic pixels in both orientations: PASS');
