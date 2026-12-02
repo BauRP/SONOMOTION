@@ -6,6 +6,7 @@ import sys
 import os
 import tempfile
 import zipfile
+import struct
 from server import read_preset
 
 MANIFEST = 'PACKAGE-INVENTORY.json'
@@ -51,12 +52,37 @@ def verify_notice_references(root):
         raise ValueError('Invalid third-party notice inventory: ' + str(exc)) from exc
 
 
+def verify_windows_executable(path):
+    # PE/COFF header and optional header must describe an AMD64 executable,
+    # not a DLL, a 32-bit program, or a truncated/renamed payload.
+    size = path.stat().st_size
+    with path.open('rb') as stream:
+        dos = stream.read(64)
+        if len(dos) != 64 or dos[:2] != b'MZ':
+            raise ValueError('Invalid Windows executable: ' + path.name)
+        offset = struct.unpack_from('<I', dos, 60)[0]
+        if offset < 64 or offset > min(size - 26, 1024 * 1024):
+            raise ValueError('Invalid PE header offset: ' + path.name)
+        stream.seek(offset)
+        pe = stream.read(26)
+        if len(pe) != 26 or pe[:4] != b'PE\\0\\0':
+            raise ValueError('Invalid PE signature: ' + path.name)
+        machine, sections, _, _, _, optional_size, flags = struct.unpack_from('<HHIIIHH', pe, 4)
+        magic = struct.unpack_from('<H', pe, 24)[0]
+        if (machine != 0x8664 or magic != 0x20b or not 1 <= sections <= 96
+                or optional_size < 112 or not flags & 0x0002 or flags & 0x2000
+                or offset + 24 + optional_size + sections * 40 > size):
+            raise ValueError('Expected complete Windows x64 executable: ' + path.name)
+
+
 def inventory(root):
     root = Path(root)
     for name in REQUIRED:
         path = root / name
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError('Missing or empty portable file: ' + name)
+    for name in ('SONOMOTION.exe', '_internal/ffmpeg.exe'):
+        verify_windows_executable(root / name)
     verify_notice_references(root)
     presets = list((root / '_internal/Визуализации').glob('*.mvpreset'))
     if {p.stem for p in presets} != set(STOCK) or any(not p.is_file() or p.is_symlink() or not p.stat().st_size for p in presets):

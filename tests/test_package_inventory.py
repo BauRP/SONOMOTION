@@ -3,6 +3,7 @@ import sys
 import tempfile
 import json
 import zipfile
+import struct
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from package_inventory import REQUIRED, MANIFEST, STOCK, write_inventory, verify_inventory
 
@@ -21,6 +22,16 @@ with tempfile.TemporaryDirectory() as tmp:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b'fixture')
+    def pe_fixture(machine=0x8664, magic=0x20b, flags=2):
+        result = bytearray(512)
+        result[:2] = b'MZ'
+        struct.pack_into('<I', result, 60, 64)
+        result[64:68] = b'PE\\0\\0'
+        struct.pack_into('<HHIIIHH', result, 68, machine, 1, 0, 0, 0, 240, flags)
+        struct.pack_into('<H', result, 88, magic)
+        return bytes(result)
+    for name in ('SONOMOTION.exe', '_internal/ffmpeg.exe'):
+        (root / name).write_bytes(pe_fixture())
     notices = root / 'THIRD-PARTY-NOTICES'
     for name in ('pyinstaller', 'imageio-ffmpeg'):
         (notices / name).mkdir()
@@ -55,7 +66,17 @@ with tempfile.TemporaryDirectory() as tmp:
     binary = root / '_internal/ffmpeg.exe'
     binary.write_bytes(b'changed')
     reject(root)
-    binary.write_bytes(b'fixture')
+    binary.write_bytes(pe_fixture())
+    verify_inventory(root)
+    for invalid in (pe_fixture(0x14c, 0x10b), pe_fixture(flags=0x2002), pe_fixture()[:100], b'not an exe'):
+        binary.write_bytes(invalid)
+        try:
+            write_inventory(root)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Accepted wrong executable architecture or damaged header')
+    binary.write_bytes(pe_fixture())
     verify_inventory(root)
     first = presets / '01-stage.mvpreset'
     original_preset = first.read_bytes()

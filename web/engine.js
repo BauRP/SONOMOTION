@@ -579,10 +579,19 @@ export function glitchWaveLayout(w,h){
  const u=Math.min(w,h),width=w*(w<h?.80:.64),y=h*.59;
  return {x:(w-width)/2,width,y,amplitude:Math.max(0,Math.min(u*.075,(h*.07-3.6)/1.8))};
 }
+export function glitchRippleY(w,h,sign,j,i,t,level){
+ const u=Math.min(w,h),cy=h*.50;
+ const distance=h*(.22+j*.014)+Math.sin(i*.20+t*1.3+j*.43)*u*.036+Math.sin(i*.6-j*.8+t*2)*u*.017+level*u*.04;
+ // Preserve the interior wave and smoothly compress its edge travel,
+ // leaving room for the stroke/glow at both frame boundaries.
+ const limit=h*.475,knee=h*.40;
+ const bounded=distance<=knee?distance:knee+(limit-knee)*Math.tanh((distance-knee)/(limit-knee));
+ return cy+sign*bounded;
+}
 function glitch(c,w,h,s,t,m,img){
  const cx=w/2,cy=h*.50,u=Math.min(w,h),hit=clamp(Math.max(fx(s,'glitch',s.beat),s.rhythm*.65));rect(c,0,0,w,h,'#080711');for(const side of [-1,1]){atmospheric(c,cx,cy+side*h*.29,w*.68,'#a4284968',.42+.32*s.energy,.24);atmospheric(c,cx,cy+side*h*.35,w*.60,'#674dc268',.34+.18*s.high,.31);}
  const rippleBands=spectrumLevels(s,{},50),sparkBands=spectrumLevels(s,{},35);
- for(const sign of [-1,1]){for(let j=0;j<12;j++){let pts=[],col=`hsla(${(j*31+t*14+sign*35+360)%360},92%,58%,${.13+.23*s.high})`;for(let i=0;i<50;i++){let x=w*i/49,y=cy+sign*(h*(.22+j*.014)+Math.sin(i*.20+t*1.3+j*.43)*u*.036+Math.sin(i*.6-j*.8+t*2)*u*.017+rippleBands[i]*u*.04);pts.push([x,y])}c.save();c.shadowColor=col;c.shadowBlur=12;line(c,pts,col,3.5);c.restore()}
+ for(const sign of [-1,1]){for(let j=0;j<12;j++){let pts=[],col=`hsla(${(j*31+t*14+sign*35+360)%360},92%,58%,${.13+.23*s.high})`;for(let i=0;i<50;i++){let x=w*i/49,y=glitchRippleY(w,h,sign,j,i,t,rippleBands[i]);pts.push([x,y])}c.save();c.shadowColor=col;c.shadowBlur=12;line(c,pts,col,3.5);c.restore()}
  for(let j=0;j<14;j++)for(let i=0;i<35;i++){let x=cx+(i-17)*w/34*(.65+j*.035),y=cy+sign*(h*.15+j*h*.022+Math.sin(i*.35+j*.4+t)*u*.012);circle(c,x,y,.6+1.5*rnd(i+j*51)+1.3*sparkBands[i],`hsla(${(i*9+j*18+t*8)%360},90%,65%,${.10+.18*s.energy+.24*sparkBands[i]})`)}}
  rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));const size=Math.min(u*.067,w*.075),shift=hit*u*.012*Math.sin(t*29);if(hit>.05){label(c,m.title,cx+shift,cy-h*.055,size,{max:w*.86,weight:'900',color:'#ff43ac',alpha:hit*.8});label(c,m.title,cx-shift,cy-h*.055,size,{max:w*.86,weight:'900',color:'#33e9ff',alpha:hit*.8})}label(c,m.title,cx,cy-h*.055,size,{max:w*.86,weight:'900',glow:'#ce69fa'});const waveLayout=glitchWaveLayout(w,h),waveShape=Array.from({length:64},(_,i)=>[i/63,Math.sin(i/63*Math.PI)**.6,clamp(Number(s.wave[i])||0,-1,1)]);for(let j=4;j>=0;j--){const pts=waveShape.map(([f,amp,v])=>[waveLayout.x+f*waveLayout.width,waveLayout.y+v*waveLayout.amplitude*(1+j*.20)*amp+j*.9]);c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}label(c,[m.artist,m.track].filter(Boolean).join('  —  '),cx,h*.91,u*.026,{max:w*.9,color:'#d2c5e6',weight:'400'});shade(c,w,h);
 }

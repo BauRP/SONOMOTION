@@ -227,8 +227,27 @@ function tempoTracker(){
     const periodFrames=sum/(direct+split),score=direct+3.2*split,error=Math.abs(p-periodFrames);
     if(!mixed4||score>mixed4.score||(score===mixed4.score&&error<mixed4.error))mixed4={periodFrames,score,error};
    }
-   if(!mixed4)return null;
-   return {bpm:Math.round(36000/mixed4.periodFrames)/10,confidence:mixed4.score/total,periodFrames:mixed4.periodFrames};
+   if(mixed4)return {bpm:Math.round(36000/mixed4.periodFrames)/10,confidence:mixed4.score/total,periodFrames:mixed4.periodFrames};
+   // A live performer can vary the beat length and occasionally omit
+   // an accent. Require a broad, populated direct cluster, independently
+   // confirmed doubled intervals, and near-total coverage. Never add beats.
+   let elasticSparse=null;
+   for(let p=24;p<=90;p++){
+    let direct=0,missed=0,sum=0,left=0,right=0,core=0,occupied=0;
+    for(let j=p-4;j<=p+4;j++){
+     const hits=counts[j];direct+=hits;sum+=j*hits;
+     if(hits)occupied++;
+     if(j<p)left+=hits;else if(j>p)right+=hits;
+     if(Math.abs(j-p)<=2)core+=hits;
+    }
+    for(let j=2*p-8;j<=2*p+8;j++){missed+=counts[j];sum+=j*.5*counts[j];}
+    if(direct<8||direct/total<.65||missed<3||(direct+missed)/total<.95||left<2||right<2||core<2||occupied<5||direct-core<3)continue;
+    const periodFrames=sum/(direct+missed),score=core+.85*(direct-core)+.65*missed,error=Math.abs(p-periodFrames);
+    if(error>1.5)continue;
+    if(!elasticSparse||score>elasticSparse.score||(score===elasticSparse.score&&error<elasticSparse.error))elasticSparse={periodFrames,score,error};
+   }
+   if(!elasticSparse)return null;
+   return {bpm:Math.round(36000/elasticSparse.periodFrames)/10,confidence:elasticSparse.score/total,periodFrames:elasticSparse.periodFrames};
   }
  };
 }

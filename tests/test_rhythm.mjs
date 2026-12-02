@@ -283,3 +283,10 @@ console.log('Mixed full and unequal four-part rhythm: PASS');
  }
 }
 console.log('Exact bounded percentile selection for ordered, duplicate and irregular inputs: PASS');
+
+for(const p of [32,48,72]){
+ const gaps=Array.from({length:2},()=>[-4,-3,-2,0,2,3,4,0].map(x=>p+x)).flat().concat([2*p-6,2*p,2*p+6]);
+ const result=track(gaps);assert(result&&Math.abs(result.bpm-3600/p)<.1&&result.confidence>=.8);
+}
+assert.equal(track([28,36,28,36,28,36,28,36,28,36,58,64,70]),null);
+console.log('Live varying cadence with missing accents: PASS');
