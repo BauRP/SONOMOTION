@@ -125,7 +125,14 @@ function draw(force=false){
  const elapsed=$('elapsed'),clock=playbackClock(t);if(elapsed.textContent!==clock)elapsed.textContent=clock;
  const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-t)>=.01)seek.value=t;
 }
-function loop(ms){if(!exporting&&ms-previewStamp>=32){previewStamp=ms;if(!audio.paused||audio.seeking||frameTime!==audio.currentTime||assets.get(selected?.id)?.items&&Object.values(assets.get(selected.id).items).some(v=>v instanceof HTMLVideoElement&&v.error))draw()}raf=requestAnimationFrame(loop)}
+function loop(ms){
+ if(!exporting&&selected&&readyAssets&&ms-previewStamp>=32){
+  previewStamp=ms;
+  const videoError=Object.values(assets.get(selected.id)?.items||{}).some(v=>v instanceof HTMLVideoElement&&v.error);
+  if(videoError||(!analysisError&&(!audio.paused||audio.seeking||frameTime!==audio.currentTime)))draw();
+ }
+ raf=requestAnimationFrame(loop);
+}
 // A thumbnail caches identity, never a strong reference to a decoded media resource.
 const mediaIdentities=new WeakMap();let mediaSequence=0;
 function mediaIdentity(value){if(!mediaIdentities.has(value))mediaIdentities.set(value,++mediaSequence);return mediaIdentities.get(value);}

@@ -175,3 +175,11 @@ for(const cycle of [[9,12,15],[11,15,18],[10,13,19]]){
 assert.equal(track([9,12,15,10,19,11,17,9,13,18,12,16,10,19,12,15]),null);
 assert.equal(track(Array(20).fill(12)),null);
 console.log('Repeating unequal three-part subdivisions: PASS');
+
+const swapContext={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};
+vm.createContext(swapContext);vm.runInContext(src,swapContext);
+const swaps=vm.runInContext('fftSwaps',swapContext),reverse=vm.runInContext('reversed',swapContext);
+const reference=[];
+for(let i=0;i<reverse.length;i++)if(i<reverse[i])reference.push(i,reverse[i]);
+assert.deepEqual(Array.from(swaps),reference);
+console.log('Precomputed FFT swaps preserve the exact original permutation: PASS');

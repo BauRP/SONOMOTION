@@ -174,3 +174,13 @@ for(const [w,h] of [[640,360],[360,640]]){
  }
 }
 console.log('Club six spectral lights and deterministic output: PASS');
+
+for(const [w,h] of [[640,360],[360,640]])for(const scene of ['boombox','cassette']){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene},m={artist:'Әнші',track:'Ғажап'};
+ render(ctx,p,m,emptySignal(),2,w,h,{});const quiet=canvas.toBufferSync('png');
+ for(const band of ['energy','high']){
+  const s=emptySignal();s[band]=1;render(ctx,p,m,s,2,w,h,{});const loud=canvas.toBufferSync('png');
+  assert(!quiet.equals(loud));render(ctx,p,m,s,2,w,h,{});assert(loud.equals(canvas.toBufferSync('png')));
+ }
+}
+console.log('Tape scenes retain deterministic energy/high reactions in both orientations: PASS');
