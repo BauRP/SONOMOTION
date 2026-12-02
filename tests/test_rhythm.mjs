@@ -143,3 +143,14 @@ for(const p of [40,60,80]){
 }
 for(const g of [[36,44,36,44,36,44,36,44,36,44],[36,37,38,39,51,52,53,54,36,37,51,52]])assert.equal(track(g),null);
 console.log('Elastic live cadence and ambiguous interval rejection: PASS');
+
+const damagedContext={self:{postMessage(){}},Math,Float32Array,Float64Array,Uint16Array,Array,Number};
+vm.createContext(damagedContext);vm.runInContext(src,damagedContext);
+const damagedAnalyse=vm.runInContext('analyse',damagedContext);
+const generator=damagedAnalyse({remote:{samples:800,disk:true},rate:24000,duration:800/24000});
+let step=generator.next();assert.equal(step.value.count,800);
+step=generator.next(new Float32Array(800));assert.equal(step.value.phase,'raw');
+step=generator.next();assert.equal(step.value.action,'read');
+const corrupted=new Float32Array(2*135);corrupted[100]=NaN;
+assert.throws(()=>generator.next(corrupted),/Повреждённые отсчёты/);
+console.log('Corrupted disk analysis rejected before normalization: PASS');

@@ -39,6 +39,11 @@ try{
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
  assert.match(await page.locator('#status').textContent(),/Музыка готова/);
  assert.equal(await page.locator('#music').isEnabled(),true);
+ // A fully rendered paused frame must not repeatedly rewrite its clock.
+ await page.waitForFunction(()=>document.getElementById('audio').paused);
+ await page.evaluate(()=>{window.__clockWrites=0;window.__clockObserver=new MutationObserver(records=>window.__clockWrites+=records.length);window.__clockObserver.observe(document.getElementById('elapsed'),{childList:true,subtree:true,characterData:true});});
+ await page.waitForTimeout(250);
+ assert.equal(await page.evaluate(()=>{window.__clockObserver.disconnect();return window.__clockWrites}),0);
  // Empty new file must not discard a successfully prepared song.
  await page.locator('#music').setInputFiles({name:'empty.wav',mimeType:'audio/wav',buffer:Buffer.alloc(0)});
  await page.waitForFunction(()=>document.getElementById('status').textContent==='Пустой аудиофайл');

@@ -1,7 +1,7 @@
 import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics} from './engine.js';
 import {streamExportFrames,waitForExportValue} from './export-pipeline.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
-const analysisBlocks=new Map(),analysisPending=new Map();let analysisError=false;
+const analysisBlocks=new Map(),analysisPending=new Map(),analysisControllers=new Map();let analysisError=false;
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
 let readyAssets=false;let info,all=[],selected=null,models=new Map(),images=new Map(),assets=new Map(),data=null,musicFile=null,musicURL=null,analysisWorker=null,loadGeneration=0,exporting=false,abortExport=false,job=null,signature='',frameTime=-1,raf=0,scanBusy=false,assetGen=0,previewStamp=0;
 function status(s,error=false){$('status').textContent=s;$('status').className=error?'error':'';}
@@ -40,17 +40,18 @@ function sceneImages(p){
 }
 function dims(preview=false){let h=Number($('res').value),land=$('aspect').value==='landscape';let w=Math.round(h*16/9);if(preview){h=540;w=960;}return land?[w,h]:[h,w]}
 function resize(){let [w,h]=dims(true);cv.width=w;cv.height=h;$('shapeTag').textContent=$('aspect').value==='landscape'?'16:9':'9:16';frameTime=-1;draw(true)}
-function resetAnalysisCache(){analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
+function resetAnalysisCache(){for(const controller of analysisControllers.values())controller.abort();analysisControllers.clear();analysisBlocks.clear();analysisPending.clear();analysisError=false;frameTime=-1;}
 function frameIndex(d,t){return Math.max(0,Math.min(d.n-1,Math.round(t*60)))}
 function analysisBlockStart(d,t){return Math.floor(frameIndex(d,t)/600)*600;}
-async function readAnalysisBlock(d,start,id){
- const count=Math.min(600,d.n-start),controller=new AbortController();
+async function readAnalysisBlock(d,start,id,controller){
+ const count=Math.min(600,d.n-start);
  const timer=setTimeout(()=>controller.abort(),30000);
  try{
   const r=await fetch(url('/api/audio/analysis/read',{id,phase:'normalized',start,count}),{method:'POST',headers:{'X-MVS-Token':info.token},signal:controller.signal});
   if(!r.ok)throw Error('Не удалось прочитать музыкальный анализ');
   const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
   const values=new Float32Array(buf);
+  for(const value of values)if(!Number.isFinite(value))throw Error('Повреждённый музыкальный анализ');
   return {n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
  }catch(e){if(controller.signal.aborted)throw Error('Истекло время чтения музыкального анализа');throw e;}
  finally{clearTimeout(timer);}
@@ -58,15 +59,16 @@ async function readAnalysisBlock(d,start,id){
 function getBlock(d,start){
  if(analysisBlocks.has(start)){const b=analysisBlocks.get(start);analysisBlocks.delete(start);analysisBlocks.set(start,b);return Promise.resolve(b)}
  if(analysisPending.has(start))return analysisPending.get(start);
- const id=audioSession;
+ const id=audioSession,controller=new AbortController();
+ analysisControllers.set(start,controller);
  const request=(async()=>{
-  const block=await readAnalysisBlock(d,start,id);
-  if(id!==audioSession)throw Error('Музыка изменена');
+  const block=await readAnalysisBlock(d,start,id,controller);
+  if(controller.signal.aborted||id!==audioSession)throw Error('Музыка изменена');
   analysisBlocks.set(start,block);while(analysisBlocks.size>3)analysisBlocks.delete(analysisBlocks.keys().next().value);
   return block;
  })();
  analysisPending.set(start,request);
- const clear=()=>{if(analysisPending.get(start)===request)analysisPending.delete(start)};
+ const clear=()=>{if(analysisPending.get(start)===request)analysisPending.delete(start);if(analysisControllers.get(start)===controller)analysisControllers.delete(start)};
  request.then(clear,clear);
  return request;
 }
@@ -109,9 +111,10 @@ function draw(force=false){
    else frameTime=-1;}catch(e){failPreview('Ошибка предпросмотра: '+e.message);return;}
   }
  }
- $('elapsed').textContent=playbackClock(t);if(Number.isFinite(audio.duration))$('seek').value=t;
+ const elapsed=$('elapsed'),clock=playbackClock(t);if(elapsed.textContent!==clock)elapsed.textContent=clock;
+ const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-t)>=.01)seek.value=t;
 }
-function loop(ms){if(!exporting&&ms-previewStamp>=32){previewStamp=ms;draw()}raf=requestAnimationFrame(loop)}
+function loop(ms){if(!exporting&&ms-previewStamp>=32){previewStamp=ms;if(!audio.paused||audio.seeking||frameTime!==audio.currentTime||assets.get(selected?.id)?.items&&Object.values(assets.get(selected.id).items).some(v=>v instanceof HTMLVideoElement&&v.error))draw()}raf=requestAnimationFrame(loop)}
 // A thumbnail caches identity, never a strong reference to a decoded media resource.
 const mediaIdentities=new WeakMap();let mediaSequence=0;
 function mediaIdentity(value){if(!mediaIdentities.has(value))mediaIdentities.set(value,++mediaSequence);return mediaIdentities.get(value);}

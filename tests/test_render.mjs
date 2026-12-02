@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -126,3 +126,11 @@ for(const [w,h] of [[640,360],[360,640]]){
  }
 }
 console.log('Halo portrait cover, separate titles and sub/high reaction: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const pulse of [0,1]){
+ const l=avatarPortraitLayout(w,h,pulse),[left,right]=avatarSpectrumLayout(w,h,l.r);
+ assert(l.r*1.035<w/2&&l.cy+l.r*1.035<h*.74);
+ assert(left.edge<left.outer&&left.outer<left.inner&&right.inner<right.outer&&right.outer<right.edge);
+ assert(Math.abs(l.r/l.u-(w<h?.18:.147)*(1+.025*pulse))<1e-9);
+}
+console.log('Avatar portrait cover and remaining spectrum tails in four sizes: PASS');
