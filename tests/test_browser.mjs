@@ -218,4 +218,17 @@ try{
  assert.equal(await page.locator('#export').isEnabled(),true);
  assert.deepEqual(errors,[]);
  console.log('Browser: compatible audio resumes only after preparing current video frame PASS');
+ await page.evaluate(()=>document.getElementById('audio').pause());
+ await page.waitForFunction(()=>document.getElementById('audio').paused);
+ // Start while a real seek is outstanding; play may only be called after seeked.
+ await page.evaluate(()=>{
+  const a=document.getElementById('audio'),previous=a.play.bind(a);
+  window.__playWhileSeeking=[];
+  a.play=function(){window.__playWhileSeeking.push(a.seeking);return previous();};
+  a.currentTime=.4;document.getElementById('play').click();
+ });
+ await page.waitForFunction(()=>window.__playWhileSeeking.length>0,{},{timeout:15000});
+ assert.deepEqual(await page.evaluate(()=>window.__playWhileSeeking),[false]);
+ assert.deepEqual(errors,[]);
+ console.log('Browser: play waits for audio seek completion PASS');
 }finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}

@@ -90,6 +90,19 @@ function previewSignal(d,t){
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
  return signalAt(block,(f-start)/60);
 }
+// Media seeking can outlive currentTime's synchronous update.
+function waitPreviewAudioSeek(media){
+ if(!media.seeking)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  let done=false,timer;
+  function finish(err){if(done)return;done=true;clearTimeout(timer);media.removeEventListener('seeked',check);media.removeEventListener('error',bad);media.removeEventListener('emptied',bad);err?reject(err):resolve();}
+  function check(){if(!media.seeking)finish();}
+  function bad(){finish(Error('Не удалось перемотать музыку'));}
+  timer=setTimeout(()=>finish(Error('Музыка не отвечает при перемотке')),8000);
+  media.addEventListener('seeked',check);media.addEventListener('error',bad);media.addEventListener('emptied',bad);
+  if(media.error)bad();else check();
+ });
+}
 // Do not start audio over a stale frame after seeking or a failed read.
 async function recoverPreviewAnalysis(){
  const d=data,preset=selected,t=audio.currentTime||0;
@@ -102,12 +115,14 @@ async function recoverPreviewAnalysis(){
  playbackPending=true;updateControls();
  status(recovering?'Восстановление музыкального анализа…':'Подготовка кадра для воспроизведения…');
  try{
+  if(audio.seeking)await waitPreviewAudioSeek(audio);
+  if(!current()||audio.seeking)return false;
   if(d.disk){prioritizePreviewBlock(start);await getBlock(d,start);}
-  if(!current())return false;
+  if(!current()||audio.seeking)return false;
   await seekExportVideos(sceneImages(selected),t);
   if(!current())return false;
   analysisError=false;frameTime=-1;draw(true);
-  if(!current()||analysisError||frameTime!==t){if(data===d&&readyAssets)analysisError=true;return false;}
+  if(!current()||audio.seeking||analysisError||frameTime!==t||!previewVideosReady(sceneImages(preset),t)){if(data===d&&readyAssets)analysisError=true;return false;}
   status(recovering?'Музыкальный анализ восстановлен.':'Кадр готов к воспроизведению.');
   return true;
  }catch(e){if(current()){analysisError=true;audio.pause();status((recovering?'Не удалось восстановить анализ: ':'Не удалось подготовить кадр: ')+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}

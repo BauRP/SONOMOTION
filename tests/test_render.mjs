@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -228,3 +228,14 @@ for(const [w,h] of [[640,360],[360,640]]){
  const quiet=paint();s.bands.fill(1);const peak=paint();assert(!quiet.equals(peak));assert(peak.equals(paint()));
 }
 console.log('Water spectrum and deterministic pixels in both orientations: PASS');
+
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d');
+ const paint=accent=>{ctx.clearRect(0,0,w,h);featherPalm(ctx,w*.5,h*.9,Math.min(w,h)/350,0,2,'#a3c78f',accent);return canvas.toBufferSync('png');};
+ const still=paint(0),accent=paint(1);assert(!still.equals(accent));assert(accent.equals(paint(1)));
+}
+for(const count of [8,9,13,35,64,90,128])for(const mirror of [true,false]){
+ const s=emptySignal();s.bands.fill(.42);
+ for(const direction of ['forward','reverse'])assert(spectrumLevels(s,{band:[3,59],direction},count,mirror).every(v=>Math.abs(v-.42)<1e-6));
+}
+console.log('Palm musical sway and stable cached spectrum mapping: PASS');
