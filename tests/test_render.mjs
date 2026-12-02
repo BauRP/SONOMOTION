@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -362,3 +362,18 @@ for(const [w,h] of [[640,360],[360,640]]){
  m.title='';render(ctx,p,m,s,1,w,h);assert(!frame.equals(canvas.toBufferSync('png')));
 }
 console.log('Glitch long title and RGB layers stay clear of waveform: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ for(const boxes of [haloCaptionBoxes(w,h),miamiCaptionBoxes(w,h,1.034)]){
+  assert(boxes.artist.y+boxes.artist.h/2<boxes.track.y-boxes.track.h/2);
+  for(const b of Object.values(boxes))assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
+ }
+ const a=avatarCaptionBox(w,h);assert(a.y+a.h/2<h*.855-Math.min(w,h)*.045);
+}
+for(const [w,h] of [[640,360],[360,640]])for(const scene of ['halo','miami','avatar']){
+ const can=new Canvas(w,h),ctx=can.getContext('2d'),s=emptySignal(),p={scene},m={artist:'Қазақша ұзын атау / Длинное название исполнителя / English performer name',track:'Очень длинное название песни / Әуеннің ұзын атауы / English song title'};
+ s.bass=.6;render(ctx,p,m,s,1,w,h);const frame=can.toBufferSync('png');
+ render(ctx,p,m,s,1,w,h);assert(frame.equals(can.toBufferSync('png')));
+ render(ctx,p,{artist:'',track:''},s,1,w,h);assert(!frame.equals(can.toBufferSync('png')));
+}
+console.log('Halo, Miami and Avatar long captions: separate areas and deterministic frames PASS');

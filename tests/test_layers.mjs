@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -137,3 +137,21 @@ console.log('Failed image drawing unwinds the canvas stack: PASS');
  assert.equal(result.lines.join(''),value);
 }
 console.log('Long-word wrapping retains grapheme boundaries and exact text PASS');
+
+{
+ const value='  Қазақша ұзын атау / Русское название / English title  ',calls=[];
+ let depth=0;
+ const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},translate(){},beginPath(){},rect(){},clip(){},measureText(v){return {width:[...v].length*Number(this.font.match(/([\d.]+)px/)?.[1]||12)*.6};},fillText(v,x,y){calls.push({v,x,y});}};
+ const b={x:100,y:50,w:120,h:80,size:30};
+ sceneCaption(ctx,value,b,[{color:'#fff'},{color:'#f0f'}]);
+ assert.equal(depth,0);assert(calls.length>=4&&calls.length%2===0);
+ for(let j=0;j<2;j++)assert.equal(calls.slice(j*calls.length/2,(j+1)*calls.length/2).map(x=>x.v).join(''),value);
+}
+console.log('Built-in multiline captions preserve text in every glow pass: PASS');
+
+{
+ let depth=0;
+ const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},measureText(){throw Error('font error');}};
+ assert.throws(()=>sceneCaption(ctx,'Text',{x:10,y:10,w:20,h:20,size:10},[{}]),/font error/);
+ assert.equal(depth,0);
+}
