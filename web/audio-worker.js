@@ -62,6 +62,22 @@ function tempoTracker(){
     if(!extended||score>extended.score||(score===extended.score&&Math.abs(p-periodFrames)<extended.error))extended={score,periodFrames,error:Math.abs(p-periodFrames)};
    }
    if(extended)return {bpm:Math.round(36000/extended.periodFrames)/10,confidence:extended.score/total,periodFrames:extended.periodFrames};
+   // Elastic live pulse: keep strict estimators first and reject alternating clusters.
+   let elastic=null;
+   if(total>=8)for(let p=35;p<=86;p++){
+    let count=0,sum=0,left=0,right=0,core=0,occupied=0;
+    for(let j=p-4;j<=p+4;j++){
+     const n=counts[j];count+=n;sum+=j*n;if(n)occupied++;
+     if(j<p)left+=n;else if(j>p)right+=n;
+     if(Math.abs(j-p)<=2)core+=n;
+    }
+    if(count/total<.85||left<2||right<2||core<2||occupied<5||count-core<3)continue;
+    const periodFrames=sum/count,score=core+.85*(count-core);
+    if(Math.abs(periodFrames-p)>1.5)continue;
+    if(!elastic||score>elastic.score||(score===elastic.score&&Math.abs(p-periodFrames)<elastic.error))
+     elastic={periodFrames,score,error:Math.abs(p-periodFrames)};
+   }
+   if(elastic)return {bpm:Math.round(36000/elastic.periodFrames)/10,confidence:elastic.score/total,periodFrames:elastic.periodFrames};
    // Unequal, repeating short/long subdivisions can hide the underlying period.
    // Only accept the combined period when adjacent pairs agree overwhelmingly.
    if(pairTotal<6)return null;

@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -109,3 +109,20 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  assert(Math.abs(l.width/w-(w<h?.8:.64))<1e-8);
 }
 console.log('Glitch waveform stays inside the central panel in both orientations: PASS');
+
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const l=haloLayout(w,h);
+ assert(l.iy+l.ir*1.09<l.cy);
+ assert(l.iy-l.ir*1.09>l.cy-l.r);
+ assert(l.artistY+l.artistSize*.5<l.trackY-l.trackSize*.5);
+ assert(Math.abs(l.ir/l.r-(w<h?.23:.175))<1e-9);
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const c=new Canvas(w,h),ctx=c.getContext('2d'),p={scene:'halo'},m={artist:'Әнші',track:'Ғажап'};
+ render(ctx,p,m,emptySignal(),1,w,h,{});const silent=c.toBufferSync('png');
+ for(const band of ['sub','high']){
+  const s=emptySignal();s[band]=1;render(ctx,p,m,s,1,w,h,{});const loud=c.toBufferSync('png');
+  assert(!silent.equals(loud));render(ctx,p,m,s,1,w,h,{});assert(loud.equals(c.toBufferSync('png')));
+ }
+}
+console.log('Halo portrait cover, separate titles and sub/high reaction: PASS');

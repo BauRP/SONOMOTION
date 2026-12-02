@@ -136,3 +136,10 @@ for(const gap of [20,30,45,90]){
  assert.equal(paused.result().sections[1],null);
 }
 console.log('Measured boundary intervals retained; no crossing silent breaks: PASS');
+
+for(const p of [40,60,80]){
+ const gaps=Array.from({length:2},()=>[-4,-3,-2,0,2,3,4,0].map(x=>p+x)).flat();
+ const elastic=track(gaps);assert(elastic&&Math.abs(elastic.bpm-3600/p)<.1&&elastic.confidence>=.85);
+}
+for(const g of [[36,44,36,44,36,44,36,44,36,44],[36,37,38,39,51,52,53,54,36,37,51,52]])assert.equal(track(g),null);
+console.log('Elastic live cadence and ambiguous interval rejection: PASS');
