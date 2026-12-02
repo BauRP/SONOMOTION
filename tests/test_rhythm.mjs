@@ -154,3 +154,16 @@ step=generator.next();assert.equal(step.value.action,'read');
 const corrupted=new Float32Array(2*135);corrupted[100]=NaN;
 assert.throws(()=>generator.next(corrupted),/Повреждённые отсчёты/);
 console.log('Corrupted disk analysis rejected before normalization: PASS');
+
+const fastContext={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};
+vm.createContext(fastContext);vm.runInContext(src,fastContext);
+const fill=vm.runInContext('fillFFTWindow',fastContext),windowHann=vm.runInContext('hann',fastContext);
+const source=Float32Array.from({length:4096},(_,i)=>i%19===0?0:Math.sin(i*.17)*.3);
+for(const offset of [0,1,400,1024,2048]){
+ const re=new Float64Array(2048),im=new Float64Array(2048).fill(2);let rms=0;
+ for(let i=0;i<2048;i++)rms+=(source[offset+i]||0)**2;
+ assert.equal(fill(source,offset,re,im),rms);
+ for(let i=0;i<2048;i++)assert.equal(re[i],(source[offset+i]||0)*windowHann[i]);
+ assert(im.every(x=>x===0));
+}
+console.log('Interior FFT window preserves values, RMS and zero imaginary input: PASS');

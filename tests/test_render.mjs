@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -134,3 +134,15 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const pul
  assert(Math.abs(l.r/l.u-(w<h?.18:.147)*(1+.025*pulse))<1e-9);
 }
 console.log('Avatar portrait cover and remaining spectrum tails in four sizes: PASS');
+
+for(const [w,h] of [[720,1280],[1080,1920]])for(let j=0;j<5;j++)for(const t of [0,1,10,100,21600]){
+ const {x,y,r}=stageBurstLayout(w,h,j,t,1);
+ assert(r>0&&x-1.55*r>=0&&x+1.55*r<=w&&y-r>0&&y+r<h*.69);
+}
+for(const [w,h] of [[1280,720],[1920,1080]])for(let j=0;j<5;j++){
+ const t=4,v=.8,l=stageBurstLayout(w,h,j,t,v);
+ assert.equal(l.x,w*(.13+j*.185)+Math.sin(t*.56+j*2)*w*.055);
+ assert.equal(l.y,h*(.39+.15*Math.sin(t*.83+j*1.8)));
+ assert.equal(l.r,Math.min(w,h)*(.026+v*.145));
+}
+console.log('Stage five burst positions: bounded portrait and original landscape: PASS');

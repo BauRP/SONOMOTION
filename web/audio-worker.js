@@ -145,13 +145,24 @@ function resampleMono(samples,rate,length){
  }
  return mono;
 }
+// The interior FFT windows need no per-sample source or bounds branch.
+// Keep zero padding and arithmetic order exactly as in the edge path.
+function fillFFTWindow(source,offset,re,im){
+ let rms=0;
+ for(let i=0;i<N;i++){const x=source[offset+i]||0;rms+=x*x;re[i]=x*hann[i];im[i]=0;}
+ return rms;
+}
 function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Math.ceil(remote.samples/H):Math.ceil(duration*60);if(!n||n>1296000)throw Error('Неверная длительность');if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=remote?remote.samples:Math.ceil(duration*SR),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),win=hann,prev=new Float64Array(N/2);let mags=new Float64Array(N/2);
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
-for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});}for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=new Float32Array(count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
+for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});if(block.length!==count)throw Error('Неполные аудиоданные');}
+const source=remote?block:mono,offset=start-(remote?base:0);
+if(start>=0&&start+N<=length&&offset>=0&&offset+N<=source.length)rms=fillFFTWindow(source,offset,re,im);
+else for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}
+let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{for(let j=0;j<B;j++){let [a,b]=bandRanges[j];let v=0;for(let k=a;k<b;k++)v=Math.max(v,mags[k]);raw[off+j]=Math.sqrt(v);}for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=new Float32Array(count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 for(let f=0;f<n;f++){
-  let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};validatePCM(body);raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
+  let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};if(body.length!==count*135)throw Error('Неполный блок анализа');validatePCM(body);raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
   let off=local*(B+7),r=raw[off+B+4];
   let bassRaw=Math.min(2,(raw[off+B]/norms[B]+raw[off+B+1]/norms[B+1])/2);
   let rms=Math.min(2,r/norms[B+4]),flux=Math.min(3,raw[off+B+5]/norms[B+5]);

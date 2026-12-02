@@ -135,13 +135,25 @@ export function plasmaPeaks(s){
  for(let k=0;k<64;k++){const j=Math.floor(k*5/64);peaks[j]=Math.max(peaks[j],clamp(Number(s.bands[k])||0));}
  return peaks;
 }
+export function stageBurstLayout(w,h,j,t,v){
+ const u=Math.min(w,h),portrait=w<h;
+ let x=w*(.13+j*.185)+Math.sin(t*.56+j*2)*w*.055,y=h*(.39+.15*Math.sin(t*.83+j*1.8));
+ let r=u*(.026+v*.145);
+ if(portrait){
+  const anchors=[[.26,.28],[.74,.28],[.50,.42],[.26,.56],[.74,.56]],a=anchors[j];
+  x=w*(a[0]+.025*Math.sin(t*.56+j*2));y=h*(a[1]+.025*Math.sin(t*.83+j*1.8));
+  // Keep the moving luminous cores and their fine sparks inside the portrait.
+  r=Math.min(r,(Math.min(x,w-x)-u*.015)/1.55);
+ }
+ return {x,y,r};
+}
 function stage(c,w,h,s,t,m,img,p){
- const cx=w/2,hy=h*.69,u=Math.min(w,h),pulse=clamp(Math.max(fx(s,'burst',s.onset),s.rhythm*.60)),light=fx(s,'lights',s.beat);
+ const cx=w/2,hy=h*.69,u=Math.min(w,h),pulse=clamp(Math.max(fx(s,'burst',s.onset),s.rhythm*.60)),light=fx(s,'lights',s.beat),beamBands=spectrumLevels(s,{},4);
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#080909'],[.65,'#111315'],[1,'#22262a']]));
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#25292b'],[.35,'#171a1c'],[1,'#060809']]));
- for(let j=0;j<4;j++){const x=w*(.12+j*.253),y=j%2?h*.46:h*.035,end=x+Math.sin(t*.26+j)*w*.045; c.save();c.globalCompositeOperation='screen';c.globalAlpha=.12+.12*light;
+ for(let j=0;j<4;j++){const x=w*(.12+j*.253),y=j%2?h*.46:h*.035,end=x+Math.sin(t*.26+j)*w*.045; c.save();c.globalCompositeOperation='screen';c.globalAlpha=.12+.12*light+.09*beamBands[j];
  poly(c,[[x-3,y],[end-u*.19,hy],[end+u*.19,hy],[x+3,y]],grad(c,x,y,end,hy,[[0,'#d7dce0'],[.38,'#697277'],[1,'transparent']]));glow(c,x,y,u*.11,'#9eabb0');c.restore();circle(c,x,y,3.5,'#e3e8e9');
- c.save();c.translate(end,hy+h*.075);c.scale(.68,.22);glow(c,0,0,u*.29,'#a3b3ba66');c.restore();}
+ c.save();c.translate(end,hy+h*.075);c.scale(.68,.22);c.globalAlpha=.55+.45*beamBands[j];glow(c,0,0,u*.29,'#a3b3ba66');c.restore();}
  // Faint overhead pools and reflected stage light give the empty scene depth.
  atmospheric(c,w*.15,h*.10,u*.43,'#aebec147',.37+.24*light);
  atmospheric(c,w*.85,h*.10,u*.43,'#aebec147',.37+.24*light);
@@ -149,7 +161,7 @@ function stage(c,w,h,s,t,m,img,p){
  atmospheric(c,w*.85,hy+h*.085,u*.43,'#c7dbdf4d',.26+.23*light,.15);
  for(let i=0;i<240;i++){let f=rnd(i+91),y=hy+(h-hy)*f*f,x=rnd(i+123)*w,l=u*(.018+.12*f)*rnd(i+8);line(c,[[x,y],[x+l,y]],`rgba(166,179,184,${.018+.06*rnd(i+77)})`,.6+f*1.5);}
  const colors=['#ff5c36','#ffcb46','#25caff','#35f8d1','#ff3e9a'],burstBands=plasmaPeaks(s);
- for(let j=0;j<5;j++){let v=clamp(burstBands[j]*.50+pulse*.80),x=w*(.13+j*.185)+Math.sin(t*.56+j*2)*w*.055,y=h*(.39+.15*Math.sin(t*.83+j*1.8));if(v<.025)continue;let r=u*(.026+v*.145),col=colors[j];
+ for(let j=0;j<5;j++){let v=clamp(burstBands[j]*.50+pulse*.80);if(v<.025)continue;const {x,y,r}=stageBurstLayout(w,h,j,t,v),col=colors[j];
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=v*.7;glow(c,x,y,r*1.7,col+'74');
  for(let k=0;k<33;k++){let a=rnd(j*77+k)*TAU+t*.4,d=r*(.25+.8*rnd(k+5)),pts=[];for(let q=0;q<6;q++){let a2=a+q*.34+Math.sin(t*2+k+q)*.42,rr=d*(.72+q*.10);pts.push([x+Math.cos(a2)*rr,y+Math.sin(a2)*rr*.68]);}c.globalAlpha=v*(.16+.52*rnd(k+9));line(c,pts,col,1.4+v*2.8);c.globalAlpha*=.75;line(c,pts,'#fff4dc',.55);}
  for(let k=0;k<20;k++){let a=rnd(k+331+j*20)*TAU,rr=r*(.45+rnd(k+15)*1.1);c.globalAlpha=v*rnd(k+12)*.65;circle(c,x+Math.cos(a)*rr,y+Math.sin(a)*rr*.8,.8+2*rnd(k+3),col);}
