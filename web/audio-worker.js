@@ -1,12 +1,36 @@
 /* Offline deterministic analysis: log bands, onsets, envelope and signed waveform. */
 const N=2048, H=400, SR=24000, B=64;
+// Exact order statistic: partition only the range containing the requested
+// sample. Three-way partition handles repeated values and silence efficiently.
+// Bound the worst case with a native typed-array sort fallback.
+function selectPercentile(values,k){
+ let lo=0,hi=values.length-1,budget=2*Math.ceil(Math.log2(values.length+1));
+ while(lo<hi){
+  if(budget--<=0){values.subarray(lo,hi+1).sort();return values[k];}
+  const a=values[lo],b=values[(lo+hi)>>>1],c=values[hi];
+  const pivot=Math.max(Math.min(a,b),Math.min(Math.max(a,b),c));
+  let left=lo,i=lo,right=hi;
+  while(i<=right){
+   const v=values[i];
+   if(v<pivot){values[i++]=values[left];values[left++]=v;}
+   else if(v>pivot){values[i]=values[right];values[right--]=v;}
+   else i++;
+  }
+  if(k<left)hi=left-1;else if(k>right)lo=right+1;else return values[k];
+ }
+ return values[lo];
+}
 // Reuse one typed buffer for the exact same sampled 96th percentile.
 function normalizationLevels(raw,n,stride,diskSamples){
  const count=Math.ceil(n/stride),scratch=new Float32Array(count),levels=new Float64Array(B+6);
  for(let j=0;j<B+6;j++){
-  for(let i=0;i<count;i++)scratch[i]=diskSamples?diskSamples[i*(B+6)+j]:raw[i*stride*(B+7)+j];
-  scratch.sort();
-  levels[j]=Math.max(j<B?.012:.0002,scratch[Math.min(count-1,Math.floor(count*.96))]||0);
+  const floor=j<B?.012:.0002,k=Math.min(count-1,Math.floor(count*.96));
+  let below=0;
+  for(let i=0;i<count;i++){
+   const v=diskSamples?diskSamples[i*(B+6)+j]:raw[i*stride*(B+7)+j];
+   scratch[i]=v;if(scratch[i]<=floor)below++;
+  }
+  levels[j]=below>k?floor:Math.max(floor,selectPercentile(scratch,k)||0);
  }
  return levels;
 }

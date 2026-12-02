@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -334,3 +334,13 @@ for(const value of ['  Қазақша  ұзын\tатау  ','Русское   �
  const lines=hudTitleLines(value);assert.equal(lines.join(''),value);assert(lines.length<=2);
 }
 console.log('HUD title preserves original characters and whitespace: PASS');
+
+for(const [w,h] of [[640,360],[360,640]]){
+ const box=walkLyricLayout(w,h);
+ assert(box.y-box.h/2>=0&&box.y+box.h/2<=h*.18);
+ const can=new Canvas(w,h),ctx=can.getContext('2d'),s=emptySignal(),p={scene:'walk'},m={title:'Очень длинное название композиции Қазақша ұзын ән атауы English title with several words',artist:'Әнші',track:'Әуен'};
+ render(ctx,p,m,s,1,w,h);const full=can.toBufferSync('png');
+ render(ctx,p,m,s,1,w,h);assert(full.equals(can.toBufferSync('png')));
+ m.lyrics='[00:00]';render(ctx,p,m,s,1,w,h);assert(!full.equals(can.toBufferSync('png')));
+}
+console.log('Walk long lyrics fit dedicated area in both orientations; timed blank: PASS');

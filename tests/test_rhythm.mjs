@@ -273,3 +273,13 @@ for(const cycle of [[48,9,11,13,15],[56,11,13,15,17],[64,13,15,17,19]]){
 }
 assert.equal(track(Array.from({length:10},()=>[48,12,12,12,12]).flat()),null);
 console.log('Mixed full and unequal four-part rhythm: PASS');
+
+{
+ const select=new Function('self',src+'\nreturn selectPercentile;')({});
+ for(const n of [1,2,3,64,601,12000])for(let mode=0;mode<6;mode++){
+  const input=Float32Array.from({length:n},(_,i)=>mode===0?0:mode===1?i:mode===2?n-i:mode===3?i%7:mode===4?Math.sin(i*71.35):Math.abs(i-n/2));
+  const sorted=input.slice().sort();
+  for(const k of [0,Math.floor(n*.5),Math.floor(n*.96),n-1])assert.equal(select(input.slice(),k),sorted[k]);
+ }
+}
+console.log('Exact bounded percentile selection for ordered, duplicate and irregular inputs: PASS');
