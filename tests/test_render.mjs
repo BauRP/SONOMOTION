@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY} from '../web/engine.js';
+import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -352,3 +352,13 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  }
 }
 console.log('Glitch ripple geometry stays inside all export formats: PASS');
+
+for(const [w,h] of [[640,360],[360,640]]){
+ const b=glitchTitleLayout(w,h),wave=glitchWaveLayout(w,h);
+ assert(b.y+b.h/2<wave.y-wave.amplitude*1.8);
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),s=emptySignal(),p={scene:'glitch'},m={title:'Қазақша ұзын атау / Длинное название / English song title',artist:'Әнші'};
+ s.beat=1;render(ctx,p,m,s,1,w,h);const frame=canvas.toBufferSync('png');
+ render(ctx,p,m,s,1,w,h);assert(frame.equals(canvas.toBufferSync('png')));
+ m.title='';render(ctx,p,m,s,1,w,h);assert(!frame.equals(canvas.toBufferSync('png')));
+}
+console.log('Glitch long title and RGB layers stay clear of waveform: PASS');

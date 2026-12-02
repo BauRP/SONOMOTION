@@ -65,7 +65,7 @@ def verify_windows_executable(path):
             raise ValueError('Invalid PE header offset: ' + path.name)
         stream.seek(offset)
         pe = stream.read(26)
-        if len(pe) != 26 or pe[:4] != b'PE\\0\\0':
+        if len(pe) != 26 or pe[:4] != bytes((80, 69, 0, 0)):
             raise ValueError('Invalid PE signature: ' + path.name)
         machine, sections, _, _, _, optional_size, flags = struct.unpack_from('<HHIIIHH', pe, 4)
         magic = struct.unpack_from('<H', pe, 24)[0]

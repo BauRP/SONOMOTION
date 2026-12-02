@@ -26,9 +26,10 @@ with tempfile.TemporaryDirectory() as tmp:
         result = bytearray(512)
         result[:2] = b'MZ'
         struct.pack_into('<I', result, 60, 64)
-        result[64:68] = b'PE\\0\\0'
+        result[64:68] = bytes((80, 69, 0, 0))
         struct.pack_into('<HHIIIHH', result, 68, machine, 1, 0, 0, 0, 240, flags)
         struct.pack_into('<H', result, 88, magic)
+        assert len(result) == 512 and result[64:68].hex() == '50450000'
         return bytes(result)
     for name in ('SONOMOTION.exe', '_internal/ffmpeg.exe'):
         (root / name).write_bytes(pe_fixture())

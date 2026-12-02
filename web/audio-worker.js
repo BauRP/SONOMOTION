@@ -246,8 +246,26 @@ function tempoTracker(){
     if(error>1.5)continue;
     if(!elasticSparse||score>elasticSparse.score||(score===elasticSparse.score&&error<elasticSparse.error))elasticSparse={periodFrames,score,error};
    }
-   if(!elasticSparse)return null;
-   return {bpm:Math.round(36000/elasticSparse.periodFrames)/10,confidence:elasticSparse.score/total,periodFrames:elasticSparse.periodFrames};
+   if(elasticSparse)return {bpm:Math.round(36000/elasticSparse.periodFrames)/10,confidence:elasticSparse.score/total,periodFrames:elasticSparse.periodFrames};
+   // Uneven direct intervals plus independently measured triple gaps.
+   // The previous stricter estimators have priority; never synthesize beats.
+   let elasticTriple=null;
+   for(let p=24;p<=90;p++){
+    let direct=0,twice=0,thrice=0,sum=0,left=0,right=0,core=0,occupied=0;
+    for(let j=p-4;j<=p+4;j++){
+     const hits=counts[j];direct+=hits;sum+=j*hits;
+     if(hits)occupied++;if(j<p)left+=hits;else if(j>p)right+=hits;
+     if(Math.abs(j-p)<=2)core+=hits;
+    }
+    for(let j=2*p-8;j<=2*p+8;j++){twice+=counts[j];sum+=j*.5*counts[j];}
+    for(let j=3*p-12;j<=3*p+12;j++){thrice+=counts[j];sum+=j/3*counts[j];}
+    if(direct<10||direct/total<.65||thrice<3||(direct+twice+thrice)/total<.96||left<2||right<2||core<2||occupied<5||direct-core<3)continue;
+    const periodFrames=sum/(direct+twice+thrice),score=core+.85*(direct-core)+.65*twice+.45*thrice,error=Math.abs(p-periodFrames);
+    if(error>1.5)continue;
+    if(!elasticTriple||score>elasticTriple.score||(score===elasticTriple.score&&error<elasticTriple.error))elasticTriple={periodFrames,score,error};
+   }
+   if(!elasticTriple)return null;
+   return {bpm:Math.round(36000/elasticTriple.periodFrames)/10,confidence:elasticTriple.score/total,periodFrames:elasticTriple.periodFrames};
   }
  };
 }

@@ -290,3 +290,10 @@ for(const p of [32,48,72]){
 }
 assert.equal(track([28,36,28,36,28,36,28,36,28,36,58,64,70]),null);
 console.log('Live varying cadence with missing accents: PASS');
+
+for(const p of [32,48,72]){
+ const gaps=Array.from({length:2},()=>[-4,-3,-2,0,2,3,4,0].map(x=>p+x)).flat().concat([3*p-9,3*p,3*p+9]);
+ const result=track(gaps);assert(result&&Math.abs(result.bpm-3600/p)<.1&&result.confidence>=.8);
+}
+assert.equal(track([28,36,28,36,28,36,28,36,28,36,28,36,87,96,105]),null);
+console.log('Live varying cadence with triple gaps: PASS');
