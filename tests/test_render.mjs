@@ -144,7 +144,7 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  assert(l.iy+l.ir*1.09<l.cy);
  assert(l.iy-l.ir*1.09>l.cy-l.r);
  assert(l.artistY+l.artistSize*.5<l.trackY-l.trackSize*.5);
- assert(Math.abs(l.ir/l.r-(w<h?.23:.175))<1e-9);
+ assert(Math.abs(l.ir/l.r-(w<h?.23:.165))<1e-9);
 }
 for(const [w,h] of [[640,360],[360,640]]){
  const c=new Canvas(w,h),ctx=c.getContext('2d'),p={scene:'halo'},m={artist:'Әнші',track:'Ғажап'};
@@ -682,3 +682,6 @@ console.log('Scene 04 calibrated rings, local floor reflections and photo color 
  }
 }
 console.log('Scene 05 quiet depth, bass arc opening and separate flash envelope: PASS');
+
+// Scene 05 measured landscape proportions.
+for(const [w,h] of [[1280,720],[1920,1080]]){const p=haloLayout(w,h);assert(Math.abs(p.r/h-.532)<1e-9);assert(Math.abs(p.ir/p.r-.165)<1e-9);assert(Math.abs((p.artistY-p.cy)/p.r-.145)<1e-9);}
