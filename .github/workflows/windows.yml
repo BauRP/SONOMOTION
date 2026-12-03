@@ -44,7 +44,7 @@ jobs:
           sha256sum Визуализации/*.mvpreset > /tmp/sono-presets.sha256
           python make_presets.py
           sha256sum -c /tmp/sono-presets.sha256
-          python -m compileall -q server.py make_presets.py audio_preview.py export_frames.py disk_budget.py collect_notices.py package_inventory.py
+          python -m compileall -q server.py make_presets.py audio_preview.py export_frames.py disk_budget.py collect_notices.py package_inventory.py candidate_bundle.py
           node --check web/engine.js
           node --check web/app.js
           node --check web/audio-worker.js
@@ -110,6 +110,7 @@ jobs:
           python make_presets.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item retained-candidate/binary/ffmpeg.exe ffmpeg.exe
+          Copy-Item retained-candidate/binary/SHA256SUMS.json ffmpeg-binary-manifest.json
           $candidate = (Resolve-Path retained-candidate/binary).Path
           $candidate | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           python tests/test_streaming.py
@@ -118,10 +119,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_ffmpeg_status.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_audio_preview.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build and self-test Windows portable application
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --name SONOMOTION --add-data 'web;web' --add-data 'Визуализации;Визуализации' --add-binary 'ffmpeg.exe;.' server.py
+          python -m PyInstaller --noconfirm --clean --onedir --name SONOMOTION --add-data 'web;web' --add-data 'Визуализации;Визуализации' --add-binary 'ffmpeg.exe;.' --add-data 'ffmpeg-binary-manifest.json;.' server.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:SONOMOTION_HOME = "$env:RUNNER_TEMP\sonomotion-smoke"
           & dist/SONOMOTION/SONOMOTION.exe --self-test

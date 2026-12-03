@@ -6,6 +6,7 @@ from array import array
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames, verify_encoded_frames, verify_mp4
 from disk_budget import require_space, decode_limit, analysis_size
+import candidate_bundle
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
 LIB = HOME / 'Визуализации'
@@ -130,7 +131,32 @@ def rescue_quiet_downmix(tmp, command, size, timeout):
         side.unlink(missing_ok=True)
 
 
+@functools.lru_cache(maxsize=4)
+def verify_bundled_ffmpeg(binary, manifest, binary_identity, manifest_identity):
+    # Frozen builds must use the exact audited executable; a PATH fallback
+    # would silently bypass the license and integrity contract.
+    try:
+        entries=candidate_bundle.read_pin(Path(manifest),candidate_bundle.BINARY_PIN)
+        candidate_bundle.verify_file(Path(binary),entries['ffmpeg.exe'])
+        return str(binary)
+    except (OSError,ValueError,TypeError,KeyError):
+        return None
+
+def bundled_ffmpeg(root):
+    binary=root/'ffmpeg.exe'
+    manifest=root/'ffmpeg-binary-manifest.json'
+    try:
+        if binary.is_symlink() or manifest.is_symlink(): return None
+        def identity(path):
+            st=path.stat()
+            return st.st_size,st.st_mtime_ns,st.st_ctime_ns
+        return verify_bundled_ffmpeg(str(binary),str(manifest),identity(binary),identity(manifest))
+    except OSError:
+        return None
+
 def ffmpeg():
+    if getattr(sys,'frozen',False):
+        return bundled_ffmpeg(ROOT)
     for p in [ROOT/'ffmpeg.exe', Path(sys.executable).parent/'ffmpeg.exe', HOME/'ffmpeg.exe', ROOT/'ffmpeg', HOME/'ffmpeg']:
         if p.is_file(): return str(p)
     path=shutil.which('ffmpeg')
@@ -160,7 +186,7 @@ def probe_ffmpeg_binary(exe,stamp,size):
 
 def ffmpeg_status():
     exe=ffmpeg()
-    if not exe: return False,False,'FFmpeg не найден'
+    if not exe: return False,False,('Встроенный FFmpeg отсутствует или повреждён. Восстановите полную папку приложения.' if getattr(sys,'frozen',False) else 'FFmpeg не найден')
     try:
         stat=Path(exe).stat()
         return probe_ffmpeg_binary(exe,stat.st_mtime_ns,stat.st_size)

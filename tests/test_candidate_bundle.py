@@ -25,9 +25,14 @@ with tempfile.TemporaryDirectory() as tmp:
         package=root/'package';folder=package/'THIRD-PARTY-NOTICES'
         folder.mkdir(parents=True);(package/'_internal').mkdir()
         binary=package/'_internal/ffmpeg.exe';binary.write_bytes(binaries['ffmpeg.exe'])
+        runtime_manifest=package/'_internal/ffmpeg-binary-manifest.json'
+        runtime_manifest.write_bytes((retained/'binary'/c.MANIFEST).read_bytes())
         c.collect_candidate(folder,binary,retained)
         data=json.loads((folder/'ffmpeg-provenance.json').read_text())
         c.verify_packaged(package,data)
+        saved=runtime_manifest.read_bytes();runtime_manifest.write_bytes(b'{}')
+        reject(lambda:c.verify_packaged(package,data))
+        runtime_manifest.write_bytes(saved)
         reject(lambda:c.verify_packaged(package,{**data,'public_release_cleared':True}))
         binary.write_bytes(b'wrong');reject(lambda:c.verify_packaged(package,data))
         binary.write_bytes(binaries['ffmpeg.exe'])

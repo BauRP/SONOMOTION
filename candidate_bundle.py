@@ -110,6 +110,7 @@ def verify_packaged(root,data):
     binaries=read_pin(folder/'ffmpeg-binary-manifest.json',BINARY_PIN)
     if data!=provenance(binaries) or data['public_release_cleared'] is not False:
         raise ValueError('Invalid candidate provenance')
+    read_pin(root/'_internal/ffmpeg-binary-manifest.json',BINARY_PIN)
     verify_file(root/'_internal/ffmpeg.exe',binaries['ffmpeg.exe'])
     verify_file(folder/'FFmpeg-LICENSE.txt',binaries['LICENSE.txt'])
     entries=notice_entries(sources)

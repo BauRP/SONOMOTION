@@ -18,6 +18,8 @@ class PreviewCache:
         self.lock = threading.RLock()
         self.preparing = threading.Lock()
         self.items = {}
+        self.closed = False
+        self.process = None
 
     def prepare(self, exe, save_input, duration_limit, *, prepared=False):
         if not self.preparing.acquire(blocking=False):
@@ -25,6 +27,8 @@ class PreviewCache:
         tmp = None
         try:
             with self.lock:
+                if self.closed:
+                    raise ValueError('Приложение закрывается')
                 if self.items:
                     raise ValueError('Предыдущая копия воспроизведения ещё используется')
             tmp = Path(tempfile.mkdtemp(prefix='sonomotion-preview-'))
@@ -38,18 +42,33 @@ class PreviewCache:
                 if not 0<duration<=duration_limit: raise ValueError('Неверная длительность музыки')
                 require_space(tmp,int(duration*24000)+1024*1024)
             else: require_space(tmp,0)
-            subprocess.run([exe, '-hide_banner', '-loglevel', 'error', '-nostdin',
+            command=[exe, '-hide_banner', '-loglevel', 'error', '-nostdin',
                 '-protocol_whitelist', 'file,pipe', '-format_whitelist', AUDIO_FORMATS,
                 '-i', str(source), '-map', '0:a:0', '-vn', '-ac', '2', '-ar', '48000',
                 '-t', str(duration_limit), '-c:a', 'libmp3lame', '-b:a', '192k',
-                '-y', str(output)], check=True, timeout=max(300,min(1800,duration_limit//12)),
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                '-y', str(output)]
+            with self.lock:
+                if self.closed: raise ValueError('Приложение закрывается')
+                proc=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                self.process=proc
+            try:
+                try:
+                    code=proc.wait(timeout=max(300,min(1800,duration_limit//12)))
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                    raise
+                if code: raise subprocess.CalledProcessError(code,command)
+            finally:
+                with self.lock:
+                    if self.process is proc: self.process=None
             if not output.is_file() or output.stat().st_size == 0:
                 raise ValueError('Не удалось подготовить звук')
             source.unlink()
             require_space(tmp,0)
             key = secrets.token_urlsafe(24)
             with self.lock:
+                if self.closed: raise ValueError('Приложение закрывается')
                 self.items[key] = {'tmp': tmp, 'path': output, 'last': time.monotonic(), 'readers': 0, 'retired': False}
             tmp = None
             return key
@@ -86,6 +105,12 @@ class PreviewCache:
 
     def close(self):
         with self.lock:
+            self.closed=True
+            proc=self.process
+            if proc is not None and proc.poll() is None:
+                try: proc.kill()
+                except OSError:
+                    if proc.poll() is None: raise
             for key, item in list(self.items.items()):
                 self._retire(key, item)
 

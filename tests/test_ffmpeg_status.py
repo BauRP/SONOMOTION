@@ -25,3 +25,25 @@ with patch('server.subprocess.run',side_effect=[version,good]) as run:
     assert probe_ffmpeg_binary('example',1,1)[1]
     assert run.call_count==2
 print('FFmpeg readiness, required encoders, failure and cache: PASS')
+
+# Frozen package must not fall back to an arbitrary PATH executable.
+import hashlib,json,tempfile
+import server
+with tempfile.TemporaryDirectory() as tmp:
+    root=pathlib.Path(tmp)
+    binary=root/'ffmpeg.exe';binary.write_bytes(b'qualified fixture')
+    manifest=root/'ffmpeg-binary-manifest.json'
+    raw=json.dumps({'ffmpeg.exe':{'bytes':binary.stat().st_size,'sha256':hashlib.sha256(binary.read_bytes()).hexdigest()}}).encode()
+    manifest.write_bytes(raw)
+    with patch.object(server.sys,'frozen',True,create=True),patch.object(server,'ROOT',root),patch.object(server.candidate_bundle,'BINARY_PIN',hashlib.sha256(raw).hexdigest()),patch.object(server.shutil,'which',side_effect=AssertionError('Unexpected PATH fallback')):
+        server.verify_bundled_ffmpeg.cache_clear()
+        assert server.ffmpeg()==str(binary)
+        assert server.ffmpeg()==str(binary)
+        assert server.verify_bundled_ffmpeg.cache_info().hits==1
+        binary.write_bytes(b'altered')
+        assert server.ffmpeg() is None
+        binary.write_bytes(b'qualified fixture')
+        manifest.unlink()
+        assert server.ffmpeg() is None
+        assert not server.ffmpeg_status()[0]
+print('Frozen executable identity, cache and no PATH fallback: PASS')
