@@ -22,21 +22,135 @@ foreach ($entry in $inventory.files) {
     if (!(Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing installed file: $p" }
     if ((Get-Item -LiteralPath $p).Length -ne $entry.bytes -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.sha256) { throw "Installed file mismatch: $p" }
 }
-$shell = New-Object -ComObject WScript.Shell
+# Read the native Unicode link rather than the automation object's formatted icon string.
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Text;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+[ComImport, Guid("000214F9-0000-0000-C000-000000000046"),
+ InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface SonoShellLinkW {
+    [PreserveSig] int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int count, IntPtr findData, uint flags);
+    [PreserveSig] int GetIDList(out IntPtr pidl);
+    [PreserveSig] int SetIDList(IntPtr pidl);
+    [PreserveSig] int GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder value, int count);
+    [PreserveSig] int SetDescription([MarshalAs(UnmanagedType.LPWStr)] string value);
+    [PreserveSig] int GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder value, int count);
+    [PreserveSig] int SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string value);
+    [PreserveSig] int GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder value, int count);
+    [PreserveSig] int SetArguments([MarshalAs(UnmanagedType.LPWStr)] string value);
+    [PreserveSig] int GetHotkey(out short value);
+    [PreserveSig] int SetHotkey(short value);
+    [PreserveSig] int GetShowCmd(out int value);
+    [PreserveSig] int SetShowCmd(int value);
+    [PreserveSig] int GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int count, out int index);
+    [PreserveSig] int SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
+    [PreserveSig] int SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
+    [PreserveSig] int Resolve(IntPtr window, uint flags);
+    [PreserveSig] int SetPath([MarshalAs(UnmanagedType.LPWStr)] string path);
+}
+
+public static class SonoShortcutAudit {
+    static readonly Guid LinkClass = new Guid("00021401-0000-0000-C000-000000000046");
+
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, ExactSpelling=true, SetLastError=true)]
+    static extern uint GetLongPathNameW(string path, StringBuilder result, uint capacity);
+
+    static object NewLink() {
+        return Activator.CreateInstance(Type.GetTypeFromCLSID(LinkClass, true));
+    }
+
+    static string CanonicalFile(string path) {
+        if (String.IsNullOrWhiteSpace(path)) return null;
+        string expanded = Environment.ExpandEnvironmentVariables(path);
+        if (!Path.IsPathRooted(expanded) || !File.Exists(expanded)) return null;
+        string full = Path.GetFullPath(expanded);
+        var result = new StringBuilder(32768);
+        uint n = GetLongPathNameW(full, result, (uint)result.Capacity);
+        if (n == 0 || n >= result.Capacity) return null;
+        return result.ToString();
+    }
+
+    static bool Matches(string path, string expected) {
+        string canonical = CanonicalFile(path);
+        return canonical != null && String.Equals(canonical, expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string Inspect(string filename, string expectedExe) {
+        string expected = CanonicalFile(expectedExe);
+        if (expected == null) throw new IOException("Expected EXE not found: " + expectedExe);
+        object obj = NewLink();
+        try {
+            ((IPersistFile)obj).Load(filename, 0);
+            var link = (SonoShellLinkW)obj;
+            var target = new StringBuilder(32768);
+            var icon = new StringBuilder(32768);
+            int index;
+            Marshal.ThrowExceptionForHR(link.GetPath(target, target.Capacity, IntPtr.Zero, 0));
+            Marshal.ThrowExceptionForHR(link.GetIconLocation(icon, icon.Capacity, out index));
+            string targetPath = target.ToString(), iconPath = icon.ToString();
+            string values = "link=[" + filename + "] target=[" + targetPath + "] icon=[" + iconPath +
+                "] index=" + index + " expected=[" + expectedExe + "]";
+            if (!Matches(targetPath, expected))
+                throw new InvalidDataException("Wrong shortcut target: " + values);
+            if (index != 0 || (iconPath.Length != 0 && !Matches(iconPath, expected)))
+                throw new InvalidDataException("Wrong shortcut icon: " + values);
+            return values;
+        } finally {
+            Marshal.FinalReleaseComObject(obj);
+        }
+    }
+
+    // Actual native .lnk files exercise both accepted forms and rejection cases.
+    public static void Fixture(string filename, string target, string icon, int index) {
+        object obj = NewLink();
+        try {
+            var link = (SonoShellLinkW)obj;
+            Marshal.ThrowExceptionForHR(link.SetPath(target));
+            if (icon != null) Marshal.ThrowExceptionForHR(link.SetIconLocation(icon, index));
+            ((IPersistFile)obj).Save(filename, true);
+        } finally {
+            Marshal.FinalReleaseComObject(obj);
+        }
+    }
+}
+'@
 $exe = Join-Path $target 'SONOMOTION.exe'
+$engineExe = Join-Path $target 'SONOMOTION-engine.exe'
 $shortcuts = @(
     (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'SONOMOTION.lnk'),
     (Join-Path ([Environment]::GetFolderPath('Programs')) 'SONOMOTION\SONOMOTION.lnk')
 )
 foreach ($link in $shortcuts) {
     if (!(Test-Path -LiteralPath $link -PathType Leaf)) { throw "Missing shortcut: $link" }
-    $shortcut = $shell.CreateShortcut($link)
-    $iconParts = $shortcut.IconLocation -split ',(?=[^,]*$)', 2
-    if ($shortcut.TargetPath -ne $exe -or $iconParts.Count -ne 2 -or
-        $iconParts[0].Trim().Trim('"') -ne $exe -or $iconParts[1].Trim() -ne '0') {
-        throw "Wrong shortcut target or icon: $link"
-    }
+    Write-Output ([SonoShortcutAudit]::Inspect($link, $exe))
 }
+$cases = @(
+    @{ Name = 'default'; Target = $exe; Icon = $null; Index = 0; Accept = $true; Reason = '' },
+    @{ Name = 'explicit'; Target = $exe; Icon = $exe; Index = 0; Accept = $true; Reason = '' },
+    @{ Name = 'wrong-target'; Target = $engineExe; Icon = $null; Index = 0; Accept = $false; Reason = 'Wrong shortcut target' },
+    @{ Name = 'wrong-icon'; Target = $exe; Icon = $engineExe; Index = 0; Accept = $false; Reason = 'Wrong shortcut icon' },
+    @{ Name = 'wrong-index'; Target = $exe; Icon = $exe; Index = 1; Accept = $false; Reason = 'Wrong shortcut icon' }
+)
+foreach ($case in $cases) {
+    $fixture = Join-Path $root ('shortcut-' + $case.Name + '.lnk')
+    [SonoShortcutAudit]::Fixture($fixture, $case.Target, $case.Icon, $case.Index)
+    $failure = $null
+    try { $null = [SonoShortcutAudit]::Inspect($fixture, $exe) }
+    catch { $failure = $_.Exception.ToString() }
+    if ($case.Accept) {
+        if ($null -ne $failure) { throw "Valid shortcut rejected: $($case.Name): $failure" }
+    } else {
+        if ($null -eq $failure -or !$failure.Contains($case.Reason)) {
+            throw "Invalid shortcut not rejected correctly: $($case.Name): $failure"
+        }
+    }
+    Remove-Item -LiteralPath $fixture
+}
+Write-Output 'Unicode shortcut target, embedded icon and five actual shortcut regression cases PASS'
 python tests/test_branding.py --exe $exe
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
