@@ -190,7 +190,12 @@ def verify_audio_edits(stream,area,movie_scale,track_ticks,media_scale,media_tic
         if not 0<=media_time<media_ticks or (duration-1)*media_scale>(media_ticks-media_time)*movie_scale:
             raise ValueError('Воспроизведение выходит за пределы звука MP4')
         has_audio=True
-    if not has_audio or total!=track_ticks:
+    # FFmpeg rounds tkhd up and elst to the nearest movie-clock tick.
+    # A valid AAC track can therefore have a one-tick shorter edit list
+    # (1 ms at the default 1000 Hz movie scale). Do not accept a larger
+    # discrepancy or a coarse clock that would hide real missing audio.
+    tolerance=1 if movie_scale>=1000 else 0
+    if not has_audio or not 0<=track_ticks-total<=tolerance:
         raise ValueError('Неполное воспроизведение звука MP4')
 
 
