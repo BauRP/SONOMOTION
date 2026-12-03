@@ -548,3 +548,29 @@ assert.equal(r.tempoSections,null);
 assert.equal(steady.tempoSections,null);
 assert.equal(silence.tempoSections,null);
 console.log('Measured short-track tempo drift: 15, 19 and 20 seconds PASS');
+
+// Leading and trailing silence are outside the measured passage. A new
+// passage after an internal pause must not be joined to the previous trend.
+for(const [start,end] of [[2.5,20],[0,17],[2.5,17]]){
+ const first=Math.max(25,Math.round(start*60)),last=Math.round(end*60)-20,attacks=[];
+ for(let frame=first;frame<last;frame+=Math.round(48-20*(frame-first)/(last-first)))attacks.push(frame);
+ let next=0;
+ const pcm=Float32Array.from({length:sr*20},(_,i)=>{
+  const t=i/sr;
+  if(t<start||t>=end)return 0;
+  while(next+1<attacks.length&&t>=attacks[next+1]/60)next++;
+  const u=t-attacks[next]/60;
+  const kick=u>=0&&u<.065?.65*Math.sin(2*Math.PI*70*u)*Math.exp(-u*50):0;
+  return .04*Math.sin(2*Math.PI*330*t)+kick;
+ });
+ const drift=analyse(pcm).tempoSections?.sections[0]?.trend;
+ assert(drift,`Expected measurable tempo drift with silence outside ${start}–${end}`);
+ assert(drift.startFrame>=start*60&&drift.endFrame<end*60);
+ assert(drift.startPeriodFrames>drift.endPeriodFrames);
+ if(start>0&&end<20){
+  const offset=Math.round((end+2)*sr);
+  for(let i=0;i<sr*.15;i++)pcm[offset+i]=.5*Math.sin(2*Math.PI*70*i/sr)*Math.exp(-35*i/sr);
+  assert.equal(analyse(pcm).tempoSections,null,'A resumed accent must not reuse a trend from before the pause');
+ }
+}
+console.log('Measured drift with silent starts and tails; resumed passage remains separate PASS');

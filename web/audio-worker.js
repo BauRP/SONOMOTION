@@ -330,16 +330,19 @@ function tempoTracker(){
 // Fit a local accelerando/ritardando only from ordered measured full beats.
 // Bounded per-section storage; no fabricated beats or silent-gap bridging.
 function tempoTrendTracker(){
- const points=[];let invalid=false;
+ const points=[];let invalid=false,ended=false;
  return {
   push(previous,frame){
+   // Once a measured passage has ended, new accents in the same section
+   // belong to a different passage. Keep the conservative tempo fallback.
+   if(ended){invalid=true;return;}
    // Frame zero can be the initial sound onset, not the first musical beat.
-   if(previous===0)return;
+   if(previous<=0)return;
    const gap=frame-previous;
    if(gap<20||gap>90||points.length>=64){invalid=true;return;}
    points.push([(previous+frame)/2,gap]);
   },
-  pause(){invalid=true;},
+  pause(){if(points.length)ended=true;},
   result(){
    if(invalid||points.length<12)return null;
    const count=points.length,first=points[0][0],last=points[count-1][0],span=last-first;
@@ -371,7 +374,7 @@ function sectionTempoTracker(n){
    // Preserve one measured interval across an adjacent section boundary,
    // never bridge silence or invent an accent.
    if(current===previousSection+1&&lastFrame>=0&&frame-lastFrame<=90)tracker.push(lastFrame);
-   if(lastFrame>=0&&current===previousSection)trend.push(lastFrame,frame);
+   if(current===previousSection)trend.push(lastFrame,frame);
    tracker?.push(frame);lastFrame=frame;
   },
   pause(frame){advance(frame);tracker?.pause();trend.pause();lastFrame=-1;},
