@@ -64,3 +64,27 @@ console.log('Six-hour synthetic frame pipeline: exact ordered count, one upload 
  assert.equal(result,false);assert(cancelledSignal.aborted);
 }
 console.log('Export cancellation acknowledgement is bounded and never falsely reports success: PASS');
+
+{
+ // Cancellation must release waits even when a browser callback or an
+ // already-started upload never settles. Late results cannot publish progress.
+ for(const phase of ['frame','upload']){
+  const ctrl=new AbortController();
+  let entered,settle,produced=0,sent=0,confirmed=0;
+  const started=new Promise(resolve=>entered=resolve);
+  const stalled=new Promise(resolve=>settle=resolve);
+  const task=streamExportFrames(1,async()=>{
+   produced++;
+   if(phase==='frame'){entered();return stalled;}
+   return {size:1};
+  },async()=>{
+   sent++;entered();return stalled;
+  },()=>false,()=>confirmed++,ctrl.signal);
+  await started;ctrl.abort();
+  await assert.rejects(task,/отменён/);
+  settle(phase==='frame'?{size:1}:{written:1});
+  await Promise.resolve();
+  assert.equal(produced,1);assert.equal(sent,phase==='frame'?0:1);assert.equal(confirmed,0);
+ }
+}
+console.log('Cancellation releases a stalled frame callback and a stalled upload without late progress: PASS');

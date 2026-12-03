@@ -1,11 +1,12 @@
 // One ordered upload plus at most one prepared batch; exact frame times stay with the caller.
 const MIB=1024*1024;
-export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgress){
+export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgress,signal){
  let start=0,carry=null,pending=null,failure=null;
- const check=()=>{if(aborted())throw Error('Экспорт отменён');if(failure)throw failure;};
+ const check=()=>{if(signal?.aborted||aborted())throw Error('Экспорт отменён');if(failure)throw failure;};
+ const wait=value=>signal?waitForExportValue(value,signal):value;
  async function acknowledge(){
   if(!pending)return;
-  const result=await pending;pending=null;check();
+  const result=await wait(pending);pending=null;check();
   onProgress(result.written);
  }
  while(start<n){
@@ -13,7 +14,7 @@ export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgres
   const batch=[];let bytes=0;
   while(batch.length<12&&start+batch.length<n){
    check();
-   const frame=carry??await makeFrame(start+batch.length);carry=null;
+   const frame=carry??await wait(makeFrame(start+batch.length));carry=null;
    check();
    if(!frame||!Number.isInteger(frame.size)||frame.size<=0||frame.size>32*MIB)throw Error('Недопустимый размер кадра');
    // A large single frame remains valid under the original 32 MiB server limit.

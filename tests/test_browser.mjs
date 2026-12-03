@@ -53,6 +53,20 @@ try{
   const r=c.getBoundingClientRect();return c.width===240&&c.height===135&&r.width>0&&Math.abs(r.height/r.width-135/240)<.025;
  })));
  console.log('Browser: catalog thumbnails match selected aspect and retain canvas identity PASS');
+ // Narrow Windows windows still keep every export control inside the workspace.
+ for(const width of [640,800,801,900,1024,1280]){
+  await page.setViewportSize({width,height:900});
+  assert(await page.evaluate(()=>{
+   const settings=document.querySelector('.settings').getBoundingClientRect();
+   const workspace=document.querySelector('.workspace').getBoundingClientRect();
+   return settings.right<=workspace.right+.5&&
+    ['#chooseMusic','#aspect','#res','#export','#openOut'].every(id=>{
+     const r=document.querySelector(id).getBoundingClientRect();
+     return r.left>=settings.left-.5&&r.right<=settings.right+.5;
+    });
+  }), 'Output controls overflow at '+width);
+ }
+ console.log('Browser: all output controls fit six Windows viewport widths PASS');
  // The visible file controls are keyboard-operable buttons, not labels
  // pointing at hidden inputs. Capture the actual native chooser event.
  for(const [selector,key] of [['#chooseMusic','Enter'],['#choosePreset','Space'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
@@ -250,6 +264,44 @@ try{
   assert.match(await page.locator('#status').textContent(),/Экспорт отменён/);
   assert.equal(readdirSync(info.output).filter(x=>x.endsWith('.mp4')).length,0);
  }finally{await page.evaluate(()=>{window.fetch=window.__originalExportFetch;delete window.__originalExportFetch;});}
+ // A photo decode with no completion callback must be cancellable by removal,
+ // without waiting for the decoder or leaving export disabled.
+ await page.evaluate(()=>{
+  window.__savedDecode=HTMLImageElement.prototype.decode;window.__photoStalled=false;
+  HTMLImageElement.prototype.decode=function(){
+   if(!this.src.startsWith('blob:'))return window.__savedDecode.call(this);
+   window.__photoStalled=true;
+   return new Promise(resolve=>window.__finishStalledPhoto=resolve);
+  };
+ });
+ try{
+  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=8;return c.toDataURL('image/png').split(',')[1];});
+  await page.locator('#img_cover').setInputFiles({name:'stalled.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>window.__photoStalled);
+  assert(await page.locator('#export').isDisabled());
+  await page.locator('#fields button[aria-label^="Убрать:"]').click();
+  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:5000});
+  await page.evaluate(()=>window.__finishStalledPhoto());
+  assert.equal(await page.locator('#fields .image-field img').getAttribute('src'),null);
+ }finally{await page.evaluate(()=>{window.__finishStalledPhoto?.();HTMLImageElement.prototype.decode=window.__savedDecode;delete window.__savedDecode;});}
+ // A lost Canvas encoder callback must not keep the cancel button locked.
+ await page.evaluate(()=>{
+  window.__savedToBlob=HTMLCanvasElement.prototype.toBlob;window.__frameBlobStalled=false;
+  HTMLCanvasElement.prototype.toBlob=function(callback,type,...args){
+   if(type==='image/jpeg'){window.__frameBlobStalled=true;window.__lateBlob=callback;return;}
+   return window.__savedToBlob.call(this,callback,type,...args);
+  };
+ });
+ try{
+  await page.locator('#export').click();
+  await page.waitForFunction(()=>window.__frameBlobStalled,{},{timeout:30000});
+  await page.locator('#cancel').click();
+  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:30000});
+  assert.match(await page.locator('#status').textContent(),/Экспорт отменён/);
+  await page.evaluate(()=>window.__lateBlob?.(new Blob(['late frame'],{type:'image/jpeg'})));
+  assert.equal(readdirSync(info.output).filter(x=>x.endsWith('.mp4')).length,0);
+ }finally{await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.__savedToBlob;delete window.__savedToBlob;});}
+ console.log('Browser: stalled photo removal and stalled frame cancellation restore export controls PASS');
  // Extend the real browser path without repeating the earlier fault-injection cases.
  // Distinct tone after 40 s makes late audio integrity independently observable.
  const longSamples=sr*60+400,longDuration=longSamples/sr,longWav=Buffer.alloc(44+longSamples*2);
