@@ -8,6 +8,7 @@ import os
 import tempfile
 import zipfile
 import struct
+import candidate_bundle
 from server import read_preset
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, ffmpeg_upstream_identity, REQUIRED_NOTICE_PACKAGES, NOTICE_SCHEMA
 
@@ -29,14 +30,15 @@ def verify_notice_references(root):
         if type(data['python_license_present']) is not bool or not isinstance(data['python'], str) or not data['python'] or not isinstance(records, list):
             raise ValueError('Invalid notice inventory')
         schema=data.get('notice_schema',1)
-        if type(schema) is not int or schema not in (1,NOTICE_SCHEMA): raise ValueError('Unknown notice schema')
+        if type(schema) is not int or schema not in (1,NOTICE_SCHEMA,candidate_bundle.NOTICE_SCHEMA): raise ValueError('Unknown notice schema')
+        required = frozenset(('pyinstaller',)) if schema==candidate_bundle.NOTICE_SCHEMA else REQUIRED_NOTICE_PACKAGES
         names = set()
         for record in records:
             name, version, files = record['name'], record['version'], record['files']
             if not isinstance(name, str) or not name or name in names or not isinstance(version, str) or not version or not isinstance(files, list):
                 raise ValueError('Invalid notice package')
             names.add(name)
-            if schema==NOTICE_SCHEMA and name in REQUIRED_NOTICE_PACKAGES and not files:
+            if schema!=1 and name in required and not files:
                 raise ValueError('Required package notices missing: ' + name)
             seen = set()
             for filename in files:
@@ -49,10 +51,10 @@ def verify_notice_references(root):
                 target = folder / filename
                 if not target.is_file() or target.is_symlink() or not target.stat().st_size:
                     raise ValueError('Missing or empty notice: ' + filename)
-        if not REQUIRED_NOTICE_PACKAGES <= names:
+        if not required <= names:
             raise ValueError('Required build package notice records missing')
         python_license = folder / 'Python-LICENSE.txt'
-        if schema==NOTICE_SCHEMA and not data['python_license_present']:
+        if schema!=1 and not data['python_license_present']:
             raise ValueError('Required Python runtime license missing')
         if data['python_license_present'] != python_license.is_file() or (python_license.is_file() and (python_license.is_symlink() or not python_license.stat().st_size)):
             raise ValueError('Python notice inventory does not match payload')
@@ -64,7 +66,14 @@ def verify_ffmpeg_provenance(root):
     folder = root / 'THIRD-PARTY-NOTICES'
     try:
         data = json.loads((folder/'ffmpeg-provenance.json').read_text(encoding='utf-8'))
-        records = json.loads((folder/'inventory.json').read_text(encoding='utf-8'))['build_environment_packages']
+        notices = json.loads((folder/'inventory.json').read_text(encoding='utf-8'))
+        schema=notices.get('notice_schema',1)
+        if schema==candidate_bundle.NOTICE_SCHEMA or data.get('distribution')==candidate_bundle.PROVIDER:
+            if schema!=candidate_bundle.NOTICE_SCHEMA or data.get('distribution')!=candidate_bundle.PROVIDER:
+                raise ValueError('Candidate notice schema mismatch')
+            candidate_bundle.verify_packaged(root,data)
+            return
+        records = notices['build_environment_packages']
         versions = [r['version'] for r in records if r['name'] == 'imageio-ffmpeg']
         binary = root / '_internal/ffmpeg.exe'
         with binary.open('rb') as stream:

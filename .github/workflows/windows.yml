@@ -11,6 +11,7 @@ on:
       - 'make_presets.py'
       - 'collect_notices.py'
       - 'package_inventory.py'
+      - 'candidate_bundle.py'
       - 'requirements-windows-ffmpeg.txt'
       - 'licenses/FFmpeg-LICENSE.txt'
       - 'web/**'
@@ -69,6 +70,7 @@ jobs:
           python tests/test_export_cancel.py
           python tests/test_ffmpeg_status.py
           python tests/test_package_inventory.py
+          python tests/test_candidate_bundle.py
       - name: Real MP4 and browser workflow
         run: |
           node tests/test_export.mjs
@@ -77,6 +79,9 @@ jobs:
     needs: checks
     runs-on: windows-latest
     timeout-minutes: 25
+    # Draft release assets require push access. No release write commands here.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,16 +92,26 @@ jobs:
         run: |
           python -m pip install pyinstaller==6.12.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-windows-ffmpeg.txt
+      - name: Obtain audited FFmpeg from the unpublished evidence archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'ffmpeg-evidence-47092927403'
+          $draft = gh release view $tag --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -ne 0 -or $draft -ne 'true') { throw 'Expected unpublished evidence archive' }
+          gh release download $tag --dir retained-download --pattern 'ffmpeg-source-evidence.zip' --pattern 'ffmpeg-windows-x64.zip'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python candidate_bundle.py retained-download retained-candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Generate 11 presets and prepare FFmpeg
         shell: pwsh
         run: |
           python make_presets.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $ffmpeg = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item $ffmpeg ffmpeg.exe
+          Copy-Item retained-candidate/binary/ffmpeg.exe ffmpeg.exe
+          $candidate = (Resolve-Path retained-candidate/binary).Path
+          $candidate | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           python tests/test_streaming.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_export_cancel.py
@@ -127,15 +142,19 @@ jobs:
           & $bundled -L 2>&1 | Out-File -Append -Encoding utf8 $inventory
           if ($LASTEXITCODE -ne 0) { throw 'FFmpeg license info failed' }
           Get-FileHash $bundled -Algorithm SHA256 | Format-List | Out-File -Append -Encoding utf8 $inventory
-          python collect_notices.py dist/SONOMOTION/THIRD-PARTY-NOTICES $bundled
+          python collect_notices.py dist/SONOMOTION/THIRD-PARTY-NOTICES $bundled --candidate retained-candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py write dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py verify dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-FileHash dist/SONOMOTION/SONOMOTION.exe -Algorithm SHA256
+      # Do not distribute a binary from a public repo before release clearance.
       - uses: actions/upload-artifact@v4
         with:
-          name: SONOMOTION-Windows-x64
-          path: dist/SONOMOTION/
+          name: SONOMOTION-internal-build-evidence
+          path: |
+            dist/SONOMOTION/PACKAGE-INVENTORY.json
+            dist/SONOMOTION/FFMPEG-BUILD-INFO.txt
+            dist/SONOMOTION/THIRD-PARTY-NOTICES/
           if-no-files-found: error

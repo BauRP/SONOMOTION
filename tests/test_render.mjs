@@ -551,3 +551,17 @@ import {deckStudioLighting,deckFootLayout,cassetteShellGeometry,cassetteTracking
  }
 }
 console.log('Fourth art package: grounded deck, perspective shell, bounded VHS and deterministic lighting PASS');
+
+import {sunsetDisplayBars,walkerLegPose,avatarWingProfile} from '../web/engine.js';
+{
+ const q=emptySignal(),a=emptySignal();a.bands.fill(1);
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  const x=w*.2,y=h*.6,bw=w*.6,bh=h*.18;
+  assert(sunsetDisplayBars(q,x,y,bw,bh).every(b=>b.height===0));
+  for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const bars=sunsetDisplayBars(s,x,y,bw,bh);assert(bars.some(b=>b.height>0));for(const b of bars)assert(b.x>=x&&b.x+b.width<=x+bw+1e-7&&b.y>=y-bh-1e-7&&b.y<=y);}
+  assert.equal(new Set(sunsetDisplayBars(a,x,y,bw,bh).map(b=>b.color)).size,4);
+ }
+ for(let i=0;i<=1000;i++){const t=i*.037,a=walkerLegPose(t,-1),b=walkerLegPose(t,1);assert(a.fy>=-10&&a.fy<=0&&b.fy>=-10&&b.fy<=0);assert(a.fy===0||b.fy===0);assert(Math.abs(a.fx+b.fx)<1e-10);assert(avatarWingProfile(i/1000)>=.28&&avatarWingProfile(i/1000)<=1);}
+ assert(avatarWingProfile(.46)>avatarWingProfile(0));assert(avatarWingProfile(.46)>avatarWingProfile(1));
+}
+console.log('Fifth art package: multicolour display, gait contact and spectrum clusters PASS');

@@ -6,6 +6,7 @@ import shutil
 import sys
 import hashlib
 import base64
+import candidate_bundle
 
 FFMPEG_UPSTREAM = {
     '0.6.0': {
@@ -47,14 +48,15 @@ def ffmpeg_upstream_identity(binary, version):
     return dict(expected)
 
 
-def collect(destination):
+def collect(destination, candidate=False):
+    required = frozenset(('pyinstaller',)) if candidate else REQUIRED_NOTICE_PACKAGES
     destination=pathlib.Path(destination)
     destination.mkdir(parents=True,exist_ok=True)
     records=[]
     for name in ('pyinstaller','pyinstaller-hooks-contrib','imageio-ffmpeg','altgraph','packaging','pefile','pywin32-ctypes','setuptools'):
         try: dist=metadata.distribution(name)
         except metadata.PackageNotFoundError:
-            if name in REQUIRED_NOTICE_PACKAGES:
+            if name in required:
                 raise ValueError('Required build package missing: ' + name)
             continue
         folder=destination/name
@@ -73,7 +75,7 @@ def collect(destination):
                 target=folder/(str(index)+'-'+entry.name)
                 shutil.copyfile(source,target)
                 files.append(target.relative_to(destination).as_posix())
-        if name in REQUIRED_NOTICE_PACKAGES and not files:
+        if name in required and not files:
             raise ValueError('Required package notices missing: ' + name)
         records.append({'name':name,'version':dist.version,'license':dist.metadata.get('License-Expression') or dist.metadata.get('License') or '', 'files':files})
     for name in ('LICENSE.txt','LICENSE'):
@@ -83,7 +85,7 @@ def collect(destination):
             break
     if not (destination/'Python-LICENSE.txt').is_file() or not (destination/'Python-LICENSE.txt').stat().st_size:
         raise ValueError('Required Python runtime license missing')
-    (destination/'inventory.json').write_text(json.dumps({'notice_schema':NOTICE_SCHEMA,'python':sys.version,'python_license_present':(destination/'Python-LICENSE.txt').exists(),'build_environment_packages':records,'scope':'Inventory of build environment notices; not an exhaustive inventory of embedded binary libraries or a complete redistribution compliance package.'},ensure_ascii=False,indent=2),encoding='utf-8')
+    (destination/'inventory.json').write_text(json.dumps({'notice_schema':candidate_bundle.NOTICE_SCHEMA if candidate else NOTICE_SCHEMA,'python':sys.version,'python_license_present':(destination/'Python-LICENSE.txt').exists(),'build_environment_packages':records,'scope':'Inventory of build environment notices; not an exhaustive inventory of embedded binary libraries or a complete redistribution compliance package.'},ensure_ascii=False,indent=2),encoding='utf-8')
 
 def collect_ffmpeg(destination, bundled):
     import imageio_ffmpeg
@@ -120,6 +122,10 @@ def collect_ffmpeg(destination, bundled):
     (destination/'ffmpeg-provenance.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
 
 if __name__=='__main__':
-    collect(sys.argv[1])
-    if len(sys.argv) > 2:
-        collect_ffmpeg(sys.argv[1], sys.argv[2])
+    if len(sys.argv)==5 and sys.argv[3]=='--candidate':
+        collect(sys.argv[1],candidate=True)
+        candidate_bundle.collect_candidate(sys.argv[1],sys.argv[2],sys.argv[4])
+    elif len(sys.argv) in (2,3):
+        collect(sys.argv[1])
+        if len(sys.argv)==3: collect_ffmpeg(sys.argv[1],sys.argv[2])
+    else: raise SystemExit('Usage: collect_notices.py DEST [FFMPEG [--candidate RETAINED]]')
