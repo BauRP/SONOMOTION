@@ -462,6 +462,28 @@ try{
  }
  assert.deepEqual(errors,[]);
  console.log('Browser: external local video background, seek, looping and real MP4 frames PASS');
+ // While playing, do not draw a video whose native seek has not yet
+ // completed. Watch only real preview draws, not thumbnail/export draws.
+ await page.evaluate(()=>{
+  window.__previewDrawImage=CanvasRenderingContext2D.prototype.drawImage;
+  window.__previewVideoDraws=0;window.__previewStaleDraws=0;
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+   if(this.canvas.id==='preview'&&image instanceof HTMLVideoElement){
+    window.__previewVideoDraws++;
+    if(image.seeking||image.readyState<2)window.__previewStaleDraws++;
+   }
+   return window.__previewDrawImage.call(this,image,...args);
+  };
+ });
+ try{
+  await page.locator('#rewind').click();
+  await page.locator('#play').click();
+  await page.waitForFunction(()=>window.__previewVideoDraws>=2,{},{timeout:15000});
+  await page.waitForFunction(()=>document.getElementById('audio').paused,{},{timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__previewStaleDraws),0);
+ }finally{await page.evaluate(()=>{CanvasRenderingContext2D.prototype.drawImage=window.__previewDrawImage;delete window.__previewDrawImage;});}
+ console.log('Browser: playing video never draws a still-seeking decoder PASS');
+
  const editField=page.locator('[data-field="track"]');
  await editField.fill('Әнші — мой текст');
  const revision={...manifest,assets:['loop.webm','unused.webm','portrait.webm'],layers:[{...manifest.layers[0],portrait:{asset:'portrait.webm'}}],texts:[{id:'track',label:'Название',default:'Changed default'},{id:'newtext',label:'Новая строка',default:'Новый текст'},{id:'multiline',label:'Подпись',default:'Әнші\nРусский\nEnglish'}]};
