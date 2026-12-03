@@ -73,6 +73,15 @@ with tempfile.TemporaryDirectory() as temp:
             for pos,value in [(position,0),(position,count+1),(position+4,0),(position+4,delta+1)]:
                 data=bytearray(original);struct.pack_into('>I',data,pos,value)
                 corrupt=root/'corrupt-audio-timing.mp4';corrupt.write_bytes(data);reject(corrupt)
+            # Keep AAC storage and timing intact while moving or shortening
+            # what the player is instructed to present.
+            edits=one(stream,one(stream,track,b'edts'),b'elst')
+            edit_header=read(stream,edits,20)
+            assert edit_header[:8]==b'\x00\x00\x00\x00\x00\x00\x00\x01'
+            start=edits[0]+8
+            for pos,value in [(start,1),(start+4,0x7fffffff),(start+4,0xffffffff),(start+8,0)]:
+                data=bytearray(original);struct.pack_into('>I',data,pos,value)
+                corrupt=root/'corrupt-audio-edit.mp4';corrupt.write_bytes(data);reject(corrupt)
     damaged=root/'truncated.mp4'; damaged.write_bytes(valid.read_bytes()[:-1]); reject(damaged)
     subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-c:v','libx264',str(silent)],check=True,timeout=30)
     reject(silent)
@@ -118,3 +127,8 @@ assert list(sample_extents(io.BytesIO(storage),(0,len(storage)),(large_offset,la
     (large_offset+9,large_offset+13),(large_offset+20,large_offset+24),
 ]
 print('MP4 cross-track storage and offsets beyond 4 GiB: PASS')
+
+from export_frames import verify_audio_edits
+edits=struct.pack('>II',0x01000000,2)+struct.pack('>QqI',10,-1,65536)+struct.pack('>QqI',400,1024,65536)
+verify_audio_edits(io.BytesIO(edits),(0,len(edits)),1000,410,24000,10624)
+print('AAC presentation edit with leading silence and encoder priming: PASS')

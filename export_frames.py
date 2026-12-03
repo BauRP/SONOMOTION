@@ -169,6 +169,31 @@ def verify_audio_timing(stream,area,samples,duration):
     if count!=samples or total!=duration: raise ValueError('Неполная временная шкала звука MP4')
 
 
+def verify_audio_edits(stream,area,movie_scale,track_ticks,media_scale,media_ticks):
+    header=read(stream,area,8)
+    version=header[0]; entries=number(header,4)
+    if version not in (0,1) or header[1:4]!=b'\0'*3 or not entries:
+        raise ValueError('Неверная таблица воспроизведения звука MP4')
+    field_bytes=8 if version==1 else 4
+    total=0; has_audio=False
+    for row in table_rows(stream,area,8,entries,field_bytes*2+4):
+        duration=number(row,0,field_bytes)
+        media_time=int.from_bytes(row[field_bytes:field_bytes*2],'big',signed=True)
+        if not duration or number(row,field_bytes*2)!=65536:
+            raise ValueError('Неверная скорость или длительность звука MP4')
+        total+=duration
+        if total>track_ticks:
+            raise ValueError('Воспроизведение звука MP4 длиннее дорожки')
+        if media_time==-1:
+            continue  # A valid empty edit before or after audio.
+        # The presentation duration may round up to one tick of the movie clock.
+        if not 0<=media_time<media_ticks or (duration-1)*media_scale>(media_ticks-media_time)*movie_scale:
+            raise ValueError('Воспроизведение выходит за пределы звука MP4')
+        has_audio=True
+    if not has_audio or total!=track_ticks:
+        raise ValueError('Неполное воспроизведение звука MP4')
+
+
 def table_rows(stream,area,header_size,count,width):
     if area[1]-area[0]!=header_size+count*width:
         raise ValueError('Неверная длина таблицы MP4')
@@ -239,7 +264,8 @@ def verify_mp4(path,frames,width,height):
             media=one(stream,track,b'mdia')
             handler=read(stream,one(stream,media,b'hdlr'),12)[8:12]
             if handler not in (b'vide',b'soun') or handler in tracks: raise ValueError('Неверный состав дорожек MP4')
-            duration=track_duration(stream,one(stream,track,b'tkhd'))/scale
+            track_ticks=track_duration(stream,one(stream,track,b'tkhd'))
+            duration=track_ticks/scale
             if not duration or abs(duration-expected)>.1: raise ValueError('Длительность дорожки не совпадает с экспортом')
             media_scale,media_duration=clock(stream,one(stream,media,b'mdhd'))
             table=one(stream,one(stream,media,b'minf'),b'stbl')
@@ -257,6 +283,10 @@ def verify_mp4(path,frames,width,height):
             else:
                 if codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')
                 verify_audio_timing(stream,one(stream,table,b'stts'),count,media_duration)
+                edits=[area for name,area in boxes(stream,*track) if name==b'edts']
+                if len(edits)>1: raise ValueError('Повторная таблица воспроизведения звука MP4')
+                if edits:
+                    verify_audio_edits(stream,one(stream,edits[0],b'elst'),scale,track_ticks,media_scale,media_duration)
             storage.append(sample_extents(stream,table,mdat,count))
             tracks[handler]=duration
         if set(tracks)!={b'vide',b'soun'}: raise ValueError('Не найдены видео и звук MP4')
