@@ -1535,7 +1535,7 @@ export function hudTitleLines(value){
 // Scene 06: editorial techno typography and a vertical wireframe spectral relief.
 export function hudTextTerrainLayout(w,h,two){
  const p=w<h,sz=h*(p?.105:.174),ty=h*(p?.455:.369),trackY=h*(p?.69:.78),trackSize=h*(p?.043:.079),base=h*.90;
- const top=h*(p?.39:.085),depth=h*.009,amplitude=base-top-depth;
+ const top=h*(p?.39:.165),depth=h*.009,amplitude=base-top-depth;
  return {ty,sz,trackY,trackSize,base,top,depth,amplitude};
 }
 export function hudCoverLayout(w,h){
@@ -1551,15 +1551,16 @@ export function hudCaptionBoxes(w,h,two){
 }
 export function hudPeakProfile(s){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- const groups=[[0,16,.159,.045,1],[16,37,.485,.052,.76],[37,64,.796,.046,.50]];
+ const groups=[[0,16,.155,.040,1],[16,37,.483,.043,.55],[37,64,.795,.041,.45]];
  const lobes=groups.map(([lo,hi,center,width,gain])=>{
-  let peak=0,sum=0;for(let i=lo;i<hi;i++){peak=Math.max(peak,bands[i]);sum+=bands[i];}
-  const v=Math.pow(.78*peak+.22*sum/(hi-lo),1.03);
-  return {center,width:width*(.78+.38*v),value:v*gain};
+  let peak=0,sum=0,weighted=0;for(let i=lo;i<hi;i++){peak=Math.max(peak,bands[i]);sum+=bands[i];weighted+=bands[i]*(i-lo)/(hi-lo-1);}
+  const v=Math.pow(.88*peak+.12*sum/(hi-lo),1.12),centroid=sum?weighted/sum:.5;
+  return {center:center+(centroid-.5)*.023,width:width*(.84+.43*v+.36*sum/(hi-lo)),value:v*gain};
  });
  return Array.from({length:64},(_,i)=>{
-  const f=i/63;let v=.17*Math.pow(bands[i],1.25);
-  for(const p of lobes){const d=Math.abs(f-p.center)/p.width;v+=p.value*Math.max(0,1-d*.53)**1.34;}
+  const f=i/63,local=.22*(bands[Math.max(0,i-1)]+bands[Math.min(63,i+1)])+.56*bands[i];
+  let v=.115*Math.pow(local,1.4)+.025*Math.pow(bands[i],1.25);
+  for(const p of lobes){const d=Math.abs(f-p.center)/p.width;v+=p.value*Math.max(0,1-d*.57)**1.18;}
   return clamp(v);
  });
 }
@@ -1637,6 +1638,25 @@ Object.assign(hudGlyphs,{
  'Й':'0,2.1 2.6,2.1 2.6,6.2 7.4,2.1 10,2.1 10,10 7.4,10 7.4,5.9 2.6,10 0,10|2.7,0 4,0 4.5,.65 5.5,.65 6,0 7.3,0 6.6,1.5 3.4,1.5',
  'Ё':'0,2 10,2 10,4 2.6,4 2.6,5.1 8.5,5.1 8.5,7 2.6,7 2.6,8 10,8 10,10 0,10|2,0 4,0 4,1.3 2,1.3|6,0 8,0 8,1.3 6,1.3'
 });
+Object.assign(hudGlyphs,{
+ '0':'2.5,0 7.5,0 10,2.5 10,7.5 7.5,10 2.5,10 0,7.5 0,2.5|3.5,2.5 2.5,3.5 2.5,6.5 3.5,7.5 6.5,7.5 7.5,6.5 7.5,3.5 6.5,2.5',
+ '1':'2,2.4 4.2,0 6.7,0 6.7,7.5 9,7.5 9,10 1.5,10 1.5,7.5 4.1,7.5 4.1,3.3 2,3.3',
+ '2':'0,2 2.2,0 7.8,0 10,2.2 10,4.5 2.7,7.5 10,7.5 10,10 0,10 0,6.4 7.4,3.4 6.8,2.5 3.2,2.5 2.6,3.5 0,3.5',
+ '3':'0,0 7.8,0 10,2.2 10,4 8.8,5 10,6 10,7.8 7.8,10 0,10 0,7.5 6.8,7.5 7.4,6.8 6.8,6.1 3.2,6.1 3.2,3.9 6.8,3.9 7.4,3.2 6.8,2.5 0,2.5',
+ '4':'0,0 2.6,0 2.6,4.8 7.4,4.8 7.4,0 10,0 10,10 7.4,10 7.4,7.3 0,7.3',
+ '5':'0,0 10,0 10,2.5 2.6,2.5 2.6,3.8 7.8,3.8 10,6 10,8 8,10 0,10 0,7.5 6.8,7.5 7.4,6.8 6.8,6.2 0,6.2',
+ '6':'2.5,0 10,0 10,2.5 3.5,2.5 2.6,3.5 7.8,3.5 10,5.7 10,8 8,10 2.5,10 0,7.5 0,2.5|2.6,6 2.6,6.8 3.4,7.5 6.6,7.5 7.4,6.8 6.6,6',
+ '7':'0,0 10,0 10,2.4 5.5,10 2.3,10 6.8,2.5 0,2.5',
+ '8':'2.2,0 7.8,0 10,2.2 10,4 8.8,5 10,6 10,7.8 7.8,10 2.2,10 0,7.8 0,6 1.2,5 0,4 0,2.2|2.6,3.2 3.3,4 6.7,4 7.4,3.2 6.7,2.5 3.3,2.5|2.6,6.8 3.3,7.5 6.7,7.5 7.4,6.8 6.7,6 3.3,6',
+ '9':'2.2,0 7.8,0 10,2.2 10,7.5 7.5,10 0,10 0,7.5 6.5,7.5 7.4,6.5 2.2,6.5 0,4.3 0,2.2|2.6,3 2.6,3.7 3.4,4.2 7.4,4.2 7.4,3.2 6.6,2.5 3.4,2.5',
+ '-':'0,4.1 6,4.1 6,6.1 0,6.1',
+ '.':'0,7.5 2.5,7.5 2.5,10 0,10',
+ ':':'0,2.5 2.5,2.5 2.5,5 0,5|0,7.5 2.5,7.5 2.5,10 0,10',
+ '/':'0,10 5.5,0 8.4,0 2.9,10',
+ '+':'0,4 3.8,4 3.8,0 6.2,0 6.2,4 10,4 10,6.3 6.2,6.3 6.2,10 3.8,10 3.8,6.3 0,6.3',
+ '!':'0,0 2.5,0 2.5,6.7 0,6.7|0,7.7 2.5,7.7 2.5,10 0,10'
+});
+function hudAdvance(ch){return ch===' '?5:ch==='»'?12.5:'.:!'.includes(ch)?3.8:ch==='-'?7.1:ch==='/'?9.5:ch==='I'||ch==='І'?5.3:11.1;}
 const hudAliases={'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X','І':'I'};
 const hudGlyphCache=new Map();
 function hudGlyph(ch){
@@ -1651,12 +1671,13 @@ function hudTechText(c,value,x,y,width,height,outline){
  const chars=Array.from(text),custom=chars.every(ch=>ch===' '||hudGlyph(ch));
  const col=outline?'#4bcfa7':'#f4f7fb';
  if(!custom){sceneCaption(c,text,{x:x+width/2,y:y+height/2,w:width,h:height,size:height*.90},[{font:'"Bahnschrift", "Segoe UI", "Noto Sans", Arial, sans-serif',align:'left',weight:'900',outline,width:Math.max(.8,height*.013),color:col}]);return;}
- const units=chars.reduce((sum,ch)=>sum+(ch===' '?5:ch==='»'?12.5:11.1),0)-1.1;
- const sx=Math.min(height*.97,width/units*10)/10,sy=height/10;
+ const units=chars.reduce((sum,ch)=>sum+hudAdvance(ch),0)-1.1;
+ const cap=Math.min(height,width/Math.max(1,units)*10/.68),sx=Math.min(cap*(outline?1.01:.96),width/units*10)/10,sy=cap/10;
+ y+=(height-cap)*.5;
  c.save();c.translate(x,y);c.scale(sx,sy);
- let pos=0;for(const ch of chars){if(ch===' '){pos+=5;continue;}const paths=hudGlyph(ch);c.beginPath();for(const contour of paths){c.moveTo(pos+contour[0][0],contour[0][1]);for(let i=1;i<contour.length;i++)c.lineTo(pos+contour[i][0],contour[i][1]);c.closePath();}
-  if(outline){c.strokeStyle=col;c.lineWidth=.105;c.lineJoin='miter';c.stroke();}else{c.fillStyle=col;c.fill('evenodd');}
-  pos+=ch==='»'?12.5:11.1;
+ let pos=0;for(const ch of chars){if(ch===' '){pos+=5;continue;}const paths=hudGlyph(ch),shift=ch==='I'||ch==='І'?-3.7:0;c.beginPath();for(const contour of paths){c.moveTo(pos+shift+contour[0][0],contour[0][1]);for(let i=1;i<contour.length;i++)c.lineTo(pos+shift+contour[i][0],contour[i][1]);c.closePath();}
+  if(outline){c.strokeStyle=col;c.lineWidth=.115;c.lineJoin='miter';c.stroke();}else{c.fillStyle=col;c.fill('evenodd');}
+  pos+=hudAdvance(ch);
  }c.restore();
 }
 const hudCache=new Map();
@@ -1678,7 +1699,7 @@ function hudPhoto(c,img,x,y,w,h,zoom=1){
 function hudPanel(c,x,y,w,h,s,t){
  const mint='#36cba0',dim='#2b8c73',bands=spectrumLevels(s,{},32);
  const yy=y+h*.08;
- rect(c,x,yy,w,h*.43,'#061612c9');
+ rect(c,x,yy,w,h*.43,'#061612c9');line(c,[[x,yy-1],[x+w,yy-1]],'#143a31',.7);
  rect(c,x,yy,w*.10,h*.12,mint);line(c,[[x+w*.025,yy+h*.085],[x+w*.047,yy+h*.025],[x+w*.063,yy+h*.08]],'#071b15',1.4);
  for(let j=0;j<3;j++)line(c,[[x+w*.13,yy+h*(.03+j*.026)],[x+w*.35,yy+h*(.03+j*.026)]],dim,Math.max(.45,h*.009));
  for(let j=0;j<5;j++){const cx=x+w*(.43+j*.083),cy=yy+h*.06,r=h*.052;circle(c,cx,cy,r,null,mint,.9);circle(c,cx,cy,r*.5,null,dim,.7);c.save();c.globalAlpha=.28+.72*bands[j];circle(c,cx,cy,r*.23,mint);c.restore();}
@@ -1691,24 +1712,29 @@ function hudPanel(c,x,y,w,h,s,t){
  // Abstract diagnostic matrix, not a fake QR code or reference branding.
  for(let j=0;j<5;j++)for(let i=0;i<5;i++)if(rnd(i*17+j*37+9)>.48)rect(c,lx+i*w*.024,ly+j*lh*.19,w*.018,lh*.14,dim);
  const start=x+w*.52,span=w*.48;
- for(let i=0;i<32;i++){const xx=start+i*span/32,v=bands[i];rect(c,xx,ly,Math.max(.6,span/48),lh*(.5+.5*v),i%4?dim:mint);}
+ for(let i=0;i<32;i++){const xx=start+i*span/32,v=bands[i],bh=lh*(.31+.69*v);rect(c,xx,ly+lh-bh,Math.max(.6,span/48),bh,i%4?dim:mint);}
+ for(let i=0;i<3;i++){const y0=ly+lh*(.05+i*.085);line(c,[[start,y0],[x+w,y0]],'#309f7855',.5);}
 }
 function hud(c,w,h,s,t,m,img){
  const p=w<h,u=Math.min(w,h),l=hudTextTerrainLayout(w,h,true),cover=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true),left=w*.051,right=w*.947,cw=right-left;
  const bass=clamp(Math.max(s.bass||0,s.sub||0)),hit=clamp(Math.max(s.beat||0,s.onset||0)),energy=clamp(s.energy||0);
  c.drawImage(hudAtmosphere(c,w,h),0,0,w,h);
  const photo=img.background||img.cover;
- if(photo){c.save();c.filter='grayscale(1)';c.globalAlpha=.77;hudPhoto(c,photo,0,0,w,h,1.055+.025*bass+.014*hit);c.restore();}
- rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#070d0c75'],[.42,'#080b0b83'],[1,'#151b1e45']]));
+ if(photo){c.save();c.filter='grayscale(1)';c.globalAlpha=.88;hudPhoto(c,photo,0,0,w,h,1.045+.012*bass+.008*hit);c.restore();}
+ rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#070d0c55'],[.42,'#080b0b62'],[1,'#151b1e26']]));
+ // Slowly travelling broad shadows and haze, independent of the text and cover.
+ for(let j=0;j<3;j++){const f=.5+.5*Math.sin(t*(.31+j*.073)+j*2.1),xx=w*(.12+.39*j+.18*(f-.5)),yy=h*(.26+.22*j);c.save();c.globalAlpha=.29+.09*bass;glow(c,xx,yy,h*(.42+.12*j),'#02070baf');c.restore();}
+ c.save();c.globalAlpha=.17+.13*energy;glow(c,w*(.74+.08*Math.sin(t*.19)),h*.25,h*.70,'#a6b4b64d');c.restore();
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#09100c15'],[.65,'transparent'],[1,'#071014d9']]));
  // Small airborne particles drift continuously and brighten with high frequencies.
  for(let i=0;i<56;i++){const f=rnd(i+771),x=(rnd(i*13+21)*w+t*(2+5*f))%w,y=(rnd(i*23+54)*h-t*(3+7*f)%h+h)%h;
-  c.save();c.globalAlpha=(.07+.15*f)*(.75+.25*(s.high||0));circle(c,x,y,(.45+2.1*f)*u/546,'#d4dfe0');c.restore();}
+  const edge=Math.min(x/w,(w-x)/w,y/h,(h-y)/h),fade=clamp(edge/.055);
+  c.save();c.globalAlpha=fade*(.055+.17*f)*(.75+.25*(s.high||0));circle(c,x,y,(.45+2.1*f)*u/546,'#d4dfe0');c.restore();}
  shade(c,w,h);
  c.strokeStyle='#3ab68e';c.lineWidth=Math.max(.8,h*.0017);c.strokeRect(w*.0245,h*.05,w*.951,h*.902);
  const microY=h*.103,microX=left,green='#39caa1';
  label(c,m.extra||'AUDIO SYSTEM',microX,microY,h*.016,{align:'left',color:green,weight:'700',max:w*.30});
- for(let i=0;i<5;i++){const yy=h*(.194+i*.010);line(c,[[microX,yy],[microX+w*(.114-i*.012),yy]],'#31bc925c',Math.max(.45,h*.0013));}
+ for(let i=0;i<5;i++){const yy=h*(.194+i*.010);for(let k=0;k<22-i*2;k++){const x=microX+k*w*.0051;line(c,[[x,yy],[x+w*(.002+.002*rnd(i*31+k)),yy]],'#31bc928e',Math.max(.45,h*.0013));}}
  const {px,py,iw}=cover;
  hudPhoto(c,img.cover,px-iw/2,py-iw/2,iw,iw);
  c.strokeStyle='#4bb49b50';c.lineWidth=1;c.strokeRect(px-iw/2,py-iw/2,iw,iw);
@@ -1720,19 +1746,28 @@ function hud(c,w,h,s,t,m,img){
   const add=i===0&&!p&&rows[i].trim().length>0&&rows[i].trim().length<=9?' »':'';
   hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true);
  }
- // The reference deliberately overlaps the large outlined title with the
- // spectral mesh. Track lettering remains in front of the mesh.
- const mesh=hudTerrainRows(w,cw,s,l.base,l.depth,l.amplitude);
- c.save();c.beginPath();c.rect(left,h*.055,cw,l.base-h*.055+2);c.clip();
+ // Two connected scales: contour ribs + vertical columns, with short
+ // alternating diagonals only where the surface actually rises.
+ const mesh=hudTerrainRows(w,cw,s,l.base,l.depth,l.amplitude),crest=mesh[9],peak=hudPeakProfile(s);
+ c.save();c.beginPath();c.rect(left,h*.055,cw,l.base-h*.055+5);c.clip();
  c.globalCompositeOperation='screen';
- const crest=mesh[9],peak=hudPeakProfile(s);
- poly(c,[[left,l.base],...crest,[right,l.base]],grad(c,0,l.top,0,l.base,[[0,'#a9c1e12c'],[.5,'#9ab5e12a'],[1,'#91abc411']]));
- // One combined path per style, one soft bloom for the complete mesh.
- c.beginPath();for(let j=1;j<10;j++){const r=mesh[j];c.moveTo(...r[0]);for(let i=1;i<64;i++)c.lineTo(...r[i]);}
- for(let i=0;i<64;i+=2){c.moveTo(...mesh[0][i]);c.lineTo(...crest[i]);}
- c.strokeStyle='#b8c9e6a0';c.lineWidth=Math.max(.55,h*.0011);c.shadowColor='#b2d6ff';c.shadowBlur=h*(.010+.012*energy);c.stroke();c.shadowBlur=0;
- for(let i=1;i<63;i+=3){if(peak[i]>.075)line(c,[mesh[0][i],mesh[3][i+1],mesh[6][i],crest[i+1]],'#c4d8f43a',Math.max(.45,h*.0008));}
- c.save();c.shadowColor='#c4ddff';c.shadowBlur=h*(.014+.009*hit);line(c,crest,'#f0f6ff',Math.max(1.1,h*.0025));line(c,mesh[0],'#e1eaff',Math.max(1,h*.002));c.restore();c.restore();
+ poly(c,[[left,l.base],...crest,[right,l.base]],grad(c,0,l.top,0,l.base,[[0,'#c5d8f22e'],[.5,'#b0c4df24'],[1,'#91abc40c']]));
+ // Draw the surface in one path, keeping the quiet baseline out of the
+ // nine coincident contour strokes. Grid spacing expands with peak height.
+ c.beginPath();
+ for(let j=1;j<10;j++){const row=mesh[j];for(let i=0;i<63;i++){if(Math.max(peak[i],peak[i+1])<.015)continue;c.moveTo(...row[i]);c.lineTo(...row[i+1]);}}
+ for(let i=0;i<64;i+=2)if(peak[i]>.015){c.moveTo(...mesh[0][i]);c.lineTo(...crest[i]);}
+ c.strokeStyle='#b8c9e68a';c.lineWidth=Math.max(.5,h*.00093);c.stroke();
+ c.beginPath();
+ for(let j=1;j<9;j++)for(let i=0;i<62;i+=2)if(Math.max(peak[i],peak[i+2])>.09){const k=j%2?i:i+2;c.moveTo(...mesh[j][k]);c.lineTo(...mesh[j+1][j%2?i+2:i]);}
+ c.strokeStyle='#b9d5f137';c.lineWidth=Math.max(.45,h*.00078);c.stroke();
+ // The luminous surface has a broad halo and a narrow crisp edge.
+ c.save();c.shadowColor='#b8d4ff';c.shadowBlur=h*(.016+.010*energy);line(c,crest,'#d5e6ffbc',Math.max(1.3,h*.0036));line(c,mesh[0],'#b7cdef8f',Math.max(1,h*.003));c.restore();
+ c.save();c.shadowColor='#d9e9ff';c.shadowBlur=h*(.004+.004*hit);line(c,crest,'#f3f8ff',Math.max(1,h*.0018));line(c,mesh[0],'#f0f6ff',Math.max(.8,h*.0014));c.restore();
+ // Sparse pinpoints emerge at bright mesh intersections, not throughout
+ // the frame. No extra flashing at silence.
+ for(let i=0;i<64;i+=2){const v=peak[i];if(v<.045)continue;const x=crest[i][0],y=crest[i][1];c.save();c.globalAlpha=.18+.45*v;circle(c,x,y,Math.max(.45,h*.00125),'#e5eeff');c.restore();}
+ c.restore();
  const tr=caps.track;hudTechText(c,m.track,left,tr.y-tr.h*.5,tr.w,tr.h,false);
 }
 // The leaf geometry is fixed. Only wind and measured musical accent
