@@ -260,7 +260,7 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const l=miamiLayout(w,h);
  assert(l.artistY+l.artistSize*.55<l.trackY-l.trackSize*.5);
  assert(l.trackY+l.trackSize*.55<l.hy);
- assert.equal(l.hy,h*(w<h?.71:.81));
+ assert.equal(l.hy,h*(w<h?.71:.875));
 }
 console.log('Miami portrait and landscape text and skyline separation: PASS');
 
@@ -620,7 +620,7 @@ console.log('Scene 04 ceiling spotlights: bass-only gain, bounded decay and both
 console.log('Reference art: branch topology, clouds, reflected puddles, club cues and bounded halo ticks PASS');
 
 
-import {lyricLineProgress,miamiShoreline,avatarCameraEffect,deckReflectionStrength,timberGrain,cassetteTrace,glitchGridPoint} from '../web/engine.js';
+import {lyricLineProgress,miamiShoreline,miamiNeonBars,avatarCameraEffect,deckReflectionStrength,timberGrain,cassetteTrace,glitchGridPoint} from '../web/engine.js';
 const artLrc='[offset:500]\n[00:01.00]Қазақша\n[00:03.00]Русский\n[00:06.00]English';
 assert.equal(lyricLineProgress(artLrc,1),null);
 assert.equal(lyricLineProgress(artLrc,1.5),0);
@@ -914,3 +914,24 @@ console.log('Scene 06 refined peak balance, original digit glyphs and determinis
 }
 console.log('Scene 06 rounded continuous mesh, independent valleys/edges, no curve overshoot and raster response: PASS');
 
+
+{
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
+  const layout=miamiLayout(w,h),flat=miamiNeonBars(w,h,emptySignal());
+  assert.equal(flat.length,192);assert(flat.every(p=>p.y===p.base&&p.v===0));
+  for(let k=0;k<64;k++){
+   const s=emptySignal();s.bands[k]=1;const bars=miamiNeonBars(w,h,s);
+   assert(bars.some(p=>p.y<p.base));
+   assert(bars.every(p=>p.x>=0&&p.x+p.width<=w&&p.y<=layout.hy&&p.y>=layout.hy-Math.min(w,h)*.075-1e-8));
+  }
+ }
+ for(const [w,h] of [[640,360],[360,640]]){
+  const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'miami'},s=emptySignal(),m={artist:'Artist ӘҒҚҢӨҰҮҺІ Имя',track:'Ән / Song / Песня'};
+  render(g,p,m,s,1,w,h);const quiet=can.toBufferSync('png');
+  for(let i=0;i<64;i++)s.bands[i]=.8*Math.sin(i*.2)**2;
+  render(g,p,m,s,1,w,h);const active=can.toBufferSync('png');
+  assert(!quiet.equals(active));render(g,p,m,s,1,w,h);assert(active.equals(can.toBufferSync('png')));
+  render(g,p,m,s,2,w,h);assert(!active.equals(can.toBufferSync('png')));
+ }
+}
+console.log('Scene 07: 192 neon bars, 64-band coverage, multilingual captions and deterministic water/palms in both formats PASS');
