@@ -1,0 +1,233 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace SonomotionDesktop
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;
+            try
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var window = new MainWindow(smoke))
+                {
+                    Application.Run(window);
+                    return window.Result;
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!smoke) MessageBox.Show(ex.Message, "SONOMOTION", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                else WriteSmokeError(ex.ToString());
+                return 1;
+            }
+        }
+        internal static void WriteSmokeError(string message)
+        {
+            string path = Environment.GetEnvironmentVariable("SONOMOTION_SMOKE_LOG");
+            if (!String.IsNullOrEmpty(path)) File.AppendAllText(path, message + Environment.NewLine);
+        }
+    }
+
+    internal sealed class MainWindow : Form
+    {
+        private readonly bool smoke;
+        private readonly WebView2 view = new WebView2();
+        private readonly Label loading = new Label();
+        private readonly StringBuilder errors = new StringBuilder();
+        private Process engine;
+        private Uri origin;
+        private bool closing;
+        private readonly Timer deadline = new Timer();
+        private readonly Timer monitor = new Timer();
+        internal int Result { get; private set; }
+
+        internal MainWindow(bool smokeTest)
+        {
+            smoke = smokeTest;
+            Result = smoke ? 1 : 0;
+            Text = "SONOMOTION";
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1320, 850);
+            MinimumSize = new Size(800, 600);
+            BackColor = Color.FromArgb(18, 20, 26);
+            view.Dock = DockStyle.Fill;
+            view.Visible = false;
+            loading.Text = "SONOMOTION\nЗагрузка приложения…";
+            loading.ForeColor = Color.White;
+            loading.TextAlign = ContentAlignment.MiddleCenter;
+            loading.Dock = DockStyle.Fill;
+            Controls.Add(view);
+            Controls.Add(loading);
+            Shown += StartAsync;
+            FormClosing += CloseEngine;
+            deadline.Interval = 90000;
+            deadline.Tick += (s, e) => Fail("Превышено время запуска SONOMOTION.");
+            monitor.Interval = 1000;
+            monitor.Tick += (s, e) => { if (!closing && engine != null && engine.HasExited) Fail("Движок SONOMOTION завершился."); };
+        }
+
+        private async void StartAsync(object sender, EventArgs args)
+        {
+            deadline.Start();
+            try
+            {
+                string runtime = CoreWebView2Environment.GetAvailableBrowserVersionString();
+                if (String.IsNullOrWhiteSpace(runtime)) throw new InvalidOperationException("Не установлен Microsoft WebView2 Runtime. Повторите установку SONOMOTION.");
+                string directory = AppDomain.CurrentDomain.BaseDirectory;
+                var info = new ProcessStartInfo(Path.Combine(directory, "SONOMOTION-engine.exe"), "--desktop-child")
+                {
+                    WorkingDirectory = directory,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8
+                };
+                info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+                engine = new Process { StartInfo = info };
+                engine.ErrorDataReceived += (s, e) =>
+                {
+                    if (e.Data == null) return;
+                    lock (errors) if (errors.Length < 4096) errors.AppendLine(e.Data);
+                };
+                if (!engine.Start()) throw new InvalidOperationException("Не удалось запустить движок.");
+                engine.BeginErrorReadLine();
+                Task<string> address = engine.StandardOutput.ReadLineAsync();
+                if (await Task.WhenAny(address, Task.Delay(45000)) != address)
+                    throw new TimeoutException("Движок SONOMOTION не ответил.");
+                string line = await address;
+                if (closing) return;
+                Uri parsed;
+                if (!Uri.TryCreate(line, UriKind.Absolute, out parsed) || parsed.Scheme != "http" ||
+                    parsed.Host != "127.0.0.1" || parsed.Port <= 0 || parsed.AbsolutePath != "/" ||
+                    !String.IsNullOrEmpty(parsed.Query) || !String.IsNullOrEmpty(parsed.UserInfo))
+                {
+                    string detail;
+                    lock (errors) detail = errors.ToString();
+                    throw new InvalidOperationException(String.IsNullOrWhiteSpace(detail) ? "Не удалось открыть локальный движок SONOMOTION." : detail);
+                }
+                origin = parsed;
+                string home = Environment.GetEnvironmentVariable("SONOMOTION_HOME");
+                if (String.IsNullOrWhiteSpace(home))
+                    home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SONOMOTION");
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(home, "WebView2"));
+                if (closing) return;
+                await view.EnsureCoreWebView2Async(environment);
+                if (closing) return;
+                var core = view.CoreWebView2;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.AreHostObjectsAllowed = false;
+                core.Settings.IsWebMessageEnabled = false;
+                core.NavigationStarting += (s, e) => { if (!IsLocal(e.Uri)) e.Cancel = true; };
+                core.NewWindowRequested += (s, e) => { e.Handled = true; };
+                core.PermissionRequested += (s, e) => { e.State = CoreWebView2PermissionState.Deny; };
+                core.AddWebResourceRequestedFilter("http://*", CoreWebView2WebResourceContext.All);
+                core.AddWebResourceRequestedFilter("https://*", CoreWebView2WebResourceContext.All);
+                core.WebResourceRequested += (s, e) =>
+                {
+                    if (!IsLocal(e.Request.Uri))
+                        e.Response = environment.CreateWebResourceResponse(null, 403, "Blocked", "");
+                };
+                core.ProcessFailed += (s, e) =>
+                {
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                        Fail("Компонент отображения SONOMOTION завершился.");
+                };
+                core.NavigationCompleted += NavigationCompleted;
+                view.Source = origin;
+                monitor.Start();
+            }
+            catch (Exception ex) { if (!closing) Fail(ex.Message); }
+        }
+
+        private bool IsLocal(string address)
+        {
+            Uri uri;
+            return origin != null && Uri.TryCreate(address, UriKind.Absolute, out uri) &&
+                uri.Scheme == origin.Scheme && uri.Host == origin.Host && uri.Port == origin.Port &&
+                String.IsNullOrEmpty(uri.UserInfo);
+        }
+
+        private async void NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if (closing) return;
+            if (!e.IsSuccess) { Fail("Не удалось загрузить интерфейс SONOMOTION: " + e.WebErrorStatus); return; }
+            view.Visible = true;
+            loading.Visible = false;
+            view.BringToFront();
+            if (!smoke) { deadline.Stop(); return; }
+            try
+            {
+                for (int i = 0; i < 80 && !closing; i++)
+                {
+                    string result = await view.CoreWebView2.ExecuteScriptAsync(
+                        "Boolean(document.getElementById('chooseMusicTop') && document.getElementById('music').accept.includes('.mp3') && document.getElementById('music').accept.includes('.wav') && document.querySelectorAll('#catalog button').length >= 11)");
+                    if (result == "true")
+                    {
+                        Result = 0;
+                        Close();
+                        return;
+                    }
+                    await Task.Delay(500);
+                }
+                if (!closing) Fail("Не загружены библиотека или музыкальные элементы.");
+            }
+            catch (Exception ex) { if (!closing) Fail(ex.Message); }
+        }
+
+        private void Fail(string message)
+        {
+            if (closing) return;
+            deadline.Stop();
+            monitor.Stop();
+            Result = 1;
+            if (smoke) Program.WriteSmokeError(message);
+            else MessageBox.Show(this, message, "SONOMOTION", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+        }
+
+        private void CloseEngine(object sender, FormClosingEventArgs e)
+        {
+            if (closing) return;
+            closing = true;
+            deadline.Stop();
+            monitor.Stop();
+            view.Dispose();
+            if (engine != null)
+            {
+                try
+                {
+                    engine.StandardInput.Close();
+                    if (!engine.WaitForExit(10000))
+                    {
+                        engine.Kill();
+                        engine.WaitForExit(5000);
+                        if (smoke) { Result = 1; Program.WriteSmokeError("Engine did not stop cleanly."); }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (smoke) { Result = 1; Program.WriteSmokeError(ex.ToString()); }
+                }
+                finally { engine.Dispose(); }
+            }
+            deadline.Dispose();
+            monitor.Dispose();
+        }
+    }
+}

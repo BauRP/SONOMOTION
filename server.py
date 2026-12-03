@@ -112,7 +112,7 @@ def run_audio_decoder(command,timeout):
     # Register before releasing LOCK so shutdown cannot miss a new process.
     with LOCK:
         require_running()
-        proc=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        proc=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         DECODERS.add(proc)
     try:
         try: code=proc.wait(timeout=timeout)
@@ -194,10 +194,10 @@ def ffmpeg():
 @functools.lru_cache(maxsize=4)
 def probe_ffmpeg_binary(exe,stamp,size):
     try:
-        version=subprocess.run([exe,'-version'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8)
+        version=subprocess.run([exe,'-version'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         if version.returncode or not version.stdout.startswith('ffmpeg version'):
             return False,False,'FFmpeg не запускается или не является совместимым FFmpeg'
-        result=subprocess.run([exe,'-hide_banner','-encoders'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8)
+        result=subprocess.run([exe,'-hide_banner','-encoders'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         encoders=set()
         for line in result.stdout.splitlines():
             parts=line.split()
@@ -222,11 +222,11 @@ def smoke_encode(exe):
     with tempfile.TemporaryDirectory(prefix='sono-encoder-test-') as tmp:
         root=Path(tmp); output=root/'test.mp4'; progress=root/'progress.txt'
         cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.1','-f','lavfi','-i','anullsrc=r=24000:cl=mono','-map','0:v:0','-map','1:a:0','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t','0.1','-progress',str(progress),'-nostats',str(output)]
-        subprocess.run(cmd,check=True,timeout=30,capture_output=True)
+        subprocess.run(cmd,check=True,timeout=30,capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         verify_encoded_frames(progress,6)
         verify_mp4(output,6,64,64)
         if not output.is_file() or not output.stat().st_size: raise RuntimeError('FFmpeg не создал тестовый MP4')
-        subprocess.run([exe,'-hide_banner','-loglevel','error','-nostdin','-i',str(output),'-map','0:v:0','-map','0:a:0','-f','null','-'],check=True,timeout=30,capture_output=True)
+        subprocess.run([exe,'-hide_banner','-loglevel','error','-nostdin','-i',str(output),'-map','0:v:0','-map','0:a:0','-f','null','-'],check=True,timeout=30,capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
 def preset_digest(path):
     digest=hashlib.sha256()
@@ -1129,7 +1129,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
                     with LOCK:
                         require_running()
-                        proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
+                        proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                         jid=secrets.token_hex(16)
                         job={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
                         JOBS[jid]=job
@@ -1262,7 +1262,13 @@ def run_application():
         if not decode or not encode: raise RuntimeError(reason)
         smoke_encode(ffmpeg())
         s.server_close(); return
-    if '--no-browser' not in sys.argv: webbrowser.open(url)
+    if '--desktop-child' in sys.argv:
+        # Closing the desktop launcher closes its stdin pipe, including on crash.
+        def watch_desktop():
+            try: sys.stdin.read(1)
+            finally: s.shutdown()
+        threading.Thread(target=watch_desktop,daemon=True).start()
+    elif '--no-browser' not in sys.argv: webbrowser.open(url)
     try: s.serve_forever()
     except KeyboardInterrupt: pass
     finally:

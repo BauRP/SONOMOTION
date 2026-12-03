@@ -49,7 +49,7 @@ class PreviewCache:
                 '-y', str(output)]
             with self.lock:
                 if self.closed: raise ValueError('Приложение закрывается')
-                proc=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                proc=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 self.process=proc
             try:
                 try:

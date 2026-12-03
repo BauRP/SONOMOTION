@@ -113,10 +113,18 @@ try{
  console.log('Browser: all output controls fit six Windows viewport widths PASS');
  // The visible file controls are keyboard-operable buttons, not labels
  // pointing at hidden inputs. Capture the actual native chooser event.
- for(const [selector,key] of [['#chooseMusic','Enter'],['#choosePreset','Space'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
+ for(const [selector,key] of [['#chooseMusicTop','Enter'],['#chooseMusic','Enter'],['#choosePreset','Space'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
   const chooser=page.waitForEvent('filechooser');
   await page.locator(selector).focus();await page.keyboard.press(key);
-  await (await chooser).setFiles([]);
+  const picked=await chooser;
+  if(selector==='#chooseMusicTop'||selector==='#chooseMusic'){
+   assert.equal(await picked.element().getAttribute('id'),'music');
+   const filter=await picked.element().getAttribute('accept');
+   for(const ext of ['.mp3','.wav','.flac','.m4a','.ogg','.aac','.opus','.wma'])assert(filter.split(',').includes(ext));
+   assert(!filter.includes('video/'));
+  }
+  if(selector==='#choosePreset')assert.equal(await picked.element().getAttribute('id'),'presetFile');
+  await picked.setFiles([]);
  }
  // Cancelling a second photo chooser must not cancel the first in-flight image.
  await page.evaluate(()=>{
@@ -153,7 +161,9 @@ try{
  const entered=new Promise(resolve=>enteredAnalysis=resolve);
  let held=false;
  await page.route('**/api/audio/analysis/write?*',async route=>{if(!held){held=true;enteredAnalysis();await gate;}await route.continue();});
- await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
+ const topMusicChooser=page.waitForEvent('filechooser');
+ await page.locator('#chooseMusicTop').click();
+ await (await topMusicChooser).setFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
  try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#chooseMusic').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
  await page.unroute('**/api/audio/analysis/write?*');
  // Fail immediately on the actual preparation error, rather than hiding it in a 60s timeout.
