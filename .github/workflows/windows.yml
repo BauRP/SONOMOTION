@@ -117,7 +117,7 @@ jobs:
           & $bundled -L 2>&1 | Out-File -Append -Encoding utf8 $inventory
           if ($LASTEXITCODE -ne 0) { throw 'FFmpeg license info failed' }
           Get-FileHash $bundled -Algorithm SHA256 | Format-List | Out-File -Append -Encoding utf8 $inventory
-          python collect_notices.py dist/SONOMOTION/THIRD-PARTY-NOTICES
+          python collect_notices.py dist/SONOMOTION/THIRD-PARTY-NOTICES $bundled
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py write dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

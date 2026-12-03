@@ -4,6 +4,8 @@ import tempfile
 import json
 import zipfile
 import struct
+import hashlib
+import base64
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from package_inventory import REQUIRED, MANIFEST, STOCK, write_inventory, verify_inventory
 
@@ -41,6 +43,14 @@ with tempfile.TemporaryDirectory() as tmp:
                         'build_environment_packages':[{'name':name,'version':'1','files':[name+'/LICENSE.txt']} for name in ('pyinstaller','imageio-ffmpeg')]}
     notice_path = notices / 'inventory.json'
     notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    digest = hashlib.sha256(pe_fixture()).digest()
+    provenance = {'distribution':'imageio-ffmpeg','version':'1',
+                  'record_path':'imageio_ffmpeg/binaries/ffmpeg-win64.exe',
+                  'record_sha256':base64.urlsafe_b64encode(digest).decode('ascii').rstrip('='),
+                  'sha256':digest.hex(),'size':len(pe_fixture()),
+                  'source_status':'corresponding source not verified'}
+    provenance_path = notices / 'ffmpeg-provenance.json'
+    provenance_path.write_text(json.dumps(provenance), encoding='utf-8')
     presets = root / '_internal/Визуализации'
     presets.mkdir()
     def stock(preset, scene=None):
@@ -49,6 +59,16 @@ with tempfile.TemporaryDirectory() as tmp:
     for preset in STOCK:
         stock(preset)
     original = write_inventory(root)
+    verify_inventory(root)
+    for field, value in [('sha256','0'*64),('record_sha256','incorrect'),('version','wrong'),('record_path','../ffmpeg.exe'),('size',0)]:
+        provenance_path.write_text(json.dumps({**provenance,field:value}), encoding='utf-8')
+        try:
+            write_inventory(root)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Accepted inconsistent FFmpeg provenance')
+    provenance_path.write_text(json.dumps(provenance), encoding='utf-8')
     verify_inventory(root)
     # Failed replacement leaves the previous inventory and no temporary file.
     from unittest.mock import patch

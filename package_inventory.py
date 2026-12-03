@@ -1,5 +1,6 @@
 """Inventory the actual portable payload; not a redistribution clearance."""
 import hashlib
+import base64
 import json
 from pathlib import Path, PurePosixPath
 import sys
@@ -16,7 +17,7 @@ STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'clu
 REQUIRED = ('SONOMOTION.exe', '_internal/ffmpeg.exe', '_internal/web/index.html',
             '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/audio-worker.js',
             '_internal/web/export-pipeline.js', '_internal/web/style.css',
-            'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'README.md')
+            'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'THIRD-PARTY-NOTICES/ffmpeg-provenance.json', 'README.md')
 
 
 def verify_notice_references(root):
@@ -52,6 +53,27 @@ def verify_notice_references(root):
         raise ValueError('Invalid third-party notice inventory: ' + str(exc)) from exc
 
 
+def verify_ffmpeg_provenance(root):
+    folder = root / 'THIRD-PARTY-NOTICES'
+    try:
+        data = json.loads((folder/'ffmpeg-provenance.json').read_text(encoding='utf-8'))
+        records = json.loads((folder/'inventory.json').read_text(encoding='utf-8'))['build_environment_packages']
+        versions = [r['version'] for r in records if r['name'] == 'imageio-ffmpeg']
+        binary = root / '_internal/ffmpeg.exe'
+        with binary.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').digest()
+        record = PurePosixPath(data['record_path'])
+        if (data['distribution'] != 'imageio-ffmpeg' or versions != [data['version']]
+                or record.is_absolute() or '..' in record.parts or not record.parts
+                or record.parts[0] != 'imageio_ffmpeg' or record.suffix.lower() != '.exe'
+                or data['sha256'] != digest.hex()
+                or data['record_sha256'] != base64.urlsafe_b64encode(digest).decode('ascii').rstrip('=')
+                or data['size'] != binary.stat().st_size):
+            raise ValueError('FFmpeg provenance does not match payload')
+    except (KeyError, TypeError, OSError, ValueError) as exc:
+        raise ValueError('Invalid FFmpeg provenance: ' + str(exc)) from exc
+
+
 def verify_windows_executable(path):
     # PE/COFF header and optional header must describe an AMD64 executable,
     # not a DLL, a 32-bit program, or a truncated/renamed payload.
@@ -84,6 +106,7 @@ def inventory(root):
     for name in ('SONOMOTION.exe', '_internal/ffmpeg.exe'):
         verify_windows_executable(root / name)
     verify_notice_references(root)
+    verify_ffmpeg_provenance(root)
     presets = list((root / '_internal/Визуализации').glob('*.mvpreset'))
     if {p.stem for p in presets} != set(STOCK) or any(not p.is_file() or p.is_symlink() or not p.stat().st_size for p in presets):
         raise ValueError('Expected exact eleven bundled presets')

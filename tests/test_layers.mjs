@@ -155,3 +155,16 @@ console.log('Built-in multiline captions preserve text in every glow pass: PASS'
  assert.throws(()=>sceneCaption(ctx,'Text',{x:10,y:10,w:20,h:20,size:10},[{}]),/font error/);
  assert.equal(depth,0);
 }
+
+{
+ const calls=[],ctx={font:'',globalAlpha:1,save(){},restore(){},translate(){},beginPath(){},rect(){},clip(){},measureText(v){return {width:v.length*Number(this.font.match(/([\d.]+)px/)?.[1]||12)*.6};},fillText(v,x,y){calls.push({v,x,y,align:this.textAlign});}};
+ const b={x:80,y:40,w:100,h:60,size:20};
+ sceneCaption(ctx,'A',b,[{align:'left',dx:1,dy:-1}]);
+ assert.equal(calls[0].x,31);assert.equal(calls[0].y,39);
+ calls.length=0;
+ const value='A long name with repeated words and spaces '.repeat(3);
+ sceneCaption(ctx,value,b,[{align:'left'},{align:'left',dx:1,dy:1}]);
+ const count=calls.length/2;assert(Number.isInteger(count)&&count>1);
+ for(let i=0;i<count;i++){assert.equal(calls[i].align,'left');assert.equal(calls[i].x,-50);assert.equal(calls[i+count].x,-49);assert.equal(calls[i+count].y,calls[i].y+1);}
+ assert.equal(calls.slice(0,count).map(x=>x.v).join(''),value);
+}

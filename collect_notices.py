@@ -4,6 +4,8 @@ import json
 import pathlib
 import shutil
 import sys
+import hashlib
+import base64
 
 def collect(destination):
     destination=pathlib.Path(destination)
@@ -33,4 +35,31 @@ def collect(destination):
             break
     (destination/'inventory.json').write_text(json.dumps({'python':sys.version,'python_license_present':(destination/'Python-LICENSE.txt').exists(),'build_environment_packages':records,'scope':'Inventory of build environment notices; not an exhaustive inventory of embedded binary libraries or a complete redistribution compliance package.'},ensure_ascii=False,indent=2),encoding='utf-8')
 
-if __name__=='__main__': collect(sys.argv[1])
+def collect_ffmpeg(destination, bundled):
+    import imageio_ffmpeg
+    source = pathlib.Path(imageio_ffmpeg.get_ffmpeg_exe()).resolve()
+    dist = metadata.distribution('imageio-ffmpeg')
+    entries = [entry for entry in dist.files or []
+               if pathlib.Path(dist.locate_file(entry)).resolve() == source]
+    if len(entries) != 1:
+        raise ValueError('FFmpeg must originate from the installed imageio-ffmpeg distribution')
+    entry = entries[0]
+    if entry.hash is None or entry.hash.mode != 'sha256':
+        raise ValueError('Missing upstream FFmpeg RECORD SHA-256')
+    def digest(path):
+        with pathlib.Path(path).open('rb') as stream:
+            return hashlib.file_digest(stream, 'sha256').digest()
+    binary = digest(source)
+    recorded = base64.urlsafe_b64encode(binary).decode('ascii').rstrip('=')
+    if recorded != entry.hash.value or binary != digest(bundled):
+        raise ValueError('Bundled FFmpeg does not match installed distribution RECORD')
+    data = {'distribution':'imageio-ffmpeg','version':dist.version,
+            'record_path':entry.as_posix(),'record_sha256':recorded,
+            'sha256':binary.hex(),'size':source.stat().st_size,
+            'source_status':'corresponding source not verified'}
+    (pathlib.Path(destination)/'ffmpeg-provenance.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
+
+if __name__=='__main__':
+    collect(sys.argv[1])
+    if len(sys.argv) > 2:
+        collect_ffmpeg(sys.argv[1], sys.argv[2])
