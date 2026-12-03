@@ -433,16 +433,18 @@ let scanTask=null,importPending=false;
 function scan(force=false){if(exporting||importPending&&!force)return Promise.resolve(false);if(scanTask)return force?scanTask.then(()=>scan(true)):scanTask;const task=scanOnce(force);scanTask=task;const clear=()=>{if(scanTask===task)scanTask=null};task.then(clear,clear);return task;}
 async function scanOnce(force=false){if(scanBusy||exporting)return false;scanBusy=true;try{let r=await libraryRequest('/api/presets',undefined,30000,'Библиотека не отвечает. Нажмите «Обновить».');if(exporting)return false;let next=JSON.stringify(r);if(next!==signature||force){signature=next;let current=selected?.id;for(let p of r.presets){let old=all.find(x=>x.id===p.id);if(old&&old._revision!==p._revision){disposeAssets(p.id);models.delete(p.id)}}for(const id of assets.keys())if(!r.presets.some(p=>p.id===id))disposeAssets(id);all=r.presets;$('presetErrors').textContent=r.errors.map(x=>x.file+': '+x.error).join(' · ');let p=all.find(x=>x.id===current)||all[0];if(p){if(selected?.id!==p.id||selected?._revision!==p._revision||!readyAssets){await select(p)}else{selected=p;buildCatalog()}}else{cancelPhotoLoads();++assetGen;selectionResume=null;seekResume=null;cancelPreviewRecovery();cancelAssetLoad();readyAssets=false;selected=null;frameTime=-1;audio.pause();$('description').textContent='';ctx.clearRect(0,0,cv.width,cv.height);buildCatalog();$('fields').textContent='Добавьте пресет';$('sceneName').textContent='Нет визуализаций'};}return true;}catch(e){if(!exporting)status('Ошибка библиотеки: '+e.message,true);return false}finally{scanBusy=false;updateControls()}}
 function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('rewind').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto()||importPending;$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('chooseMusic').disabled=$('music').disabled;$('aspect').disabled=exporting||!info;$('res').disabled=exporting||!info;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button').forEach(x=>x.disabled=exporting);for(const id of ['refresh','presetFile','choosePreset'])$(id).disabled=exporting||importPending;}
-async function releaseAudioId(id){if(id)try{await api(url('/api/audio/release',{id}),new Blob())}catch{}}
+// Cleanup is idempotent; do not lock the UI on a lost response.
+async function releaseSession(path,id){if(id)try{await libraryRequest(url(path,{id}),new Blob(),10000,'Не получено подтверждение освобождения ресурса')}catch{}}
+async function releaseAudioId(id){await releaseSession('/api/audio/release',id)}
 async function releaseAudio(){const id=audioSession;audioSession=null;resetAnalysisCache();await releaseAudioId(id)}
-async function releasePlayback(){const id=playbackSession;playbackSession=null;if(id)try{await api(url('/api/playback/release',{id}),new Blob())}catch{}}
+async function releasePlayback(){const id=playbackSession;playbackSession=null;await releaseSession('/api/playback/release',id)}
 async function fallbackPlayback(resume=false){
  if(!musicFile||preparePending||!(info?.audioDecode??info?.ffmpeg)||playbackPending||playbackFailed||playbackSession||exporting)return false;
  const gen=loadGeneration,f=musicFile,t=audio.currentTime||0;
  playbackPending=true;playbackFailed=true;updateControls();status('Подготовка совместимого звука для воспроизведения…');
  try{
   const r=audioSession&&data?.disk?await api(url('/api/playback/prepare',{audio_session:audioSession}),new Blob()):await api('/api/playback/prepare',f);
-  if(gen!==loadGeneration){await api(url('/api/playback/release',{id:r.id}),new Blob());return false}
+  if(gen!==loadGeneration){await releaseSession('/api/playback/release',r.id);return false}
   playbackSession=r.id;audio.pause();audio.src=r.url;
   await new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>done(Error('Не удалось загрузить совместимый звук')),15000);
@@ -468,10 +470,10 @@ $('music').onchange=async()=>{
  const f=$('music').files[0];$('music').value='';
  if(!f||exporting||preparePending||playbackPending)return;
  if(!f.size||f.size>512*1024*1024){status(f.size?'Максимальный размер аудио — 512 МБ':'Пустой аудиофайл',true);return;}
- selectionResume=null;seekResume=null;const gen=++loadGeneration;let candidate=null,worker=null,finished=false,newURL=null;
+ selectionResume=null;seekResume=null;const gen=++loadGeneration;let candidate=null,worker=null,finished=false,newURL=null,analysisTimer=null;
  audio.pause();preparePending=true;updateControls();status('Подготовка аудио…');progress(0);
  async function finish(error,result,duration){
-  if(finished)return;finished=true;
+  if(finished)return;finished=true;clearTimeout(analysisTimer);
   if(worker)worker.terminate();analysisWorker=null;
   let first=null;
   try{
@@ -513,10 +515,12 @@ $('music').onchange=async()=>{
    payload={samples:mono,rate,duration};transfer=[mono.buffer];
   }
   status('Анализ частот, ритма и музыкальных акцентов…');worker=new Worker('audio-worker.js');analysisWorker=worker;
+  // Inactivity deadline, not a total song duration limit.
+  function armAnalysisTimeout(){clearTimeout(analysisTimer);analysisTimer=setTimeout(()=>void finish('Обработчик музыки перестал отвечать',null,duration),120000);}
   worker.onerror=e=>finish(e.message||'Ошибка обработчика музыки',null,duration);
   worker.onmessageerror=()=>finish('Не удалось прочитать результат анализа',null,duration);
-  worker.onmessage=({data:r})=>{if(finished||gen!==loadGeneration)return;if(r.error)return finish(r.error,null,duration);if(r.progress!==undefined){progress(r.progress);return;}if(r.done)void finish(null,r,duration);};
-  worker.postMessage(payload,transfer);
+  worker.onmessage=({data:r})=>{if(finished||gen!==loadGeneration)return;if(r.error)return finish(r.error,null,duration);if(r.progress!==undefined){if(Number.isFinite(r.progress)&&r.progress>=0&&r.progress<=1){armAnalysisTimeout();progress(r.progress);}return;}if(r.done)void finish(null,r,duration);};
+  armAnalysisTimeout();worker.postMessage(payload,transfer);
  }catch(e){await finish(e.message,null,0);}
 };
 $('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('rewind').onclick=()=>seekPreview(0,true);$('aspect').onchange=()=>{resize();rememberOutputSettings()};$('res').onchange=rememberOutputSettings;

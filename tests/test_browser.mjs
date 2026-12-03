@@ -178,6 +178,23 @@ try{
  assert.equal(await page.locator('#trackFile').textContent(),'smoke.wav');
  assert.equal(await page.locator('#audio').evaluate(el=>el.src),oldSource);
  assert.equal(await page.locator('#export').isEnabled(),true);
+ // Real native preparation with a simulated unresponsive worker.
+ await page.evaluate(()=>{
+  window.__originalWorker=window.Worker;window.__originalTimer=window.setTimeout;
+  window.__stalledWorkerTerminated=0;
+  window.Worker=class {postMessage(){} terminate(){window.__stalledWorkerTerminated++;}};
+  window.setTimeout=function(fn,ms,...args){return window.__originalTimer.call(this,fn,ms===120000?80:ms,...args);};
+ });
+ try{
+  await page.locator('#music').setInputFiles({name:'worker-stall.wav',mimeType:'audio/wav',buffer:wav});
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Обработчик музыки перестал отвечать'),{},{timeout:60000});
+  assert.equal(await page.evaluate(()=>window.__stalledWorkerTerminated),1);
+  assert.equal(await page.locator('#trackFile').textContent(),'smoke.wav');
+  assert.equal(await page.locator('#audio').evaluate(el=>el.src),oldSource);
+  assert(await page.locator('#export').isEnabled());
+ }finally{await page.evaluate(()=>{window.Worker=window.__originalWorker;window.setTimeout=window.__originalTimer;delete window.__originalWorker;delete window.__originalTimer;});}
+ console.log('Browser: stalled audio worker is terminated, previous song retained PASS');
+
  await page.waitForFunction(()=>document.getElementById('audio').readyState>=2,{},{timeout:15000});
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').currentTime>.20,{},{timeout:10000});

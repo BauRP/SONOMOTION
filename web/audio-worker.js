@@ -457,6 +457,7 @@ for(let f=0;f<n;f++){
   else for(let j=0,peak=Math.max(raw[off+B],raw[off+B+1],raw[off+B+2],raw[off+B+3]);j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(j>=B&&j<B+4)v*=groupPresence(raw[off+j],peak);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;raw[off+j]=Math.min(1,smooth[j]);}
   raw[off+B+5]=r<.0001?0:Math.min(1,flux);raw[off+B+6]=beat;
   if(disk&&(local===599||f===n-1)){const count=local+1;yield {action:'write',phase:'normalized',start:f-local,count,body:normalizationBlock};normalizationBlock=null;self.postMessage({progress:.85+.15*(f+1)/n});}
+  else if(!disk&&(f%600===599||f===n-1))self.postMessage({progress:.85+.15*(f+1)/n});
 }
 
 const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections});else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections},[raw.buffer,wave.buffer]);}
