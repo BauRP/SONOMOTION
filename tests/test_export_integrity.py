@@ -154,3 +154,4 @@ with tempfile.TemporaryDirectory() as temp:
         except ValueError: pass
         else: raise AssertionError('Excessive audio presentation gap accepted')
 print('AAC edit rounding: four real MP3-to-MP4 exports, decoded audio and strict one-tick limit PASS')
+
