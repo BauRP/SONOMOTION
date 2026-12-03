@@ -877,6 +877,7 @@ console.log('Scene 06 refined peak balance, original digit glyphs and determinis
 {
  const quiet=emptySignal(),wide=emptySignal();wide.bands.fill(1);
  const profile=hudPeakProfile(wide);
+ assert(profile.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
  for(const i of [0,20,40,63])assert(profile[i]>.20,'Active valleys and edges must not collapse');
  for(const i of [0,20,40,63]){
   const signal=emptySignal();signal.bands[i]=.8;
