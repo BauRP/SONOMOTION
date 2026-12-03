@@ -2022,7 +2022,7 @@ function miamiPalmCrown(c,color,variant){
  for(let j=0;j<angles.length;j++){
   const len=112+44*rnd(j+variant*37),dir=angles[j]+.13*(rnd(j+45+variant)-.5),droop=28+24*rnd(j+31);
   g.save();g.rotate(dir);g.fillStyle=color;
-  const point=f=>[len*f,-(23+10*rnd(j+17))*Math.sin(Math.PI*f)+droop*f*f];
+  const point=f=>[len*f,-88*(1-f)*f+droop*f*f];
   g.beginPath();for(let i=1;i<=38;i++){
    const f=i/40,[x,y]=point(f),leaf=(8+44*Math.sin(Math.PI*f)**.78)*(1-.35*f);
    for(const sign of [-1,1]){
@@ -2107,7 +2107,7 @@ function miami(c,w,h,s,t,m,img){
  const palms=spectrumLevels(s,{},9);
  // Near silhouettes have larger solid crowns and obscure the scene edges
  // naturally, rather than drawing an open wire skeleton across the text.
- for(const j of [-1,1]){const x=cx+j*w*.486;miamiPalm(c,x,h*1.04,u*(j<0?.0050:.00455),j*.16,t,j<0?'#62316eeb':'#70417ee0',j<0?7:8,palms[j<0?7:8]);}
+ for(const j of [-1,1]){const x=cx+j*w*.486;miamiPalm(c,x,h*1.04,u*(j<0?.0050:.00455),-j*.16,t,j<0?'#62316eeb':'#70417ee0',j<0?7:8,palms[j<0?7:8]);}
  particle(c,s,t,w,h,'#ffd9df',25);
 }
 // Both sides terminate at their own edge in either orientation.
