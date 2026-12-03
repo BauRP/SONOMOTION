@@ -417,11 +417,53 @@ try{
  assert(await page.locator('#export').isEnabled());
  await page.locator('#seek').evaluate(el=>{el.value='45.25';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
  await page.waitForFunction(()=>{const a=document.getElementById('audio');return !a.seeking&&Math.abs(a.currentTime-45.25)<.08;},{},{timeout:20000});
- const startRequest=page.waitForRequest(r=>r.url().includes('/api/export/start'));
- await page.locator('#export').click();
- const sent=await startRequest;assert(new URL(sent.url()).searchParams.get('audio_session'));assert.equal(sent.postDataBuffer()?.length??0,0);
- await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:420000});
- assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
+ const exportStarted=performance.now();
+ let lastEvent=exportStarted,phase='waiting for start',sentFrames=0,acceptedFrames=0,lastStatus=null,lastFailure=null;
+ function recordExportRequest(request){
+  const url=new URL(request.url());
+  if(!url.pathname.startsWith('/api/export/'))return;
+  phase=url.pathname.slice('/api/export/'.length);
+  if(phase==='frames')sentFrames=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
+  lastEvent=performance.now();
+ }
+ function recordExportResponse(response){
+  const url=new URL(response.url());
+  if(!url.pathname.startsWith('/api/export/'))return;
+  if(url.pathname==='/api/export/frames'&&response.ok()){
+   acceptedFrames=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
+  }
+  lastStatus=response.status();
+  lastEvent=performance.now();
+ }
+ function recordExportFailure(request){
+  if(!new URL(request.url()).pathname.startsWith('/api/export/'))return;
+  lastFailure=request.failure()?.errorText;
+  lastEvent=performance.now();
+ }
+ function reportExportProgress(){
+  const now=performance.now();
+  console.log('Browser 3601-frame export progress',JSON.stringify({
+   seconds:Math.round((now-exportStarted)/1000),phase,sentFrames,acceptedFrames,lastStatus,lastFailure,
+   secondsSinceLastEvent:Math.round((now-lastEvent)/1000)
+  }));
+ }
+ page.on('request',recordExportRequest);
+ page.on('response',recordExportResponse);
+ page.on('requestfailed',recordExportFailure);
+ const progressTimer=setInterval(reportExportProgress,30000);
+ try{
+  const startRequest=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/export/start');
+  await page.locator('#export').click();
+  const sent=await startRequest;assert(new URL(sent.url()).searchParams.get('audio_session'));assert.equal(sent.postDataBuffer()?.length??0,0);
+  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:420000});
+  assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
+ }finally{
+  clearInterval(progressTimer);
+  page.off('request',recordExportRequest);
+  page.off('response',recordExportResponse);
+  page.off('requestfailed',recordExportFailure);
+  reportExportProgress();
+ }
  const files=readdirSync(info.output).filter(x=>x.endsWith('.mp4'));assert.equal(files.length,1);
  const p=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,files[0])]));
  const v=p.streams.find(x=>x.codec_type==='video'),a=p.streams.find(x=>x.codec_type==='audio');
