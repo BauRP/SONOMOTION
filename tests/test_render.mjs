@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -71,13 +71,13 @@ console.log('Walk lead framing in all four output sizes: PASS');
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const two of [false,true]){
  const l=hudTextTerrainLayout(w,h,two);
  assert(l.amplitude>0&&l.depth>0);
- assert(l.top>l.trackY+l.trackSize*.5);
+ assert(l.top<l.ty&&l.base>l.trackY+l.trackSize*.5);
  for(let j=0;j<10;j++)for(const peak of [0,.5,1]){
-  const dep=j/9,y=l.base-dep*l.depth-peak*l.amplitude*(1-dep*.53);
+  const dep=j/9,y=l.base-peak*(l.amplitude*dep+l.depth*dep*dep);
   assert(y>=l.top-1e-8&&y<=l.base+1e-8);
  }
 }
-console.log('HUD title and spectral terrain remain separate in all four sizes: PASS');
+console.log('HUD spectral terrain reaches outlined title but stays within frame: PASS');
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const {bw,bh,cy,reflectionStart,reflectionEnd}=sunsetDeckLayout(w,h);
@@ -216,11 +216,11 @@ console.log('Tape scenes retain deterministic energy/high reactions in both orie
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const cover=hudCoverLayout(w,h),layout=hudTextTerrainLayout(w,h,true);
- if(w<h)assert(cover.py+cover.iw*.765<layout.ty-h*.045-layout.sz*.5);
+ if(w<h)assert(cover.py+cover.iw*.5+cover.iw*.91*.48<h*.39);
  const cw=w-2*Math.min(w,h)*.045,quiet=emptySignal(),flat=hudTerrainRows(w,cw,quiet,layout.base,layout.depth,layout.amplitude);
  for(let k=0;k<64;k++){
   const s=emptySignal();s.bands[k]=1;const rows=hudTerrainRows(w,cw,s,layout.base,layout.depth,layout.amplitude);
-  assert(rows.every((row,j)=>row[k][1]<flat[j][k][1]&&row[k][1]>=layout.top-1e-8));
+  assert(rows.slice(1).every((row,j)=>row[k][1]<flat[j+1][k][1]&&row[k][1]>=layout.top-1e-8));assert(rows[0].every(p=>p[1]===layout.base));
   assert(rows.every(row=>row.length===64&&row.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y))));
  }
 }
@@ -422,7 +422,7 @@ console.log('Club, Sunset, Boombox and Cassette long captions: deterministic fra
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const s=stageCaptionBoxes(w,h);assert(s.title.y+s.title.h/2<s.subtitle.y-s.subtitle.h/2);
- for(const two of [false,true]){const b=hudCaptionBoxes(w,h,two),q=hudTextTerrainLayout(w,h,two);assert(b.title.y+b.title.h/2<b.track.y-b.track.h/2+1e-7);assert(b.track.y+b.track.h/2<q.top);for(const box of Object.values(b))assert(box.x-box.w/2>=-1e-7&&box.x+box.w/2<=w+1e-7&&box.y-box.h/2>=0&&box.y+box.h/2<=h);}
+ for(const two of [false,true]){const b=hudCaptionBoxes(w,h,two),q=hudTextTerrainLayout(w,h,two);assert(b.title.y+b.title.h/2<b.track.y-b.track.h/2+1e-7);assert(q.top<b.title.y&&b.track.y+b.track.h/2<q.base);for(const box of Object.values(b))assert(box.x-box.w/2>=-1e-7&&box.x+box.w/2<=w+1e-7&&box.y-box.h/2>=0&&box.y+box.h/2<=h);}
 }
 for(const [w,h] of [[640,360],[360,640]])for(const scene of ['stage','hud']){
  const can=new Canvas(w,h),ctx=can.getContext('2d'),s=emptySignal(),p={scene},long='Қазақша ұзын атау / Длинное название композиции / English song title '.repeat(2),m={title:long,subtitle:long,artist:long,track:long,extra:long};
@@ -685,3 +685,27 @@ console.log('Scene 05 quiet depth, bass arc opening and separate flash envelope:
 
 // Scene 05 measured landscape proportions.
 for(const [w,h] of [[1280,720],[1920,1080]]){const p=haloLayout(w,h);assert(Math.abs(p.r/h-.532)<1e-9);assert(Math.abs(p.ir/p.r-.165)<1e-9);assert(Math.abs((p.artistY-p.cy)/p.r-.145)<1e-9);}
+
+
+// Scene 06: original angular glyphs, complete spectrum and photograph layering.
+{
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮҺІ';
+ for(const ch of alphabet){assert(hudGlyphAvailable(ch));assert(hudGlyphAvailable(ch.toLowerCase()));}
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  const l=hudTextTerrainLayout(w,h,true),quiet=emptySignal(),loud=emptySignal();loud.bands.fill(1);
+  assert(hudPeakProfile(quiet).every(x=>x===0));
+  assert(hudTerrainRows(w,w*.896,quiet,l.base,l.depth,l.amplitude).every(row=>row.every(p=>p[1]===l.base)));
+  const rows=hudTerrainRows(w,w*.896,loud,l.base,l.depth,l.amplitude);
+  assert(Math.min(...rows[9].map(p=>p[1]))<l.ty);
+  for(let j=1;j<10;j++)for(let k=0;k<64;k++)assert(rows[j][k][1]<=rows[j-1][k][1]+1e-9);
+ }
+ for(const [w,h] of [[640,360],[360,640]]){
+  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'hud'},quiet=emptySignal(),loud=emptySignal(),m={artist:'ӘНШІ АТЫ',track:'ҚАЗАҚША ӘН',extra:'AUDIO SYSTEM'};
+  loud.bands.fill(.85);loud.bass=1;loud.beat=1;loud.energy=.8;
+  render(ctx,p,m,quiet,3,w,h,{cover:clubCoverA,background:clubCoverB});const a=canvas.toBufferSync('png');
+  render(ctx,p,m,loud,3,w,h,{cover:clubCoverA,background:clubCoverB});const b=canvas.toBufferSync('png');assert(!a.equals(b));
+  render(ctx,p,m,loud,3,w,h,{cover:clubCoverA,background:clubCoverB});assert(b.equals(canvas.toBufferSync('png')));
+  const c=hudCoverLayout(w,h),px=ctx.getImageData(Math.floor(c.px),Math.floor(c.py),1,1).data;assert(px[1]>px[0]+50,'Color cover should not inherit grayscale background');
+ }
+}
+console.log('Scene 06 original glyph coverage, quiet/active wireframe and cover separation: PASS');
