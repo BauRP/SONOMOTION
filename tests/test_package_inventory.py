@@ -73,6 +73,17 @@ with tempfile.TemporaryDirectory() as tmp:
         stock(preset)
     original = write_inventory(root)
     verify_inventory(root)
+    inventory_file = root / MANIFEST
+    reordered = {**original, 'files': list(reversed(original['files']))}
+    inventory_file.write_text(json.dumps(reordered), encoding='utf-8')
+    verify_inventory(root)
+    duplicate = {**original, 'files': [*original['files'], original['files'][0]]}
+    inventory_file.write_text(json.dumps(duplicate), encoding='utf-8')
+    reject(root)
+    invalid = {**original, 'files': [{'path': None}, *original['files'][1:]]}
+    inventory_file.write_text(json.dumps(invalid), encoding='utf-8')
+    reject(root)
+    assert write_inventory(root) == original
     for field, value in [('sha256','0'*64),('record_sha256','incorrect'),('version','wrong'),('record_path','../ffmpeg.exe'),('size',0),('source_status','verified'),('upstream_binary',{})]:
         provenance_path.write_text(json.dumps({**provenance,field:value}), encoding='utf-8')
         try:

@@ -133,7 +133,7 @@ def inventory(root):
         except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError, KeyError, TypeError) as exc:
             raise ValueError('Invalid bundled preset: ' + p.name) from exc
     files = []
-    for path in sorted(root.rglob('*')):
+    for path in sorted(root.rglob('*'), key=Path.as_posix):
         name = path.relative_to(root).as_posix()
         if path.is_symlink():
             raise ValueError('Unexpected symlink: ' + name)
@@ -168,6 +168,13 @@ def write_inventory(root):
 def verify_inventory(root):
     root = Path(root)
     expected = json.loads((root / MANIFEST).read_text(encoding='utf-8'))
+    files = expected.get('files') if isinstance(expected, dict) else None
+    if not isinstance(files, list) or any(
+            not isinstance(entry, dict) or not isinstance(entry.get('path'), str) for entry in files):
+        raise ValueError('Invalid portable package inventory')
+    # Normalize inventories produced by older Windows builds, whose Path
+    # sorting used case-insensitive ordering. Preserve every stored entry.
+    expected['files'] = sorted(files, key=lambda entry: entry['path'])
     if expected != inventory(root):
         raise ValueError('Portable payload does not match its inventory')
 
