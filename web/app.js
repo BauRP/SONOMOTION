@@ -1,5 +1,6 @@
 import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel} from './export-pipeline.js';
+import {mixAnalysisChannels} from './audio-mix.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
 const analysisBlocks=new Map(),analysisPending=new Map(),analysisControllers=new Map();let analysisError=false;
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
@@ -490,8 +491,7 @@ $('music').onchange=async()=>{
    const ac=new AudioContext({sampleRate:24000});let decoded;
    try{decoded=await ac.decodeAudioData(await f.arrayBuffer())}finally{await ac.close()}
    duration=decoded.duration;if(duration>3600)throw Error('Без FFmpeg максимальная длительность — 60 минут');
-   const rate=decoded.sampleRate,mono=new Float32Array(decoded.length);
-   for(let j=0;j<decoded.numberOfChannels;j++){const ch=decoded.getChannelData(j);for(let i=0;i<mono.length;i++)mono[i]+=ch[i]/decoded.numberOfChannels;}
+   const rate=decoded.sampleRate,mono=mixAnalysisChannels(decoded);
    payload={samples:mono,rate,duration};transfer=[mono.buffer];
   }
   status('Анализ частот, ритма и музыкальных акцентов…');worker=new Worker('audio-worker.js');analysisWorker=worker;

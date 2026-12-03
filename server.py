@@ -2,6 +2,7 @@
 from __future__ import annotations
 import functools, hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
+from array import array
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames, verify_encoded_frames, verify_mp4
 from disk_budget import require_space, decode_limit, analysis_size
@@ -18,6 +19,46 @@ PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock(); PRESET
 AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=21600
 PLAYBACK=PreviewCache()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
+
+
+def pcm_has_peak(path, threshold):
+    """Detect a meaningful sample without loading the whole PCM file."""
+    with path.open('rb') as stream:
+        while True:
+            block=stream.read(65536)
+            if not block: return False
+            if len(block)%4: raise ValueError('Повреждённые аудиоданные')
+            if not block.strip(b'\x00'): continue
+            values=array('f')
+            values.frombytes(block)
+            if sys.byteorder!='little': values.byteswap()
+            if max(values)>threshold or min(values)<-threshold: return True
+
+
+def rescue_quiet_downmix(tmp, command, size, timeout):
+    # Keep the established mono mix for every ordinary track. A nearly
+    # silent full-track mix may hide audible opposite-phase stereo.
+    pcm=tmp/'pcm'
+    if pcm_has_peak(pcm,.0001): return False
+    side=tmp/'pcm-side'
+    try:
+        # Retain the original PCM until the replacement is complete and
+        # reserve space for both the additional decode and later analysis.
+        require_space(tmp,size+AUDIO_RATE*4+analysis_size(size//4))
+        alternate=command.copy()
+        i=alternate.index('-ac')
+        alternate[i:i]=['-af','aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0-0.5*c1']
+        alternate[-1]=str(side)
+        subprocess.run(alternate,check=True,timeout=timeout,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        if side.stat().st_size!=size or not pcm_has_peak(side,.001): return False
+        os.replace(side,pcm)
+        return True
+    except (OSError,ValueError,subprocess.SubprocessError):
+        # Optional rescue must not turn valid quiet music into a failed
+        # upload. Preserve the already decoded normal mix.
+        return False
+    finally:
+        side.unlink(missing_ok=True)
 
 
 def ffmpeg():
@@ -709,7 +750,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
                     with zipfile.ZipFile(source) as z: return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
-            if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js','export-pipeline.js'): return self.send(404,{'error':'Не найдено'})
+            if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js','export-pipeline.js','audio-mix.js'): return self.send(404,{'error':'Не найдено'})
             return self.send(200,(ROOT/'web'/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/javascript')
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):
@@ -759,11 +800,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self.save_body(tmp/'input',MAX_UPLOAD)
                     limit=decode_limit(tmp,AUDIO_LIMIT)
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(limit+1),'-f','f32le','-y',str(tmp/'pcm')]
-                    subprocess.run(cmd,check=True,timeout=max(300,min(1800,limit//12)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    timeout=max(300,min(1800,limit//12))
+                    subprocess.run(cmd,check=True,timeout=timeout,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                     size=(tmp/'pcm').stat().st_size
                     if not size or size%4: raise ValueError('Пустая или повреждённая песня')
                     if size>limit*AUDIO_RATE*4:
                         raise ValueError('Длительность превышает 6 часов' if limit==AUDIO_LIMIT else f'Для этой песни недостаточно свободного места (доступно около {limit//60} мин)')
+                    rescue_quiet_downmix(tmp,cmd,size,timeout)
                     # Retain the bounded original upload for repeated exports in this session.
                     require_space(tmp,analysis_size(size//4))
                     aid=secrets.token_hex(16)

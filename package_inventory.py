@@ -17,7 +17,7 @@ STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'clu
          '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch'}
 REQUIRED = ('SONOMOTION.exe', '_internal/ffmpeg.exe', '_internal/web/index.html',
             '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/audio-worker.js',
-            '_internal/web/export-pipeline.js', '_internal/web/style.css',
+            '_internal/web/export-pipeline.js', '_internal/web/audio-mix.js', '_internal/web/style.css',
             'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'THIRD-PARTY-NOTICES/ffmpeg-provenance.json', 'README.md')
 
 

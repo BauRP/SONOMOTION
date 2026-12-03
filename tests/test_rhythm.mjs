@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {mixAnalysisChannels} from '../web/audio-mix.js';
 const src=fs.readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
 function analyse(samples,rate=24000){let result;const self={postMessage(v){if(v.error)throw Error(v.error);if(v.done)result=v;}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Array,Number});self.onmessage({data:{samples,rate,duration:samples.length/rate}});return result;}
 const sr=24000,seconds=5,samples=new Float32Array(sr*seconds);
@@ -371,3 +372,22 @@ console.log('Frequency group separation, substantial secondary tones and smooth 
  }
 }
 console.log('Sustained notes: 75 attacks retained, no false internal release beats across five frequencies: PASS');
+
+{
+ const left=Float32Array.from({length:sr*2},(_,i)=>.3*Math.sin(i*2*Math.PI*220/sr));
+ const invert=Float32Array.from(left,v=>-v),zero=new Float32Array(left.length);
+ const mix=(...channels)=>mixAnalysisChannels({numberOfChannels:channels.length,length:left.length,getChannelData:i=>channels[i]});
+ const nearlyInverted=Float32Array.from(invert,v=>v+.00003);
+ assert.deepEqual(mix(left),left);
+ assert.deepEqual(mix(left,left),left);
+ assert.deepEqual(mix(left,zero),Float32Array.from(left,v=>v*.5));
+ assert.deepEqual(mix(zero,zero),zero);
+ assert.deepEqual(mix(left,invert),left);
+ assert.deepEqual(mix(left,nearlyInverted),Float32Array.from(left,(v,i)=>(v-nearlyInverted[i])*.5));
+ const quiet=Float32Array.from(left,v=>v*.0001);
+ assert(mix(quiet,Float32Array.from(quiet,v=>-v)).every(v=>v===0));
+ assert.deepEqual(mix(left,invert,left),Float32Array.from(left,v=>v/3));
+ const recovered=analyse(mix(left,invert));
+ assert(recovered.frames[60*71+65]>.9&&recovered.frames[60*71+68]>.9);
+}
+console.log('Browser fallback: ordinary mono/stereo preserved; opposite phase recovered, genuine silence stays zero PASS');
