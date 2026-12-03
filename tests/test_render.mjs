@@ -510,7 +510,8 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  }
 }
 assert(clubLightCue(1,emptySignal()).hot);
-assert(!clubLightCue(5,emptySignal()).hot);
+assert(!clubLightCue(4,emptySignal()).hot);
+assert(clubLightCue(5.3,emptySignal()).hot);
 console.log('Reference art: branch topology, clouds, reflected puddles, club cues and bounded halo ticks PASS');
 
 
@@ -549,12 +550,12 @@ for(const [w,h] of [[640,360],[360,640]]){
 console.log('Timed lyric overlay in both orientations: PASS');
 
 // Third artistic package: local bursts, palette transitions, bounded jets and measured downward trails.
-import {stagePlasmaIntensity,clubLightColor,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
+import {stagePlasmaIntensity,clubLightColor,clubPhotoLayout,clubBeamPose,clubTrackProgress,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
 {
  const q=emptySignal(),s=emptySignal();s.mid=.8;s.high=.6;s.wave.fill(-.5);
  assert.equal(stagePlasmaIntensity(0,0),0);assert(stagePlasmaIntensity(0,1)<.03);assert.equal(stagePlasmaIntensity(1,1),1);
  for(let j=0;j<=100;j++){const a=j/100;assert(stagePlasmaIntensity(a,0)<=stagePlasmaIntensity(a,1));assert.match(clubLightColor(a),/^#[0-9a-f]{6}$/);if(j)assert(stagePlasmaIntensity(a,1)>=stagePlasmaIntensity((j-1)/100,1));}
- assert.equal(clubLightColor(0),'#42d9ff');assert.equal(clubLightColor(1),'#ff397f');
+ assert.equal(clubLightColor(0),'#6089ef');assert.equal(clubLightColor(1),'#f73377');
  for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const side of [-1,1])for(let i=0;i<17;i++)for(const v of [0,.1,.5,1]){
   const p=haloSideJet(w,h,side,i,v,1);assert(p.x>=0&&p.x<=w&&p.ex>=0&&p.ex<=w&&p.y>=0&&p.y<=h&&p.ey>=0&&p.ey<=h);assert(side*(p.ex-p.x)>=0);assert(p.alpha>=0&&p.alpha<=1);if(!v)assert.equal(p.alpha,0);
  }
@@ -608,3 +609,31 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(let lane=
 }
 for(let i=0;i<1200;i++){const t=i*.0031;for(const side of [-1,1]){const a=walkStep(t,side),b=walkStep(t+.00001,side);assert(Math.hypot(a.ankle[0]-b.ankle[0],a.ankle[1]-b.ankle[1])<.004);if(a.stance){const y=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([x,y])=>a.ankle[1]+x*Math.sin(a.footAngle)+y*Math.cos(a.footAngle)));assert(Math.abs(y)<1e-7);}}}
 console.log('Scene 03 refined proportions, articulated gait, heel-toe contact and invisible bidirectional wraps: PASS');
+
+
+// Scene 04: actual photo compositing, both orientations, source/spot coupling.
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const p=clubPhotoLayout(w,h);
+ assert(p.x>0&&p.y>0&&p.x+p.w<w&&p.y+p.h<p.panelY&&p.panelY+p.panelH<h);
+ assert(Math.abs(p.w/p.h-(p.portrait?280/270:167/159))<1e-9);
+ for(let i=0;i<6;i++)for(let k=0;k<300;k++){const b=clubBeamPose(k/30,i,k%101/100);
+  const floorY=494+66*Math.max(0,(250-b.tx)/250,(b.tx-824)/250);
+  assert(b.tx>=65&&b.tx<=1009&&b.ty>=floorY+10-1e-8&&b.ty<600);
+ }
+}
+assert.equal(clubTrackProgress(30,120),.25);
+assert.equal(clubTrackProgress(-1,120),0);
+assert.equal(clubTrackProgress(130,120),1);
+assert.equal(clubTrackProgress(10,undefined),0);
+const clubCoverA=new Canvas(320,200),clubCoverB=new Canvas(200,320);
+clubCoverA.getContext('2d').fillStyle='#00ff00';clubCoverA.getContext('2d').fillRect(0,0,320,200);
+clubCoverB.getContext('2d').fillStyle='#ff0000';clubCoverB.getContext('2d').fillRect(0,0,200,320);
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),signal=emptySignal(),p={scene:'club'},m={artist:'Artist Әнші',track:'Песня'};
+ signal.duration=160;const b=clubPhotoLayout(w,h),x=Math.round(b.x+b.w/2),y=Math.round(b.y+b.h/2);
+ render(ctx,p,m,signal,40,w,h,{cover:clubCoverA});const green=Array.from(ctx.getImageData(x,y,1,1).data),first=canvas.toBufferSync('png');
+ render(ctx,p,m,signal,40,w,h,{cover:clubCoverA});assert(first.equals(canvas.toBufferSync('png')));
+ render(ctx,p,m,signal,40,w,h,{cover:clubCoverB});const red=Array.from(ctx.getImageData(x,y,1,1).data);
+ assert(green[1]>red[1]+40&&red[0]>green[0]+40,'User cover must be visible in the central frame');
+}
+console.log('Scene 04 projected geometry, floor contact, actual central cover and track progress: PASS');
