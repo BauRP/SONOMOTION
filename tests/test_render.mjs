@@ -661,7 +661,7 @@ console.log('Scene 03 refined proportions, articulated gait, heel-toe contact an
  // one silhouette before distance opacity and foreground blur are applied.
  const w=288,h=640,can=new Canvas(w,h),g=can.getContext('2d');
  for(let kind=0;kind<6;kind++)for(let f=0;f<24;f++){
-  g.resetTransform();g.clearRect(0,0,w,h);g.save();g.translate(144,608);g.scale(3.2,3.2);walkProfile(g,f*1.12/24,kind===0,kind,0);g.restore();
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.save();g.translate(144,608);g.scale(3.2,3.2);walkProfile(g,f*1.12/24,kind===0,kind,0);g.restore();
   const rgba=g.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
   let total=0,biggest=0;
   for(let i=0;i<mask.length;i++)if(rgba[i*4+3]>=128){mask[i]=1;total++;}
