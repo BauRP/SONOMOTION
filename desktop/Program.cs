@@ -153,7 +153,9 @@ namespace SonomotionDesktop
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreHostObjectsAllowed = false;
-                core.Settings.IsWebMessageEnabled = false;
+                // One narrowly scoped local message; no host objects or arbitrary commands.
+                core.Settings.IsWebMessageEnabled = true;
+                core.WebMessageReceived += ChooseOutputFolder;
                 core.NavigationStarting += (s, e) => { if (!IsLocal(e.Uri)) e.Cancel = true; };
                 core.NewWindowRequested += (s, e) => { e.Handled = true; };
                 core.PermissionRequested += (s, e) => { e.State = CoreWebView2PermissionState.Deny; };
@@ -174,6 +176,35 @@ namespace SonomotionDesktop
                 monitor.Start();
             }
             catch (Exception ex) { if (!closing) Fail(ex.Message); }
+        }
+
+        private bool choosingOutputFolder;
+        private void ChooseOutputFolder(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            if (closing || choosingOutputFolder || !IsLocal(e.Source)) return;
+            Uri source;
+            if (!Uri.TryCreate(e.Source, UriKind.Absolute, out source) || source.AbsolutePath != "/" ||
+                !String.IsNullOrEmpty(source.Query)) return;
+            string message;
+            try { message = e.TryGetWebMessageAsString(); }
+            catch (ArgumentException) { return; }
+            if (message != "choose-output-folder") return;
+            choosingOutputFolder = true;
+            try
+            {
+                using (var dialog = new FolderBrowserDialog())
+                {
+                    dialog.Description = "Выберите папку для сохранения готовых видео SONOMOTION";
+                    dialog.ShowNewFolderButton = true;
+                    var selected = dialog.ShowDialog(this) == DialogResult.OK ? dialog.SelectedPath : "";
+                    if (!closing) view.CoreWebView2.PostWebMessageAsString("output-folder:" + selected);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!closing) view.CoreWebView2.PostWebMessageAsString("output-folder-error:" + ex.Message);
+            }
+            finally { choosingOutputFolder = false; }
         }
 
         private bool IsLocal(string address)
