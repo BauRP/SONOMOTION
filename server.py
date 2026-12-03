@@ -23,6 +23,8 @@ PLAYBACK=PreviewCache()
 SHUTTING_DOWN=threading.Event()
 DECODERS=set()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
+OUTPUT_FOLDER_LOCK=threading.Lock()
+EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
 STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8','sonomotion.png':'image/png',
               **dict.fromkeys(('app.js','engine.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
@@ -309,6 +311,9 @@ STOCK_SYNC_ERRORS=[]
 
 def init():
     LIB.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
+    EXPORT_WORK.mkdir(parents=True,exist_ok=True)
+    # A previous hard shutdown may leave private, unpublished work. Preserve it
+    # for recovery; never delete or move the user's existing finished videos.
     ledger = HOME / '.stock-presets.json'
     if getattr(sys, 'frozen', False):
         STOCK_SYNC_ERRORS[:] = sync_stock_presets(ROOT / 'Визуализации', LIB, ledger)
@@ -589,6 +594,42 @@ def save_output_settings(values):
     return values
 
 
+def checked_output_folder(value,*,require_exists=True):
+    if not isinstance(value,str) or not value or len(value)>32767 or '\x00' in value:
+        raise ValueError('Неверная папка сохранения')
+    path=Path(value)
+    if not path.is_absolute(): raise ValueError('Выберите полный путь к папке')
+    path=path.resolve()
+    for private in (EXPORT_WORK,LIB,HOME/'WebView2'):
+        private=private.resolve()
+        if path==private or private in path.parents:
+            raise ValueError('Выберите папку вне служебных данных SONOMOTION')
+    if require_exists and not path.is_dir():
+        raise ValueError('Папка сохранения недоступна. Выберите другую папку.')
+    return path
+
+
+def load_output_folder():
+    with OUTPUT_FOLDER_LOCK:
+        try:
+            path=HOME/'.output-folder.json'
+            if path.stat().st_size<=128*1024:
+                return checked_output_folder(json.loads(path.read_text(encoding='utf-8'))['path'],require_exists=False)
+        except (OSError,ValueError,TypeError,KeyError,RuntimeError):
+            pass
+        return OUT.resolve()
+
+
+def save_output_folder(value):
+    path=checked_output_folder(value)
+    # Probe actual write access before remembering the destination.
+    with tempfile.NamedTemporaryFile(prefix='.sonomotion-check-',dir=path):
+        pass
+    with OUTPUT_FOLDER_LOCK:
+        save_preset_preferences(HOME/'.output-folder.json',{'path':str(path)})
+    return path
+
+
 def scan():
     with PRESET_LOCK:
         # Current accepted paths take precedence; a persisted preference restores
@@ -691,6 +732,41 @@ def publish_no_replace(source,target):
     if os.name=='nt': os.rename(source,target)
     else: os.link(source,target)
 
+def prepare_export_publication(source,target,job):
+    # Work is always private. When the user selects another drive, copy
+    # into a short-lived staging file on that drive, then publish atomically.
+    if source.stat().st_dev==target.parent.stat().st_dev:
+        return source
+    size=source.stat().st_size
+    require_space(target.parent,size)
+    fd,name=tempfile.mkstemp(prefix='.sonomotion-pending-',suffix='.tmp',dir=target.parent)
+    pending=Path(name)
+    try:
+        with os.fdopen(fd,'wb') as out,source.open('rb') as inp:
+            while True:
+                require_running()
+                if job.get('cancelled'): raise ValueError('Экспорт отменён')
+                block=inp.read(1024*1024)
+                if not block: break
+                out.write(block)
+            out.flush(); os.fsync(out.fileno())
+        if pending.stat().st_size!=size: raise ValueError('Неполное сохранение MP4')
+        return pending
+    except BaseException:
+        pending.unlink(missing_ok=True)
+        raise
+
+
+def remove_export_work(path):
+    # Windows antivirus/indexer can briefly retain a closed file handle.
+    for delay in (0,.05,.15,.4):
+        if delay: time.sleep(delay)
+        try: shutil.rmtree(path); return
+        except FileNotFoundError: return
+        except OSError: pass
+    # The work directory is private even if an external handle persists.
+
+
 def cancel_export(jid,j):
     with LOCK:
         if JOBS.get(jid) is not j: raise ValueError('Экспорт уже завершён')
@@ -714,7 +790,7 @@ def clean_job(j):
     except Exception: pass
     try: j['log'].close()
     except Exception: pass
-    shutil.rmtree(j['tmp'],ignore_errors=True)
+    remove_export_work(j['tmp'])
 
 EXPORT_WRITE_TIMEOUT=180
 
@@ -872,7 +948,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(OUT),'outputSettings':load_output_settings()})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings()})
             if path.startswith('/playback/'):
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')
@@ -937,6 +1013,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(400,{'error':'Неверный адрес запроса'})
         try:
             require_running()
+            if u.path=='/api/output-folder':
+                if q: raise ValueError('Неверные параметры папки')
+                with START_LOCK:
+                    with LOCK:
+                        if JOBS: raise ValueError('Нельзя менять папку во время экспорта')
+                    values=json.loads(self.get_body(128*1024).decode('utf-8'))
+                    if not isinstance(values,dict) or set(values)!={'path'}: raise ValueError('Неверные параметры папки')
+                    return self.send(200,{'output':str(save_output_folder(values['path']))})
             if u.path=='/api/output-settings':
                 if self.body_length(0) or set(q)!={'aspect','resolution'} or any(len(v)!=1 for v in q.values()):
                     raise ValueError('Неверные настройки видео')
@@ -1065,7 +1149,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if len(chunk)!=count*4: raise ValueError('Неполные аудиоданные')
                 return self.send(200,chunk,'application/octet-stream')
             if u.path=='/api/open-folder':
-                folder=OUT if q.get('kind',[''])[0]=='output' else LIB
+                folder=checked_output_folder(str(load_output_folder())) if q.get('kind',[''])[0]=='output' else LIB
                 if sys.platform=='win32': os.startfile(str(folder))
                 else: subprocess.Popen(['xdg-open',str(folder)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 return self.send(200,{'ok':True})
@@ -1121,7 +1205,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with LOCK:
                         require_running()
                         if JOBS: raise ValueError('Другой экспорт уже выполняется')
-                    tmp=Path(tempfile.mkdtemp(prefix='.sonomotion-export-',dir=OUT))
+                    destination=checked_output_folder(str(load_output_folder()))
+                    # Detect unavailable/read-only destination before encoding.
+                    with tempfile.NamedTemporaryFile(prefix='.sonomotion-check-',dir=destination): pass
+                    tmp=Path(tempfile.mkdtemp(prefix='job-',dir=EXPORT_WORK))
                     session=q.get('audio_session',[''])[0]
                     if session:
                         if self.body_length(MAX_UPLOAD): raise ValueError('Нельзя одновременно передавать файл и ID анализа')
@@ -1129,7 +1216,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     else: self.save_body(tmp/'audio',MAX_UPLOAD)
                     require_space(tmp,8*1024*1024)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
-                    target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
+                    target=destination/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
                     with LOCK:
                         require_running()
@@ -1141,7 +1228,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if proc is not None: clean_job({'proc':proc,'tmp':tmp,'log':log})
                     else:
                         if log: log.close()
-                        if tmp: shutil.rmtree(tmp,ignore_errors=True)
+                        if tmp: remove_export_work(tmp)
                     raise
                 finally: START_LOCK.release()
                 try: return self.send(200,{'id':jid})
@@ -1193,6 +1280,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         j['written']+=count; return self.send(200,{'written':j['written']})
                     if action=='finish':
                         if j['written']!=j['n']: raise ValueError('Не все кадры переданы')
+                        pending=None
                         try:
                             part=j['tmp']/'output.mp4'
                             size=part.stat().st_size if part.exists() else 0
@@ -1203,16 +1291,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
                             verify_mp4(part,j['n'],j['width'],j['height'])
+                            pending=prepare_export_publication(part,j['target'],j)
                             with LOCK:
                                 require_running()
                                 if j.get('cancelled'): raise ValueError('Экспорт отменён')
-                                try: publish_no_replace(part,j['target'])
+                                try: publish_no_replace(pending,j['target'])
                                 except FileExistsError: raise ValueError('Видео с таким именем уже существует')
                                 filename=j['target'].name
                                 JOBS.pop(jid,None)
                         finally:
-                            clean_job(j)
-                            with LOCK: JOBS.pop(jid,None)
+                            try:
+                                if pending is not None and pending!=part: pending.unlink(missing_ok=True)
+                            finally:
+                                clean_job(j)
+                                with LOCK: JOBS.pop(jid,None)
                         return self.send(200,{'file':filename})
             self.send(404,{'error':'Не найдено'})
         except Exception as e:
