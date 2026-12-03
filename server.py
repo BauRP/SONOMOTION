@@ -312,8 +312,9 @@ STOCK_SYNC_ERRORS=[]
 def init():
     LIB.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
     EXPORT_WORK.mkdir(parents=True,exist_ok=True)
-    # A previous hard shutdown may leave private, unpublished work. Preserve it
-    # for recovery; never delete or move the user's existing finished videos.
+    # Keep interrupted legacy jobs out of the visible output directory,
+    # without destroying potentially recoverable MP4s.
+    migrate_legacy_exports()
     ledger = HOME / '.stock-presets.json'
     if getattr(sys, 'frozen', False):
         STOCK_SYNC_ERRORS[:] = sync_stock_presets(ROOT / 'Визуализации', LIB, ledger)
@@ -732,10 +733,27 @@ def publish_no_replace(source,target):
     if os.name=='nt': os.rename(source,target)
     else: os.link(source,target)
 
+def migrate_legacy_exports():
+    for folder in OUT.glob('.sonomotion-export-*'):
+        if not re.fullmatch(r'\.sonomotion-export-[a-z0-9_]{8}',folder.name) or folder.is_symlink() or not folder.is_dir(): continue
+        try:
+            items=list(folder.iterdir())
+            if not items or any(p.is_symlink() or not p.is_file() or p.name not in {'audio','ffmpeg.log','progress.txt','output.mp4'} for p in items): continue
+            recovery=EXPORT_WORK/('legacy-'+folder.name.removeprefix('.sonomotion-export-')+'-'+secrets.token_hex(4))
+            folder.rename(recovery)
+        except OSError:
+            # An external player may hold the old file open. Do not destroy it.
+            pass
+
+
+def same_volume(source,target):
+    return source.stat().st_dev==target.parent.stat().st_dev
+
+
 def prepare_export_publication(source,target,job):
     # Work is always private. When the user selects another drive, copy
     # into a short-lived staging file on that drive, then publish atomically.
-    if source.stat().st_dev==target.parent.stat().st_dev:
+    if same_volume(source,target):
         return source
     size=source.stat().st_size
     require_space(target.parent,size)
@@ -743,6 +761,10 @@ def prepare_export_publication(source,target,job):
     pending=Path(name)
     try:
         with os.fdopen(fd,'wb') as out,source.open('rb') as inp:
+            if os.name=='nt':
+                import ctypes
+                if not ctypes.windll.kernel32.SetFileAttributesW(str(pending),2):
+                    raise OSError('Не удалось скрыть временный файл')
             while True:
                 require_running()
                 if job.get('cancelled'): raise ValueError('Экспорт отменён')
@@ -1295,6 +1317,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             with LOCK:
                                 require_running()
                                 if j.get('cancelled'): raise ValueError('Экспорт отменён')
+                                if pending!=part and os.name=='nt':
+                                    import ctypes
+                                    if not ctypes.windll.kernel32.SetFileAttributesW(str(pending),128):
+                                        raise OSError('Не удалось подготовить итоговый файл')
                                 try: publish_no_replace(pending,j['target'])
                                 except FileExistsError: raise ValueError('Видео с таким именем уже существует')
                                 filename=j['target'].name
