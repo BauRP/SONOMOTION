@@ -492,7 +492,7 @@ console.log('Measured abrupt tempo transitions preserve smooth envelopes and dis
 console.log('Multiple tempo transitions preserve smooth envelopes and absolute offsets PASS');
 
 // First reference-driven art package: actual geometry and complete spectral response.
-import {plasmaBranches,sunsetCloudShape,sunsetPuddle,clubLightCue,haloRadialTick} from '../web/engine.js';
+import {plasmaBranches,sunsetCloudShape,sunsetPuddle,clubLightCue,haloRadialTick,haloDrive,haloArcState} from '../web/engine.js';
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  for(let j=0;j<5;j++)for(const t of [0,4,21600]){
   const {x,y,r}=stageBurstLayout(w,h,j,t,1),branches=plasmaBranches(j,x,y,r,t);
@@ -661,3 +661,24 @@ for(const [w,h] of [[640,360],[360,640]]){
  const floorB=Buffer.from(ctx.getImageData(fx,fy,fw,fh).data);assert(!floorA.equals(floorB),'Floor lighting must respond to changed light position and palette');
 }
 console.log('Scene 04 calibrated rings, local floor reflections and photo color isolation: PASS');
+
+
+// Scene 05: separate geometric and flash envelopes, quiet tunnel and strong accents.
+{
+ const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.sub=1;loud.beat=1;loud.onset=1;loud.energy=1;loud.bands.fill(1);
+ assert.equal(haloDrive(quiet).flash,0);assert.equal(haloDrive(quiet).zoom,1);
+ assert(haloDrive(loud).flash>.95);assert(haloDrive(loud).zoom<=1.071);
+ for(const side of [-1,1]){
+  assert(haloArcState(loud,side,1).span>1.4);
+  assert(haloArcState(quiet,side,1).span<.3);
+  let prior=0;
+  for(let i=0;i<=100;i++){const s=emptySignal();s.bass=i/100;s.beat=i/100;const q=haloDrive(s),a=haloArcState(s,side,1);assert(q.body>=prior-1e-9);prior=q.body;assert(a.span>0&&a.span<Math.PI/2&&a.alpha>=0&&a.alpha<=1);}
+ }
+ for(const [w,h] of [[640,360],[360,640]]){
+  const can=new Canvas(w,h),ctx=can.getContext('2d'),p={scene:'halo'},m={artist:'Author Әнші',track:'Песня'};
+  render(ctx,p,m,quiet,2,w,h,{});const a=can.toBufferSync('png');
+  loud.duration=146;render(ctx,p,m,loud,2,w,h,{});const b=can.toBufferSync('png');assert(!a.equals(b));
+  render(ctx,p,m,loud,2,w,h,{});assert(b.equals(can.toBufferSync('png')));
+ }
+}
+console.log('Scene 05 quiet depth, bass arc opening and separate flash envelope: PASS');
