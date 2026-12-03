@@ -3,7 +3,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {mkdtempSync,rmSync,readdirSync} from 'node:fs';
+import {mkdtempSync,rmSync,readdirSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {render,emptySignal} from '../web/engine.js';
@@ -18,8 +18,18 @@ try {
   const sr=24000,frames=24,n=sr*frames/60,wav=Buffer.alloc(44+n*2);
   wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
   for(let i=0;i<n;i++)wav.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*70/sr)),44+i*2);
+  const defaultOutput=info.output,chosen=join(home,'Выбранная папка видео');mkdirSync(chosen);
+  const sentinel=join(chosen,'existing.mp4');writeFileSync(sentinel,'original');
+  const setOutput=await post('/api/output-folder',JSON.stringify({path:chosen}));assert.equal(setOutput.output,chosen);
+  info.output=(await (await fetch(base+'/api/info')).json()).output;assert.equal(info.output,chosen);
+  for(const path of ['relative',join(home,'missing'),join(home,'.export-work')]){
+    const bad=await fetch(base+'/api/output-folder',{method:'POST',headers:{'X-MVS-Token':info.token},body:JSON.stringify({path})});assert.equal(bad.status,400);await bad.text();
+  }
+  const noToken=await fetch(base+'/api/output-folder',{method:'POST',body:JSON.stringify({path:defaultOutput})});assert.equal(noToken.status,403);await noToken.text();
   const before=readdirSync(info.output);
   const cancelled=await post('/api/export/start?w=1280&h=720&frames=24&title=cancel-test',wav);
+  assert.deepEqual(readdirSync(info.output),before,'No service directory in the destination during encoding');
+  const busy=await fetch(base+'/api/output-folder',{method:'POST',headers:{'X-MVS-Token':info.token},body:JSON.stringify({path:defaultOutput})});assert.equal(busy.status,400);await busy.text();
   const cancelFrame=new Canvas(1280,720).toBufferSync('jpg',{quality:.92});
   await post('/api/export/frames?id='+cancelled.id+'&start=0&count=1',cancelFrame);
   assert.equal((await post('/api/export/cancel?id='+cancelled.id)).ok,true);
@@ -55,5 +65,11 @@ try {
   const longProbe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,longDone.file)]));
   const lv=longProbe.streams.find(x=>x.codec_type==='video'),la=longProbe.streams.find(x=>x.codec_type==='audio');
   assert.equal(lv.codec_name,'h264');assert.equal(la.codec_name,'aac');assert.equal(lv.r_frame_rate,'60/1');assert.equal(+lv.nb_frames,longFrames);assert(Math.abs(+longProbe.format.duration-longFrames/60)<.08);
-  console.log('Extended 1201-frame HTTP export: final partial batch, H264/AAC, 60 FPS and duration PASS');
+  assert.equal(readFileSync(sentinel,'utf8'),'original');
+  assert.equal(readdirSync(info.output).length,before.length+5);
+  assert(readdirSync(info.output).every(x=>x.endsWith('.mp4')));
+  assert.deepEqual(readdirSync(defaultOutput),[]);
+  assert.deepEqual(readdirSync(join(home,'.export-work')),[]);
+  assert.equal(JSON.parse(readFileSync(join(home,'.output-folder.json'),'utf8')).path,chosen);
+  console.log('Extended 1201-frame HTTP export: chosen destination contains only 5 new MP4 files, original intact, private workspace cleaned PASS');
 } finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}
