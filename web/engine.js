@@ -881,10 +881,10 @@ function walkShape(c,fill,ink,draw,width=1){
 // from the local tangent of a softened anatomical joint. No miter joins.
 export function walkLimbOutline(a,b,d,wa,wb,wd){
  const mix=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
- const before=mix(b,a,.24),after=mix(b,d,.24);
- const nodes=[a,mix(a,b,.40),before];
+ const before=mix(b,a,.38),after=mix(b,d,.38);
+ const nodes=[a,mix(a,b,.30),before];
  for(let i=1;i<=7;i++){const u=i/8;nodes.push(mix(mix(before,b,u),mix(b,after,u),u));}
- nodes.push(after,mix(b,d,.69),d);
+ nodes.push(after,mix(b,d,.78),d);
  const widths=[wa,wa*.91,wb*1.04,...Array(7).fill(wb),wb*.99,wd+(wb-wd)*.42,wd];
  const left=[],right=[];
  for(let i=0;i<nodes.length;i++){
@@ -930,8 +930,8 @@ function walkShoe(c,pose,hero,ink,far){
  const [x,y]=pose.ankle;c.save();c.translate(x,y);c.rotate(pose.footAngle);
  const upper=hero?(far?'#66666c':'#929299'):'#294b69',sole=hero?'#b5b3ad':'#547493';
  // Entire shoe lies inside the heel/toe contact envelope used by walkStep.
- walkShape(c,upper,ink,c=>{c.moveTo(-8,2);c.lineTo(-7,-6);c.quadraticCurveTo(-5,-8,-2,-6);c.quadraticCurveTo(2,-4,5,-5);c.lineTo(10,-2);c.quadraticCurveTo(17,-2,18,1);c.lineTo(18,3);c.quadraticCurveTo(14,4,9,4);c.lineTo(-7,4);c.quadraticCurveTo(-8,4,-8,2);},.75);
- walkShape(c,sole,ink,c=>{c.moveTo(-7,1);c.quadraticCurveTo(3,2,9,1.5);c.lineTo(18,1);c.lineTo(18,3);c.quadraticCurveTo(14,4,9,4);c.lineTo(-7,4);},.55);
+ walkShape(c,upper,ink,c=>{c.moveTo(-8,2);c.lineTo(-7,-6);c.quadraticCurveTo(-5,-8,-2,-6);c.quadraticCurveTo(2,-4,5,-5);c.lineTo(10,-2);c.quadraticCurveTo(17,-2,18,1);c.lineTo(18,4);c.lineTo(-8,4);},.75);
+ walkShape(c,sole,ink,c=>{c.moveTo(-7,1);c.quadraticCurveTo(3,2,9,1.5);c.lineTo(18,1);c.lineTo(18,4);c.lineTo(-8,4);},.55);
  if(hero){
   walkShape(c,far?'#88878a':'#b0afb0',ink,c=>{c.moveTo(-6,-5);c.lineTo(-2,-4);c.lineTo(1,-1);c.lineTo(-5,1);},.55);
   walkShape(c,far?'#77767b':'#a7a6aa',ink,c=>{c.moveTo(3,-4);c.lineTo(6,-3);c.lineTo(11,0);c.lineTo(6,1);c.lineTo(1,-1);},.55);
@@ -956,7 +956,8 @@ export function walkProfile(c,t,hero,kind,accent){
   walkShoe(c,p,hero,ink,isFar);
   if(skirt){walkLimb(c,root,p.knee,p.ankle,4.8,3.9,3.0,isFar?'#5686b1':skin,ink);}
   else{
-   walkLimb(c,cuff,p.ankle,[p.ankle[0],p.ankle[1]+1],4.2,3.7,3.2,hero?(isFar?'#898891':'#c4c3c1'):'#456783',ink);
+   c.save();c.translate(...p.ankle);c.rotate(p.footAngle);
+   walkShape(c,hero?(isFar?'#898891':'#c4c3c1'):'#456783',ink,c=>{c.moveTo(-4.5,-9);c.lineTo(4,-9);c.quadraticCurveTo(4,-5,3,-3);c.lineTo(-4,-3);c.quadraticCurveTo(-5,-5,-4.5,-9);},.55);c.restore();
    const color=isFar?(hero?'#222329':'#203d58'):pants;
    walkLimb(c,root,p.knee,cuff,11.8*legWidth,9.6*legWidth,6.2*legWidth,color,ink,
     {shade:hero?(isFar?'#17191e':'#202127'):'#1c3853',seam:hero?'#525058':'#446584',fold:hero?'#17191f':'#1b3954'});
@@ -977,8 +978,8 @@ export function walkProfile(c,t,hero,kind,accent){
  walkShape(c,skin,ink,c=>{c.moveTo(-5,-146);c.lineTo(6,-143);c.lineTo(7,-132);c.quadraticCurveTo(1,-126,-8,-133);c.lineTo(-7,-141);});
  if(longHair)walkShape(c,hair,ink,c=>{c.moveTo(-17,-165);c.quadraticCurveTo(-22,-143,-16,-124);c.quadraticCurveTo(-7,-109,2,-125);c.quadraticCurveTo(1,-143,7,-151);c.lineTo(6,-168);});
  if(skirt){const sway=(near.ankle[0]-far.ankle[0])*.06;
-  walkShape(c,kind===4?'#3a6086':'#294d71',ink,c=>{c.moveTo(-12,-93);c.quadraticCurveTo(-14,-76,-17+sway,-33);c.quadraticCurveTo(-2,-29,17+sway,-35);c.quadraticCurveTo(12,-63,10,-95);});
-  line(c,[[-7,-86],[-9+sway,-38]],'#4d7194',.9);line(c,[[7,-87],[10+sway,-38]],'#203e5a',.8);
+  walkShape(c,kind===4?'#3a6086':'#294d71',ink,c=>{c.moveTo(-13,-94);c.quadraticCurveTo(-15,-77,-19+sway,-34);c.quadraticCurveTo(-10+sway,-30,-2+sway,-32);c.quadraticCurveTo(8+sway,-29,18+sway,-35);c.quadraticCurveTo(13,-63,11,-95);});
+  c.save();c.beginPath();c.moveTo(-8,-88);c.quadraticCurveTo(-9,-64,-12+sway,-37);c.strokeStyle='#4d7194';c.lineWidth=.9;c.stroke();c.beginPath();c.moveTo(7,-87);c.quadraticCurveTo(8,-62,10+sway,-38);c.strokeStyle='#203e5a';c.lineWidth=.8;c.stroke();c.restore();
  }
  const torso=hero?grad(c,-18,-130,18,-67,[[0,'#ff8b28'],[.35,'#ec6717'],[.72,coat],[1,'#b3420c']]):grad(c,-18,-130,18,-67,[[0,coat],[1,kind===3?'#28476a':'#315579']]);
  walkShape(c,torso,ink,c=>{c.moveTo(-9,-134);c.bezierCurveTo(-17,-134,-23,-127,-22,-116);c.quadraticCurveTo(-21,-96,-18,-82);c.quadraticCurveTo(-21,-72,-14,-67);c.quadraticCurveTo(1,-63,16,-67);c.quadraticCurveTo(21,-71,17,-83);c.quadraticCurveTo(18,-104,14,-120);c.quadraticCurveTo(9,-132,-2,-134);});
