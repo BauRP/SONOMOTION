@@ -250,3 +250,36 @@ with tempfile.TemporaryDirectory() as temp:
             decoder.kill();thread.join(5)
             server.SHUTTING_DOWN.clear()
 print('Shutdown registration, decoder cancellation and export lock ordering: PASS')
+
+# An OS error stopping playback must not leak unrelated export and audio files.
+with tempfile.TemporaryDirectory() as temp:
+    root = pathlib.Path(temp)
+    export_dir = root / 'export'
+    audio_dir = root / 'audio'
+    export_dir.mkdir()
+    audio_dir.mkdir()
+    export = Process()
+    playback = server.PreviewCache()
+    playback.process = Process()
+    with (export_dir / 'ffmpeg.log').open('wb') as log:
+        JOBS['shutdown-export'] = {
+            'proc': export, 'tmp': export_dir, 'log': log, 'lock': threading.Lock()
+        }
+        AUDIO['shutdown-audio'] = {'tmp': audio_dir}
+        try:
+            with patch.object(server, 'PLAYBACK', playback), patch.object(
+                    playback.process, 'kill', side_effect=PermissionError('playback termination refused')):
+                try:
+                    server.shutdown_runtime(timeout=3)
+                except PermissionError as exc:
+                    assert str(exc) == 'playback termination refused'
+                else:
+                    raise AssertionError('Playback shutdown error was lost')
+            assert export.stopped.is_set() and playback.closed
+            assert 'shutdown-export' not in JOBS and not export_dir.exists()
+            assert 'shutdown-audio' not in AUDIO and not audio_dir.exists()
+        finally:
+            JOBS.pop('shutdown-export', None)
+            AUDIO.pop('shutdown-audio', None)
+            server.SHUTTING_DOWN.clear()
+print('Playback termination error preserves export and audio cleanup: PASS')

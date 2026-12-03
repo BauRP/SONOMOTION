@@ -1189,19 +1189,26 @@ def shutdown_runtime(timeout=5):
         try:
             if proc.poll() is None: proc.kill()
         except OSError: pass
-    PLAYBACK.close(wait=max(0,deadline-time.monotonic()))
-    for jid,job in jobs:
-        if not job['lock'].acquire(timeout=max(0,deadline-time.monotonic())): continue
-        try:
-            with LOCK:
-                if JOBS.get(jid) is not job: continue
-                JOBS.pop(jid)
-            clean_job(job)
-        finally: job['lock'].release()
-    for aid in sessions: release_audio(aid)
-    # Let a cancelled decoder's finally block remove its private directory.
-    if AUDIO_LOCK.acquire(timeout=max(0,deadline-time.monotonic())):
-        AUDIO_LOCK.release()
+    try:
+        PLAYBACK.close(wait=max(0, deadline-time.monotonic()))
+    finally:
+        # An error stopping playback cannot skip cleanup for other jobs.
+        for jid, job in jobs:
+            if not job['lock'].acquire(timeout=max(0, deadline-time.monotonic())):
+                continue
+            try:
+                with LOCK:
+                    if JOBS.get(jid) is not job:
+                        continue
+                    JOBS.pop(jid)
+                clean_job(job)
+            finally:
+                job['lock'].release()
+        for aid in sessions:
+            release_audio(aid)
+        # Let a cancelled decoder's finally block remove its private directory.
+        if AUDIO_LOCK.acquire(timeout=max(0, deadline-time.monotonic())):
+            AUDIO_LOCK.release()
 
 
 def run_application():
