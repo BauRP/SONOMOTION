@@ -1546,7 +1546,7 @@ export function hudCaptionBoxes(w,h,two){
  const p=w<h,l=hudTextTerrainLayout(w,h,two),left=w*.051,width=w*(p?.898:.716);
  const top=p?h*.39:h*.282,bottom=p?h*.635:h*.722;
  return {title:{x:left+width/2,y:(top+bottom)/2,w:width,h:bottom-top,size:l.sz},
- track:{x:left+(p?w*.898:w*.70)/2,y:l.trackY,w:p?w*.898:w*.70,h:l.trackSize*1.1,size:l.trackSize},
+ track:{x:left+(p?w*.898:w*.70)/2,y:l.trackY,w:p?w*.898:w*.70,h:l.trackSize,size:l.trackSize},
  extra:{x:w*.20,y:h*.111,w:w*.30,h:h*.05,size:h*.015}};
 }
 export function hudPeakProfile(s){
@@ -1665,16 +1665,16 @@ function hudGlyph(ch){
  return hudGlyphCache.get(k);
 }
 export function hudGlyphAvailable(ch){return !!hudGlyph(String(ch).toUpperCase());}
-function hudTechText(c,value,x,y,width,height,outline){
+function hudTechText(c,value,x,y,width,height,outline,aspect=outline?1.01:.96){
  const text=String(value??'').toLocaleUpperCase('en-US');if(!text.trim())return;
  // Preserve unsupported glyphs through a locally available multilingual font.
  const chars=Array.from(text),custom=chars.every(ch=>ch===' '||hudGlyph(ch));
  const col=outline?'#4bcfa7':'#f4f7fb';
  if(!custom){sceneCaption(c,text,{x:x+width/2,y:y+height/2,w:width,h:height,size:height*.90},[{font:'"Bahnschrift", "Segoe UI", "Noto Sans", Arial, sans-serif',align:'left',weight:'900',outline,width:Math.max(.8,height*.013),color:col}]);return;}
  const units=chars.reduce((sum,ch)=>sum+hudAdvance(ch),0)-1.1;
- const cap=Math.min(height,width/Math.max(1,units)*10/.68),sx=Math.min(cap*(outline?1.01:.96),width/units*10)/10,sy=cap/10;
+ const safeWidth=Math.max(1,width-2),cap=Math.min(height,safeWidth/Math.max(1,units)*10/.68),sx=Math.min(cap*aspect,safeWidth/units*10)/10,sy=cap/10;
  y+=(height-cap)*.5;
- c.save();c.translate(x,y);c.scale(sx,sy);
+ c.save();c.translate(x+1,y);c.scale(sx,sy);
  let pos=0;for(const ch of chars){if(ch===' '){pos+=5;continue;}const paths=hudGlyph(ch),shift=ch==='I'||ch==='І'?-3.7:0;c.beginPath();for(const contour of paths){c.moveTo(pos+shift+contour[0][0],contour[0][1]);for(let i=1;i<contour.length;i++)c.lineTo(pos+shift+contour[i][0],contour[i][1]);c.closePath();}
   if(outline){c.strokeStyle=col;c.lineWidth=.115;c.lineJoin='miter';c.stroke();}else{c.fillStyle=col;c.fill('evenodd');}
   pos+=hudAdvance(ch);
@@ -1744,7 +1744,7 @@ function hud(c,w,h,s,t,m,img){
  const rowStart=rows.length===2?titleTop:titleTop+caps.title.h*.15;
  for(let i=0;i<rows.length;i++){
   const add=i===0&&!p&&rows[i].trim().length>0&&rows[i].trim().length<=9?' »':'';
-  hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true);
+  hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true,i===0?1.01:.94);
  }
  // Two connected scales: contour ribs + vertical columns, with short
  // alternating diagonals only where the surface actually rises.
