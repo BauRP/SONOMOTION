@@ -20,14 +20,27 @@ function selectPercentile(values,k){
  }
  return values[lo];
 }
-// Reuse one typed buffer for the exact same sampled 96th percentile.
+// One deterministic sample per stratum. A fixed stride can lock onto
+// the same rhythmic phase for an entire long recording. Mix the stratum
+// index and bound its offset, including the final partial stratum.
+function normalizationSampleFrame(n,stride,index){
+ const start=index*stride,width=Math.min(stride,n-start);
+ if(width<=1)return start;
+ let hash=(index+1)>>>0;
+ hash=Math.imul(hash^(hash>>>16),0x7feb352d);
+ hash=Math.imul(hash^(hash>>>15),0x846ca68b);
+ hash=(hash^(hash>>>16))>>>0;
+ return start+hash%width;
+}
+// Reuse one typed buffer for the exact sampled 96th percentile.
 function normalizationLevels(raw,n,stride,diskSamples){
  const count=Math.ceil(n/stride),scratch=new Float32Array(count),levels=new Float64Array(B+6);
+ const indices=diskSamples?null:Uint32Array.from({length:count},(_,i)=>normalizationSampleFrame(n,stride,i));
  for(let j=0;j<B+6;j++){
   const floor=j<B?.012:.0002,k=Math.min(count-1,Math.floor(count*.96));
   let below=0;
   for(let i=0;i<count;i++){
-   const v=diskSamples?diskSamples[i*(B+6)+j]:raw[i*stride*(B+7)+j];
+   const v=diskSamples?diskSamples[i*(B+6)+j]:raw[indices[i]*(B+7)+j];
    scratch[i]=v;if(scratch[i]<=floor)below++;
   }
   levels[j]=below>k?floor:Math.max(floor,selectPercentile(scratch,k)||0);
@@ -385,12 +398,13 @@ function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Mat
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 // The raw upload is awaited before the next block is filled.
 const rawPacket=disk?new Float32Array(capacity*135):null;
+let normIndex=0,nextNormFrame=disk?normalizationSampleFrame(n,stride,0):-1;
 let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});if(block.length!==count)throw Error('Неполные аудиоданные');}
 const source=remote?block:mono,offset=start-(remote?base:0);
 if(start>=0&&start+N<=length&&offset>=0&&offset+N<=source.length)rms=fillFFTWindow(source,offset,re,im);
 else for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}
-let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f%stride===0)normSamples.set(raw.subarray(off,off+B+6),Math.floor(f/stride)*(B+6));if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
+let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null;
 for(let f=0;f<n;f++){

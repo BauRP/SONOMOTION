@@ -112,14 +112,14 @@ console.log('Sparse four-period accent recovery and ambiguous rejection PASS');
 
 const normContext={self:{},Math,Float32Array,Float64Array,Uint16Array,Uint32Array,Int16Array,Array,Number};
 vm.createContext(normContext);vm.runInContext(src,normContext);
-const levels=vm.runInContext('normalizationLevels',normContext);
+const levels=vm.runInContext('normalizationLevels',normContext),sampleFrame=vm.runInContext('normalizationSampleFrame',normContext);
 for(const [n,stride] of [[1,1],[601,1],[12001,2],[25001,3]]){
  const raw=Float32Array.from({length:n*71},(_,i)=>((i*17)%103)/1000),count=Math.ceil(n/stride);
  const disk=new Float32Array(count*70);
- for(let i=0;i<count;i++)disk.set(raw.subarray(i*stride*71,i*stride*71+70),i*70);
+ for(let i=0;i<count;i++){const frame=sampleFrame(n,stride,i);disk.set(raw.subarray(frame*71,frame*71+70),i*70);}
  const a=levels(raw,n,stride,null),b=levels(null,n,stride,disk);
  for(let j=0;j<70;j++){
-  const values=Array.from({length:count},(_,i)=>raw[i*stride*71+j]).sort((x,y)=>x-y);
+  const values=Array.from({length:count},(_,i)=>raw[sampleFrame(n,stride,i)*71+j]).sort((x,y)=>x-y);
   const expected=Math.max(j<64?.012:.0002,values[Math.floor(count*.96)]||0);
   assert.equal(a[j],expected);assert.equal(b[j],expected);
  }
@@ -306,3 +306,12 @@ for(const p of [32,48,72,90]){
 }
 assert.equal(track([28,36,28,36,28,36,28,36,28,36,28,36,116,128,140]),null);
 console.log('Live cadence with four/five-period omissions and ambiguous rejection PASS');
+
+// Fixed-stride sampling would see only phase zero of this periodic signal.
+for(const stride of [2,3,7,108]){
+ const n=stride*1200-1,count=Math.ceil(n/stride),raw=new Float32Array(n*71),disk=new Float32Array(count*70);let active=0;
+ for(let i=0;i<count;i++){const frame=sampleFrame(n,stride,i);assert(frame>=i*stride&&frame<Math.min(n,(i+1)*stride));const value=frame%stride===0?0:0.8;raw[frame*71]=value;disk[i*70]=value;if(value)active++;}
+ assert(active/count>.35);assert.equal(levels(raw,n,stride,null)[0],Math.fround(.8));assert.deepEqual(levels(raw,n,stride,null),levels(null,n,stride,disk));
+}
+for(let i=0;i<12000;i++)assert.equal(sampleFrame(12000,1,i),i);
+console.log('Stratified normalization avoids rhythmic phase lock and preserves direct/disk equality: PASS');

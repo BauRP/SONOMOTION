@@ -95,7 +95,7 @@ export function sceneCaption(c,value,box,passes){
  c.save();try{
   c.font=prefix+weight+' '+size+'px '+font;
   if(!/[\r\n]/.test(text)&&c.measureText(text).width<=w){
-   for(const opts of passes)label(c,text,x+(opts.align==='left'?-w/2:opts.align==='right'?w/2:0)+(opts.dx||0),y+(opts.dy||0),size,{...opts,max:w});
+   for(const opts of passes)label(c,text,x+(opts.align==='left'?-w/2:opts.align==='right'?w/2:0)+(opts.dx||0),(box.shortY??y)+(opts.dy||0),size,{...opts,max:w});
    return;
   }
   const layout=layoutText(c,text,w,h,Math.min(size,h),{font,weight,italic:!!style.italic,lineHeight:1.08});
@@ -318,6 +318,11 @@ function drawWalkLyric(c,value,w,h,s){
   for(let i=0;i<layout.lines.length;i++)c.fillText(layout.lines[i],0,first+i*step,box.w);
  }finally{c.restore();}
 }
+export function walkCreditBoxes(w,h){
+ const u=Math.min(w,h);
+ return {artist:{x:w/2,y:h*.875,shortY:h*.88,w:w*.9,h:h*.06,size:u*.022},
+  track:{x:w/2,y:h*.945,shortY:h*.91,w:w*.9,h:h*.06,size:u*.018}};
+}
 function walk(c,w,h,s,t,m,img,p){
  const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2;rect(c,0,0,w,h,grad(c,0,0,w*.4,h,[[0,'#568fc5'],[.40,'#559bd9'],[.74,'#387bb7'],[1,'#153958']]));glow(c,cx,h*.43,u*.65,'#80bbef3b');atmospheric(c,cx,h*.28,u*.92,'#b4dfff42',.24);rect(c,0,ground,w,h-ground,grad(c,0,ground,0,h,[[0,'#326ea600'],[.45,'#15395b24'],[1,'#0f2b4d70']]));
  const crowdBands=spectrumLevels(s,{},9);
@@ -331,7 +336,11 @@ function walk(c,w,h,s,t,m,img,p){
  const foreground=foregroundWalkerLevels(s);
  for(let j=0;j<2;j++){let dir=j?1:-1,x=((rnd(j+31)*w+dir*t*(75+j*42))%(w+u*.80)+w+u*.80)%(w+u*.80)-u*.40,level=foreground[j];c.save();c.globalAlpha=.58+.08*level;c.filter=j?'blur(3.4px)':'blur(2px)';streetWalker(c,x,ground+u*.17,k*1.55,t+j,false,dir,j,level*.55);c.restore();}
  c.restore();
- drawWalkLyric(c,walkLyric(m,t),w,h,s);label(c,m.artist,cx,h*.88,u*.022,{max:w*.9});label(c,m.track,cx,h*.91,u*.018,{max:w*.9,color:'#c7e1f8'});shade(c,w,h);
+ drawWalkLyric(c,walkLyric(m,t),w,h,s);const credits=walkCreditBoxes(w,h);
+ // If either credit wraps, use the separated long-layout anchors for both.
+ c.save();let wraps;try{wraps=[['artist',credits.artist],['track',credits.track]].some(([key,box])=>{const value=String(m[key]??'');c.font='600 '+box.size+'px Arial, sans-serif';return /[\r\n]/.test(value)||c.measureText(value).width>box.w;});}finally{c.restore();}
+ if(wraps){delete credits.artist.shortY;delete credits.track.shortY;}
+ sceneCaption(c,m.artist,credits.artist,[{}]);sceneCaption(c,m.track,credits.track,[{color:'#c7e1f8'}]);shade(c,w,h);
 }
 function studioSpeaker(c,x,y,r,s,light,neon=false,driver='bass'){
  const pulse=speakerPulse(s,driver);
@@ -684,12 +693,15 @@ function drawGlitchTitle(c,value,w,h,t,hit){
   pass(0,'#ffffff',1,14);
  }finally{c.restore();}
 }
+export function glitchCreditBox(w,h){
+ return {x:w/2,y:h*.91,w:w*.9,h:h*.11,size:Math.min(w,h)*.026};
+}
 function glitch(c,w,h,s,t,m,img){
  const cx=w/2,cy=h*.50,u=Math.min(w,h),hit=clamp(Math.max(fx(s,'glitch',s.beat),s.rhythm*.65));rect(c,0,0,w,h,'#080711');for(const side of [-1,1]){atmospheric(c,cx,cy+side*h*.29,w*.68,'#a4284968',.42+.32*s.energy,.24);atmospheric(c,cx,cy+side*h*.35,w*.60,'#674dc268',.34+.18*s.high,.31);}
  const rippleBands=spectrumLevels(s,{},50),sparkBands=spectrumLevels(s,{},35);
  for(const sign of [-1,1]){for(let j=0;j<12;j++){let pts=[],col=`hsla(${(j*31+t*14+sign*35+360)%360},92%,58%,${.13+.23*s.high})`;for(let i=0;i<50;i++){let x=w*i/49,y=glitchRippleY(w,h,sign,j,i,t,rippleBands[i]);pts.push([x,y])}c.save();c.shadowColor=col;c.shadowBlur=12;line(c,pts,col,3.5);c.restore()}
  for(let j=0;j<14;j++)for(let i=0;i<35;i++){let x=cx+(i-17)*w/34*(.65+j*.035),y=cy+sign*(h*.15+j*h*.022+Math.sin(i*.35+j*.4+t)*u*.012);circle(c,x,y,.6+1.5*rnd(i+j*51)+1.3*sparkBands[i],`hsla(${(i*9+j*18+t*8)%360},90%,65%,${.10+.18*s.energy+.24*sparkBands[i]})`)}}
- rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));drawGlitchTitle(c,m.title,w,h,t,hit);const waveLayout=glitchWaveLayout(w,h),waveShape=Array.from({length:64},(_,i)=>[i/63,Math.sin(i/63*Math.PI)**.6,clamp(Number(s.wave[i])||0,-1,1)]);for(let j=4;j>=0;j--){const pts=waveShape.map(([f,amp,v])=>[waveLayout.x+f*waveLayout.width,waveLayout.y+v*waveLayout.amplitude*(1+j*.20)*amp+j*.9]);c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}label(c,[m.artist,m.track].filter(Boolean).join('  —  '),cx,h*.91,u*.026,{max:w*.9,color:'#d2c5e6',weight:'400'});shade(c,w,h);
+ rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));drawGlitchTitle(c,m.title,w,h,t,hit);const waveLayout=glitchWaveLayout(w,h),waveShape=Array.from({length:64},(_,i)=>[i/63,Math.sin(i/63*Math.PI)**.6,clamp(Number(s.wave[i])||0,-1,1)]);for(let j=4;j>=0;j--){const pts=waveShape.map(([f,amp,v])=>[waveLayout.x+f*waveLayout.width,waveLayout.y+v*waveLayout.amplitude*(1+j*.20)*amp+j*.9]);c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}sceneCaption(c,[m.artist,m.track].filter(Boolean).join('  —  '),glitchCreditBox(w,h),[{color:'#d2c5e6',weight:'400'}]);shade(c,w,h);
 }
 export function fmtTime(t){const n=Number.isFinite(t)?Math.max(0,Math.floor(t)):0,seconds=String(n%60).padStart(2,'0');if(n<3600)return Math.floor(n/60)+':'+seconds;return Math.floor(n/3600)+':'+String(Math.floor(n/60)%60).padStart(2,'0')+':'+seconds;}
 const lyricCache=new Map();

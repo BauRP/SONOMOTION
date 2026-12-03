@@ -28,6 +28,13 @@ try{
  await page.locator('#aspect').selectOption('landscape');
  assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>c.width===240&&c.height===135)));
  console.log('Browser: catalog thumbnails match selected aspect and retain canvas identity PASS');
+ // The visible file controls are keyboard-operable buttons, not labels
+ // pointing at hidden inputs. Capture the actual native chooser event.
+ for(const [selector,key] of [['#chooseMusic','Enter'],['#choosePreset','Space'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
+  const chooser=page.waitForEvent('filechooser');
+  await page.locator(selector).focus();await page.keyboard.press(key);
+  await (await chooser).setFiles([]);
+ }
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
  const sr=24000,n=480400,duration=n/sr,wav=Buffer.alloc(44+n*2);
@@ -40,7 +47,7 @@ try{
  let held=false;
  await page.route('**/api/audio/analysis/write?*',async route=>{if(!held){held=true;enteredAnalysis();await gate;}await route.continue();});
  await page.locator('#music').setInputFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
- try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
+ try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#chooseMusic').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
  await page.unroute('**/api/audio/analysis/write?*');
  // Fail immediately on the actual preparation error, rather than hiding it in a 60s timeout.
  await page.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:60000});
@@ -190,6 +197,7 @@ try{
  try{
   await page.locator('#export').click();
   await page.waitForFunction(()=>window.__frameUploadStarted,{},{timeout:30000});
+  for(const selector of ['#chooseMusic','#choosePreset','#fields button[aria-label^="Выбрать:"]'])assert(await page.locator(selector).isDisabled());
   await page.locator('#cancel').click();
   await page.waitForFunction(()=>window.__frameUploadAborted&&!document.getElementById('export').disabled,{},{timeout:30000});
   assert.match(await page.locator('#status').textContent(),/Экспорт отменён/);

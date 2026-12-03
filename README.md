@@ -21,7 +21,7 @@
 
 ## Сборка Windows EXE
 
-Включён `.github/workflows/windows.yml` для сборки переносимой папки EXE на Windows через PyInstaller. Подтверждённый Windows CI для коммита c4fcf75f: https://github.com/BauRP/SONOMOTION/actions/runs/46773592859. Тестовый архив: https://github.com/BauRP/SONOMOTION/actions/runs/46773592859/artifacts/15554190159. Portable-артефакт содержит EXE и встроенный FFmpeg; распакуйте всю папку и запускайте SONOMOTION.exe. Это не финальный релиз. В новом workflow проверяется комплектация, наличие H.264/AAC и записываются сведения о конкретном FFmpeg. Инвентаризация не заменяет выполнение лицензионных обязательств перед публичным распространением.
+Включён `.github/workflows/windows.yml` для сборки переносимой папки EXE на Windows через PyInstaller. Подтверждённый Windows CI для коммита 9365ea30: https://github.com/BauRP/SONOMOTION/actions/runs/47029419145. Тестовый архив (portable, 73 087 222 байта): https://github.com/BauRP/SONOMOTION/actions/runs/47029419145/artifacts/15681963801. Подтверждён минутный браузерный экспорт 3601 кадра с проверкой раннего и позднего звука и изображения. Portable-артефакт содержит EXE и встроенный FFmpeg; распакуйте всю папку и запускайте SONOMOTION.exe. Это не финальный релиз. В новом workflow проверяется комплектация, наличие H.264/AAC и записываются сведения о конкретном FFmpeg. Инвентаризация не заменяет выполнение лицензионных обязательств перед публичным распространением.
 
 ## Ограничения первого этапа
 
