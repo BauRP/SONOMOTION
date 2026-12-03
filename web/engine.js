@@ -998,10 +998,10 @@ function walkLyricInk(c,value,x,y,max,progress,size){
   c.fillStyle='#ed873d';c.fillText(value,x,y,max);
  }finally{c.restore();}
 }
-function drawWalkLyric(c,value,w,h,s,progress=null){
+function drawWalkLyric(c,value,w,h,s,progress=null,alpha=1){
  if(!value)return;
  const box=walkLyricLayout(w,h),font='Segoe Print, Segoe Script, Noto Serif, DejaVu Serif, Times New Roman, serif';
- c.save();try{
+ c.save();try{c.globalAlpha*=alpha;
   c.font='italic 400 '+box.size+'px '+font;
   if(!/[\r\n]/.test(value)&&c.measureText(value).width<=box.w){
    c.textAlign='center';c.textBaseline='middle';c.shadowColor='#315b88';c.shadowBlur=2+2*s.energy;
@@ -1051,7 +1051,8 @@ function walk(c,w,h,s,t,m,img,p){
  for(const a of people.filter(p=>p.depth===2).sort((a,b)=>a.ground-b.ground)){
   streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,a.alpha*(.94+.06*frontBands[a.dir===1?0:1]),a.blur);
  }
- drawWalkLyric(c,walkLyric(m,t),w,h,s,lyricLineProgress(m.lyrics,t));const credits=walkCreditBoxes(w,h);
+ const lyric=walkLyric(m,t),phase=sunsetLyricPhase(m.lyrics,t),fade=phase.timed&&phase.text===lyric?walkSmooth(phase.elapsed/.15)*walkSmooth(phase.remaining/.18):1;
+ drawWalkLyric(c,lyric,w,h,s,lyricLineProgress(m.lyrics,t),fade);const credits=walkCreditBoxes(w,h);
  c.save();let wraps;try{wraps=[['artist',credits.artist],['track',credits.track]].some(([key,box])=>{const value=String(m[key]??'');c.font='400 '+box.size+'px Arial, sans-serif';return /[\r\n]/.test(value)||c.measureText(value).width>box.w;});}finally{c.restore();}
  if(wraps){delete credits.artist.shortY;delete credits.track.shortY;}
  sceneCaption(c,m.artist,credits.artist,[{weight:'400'}]);sceneCaption(c,m.track,credits.track,[{color:'#e0eefb',weight:'400'}]);
