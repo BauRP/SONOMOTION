@@ -838,7 +838,9 @@ export function walkStep(t,side){
  const pivot=angle<0?-8:18,cs=Math.cos(angle),sn=Math.sin(angle);
  const ankleX=x+pivot-pivot*cs+4*sn;
  const sole=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([u,v])=>u*sn+v*cs));
- const bob=-1.3*Math.cos(TAU*2*t/walkPeriod),hip=[side*1.8+.95*Math.sin(TAU*2*t/walkPeriod),-79+bob],ankle=[ankleX,-sole-lift];
+ // Highest pelvis at mid-stance; lower during double support. A raised
+ // hip removes the old permanent crouch without changing bone lengths.
+ const bob=1.2*Math.cos(TAU*2*t/walkPeriod),hip=[side*1.8+.95*Math.sin(TAU*2*t/walkPeriod),-87+bob],ankle=[ankleX,-sole-lift];
  const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],len=Math.hypot(dx,dy),upper=42,lower=43,d=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,len));
  const proj=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-proj*proj)),ux=dx/len,uy=dy/len;
  const knee=[hip[0]+ux*proj+uy*bend,hip[1]+uy*proj-ux*bend];
@@ -930,7 +932,7 @@ function walkShoe(c,pose,hero,ink,far){
  const [x,y]=pose.ankle;c.save();c.translate(x,y);c.rotate(pose.footAngle);
  const upper=hero?(far?'#66666c':'#929299'):'#294b69',sole=hero?'#b5b3ad':'#547493';
  // Entire shoe lies inside the heel/toe contact envelope used by walkStep.
- walkShape(c,upper,ink,c=>{c.moveTo(-8,2);c.lineTo(-7,-6);c.quadraticCurveTo(-5,-8,-2,-6);c.quadraticCurveTo(2,-4,5,-5);c.lineTo(10,-2);c.quadraticCurveTo(17,-2,18,1);c.lineTo(18,4);c.lineTo(-8,4);},.75);
+ walkShape(c,upper,ink,c=>{c.moveTo(-8,2);c.lineTo(-7,-8);c.quadraticCurveTo(-5,-11,-2,-8);c.quadraticCurveTo(2,-5,5,-6);c.lineTo(10,-3);c.quadraticCurveTo(17,-3,18,1);c.lineTo(18,4);c.lineTo(-8,4);},.75);
  walkShape(c,sole,ink,c=>{c.moveTo(-7,1);c.quadraticCurveTo(3,2,9,1.5);c.lineTo(18,1);c.lineTo(18,4);c.lineTo(-8,4);},.55);
  if(hero){
   walkShape(c,far?'#88878a':'#b0afb0',ink,c=>{c.moveTo(-6,-5);c.lineTo(-2,-4);c.lineTo(1,-1);c.lineTo(-5,1);},.55);
@@ -951,13 +953,13 @@ export function walkProfile(c,t,hero,kind,accent){
  // the pelvis, not at its exposed edge; the hoodie is painted over it.
  const leg=(p,isFar)=>{
   const root=[p.hip[0],p.hip[1]-6],dx=p.ankle[0]-p.knee[0],dy=p.ankle[1]-p.knee[1],len=Math.hypot(dx,dy)||1;
-  const cuff=[p.ankle[0]-dx/len*4.5,p.ankle[1]-dy/len*4.5];
+  const cuff=[p.ankle[0]-dx/len*6.5,p.ankle[1]-dy/len*6.5];
   // Back of the shoe and sock are overlapped by the trouser cuff.
   walkShoe(c,p,hero,ink,isFar);
   if(skirt){walkLimb(c,root,p.knee,p.ankle,4.8,3.9,3.0,isFar?'#5686b1':skin,ink);}
   else{
    c.save();c.translate(...p.ankle);c.rotate(p.footAngle);
-   walkShape(c,hero?(isFar?'#898891':'#c4c3c1'):'#456783',ink,c=>{c.moveTo(-4.5,-9);c.lineTo(4,-9);c.quadraticCurveTo(4,-5,3,-3);c.lineTo(-4,-3);c.quadraticCurveTo(-5,-5,-4.5,-9);},.55);c.restore();
+   walkShape(c,hero?(isFar?'#898891':'#c4c3c1'):'#456783',ink,c=>{c.moveTo(-4.5,-12);c.lineTo(4,-12);c.quadraticCurveTo(4,-7,3,-4);c.lineTo(-4,-4);c.quadraticCurveTo(-5,-7,-4.5,-12);},.55);c.restore();
    const color=isFar?(hero?'#222329':'#203d58'):pants;
    walkLimb(c,root,p.knee,cuff,11.8*legWidth,9.6*legWidth,6.2*legWidth,color,ink,
     {shade:hero?(isFar?'#17191e':'#202127'):'#1c3853',seam:hero?'#525058':'#446584',fold:hero?'#17191f':'#1b3954'});
@@ -965,12 +967,12 @@ export function walkProfile(c,t,hero,kind,accent){
  };
  leg(far,true);
  if(!skirt)walkShape(c,hero?'#29292c':'#264760',ink,c=>{
-  c.moveTo(-15,-89+bob);c.quadraticCurveTo(0,-92+bob,14,-88+bob);
-  c.quadraticCurveTo(17,-78+bob,11,-68+bob);c.quadraticCurveTo(0,-64+bob,-11,-68+bob);
-  c.quadraticCurveTo(-16,-77+bob,-15,-89+bob);
+  c.moveTo(-15,-97+bob);c.quadraticCurveTo(0,-100+bob,14,-96+bob);
+  c.quadraticCurveTo(17,-85+bob,11,-76+bob);c.quadraticCurveTo(0,-71+bob,-11,-76+bob);
+  c.quadraticCurveTo(-16,-84+bob,-15,-97+bob);
  },.85);
  leg(near,false);
- c.save();c.translate(0,bob-18.5);c.scale(hero?1.12:kind===3?1.12:kind===1?.91:1,.90);
+ c.save();c.translate(.45*Math.sin(TAU*2*t/walkPeriod),bob-18.5);c.rotate(.012*Math.sin(TAU*t/walkPeriod));c.scale(hero?1.12:kind===3?1.12:kind===1?.91:1,.90);
  const arm=walkerArmPose(t,-1,accent);
  if(!hero){walkLimb(c,[arm.shoulder[0],arm.shoulder[1]-5],arm.elbow,arm.hand,7,5.4,3.8,'#294b6c',ink);circle(c,arm.hand[0],arm.hand[1]+1.5,3.6,skin,ink,.65);}
  // Neck connects the face to shoulders; the silhouette has a real nose,
