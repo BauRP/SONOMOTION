@@ -55,6 +55,21 @@ try{
  await page.locator('#res').selectOption('1080');
  await page.waitForFunction(async()=>{const x=(await (await fetch('/api/info')).json()).outputSettings;return x.aspect==='landscape'&&x.resolution==='1080';});
  console.log('Browser: output settings restore and invalid/unauthorized updates rejected PASS');
+ // The standalone source browser uses a prompt; the Windows host has a
+ // native folder picker. Exercise choice, cancellation and reload here.
+ await page.waitForFunction(()=>!document.getElementById('chooseOut').disabled);
+ page.once('dialog',dialog=>dialog.accept(home));
+ await page.locator('#chooseOut').click();
+ await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,home);
+ await page.reload();
+ await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,home);
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.locator('#chooseOut').click();
+ assert.equal(await page.locator('#outputPath').textContent(),home);
+ page.once('dialog',dialog=>dialog.accept(info.output));
+ await page.locator('#chooseOut').click();
+ await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,info.output);
+ console.log('Browser: destination choice, cancellation, reload and restore PASS');
  await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>document.getElementById('sceneName').textContent.includes('Неоновое кольцо'));
  await page.evaluate(()=>{window.__catalogThumb=document.querySelector('[data-id="05-halo"] canvas');});
