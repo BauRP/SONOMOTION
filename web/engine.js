@@ -107,7 +107,11 @@ export function sceneCaption(c,value,box,passes){
    if(opts.glow){c.shadowColor=opts.glow;c.shadowBlur=opts.blur||14;}
    c.textAlign=opts.align||'center';
    const left=opts.align==='left'?-w/2:opts.align==='right'?w/2:0;
-   for(let i=0;i<layout.lines.length;i++)c.fillText(layout.lines[i],left+(opts.dx||0),first+i*step+(opts.dy||0),w);
+   for(let i=0;i<layout.lines.length;i++){
+    const px=left+(opts.dx||0),py=first+i*step+(opts.dy||0);
+    if(opts.outline){c.strokeStyle=opts.color||'#fff';c.lineWidth=opts.width||1.5;c.strokeText(layout.lines[i],px,py,w);}
+    else c.fillText(layout.lines[i],px,py,w);
+   }
   }finally{c.restore();}}
  }finally{c.restore();}
 }
@@ -207,6 +211,11 @@ export function stageFloorStroke(w,h,hy,i){
  const [f,x0,length,alpha]=stageFloor[i],u=Math.min(w,h),x=x0*w,y=hy+(h-hy)*f*f;
  return {x,y,end:x+u*(.018+.12*f)*length,alpha:.018+.06*alpha,width:.6+f*1.5};
 }
+export function stageCaptionBoxes(w,h){
+ const u=Math.min(w,h);
+ return {title:{x:w/2,y:h*.50,w:w*.85,h:h*.15,size:Math.min(u*.035,w*.07)},
+  subtitle:{x:w/2,y:h*.81,w:w*.83,h:h*.12,size:u*.022}};
+}
 function stage(c,w,h,s,t,m,img,p){
  const cx=w/2,hy=h*.69,u=Math.min(w,h),pulse=clamp(Math.max(fx(s,'burst',s.onset),s.rhythm*.60)),light=fx(s,'lights',s.beat),beamBands=spectrumLevels(s,{},4);
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#080909'],[.65,'#111315'],[1,'#22262a']]));
@@ -228,7 +237,7 @@ function stage(c,w,h,s,t,m,img,p){
  // Fine luminous cores and concentric haze during actual accents.
  for(let k=0;k<3;k++){const rr=r*(.23+k*.24);c.globalAlpha=v*(.10+.12*k);c.beginPath();c.ellipse(x,y,rr,rr*.55,t*.12+k*.3,0,TAU);c.strokeStyle=col;c.lineWidth=.8+v;c.stroke();}
  c.restore();c.save();c.translate(x,hy+(hy-y)*.30);c.scale(1,.22);c.globalAlpha=v*.24;glow(c,0,0,r*1.8,col+'b0');c.restore();}
- let pts=Array.from({length:64},(_,i)=>[i*w/63,h*.50+(s.wave[i]||0)*u*.045]);line(c,pts,'#b7c3c877',1);label(c,m.title,cx,h*.50,Math.min(u*.035,w*.07),{max:w*.85,color:'#e1e6e8',glow:'#c2d6e0',weight:'500'});label(c,m.subtitle,cx,h*.81,u*.022,{max:w*.83,color:'#a8b0b6',weight:'400'});shade(c,w,h);
+ let pts=Array.from({length:64},(_,i)=>[i*w/63,h*.50+(s.wave[i]||0)*u*.045]);line(c,pts,'#b7c3c877',1);const captions=stageCaptionBoxes(w,h);sceneCaption(c,m.title,captions.title,[{color:'#e1e6e8',glow:'#c2d6e0',weight:'500'}]);sceneCaption(c,m.subtitle,captions.subtitle,[{color:'#a8b0b6',weight:'400'}]);shade(c,w,h);
 }
 export function sunsetDeckLayout(w,h){
  const u=Math.min(w,h),bw=Math.min(w*(w<h?.88:.76),u*1.03),bh=bw*.44,cy=h*.61;
@@ -483,6 +492,16 @@ export function hudTerrainRows(w,cw,s,base,depth,amplitude){
   return Array.from(peaks,(peak,i)=>[w/2+(i/63-.5)*cw*(1-dep*.20),base-dep*depth-peak*amplitude*(1-dep*.53)]);
  });
 }
+export function hudCaptionBoxes(w,h,two){
+ const p=w<h,u=Math.min(w,h),pad=u*.045,cw=w-2*pad,tx=p?w*.5:pad+u*.018;
+ const {ty,sz,trackY,trackSize,top}=hudTextTerrainLayout(w,h,two);
+ const max=p?cw*.92:w*.53,trackWidth=p?cw*.92:w*.60;
+ const titleTop=ty-h*.12,titleBottom=trackY-trackSize*.75-u*.02;
+ const trackHeight=Math.min(trackSize*1.45,2*(top-trackY)-u*.01);
+ return {title:{x:p?tx:tx+max/2,y:(titleTop+titleBottom)/2,w:max,h:titleBottom-titleTop,size:sz},
+  track:{x:p?tx:tx+trackWidth/2,y:trackY,w:trackWidth,h:trackHeight,size:trackSize},
+  extra:{x:pad+9+cw*.35,y:h*.09,w:cw*.7,h:h*.058,size:u*.019}};
+}
 function hud(c,w,h,s,t,m,img){
  const p=w<h,u=Math.min(w,h),pad=u*.045,cw=w-2*pad;rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#101b1b'],[.52,'#2c3434'],[1,'#091014']]));if(img.background){c.save();c.globalAlpha=.36;picture(c,img.background,0,0,w,h);c.restore()}else{for(let j=0;j<4;j++)atmospheric(c,w*(.12+j*.25),h*(.24+.36*rnd(j+4)),u*.48,'#83968f48',.22+.14*s.energy,.76);}
  for(let i=0;i<18;i++)line(c,[[pad,h*(.07+i*.049)],[w-pad,h*(.07+i*.049)]],'#67c4ae17',1);for(let i=0;i<22;i++)line(c,[[pad+i*cw/21,h*.07],[pad+i*cw/21,h*.91]],'#67c4ae15',1);c.strokeStyle='#448a7c';c.strokeRect(pad,h*.06,cw,h*.88);
@@ -495,10 +514,13 @@ function hud(c,w,h,s,t,m,img){
  const titleLines=hudTitleLines(m.artist),two=titleLines.length===2,[top,bottom='']=titleLines;
  const {ty,sz,trackY,trackSize,base,depth,amplitude}=hudTextTerrainLayout(w,h,two),max=p?cw*.92:w*.53;
  const titleOpts={max,align,outline:true,width:2.1,color:'#6da68f',weight:'900',glow:'#2a7866',blur:4+5*s.energy};
- label(c,top,tx,ty-(two?h*.045:0),sz,titleOpts);if(two)label(c,bottom,tx,ty+h*.09,sz,titleOpts);
+ const captions=hudCaptionBoxes(w,h,two);
+ c.save();let fits;try{c.font='900 '+sz+'px Arial, sans-serif';fits=titleLines.every(row=>!/[\r\n]/.test(row)&&c.measureText(row).width<=max);}finally{c.restore();}
+ if(fits){label(c,top,tx,ty-(two?h*.045:0),sz,titleOpts);if(two)label(c,bottom,tx,ty+h*.09,sz,titleOpts);}
+ else sceneCaption(c,m.artist,captions.title,[titleOpts]);
  if(!p){for(let i=0;i<2;i++){let xx=w*(.61+i*.029),yy=ty-(two?h*.045:0),r=u*.032;line(c,[[xx-r*.7,yy-r],[xx+r*.3,yy],[xx-r*.7,yy+r]],'#79d6ae',2);}}
- label(c,m.track,tx,trackY,trackSize,{max:p?cw*.92:w*.60,align,weight:'900',color:'#f4f9f6',glow:'#c4eae0',blur:4});
- label(c,m.extra,pad+9,h*.09,u*.019,{max:cw*.7,align:'left',color:'#74d2af'});
+ sceneCaption(c,m.track,captions.track,[{align,weight:'900',color:'#f4f9f6',glow:'#c4eae0',blur:4}]);
+ sceneCaption(c,m.extra,captions.extra,[{align:'left',color:'#74d2af'}]);
  const rows=hudTerrainRows(w,cw,s,base,depth,amplitude);
  // Fill the existing foreground terrain with a soft spectral glow.
  const foreground=rows[0],crest=grad(c,0,base-amplitude,0,base,[[0,`rgba(91,238,208,${.12+.18*s.mid})`],[1,'rgba(12,39,35,0)']]);

@@ -297,3 +297,12 @@ for(const p of [32,48,72]){
 }
 assert.equal(track([28,36,28,36,28,36,28,36,28,36,28,36,87,96,105]),null);
 console.log('Live varying cadence with triple gaps: PASS');
+
+for(const p of [32,48,72,90]){
+ const direct=Array.from({length:2},()=>[-4,-3,-2,0,2,3,4,0].map(x=>p+x)).flat();
+ for(const missed of [[4*p-12,4*p,4*p+12],[5*p-15,5*p,Math.min(454,5*p+15)],[4*p,5*p-10,4*p+8]]){
+  const result=track(direct.concat(missed));assert(result&&Math.abs(result.bpm-3600/p)<1.5&&result.confidence>=.75&&result.confidence<=1,'Live long gaps '+p);
+ }
+}
+assert.equal(track([28,36,28,36,28,36,28,36,28,36,28,36,116,128,140]),null);
+console.log('Live cadence with four/five-period omissions and ambiguous rejection PASS');

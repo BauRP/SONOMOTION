@@ -264,8 +264,35 @@ function tempoTracker(){
     if(error>1.5)continue;
     if(!elasticTriple||score>elasticTriple.score||(score===elasticTriple.score&&error<elasticTriple.error))elasticTriple={periodFrames,score,error};
    }
-   if(!elasticTriple)return null;
-   return {bpm:Math.round(36000/elasticTriple.periodFrames)/10,confidence:elasticTriple.score/total,periodFrames:elasticTriple.periodFrames};
+   if(elasticTriple)return {bpm:Math.round(36000/elasticTriple.periodFrames)/10,confidence:elasticTriple.score/total,periodFrames:elasticTriple.periodFrames};
+   // Longer omissions in a live cadence: retain all earlier estimators.
+   // Require independently observed long gaps and a wide direct cluster.
+   let elasticLong=null;
+   for(let p=24;p<=90;p++){
+    let direct=0,totalHits=0,sum=0,score=0,left=0,right=0,core=0,occupied=0,long=0;
+    for(let j=p-4;j<=p+4;j++){
+     const hits=counts[j];direct+=hits;sum+=j*hits;
+     if(hits)occupied++;if(j<p)left+=hits;else if(j>p)right+=hits;
+     if(Math.abs(j-p)<=2)core+=hits;
+    }
+    if(direct<10||direct/total<.65||left<2||right<2||core<2||occupied<5||direct-core<3)continue;
+    totalHits=direct;score=core+.85*(direct-core);
+    for(let multiple=2;multiple<=5;multiple++){
+     let hits=0;
+     // Nonoverlapping bins: avoid crediting one gap to two multiples.
+     const lo=Math.max(multiple*(p-4),Math.floor((multiple-.5)*p)+1);
+     const hi=Math.min(counts.length-1,multiple*(p+4),Math.floor((multiple+.5)*p));
+     for(let j=lo;j<=hi;j++){hits+=counts[j];sum+=j/multiple*counts[j];}
+     totalHits+=hits;score+=hits*[0,0,.65,.45,.35,.25][multiple];
+     if(multiple>=4)long+=hits;
+    }
+    if(long<3||totalHits/total<.96)continue;
+    const periodFrames=sum/totalHits,error=Math.abs(p-periodFrames);
+    if(error>1.5)continue;
+    if(!elasticLong||score>elasticLong.score||(score===elasticLong.score&&error<elasticLong.error))elasticLong={periodFrames,score,error};
+   }
+   if(!elasticLong)return null;
+   return {bpm:Math.round(36000/elasticLong.periodFrames)/10,confidence:elasticLong.score/total,periodFrames:elasticLong.periodFrames};
   }
  };
 }

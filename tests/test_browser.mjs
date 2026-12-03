@@ -195,16 +195,37 @@ try{
   assert.match(await page.locator('#status').textContent(),/Экспорт отменён/);
   assert.equal(readdirSync(info.output).filter(x=>x.endsWith('.mp4')).length,0);
  }finally{await page.evaluate(()=>{window.fetch=window.__originalExportFetch;delete window.__originalExportFetch;});}
+ // Extend the real browser path without repeating the earlier fault-injection cases.
+ // Distinct tone after 40 s makes late audio integrity independently observable.
+ const longSamples=sr*60+400,longDuration=longSamples/sr,longWav=Buffer.alloc(44+longSamples*2);
+ wav.copy(longWav,0,0,44);longWav.writeUInt32LE(longWav.length-8,4);longWav.writeUInt32LE(longWav.length-44,40);
+ for(let i=0;i<longSamples;i++){const t=i/sr,hz=t<40?440:880;longWav.writeInt16LE(Math.round(7000*Math.sin(t*2*Math.PI*75)*Math.exp(-(t%.5)*18)+4500*Math.sin(t*2*Math.PI*hz)),44+i*2);}
+ await page.locator('#music').setInputFiles({name:'long-song.wav',mimeType:'audio/wav',buffer:longWav});
+ await page.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:120000});
+ assert.match(await page.locator('#status').textContent(),/Музыка готова/);
+ assert(await page.locator('#export').isEnabled());
+ await page.locator('#seek').evaluate(el=>{el.value='45.25';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.waitForFunction(()=>{const a=document.getElementById('audio');return !a.seeking&&Math.abs(a.currentTime-45.25)<.08;},{},{timeout:20000});
  const startRequest=page.waitForRequest(r=>r.url().includes('/api/export/start'));
  await page.locator('#export').click();
  const sent=await startRequest;assert(new URL(sent.url()).searchParams.get('audio_session'));assert.equal(sent.postDataBuffer()?.length??0,0);
- await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:180000});
+ await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:420000});
  assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
  const files=readdirSync(info.output).filter(x=>x.endsWith('.mp4'));assert.equal(files.length,1);
  const p=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,files[0])]));
  const v=p.streams.find(x=>x.codec_type==='video'),a=p.streams.find(x=>x.codec_type==='audio');
- assert.equal(v.width,720);assert.equal(v.height,1280);assert.equal(v.codec_name,'h264');assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,1201);assert.equal(a.codec_name,'aac');assert(Math.abs(+p.format.duration-duration)<.08);assert.deepEqual(errors,[]);
- console.log('Browser: preset, Cyrillic/Kazakh fields, cross-block seek and portrait 1201-frame cached-source export H264/AAC 60 FPS PASS');
+ assert.equal(v.width,720);assert.equal(v.height,1280);assert.equal(v.codec_name,'h264');assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,3601);assert.equal(a.codec_name,'aac');assert(Math.abs(+p.format.duration-longDuration)<.08);assert.deepEqual(errors,[]);
+ {
+  const longMovie=join(info.output,files[0]);
+  function toneAt(time,hz){
+   const pcm=execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',longMovie,'-t','0.25','-vn','-ac','1','-ar','24000','-f','s16le','pipe:1']);
+   assert(pcm.length>=10000);let re=0,im=0;for(let i=0;i<pcm.length/2;i++){const v=pcm.readInt16LE(i*2),angle=2*Math.PI*hz*i/sr;re+=v*Math.cos(angle);im+=v*Math.sin(angle);}return Math.hypot(re,im)/(pcm.length/2);
+  }
+  assert(toneAt(10,440)>4*toneAt(10,880));assert(toneAt(45,880)>4*toneAt(45,440));
+  const imageAt=time=>execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',longMovie,'-frames:v','1','-vf','scale=64:64','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
+  const early=imageAt(10.05),late=imageAt(45.25);assert.equal(early.length,64*64*3);assert.equal(late.length,early.length);assert(!early.equals(late));
+ }
+ console.log('Browser: full 3601-frame cached-source export, early/late audio and distinct video, H264/AAC 60 FPS PASS');
  const video=join(home,'loop.webm'),presetFile=join(home,'video-loop.mvpreset');
  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=red:s=160x90:r=30:d=0.3','-f','lavfi','-i','color=c=blue:s=160x90:r=30:d=0.3','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-pix_fmt','yuv420p',video]);
  const manifest={version:1,id:'video-loop-test',name:'Video loop test',scene:'layers',assets:['loop.webm'],texts:[{id:'track',label:'Название',default:'Video loop test'}],layers:[{type:'video',asset:'loop.webm',w:1,h:1,fit:'cover'}]};
