@@ -45,6 +45,7 @@ namespace SonomotionDesktop
         private readonly bool smoke;
         private readonly WebView2 view = new WebView2();
         private readonly Label loading = new Label();
+        private Icon brandIcon;
         private readonly StringBuilder errors = new StringBuilder();
         private Process engine;
         private Uri origin;
@@ -58,6 +59,14 @@ namespace SonomotionDesktop
             smoke = smokeTest;
             Result = smoke ? 1 : 0;
             Text = "SONOMOTION";
+            using (var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("SonomotionDesktop.BrandIcon.ico"))
+            {
+                if (stream == null) throw new InvalidOperationException("Не найдена иконка SONOMOTION.");
+                using (var sourceIcon = new Icon(stream)) brandIcon = (Icon)sourceIcon.Clone();
+            }
+            Icon = brandIcon;
+            ShowIcon = true;
+            ShowInTaskbar = true;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1320, 850);
             MinimumSize = new Size(800, 600);
@@ -76,6 +85,16 @@ namespace SonomotionDesktop
             deadline.Tick += (s, e) => Fail("Превышено время запуска SONOMOTION.");
             monitor.Interval = 1000;
             monitor.Tick += (s, e) => { if (!closing && engine != null && engine.HasExited) Fail("Движок SONOMOTION завершился."); };
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && brandIcon != null)
+            {
+                brandIcon.Dispose();
+                brandIcon = null;
+            }
         }
 
         private async void StartAsync(object sender, EventArgs args)
@@ -178,7 +197,7 @@ namespace SonomotionDesktop
                 for (int i = 0; i < 80 && !closing; i++)
                 {
                     string result = await view.CoreWebView2.ExecuteScriptAsync(
-                        "Boolean(document.getElementById('chooseMusicTop') && document.getElementById('music').accept.includes('.mp3') && document.getElementById('music').accept.includes('.wav') && document.querySelectorAll('#catalog button').length >= 11)");
+                        "Boolean(document.getElementById('chooseMusicTop') && document.getElementById('music').accept.includes('.mp3') && document.getElementById('music').accept.includes('.wav') && document.querySelectorAll('#catalog button').length >= 11 && document.querySelector('.brand img.mark')?.naturalWidth === 1024)");
                     if (result == "true")
                     {
                         Result = 0;

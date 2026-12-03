@@ -24,7 +24,7 @@ SHUTTING_DOWN=threading.Event()
 DECODERS=set()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
 # Stable browser MIME types independent of Windows registry associations.
-STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8',
+STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8','sonomotion.png':'image/png',
               **dict.fromkeys(('app.js','engine.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
 ASSET_TYPES={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
              '.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'}
@@ -925,7 +925,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with zipfile.ZipFile(source) as z: return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
             if name not in STATIC_TYPES: return self.send(404,{'error':'Не найдено'})
-            return self.send(200,(ROOT/'web'/name).read_bytes(),STATIC_TYPES[name])
+            # Source checkout can run without build-time Pillow; the installed
+            # package always contains the generated PNG (checked in packaging).
+            asset=ROOT/'web'/name
+            if name=='sonomotion.png' and not asset.is_file() and not getattr(sys,'frozen',False):
+                return self.send(200,(ROOT/'web'/'sonomotion-source.webp').read_bytes(),'image/webp')
+            return self.send(200,asset.read_bytes(),STATIC_TYPES[name])
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):
         self._body_received=0; self._body_read_failed=False

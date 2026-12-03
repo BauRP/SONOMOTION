@@ -19,6 +19,7 @@ on:
       - 'disk_budget.py'
       - 'export_frames.py'
       - 'make_presets.py'
+      - 'prepare_branding.py'
       - 'collect_notices.py'
       - 'package_inventory.py'
       - 'candidate_bundle.py'
@@ -49,6 +50,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
+          python -m pip install Pillow==12.3.0
+          python prepare_branding.py
+          python tests/test_branding.py
           npm install --no-save --package-lock=false skia-canvas@3.0.8 playwright@1.51.1
           npx playwright install --with-deps chromium
       - name: Generate presets and check startup
@@ -106,7 +110,11 @@ jobs:
       - name: Install packaging dependencies
         shell: pwsh
         run: |
-          python -m pip install pyinstaller==6.12.0
+          python -m pip install pyinstaller==6.12.0 Pillow==12.3.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python prepare_branding.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_branding.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Obtain audited FFmpeg from the unpublished evidence archive
         shell: pwsh
@@ -142,7 +150,7 @@ jobs:
       - name: Build and self-test Windows portable application
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --name SONOMOTION --add-data 'web;web' --add-data 'Визуализации;Визуализации' --add-binary 'ffmpeg.exe;.' --add-data 'ffmpeg-binary-manifest.json;.' server.py
+          python -m PyInstaller --noconfirm --clean --onedir --name SONOMOTION --icon desktop/sonomotion.ico --add-data 'web;web' --add-data 'Визуализации;Визуализации' --add-binary 'ffmpeg.exe;.' --add-data 'ffmpeg-binary-manifest.json;.' server.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:SONOMOTION_HOME = "$env:RUNNER_TEMP\sonomotion-smoke"
           & dist/SONOMOTION/SONOMOTION.exe --self-test
@@ -153,6 +161,8 @@ jobs:
           dotnet build desktop/SONOMOTION.csproj --configuration Release --output desktop-output
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item desktop-output/* dist/SONOMOTION/ -Recurse -Force
+          python tests/test_branding.py --exe dist/SONOMOTION/SONOMOTION.exe --exe dist/SONOMOTION/SONOMOTION-engine.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $sdkRoot = Join-Path $env:USERPROFILE '.nuget/packages/microsoft.web.webview2/1.0.2903.40'
           $loader = Join-Path $sdkRoot 'runtimes/win-x64/native/WebView2Loader.dll'
           if (!(Test-Path $loader -PathType Leaf)) { throw 'Missing x64 WebView2 SDK loader' }
@@ -206,6 +216,8 @@ jobs:
           }
           if (!(Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
           & $iscc installer/SONOMOTION.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_branding.py --exe dist/installer/SONOMOTION-Setup-x64.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & ./installer/test-installed.ps1 -Setup (Resolve-Path dist/installer/SONOMOTION-Setup-x64.exe).Path
       - name: Deliver verified Windows installer and download link

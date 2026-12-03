@@ -65,6 +65,9 @@ def check(executable):
                 assert pathlib.Path(info['output'])==home/'Готовые видео'
                 for name,kind in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('engine.js','text/javascript'),('audio-worker.js','text/javascript'),('audio-mix.js','text/javascript'),('export-pipeline.js','text/javascript')]:
                     with get('/'+name) as r: assert r.headers.get_content_type()==kind and r.read()
+                with get('/sonomotion.png') as r:
+                    icon=r.read(); assert r.headers.get_content_type()=='image/png' and icon[:8]==b'\x89PNG\r\n\x1a\n'
+                    assert icon == (package/'_internal'/'web'/'sonomotion.png').read_bytes()
                 with get('/api/presets') as r: ids={p['id'] for p in json.load(r)['presets']}
                 assert ids==STOCK|({'user-fixture'} if expect_saved else set()),ids
                 if expect_saved:

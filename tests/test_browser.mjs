@@ -17,6 +17,10 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);
+ await page.waitForFunction(()=>{const img=document.querySelector('.brand img.mark');return img?.complete && img.naturalWidth===1024 && img.naturalHeight===1024;});
+ assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'sonomotion.png');
+ const brandResponse=await fetch(base+'/sonomotion.png');assert(brandResponse.ok);assert(['image/png','image/webp'].includes(brandResponse.headers.get('content-type')));
+ const brandBounds=await page.locator('.brand img.mark').boundingBox();assert(brandBounds.width===40&&brandBounds.height===40);
  await page.locator('#catalog button[data-id="05-halo"]').waitFor();
  // A failed library refresh must retain the previous catalog and allow
  // another refresh. Do not replace the displayed library with an empty one.
