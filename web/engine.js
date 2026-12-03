@@ -1285,6 +1285,12 @@ export function clubLightCue(t,s){
  const mix=1-sm((phase-3.56)/fade)*sm((cycle-phase)/fade);
  return {mix,hot:mix>=.5,level:clamp(.28+.44*(s.energy||0)+.28*Math.max(s.beat||0,s.rhythm||0))};
 }
+// Extra light only on measured bass attacks; the existing color cycle,
+ // beam sweep, room wash and speaker levels are deliberately unchanged.
+export function clubSpotGain(s){
+ const amount=s.clubBassPulse?.amount;
+ return 1+.16*clamp(Number.isFinite(amount)?amount:0);
+}
 export function clubLightColor(mix){
  const f=clamp(mix),a=[96,137,239],b=[247,51,119];
  return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*f).toString(16).padStart(2,'0')).join('');
@@ -1449,7 +1455,7 @@ function clubFloor(c,room,cue,beams){
 // A soft volumetric core and a wider haze envelope on a single light layer.
 // Architecture receives a broad, low-frequency color wash while the photo
 // remains an independent display with its original colors.
-function clubLighting(c,beams,cue){
+function clubLighting(c,beams,cue,gain=1){
  let layer=clubSurfaces.get('light');if(!layer){layer=stageCanvas(c,640,358);clubSurfaces.set('light',layer);}
  const g=layer.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,640,358);g.save();g.scale(640/1074,358/600);
  const col=clubLightColor(cue.mix);
@@ -1459,11 +1465,11 @@ function clubLighting(c,beams,cue){
   g.save();g.globalCompositeOperation='screen';
   for(let j=0;j<8;j++){
    const f=1-j/9,spread=p.spread*f,alpha=(.052+.039*cue.level+.022*p.level)*(1.1-f*.45);
-   g.globalAlpha=alpha;
+   g.globalAlpha=alpha*gain;
    poly(g,[[lx+nx*2,ly+ny*2],[ex+nx*spread,ey+ny*spread],[ex-nx*spread,ey-ny*spread],[lx-nx*2,ly-ny*2]],grad(g,lx,ly,ex,ey,[[0,col],[.12,col],[.50,col+'da'],[.78,col+'76'],[1,col+'00']]));
   }
   // Haze grows around the beam on its receiving side; it is not a hard triangle.
-  g.globalAlpha=.23+.12*p.level;glow(g,clubLerp(lx,p.tx,.66),clubLerp(ly,p.ty,.66),p.spread*1.44,col+'8a');g.restore();
+  g.globalAlpha=(.23+.12*p.level)*gain;glow(g,clubLerp(lx,p.tx,.66),clubLerp(ly,p.ty,.66),p.spread*1.44,col+'8a');g.restore();
  }
  g.restore();
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.76;c.filter='blur(3px)';c.drawImage(layer,0,0,1074,600);c.filter='none';c.globalAlpha=.68;c.drawImage(layer,0,0,1074,600);c.restore();
@@ -1479,18 +1485,18 @@ function club(c,w,h,s,t,m,img){
  for(const q of clubRacks)for(let j=0;j<23;j++){const v=rackLevels[j],n=Math.floor(v*12);if(j%3!==2&&n){g.save();g.globalAlpha=.5+.45*v;for(let k=0;k<n;k++)poly(g,clubFace(q,.12+k*.034,j/23+.029,.022,.006),'#7ce4ff');g.restore();}}
  for(let i=0;i<clubPanels.length;i++)for(const d of clubDriverSpecs(i))clubRing(g,clubPanels[i],d,i,s,ports);
  // Apply a low-frequency wash to the side surfaces, then the beams.
- const beams=Array.from({length:6},(_,i)=>clubBeamPose(t,i,levels[i]));
+ const beams=Array.from({length:6},(_,i)=>clubBeamPose(t,i,levels[i])),spotGain=clubSpotGain(s);
  g.save();g.globalCompositeOperation='screen';
  for(const [x,y,r] of [[190,344,248],[884,344,248],[340,452,180],[734,452,180]]){
   g.globalAlpha=.26+.19*cue.level;glow(g,x,y,r,clubLightColor(cue.mix)+'80');
  }
  g.restore();
- clubLighting(g,beams,cue);
+ clubLighting(g,beams,cue,spotGain);
  // Fixture geometry is painted after the haze; lens orientation follows beam.
  for(const p of beams){const vx=p.tx-p.x,vy=p.ty-p.y;
   g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(vy,vx)-Math.PI/2);
   rounded(g,-10,-6,20,18,4,grad(g,-10,-6,10,12,[[0,'#53515a'],[.35,'#292630'],[1,'#12131d']]),'#68616d');
-  g.shadowColor=roomColor;g.shadowBlur=9;g.beginPath();g.ellipse(0,8,6.1,3.9,0,0,TAU);g.fillStyle=roomColor;g.fill();g.shadowBlur=0;g.restore();
+  g.shadowColor=roomColor;g.shadowBlur=9*spotGain;g.beginPath();g.ellipse(0,8,6.1,3.9,0,0,TAU);g.fillStyle=roomColor;g.fill();g.shadowBlur=0;g.restore();
  }
  // The framed image and display are not tinted by the room's haze.
  if(!portrait)clubDisplay(g,s,t,m,img,false,s.duration);
