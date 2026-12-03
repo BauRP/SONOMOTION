@@ -1,0 +1,92 @@
+name: SONOMOTION prepare corresponding-source release draft
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ffmpeg-source-draft.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sonomotion-ffmpeg-source-draft-47092927403
+  cancel-in-progress: false
+jobs:
+  source-draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PRIVATE_TAG: ffmpeg-evidence-47092927403
+      SOURCE_TAG: ffmpeg-corresponding-source-47092927403
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require the exact successful qualification, audit, retention and Windows integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for id in 47092927403 47096587256 47097642812 47098983071; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .conclusion)" = success
+          done
+          test "$(gh release view "$PRIVATE_TAG" --json isDraft --jq .isDraft)" = true
+          gh release download "$PRIVATE_TAG" --dir retained-download --pattern 'ffmpeg-source-evidence.zip' --pattern 'ffmpeg-windows-x64.zip'
+      - name: Verify the retained pair and stage source-only files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python candidate_bundle.py retained-download retained-candidate
+          python release_checks/audit_retained_ffmpeg.py retained-candidate/binary retained-candidate/source > source-audit.json
+          mkdir source-package
+          cp retained-download/ffmpeg-source-evidence.zip source-package/
+          cp retained-candidate/source/SHA256SUMS.json source-package/ffmpeg-source-manifest.json
+          cp retained-candidate/binary/SHA256SUMS.json source-package/ffmpeg-binary-manifest.json
+          cp retained-candidate/source/notices/FFmpeg-GPLv3.txt source-package/
+          cp release_checks/FFMPEG-SOURCE-README.md source-package/README.md
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from candidate_bundle import SOURCE_PIN, BINARY_PIN, sha
+          root=Path('source-package')
+          assert sha(root/'ffmpeg-source-manifest.json')==SOURCE_PIN
+          assert sha(root/'ffmpeg-binary-manifest.json')==BINARY_PIN
+          audit=json.loads(Path('source-audit.json').read_text().split('Candidate artifact matches the build manifest.')[-1].strip())
+          assert audit['source_manifest_sha256']==SOURCE_PIN
+          assert audit['candidate_manifest_sha256']==BINARY_PIN
+          assert audit['notice_matches'] is True
+          assert not audit['unclassified_archives'] and not audit['unclassified_dlls']
+          assert not audit['missing_expected_archives']
+          assert audit['public_release_cleared'] is False
+          PY
+          (cd source-package && sha256sum README.md FFmpeg-GPLv3.txt ffmpeg-source-evidence.zip ffmpeg-source-manifest.json ffmpeg-binary-manifest.json > SHA256SUMS.txt)
+      - name: Create an unpublished source-only draft, never overwrite or publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$SOURCE_TAG\") | .id")"
+          if [ -n "$existing" ]; then
+            echo 'Source draft already exists; refusing to overwrite.' >&2
+            exit 1
+          fi
+          gh release create "$SOURCE_TAG" --draft --target 49209aaadd509fa7e2e7447ff4ef407d10c787b2 \
+            --title 'FFmpeg n8.1.4 corresponding source for SONOMOTION (source only)' \
+            --notes 'Unpublished source-only draft. Contains the exact audited source evidence, not a Windows executable or SONOMOTION release. Publication and patent clearance are separate decisions.' \
+            source-package/README.md source-package/FFmpeg-GPLv3.txt source-package/ffmpeg-source-evidence.zip \
+            source-package/ffmpeg-source-manifest.json source-package/ffmpeg-binary-manifest.json source-package/SHA256SUMS.txt
+      - name: Check draft state, exact attachment allowlist and downloaded bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$SOURCE_TAG" --json isDraft --jq .isDraft)" = true
+          gh release view "$SOURCE_TAG" --json assets --jq '.assets[].name' | LC_ALL=C sort > actual-assets.txt
+          printf '%s\n' README.md FFmpeg-GPLv3.txt ffmpeg-source-evidence.zip ffmpeg-source-manifest.json ffmpeg-binary-manifest.json SHA256SUMS.txt | LC_ALL=C sort > expected-assets.txt
+          cmp expected-assets.txt actual-assets.txt
+          gh release download "$SOURCE_TAG" --dir verified-source --pattern '*'
+          cmp source-package/SHA256SUMS.txt verified-source/SHA256SUMS.txt
+          (cd verified-source && sha256sum -c SHA256SUMS.txt)
+          echo 'Source-only draft verified. Nothing published.'
