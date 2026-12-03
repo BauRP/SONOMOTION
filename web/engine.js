@@ -1532,77 +1532,184 @@ export function hudTitleLines(value){
  }
  return [artist.slice(0,cut),artist.slice(cut)];
 }
+// Scene 06: editorial techno typography and a vertical wireframe spectral relief.
 export function hudTextTerrainLayout(w,h,two){
- const p=w<h,u=Math.min(w,h),ty=p?h*.48:h*.34,sz=Math.min(u*.13,w*.095);
- const trackY=ty+h*(two?.23:.16),trackSize=Math.min(u*.075,w*.065),base=h*.88;
- const top=trackY+trackSize*.65+u*.025;
- const depth=Math.min(u*.10,Math.max(0,base-top)*.32);
- const amplitude=Math.min(u*.24,Math.max(0,base-top)-depth);
+ const p=w<h,sz=h*(p?.105:.174),ty=h*(p?.455:.369),trackY=h*(p?.69:.78),trackSize=h*(p?.043:.079),base=h*.90;
+ const top=h*(p?.39:.085),depth=h*.009,amplitude=base-top-depth;
  return {ty,sz,trackY,trackSize,base,top,depth,amplitude};
 }
 export function hudCoverLayout(w,h){
- const p=w<h,u=Math.min(w,h);
- const iw=Math.min(w*(p?.40:.19),u*(p?.40:.32));
- return {px:p?w*.5:w*.82,py:h*(p?.21:.34),iw};
-}
-export function hudTerrainRows(w,cw,s,base,depth,amplitude){
- const peaks=Float64Array.from({length:64},(_,i)=>Math.pow(clamp(Number(s.bands[i])||0),.85));
- return Array.from({length:10},(_,j)=>{
-  const dep=j/9;
-  return Array.from(peaks,(peak,i)=>[w/2+(i/63-.5)*cw*(1-dep*.20),base-dep*depth-peak*amplitude*(1-dep*.53)]);
- });
+ const p=w<h,iw=p?w*.38:h*.297;
+ return {px:p?w*.5:w*.872,py:h*(p?.185:.432),iw};
 }
 export function hudCaptionBoxes(w,h,two){
- const p=w<h,u=Math.min(w,h),pad=u*.045,cw=w-2*pad,tx=p?w*.5:pad+u*.018;
- const {ty,sz,trackY,trackSize,top}=hudTextTerrainLayout(w,h,two);
- const max=p?cw*.92:w*.53,trackWidth=p?cw*.92:w*.60;
- const titleTop=ty-h*.12,titleBottom=trackY-trackSize*.75-u*.02;
- const trackHeight=Math.min(trackSize*1.45,2*(top-trackY)-u*.01);
- return {title:{x:p?tx:tx+max/2,y:(titleTop+titleBottom)/2,w:max,h:titleBottom-titleTop,size:sz},
-  track:{x:p?tx:tx+trackWidth/2,y:trackY,w:trackWidth,h:trackHeight,size:trackSize},
-  extra:{x:pad+9+cw*.35,y:h*.09,w:cw*.7,h:h*.058,size:u*.019}};
+ const p=w<h,l=hudTextTerrainLayout(w,h,two),left=w*.051,width=w*(p?.898:.716);
+ const top=p?h*.39:h*.282,bottom=p?h*.635:h*.722;
+ return {title:{x:left+width/2,y:(top+bottom)/2,w:width,h:bottom-top,size:l.sz},
+ track:{x:left+(p?w*.898:w*.70)/2,y:l.trackY,w:p?w*.898:w*.70,h:l.trackSize*1.1,size:l.trackSize},
+ extra:{x:w*.20,y:h*.111,w:w*.30,h:h*.05,size:h*.015}};
+}
+export function hudPeakProfile(s){
+ const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const groups=[[0,16,.159,.045,1],[16,37,.485,.052,.76],[37,64,.796,.046,.50]];
+ const lobes=groups.map(([lo,hi,center,width,gain])=>{
+  let peak=0,sum=0;for(let i=lo;i<hi;i++){peak=Math.max(peak,bands[i]);sum+=bands[i];}
+  const v=Math.pow(.78*peak+.22*sum/(hi-lo),1.03);
+  return {center,width:width*(.78+.38*v),value:v*gain};
+ });
+ return Array.from({length:64},(_,i)=>{
+  const f=i/63;let v=.17*Math.pow(bands[i],1.25);
+  for(const p of lobes){const d=Math.abs(f-p.center)/p.width;v+=p.value*Math.max(0,1-d*.53)**1.34;}
+  return clamp(v);
+ });
+}
+export function hudTerrainRows(w,cw,s,base,depth,amplitude){
+ const profile=hudPeakProfile(s),left=(w-cw)/2;
+ // Ten contour levels share the same crest. Small offsets create depth, not
+ // a second unrelated spectrum. At silence the entire mesh collapses.
+ return Array.from({length:10},(_,j)=>{
+  const q=j/9;
+  return profile.map((v,i)=>[left+i*cw/63,base-v*(amplitude*q+depth*q*q)]);
+ });
+}
+// Original angular glyph outlines, designed on a 10×10 grid. Counters are
+// separate contours, so both the filled and hollow versions share geometry.
+const hudGlyphs={
+ A:'0,10 0,3 3,0 7,0 10,3 10,10 7.4,10 7.4,7.5 2.6,7.5 2.6,10|2.6,5 7.4,5 7.4,3.9 6,2.5 4,2.5 2.6,3.9',
+ B:'0,0 7.5,0 10,2 10,4 8.7,5 10,6 10,8 7.8,10 0,10|2.6,2.5 2.6,4 7,4 7.5,3.2 7,2.5|2.6,6 2.6,7.5 7,7.5 7.5,6.8 7,6',
+ C:'2.5,0 8,0 10,2 10,3 7.3,3 6.7,2.5 3.5,2.5 2.6,3.4 2.6,6.6 3.5,7.5 6.7,7.5 7.3,7 10,7 10,8 8,10 2.5,10 0,7.5 0,2.5',
+ D:'0,0 7,0 10,3 10,7 7,10 0,10|2.6,2.5 2.6,7.5 6,7.5 7.4,6 7.4,4 6,2.5',
+ E:'0,0 10,0 10,2.5 2.6,2.5 2.6,3.8 8.5,3.8 8.5,6.2 2.6,6.2 2.6,7.5 10,7.5 10,10 0,10',
+ F:'0,0 10,0 10,2.5 2.6,2.5 2.6,4 8.5,4 8.5,6.4 2.6,6.4 2.6,10 0,10',
+ G:'2.5,0 8,0 10,2 10,3 7.3,3 6.7,2.5 3.5,2.5 2.6,3.4 2.6,6.6 3.5,7.5 7.4,7.5 7.4,6.3 5.5,6.3 5.5,4.2 10,4.2 10,8 8,10 2.5,10 0,7.5 0,2.5',
+ H:'0,0 2.6,0 2.6,3.8 7.4,3.8 7.4,0 10,0 10,10 7.4,10 7.4,6.2 2.6,6.2 2.6,10 0,10',
+ I:'3.7,0 6.3,0 6.3,10 3.7,10',
+ J:'7.4,0 10,0 10,7.5 7.5,10 2.5,10 0,7.5 0,6 2.6,6 2.6,6.8 3.3,7.5 6.6,7.5 7.4,6.7',
+ K:'0,0 2.6,0 2.6,4 6.8,0 10,0 10,1 5.8,5 10,9 10,10 6.7,10 2.6,6 2.6,10 0,10',
+ L:'0,0 2.6,0 2.6,7.5 10,7.5 10,10 0,10',
+ M:'0,10 0,0 2.7,0 5,3 7.3,0 10,0 10,10 7.4,10 7.4,4.4 5,7 2.6,4.4 2.6,10',
+ N:'0,10 0,0 2.6,0 7.4,5.8 7.4,0 10,0 10,10 7.4,10 2.6,4.2 2.6,10',
+ O:'2.6,0 7.4,0 10,2.6 10,7.4 7.4,10 2.6,10 0,7.4 0,2.6|3.7,2.6 2.6,3.7 2.6,6.3 3.7,7.4 6.3,7.4 7.4,6.3 7.4,3.7 6.3,2.6',
+ P:'0,0 7.7,0 10,2.2 10,5.1 7.7,7.1 2.6,7.1 2.6,10 0,10|2.6,2.5 2.6,4.6 6.7,4.6 7.4,4 7.4,3.2 6.7,2.5',
+ Q:'2.6,0 7.4,0 10,2.6 10,7.4 8.9,8.5 10,9.5 10,10 7.2,10 6.5,9.5 2.6,10 0,7.4 0,2.6|3.7,2.6 2.6,3.7 2.6,6.3 3.7,7.4 5,7.4 4,6.2 6.8,6.2 7.4,6.8 7.4,3.7 6.3,2.6',
+ R:'0,0 7.7,0 10,2.2 10,4.7 8,6.5 10,9 10,10 7,10 4.5,7 2.6,7 2.6,10 0,10|2.6,2.5 2.6,4.5 6.7,4.5 7.4,3.5 6.7,2.5',
+ S:'2,0 8,0 10,2 10,3 7.3,3 6.6,2.5 3.1,2.5 2.6,3.1 3.3,3.8 7.8,3.8 10,6 10,8 8,10 2,10 0,8 0,7 2.7,7 3.4,7.5 6.8,7.5 7.4,6.8 6.7,6.2 2.2,6.2 0,4 0,2',
+ T:'0,0 10,0 10,2.6 6.3,2.6 6.3,10 3.7,10 3.7,2.6 0,2.6',
+ U:'0,0 2.6,0 2.6,6.5 3.6,7.5 6.4,7.5 7.4,6.5 7.4,0 10,0 10,7.4 7.4,10 2.6,10 0,7.4',
+ V:'0,0 2.8,0 5,6.6 7.2,0 10,0 10,1 6.4,10 3.6,10 0,1',
+ W:'0,0 2.5,0 3.4,6 5,2.7 6.6,6 7.5,0 10,0 10,2 8.3,10 6,10 5,7.1 4,10 1.7,10 0,2',
+ X:'0,0 3.1,0 5,3.1 6.9,0 10,0 10,1 6.7,5 10,9 10,10 6.9,10 5,6.9 3.1,10 0,10 0,9 3.3,5 0,1',
+ Y:'0,0 3,0 5,3.5 7,0 10,0 10,1 6.3,6 6.3,10 3.7,10 3.7,6 0,1',
+ Z:'0,0 10,0 10,2.2 3.6,7.5 10,7.5 10,10 0,10 0,7.8 6.4,2.5 0,2.5',
+ '»':'0,0 2.5,0 6.4,4 6.4,6 2.5,10 0,10 0,8 3.5,5 0,2|5.6,0 7.5,0 11.4,4 11.4,6 7.5,10 5.6,10 5.6,8 9,5 5.6,2',
+ 'Б':'0,0 9,0 9,2.5 2.6,2.5 2.6,3.8 7.7,3.8 10,6 10,8 7.7,10 0,10|2.6,6.2 2.6,7.5 6.8,7.5 7.4,6.8 6.8,6.2',
+ 'Г':'0,0 10,0 10,2.6 2.6,2.6 2.6,10 0,10',
+ 'И':'0,0 2.6,0 2.6,5.8 7.4,0 10,0 10,10 7.4,10 7.4,4.2 2.6,10 0,10',
+ 'П':'0,0 10,0 10,10 7.4,10 7.4,2.6 2.6,2.6 2.6,10 0,10',
+ 'Ч':'0,0 2.6,0 2.6,3.5 3.5,4.4 7.4,4.4 7.4,0 10,0 10,10 7.4,10 7.4,7 2.5,7 0,4.5',
+ 'Ь':'0,0 2.6,0 2.6,3.8 7.7,3.8 10,6 10,8 7.7,10 0,10|2.6,6.2 2.6,7.5 6.8,7.5 7.4,6.8 6.8,6.2',
+ 'Ш':'0,0 2.2,0 2.2,7.5 3.9,7.5 3.9,0 6.1,0 6.1,7.5 7.8,7.5 7.8,0 10,0 10,10 0,10',
+ 'У':'0,0 2.8,0 5.1,4.4 7.2,0 10,0 10,1 5,10 2,10 2,8.5 3.7,6.7 0,1',
+ 'Ү':'0,0 3,0 5,3.5 7,0 10,0 10,1 6.3,6 6.3,10 3.7,10 3.7,6 0,1',
+ 'Ө':'2.6,0 7.4,0 10,2.6 10,7.4 7.4,10 2.6,10 0,7.4 0,2.6|3.7,2.6 2.6,3.7 2.6,4 7.4,4 7.4,3.7 6.3,2.6|2.6,6 2.6,6.3 3.7,7.4 6.3,7.4 7.4,6.3 7.4,6'
+};
+const hudAliases={'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X','І':'I'};
+const hudGlyphCache=new Map();
+function hudGlyph(ch){
+ const k=hudAliases[ch]||ch;if(!hudGlyphs[k])return null;
+ if(!hudGlyphCache.has(k))hudGlyphCache.set(k,hudGlyphs[k].split('|').map(v=>v.split(' ').map(p=>p.split(',').map(Number))));
+ return hudGlyphCache.get(k);
+}
+export function hudGlyphAvailable(ch){return !!hudGlyph(String(ch).toUpperCase());}
+function hudTechText(c,value,x,y,width,height,outline){
+ const text=String(value??'').toLocaleUpperCase('en-US');if(!text.trim())return;
+ // Preserve unsupported glyphs through a locally available multilingual font.
+ const chars=Array.from(text),custom=chars.every(ch=>ch===' '||hudGlyph(ch));
+ const col=outline?'#4bcfa7':'#f4f7fb';
+ if(!custom){sceneCaption(c,text,{x:x+width/2,y:y+height/2,w:width,h:height,size:height*.90},[{font:'"Bahnschrift", "Segoe UI", "Noto Sans", Arial, sans-serif',align:'left',weight:'900',outline,width:Math.max(.8,height*.013),color:col}]);return;}
+ const units=chars.reduce((sum,ch)=>sum+(ch===' '?5:ch==='»'?12.5:11.1),0)-1.1;
+ const sx=Math.min(height*.97,width/units*10)/10,sy=height/10;
+ c.save();c.translate(x,y);c.scale(sx,sy);
+ let pos=0;for(const ch of chars){if(ch===' '){pos+=5;continue;}const paths=hudGlyph(ch);c.beginPath();for(const contour of paths){c.moveTo(pos+contour[0][0],contour[0][1]);for(let i=1;i<contour.length;i++)c.lineTo(pos+contour[i][0],contour[i][1]);c.closePath();}
+  if(outline){c.strokeStyle=col;c.lineWidth=.105;c.lineJoin='miter';c.stroke();}else{c.fillStyle=col;c.fill('evenodd');}
+  pos+=ch==='»'?12.5:11.1;
+ }c.restore();
+}
+const hudCache=new Map();
+function hudAtmosphere(c,w,h){
+ const p=w<h,key=p?'p':'l';if(hudCache.has(key))return hudCache.get(key);
+ const aw=p?540:1080,ah=p?960:546,a=stageCanvas(c,aw,ah),g=a.getContext('2d');
+ rect(g,0,0,aw,ah,grad(g,0,0,aw,ah,[[0,'#14191b'],[.45,'#4b5050'],[1,'#101719']]));
+ // Deterministic layered smoke and film grain, generated only once.
+ for(let i=0;i<65;i++){const x=rnd(i*19+6)*aw,y=rnd(i*31+8)*ah,rr=ah*(.07+.32*rnd(i*7+3));glow(g,x,y,rr,i%3?'#a5b0ae19':'#060a0d55');}
+ g.save();g.globalAlpha=.17;for(let i=0;i<18000;i++)rect(g,rnd(i*11+33)*aw,rnd(i*37+5)*ah,1,1,i%2?'#b4c0c1':'#020607');g.restore();
+ hudCache.set(key,a);return a;
+}
+function hudPhoto(c,img,x,y,w,h,zoom=1){
+ if(!img){picture(c,null,x,y,w,h);return;}
+ const iw=img.videoWidth||img.naturalWidth||img.width,ih=img.videoHeight||img.naturalHeight||img.height;if(!iw||!ih)return;
+ const z=Math.max(w/iw,h/ih)*zoom;
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(img,x+(w-iw*z)/2,y+(h-ih*z)/2,iw*z,ih*z);c.restore();
+}
+function hudPanel(c,x,y,w,h,s,t){
+ const mint='#36cba0',dim='#2b8c73',bands=spectrumLevels(s,{},32);
+ const yy=y+h*.57;
+ rect(c,x,yy,w,h*.43,'#061612c9');
+ rect(c,x,yy,w*.10,h*.12,mint);line(c,[[x+w*.025,yy+h*.085],[x+w*.047,yy+h*.025],[x+w*.063,yy+h*.08]],'#071b15',1.4);
+ for(let j=0;j<3;j++)line(c,[[x+w*.13,yy+h*(.03+j*.026)],[x+w*.35,yy+h*(.03+j*.026)]],dim,Math.max(.45,h*.009));
+ for(let j=0;j<5;j++){const cx=x+w*(.43+j*.083),cy=yy+h*.06,r=h*.052;circle(c,cx,cy,r,null,mint,.9);circle(c,cx,cy,r*.5,null,dim,.7);c.save();c.globalAlpha=.28+.72*bands[j];circle(c,cx,cy,r*.23,mint);c.restore();}
+ const bx=x+w*.86,bw=w*.14;rounded(c,bx,yy,bw,h*.115,2,null,mint);label(c,'06',bx+bw/2,yy+h*.058,h*.075,{color:'#dbffed',weight:'700'});
+ line(c,[[x,yy+h*.158],[x+w,yy+h*.158]],mint,.8);
+ const lx=x+w*.36,ly=yy+h*.19,lh=h*.21;
+ c.strokeStyle=dim;c.lineWidth=.75;c.strokeRect(x,ly,w*.33,lh);
+ label(c,'SOUND',x+w*.165,ly+lh*.31,h*.075,{color:mint,weight:'900',max:w*.30});
+ label(c,'SPECTRUM',x+w*.165,ly+lh*.76,h*.039,{color:mint,weight:'600',max:w*.30});
+ // Abstract diagnostic matrix, not a fake QR code or reference branding.
+ for(let j=0;j<5;j++)for(let i=0;i<5;i++)if(rnd(i*17+j*37+9)>.48)rect(c,lx+i*w*.024,ly+j*lh*.19,w*.018,lh*.14,dim);
+ const start=x+w*.52,span=w*.48;
+ for(let i=0;i<32;i++){const xx=start+i*span/32,v=bands[i];rect(c,xx,ly,Math.max(.6,span/48),lh*(.5+.5*v),i%4?dim:mint);}
 }
 function hud(c,w,h,s,t,m,img){
- const p=w<h,u=Math.min(w,h),pad=u*.045,cw=w-2*pad;rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#101b1b'],[.52,'#2c3434'],[1,'#091014']]));if(img.background){c.save();c.globalAlpha=.36;picture(c,img.background,0,0,w,h);c.restore()}else{for(let j=0;j<4;j++)atmospheric(c,w*(.12+j*.25),h*(.24+.36*rnd(j+4)),u*.48,'#83968f48',.22+.14*s.energy,.76);}
- for(let i=0;i<18;i++)line(c,[[pad,h*(.07+i*.049)],[w-pad,h*(.07+i*.049)]],'#67c4ae17',1);for(let i=0;i<22;i++)line(c,[[pad+i*cw/21,h*.07],[pad+i*cw/21,h*.91]],'#67c4ae15',1);c.strokeStyle='#448a7c';c.strokeRect(pad,h*.06,cw,h*.88);
- const targets=spectrumLevels(s,{},4),cell=Math.min(cw*.042,u*.045),iy=h*.085;
- for(let j=0;j<4;j++){
-  const x=pad+u*.018+j*cell*1.22,v=targets[j];
-  rounded(c,x,iy,cell,cell*.29,1,'#132a25','#467a68');
-  if(v>0)rect(c,x+1,iy+1,(cell-2)*v,Math.max(1,cell*.29-2),'#75e5b4');
+ const p=w<h,u=Math.min(w,h),l=hudTextTerrainLayout(w,h,true),cover=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true),left=w*.051,right=w*.947,cw=right-left;
+ const bass=clamp(Math.max(s.bass||0,s.sub||0)),hit=clamp(Math.max(s.beat||0,s.onset||0)),energy=clamp(s.energy||0);
+ c.drawImage(hudAtmosphere(c,w,h),0,0,w,h);
+ const photo=img.background||img.cover;
+ if(photo){c.save();c.filter='grayscale(1)';c.globalAlpha=.77;hudPhoto(c,photo,0,0,w,h,1.055+.025*bass+.014*hit);c.restore();}
+ rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#070d0c75'],[.42,'#080b0b83'],[1,'#151b1e45']]));
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#09100c15'],[.65,'transparent'],[1,'#071014d9']]));
+ // Small airborne particles drift continuously and brighten with high frequencies.
+ for(let i=0;i<56;i++){const f=rnd(i+771),x=(rnd(i*13+21)*w+t*(2+5*f))%w,y=(rnd(i*23+54)*h-t*(3+7*f)%h+h)%h;
+  c.save();c.globalAlpha=(.07+.15*f)*(.75+.25*(s.high||0));circle(c,x,y,(.45+2.1*f)*u/546,'#d4dfe0');c.restore();}
+ shade(c,w,h);
+ c.strokeStyle='#3ab68e';c.lineWidth=Math.max(.8,h*.0017);c.strokeRect(w*.0245,h*.05,w*.951,h*.902);
+ const microY=h*.103,microX=left,green='#39caa1';
+ label(c,m.extra||'AUDIO SYSTEM',microX,microY,h*.016,{align:'left',color:green,weight:'700',max:w*.30});
+ for(let i=0;i<5;i++){const yy=h*(.194+i*.010);line(c,[[microX,yy],[microX+w*(.114-i*.012),yy]],'#31bc925c',Math.max(.45,h*.0013));}
+ const {px,py,iw}=cover;
+ hudPhoto(c,img.cover,px-iw/2,py-iw/2,iw,iw);
+ c.strokeStyle='#4bb49b50';c.lineWidth=1;c.strokeRect(px-iw/2,py-iw/2,iw,iw);
+ hudPanel(c,px-iw/2,py+iw*.50,iw,iw*.91,s,t);
+ const rows=hudTitleLines(m.artist),titleTop=caps.title.y-caps.title.h/2;
+ const gap=caps.title.h*.18,rowHeight=rows.length===2?(caps.title.h-gap)/2:caps.title.h*.61;
+ const rowStart=rows.length===2?titleTop:titleTop+caps.title.h*.15;
+ for(let i=0;i<rows.length;i++){
+  const add=i===0&&!p&&rows[i].trim().length<=9?' »':'';
+  hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true);
  }
- for(const side of [-1,1])for(const vertical of [-1,1]){
-  const x=side<0?pad:w-pad,y=vertical<0?h*.06:h*.94,L=u*.024;
-  line(c,[[x-side*L,y],[x,y],[x,y-vertical*L]],'#a1eac9',2);
- }
- const {px,py,iw}=hudCoverLayout(w,h);picture(c,img.cover,px-iw/2,py-iw/2,iw,iw);c.strokeStyle='#74c3a9';c.strokeRect(px-iw/2-3,py-iw/2-3,iw+6,iw+6);glassSheen(c,px-iw/2,py-iw/2,iw,iw,.15);for(const sign of [-1,1])for(const side of [-1,1]){let x=px+sign*(iw*.5+7),y=py+side*(iw*.5+7);line(c,[[x-sign*iw*.13,y],[x,y],[x,y-side*iw*.13]],'#83e4c3',1.8);}
- const meters=spectrumLevels(s,{},3);
- for(let j=0;j<3;j++){rect(c,px-iw/2,py+iw*(.55+j*.085),iw,.045*iw,'#17392e');rect(c,px-iw/2,py+iw*(.55+j*.085),iw*(.2+.8*meters[j]),.045*iw,'#57c1a0')}
- const tx=p?w*.5:pad+u*.018,align=p?'center':'left';
- const titleLines=hudTitleLines(m.artist),two=titleLines.length===2,[top,bottom='']=titleLines;
- const {ty,sz,trackY,trackSize,base,depth,amplitude}=hudTextTerrainLayout(w,h,two),max=p?cw*.92:w*.53;
- const titleOpts={max,align,outline:true,width:2.1,color:'#6da68f',weight:'900',glow:'#2a7866',blur:4+5*s.energy};
- const captions=hudCaptionBoxes(w,h,two);
- c.save();let fits;try{c.font='900 '+sz+'px Arial, sans-serif';fits=titleLines.every(row=>!/[\r\n]/.test(row)&&c.measureText(row).width<=max);}finally{c.restore();}
- if(fits){label(c,top,tx,ty-(two?h*.045:0),sz,titleOpts);if(two)label(c,bottom,tx,ty+h*.09,sz,titleOpts);}
- else sceneCaption(c,m.artist,captions.title,[titleOpts]);
- if(!p){for(let i=0;i<2;i++){let xx=w*(.61+i*.029),yy=ty-(two?h*.045:0),r=u*.032;line(c,[[xx-r*.7,yy-r],[xx+r*.3,yy],[xx-r*.7,yy+r]],'#79d6ae',2);}}
- sceneCaption(c,m.track,captions.track,[{align,weight:'900',color:'#f4f9f6',glow:'#c4eae0',blur:4}]);
- sceneCaption(c,m.extra,captions.extra,[{align:'left',color:'#74d2af'}]);
- const rows=hudTerrainRows(w,cw,s,base,depth,amplitude);
- // Fill the existing foreground terrain with a soft spectral glow.
- const foreground=rows[0],crest=grad(c,0,base-amplitude,0,base,[[0,`rgba(91,238,208,${.12+.18*s.mid})`],[1,'rgba(12,39,35,0)']]);
- c.save();c.beginPath();c.rect(pad,Math.max(0,base-amplitude-depth),cw,amplitude+depth+1);c.clip();
- poly(c,[[foreground[0][0],base],...foreground,[foreground[63][0],base]],crest);
- c.restore();
- c.save();c.globalCompositeOperation='screen';
- for(let j=9;j>=0;j--){if(j===0){c.shadowColor='#b9efff';c.shadowBlur=13+8*s.energy;}line(c,rows[j],j===0?'#f1ffff':'#90c5cb65',j===0?2:1);c.shadowBlur=0;}
- for(let i=0;i<64;i+=3)line(c,rows.map(row=>row[i]),`rgba(184,228,228,${.25+.20*clamp(s.bands[i]||0)+.10*s.high})`,1);
- for(let j=0;j<9;j++)for(let i=0;i<60;i+=6){
-  const v=clamp(Math.max(s.bands[i]||0,s.bands[i+3]||0));
-  line(c,[rows[j][i],rows[j+1][i+3]],`rgba(175,226,229,${.08+.12*v})`,.65);
- }
- c.restore();shade(c,w,h);
+ // The reference deliberately overlaps the large outlined title with the
+ // spectral mesh. Track lettering remains in front of the mesh.
+ const mesh=hudTerrainRows(w,cw,s,l.base,l.depth,l.amplitude);
+ c.save();c.beginPath();c.rect(left,h*.055,cw,l.base-h*.055+2);c.clip();
+ c.globalCompositeOperation='screen';
+ const crest=mesh[9],peak=hudPeakProfile(s);
+ poly(c,[[left,l.base],...crest,[right,l.base]],grad(c,0,l.top,0,l.base,[[0,'#a9c1e12c'],[.5,'#9ab5e12a'],[1,'#91abc411']]));
+ // One combined path per style, one soft bloom for the complete mesh.
+ c.beginPath();for(let j=1;j<10;j++){const r=mesh[j];c.moveTo(...r[0]);for(let i=1;i<64;i++)c.lineTo(...r[i]);}
+ for(let i=0;i<64;i+=2){c.moveTo(...mesh[0][i]);c.lineTo(...crest[i]);}
+ c.strokeStyle='#b8c9e6a0';c.lineWidth=Math.max(.55,h*.0011);c.shadowColor='#b2d6ff';c.shadowBlur=h*(.010+.012*energy);c.stroke();c.shadowBlur=0;
+ for(let i=1;i<63;i+=3){if(peak[i]>.075)line(c,[mesh[0][i],mesh[3][i+1],mesh[6][i],crest[i+1]],'#c4d8f43a',Math.max(.45,h*.0008));}
+ c.save();c.shadowColor='#c4ddff';c.shadowBlur=h*(.014+.009*hit);line(c,crest,'#f0f6ff',Math.max(1.1,h*.0025));line(c,mesh[0],'#e1eaff',Math.max(1,h*.002));c.restore();c.restore();
+ const tr=caps.track;hudTechText(c,m.track,left,tr.y-tr.h*.5,tr.w,tr.h,false);
 }
 // The leaf geometry is fixed. Only wind and measured musical accent
 // change the transform; do not rebuild hundreds of identical points per tree.
