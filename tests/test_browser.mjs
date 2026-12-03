@@ -419,16 +419,17 @@ try{
  await page.waitForFunction(()=>{const a=document.getElementById('audio');return !a.seeking&&Math.abs(a.currentTime-45.25)<.08;},{},{timeout:20000});
  const exportStarted=performance.now();
  let lastEvent=exportStarted,phase='waiting for start',sentFrames=0,acceptedFrames=0,lastStatus=null,lastFailure=null;
+ const exportActions=new Set(['/api/export/start','/api/export/frames','/api/export/finish','/api/export/cancel']);
  function recordExportRequest(request){
   const url=new URL(request.url());
-  if(!url.pathname.startsWith('/api/export/'))return;
+  if(!exportActions.has(url.pathname))return;
   phase=url.pathname.slice('/api/export/'.length);
   if(phase==='frames')sentFrames=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
   lastEvent=performance.now();
  }
  function recordExportResponse(response){
   const url=new URL(response.url());
-  if(!url.pathname.startsWith('/api/export/'))return;
+  if(!exportActions.has(url.pathname))return;
   if(url.pathname==='/api/export/frames'&&response.ok()){
    acceptedFrames=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
   }
@@ -436,7 +437,7 @@ try{
   lastEvent=performance.now();
  }
  function recordExportFailure(request){
-  if(!new URL(request.url()).pathname.startsWith('/api/export/'))return;
+  if(!exportActions.has(new URL(request.url()).pathname))return;
   lastFailure=request.failure()?.errorText;
   lastEvent=performance.now();
  }
