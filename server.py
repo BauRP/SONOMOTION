@@ -402,8 +402,21 @@ def scan():
         return {'presets':result,'errors':errors}
 
 
+def retire_audio_locked(session):
+    # Invalidate the public session immediately, but keep an in-flight
+    # private copy's source until the last copy has finished.
+    j=AUDIO.pop(session,None)
+    if j is None: return None
+    j['retired']=True
+    return j['tmp'] if not j.get('copies',0) else None
+
+
+def release_audio(session):
+    with LOCK: cleanup=retire_audio_locked(session)
+    if cleanup is not None: shutil.rmtree(cleanup,ignore_errors=True)
+
+
 def copy_prepared_audio(session,target,frames=None):
-    # Hold the session until a private link or copy exists. No client file paths.
     with LOCK:
         j=AUDIO.get(session)
         if not j: raise ValueError('Музыкальный анализ недоступен. Загрузите песню заново.')
@@ -413,12 +426,21 @@ def copy_prepared_audio(session,target,frames=None):
         source=j['tmp']/'input'
         if not source.is_file(): raise ValueError('Исходная музыка недоступна')
         j['last']=time.monotonic()
+        j['copies']=j.get('copies',0)+1
+    try:
         try: os.link(source,target)
         except OSError:
             require_space(target.parent,source.stat().st_size)
             shutil.copyfile(source,target)
-        j['last']=time.monotonic()
         return j['samples']/AUDIO_RATE
+    finally:
+        cleanup=None
+        with LOCK:
+            j['copies']-=1
+            j['last']=time.monotonic()
+            if j.get('retired') and not j['copies']: cleanup=j['tmp']
+        if cleanup is not None: shutil.rmtree(cleanup,ignore_errors=True)
+
 
 def copy_export_audio(session,target,frames):
     return copy_prepared_audio(session,target,frames)
@@ -503,13 +525,15 @@ def expire_jobs():
         stop_stalled_writers(time.monotonic())
         PLAYBACK.prune()
         with LOCK:
-            expired=[]
+            expired=[]; expired_audio=[]
             for k,v in list(AUDIO.items()):
-                if time.monotonic()-v['last']>300:
-                    AUDIO.pop(k); shutil.rmtree(v['tmp'],ignore_errors=True)
+                if time.monotonic()-v['last']>300 and not v.get('copies',0):
+                    cleanup=retire_audio_locked(k)
+                    if cleanup is not None: expired_audio.append(cleanup)
             for k,v in list(JOBS.items()):
                 if time.monotonic()-v['last']>180 and v['lock'].acquire(blocking=False):
                     JOBS.pop(k,None); expired.append(v)
+        for path in expired_audio: shutil.rmtree(path,ignore_errors=True)
         for j in expired:
             try: clean_job(j)
             finally: j['lock'].release()
@@ -559,11 +583,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         n=self.body_length(limit)
         if not n: raise ValueError('Пустой аудиофайл')
         require_space(path.parent,n)
-        with open(path,'wb') as out:
-            while n:
-                chunk=self.read_body_chunk(min(n,1024*1024))
-                if not chunk: raise ValueError('Неполные данные')
-                out.write(chunk); n-=len(chunk)
+        old_timeout=self.connection.gettimeout()
+        self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
+        try:
+            with open(path,'wb') as out:
+                while n:
+                    chunk=self.read_body_chunk(min(n,1024*1024))
+                    if not chunk: raise ValueError('Неполные данные')
+                    out.write(chunk); n-=len(chunk)
+        except TimeoutError as exc:
+            raise ValueError('Передача файла прервана. Повторите загрузку.') from exc
+        finally: self.connection.settimeout(old_timeout)
     def send_asset(self,z,asset):
         info=z.getinfo(asset); size=info.file_size
         if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'):
@@ -709,9 +739,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with LOCK: AUDIO[aid]={'tmp':tmp,'samples':size//4,'last':time.monotonic()}
                     self.send(200,{'id':aid,'samples':size//4,'rate':AUDIO_RATE,'duration':size/4/AUDIO_RATE})
                 except Exception:
-                    with LOCK:
-                        if aid: AUDIO.pop(aid,None)
-                    if tmp: shutil.rmtree(tmp,ignore_errors=True)
+                    if aid: release_audio(aid)
+                    elif tmp: shutil.rmtree(tmp,ignore_errors=True)
                     raise
                 finally: AUDIO_LOCK.release()
                 return
@@ -767,11 +796,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200,data,'application/octet-stream')
             if u.path in ('/api/audio/chunk','/api/audio/release'):
                 aid=q.get('id',[''])[0]
+                if u.path.endswith('/release'):
+                    release_audio(aid)
+                    return self.send(200,{'ok':True})
                 with LOCK:
                     j=AUDIO.get(aid)
-                    if u.path.endswith('/release'):
-                        if j: AUDIO.pop(aid); shutil.rmtree(j['tmp'],ignore_errors=True)
-                        return self.send(200,{'ok':True})
                     if not j: raise ValueError('Аудиоданные недоступны')
                     start,count=int(q['start'][0]),int(q['count'][0])
                     if start<0 or count<1 or count>240000 or start+count>j['samples']: raise ValueError('Неверный диапазон аудио')
@@ -918,7 +947,7 @@ def main():
     except KeyboardInterrupt: pass
     finally:
         for j in list(JOBS.values()): clean_job(j)
-        for j in list(AUDIO.values()): shutil.rmtree(j['tmp'],ignore_errors=True)
+        for aid in list(AUDIO): release_audio(aid)
         PLAYBACK.close()
         s.server_close()
 if __name__=='__main__': main()

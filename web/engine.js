@@ -720,7 +720,7 @@ function lyricAt(str,t){
  if(entries){lyricCache.delete(str);lyricCache.set(str,entries);}
  else{
   entries=[];const offset=Number(str.match(/^\s*\[offset:([+-]?\d+)\]/im)?.[1]||0)/1000;
-  for(const line of str.split(/\r?\n/)){const prefix=line.match(/^\s*((?:\[\d+:\d+(?:\.\d+)?\])+)/);if(!prefix)continue;const text=line.slice(prefix[0].length).trim();for(const mark of prefix[1].matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)){const time=Number(mark[1])*60+Number(mark[2])+offset;if(Number.isFinite(time))entries.push([time,text]);}}
+  for(const line of str.split(/\r\n|\r|\n/)){const prefix=line.match(/^\s*((?:\[\d+:\d+(?:\.\d+)?\])+)/);if(!prefix)continue;const text=line.slice(prefix[0].length).trim();for(const mark of prefix[1].matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)){const time=Number(mark[1])*60+Number(mark[2])+offset;if(Number.isFinite(time))entries.push([time,text]);}}
   entries.sort((a,b)=>a[0]-b[0]);lyricCache.set(str,entries);while(lyricCache.size>8)lyricCache.delete(lyricCache.keys().next().value);
  }
  let lo=0,hi=entries.length;while(lo<hi){const mid=(lo+hi)>>>1;if(entries[mid][0]<=t)lo=mid+1;else hi=mid;}

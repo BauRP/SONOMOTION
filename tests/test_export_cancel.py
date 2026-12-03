@@ -1,7 +1,7 @@
 """Exercise cancellation lock ordering and no-clobber publication."""
 import pathlib, sys, tempfile, threading
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, write_export_batch, stop_stalled_writers, close_export_input
+from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, release_audio, write_export_batch, stop_stalled_writers, close_export_input
 
 class Process:
     def __init__(self): self.stopped=threading.Event(); self.stdin=None
@@ -137,3 +137,62 @@ finally:
     proc.kill();thread.join(5)
     with LOCK: JOBS.pop('closing',None)
 print('Encoder close watchdog: PASS')
+
+
+# Cross-volume copying can be slow on a real Windows HDD. The source
+# remains pinned without blocking all unrelated requests on LOCK.
+from unittest.mock import patch
+import shutil
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp)
+    for fail in (False,True):
+        folder=root/('session-fail' if fail else 'session-ok')
+        folder.mkdir(); (folder/'input').write_bytes(b'music')
+        AUDIO['copy-test']={'tmp':folder,'samples':800,'normalized_written':2,'last':0}
+        entered=threading.Event(); proceed=threading.Event(); errors=[]; results=[]
+        original=shutil.copyfile
+        def slow(src,dst):
+            entered.set(); assert proceed.wait(5)
+            if fail: raise OSError('simulated copy failure')
+            return original(src,dst)
+        def work():
+            try: results.append(copy_prepared_audio('copy-test',root/('fail' if fail else 'ok'),2))
+            except Exception as exc: errors.append(exc)
+        with patch('server.os.link',side_effect=OSError('different volume')),patch('server.shutil.copyfile',side_effect=slow):
+            thread=threading.Thread(target=work,daemon=True);thread.start()
+            try:
+                assert entered.wait(2)
+                assert LOCK.acquire(timeout=1); LOCK.release()
+                release_audio('copy-test'); assert 'copy-test' not in AUDIO and folder.exists()
+                try: copy_prepared_audio('copy-test',root/'rejected',2)
+                except ValueError: pass
+                else: raise AssertionError('Retired session accepted')
+            finally: proceed.set();thread.join(5)
+        assert not thread.is_alive() and not folder.exists()
+        if fail: assert len(errors)==1 and not results
+        else: assert not errors and results==[800/24000] and (root/'ok').read_bytes()==b'music'
+print('Cross-volume source copying: nonblocking lock, deferred cleanup, failed copy PASS')
+
+# The actual upload method must restore the socket timeout on success
+# and failure, and must not keep waiting forever for a stalled client.
+from server import Handler, EXPORT_WRITE_TIMEOUT
+class FakeConnection:
+    def __init__(self): self.timeout=None; self.history=[]
+    def gettimeout(self): return self.timeout
+    def settimeout(self,value): self.timeout=value; self.history.append(value)
+class FakeUpload:
+    def __init__(self,fail=False): self.connection=FakeConnection(); self.fail=fail
+    def body_length(self,limit): return 5
+    def read_body_chunk(self,n):
+        assert self.connection.timeout==EXPORT_WRITE_TIMEOUT
+        if self.fail: raise TimeoutError('stalled upload')
+        return b'music'
+with tempfile.TemporaryDirectory() as temp:
+    dest=pathlib.Path(temp)/'upload'
+    for fail in (False,True):
+        upload=FakeUpload(fail)
+        try: Handler.save_body(upload,dest,1024)
+        except ValueError as exc: assert fail and 'Передача файла прервана' in str(exc)
+        else: assert not fail and dest.read_bytes()==b'music'
+        assert upload.connection.history==[EXPORT_WRITE_TIMEOUT,None]
+print('Bounded upload timeout and socket restoration: PASS')

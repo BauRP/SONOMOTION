@@ -30,3 +30,11 @@ for(const key of ['toString','valueOf','hasOwnProperty','undefined']){
 }
 assert.equal(layerText({}, {text:'literal'}, {'undefined':'wrong'},0),'literal');
 console.log('Literal text and valid field IDs never resolve inherited object methods: PASS');
+
+const endings='[offset:-250]\r[00:01.00] Әнші\r[00:02.00] Мир\r[00:03.00]';
+assert.equal(activeLyric(endings,.74),'');
+assert.equal(activeLyric(endings,.75),'Әнші');
+assert.equal(activeLyric(endings,1.75),'Мир');
+assert.equal(activeLyric(endings,2.75),'');
+assert.equal(activeLyric(endings,1),'Әнші');
+console.log('CR-only LRC line endings, offset and seeking: PASS');
