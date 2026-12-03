@@ -1,10 +1,12 @@
-name: SONOMOTION prepare corresponding-source release draft
+name: SONOMOTION stage verified corresponding-source package
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/workflows/ffmpeg-source-draft.yml'
+      - 'release_checks/verify_source_delivery.py'
+      - 'release_checks/test_verify_source_delivery.py'
 permissions:
   contents: write
   actions: read
@@ -19,7 +21,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PRIVATE_TAG: ffmpeg-evidence-47092927403
-      SOURCE_TAG: ffmpeg-corresponding-source-47092927403
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,29 +65,19 @@ jobs:
           assert audit['public_release_cleared'] is False
           PY
           (cd source-package && sha256sum README.md FFmpeg-GPLv3.txt ffmpeg-source-evidence.zip ffmpeg-source-manifest.json ffmpeg-binary-manifest.json > SHA256SUMS.txt)
-      - name: Create an unpublished source-only draft, never overwrite or publish
+      - name: Verify the staged source-only package independently
         shell: bash
         run: |
           set -euo pipefail
-          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$SOURCE_TAG\") | .id")"
-          if [ -n "$existing" ]; then
-            echo 'Source draft already exists; refusing to overwrite.' >&2
-            exit 1
-          fi
-          gh release create "$SOURCE_TAG" --draft --target 49209aaadd509fa7e2e7447ff4ef407d10c787b2 \
-            --title 'FFmpeg n8.1.4 corresponding source for SONOMOTION (source only)' \
-            --notes 'Unpublished source-only draft. Contains the exact audited source evidence, not a Windows executable or SONOMOTION release. Publication and patent clearance are separate decisions.' \
-            source-package/README.md source-package/FFmpeg-GPLv3.txt source-package/ffmpeg-source-evidence.zip \
-            source-package/ffmpeg-source-manifest.json source-package/ffmpeg-binary-manifest.json source-package/SHA256SUMS.txt
-      - name: Check draft state, exact attachment allowlist and downloaded bytes
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(gh release view "$SOURCE_TAG" --json isDraft --jq .isDraft)" = true
-          gh release view "$SOURCE_TAG" --json assets --jq '.assets[].name' | LC_ALL=C sort > actual-assets.txt
-          printf '%s\n' README.md FFmpeg-GPLv3.txt ffmpeg-source-evidence.zip ffmpeg-source-manifest.json ffmpeg-binary-manifest.json SHA256SUMS.txt | LC_ALL=C sort > expected-assets.txt
-          cmp expected-assets.txt actual-assets.txt
-          gh release download "$SOURCE_TAG" --dir verified-source --pattern '*'
-          cmp source-package/SHA256SUMS.txt verified-source/SHA256SUMS.txt
-          (cd verified-source && sha256sum -c SHA256SUMS.txt)
-          echo 'Source-only draft verified. Nothing published.'
+          python release_checks/test_verify_source_delivery.py
+          python release_checks/verify_source_delivery.py source-package
+      # GitHub denied release creation with 403 in run 47101751823.
+      # No release creation, permission changes or publication here.
+      # The original source evidence already had Actions artifact visibility.
+      # This temporary source-only artifact is staging, not GPL public delivery.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFmpeg-corresponding-source-staging
+          path: source-package/
+          if-no-files-found: error
+          retention-days: 90

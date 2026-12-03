@@ -31,3 +31,7 @@ Official references:
 - https://www.via-la.com/licensing-programs/aac/
 
 This is a source-delivery preparation document, not a legal clearance certificate. Do not infer that the application is ready for public distribution from the existence of this draft.
+
+## Staging and independent validation
+
+If GitHub rejects creation of a source-only release draft, the existing private evidence archive remains intact. The preparation workflow stages the same source-only files as an expiring Actions artifact; this is not the durable public source location. Repository access may be required for downloading it. After authorized public source placement, download the six files without authentication and run `python release_checks/verify_source_delivery.py <directory>` from the SONOMOTION repository. The verifier checks the exact pinned source ZIP and manifest, corresponding binary manifest, license, outer checksums and source-only file list; it deliberately reports public access and legal clearance as unverified. It does not create or publish a release. Do not publish the binary until the separate conditions above are satisfied.
