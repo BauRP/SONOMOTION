@@ -688,3 +688,38 @@ console.log('Measured intra-section tempo changes: four PCM tracks and ambiguity
  assert.equal(interrupted.sequence(),null);
 }
 console.log('Three and four measured tempo passages: PCM changes and ambiguity guards PASS');
+
+{
+ const get=new Function('self',src+'\nreturn {sectionTempoTracker,tempoTrendTracker};')({});
+ const gapsFor=periods=>periods.flatMap((p,i)=>[...(i?[Math.round((p+periods[i-1])/2)]:[]),...Array(p===36?8:9).fill(p)]);
+ for(const periods of [[30,45],[45,30],[24,36,24],[24,36,24,36]]){
+  const tracker=get.sectionTempoTracker(1200);let frame=30;const starts=[frame];tracker.push(frame);
+  for(const gap of gapsFor(periods)){frame+=gap;starts.push(frame);tracker.push(frame);}
+  assert(frame<1200,'All passages fit the section');
+  const measured=tracker.result()?.sections[0],changes=measured?.changes??(measured?.change?[measured.change]:[]);
+  assert.equal(changes.length,periods.length-1);
+  for(let j=0;j<changes.length;j++){assert.equal(changes[j].beforePeriodFrames,periods[j]);assert.equal(changes[j].afterPeriodFrames,periods[j+1]);}
+  let i=0;const pcm=Float32Array.from({length:sr*20},(_,j)=>{
+   const t=j/sr;while(i+1<starts.length&&t>=starts[i+1]/60)i++;
+   const u=t-starts[i]/60;
+   return .04*Math.sin(2*Math.PI*330*t)+(u>=0&&u<.065?.65*Math.sin(2*Math.PI*70*u)*Math.exp(-u*50):0);
+  });
+  const out=analyse(pcm),actual=out.tempoSections?.sections[0],boundaries=actual?.changes??(actual?.change?[actual.change]:[]);
+  assert.equal(boundaries.length,changes.length);
+  for(let j=0;j<changes.length;j++){
+   assert(Math.abs(boundaries[j].beforePeriodFrames-periods[j])<1,'before period');
+   assert(Math.abs(boundaries[j].afterPeriodFrames-periods[j+1])<1,'after period');
+   assert(Math.abs(boundaries[j].frame-changes[j].frame)<=3,'boundary frame');
+  }
+  const hits=Array.from({length:out.n},(_,j)=>j).filter(j=>out.frames[j*71+70]===1);
+  assert(starts.every(f=>hits.some(h=>Math.abs(h-f)<=3)),'all hits retained');
+  assert(hits.every(h=>h===0||starts.some(f=>Math.abs(h-f)<=3)),'no fabricated hits');
+ }
+ for(const gaps of [[...Array(9).fill(30),70,...Array(9).fill(45)],[...Array(9).fill(30),37,38,...Array(9).fill(45)],Array.from({length:30},(_,i)=>i%2?30:45),[...Array(9).fill(30),37,...Array(6).fill(45)],gapsFor([30,45,30,45,30])]){
+  const t=get.tempoTrendTracker();let f=30;for(const g of gaps){t.push(f,f+g);f+=g;}assert.equal(t.sequence(2,true),null);
+ }
+ const paused=get.tempoTrendTracker();let frame=30;
+ for(const [i,gap] of gapsFor([30,45]).entries()){paused.push(frame,frame+gap);frame+=gap;if(i===9)paused.pause();}
+ assert.equal(paused.sequence(2,true),null);
+}
+console.log('Measured transition intervals: actual PCM, ambiguity and pause guards PASS');

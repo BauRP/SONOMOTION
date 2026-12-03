@@ -386,9 +386,9 @@ function tempoTrendTracker(){
   },
   // Multiple abrupt changes: at most four independently supported
   // passages. Search only bounded, measured interval groups, never a beat grid.
-  sequence(){
+  sequence(minimum=3,allowTransition=false){
    const count=points.length;
-   if(invalid||count<21)return null;
+   if(invalid||count<7*minimum)return null;
    const groups=Array.from({length:count},()=>[]);
    for(let start=0;start<=count-7;start++){
     let sum=0,squares=0,lo=Infinity,hi=-Infinity;
@@ -402,26 +402,35 @@ function tempoTrendTracker(){
     }
    }
    let best=null;
-   function search(start,parts,error,limit){
+   function search(start,parts,error,limit,transitions=0){
     if(start===count){
-     if(parts.length===limit&&(!best||error<best.error))best={parts:[...parts],error};
+     if(parts.length===limit&&(!allowTransition||transitions>0)&&(!best||error<best.error))best={parts:[...parts],error};
      return;
     }
     if(parts.length>=limit||count-start<7*(limit-parts.length)||best&&error>best.error)return;
     const previous=parts.at(-1);
-    for(const group of groups[start]){
-     if(previous&&(Math.abs(previous.mean-group.mean)<8||Math.max(previous.mean,group.mean)/Math.min(previous.mean,group.mean)<1.2))continue;
-     parts.push(group);search(group.end,parts,error+group.error,limit);parts.pop();
+    // One measured interval may straddle a real tempo boundary.
+    // Never accept arbitrary outliers or synthesize missing beats.
+    for(let skip=0;skip<=(allowTransition&&previous?1:0);skip++){
+     if(start+skip>=count)continue;
+     for(const group of groups[start+skip]){
+      if(previous&&(Math.abs(previous.mean-group.mean)<8||Math.max(previous.mean,group.mean)/Math.min(previous.mean,group.mean)<1.2))continue;
+      if(skip){
+       const gap=points[start][1],lo=Math.min(previous.mean,group.mean),hi=Math.max(previous.mean,group.mean);
+       if(gap<=lo+2||gap>=hi-2)continue;
+      }
+      parts.push(group);search(group.end,parts,error+group.error+skip*4,limit,transitions+skip);parts.pop();
+     }
     }
    }
-   for(let limit=3;limit<=4&&!best;limit++)search(0,[],0,limit);
+   for(let limit=minimum;limit<=4&&!best;limit++)search(0,[],0,limit);
    if(!best)return null;
    const changes=best.parts.slice(1).map((group,i)=>{
     const prior=best.parts[i];
     return {frame:Math.round((points[prior.end-1][0]+points[group.start][0])/2),beforePeriodFrames:prior.mean,afterPeriodFrames:group.mean};
    });
    const periodFrames=points.reduce((sum,p)=>sum+p[1],0)/count;
-   return {bpm:Math.round(36000/periodFrames)/10,confidence:1,periodFrames,changes};
+   return {bpm:Math.round(36000/periodFrames)/10,confidence:1,periodFrames,...(changes.length===1?{change:changes[0]}:{changes})};
   },
   result(){
    if(invalid||points.length<12)return null;
@@ -444,7 +453,7 @@ function sectionTempoTracker(n){
  let current=0,tracker=sectionCount>1?tempoTracker():null,trend=tempoTrendTracker(),lastFrame=-1;
  function advance(frame){
   const index=Math.min(sectionCount-1,Math.floor(frame/sectionFrames));
-  while(current<index){sections.push(trend.result()||trend.change()||trend.sequence()||tracker.result());tracker=tempoTracker();trend=tempoTrendTracker();current++;}
+  while(current<index){sections.push(trend.result()||trend.change()||trend.sequence()||trend.sequence(2,true)||tracker.result());tracker=tempoTracker();trend=tempoTrendTracker();current++;}
  }
  return {
   push(frame){
@@ -460,7 +469,7 @@ function sectionTempoTracker(n){
   pause(frame){advance(frame);tracker?.pause();trend.pause();lastFrame=-1;},
   result(){
    advance(n-1);
-   const last=trend.result()||trend.change()||trend.sequence()||tracker?.result()||null;
+   const last=trend.result()||trend.change()||trend.sequence()||trend.sequence(2,true)||tracker?.result()||null;
    // Keep the global-tempo path for a short track without measured drift.
    if(sectionCount===1&&!last)return null;
    sections.push(last);
