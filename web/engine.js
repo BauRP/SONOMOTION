@@ -801,29 +801,35 @@ function sunset(c,w,h,s,t,m,img){
 function person(c,x,y,k,t,col,front=false,accent=0){c.save();c.translate(x,y);c.scale(k,k);const hit=clamp(accent);if(hit>0)c.translate(0,-3*hit);let a=Math.sin(t*4.6)*(1+.12*hit),b=Math.sin(t*4.6+Math.PI)*(1+.12*hit);c.lineCap='round';circle(c,0,-137,17,front?'#b97d5b':col);c.beginPath();c.ellipse(-3,-146,17,10,-.35,0,TAU);c.fillStyle=front?'#2b2426':col;c.fill();rounded(c,-24,-117,44,70,14,col);line(c,[[-12,-55],[-13+a*24,-28],[-13+a*42,0]],front?'#202329':col,17);line(c,[[10,-55],[10+b*24,-28],[10+b*42,0]],front?'#292c34':col,17);line(c,[[-12,-1],[-4+a*42,2]],front?'#aeb1b9':col,10);line(c,[[11+b*42,-1],[20+b*42,2]],front?'#aeb1b9':col,10);line(c,[[-17,-101],[-26+a*9,-60]],col,12);c.restore()}
 // Scene 03 only. All joints and traffic are evaluated from absolute audio time.
 // Stance moves at exactly the opposite speed of the figure's root.
-const walkPeriod=1.14,walkTravel=49,walkStance=.61;
+const walkPeriod=1.12,walkTravel=49,walkStance=.62;
 const walkUnitSpeed=walkTravel/(walkPeriod*walkStance);
 function walkFrac(x){return x-Math.floor(x);}
 function walkSmooth(x){x=clamp(x);return x*x*(3-2*x);}
 export function walkStep(t,side){
- const phase=walkFrac(t/walkPeriod+(side===1?.5:0));
- let x,lift;
- if(phase<walkStance){x=walkTravel*(.5-phase/walkStance);lift=0;}
- else{const q=(phase-walkStance)/(1-walkStance),v=walkTravel*(1-walkStance)/walkStance;
+ const phase=walkFrac(t/walkPeriod+(side===1?.5:0)),stance=phase<walkStance;
+ let x,lift,angle;
+ if(stance){const q=phase/walkStance;x=walkTravel*(.5-q);lift=0;
+  angle=-.17*(1-walkSmooth(q/.21))+.24*walkSmooth((q-.76)/.24);
+ }else{const q=(phase-walkStance)/(1-walkStance),v=walkTravel*(1-walkStance)/walkStance;
   x=-walkTravel/2+walkTravel*walkSmooth(q)-v*q*(1-q)*(1-2*q);
-  lift=13*Math.sin(Math.PI*q)**2;}
- const bob=1.5*Math.cos(TAU*2*t/walkPeriod);
- const hip=[side*1.6,-65+bob],ankle=[x,-5-lift],dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],len=Math.hypot(dx,dy),upper=34,lower=35,d=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,len));
- const proj=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-proj*proj));
- const ux=dx/len,uy=dy/len,knee=[hip[0]+ux*proj+uy*bend,hip[1]+uy*proj-ux*bend];
- return {phase,hip,knee,ankle,lift,stance:phase<walkStance,footAngle:phase<walkStance?0:-.28*Math.sin(TAU*(phase-walkStance)/(1-walkStance))*Math.sin(Math.PI*(phase-walkStance)/(1-walkStance)),speed:walkUnitSpeed,bob};
+  lift=11.5*Math.sin(Math.PI*q)**2;
+  angle=.24*(1-walkSmooth(q/.40))-.17*walkSmooth((q-.66)/.34);
+ }
+ // Keep the heel or toe contact anchored while the shoe rotates.
+ const pivot=angle<0?-8:18,cs=Math.cos(angle),sn=Math.sin(angle);
+ const ankleX=x+pivot-pivot*cs+4*sn;
+ const sole=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([u,v])=>u*sn+v*cs));
+ const bob=1.15*Math.cos(TAU*2*t/walkPeriod),hip=[side*1.8,-79+bob],ankle=[ankleX,-sole-lift];
+ const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],len=Math.hypot(dx,dy),upper=42,lower=43,d=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,len));
+ const proj=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-proj*proj)),ux=dx/len,uy=dy/len;
+ const knee=[hip[0]+ux*proj+uy*bend,hip[1]+uy*proj-ux*bend];
+ return {phase,hip,knee,ankle,lift,stance,footAngle:angle,speed:walkUnitSpeed,bob,contactX:x+pivot};
 }
-export function walkerLegPose(t,side){
- const a=walkStep(t,side);return {px:a.hip[0],kx:a.knee[0],fx:a.ankle[0],fy:-a.lift};
-}
+export function walkerLegPose(t,side){const a=walkStep(t,side);return {px:a.hip[0],kx:a.knee[0],fx:a.ankle[0],fy:-a.lift};}
 export function walkerArmPose(t,side,accent=0){
- const phase=walkFrac(t/walkPeriod+(side===1?.5:0)),swing=Math.cos(TAU*phase),hit=clamp(accent);
- return {shoulder:[side*2,-119],elbow:[-swing*9,-97],hand:[-swing*(16+hit*1.5),-76]};
+ const phase=walkFrac(t/walkPeriod+(side===1?.5:0)),swing=Math.cos(TAU*phase),a=-.32*swing,b=a+.15+.12*Math.sin(TAU*phase+.6),shoulder=[side*2,-119];
+ const elbow=[shoulder[0]+22*Math.sin(a),shoulder[1]+22*Math.cos(a)],hand=[elbow[0]+21*Math.sin(b),elbow[1]+21*Math.cos(b)];
+ return {shoulder,elbow,hand};
 }
 // Irregular spacing and multiple silhouettes at distinct perspective depths.
 // Each track advances continuously. A wrap happens outside the visible fade zone.
@@ -841,11 +847,11 @@ const walkLanes=[
  {depth:2,scale:1.62,y:1.13,dir:-1,offset:.08,kind:5,rate:1.06}
 ];
 export function walkTraffic(w,h,t,i){
- const lane=walkLanes[i],{leadScale}=walkLayout(w,h),scale=leadScale*lane.scale,pad=scale*53,span=w+2*pad,rate=lane.rate;
+ const lane=walkLanes[i],{leadScale}=walkLayout(w,h),scale=leadScale*lane.scale,pad=scale*57,gap=w*(lane.depth===2?.51:lane.depth===0?.25:.32),span=w+2*pad+gap,rate=lane.rate;
  const phase=walkFrac(lane.offset+t*walkUnitSpeed*scale*rate/span),x=lane.dir===1?-pad+phase*span:w+pad-phase*span;
  // Smooth fade from zero outside the frame to a stable interior visibility.
- const edge=Math.min(x+pad,w+pad-x),fade=walkSmooth(edge/(pad+w*.13));
- return {...lane,x,ground:h*lane.y,scale,alpha:fade*[.42,.81,.82][lane.depth],blur:lane.depth===2?Math.min(7,h*.0075):lane.depth===0?.45:0,phaseTime:t*rate+i*.237};
+ const edge=Math.min(x,w-x),fade=walkSmooth((edge+pad*.72)/(pad*.72+w*.21));
+ return {...lane,index:i,x,ground:h*lane.y,scale,alpha:fade*[.32,.87,.85][lane.depth],blur:lane.depth===2?Math.min(8,h*.0085):lane.depth===0?.65:0,phaseTime:t*rate+i*.237};
 }
 // Smooth filled paths with thin hand-drawn outlines, not stick joints.
 function walkShape(c,fill,ink,draw,width=1){
@@ -870,15 +876,16 @@ function walkProfile(c,t,hero,kind,accent){
  const coat=hero?'#dd611b':['#466e96','#365a7e','#416f98','#2d5277','#315b84','#294969'][kind%6];
  const pants=hero?'#29292c':'#264760',skirt=!hero&&(kind===2||kind===4),longHair=!hero&&(kind===4||kind===5);
  const far=walkStep(t,-1),near=walkStep(t,1),bob=near.bob;
+ const legWidth=hero?1:kind===3?1.10:kind===1?.86:.94;
  // Fixed foot contact, with hip and upper body motion independent from feet.
  for(const [p,isFar] of [[far,true],[near,false]]){
   if(skirt){walkLimb(c,p.hip,p.knee,p.ankle,4.5,3.7,2.4,isFar?'#5686b1':skin,ink);}
-  else{walkLimb(c,p.hip,p.knee,p.ankle,9.5,7.7,4.8,isFar?(hero?'#222226':'#203d58'):pants,ink);
+  else{walkLimb(c,p.hip,p.knee,p.ankle,10.7*legWidth,8.1*legWidth,5.4*legWidth,isFar?(hero?'#222226':'#203d58'):pants,ink);
    line(c,[[p.hip[0]+4,p.hip[1]+4],[p.knee[0]+2,p.knee[1]+2],[p.ankle[0]+2,p.ankle[1]-4]],hero?'#474348':'#385976',.85);
    if(hero)line(c,[[p.knee[0]-3,p.knee[1]-1],[p.knee[0]+4,p.knee[1]+3]],'#4c4749',1);}
   walkShoe(c,p,hero,ink,isFar);
  }
- c.save();c.translate(0,bob);
+ c.save();c.translate(0,bob-23.45);c.scale(hero?1.04:kind===3?1.12:kind===1?.91:1,.87);
  const arm=walkerArmPose(t,-1,accent);
  if(!hero&&!skirt){walkLimb(c,arm.shoulder,arm.elbow,arm.hand,7,5.1,3.8,'#294b6c',ink);}
  // Neck connects the face to shoulders; the silhouette has a real nose,
@@ -889,7 +896,7 @@ function walkProfile(c,t,hero,kind,accent){
   walkShape(c,kind===4?'#3a6086':'#294d71',ink,c=>{c.moveTo(-12,-93);c.quadraticCurveTo(-14,-76,-17+sway,-33);c.quadraticCurveTo(-2,-29,17+sway,-35);c.quadraticCurveTo(12,-63,10,-95);});
   line(c,[[-7,-86],[-9+sway,-38]],'#4d7194',.9);line(c,[[7,-87],[10+sway,-38]],'#203e5a',.8);
  }
- const torso=hero?grad(c,-18,-130,18,-67,[[0,'#f17b26'],[.5,coat],[1,'#ae4310']]):coat;
+ const torso=hero?grad(c,-18,-130,18,-67,[[0,'#ff8b28'],[.35,'#ec6717'],[.72,coat],[1,'#b3420c']]):grad(c,-18,-130,18,-67,[[0,coat],[1,kind===3?'#28476a':'#315579']]);
  walkShape(c,torso,ink,c=>{c.moveTo(-9,-134);c.quadraticCurveTo(-21,-130,-20,-117);c.quadraticCurveTo(-18,-94,-17,-80);c.quadraticCurveTo(-20,-72,-13,-67);c.quadraticCurveTo(2,-64,15,-68);c.quadraticCurveTo(19,-73,15,-83);c.quadraticCurveTo(15,-104,12,-119);c.quadraticCurveTo(8,-132,-2,-134);});
  if(hero){
   // Hood folds backward; both hands rest at the kangaroo pocket.
@@ -900,28 +907,65 @@ function walkProfile(c,t,hero,kind,accent){
   line(c,[[-8,-119],[-7,-107],[-5,-99],[4,-88]],'#ab410e',1.1);
   line(c,[[4,-129],[6,-119],[6,-105]],'#8d3610',1);line(c,[[9,-128],[11,-116],[10,-107]],'#8d3610',1);
   line(c,[[-14,-70],[-2,-68],[13,-71]],'#8b3513',1.4);
+  walkShape(c,'#f98932',null,c=>{c.moveTo(-12,-123);c.quadraticCurveTo(-18,-111,-14,-99);c.lineTo(-11,-106);c.quadraticCurveTo(-14,-115,-8,-122);});
+  walkShape(c,'#b4470e',null,c=>{c.moveTo(-12,-92);c.quadraticCurveTo(-4,-86,1,-83);c.lineTo(-1,-77);c.quadraticCurveTo(-10,-81,-12,-92);});
+  line(c,[[3,-118],[4,-110],[1,-103]],'#fb9d4d',.95);line(c,[[-12,-83],[-10,-76],[-6,-74]],'#ef8734',.85);
+  line(c,[[-13,-72],[-10,-69]],'#f18b33',.7);line(c,[[-3,-70],[-2,-67]],'#f18b33',.7);
  }else{
   const p=walkerArmPose(t,1,accent);
-  if(skirt){walkLimb(c,[-5,-124],[4,-105],[7,-91],6.4,4.3,2.8,coat,ink);circle(c,7,-90,3,skin,ink,.7);}
+  if(skirt){if(kind===4){walkLimb(c,[-5,-124],[4,-105],[7,-91],6.4,4.3,2.8,coat,ink);circle(c,7,-90,3,skin,ink,.7);}else{walkLimb(c,p.shoulder,p.elbow,p.hand,5.9,4.3,2.8,coat,ink);circle(c,p.hand[0],p.hand[1]+2,3,skin,ink,.7);}}
   else if(kind===3){walkLimb(c,[-8,-122],[-7,-97],[10,-82],7.1,5.5,3.6,coat,ink);line(c,[[8,-91],[13,-83]],ink,.9);}
   else{walkLimb(c,p.shoulder,p.elbow,p.hand,7,5,3.5,coat,ink);circle(c,p.hand[0],p.hand[1]+2,3.5,skin,ink,.7);}
   line(c,[[-14,-116],[-11,-96],[-12,-73]],'#233f5f',.9);
+  if(kind===1||kind===3){walkShape(c,'#6e9bc1',ink,c=>{c.moveTo(-8,-133);c.lineTo(2,-127);c.lineTo(7,-132);c.lineTo(9,-119);c.lineTo(0,-123);c.lineTo(-7,-118);},.75);line(c,[[5,-121],[8,-109],[8,-85]],'#274765',.8);for(let z=0;z<4;z++)circle(c,8,-114+z*8,.7,'#274765');}
+  else{line(c,[[-13,-129],[-2,-123],[8,-126]],'#567fa5',1.1);}
+  if(kind===5){line(c,[[-16,-81],[-10,-86],[-4,-86]],'#163854',1.2);line(c,[[8,-116],[11,-109]],'#618eb3',.85);}
   if(kind===4||kind===5){line(c,[[-2,-130],[12,-102]],ink,1.9);walkShape(c,'#254460',ink,c=>{c.moveTo(4,-102);c.lineTo(15,-101);c.quadraticCurveTo(22,-82,18,-77);c.lineTo(1,-78);c.quadraticCurveTo(-1,-87,4,-102);});}
  }
- walkShape(c,skin,ink,c=>{c.moveTo(-12,-168);c.quadraticCurveTo(-7,-180,6,-176);c.quadraticCurveTo(13,-174,14,-163);c.lineTo(15,-157);c.lineTo(20,-151);c.lineTo(15,-149);c.lineTo(15,-143);c.quadraticCurveTo(10,-139,3,-139);c.lineTo(-4,-143);c.quadraticCurveTo(-13,-146,-12,-168);});
- walkShape(c,hair,ink,c=>{c.moveTo(-15,-150);c.quadraticCurveTo(-20,-163,-13,-173);c.quadraticCurveTo(-7,-182,2,-179);c.quadraticCurveTo(12,-181,16,-172);c.quadraticCurveTo(20,-164,12,-158);c.lineTo(10,-165);c.quadraticCurveTo(6,-158,2,-164);c.lineTo(-1,-154);c.quadraticCurveTo(-7,-161,-9,-150);c.quadraticCurveTo(-13,-146,-15,-150);});
- if(hero){line(c,[[-12,-169],[-7,-175],[0,-175]],'#795542',1.05);line(c,[[3,-176],[9,-173],[12,-167]],'#75513d',1);line(c,[[0,-173],[-4,-165],[-7,-159]],'#2e2625',.8);}
- circle(c,12,-156,.9,ink);line(c,[[12,-145],[15,-145]],ink,.7);
- c.beginPath();c.ellipse(-4,-154,2.9,4.3,-.12,0,TAU);c.fillStyle=skin;c.fill();c.strokeStyle=ink;c.lineWidth=.8;c.stroke();
- if(hero){c.beginPath();c.ellipse(-5,-157,7.5,9,.15,0,TAU);c.fillStyle='#302d30';c.fill();c.strokeStyle='#1e2024';c.stroke();c.beginPath();c.ellipse(-5,-157,5.3,6.6,.15,0,TAU);c.fillStyle='#474244';c.fill();c.beginPath();c.moveTo(-11,-164);c.quadraticCurveTo(-14,-181,0,-180);c.strokeStyle='#29292d';c.lineWidth=2.1;c.stroke();}
+ // Compact, distinct anime profiles: forehead, bridge of nose, lips,
+ // jaw and ear are not a single round mannequin head.
+ const headShift=hero?0:kind===2?1:kind===4?-1:0;
+ c.save();c.translate(headShift,0);
+ const face=hero?grad(c,-12,-173,14,-138,[[0,'#f4c39b'],[.6,'#edb88b'],[1,'#d48b62']]):skin;
+ walkShape(c,face,ink,c=>{c.moveTo(-10,-164);c.bezierCurveTo(-9,-173,1,-176,9,-171);c.quadraticCurveTo(14,-167,13,-160);c.lineTo(14,-156);c.quadraticCurveTo(15,-154,18,-151);c.lineTo(14,-149);c.lineTo(15,-147);c.lineTo(13,-145);c.quadraticCurveTo(13,-140,8,-139);c.quadraticCurveTo(1,-139,-5,-145);c.quadraticCurveTo(-12,-150,-10,-164);},.88);
+ walkShape(c,hero?'#c58d6a':'#5d8db7',null,c=>{c.moveTo(-9,-162);c.quadraticCurveTo(-6,-153,-2,-149);c.lineTo(1,-141);c.quadraticCurveTo(-6,-143,-9,-148);c.lineTo(-11,-159);});
+ if(hero){
+  const hairGrad=grad(c,-15,-180,16,-151,[[0,'#785039'],[.38,'#51382d'],[1,'#30272a']]);
+  walkShape(c,hairGrad,ink,c=>{c.moveTo(-14,-149);c.quadraticCurveTo(-20,-154,-16,-163);c.quadraticCurveTo(-21,-169,-13,-173);c.quadraticCurveTo(-13,-181,-3,-178);c.quadraticCurveTo(2,-183,7,-178);c.quadraticCurveTo(15,-180,18,-173);c.quadraticCurveTo(22,-168,16,-162);c.quadraticCurveTo(16,-157,12,-154);c.quadraticCurveTo(10,-160,9,-165);c.quadraticCurveTo(7,-158,3,-155);c.quadraticCurveTo(5,-163,0,-165);c.quadraticCurveTo(-1,-158,-6,-155);c.quadraticCurveTo(-8,-160,-10,-155);},1.0);
+  for(const p of [[[-14,-167],[-10,-175],[-3,-176]],[[-8,-169],[-4,-174],[3,-174]],[[3,-177],[11,-173],[14,-168]],[[0,-173],[-1,-166],[-5,-161]]])line(c,p,'#9b6b4c',.85);
+  line(c,[[9,-159],[12,-159],[14,-158]],'#574037',.8);
+ }else if(kind===2){
+  walkShape(c,hair,ink,c=>{c.moveTo(-17,-149);c.quadraticCurveTo(-20,-162,-14,-171);c.quadraticCurveTo(-4,-180,8,-172);c.quadraticCurveTo(16,-169,14,-159);c.quadraticCurveTo(9,-160,6,-166);c.lineTo(5,-159);c.quadraticCurveTo(1,-158,-2,-152);c.lineTo(1,-144);c.quadraticCurveTo(-9,-140,-17,-149);},.9);
+ }else if(longHair){
+  walkShape(c,hair,ink,c=>{c.moveTo(-13,-146);c.quadraticCurveTo(-20,-159,-13,-172);c.quadraticCurveTo(-3,-180,10,-172);c.quadraticCurveTo(17,-165,13,-158);c.quadraticCurveTo(8,-160,7,-166);c.quadraticCurveTo(5,-157,0,-154);c.quadraticCurveTo(-3,-150,-1,-139);c.quadraticCurveTo(-9,-136,-13,-146);},.9);
+  line(c,[[-13,-167],[-15,-155],[-12,-144]],'#537695',.8);
+ }else{
+  walkShape(c,hair,ink,c=>{c.moveTo(-14,-149);c.quadraticCurveTo(-19,-158,-13,-168);c.quadraticCurveTo(-15,-174,-4,-176);c.quadraticCurveTo(5,-179,12,-173);c.quadraticCurveTo(19,-170,15,-162);c.lineTo(11,-159);c.lineTo(9,-166);c.quadraticCurveTo(4,-169,-2,-165);c.lineTo(-5,-155);c.lineTo(-10,-153);},.9);
+  line(c,[[-11,-169],[-3,-174],[8,-173]],'#547b9d',.8);
+ }
+ // Narrow anime eye with upper lash, iris and brow, no cartoon dot.
+ walkShape(c,hero?'#f9e8d8':'#8bb5d8',null,c=>{c.moveTo(8,-156);c.quadraticCurveTo(11,-158,14,-156);c.quadraticCurveTo(12,-153,9,-154);});
+ circle(c,12,-155.5,1.15,hero?'#58402e':'#254666');
+ line(c,[[8,-156],[11,-157],[14,-156]],ink,.8);
+ line(c,[[9,-159.5],[12,-160],[14,-159]],ink,.65);
+ line(c,[[12,-146],[14,-146]],hero?'#9e5c4b':ink,.65);
+ c.beginPath();c.ellipse(-3,-153,3.1,4.2,-.18,0,TAU);c.fillStyle=face;c.fill();c.strokeStyle=ink;c.lineWidth=.7;c.stroke();
+ line(c,[[-3,-155],[-1,-153],[-3,-151]],hero?'#b97757':'#456c91',.7);
+ if(hero){
+  c.beginPath();c.moveTo(-11,-160);c.bezierCurveTo(-15,-176,-8,-180,0,-177);c.strokeStyle='#2b292d';c.lineWidth=2.5;c.stroke();
+  c.beginPath();c.ellipse(-6,-155,7.5,9.1,.12,0,TAU);c.fillStyle='#22252b';c.fill();c.strokeStyle='#171c20';c.lineWidth=1;c.stroke();
+  c.beginPath();c.ellipse(-6,-155,5.7,7.2,.12,0,TAU);c.fillStyle=grad(c,-11,-162,-1,-148,[[0,'#575457'],[1,'#29292e']]);c.fill();
+  c.beginPath();c.ellipse(-6,-155,3.3,4.7,.12,0,TAU);c.strokeStyle='#696064';c.lineWidth=.6;c.stroke();
+ }
+ c.restore();
  c.restore();
 }
 let walkLayerSurface=null;
 function streetWalker(c,x,y,k,t,front,dir,variant=0,accent=0,alpha=1,blur=0){
  if(alpha<=0)return;
  // Composite an entire person once; per-path alpha/filter would create seams.
- if(!walkLayerSurface)walkLayerSurface=stageCanvas(c,180,400);
- const g=walkLayerSurface.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,180,400);g.save();g.translate(90,380);g.scale(2,2);walkProfile(g,t,front,variant,accent);g.restore();
+ if(!walkLayerSurface)walkLayerSurface=stageCanvas(c,288,640);
+ const g=walkLayerSurface.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,288,640);g.save();g.translate(144,608);g.scale(3.2,3.2);walkProfile(g,t,front,variant,accent);g.restore();
  c.save();c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
  c.translate(x,y);c.scale(dir,1);c.drawImage(walkLayerSurface,-45*k,-190*k,90*k,200*k);c.restore();
 }
@@ -990,17 +1034,18 @@ function walk(c,w,h,s,t,m,img,p){
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
  const floor=grad(c,0,h*.70,0,h,[[0,'#22476e00'],[.65,'#22476e24'],[1,'#102b4b55']]);rect(c,0,h*.70,w,h*.30,floor);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
- const people=walkLanes.map((_,i)=>walkTraffic(w,h,t,i));
+ const people=walkLanes.map((_,i)=>walkTraffic(w,h,t,i)).filter(a=>a.alpha>0);
  // Occlusion is determined by ground/depth, never by direction or list order.
  const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29,'#193d6675');c.restore();
   streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur);};
- const behind=people.map((p,i)=>({...p,i})).filter(p=>p.depth!==2&&p.ground<=ground).sort((a,b)=>a.ground-b.ground);
- const ahead=people.map((p,i)=>({...p,i})).filter(p=>p.depth!==2&&p.ground>ground).sort((a,b)=>a.ground-b.ground);
+ const behind=people.map(p=>({...p,i:p.index})).filter(p=>p.depth!==2&&p.ground<=ground).sort((a,b)=>a.ground-b.ground);
+ const ahead=people.map(p=>({...p,i:p.index})).filter(p=>p.depth!==2&&p.ground>ground).sort((a,b)=>a.ground-b.ground);
  for(const a of behind)draw(a,a.i);
  c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);glow(c,0,0,leadScale*(35+2*hit),'#193b657f');c.restore();
  // Lead faces left and walks in place in the image; the imaginary moving
  // ground preserves the same stance as translating passers-by.
+ for(const side of [-1,1]){const p=walkStep(t,side);if(p.stance){c.save();c.translate(cx-p.ankle[0]*leadScale,ground);c.scale(1,.12);glow(c,0,0,leadScale*14,'#123b697f');c.restore();}}
  streetWalker(c,cx,ground,leadScale,t,true,-1,0,hit);
  for(const a of ahead)draw(a,a.i);
  for(const a of people.filter(p=>p.depth===2).sort((a,b)=>a.ground-b.ground)){
