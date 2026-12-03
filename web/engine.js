@@ -735,7 +735,7 @@ function sunsetDeck(c,cx,cy,w,h,s){
 export const SUNSET_HISTORY_FRAMES=28;
 export function sunsetPulseAt(data,t,previous=null){
  if(!data?.n)return null;
- const offset=data.frameOffset??0,clock=clamp(t*60,0,data.n-1);
+ const offset=data.frameOffset??0,clock=clamp(t*60,previous?-.5:0,data.n-.5);
  const frame=Math.floor(clock+1e-7);
  function low(i,k){
   const block=i<0?previous:data,index=i<0?i+(previous?.n??0):i;
