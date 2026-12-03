@@ -127,6 +127,33 @@ export function layoutText(c,value,w,h,maxSize,options={}){
  cache.set(key,result);while(cache.size>24)cache.delete(cache.keys().next().value);
  return result;
 }
+// Advance width alone does not include italic overhangs or combining marks.
+// Keep the existing fast path only when the actual ink fits its region.
+function captionInkFits(c,text,w,h,dx=0,dy=0,stroke=0){
+ const m=c.measureText(text);
+ if(m.width>w)return false;
+ const {actualBoundingBoxLeft:l,actualBoundingBoxRight:r,actualBoundingBoxAscent:a,actualBoundingBoxDescent:d}=m;
+ if(![l,r,a,d].every(Number.isFinite))return true;
+ return dx-l-stroke>=-w/2-1e-7&&dx+r+stroke<=w/2+1e-7&&dy-a-stroke>=-h/2-1e-7&&dy+d+stroke<=h/2+1e-7;
+}
+function shortCaptionFits(c,text,w,h,size,passes){
+ c.textBaseline='middle';
+ return passes.every(o=>{
+  c.textAlign=o.align||'center';
+  c.font=(o.italic?'italic ':'')+(o.weight||'600')+' '+size+'px '+(o.font||'Arial, sans-serif');
+  const x=(o.align==='left'?-w/2:o.align==='right'?w/2:0)+(o.dx||0);
+  return captionInkFits(c,text,w,h,x,o.dy||0,o.outline?(o.width||1.5)/2:0);
+ });
+}
+function legacyTextFits(c,value,a,w,h,size){
+ c.save();try{
+  c.textAlign='center';c.textBaseline='middle';
+  const family=a.font||'Arial,sans-serif',weight=a.weight||'600',prefix=a.italic?'italic ':'';
+  const fitted=fittedSize(c,value,size,w,prefix,weight,family);
+  c.font=prefix+weight+' '+fitted+'px '+family;
+  return captionInkFits(c,value,w,h);
+ }finally{c.restore();}
+}
 // Built-in captions retain their original one-line appearance when they fit.
 // Otherwise use a bounded multiline layout, shared by all colour/glow passes.
 export function sceneCaption(c,value,box,passes){
@@ -134,12 +161,14 @@ export function sceneCaption(c,value,box,passes){
  const text=String(value),{x,y,w,h,size}=box,style=passes[0],font=style.font||'Arial, sans-serif',weight=style.weight||'600',prefix=style.italic?'italic ':'';
  c.save();try{
   c.font=prefix+weight+' '+size+'px '+font;
-  if(!/[\r\n]/.test(text)&&size*1.08<=h&&c.measureText(text).width<=w){
+  if(!/[\r\n]/.test(text)&&size*1.08<=h&&shortCaptionFits(c,text,w,h,size,passes)){
    for(const opts of passes)label(c,text,x+(opts.align==='left'?-w/2:opts.align==='right'?w/2:0)+(opts.dx||0),(box.shortY??y)+(opts.dy||0),size,{...opts,max:w});
    return;
   }
   c.textAlign='center';c.textBaseline='middle';
-  const layout=layoutText(c,text,w,h,Math.min(size,h),{font,weight,italic:!!style.italic,lineHeight:1.08,ink:true}),ink=layout.ink;
+  const pad=Math.max(0,...passes.map(o=>o.outline?(o.width||1.5)/2:0));
+  const innerW=Math.max(.001,w-2*pad),innerH=Math.max(.001,h-2*pad);
+  const layout=layoutText(c,text,innerW,innerH,Math.min(size,innerH),{font,weight,italic:!!style.italic,lineHeight:1.08,ink:true}),ink=layout.ink;
   c.translate(x,y);c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();
   c.font=prefix+weight+' '+layout.size+'px '+font;c.textAlign='center';c.textBaseline='middle';
   const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2;
@@ -148,11 +177,11 @@ export function sceneCaption(c,value,box,passes){
    if(opts.glow){c.shadowColor=opts.glow;c.shadowBlur=opts.blur||14;}
    c.textAlign=opts.align||'center';
    const anchor=opts.align==='left'?-w/2:opts.align==='right'?w/2:0;
-   const offsetY=clamp(opts.dy||0,-h/2+ink.top,h/2-ink.bottom);
+   const offsetY=clamp(opts.dy||0,-h/2+pad+ink.top,h/2-pad-ink.bottom);
    for(let i=0;i<layout.lines.length;i++){
     const {left,right,advance}=ink.lines[i];
     const centerOffset=opts.align==='left'?advance/2:opts.align==='right'?-advance/2:0;
-    const px=clamp(anchor+(opts.dx||0)+centerOffset,-w/2+left,w/2-right)-centerOffset;
+    const px=clamp(anchor+(opts.dx||0)+centerOffset,-w/2+pad+left,w/2-pad-right)-centerOffset;
     const py=first+i*step+offsetY;
     if(opts.outline){c.strokeStyle=opts.color||'#fff';c.lineWidth=opts.width||1.5;c.strokeText(layout.lines[i],px,py,w);}
     else c.fillText(layout.lines[i],px,py,w);
@@ -737,7 +766,8 @@ export function drawGlitchTitle(c,value,w,h,t,hit){
  const b=glitchTitleLayout(w,h),shift=hit*Math.min(w,h)*.012*Math.sin(t*29);
  c.save();try{
   c.font='900 '+b.size+'px Arial, sans-serif';
-  if(!/[\r\n]/.test(value)&&c.measureText(value).width<=w*.86){
+  c.textAlign='center';c.textBaseline='middle';
+  if(!/[\r\n]/.test(value)&&c.measureText(value).width<=w*.86&&captionInkFits(c,value,w*.92,b.h,hit>.05?Math.abs(shift):0)&&captionInkFits(c,value,w*.92,b.h,hit>.05?-Math.abs(shift):0)){
    if(hit>.05){label(c,value,b.x+shift,b.y,b.size,{max:w*.86,weight:'900',color:'#ff43ac',alpha:hit*.8});label(c,value,b.x-shift,b.y,b.size,{max:w*.86,weight:'900',color:'#33e9ff',alpha:hit*.8});}
    label(c,value,b.x,b.y,b.size,{max:w*.86,weight:'900',glow:'#ce69fa'});return;
   }
@@ -965,6 +995,6 @@ export function layerMotion(a,s,t){
  }
  return {scale:clip(1+reaction('scale','scaleGain')+idle('scale'),.2,3),opacity:clip((a.opacity??1)+reaction('opacity','opacityGain')+idle('opacity')),x:reaction('moveX','moveX')+idle('moveX'),y:reaction('moveY','moveY')+idle('moveY'),rotation:(a.rotation??0)+(a.spin??0)*t+reaction('rotation','rotationGain')+idle('rotation'),signal:legacy};
 }
-function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=layerMedia(a,imgs);if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout||/[\r\n]/.test(value))drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else if(a.h!==undefined&&(a.size??.05)*h*1.2>hh)drawLayerText(c,value,{...a,textLayout:{wrap:false}},ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}spectrumLayer(c,s,{...a,spectrum:{reach:.24,thickness:2}},ww,hh,col);break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else legacyLayerLight(c,ww,hh,col,a.aspectRatio);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else legacyLayerParticles(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)),a.aspectRatio);break;}}finally{c.restore();}}}
+function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal;c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=layerMedia(a,imgs);if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout||/[\r\n]/.test(value))drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else if((a.h!==undefined&&(a.size??.05)*h*1.2>hh)||((a.w!==undefined||a.h!==undefined||a.aspectRatio)&&!legacyTextFits(c,value,a,ww,hh,(a.size??.05)*h)))drawLayerText(c,value,{...a,textLayout:{wrap:false}},ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}spectrumLayer(c,s,{...a,spectrum:{reach:.24,thickness:2}},ww,hh,col);break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else legacyLayerLight(c,ww,hh,col,a.aspectRatio);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else legacyLayerParticles(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)),a.aspectRatio);break;}}finally{c.restore();}}}
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();}}

@@ -404,3 +404,43 @@ console.log('Declarative and built-in glyph ink stays in the clip for 12 layouts
  }
 }
 console.log('Glitch RGB title preserves all glyphs in four output sizes PASS');
+
+{
+ // One-line ink may exceed its advance or nominal height. Exercise
+ // the actual legacy layer, built-in caption and RGB title fast paths.
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  let calls=[],clip=null,depth=0;
+  const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){},rect(x,y,w,h){clip={x,y,w,h};},clip(){},
+   measureText(v){const size=Number(this.font.match(/([\d.]+)px/)?.[1]||12),width=[...v].length*size*.6;
+    const fraction=this.textAlign==='left'?0:this.textAlign==='right'?1:.5;
+    return {width,actualBoundingBoxLeft:width*fraction+.3*size,actualBoundingBoxRight:width*(1-fraction)+.3*size,actualBoundingBoxAscent:.92*size,actualBoundingBoxDescent:.35*size};},
+   fillText(value,x,y){calls.push({value,x,y,...this.measureText(value),stroke:0});},
+   strokeText(value,x,y){calls.push({value,x,y,...this.measureText(value),stroke:this.lineWidth/2});}};
+  function verify(value,passes=1){
+   assert(clip);assert(calls.length>=passes);
+   assert.equal(calls.map(p=>p.value).join(''),value.repeat(passes));
+   for(const p of calls){
+    assert(p.x-p.actualBoundingBoxLeft-p.stroke>=clip.x-1e-6);
+    assert(p.x+p.actualBoundingBoxRight+p.stroke<=clip.x+clip.w+1e-6);
+    assert(p.y-p.actualBoundingBoxAscent-p.stroke>=clip.y-1e-6);
+    assert(p.y+p.actualBoundingBoxDescent+p.stroke<=clip.y+clip.h+1e-6);
+   }
+   assert.equal(depth,0);calls=[];clip=null;
+  }
+  const vw=w<h?720:1280,vh=w<h?1280:720,value='j́Ә';
+  render(ctx,{scene:'layers',layers:[{type:'text',text:value,w:.15,h:.06,size:.049,italic:true}]},{},emptySignal(),0,w,h);
+  verify(value);
+  for(const align of ['left','center','right']){
+   sceneCaption(ctx,value,{x:vw/2,y:vh/2,w:100,h:32,size:29},[{align,outline:true,width:2.5,italic:true}]);
+   verify(value);
+  }
+  // A short RGB title with a very tall combining mark must use its
+  // bounded layout even if the measured advance is tiny.
+  const original=ctx.measureText;ctx.measureText=function(v){const m=original.call(this,v);return {...m,actualBoundingBoxAscent:m.actualBoundingBoxAscent*3.5};};
+  drawGlitchTitle(ctx,value,vw,vh,Math.PI/58,1);verify(value,3);
+  ctx.measureText=original;
+  sceneCaption(ctx,'A',{x:vw/2,y:vh/2,w:200,h:100,size:20},[{}]);
+  assert.equal(clip,null);assert.equal(calls.length,1);assert.equal(calls[0].x,vw/2);assert.equal(calls[0].y,vh/2);assert.equal(depth,0);
+ }
+}
+console.log('One-line glyph bounds, outlined captions and RGB overhangs in four output sizes PASS');
