@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -85,6 +85,22 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  if(w<h)assert.equal(bw,w*.88);
 }
 console.log('Sunset deck fits portrait and landscape; reflection stops above caption: PASS');
+for(const [w,h] of [[1280,720],[1920,1080]]){
+ const a=sunsetDeckLayout(w,h);
+ assert(Math.abs(a.bw/w-.36)<1e-10,'Reference radio width');
+ assert(Math.abs(a.cy/h-.573)<1e-10,'Reference radio center');
+ assert(Math.abs(a.bh/a.bw-.49)<1e-10,'Reference radio proportions');
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'sunset'},m={title:'[00:00.00] FIRST\n[00:02.00] SECOND',artist:'Artist',track:'Song'};
+ render(ctx,p,m,emptySignal(),.5,w,h,{});const before=canvas.toBufferSync('png');
+ render(ctx,p,m,emptySignal(),.5,w,h,{});assert(before.equals(canvas.toBufferSync('png')));
+ render(ctx,p,m,emptySignal(),2.5,w,h,{});assert(!before.equals(canvas.toBufferSync('png')));
+ const sig=emptySignal();sig.bass=.9;sig.beat=1;
+ for(let i=0;i<120;i++){const v=sunsetMotion(sig,i/60,w,h);assert(v.z>=1&&v.z<=1.045+1e-9);assert(Math.abs(v.dx)<=(v.z-1)*w/2&&Math.abs(v.dy)<=(v.z-1)*h/2);}
+ assert.deepEqual(sunsetMotion(emptySignal(),.5,w,h),{z:1,dx:0,dy:0});
+}
+console.log('Scene 02 reference deck proportions, deterministic painting, motion bounds and timed caption: PASS');
 
 const isolated=emptySignal();isolated.high=1;
 assert.equal(speakerPulse(isolated,'bass'),0);assert.equal(speakerPulse(isolated,'mid'),0);assert.equal(speakerPulse(isolated,'high'),.7);
