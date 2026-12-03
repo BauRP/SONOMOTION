@@ -415,3 +415,23 @@ console.log('Browser fallback: ordinary mono/stereo preserved; opposite phase re
  }
 }
 console.log('Quiet music: 66 measured attacks recovered; steady quiet tones and seeded noise do not create repeated beats: PASS');
+
+{
+ for(const parts of [2,3])for(const sub of [10,12,15,18,19]){
+  const period=parts*sub,gaps=Array.from({length:10},()=>[period,...Array(parts).fill(sub)]).flat();
+  const out=track(gaps);
+  assert(out&&Math.abs(out.bpm-3600/period)<.1&&out.confidence>=.8&&out.confidence<=1);
+ }
+ for(const sub of [9,12,15,19])assert.equal(track(Array(40).fill(sub)),null);
+ for(const [parts,sub] of [[2,15],[3,15]]){
+  const gaps=Array.from({length:12},()=>[parts*sub,...Array(parts).fill(sub)]).flat();
+  let frame=30;const starts=[frame];for(const gap of gaps)starts.push(frame+=gap);
+  const duration=(frame+30)/60;let ix=0;
+  const pcm=Float32Array.from({length:Math.round(duration*sr)},(_,i)=>{
+   const t=i/sr;while(ix+1<starts.length&&t>=starts[ix+1]/60)ix++;
+   const u=t-starts[ix]/60;return .04*Math.sin(2*Math.PI*330*t)+(u>=0&&u<.065?.65*Math.sin(2*Math.PI*70*u)*Math.exp(-u*50):0);
+  });
+  const out=analyse(pcm);assert(out.tempo&&Math.abs(out.tempo.bpm-3600/(parts*sub))<1);
+ }
+}
+console.log('Measured full beats and equal subdivisions: 10 interval patterns, 4 ambiguous cadences and 2 PCM tracks PASS');

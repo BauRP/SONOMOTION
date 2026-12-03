@@ -54,7 +54,7 @@ const fftSwaps=Uint16Array.from(Array.from(reversed,(j,i)=>i<j?[i,j]:[]).flat())
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
 function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
 function tempoTracker(){
- const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),mixedPairs=new Uint32Array(39),mixedTriples=new Uint32Array(58),mixedFour=new Uint32Array(77),shortFour=new Int32Array(4),shortRun=new Int32Array(3),recent=new Int32Array(4);
+ const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),mixedPairs=new Uint32Array(39),mixedTriples=new Uint32Array(58),mixedFour=new Uint32Array(77),evenPairs=new Uint32Array(39),evenTriples=new Uint32Array(58),shortFour=new Int32Array(4),shortRun=new Int32Array(3),recent=new Int32Array(4);
  let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0,shortPending=0,shortCount=0,fourCount=0;
  return {
   pause(){previous=-1;previousGap=0;olderGap=0;history=0;shortPending=0;shortCount=0;fourCount=0;},
@@ -65,7 +65,7 @@ function tempoTracker(){
     // Pair only disjoint short gaps. A directly measured full beat cannot
     // be counted again as part of a subdivision.
     if(gap>=9&&gap<20){
-     if(shortPending){if(Math.abs(gap-shortPending)>=4)mixedPairs[gap+shortPending]++;shortPending=0;}
+     if(shortPending){const difference=Math.abs(gap-shortPending);if(difference>=4)mixedPairs[gap+shortPending]++;else if(difference<=2)evenPairs[gap+shortPending]++;shortPending=0;}
      else shortPending=gap;
     }else shortPending=0;
     if(gap>=9&&gap<20){
@@ -73,6 +73,7 @@ function tempoTracker(){
      if(shortCount===3){
       const [x,y,z]=shortRun,lo=Math.min(x,y,z),hi=Math.max(x,y,z);
       if(hi-lo>=5&&Math.abs(x-y)>=2&&Math.abs(x-z)>=2&&Math.abs(y-z)>=2)mixedTriples[x+y+z]++;
+      else if(hi-lo<=2)evenTriples[x+y+z]++;
       shortCount=0;
      }
     }else shortCount=0;
@@ -304,8 +305,24 @@ function tempoTracker(){
     if(error>1.5)continue;
     if(!elasticLong||score>elasticLong.score||(score===elasticLong.score&&error<elasticLong.error))elasticLong={periodFrames,score,error};
    }
-   if(!elasticLong)return null;
-   return {bpm:Math.round(36000/elasticLong.periodFrames)/10,confidence:elasticLong.score/total,periodFrames:elasticLong.periodFrames};
+   if(elasticLong)return {bpm:Math.round(36000/elasticLong.periodFrames)/10,confidence:elasticLong.score/total,periodFrames:elasticLong.periodFrames};
+   // Equal subdivisions alone are ambiguous. Accept pairs or triplets
+   // only with independent full beats; retain four-part ambiguity.
+   let even=null;
+   for(const [parts,hist] of [[2,evenPairs],[3,evenTriples]]){
+    for(let p=Math.max(20,parts*9);p<=parts*19;p++){
+     let direct=0,split=0,sum=0;
+     for(let j=p-2;j<=p+2;j++){
+      const d=j>=20?counts[j]:0,v=hist[j]||0;
+      direct+=d;split+=v;sum+=j*(d+v);
+     }
+     if(direct<6||split<4||direct/total<.18||(direct+parts*split)/total<.95)continue;
+     const periodFrames=sum/(direct+split),score=direct+.8*parts*split,error=Math.abs(p-periodFrames);
+     if(periodFrames<20||periodFrames>90)continue;
+     if(!even||score>even.score||(score===even.score&&error<even.error))even={periodFrames,score,error};
+    }
+   }
+   return even?{bpm:Math.round(36000/even.periodFrames)/10,confidence:even.score/total,periodFrames:even.periodFrames}:null;
   }
  };
 }
