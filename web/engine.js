@@ -453,7 +453,7 @@ function walkerArm(c,t,side,accent,coat,skin,ink,front){
 }
 export function walkerLegPose(t,side){
  const a=Math.sin(t*4.7)*side,px=side*7,lift=Math.max(0,-Math.cos(t*4.7)*side);
- return {px,kx:px+a*16,fx:px+a*31,fy:-lift*10};
+ return {px,kx:px+a*16,fx:px+a*31,fy:lift===0?0:-lift*10};
 }
 function streetWalker(c,x,y,k,t,front,dir,variant=0,accent=0){
  c.save();c.translate(x,y);c.scale(k*dir,k);let bob=Math.cos(t*9.4)*1.8-3*clamp(accent);c.translate(0,bob);
@@ -1003,7 +1003,7 @@ export function cassetteShellGeometry(w,h){
 }
 export function cassetteTrackingTransform(w,h,s,t){
  const trace=cassetteTrace(s,t),strength=trace.strength,sign=rnd(Math.floor(t*8)+71)<.5?-1:1;
- const shift=sign*Math.min(w,h)*.023*strength;
+ const shift=strength===0?0:sign*Math.min(w,h)*.023*strength;
  return {shift,scale:1+2*Math.abs(shift)/w,strength};
 }
 function cassetteShellDepth(c,g,s){
