@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -180,3 +180,26 @@ console.log('Built-in multiline captions preserve text in every glow pass: PASS'
  assert(layout.lines.length*layout.size*layout.lineHeight<=40+1e-7);
 }
 console.log('Caption height and fractional layout preserve all explicit lines: PASS');
+
+{
+ const fallback=new Canvas(100,60),replacement=new Canvas(100,60);
+ for(const [image,color] of [[fallback,'#ff2200'],[replacement,'#00bbff']]){
+  const c=image.getContext('2d');c.fillStyle=color;c.fillRect(0,0,100,60);
+ }
+ for(const key of ['toString','valueOf','hasOwnProperty','undefined']){
+  const layer={type:'image',field:key,asset:'fallback.png',w:1,h:1};
+  const images={'fallback.png':fallback};
+  assert.equal(layerMedia(layer,images),fallback);
+  const p={scene:'layers',images:[{id:key,label:'Фото'}],layers:[layer]};
+  for(const [w,h] of [[320,180],[180,320]]){
+   const can=new Canvas(w,h),ctx=can.getContext('2d');
+   render(ctx,p,{},quiet,0,w,h,images);
+   const first=ctx.getImageData(w/2,h/2,1,1).data;assert(first[0]>240&&first[2]<20);
+   render(ctx,p,{},quiet,0,w,h,{...images,[key]:replacement});
+   const second=ctx.getImageData(w/2,h/2,1,1).data;assert(second[0]<20&&second[2]>240);
+  }
+ }
+ assert.equal(layerMedia({asset:'fallback.png'},{'undefined':replacement,'fallback.png':fallback}),fallback);
+ assert.equal(layerMedia({field:'toString'},{}),undefined);
+}
+console.log('Manifest media keys preserve asset fallback and explicit photo override in both formats: PASS');

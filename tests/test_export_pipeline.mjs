@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {streamExportFrames,waitForExportValue} from '../web/export-pipeline.js';
+import {streamExportFrames,waitForExportValue,confirmExportCancel} from '../web/export-pipeline.js';
 const M=1024*1024;
 const ids=[],sent=[],confirmed=[];
 let active=0,maxActive=0,release;
@@ -54,3 +54,13 @@ console.log('Export cancellation releases shared analysis wait without invalidat
  assert.equal(produced,n);assert.equal(sent,n);assert.equal(acknowledged,n);assert.equal(peak,1);
 }
 console.log('Six-hour synthetic frame pipeline: exact ordered count, one upload at a time PASS');
+
+{
+ assert.equal(await confirmExportCancel(async signal=>({ok:!signal.aborted}),1000),true);
+ assert.equal(await confirmExportCancel(async()=>({ok:false}),1000),false);
+ assert.equal(await confirmExportCancel(async()=>{throw Error('network failure')},1000),false);
+ let cancelledSignal;
+ const result=await confirmExportCancel(signal=>{cancelledSignal=signal;return new Promise(()=>{});},15);
+ assert.equal(result,false);assert(cancelledSignal.aborted);
+}
+console.log('Export cancellation acknowledgement is bounded and never falsely reports success: PASS');

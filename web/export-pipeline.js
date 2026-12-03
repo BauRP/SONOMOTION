@@ -45,3 +45,16 @@ export function waitForExportValue(value,signal){
   if(signal.aborted)cancel();
  });
 }
+
+
+// A lost cancellation acknowledgement must not leave the entire UI locked.
+// Server-side cleanup/watchdog still owns the encoder and temporary files.
+export function confirmExportCancel(send,timeout=30000){
+ const controller=new AbortController();
+ let timer;
+ const deadline=new Promise(resolve=>{
+  timer=setTimeout(()=>{controller.abort();resolve(false);},timeout);
+ });
+ const response=Promise.resolve().then(()=>send(controller.signal)).then(r=>r?.ok===true,()=>false);
+ return Promise.race([response,deadline]).finally(()=>clearTimeout(timer));
+}

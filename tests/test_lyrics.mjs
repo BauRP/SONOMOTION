@@ -21,3 +21,12 @@ assert.equal(walkLyric(walkModel,5),'');
 assert.equal(walkLyric(walkModel,6),'Мир');
 assert.equal(walkLyric(walkModel,3),'Әнші');
 console.log('Walk timed empty lyric clears title and seeking restores actual line: PASS');
+
+for(const key of ['toString','valueOf','hasOwnProperty','undefined']){
+ const p={texts:[{id:key}]};
+ assert.equal(layerText(p,{field:key,text:'fallback'}, {},0),'fallback');
+ assert.equal(layerText(p,{field:key,text:'fallback'}, {[key]:'Әнші'},0),'Әнші');
+ assert.equal(layerText(p,{field:key,text:'fallback'}, {[key]:''},0),'');
+}
+assert.equal(layerText({}, {text:'literal'}, {'undefined':'wrong'},0),'literal');
+console.log('Literal text and valid field IDs never resolve inherited object methods: PASS');

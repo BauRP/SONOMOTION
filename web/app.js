@@ -1,5 +1,5 @@
-import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics} from './engine.js';
-import {streamExportFrames,waitForExportValue} from './export-pipeline.js';
+import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia} from './engine.js';
+import {streamExportFrames,waitForExportValue,confirmExportCancel} from './export-pipeline.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
 const analysisBlocks=new Map(),analysisPending=new Map(),analysisControllers=new Map();let analysisError=false;
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
@@ -23,7 +23,7 @@ function fieldKey(f){return (f.type||'text')+':'+f.id}
 function model(p){
  let cached=models.get(p.id);
  if(!cached||cached.revision!==p._revision){
-  const edits=textEdits.get(p.id),values={};
+  const edits=textEdits.get(p.id),values=Object.create(null);
   for(const f of p.texts||[])values[f.id]=edits?.get(fieldKey(f))??f.default??'';
   cached={revision:p._revision,values};models.set(p.id,cached);
  }
@@ -33,9 +33,9 @@ function editText(p,f,value){
  if(!textEdits.has(p.id))textEdits.set(p.id,new Map());
  textEdits.get(p.id).set(fieldKey(f),value);model(p)[f.id]=value;
 }
-function imgs(p){if(!images.has(p.id))images.set(p.id,{});return images.get(p.id)}
+function imgs(p){if(!images.has(p.id))images.set(p.id,Object.create(null));return images.get(p.id)}
 function sceneImages(p){
- const a=assets.get(p.id),photos=imgs(p),result={...(a?.revision===p._revision?a.items:{})};
+ const a=assets.get(p.id),photos=imgs(p),result=Object.assign(Object.create(null),a?.revision===p._revision?a.items:{});
  for(const f of p.images||[])if(Object.hasOwn(photos,f.id))result[f.id]=photos[f.id];
  return result;
 }
@@ -44,7 +44,7 @@ function sceneImages(p){
 function sceneVideoSources(p,im,portrait){
  const values=p.scene==='layers'?(p.layers||[]).map(l=>{
   const a={...l,...(portrait?l.portrait:l.landscape)};
-  return a.type==='image'||a.type==='video'?(im[a.field]||im[a.asset]):null;
+  return a.type==='image'||a.type==='video'?layerMedia(a,im):null;
  }):Object.values(im);
  return [...new Set(values.filter(v=>v instanceof HTMLVideoElement))];
 }
@@ -281,7 +281,7 @@ function loadAssets(p){
  return task.promise;
 }
 async function loadAssetsOnce(p,signal){
- let obj={},fonts=[];
+ let obj=Object.create(null),fonts=[];
  try{
   for(const name of requiredPresetAssets(p)){
    if(signal.aborted)throw Error('Выбор визуализации изменён');
@@ -493,11 +493,11 @@ function exportAudioRequest(params,source,d,session){
 let cancelRequest=null,exportAbortController=null;
 function requestExportCancel(){
  if(!job)return Promise.resolve(false);
- if(!cancelRequest){const id=job;cancelRequest=api(url('/api/export/cancel',{id}),new Blob()).then(r=>r.ok===true,()=>false);}
+ if(!cancelRequest){const id=job;cancelRequest=confirmExportCancel(signal=>api(url('/api/export/cancel',{id}),new Blob(),signal));}
  return cancelRequest;
 }
 $('cancel').onclick=()=>{abortExport=true;exportAbortController?.abort();$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
-$('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||importPending||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m={...model(p)},im={...sceneImages(p)},f=musicFile;progress(0);status('Подготовка экспорта…');try{const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await api(request.path,request.body);job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal),exportId=job,videos=sceneVideoSources(p,im,w<h);
+$('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||importPending||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;audio.pause();updateControls();let [w,h]=dims(),n=data.n,can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false}),p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');try{const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await api(request.path,request.body);job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal),exportId=job,videos=sceneVideoSources(p,im,w<h);
 await streamExportFrames(n,async index=>{const t=index/60;await seekExportVideos(videos,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,values,t,w,h,im);return blobFrame(can);},(start,batch)=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),signal),()=>abortExport,written=>{progress(written/n);status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/60)} / ${playbackClock(n/60)} · ${w}×${h}, 60 FPS`);});if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await api(url('/api/export/finish',{id:job}),new Blob());job=null;status('Видео сохранено: '+res.file);progress(1);}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Экспорт остановлен: '+e.message):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;can.width=1;can.height=1;exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true)}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});
