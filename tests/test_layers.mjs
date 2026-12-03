@@ -303,3 +303,42 @@ console.log('Mirrored spectrum symmetry and exact frequency boundaries: PASS');
  assert.equal(alphaAtRestore,.6);assert.equal(depth,0);
 }
 console.log('Bounded visual PCM, mirrored legacy wave and exception-safe effects at four output sizes: PASS');
+
+{
+ // Both legacy and configured rings honor explicitly requested proportions,
+ // including a different portrait override; omission preserves the circle.
+ const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
+ const s=emptySignal();s.bands.fill(.5);
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  const vw=w<h?720:1280,vh=w<h?1280:720;
+  for(const configured of [false,true])for(const ratio of [undefined,1,2,.5]){
+   let depth=0,points=[],path=[];
+   const ctx={globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){path=[];},moveTo(x,y){path.push([x,y]);},lineTo(x,y){path.push([x,y]);},stroke(){points.push(path);}};
+   const a={type:'ring',w:.7,h:.5,count:8,aspectRatio:ratio,...(configured?{spectrum:{reach:.4,thickness:3}}:{})};
+   if(ratio===2)a.portrait={aspectRatio:.5};
+   const active={...a,...(w<h?a.portrait||{}:{})};
+   const [ww,hh]=layerSize(active,vw,vh),rx=active.aspectRatio?ww/2:Math.min(ww,hh)/2,ry=active.aspectRatio?hh/2:Math.min(ww,hh)/2;
+   render(ctx,{scene:'layers',layers:[a]}, {},s,0,w,h);
+   assert.equal(points.length,8);assert.equal(depth,0);
+   near(points[0][0][0],rx);near(points[2][0][1],ry);
+   const reach=configured?.4:.24;
+   for(const [i,p] of points.entries()){
+    near((p[0][0]/rx)**2+(p[0][1]/ry)**2,1);
+    near(p[1][0],p[0][0]*(1+reach*.5));near(p[1][1],p[0][1]*(1+reach*.5));
+   }
+  }
+  for(const ratio of [undefined,2,.5]){
+   let depth=0,scales=[],rects=[],clips=0,arcs=0;
+   const ctx={globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(x,y){scales.push([x,y]);},createRadialGradient(){return {addColorStop(){}};},fillRect(...v){rects.push(v);},beginPath(){},rect(...v){rects.push(v);},clip(){clips++;},arc(){arcs++;},fill(){}};
+   const a={w:.7,h:.5,aspectRatio:ratio},[ww,hh]=layerSize(a,vw,vh);
+   render(ctx,{scene:'layers',layers:[{...a,type:'light'}]}, {},s,0,w,h);
+   assert.equal(depth,0);
+   if(ratio){assert.deepEqual(scales.at(-1),[ww/2,hh/2]);assert.deepEqual(rects.at(-1),[-1,-1,2,2]);}
+   else{assert.equal(scales.length,1);const r=Math.max(ww,hh)/2;assert.deepEqual(rects.at(-1),[-r,-r,2*r,2*r]);}
+   render(ctx,{scene:'layers',layers:[{...a,type:'particles',count:8}]}, {},s,0,w,h);
+   assert.equal(depth,0);assert.equal(arcs,8);assert.equal(clips,ratio?1:0);
+   if(ratio)assert.deepEqual(rects.at(-1),[0,0,ww,hh]);
+  }
+ }
+}
+console.log('Explicit effect proportions and legacy compatibility at four output sizes: PASS');
