@@ -35,6 +35,7 @@ def check(executable):
         local=root/'Данные пользователя'; local.mkdir()
         cwd=root/'Рабочая папка'; cwd.mkdir()
         home=local/'SONOMOTION'
+        chosen=root/'Видео пользователя'; chosen.mkdir()
         env=dict(os.environ); env.pop('SONOMOTION_HOME',None)
         env['LOCALAPPDATA']=str(local)
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -62,7 +63,7 @@ def check(executable):
                 assert duplicate.returncode==2 and 'SONOMOTION уже запущен' in duplicate.stderr,duplicate
                 with get('/api/info') as r: assert json.load(r)['token']==info['token']
                 assert pathlib.Path(info['folder'])==home/'Визуализации'
-                assert pathlib.Path(info['output'])==home/'Готовые видео'
+                assert pathlib.Path(info['output'])==(chosen if expect_saved else home/'Готовые видео')
                 for name,kind in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('engine.js','text/javascript'),('audio-worker.js','text/javascript'),('audio-mix.js','text/javascript'),('export-pipeline.js','text/javascript')]:
                     with get('/'+name) as r: assert r.headers.get_content_type()==kind and r.read()
                 with get('/sonomotion.png') as r:
@@ -75,7 +76,8 @@ def check(executable):
                 else:
                     assert info['outputSettings']=={'aspect':'landscape','resolution':'1080'}
                     assert post('/api/output-settings?aspect=portrait&resolution=720') == {'aspect':'portrait','resolution':'720'}
-                    return check_export(post, package/'_internal'/'ffmpeg.exe', home/'Готовые видео')
+                    assert pathlib.Path(post('/api/output-folder',json.dumps({'path':str(chosen)}).encode('utf-8'))['output'])==chosen
+                    return check_export(post, package/'_internal'/'ffmpeg.exe', chosen)
             finally:
                 # The actual desktop launcher closes this pipe on window exit.
                 # Check graceful shutdown and release, not a forced process kill.
@@ -97,6 +99,7 @@ def check(executable):
         run(True)
         assert user.read_bytes()==before and video.read_bytes()==b'user fixture' and movie.read_bytes()==exported
         assert not list(cwd.iterdir()),'Application wrote into launch directory'
+        assert list(chosen.iterdir())==[movie] and not list((home/'.export-work').iterdir())
         print('Portable Windows: relocated EXE, Cyrillic paths, all UI resources, 11 stock presets, saved settings and user data PASS')
         print('Portable Windows: actual WAV and frame upload, MP4 with audio, Cyrillic output and restart integrity PASS')
 
