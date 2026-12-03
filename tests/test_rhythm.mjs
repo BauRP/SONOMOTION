@@ -600,6 +600,7 @@ console.log('Measured drift with silent starts and tails; resumed passage remain
   step=g.next(reply);
  }
  assert.equal(done.n,result.n);assert.deepEqual(done.tempo,result.tempo);assert.deepEqual(done.tempoSections,result.tempoSections);
+ assert.deepEqual(Array.from(done.sunsetAttacks),Array.from(result.sunsetAttacks));
  for(const [start,block] of normalized){
   const count=block.length/135;
   assert.deepEqual(block.subarray(0,count*71),result.frames.subarray(start*71,(start+count)*71));
