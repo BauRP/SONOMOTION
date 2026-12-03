@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {stageEventsAt,stagePigmentPose,signalAt,render,emptySignal} from '../web/engine.js';
+import {stageEventsAt,stagePigmentPose,stageLampPose,stageCaptionMotion,signalAt,render,emptySignal} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const n=760,frames=new Float32Array(n*71),wave=new Float32Array(n*64);
 const full={n,stride:71,frames,wave};
@@ -27,3 +27,23 @@ for(const [w,h] of [[640,360],[360,640]]){
  draw(76);const lit=saturated();draw(155);assert(lit>100,'Visible coloured pigment required');assert.equal(saturated(),0,'No coloured remnants after lifetime');
 }
 console.log('Stage pigment: real cue births, finite decay, no persistent colour, block boundary and deterministic seek PASS');
+
+const music={...emptySignal(),beat:1,bass:.9,onset:.8,energy:.8};
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const u=Math.min(w,h),silent=emptySignal();
+ for(const lower of [false,true]){
+  const m=stageCaptionMotion(silent,1,u,lower);
+  assert.equal(Math.abs(m.x)+Math.abs(m.y)+Math.abs(m.rotation),0);
+  assert.equal(m.scale,1);
+  const a=stageCaptionMotion(music,1,u,lower),b=stageCaptionMotion(music,1.05,u,lower);
+  assert.notDeepEqual(a,b);assert(Math.abs(a.x)<=u*.009&&Math.abs(a.y)<=u*.006&&a.scale<=1.045);
+ }
+ assert.notDeepEqual(stageCaptionMotion(music,1,u,false),stageCaptionMotion(music,1,u,true));
+ for(const side of [-1,1]){
+  const poses=Array.from({length:100},(_,i)=>stageLampPose(w,h,i*.1,music,side));
+  assert(Math.max(...poses.map(x=>x.angle))-Math.min(...poses.map(x=>x.angle))>2.2);
+  assert(Math.max(...poses.map(x=>x.aimY))-Math.min(...poses.map(x=>x.aimY))>u*.25);
+  assert(poses.every(x=>x.footprint>=0&&x.footprint<=w&&Number.isFinite(x.aimX)));
+ }
+}
+console.log('Stage art: bounded independent musical title/subtitle shake and two moving-head beam trajectories PASS');

@@ -379,138 +379,208 @@ export function stageEventsAt(data,t,previous=null){
 const stageColors=['#ff4e21','#ffde12','#ff1881','#c52bff','#00caff','#2fffe0','#83ff16','#ff9420'];
 export function stagePigmentPose(event,w,h){
  const {seed,age,life,strength}=event,q=clamp(age/life),u=Math.min(w,h);
- const rise=clamp(age/.048),decay=Math.pow(1-clamp((q-.15)/.85),1.85);
- const fade=rise*decay,expand=.32+1.10*(1-Math.exp(-4.4*q));
- const r=u*(.048+.093*strength)*(.72+.52*rnd(seed+4));
- const a=rnd(seed+5)*TAU,drift=u*(.035+.10*rnd(seed+6))*q;
- const margin=Math.min(w*.24,r*1.12);
+ const rise=clamp(age/.035),decay=Math.pow(1-clamp((q-.19)/.81),1.42);
+ const fade=rise*decay,expand=.54+1.08*(1-Math.exp(-4.7*q));
+ const r=u*(.073+.126*strength)*(.76+.48*rnd(seed+4));
+ const a=rnd(seed+5)*TAU,drift=u*(.065+.15*rnd(seed+6))*q;
+ const margin=Math.min(w*.25,r*1.05);
  return {q,fade,r,expand,x:margin+(w-2*margin)*rnd(seed+7)+Math.cos(a)*drift,
-  y:h*(.12+.61*rnd(seed+8))+Math.sin(a)*drift*.70,
-  angle:rnd(seed+9)*TAU,color:stageColors[Math.floor(rnd(seed+10)*stageColors.length)]};
+  y:h*(.105+.62*rnd(seed+8))+Math.sin(a)*drift*.72,
+  angle:rnd(seed+9)*TAU+q*.35,color:stageColors[Math.floor(rnd(seed+10)*stageColors.length)]};
 }
-// A soft directional beam rather than a solid triangle; sample across its width.
-function stageBeam(c,x,y,ex,ey,spread,amount){
- const dx=ex-x,dy=ey-y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
- c.save();c.globalCompositeOperation='screen';
- for(let i=0;i<13;i++){
-  const z=(i-6)/6,k=Math.exp(-z*z*3);
-  c.globalAlpha=amount*k*.13;
-  const eX=ex+nx*z*spread,eY=ey+ny*z*spread;
-  poly(c,[[x-nx*2,y-ny*2],[eX-nx*spread*.22,eY-ny*spread*.22],[eX+nx*spread*.22,eY+ny*spread*.22],[x+nx*2,y+ny*2]],
-   grad(c,x,y,ex,ey,[[0,'#ececed'],[.22,'#949598'],[.67,'#444548'],[1,'transparent']]));
- }
- c.restore();
+// Two independently panning and tilting moving heads. Their lens, beam and floor
+// footprint are derived from the same direction, not unrelated animated dots.
+export function stageLampPose(w,h,t,s,side){
+ const u=Math.min(w,h),beat=clamp(s.beat||0),onset=clamp(s.onset||0),energy=clamp(s.energy||0);
+ const cue=clamp(.72*beat+.48*onset),phase=t*(side<0?1.16:.94)+side*1.7;
+ const x=w*(.5+side*(.194+.052*Math.sin(t*.68+side))),y=h*(.468+.022*Math.sin(t*.92+side));
+ const a=-Math.PI/2+Math.sin(phase)*1.49+Math.sin(phase*.43+side)*.53+side*cue*.24;
+ const dx=Math.cos(a),dy=Math.sin(a),length=u*(.47+.25*cue);
+ const aimX=x+dx*length,aimY=y+dy*length;
+ const footprint=clamp((x+dx*u*(.21+.15*cue))/w,.035,.965)*w;
+ return {x,y,angle:a,aimX,aimY,footprint,power:.34+.46*cue+.20*energy,spread:u*(.12+.13*cue)};
 }
+function stageBeam(c,l){
+ const {x,y,aimX,aimY,spread,power}=l,dx=aimX-x,dy=aimY-y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ c.save();try{
+  c.globalCompositeOperation='screen';
+  for(let i=0;i<19;i++){
+   const z=(i-9)/9,k=Math.exp(-z*z*3.4),ex=aimX+nx*z*spread,ey=aimY+ny*z*spread;
+   c.globalAlpha=power*k*.17;
+   poly(c,[[x-nx*4,y-ny*4],[ex-nx*spread*.24,ey-ny*spread*.24],[ex+nx*spread*.24,ey+ny*spread*.24],[x+nx*4,y+ny*4]],
+    grad(c,x,y,aimX,aimY,[[0,'#ffffff'],[.12,'#e3e3e3'],[.40,'#858585'],[.76,'#333333'],[1,'#00000000']]));
+  }
+  c.translate(x,y);c.rotate(l.angle);c.globalAlpha=power*.75;
+  glow(c,len*.22,0,len*.40,'#eeeeee65');
+  c.globalAlpha=1;const lens=c.createRadialGradient(0,0,0,0,0,13);
+  lens.addColorStop(0,'#ffffff');lens.addColorStop(.38,'#ffffff');lens.addColorStop(1,'#ffffff00');
+  glow(c,0,0,22+power*17,'#ffffff90');
+  c.beginPath();c.ellipse(0,0,6+power*3,9+power*3,0,0,TAU);c.fillStyle=lens;c.fill();
+ }finally{c.restore();}
+}
+// Fixed roughness samples simulate a wet, uneven surface in perspective.
+// Stable spatial noise avoids a flickering floor when seeking or pausing.
+const stageGrain=Array.from({length:1120},(_,i)=>[
+ rnd(i*13+1701),rnd(i*13+1702),rnd(i*13+1703),rnd(i*13+1704),rnd(i*13+1705)
+]);
+function stageFloorSurface(c,w,h,hy,lamps,poses){
+ const u=Math.min(w,h),depth=h-hy;
+ c.save();try{
+  c.beginPath();c.rect(0,hy,w,depth);c.clip();
+  rect(c,0,hy,w,depth,grad(c,0,hy,0,h,[[0,'#141414'],[.10,'#252525'],[.46,'#171717'],[1,'#080808']]));
+  // Four reflected light columns: two ambient pools and the moving backlights.
+  const pools=[{x:w*.055,power:.66,span:u*.075},{x:w*.945,power:.66,span:u*.075},...lamps.map(l=>({x:l.footprint,power:l.power,span:u*.067}))];
+  for(const v of pools){
+   atmospheric(c,v.x,hy+depth*.23,u*.24,'#ffffffb0',v.power*.62,.51);
+   atmospheric(c,v.x,hy+depth*.08,u*.13,'#eeeeee9a',v.power*.68,.20);
+  }
+  for(const [,pose] of poses){
+   const yy=hy+depth*(.14+.57*clamp((hy-pose.y)/hy));
+   atmospheric(c,pose.x,yy,pose.r*1.9,pose.color+'b0',pose.fade*.46,.28);
+  }
+  // Grain follows projected depth; the moving light is broken by surface roughness.
+  for(let i=0;i<stageGrain.length;i++){
+   const [z,xx,n,noise,k]=stageGrain[i],f=z*z,y=hy+depth*f,x=xx*w;
+   let lit=0;
+   for(const v of pools){const dist=(x-v.x)/(v.span*(.45+1.60*f));lit+=v.power*Math.exp(-dist*dist*1.7);}
+   const ridge=.38+.62*Math.pow(.5+.5*Math.sin(z*215+xx*21),2);
+   const size=u*(.003+.046*f)*(.18+n*.82),thick=.32+f*(.55+1.7*k);
+   const a=clamp((.023+lit*.64)*(.18+.82*noise)*ridge,0,.78)*(1-f*.45);
+   if(noise<.24){line(c,[[x,y],[x+size*1.5,y]],'rgba(0,0,0,'+(.15+.42*f)+')',thick+1);continue;}
+   line(c,[[x,y],[x+size*.45,y+(k-.5)*thick*.7],[x+size,y]],'rgba(234,234,234,'+a+')',thick);
+   for(const [,pose] of poses){
+    if(pose.fade<.015)continue;
+    const d=(x-pose.x)/(pose.r*(.56+f)),strength=pose.fade*Math.exp(-d*d*2.1)*(.24+.76*noise)*(1-f*.45);
+    if(strength>.065){c.globalAlpha=strength*.31;line(c,[[x,y],[x+size*.87,y]],pose.color,thick*1.3);c.globalAlpha=1;}
+   }
+  }
+  rect(c,0,hy,w,depth,grad(c,0,hy,0,h,[[0,'#08080838'],[.18,'#00000000'],[.64,'#00000010'],[1,'#0000009c']]));
+ }finally{c.restore();}
+}
+// Each cloud is a set of distorted sheets and advected fragments with separate
+// lifetimes. Dense white-hot onset, sharp saturated folds, holes and torn edges;
+// no repeating round lobes and no persistent circular electrical branches.
 function stagePigment(c,event,pose,reflection=false){
  const {seed,strength,high}=event,{q,fade,r,expand,x,y,angle,color}=pose;
  if(fade<=0)return;
  c.save();try{
   c.translate(x,y);c.rotate(angle);c.globalCompositeOperation='screen';
-  const bright=(.50+.50*strength)*fade,core=Math.pow(1-clamp(q/.50),2);
-  const amp=r*expand,stretch=.65+.45*rnd(seed+18);
-  // Asymmetric cluster centers, driven outward with different velocities.
-  // The outer contour is a broken, curled sheet, not rays joined at a center.
-  const lobes=reflection?8:19;
-  for(let k=0;k<lobes;k++){
-   const id=seed*31+k*13;
-   const a=rnd(id+1)*TAU,rr=Math.sqrt(rnd(id+2))*amp*(.22+.68*q);
-   const curl=.28*Math.sin(q*5+rnd(id+3)*TAU);
-   const xx=Math.cos(a+curl)*rr*1.30,yy=Math.sin(a+curl)*rr*stretch;
-   const size=r*(.13+.31*rnd(id+4))*(.55+.50*Math.sin(Math.PI*q));
-   const erosion=clamp((1-q)/(.25+.46*rnd(id+5)));
-   if(erosion<=0)continue;
-   c.globalAlpha=bright*erosion*(reflection?.20:.73);
-   // Filled ruffled edges, soft luminous interior, no permanent outline.
-   const g=c.createRadialGradient(xx,yy,0,xx,yy,Math.max(1,size*1.45));
-   g.addColorStop(0,core>.28?'#fffdf4':color);g.addColorStop(.27,color);g.addColorStop(.76,color+'70');g.addColorStop(1,color+'00');
-   c.beginPath();
-   for(let n=0;n<13;n++){
-    const b=n/13*TAU,rad=size*(.70+.55*rnd(id+n*17+50)+.17*Math.sin(b*3+q*5));
-    const px=xx+Math.cos(b)*rad*1.22,py=yy+Math.sin(b)*rad;
-    if(n===0)c.moveTo(px,py);else c.lineTo(px,py);
+  const bright=clamp((.55+.52*strength)*fade),core=Math.pow(1-clamp((q-.06)/.45),1.7);
+  const amp=r*expand,stretch=.64+.38*rnd(seed+18);
+  const count=reflection?12:34;
+  for(let k=0;k<count;k++){
+   const id=seed*31+k*137,a=rnd(id+1)*TAU,dist=Math.sqrt(rnd(id+2))*amp*(.21+.78*q);
+   const curl=.37*Math.sin(q*6+rnd(id+3)*TAU),xx=Math.cos(a+curl)*dist*1.26,yy=Math.sin(a+curl)*dist*stretch;
+   const reach=r*(.13+.43*rnd(id+4))*(.70+.72*q),width=r*(.036+.14*rnd(id+5))*(1-.59*q);
+   const ttl=.58+.42*rnd(id+6);if(q>=ttl)continue;
+   const erosion=Math.pow(clamp((ttl-q)/.36),.8),alpha=bright*erosion*(reflection?.26:.93);
+   const heading=a+(rnd(id+7)-.5)*2.0+q*.85,pts=[];
+   // Irregular folded strips are narrow and discontinuous after the peak.
+   for(let n=0;n<=8;n++){
+    const v=n/8-.5,dir=heading+Math.sin(n*.86+id*.01+q*4)*.78;
+    const jitter=(rnd(id+n*19+61)-.5)*width*1.5;
+    pts.push([xx+Math.cos(dir)*v*reach+Math.sin(dir)*jitter,yy+Math.sin(dir)*v*reach*.87+Math.cos(dir)*jitter]);
    }
-   c.closePath();c.fillStyle=g;c.fill();
-   if(!reflection&&core>.04){
-    c.globalAlpha=bright*core*.78;
-    glow(c,xx,yy,size*.63,'#fff8e6b0');
+   const ribbon=[];
+   for(let n=0;n<pts.length;n++){
+    const v=n/8,th=width*(.15+.85*Math.sin(Math.PI*v))*(.45+.72*rnd(id+n*23+104));
+    ribbon.push([pts[n][0]+Math.sin(heading)*th,pts[n][1]-Math.cos(heading)*th]);
    }
+   for(let n=pts.length-1;n>=0;n--){
+    const v=n/8,th=width*(.12+.88*Math.sin(Math.PI*v))*(.28+.76*rnd(id+n*31+77));
+    ribbon.push([pts[n][0]-Math.sin(heading)*th,pts[n][1]+Math.cos(heading)*th]);
+   }
+   c.globalAlpha=alpha*(.12+.25*core);line(c,pts,color,width*2.6);
+   c.globalAlpha=alpha;
+   const g=grad(c,pts[0][0],pts[0][1],pts[8][0],pts[8][1],[[0,color+'10'],[.20,color],[.46,core>.22?'#fffff5':color],[.72,color],[1,color+'05']]);
+   poly(c,ribbon,g);
    if(!reflection){
-    // Small torn ribbons follow local flow instead of sharing a radial origin.
-    const turn=a+q*1.6,reach=size*(.75+.65*q),points=[];
-    for(let n=0;n<6;n++){
-     const b=turn+n*.58+.4*rnd(id+n*5+221);
-     points.push([xx+Math.cos(b)*reach*n/5,yy+Math.sin(b)*reach*n/5*.74]);
+    c.globalAlpha=alpha*(.35+.56*core);line(c,pts,core>.18?'#fffef3':color,Math.max(.65,width*.24));
+    // Jagged little chips and filaments peel away from the larger fold.
+    for(let j=0;j<5;j++){
+     const n=(j*2+k)%pts.length,[px,py]=pts[n],a2=heading+(rnd(id+j*7+191)-.5)*3,reach2=width*(.8+2.7*rnd(id+j*13+99))*(.8+q);
+     c.globalAlpha=alpha*(.34+.66*rnd(id+j*17+18));
+     line(c,[[px,py],[px+Math.cos(a2)*reach2*.58,py+Math.sin(a2)*reach2*.56],[px+Math.cos(a2+.38)*reach2,py+Math.sin(a2+.38)*reach2]],color,Math.max(.6,width*.12));
     }
-    c.globalAlpha=bright*erosion*.54;line(c,points,color,.8+r*.018*(1-q));
-    c.globalAlpha=bright*erosion*core*.45;line(c,points,'#fffce5',.65);
    }
   }
-  c.globalAlpha=bright*(reflection?.16:.32);
-  glow(c,0,0,r*(.9+.6*q),color+'90');
-  if(!reflection)for(let k=0;k<40;k++){
-   const id=seed*53+k*19,ttl=.25+.73*rnd(id+11);
-   if(q>=ttl)continue;
-   const a=rnd(id+12)*TAU,rr=r*(.22+(.65+1.05*rnd(id+13))*q),xx=Math.cos(a+.3*q)*rr*1.28,yy=Math.sin(a+.3*q)*rr*stretch;
-   const alpha=bright*Math.pow(1-q/ttl,.75)*(.30+.70*rnd(id+14));
-   c.globalAlpha=alpha;const width=.55+rnd(id+15)*r*.021;
-   line(c,[[xx-Math.cos(a)*width*(2+high*4),yy-Math.sin(a)*width*2],[xx,yy]],k%5?color:'#fff8e9',width);
+  // White-hot concentrated bloom during the first fraction of the event.
+  if(core>.01&&!reflection){
+   c.globalAlpha=bright*core*.93;
+   glow(c,0,0,r*.70,color+'f0');
+   c.globalAlpha=bright*core*.82;glow(c,0,0,r*.32,'#fffffff0');
+  }
+  if(!reflection)for(let k=0;k<108;k++){
+   const id=seed*53+k*73,ttl=.18+.82*rnd(id+11);if(q>=ttl)continue;
+   const a=rnd(id+12)*TAU,rr=r*(.16+(.52+1.42*rnd(id+13))*q+.35*rnd(id+17)),xx=Math.cos(a+.30*q)*rr*1.26,yy=Math.sin(a+.30*q)*rr*stretch;
+   const alpha=bright*Math.pow(1-q/ttl,.72)*(.38+.62*rnd(id+14));
+   c.globalAlpha=alpha;const sw=.55+rnd(id+15)*r*.020,tail=sw*(1.4+high*4.2+q*3);
+   line(c,[[xx-Math.cos(a)*tail,yy-Math.sin(a)*tail*.74],[xx,yy]],k%6?color:'#fffef2',sw);
+  }
+ }finally{c.restore();}
+}
+// Time and measured musical envelopes drive both editable captions. Silence
+// has exactly zero displacement; the lower caption is independently phased.
+export function stageCaptionMotion(s,t,u,lower=false){
+ const beat=clamp(s.beat||0),onset=clamp(s.onset||0),bass=clamp(s.bass||0),energy=clamp(s.energy||0);
+ const a=clamp(.60*beat+.62*onset+.26*bass)*clamp(energy*4),phase=lower?2.13:0;
+ return {x:Math.sin(t*71+phase)*u*.0085*a,y:Math.cos(t*89+phase)*u*.0053*a,rotation:Math.sin(t*59+phase)*.015*a,scale:1+.045*a,glow:a};
+}
+function stageText(c,value,box,s,t,u,lower){
+ if(!value)return;
+ const move=stageCaptionMotion(s,t,u,lower),text=String(value),size=box.size*(lower?.92:.89);
+ c.save();try{
+  c.translate(box.x+move.x,box.y+move.y);c.rotate(move.rotation);c.scale(move.scale,move.scale);
+  const safeW=box.w*.90,safeH=box.h*.78,weight='400',color=lower?'#c4c4c4':'#f2f2f2';
+  c.font=weight+' '+size+'px Arial, sans-serif';c.textAlign='left';c.textBaseline='middle';
+  const gap=size*(lower?.48:.43),chars=/[\r\n]/.test(text)?[]:Array.from(textClusters(text));
+  const advances=chars.map(ch=>c.measureText(ch).width),width=advances.reduce((a,b)=>a+b,0)+Math.max(0,chars.length-1)*gap;
+  if(chars.length&&width<=safeW){
+   let x=-width/2;c.fillStyle=color;c.shadowColor='#eeeeee';c.shadowBlur=lower?2+move.glow*4:4+move.glow*11;
+   for(let i=0;i<chars.length;i++){c.fillText(chars[i],x,0);x+=advances[i]+gap;}
+  }else{
+   sceneCaption(c,text,{...box,x:0,y:0,w:safeW,h:safeH,size},[{color,weight,glow:'#dddddd',blur:3+move.glow*8}]);
   }
  }finally{c.restore();}
 }
 function stage(c,w,h,s,t,m,img,p){
- const cx=w*.5,hy=h*.70,u=Math.min(w,h),light=clamp(fx(s,'lights',s.beat));
- rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0b0b0c'],[.55,'#161617'],[.70,'#111112'],[1,'#060607']]));
- // A continuous horizon with soft overhead pools and atmospheric dust.
- atmospheric(c,w*.035,h*.025,u*.50,'#c9c9c958',.66+.12*light);
- atmospheric(c,w*.965,h*.025,u*.50,'#c9c9c958',.66+.12*light);
- rect(c,0,hy-u*.035,w,h-hy+u*.035,grad(c,0,hy-u*.035,0,h,[[0,'#11111200'],[.14,'#202021'],[.48,'#171718'],[1,'#070708']]));
- for(let i=0;i<240;i++){
-  const {x,y,end,alpha,width}=stageFloorStroke(w,h,hy,i),f=(y-hy)/(h-hy);
-  line(c,[[x,y],[end,y+.25*Math.sin(i*7)]], 'rgba(186,187,188,'+(alpha*(.85+.45*f))+')',width*(.65+.35*f));
- }
- const lamps=[];
+ const hy=h*.70,u=Math.min(w,h),light=clamp(fx(s,'lights',s.beat));
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0b0b0b'],[.50,'#151515'],[.70,'#101010'],[1,'#080808']]));
+ // Broad overhead white haze, black central depth and moving rear heads.
  for(const side of [-1,1]){
-  const x=cx+side*w*(.23+.025*Math.sin(t*.65)),y=h*(.47-.025*Math.sin(t*.75+side)),ex=x+side*w*.18,ey=h*.81;
-  lamps.push([x,y,ex,ey]);
-  atmospheric(c,x,y,u*.19,'#efefef65',.40+.46*light);
-  stageBeam(c,x,y,ex,ey,u*.27,.20+.62*light);
-  atmospheric(c,x,hy+h*.065,u*.26,'#f6f6f6b0',.31+.48*light,.26);
-  atmospheric(c,ex,hy+h*.13,u*.34,'#e4e4e47f',.39+.32*light,.23);
-  // Fine perspective highlights concentrate below each source.
-  for(let i=0;i<50;i++){
-   const z=rnd(i+75+side*95),yy=hy+(h-hy)*z*z,xx=ex+(rnd(i+181)-.5)*u*(.15+.34*z);
-   line(c,[[xx,yy],[xx+u*(.018+.055*z)*rnd(i+85),yy]],'rgba(236,236,236,'+((.025+.10*light)*(1-z*.65))+')',.7+z*2);
-  }
-  atmospheric(c,x,y,u*.053,'#ffffffd0',.60+.40*light);
-  circle(c,x,y,u*(.006+.005*light),'#fffefe');
+  const x=w*(side<0?.02:.98);
+  atmospheric(c,x,h*.018,u*.52,'#dddddd9c',.68+.28*light);
+  atmospheric(c,x+side*u*.05,h*.19,u*.47,'#b8b8b845',.66);
  }
- for(let i=0;i<42;i++){
-  const xx=((rnd(i+500)*w+t*(2+rnd(i+700)*8))%(w+20))-10;
-  const yy=((rnd(i+600)*h+t*(2+rnd(i+900)*5))%h);
-  const a=.045+.085*rnd(i+800),len=u*(.002+.010*rnd(i+410));
-  line(c,[[xx,yy],[xx-len*.65,yy-len]],'rgba(201,203,205,'+a+')',.6+rnd(i+422)*1.4);
- }
- // Direct-render fixtures and thumbnails can supply a single measured cue.
- // Normal playback/export always supplies stageEvents, including an empty array in silence.
+ const lamps=[stageLampPose(w,h,t,s,-1),stageLampPose(w,h,t,s,1)];
  const strength=clamp(Math.max(s.onset||0,s.beat||0));
  const events=s.stageEvents??(strength>.30&&s.energy>.055?[{seed:23,age:.12,life:.82,strength,high:s.high||0}]:[]);
  const poses=events.map(event=>[event,stagePigmentPose(event,w,h)]);
- // Floor reflections follow exactly the same finite event, not separate coloured lights.
+ stageFloorSurface(c,w,h,hy,lamps,poses);
+ for(const l of lamps){atmospheric(c,l.x,l.y,u*.16,'#eeeeee65',l.power*.68);stageBeam(c,l);}
+ // In-air debris traverses the full scene; brighter, longer near-camera streaks.
+ for(let i=0;i<72;i++){
+  const z=rnd(i+800),xx=((rnd(i+500)*w+t*(3+z*18))%(w+40))-20,yy=((rnd(i+600)*h+t*(5+z*17))%h);
+  const a=.035+.16*z*z,len=u*(.002+.017*z*z);
+  line(c,[[xx,yy],[xx-len*.62,yy-len]],'rgba(205,205,205,'+a+')',.55+z*z*2.0);
+ }
  c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
  for(const [event,pose] of poses){
-  const y=hy+Math.abs(hy-pose.y)*.27;
-  atmospheric(c,pose.x,y,pose.r*1.8,pose.color+'a0',pose.fade*.30,.21);
-  c.save();c.translate(pose.x,y);c.scale(1,-.22);
+  const y=hy+(h-hy)*(.14+.57*clamp((hy-pose.y)/hy));
+  c.save();c.translate(pose.x,y);c.scale(1,-.24);
   stagePigment(c,event,{...pose,x:0,y:0},true);c.restore();
  }
  c.restore();
- const pts=Array.from({length:64},(_,i)=>[w*(.035+.93*i/63),h*.50+(s.wave[i]||0)*u*.065]);
- line(c,pts,'#c8c8c840',2.0);line(c,pts,'#ececec88',.85);
+ const pts=Array.from({length:64},(_,i)=>[w*(.035+.93*i/63),h*.50+(s.wave[i]||0)*u*.078]);
+ const echo=pts.map(([x,y])=>[x,h*.50-(y-h*.50)*.56]);
+ line(c,echo,'#bdbdbd36',.8);line(c,pts,'#c8c8c843',1.7);line(c,pts,'#e5e5e583',.8);
  for(const [event,pose] of poses)stagePigment(c,event,pose);
  const captions=stageCaptionBoxes(w,h);
- sceneCaption(c,m.title,{...captions.title,size:captions.title.size*.78},[{color:'#f0f0f1',glow:'#dddddd',weight:'400',blur:8}]);
- sceneCaption(c,m.subtitle,{...captions.subtitle,size:captions.subtitle.size*.82},[{color:'#b7b7b9',weight:'400'}]);
- shade(c,w,h);
+ stageText(c,m.title,captions.title,s,t,u,false);
+ stageText(c,m.subtitle,captions.subtitle,s,t,u,true);
+ // Softer edges than the old global shade, preserving highlights at the sides.
+ const v=c.createRadialGradient(w/2,h*.46,u*.25,w/2,h*.46,Math.max(w,h)*.74);
+ v.addColorStop(0,'#00000000');v.addColorStop(1,'#00000042');rect(c,0,0,w,h,v);
 }
 export function sunsetDeckLayout(w,h){
  const u=Math.min(w,h),bw=Math.min(w*(w<h?.88:.76),u*1.03),bh=bw*.44,cy=h*.61;
