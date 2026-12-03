@@ -229,9 +229,8 @@ console.log('HUD portrait separation and all 64 frequency columns: PASS');
 for(const t of [0,.1,.3,1,10,21600]){
  for(const side of [-1,1]){
   const quiet=walkerArmPose(t,side,0),hit=walkerArmPose(t,side,1);
-  assert.equal(quiet.shoulder[0],side*2);assert.equal(quiet.hand[1],-76);assert.equal(hit.hand[1],-76);
-  assert(Math.abs(quiet.hand[0])<=16+1e-8);
-  assert(Math.abs(hit.hand[0])<=17.5+1e-8);
+  assert.equal(quiet.shoulder[0],side*2);
+  for(const p of [quiet,hit]){assert(Math.abs(Math.hypot(p.elbow[0]-p.shoulder[0],p.elbow[1]-p.shoulder[1])-22)<1e-7);assert(Math.abs(Math.hypot(p.hand[0]-p.elbow[0],p.hand[1]-p.elbow[1])-21)<1e-7);}
   assert.deepEqual(hit,walkerArmPose(t,side,1));
  }
 }
@@ -596,15 +595,16 @@ import {sunsetDisplayBars,walkerLegPose,walkStep,walkTraffic,avatarWingProfile} 
 console.log('Fifth art package: multicolour display, gait contact and spectrum clusters PASS');
 for(let i=0;i<2400;i++){const time=i/240,p=walkStep(time,-1),q=walkStep(time,1);assert(p.stance||q.stance);
  for(const v of [p,q]){
-  assert(Math.abs(Math.hypot(v.hip[0]-v.knee[0],v.hip[1]-v.knee[1])-34)<1e-7);
-  assert(Math.abs(Math.hypot(v.knee[0]-v.ankle[0],v.knee[1]-v.ankle[1])-35)<1e-7);
+  assert(Math.abs(Math.hypot(v.hip[0]-v.knee[0],v.hip[1]-v.knee[1])-42)<1e-7);
+  assert(Math.abs(Math.hypot(v.knee[0]-v.ankle[0],v.knee[1]-v.ankle[1])-43)<1e-7);
   if(v.stance)assert.equal(v.lift,0);
   for(const [x,y] of [[-8,4],[18,4],[-7,-7],[9,-1]])assert(v.ankle[1]+x*Math.sin(v.footAngle)+y*Math.cos(v.footAngle)<=1e-7);
  }
 }
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(let lane=0;lane<11;lane++)for(let i=1;i<900;i++){
  const a=walkTraffic(w,h,(i-1)/30,lane),b=walkTraffic(w,h,i/30,lane);
- if(Math.abs(a.x-b.x)>w*.8){assert(a.alpha<.005&&b.alpha<.005);assert(a.x+a.scale*45<0||a.x-a.scale*45>w);assert(b.x+b.scale*45<0||b.x-b.scale*45>w);}
+ if(Math.abs(a.x-b.x)>w*.8){assert.equal(a.alpha,0);assert.equal(b.alpha,0);assert(a.x+a.scale*45<0||a.x-a.scale*45>w);assert(b.x+b.scale*45<0||b.x-b.scale*45>w);}
  else assert.equal(Math.sign(b.x-a.x),a.dir);
 }
-console.log('Scene 03 articulated gait, grounded shoes and invisible bidirectional wraps: PASS');
+for(let i=0;i<1200;i++){const t=i*.0031;for(const side of [-1,1]){const a=walkStep(t,side),b=walkStep(t+.00001,side);assert(Math.hypot(a.ankle[0]-b.ankle[0],a.ankle[1]-b.ankle[1])<.004);if(a.stance){const y=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([x,y])=>a.ankle[1]+x*Math.sin(a.footAngle)+y*Math.cos(a.footAngle)));assert(Math.abs(y)<1e-7);}}}
+console.log('Scene 03 refined proportions, articulated gait, heel-toe contact and invisible bidirectional wraps: PASS');
