@@ -620,3 +620,38 @@ console.log('Measured drift with silent starts and tails; resumed passage remain
  }
 }
 console.log('Silence-aware visual dynamics: measured loud/quiet notes, bounded samples and exact disk/direct equality PASS');
+
+{
+ // A short song may contain two distinct stable tempos inside a single
+ // twenty-second section. Keep the measured change and every actual hit.
+ const get=new Function('self',src+'\nreturn {sectionTempoTracker,tempoTrendTracker};')({});
+ for(const [before,after] of [[30,45],[45,30],[24,40],[60,30]]){
+  const tracker=get.sectionTempoTracker(1200),starts=[];
+  for(let frame=30;frame<1160;frame+=frame<550?before:after){tracker.push(frame);starts.push(frame);}
+  const local=tracker.result()?.sections[0];
+  assert(local?.change&&!local.trend);
+  assert(Math.abs(local.change.beforePeriodFrames-before)<.1);
+  assert(Math.abs(local.change.afterPeriodFrames-after)<.1);
+  let i=0;
+  const pcm=Float32Array.from({length:sr*20},(_,j)=>{
+   const t=j/sr;while(i+1<starts.length&&t>=starts[i+1]/60)i++;
+   const u=t-starts[i]/60;
+   return .04*Math.sin(2*Math.PI*330*t)+(u>=0&&u<.065?.65*Math.sin(2*Math.PI*70*u)*Math.exp(-u*50):0);
+  });
+  const out=analyse(pcm),actual=out.tempoSections?.sections[0]?.change;
+  assert(actual,'Missing actual tempo change '+before+'/'+after);
+  assert(Math.abs(actual.beforePeriodFrames-before)<1);
+  assert(Math.abs(actual.afterPeriodFrames-after)<1);
+  assert(Math.abs(actual.frame-local.change.frame)<=3);
+  const hits=Array.from({length:out.n},(_,i)=>i).filter(i=>out.frames[i*71+70]===1);
+  assert(starts.every(f=>hits.some(h=>Math.abs(h-f)<=3)));
+  assert(hits.every(h=>h===0||starts.some(f=>Math.abs(h-f)<=3)));
+ }
+ for(const gaps of [Array(25).fill(30),Array.from({length:30},(_,i)=>i%2?30:45),Array.from({length:24},(_,i)=>30+i),[...Array(12).fill(30),...Array(12).fill(35)],[...Array(12).fill(30),...Array(6).fill(45)],[...Array(8).fill(30),...Array(8).fill(45),...Array(8).fill(60)]]){
+  const t=get.tempoTrendTracker();let f=30;for(const gap of gaps){t.push(f,f+gap);f+=gap;}assert.equal(t.change(),null);
+ }
+ const interrupted=get.tempoTrendTracker();let f=30;
+ for(let i=0;i<24;i++){const g=i<12?30:45;interrupted.push(f,f+g);f+=g;if(i===11)interrupted.pause();}
+ assert.equal(interrupted.change(),null);
+}
+console.log('Measured intra-section tempo changes: four PCM tracks and ambiguity guards PASS');

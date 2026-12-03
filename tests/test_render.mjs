@@ -430,3 +430,21 @@ console.log('Walk and Glitch credits use separate bounded areas in both orientat
  assert.equal(tempoAtFrame({...data,tempoSections:{sectionFrames:1200,sections:[bad]}},600),bad);
 }
 console.log('Measured local tempo envelopes: smooth boundaries and disk offsets PASS');
+
+{
+ const change={bpm:96,confidence:1,periodFrames:37.5,change:{frame:550,beforePeriodFrames:30,afterPeriodFrames:45}};
+ const data={tempo:null,tempoSections:{sectionFrames:1200,sections:[change,{bpm:80,confidence:1,periodFrames:45}]}};
+ assert.equal(tempoAtFrame(data,500).periodFrames,30);
+ assert.equal(tempoAtFrame(data,550).periodFrames,37.5);
+ assert.equal(tempoAtFrame(data,600).periodFrames,45);
+ assert.equal(tempoAtFrame(data,550).bpm,96);
+ for(let f=510;f<=590;f++){
+  assert.equal(localRhythm(0,data,f),0);
+  assert.equal(localRhythm(1,data,f),1);
+  assert.equal(localRhythm(.4,data,f),localRhythm(.4,{...data,frameOffset:f},0));
+  assert(Math.abs(localRhythm(.4,data,f+1)-localRhythm(.4,data,f))<.02);
+ }
+ const invalid={...change,change:{...change.change,afterPeriodFrames:0}};
+ assert.equal(tempoAtFrame({...data,tempoSections:{sectionFrames:1200,sections:[invalid]}},550),invalid);
+}
+console.log('Measured abrupt tempo transitions preserve smooth envelopes and disk offsets PASS');

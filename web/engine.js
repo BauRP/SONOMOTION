@@ -9,6 +9,13 @@ export function rhythmEnvelope(beat,tempo){
 }
 export const emptySignal=()=>({bands:new Float32Array(64),wave:new Float32Array(64),sub:0,bass:0,mid:0,high:0,energy:0,onset:0,beat:0,rhythm:0});
 function measuredTempoAt(tempo,absolute){
+ const change=tempo?.change;
+ if(change&&[change.frame,change.beforePeriodFrames,change.afterPeriodFrames].every(Number.isFinite)&&change.frame>=0&&change.beforePeriodFrames>=20&&change.beforePeriodFrames<=90&&change.afterPeriodFrames>=20&&change.afterPeriodFrames<=90){
+  // Blend only the envelope's period near the measured boundary.
+  const u=clamp((absolute-change.frame+30)/60),v=u*u*(3-2*u);
+  const periodFrames=change.beforePeriodFrames+(change.afterPeriodFrames-change.beforePeriodFrames)*v;
+  return {...tempo,periodFrames,bpm:Math.round(36000/periodFrames)/10};
+ }
  const t=tempo?.trend;
  if(!t||![t.startFrame,t.endFrame,t.startPeriodFrames,t.endPeriodFrames].every(Number.isFinite)||t.endFrame<=t.startFrame||t.startPeriodFrames<20||t.startPeriodFrames>90||t.endPeriodFrames<20||t.endPeriodFrames>90)return tempo;
  const u=clamp((absolute-t.startFrame)/(t.endFrame-t.startFrame));

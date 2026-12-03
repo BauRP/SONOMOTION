@@ -363,6 +363,27 @@ function tempoTrendTracker(){
    points.push([(previous+frame)/2,gap]);
   },
   pause(){if(points.length)ended=true;},
+  // A single abrupt change inside a section is not a linear trend.
+  // Require two sustained, directly measured, tightly clustered passages.
+  change(){
+   if(invalid||points.length<14)return null;
+   let best=null;
+   for(let split=7;split<=points.length-7;split++){
+    const left=points.slice(0,split),right=points.slice(split);
+    if(left.at(-1)[0]-left[0][0]<180||right.at(-1)[0]-right[0][0]<180)continue;
+    const mean=a=>a.reduce((sum,p)=>sum+p[1],0)/a.length;
+    const before=mean(left),after=mean(right);
+    if(Math.abs(before-after)<8||Math.max(before,after)/Math.min(before,after)<1.2)continue;
+    if(left.some(p=>Math.abs(p[1]-before)>2)||right.some(p=>Math.abs(p[1]-after)>2))continue;
+    const error=left.reduce((sum,p)=>sum+(p[1]-before)**2,0)+right.reduce((sum,p)=>sum+(p[1]-after)**2,0);
+    if(!best||error<best.error)best={error,before,after,frame:Math.round((left.at(-1)[0]+right[0][0])/2)};
+   }
+   if(!best)return null;
+   const {before,after,frame}=best;
+   // The average is a compatibility summary, not the local tempo.
+   const periodFrames=points.reduce((sum,p)=>sum+p[1],0)/points.length;
+   return {bpm:Math.round(36000/periodFrames)/10,confidence:1,periodFrames,change:{frame,beforePeriodFrames:before,afterPeriodFrames:after}};
+  },
   result(){
    if(invalid||points.length<12)return null;
    const count=points.length,first=points[0][0],last=points[count-1][0],span=last-first;
@@ -384,7 +405,7 @@ function sectionTempoTracker(n){
  let current=0,tracker=sectionCount>1?tempoTracker():null,trend=tempoTrendTracker(),lastFrame=-1;
  function advance(frame){
   const index=Math.min(sectionCount-1,Math.floor(frame/sectionFrames));
-  while(current<index){sections.push(trend.result()||tracker.result());tracker=tempoTracker();trend=tempoTrendTracker();current++;}
+  while(current<index){sections.push(trend.result()||trend.change()||tracker.result());tracker=tempoTracker();trend=tempoTrendTracker();current++;}
  }
  return {
   push(frame){
@@ -400,7 +421,7 @@ function sectionTempoTracker(n){
   pause(frame){advance(frame);tracker?.pause();trend.pause();lastFrame=-1;},
   result(){
    advance(n-1);
-   const last=trend.result()||tracker?.result()||null;
+   const last=trend.result()||trend.change()||tracker?.result()||null;
    // Keep the global-tempo path for a short track without measured drift.
    if(sectionCount===1&&!last)return null;
    sections.push(last);
