@@ -154,6 +154,8 @@ console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationar
    from=d;
   }
   assert.deepEqual(pts.at(-1),pts[0]);assert(p.top>layout.reflectionStart&&p.top<h&&p.bottom>h);
+  assert.equal(p.curves.length,9,'One continuous shoreline rather than separate shards');
+  assert(p.rx>w*.35&&p.rx<w*.49,'Water width remains appropriate to the frame');
   for(let i=0;i<pts.length-1;i++){
    assert(pts[i][0]>0&&pts[i][0]<w&&pts[i][1]>=layout.reflectionStart);
    for(let j=i+2;j<pts.length-1;j++){
