@@ -534,3 +534,20 @@ import {stagePlasmaIntensity,clubLightColor,haloSideJet,glitchFieldHue,glitchWav
  for(const t of [0,1,10,100,21600])for(const side of [-1,1])for(let j=0;j<14;j++)for(let i=0;i<35;i++){const h=glitchFieldHue(t,s,side,j,i);assert(h>=0&&h<360);assert.equal(h,glitchFieldHue(t,s,side,j,i));}
 }
 console.log('Third art package: local bursts, palette, jet geometry and waveform PASS');
+
+import {deckStudioLighting,deckFootLayout,cassetteShellGeometry,cassetteTrackingTransform} from '../web/engine.js';
+{
+ const q=emptySignal(),s=emptySignal();s.mid=1;s.energy=.5;s.beat=1;
+ const l=deckStudioLighting(s);assert(l.left>l.right);assert(l.front>deckStudioLighting(q).front);
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  for(const f of deckFootLayout(w,h)){assert(f.x>=0&&f.x+f.width<=w);assert(f.y>0&&f.height>0&&f.y+f.height<h);}
+  const g=cassetteShellGeometry(w,h);for(const p of [...g.top,...g.side])assert(p[0]>=0&&p[0]<=w&&p[1]>=0&&p[1]<=h);
+  assert.deepEqual(g.top[3],g.side[0]);
+  for(let i=0;i<=100;i++){const t=i*37.17,a=cassetteTrackingTransform(w,h,q,t),b=cassetteTrackingTransform(w,h,s,t);assert.equal(a.shift,0);assert.equal(a.scale,1);assert(Math.abs(b.shift)<=w*(b.scale-1)/2+1e-9);assert(b.scale<=1.015);assert.equal(b.shift,cassetteTrackingTransform(w,h,s,t).shift);}
+ }
+ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['boombox','cassette']){
+  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene},m={artist:'Әнші',track:'Ғажап'};
+  render(ctx,p,m,q,1.25,w,h);const quiet=canvas.toBufferSync('png');render(ctx,p,m,s,1.25,w,h);const active=canvas.toBufferSync('png');assert(!active.equals(quiet));render(ctx,p,m,s,1.25,w,h);assert(active.equals(canvas.toBufferSync('png')));
+ }
+}
+console.log('Fourth art package: grounded deck, perspective shell, bounded VHS and deterministic lighting PASS');
