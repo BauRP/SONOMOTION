@@ -730,40 +730,18 @@ function sunsetDeck(c,cx,cy,w,h,s){
  for(let i=0;i<4;i++)circle(c,i%2?378:11,i<2?12:173,1.8,'#687080','#161b24',.5);
  rect(c,15,184,23,6,'#111b29');rect(c,344,184,23,6,'#101b28');c.restore();
 }
-// Scene 02 camera only: observe low-frequency attacks, not the broadband
-// beat/onset or continuous bass level. History is bounded and seekable.
-export const SUNSET_HISTORY_FRAMES=28;
-export function sunsetPulseAt(data,t,previous=null){
- if(!data?.n)return null;
- const offset=data.frameOffset??0,clock=clamp(t*60,previous?-.5:0,data.n-.5);
- const frame=Math.floor(clock+1e-7);
- function low(i,k){
-  const block=i<0?previous:data,index=i<0?i+(previous?.n??0):i;
-  if(!block||index<0||index>=block.n)return 0;
-  return clamp(block.frames[index*block.stride+k]||0);
- }
- function attack(i){
-  if(i+offset<0)return 0;
-  let strength=0;
-  for(const k of [64,65]){
-   const v=low(i,k),delta=v-low(i-1,k);let baseline=0;
-   for(let j=4;j<=10;j++)baseline=Math.max(baseline,low(i-j,k));
-   const rise=v-baseline;
-   if(v>=.20&&delta>=.035&&rise>=Math.max(.12,baseline*.18))
-    strength=Math.max(strength,clamp(.35+rise*.65));
-  }
-  return strength;
- }
+// Absolute, compact camera cue track from the raw PCM analysis. The same
+// measured event and fractional time produce the same preview/export pose.
+export function sunsetPulseAt(data,t){
+ if(!data?.n||data.sunsetAttacks?.length!==data.n)return null;
+ const clock=clamp(t*60,0,data.n-.5),frame=Math.floor(clock+1e-7);
  let best=null;
- for(let i=frame;i>=frame-13;i--){
-  const strength=attack(i);if(!strength)continue;
-  // A rising front is one event, not a fresh shake on every rising sample.
-  let repeated=false;for(let j=1;j<=4;j++)if(attack(i-j)>0){repeated=true;break;}
-  if(repeated)continue;
+ for(let i=frame;i>=Math.max(0,frame-13);i--){
+  const strength=data.sunsetAttacks[i]/255;if(!strength)continue;
   const age=Math.max(0,clock-i),u=age/13;
   if(u>=1)continue;
-  const decay=(1-u)*(1-u),amount=strength*decay;
-  if(!best||amount>best.amount)best={amount,age,frame:offset+i};
+  const amount=strength*(1-u)*(1-u);
+  if(!best||amount>best.amount)best={amount,age,frame:i};
  }
  return best;
 }
