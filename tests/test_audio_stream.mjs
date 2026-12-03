@@ -39,6 +39,9 @@ try {
   assert.equal((await post(cachedStart)).status,400);
   const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);assert(direct.n>12000);assert.deepEqual(JSON.parse(JSON.stringify(disk.tempo)),JSON.parse(JSON.stringify(direct.tempo)));assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempo)),JSON.parse(JSON.stringify(direct.tempo)));
   assert.deepEqual(JSON.parse(JSON.stringify(disk.tempoSections)),JSON.parse(JSON.stringify(direct.tempoSections)));
+  assert.equal(disk.sunsetAttacks.length,disk.n);
+  assert.deepEqual(Buffer.from(disk.sunsetAttacks),Buffer.from(direct.sunsetAttacks));
+  assert.deepEqual(Buffer.from(streamed.sunsetAttacks),Buffer.from(direct.sunsetAttacks));
   assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempoSections)),JSON.parse(JSON.stringify(direct.tempoSections)));
   assert.equal(disk.tempoSections.sections.length,Math.ceil(disk.n/1200));
   for(let start=0;start<disk.n;start+=600){const count=Math.min(600,disk.n-start);const response=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start='+start+'&count='+count);assert(response.ok,await response.clone().text());const b=new Float32Array(await response.arrayBuffer());assert.deepEqual(b.subarray(0,count*71),direct.frames.subarray(start*71,(start+count)*71));assert.deepEqual(b.subarray(count*71),direct.wave.subarray(start*64,(start+count)*64));}
