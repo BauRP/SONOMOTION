@@ -1731,7 +1731,7 @@ export function hudPeakProfile(s){
   // Full-width, independently responding secondary relief. No artificial
   // floor: all components are exactly zero during silence.
   const near=smooth[i],wide=(smooth[Math.max(0,i-5)]+2*smooth[Math.max(0,i-3)]+3*near+2*smooth[Math.min(63,i+3)]+smooth[Math.min(63,i+5)])/9;
-  const local=.15*Math.pow(near,.9)+.09*Math.pow(wide,.9)+.018*b;
+  const local=.115*Math.pow(near,.9)+.075*Math.pow(wide,.9)+.068*b;
   let primary=0;
   for(const p of lobes){
    const d=(f-p.center)/p.width;
