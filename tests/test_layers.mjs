@@ -203,3 +203,16 @@ console.log('Caption height and fractional layout preserve all explicit lines: P
  assert.equal(layerMedia({field:'toString'},{}),undefined);
 }
 console.log('Manifest media keys preserve asset fallback and explicit photo override in both formats: PASS');
+
+{
+ // Legacy v1 text layers without textLayout must retain explicit line breaks.
+ const text='  Әнші\nРусский\r\nEnglish  ',p={scene:'layers',layers:[{type:'text',text,w:.8,h:.4,size:.06}]};
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  const calls=[];let depth=0;
+  const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){},rect(){},clip(){},measureText(v){return {width:[...v].length*Number(this.font.match(/([\d.]+)px/)?.[1]||12)*.6};},fillText(v,x,y){calls.push({v,x,y});}};
+  render(ctx,p,{},quiet,0,w,h);
+  assert.deepEqual(calls.map(x=>x.v),['  Әнші','Русский','English  ']);
+  assert(calls[0].y<calls[1].y&&calls[1].y<calls[2].y);assert.equal(depth,0);
+ }
+}
+console.log('Legacy multiline layer text retains spaces and explicit lines at all four output sizes: PASS');

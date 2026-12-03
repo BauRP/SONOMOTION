@@ -357,3 +357,17 @@ console.log('DC bias rejection, file boundaries and real mid/high/bass accent ti
  let prior=0;for(let i=0;i<=100;i++){const v=presence(i/1000,1);assert(v>=prior&&v<=1);prior=v;}
 }
 console.log('Frequency group separation, substantial secondary tones and smooth bounded presence: PASS');
+
+{
+ // Abrupt endings of sustained notes must not double the beat count.
+ for(const hz of [70,110,440,1600,5000]){
+  const pcm=Float32Array.from({length:sr*8},(_,i)=>{const t=i/sr,u=(t-.5)%.5;return .08*Math.sin(t*2*Math.PI*330)+(t>=.5&&u<.22?.3*Math.sin(2*Math.PI*hz*u):0)});
+  const out=analyse(pcm),hits=[];
+  for(let i=0;i<out.n;i++)if(out.frames[i*71+70]===1)hits.push(i/60);
+  const expected=Array.from({length:15},(_,i)=>.5+i*.5);
+  assert(expected.every(t=>hits.some(v=>Math.abs(v-t)<.065)),'Lost attack '+hz);
+  assert(!hits.some(v=>v>.1&&v<7.9&&!expected.some(t=>Math.abs(v-t)<.065)),'False release beat '+hz);
+  assert(out.tempo&&Math.abs(out.tempo.bpm-120)<3);
+ }
+}
+console.log('Sustained notes: 75 attacks retained, no false internal release beats across five frequencies: PASS');

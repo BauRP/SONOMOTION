@@ -421,12 +421,21 @@ const source=remote?block:mono,offset=start-(remote?base:0);
 rms=fillFFTWindow(source,offset,re,im,Math.max(0,-start,-offset),Math.min(N,length-start,source.length-offset));
 let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
-let normalizationBlock=null;
+let normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
 for(let f=0;f<n;f++){
   let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};if(body.length!==count*135)throw Error('Неполный блок анализа');normalizationBlock=validatePCM(body);raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
   let off=local*(B+7),r=raw[off+B+4];
   let bassRaw=Math.min(2,(raw[off+B]/norms[B]+raw[off+B+1]/norms[B+1])/2);
   let rms=Math.min(2,r/norms[B+4]),flux=Math.min(3,raw[off+B+5]/norms[B+5]);
+  // A falling sustained note can create positive FFT flux from its
+  // trailing edge. Reject that release only when no frequency group has
+  // a substantial new rise relative to the preceding strongest group.
+  let rise=0,peak=0;
+  for(let j=0;j<4;j++){
+   const v=raw[off+B+j];rise=Math.max(rise,v-priorGroups[j]);peak=Math.max(peak,priorGroups[j]);priorGroups[j]=v;
+  }
+  const release=priorEnergy>0&&r<priorEnergy*.94&&rise<peak*.08;
+  priorEnergy=r;
   let threshold=Math.max(.22,fluxAvg*1.55,fluxAvg+1.65*Math.sqrt(Math.max(0,fluxVar)));
   // Adapt accent sensitivity to local dynamics without changing the spectrum.
   let localFlux=flux/Math.max(.025,localPeak);
@@ -438,7 +447,7 @@ for(let f=0;f<n;f++){
   localPeak=Math.max(flux,localPeak*.94);
   let kick=bassRaw-prevBass>.18&&bassRaw>.25&&rms-prevRms>-.04;
   let accent=flux>threshold&&flux-fluxAvg>.12&&(f*H+N/2<length||rms>prevRms+.025);
-  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if((accent||kick||localAccent)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
+  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if(!release&&(accent||kick||localAccent)&&f-lastBeat>=9&&r>.001){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
   if(quiet>=12){if(quiet===12)smooth.fill(0);raw.fill(0,off,off+B+5);}
