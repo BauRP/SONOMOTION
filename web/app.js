@@ -1,4 +1,4 @@
-import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia} from './engine.js';
+import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
@@ -174,12 +174,22 @@ function seekPreview(t,commit=false){
  draw(true);
  if(commit){const intent=seekResume;seekResume=null;if(intent)void finishPreviewSeek(intent);}
 }
+function stageSignal(d,t,previous=null){
+ const s=signalAt(d,t);s.stageEvents=stageEventsAt(d,t,previous);return s;
+}
+function stagePreviousStart(d,t){
+ const f=frameIndex(d,t),start=analysisBlockStart(d,t);
+ return start>0&&f-start<STAGE_HISTORY_FRAMES?start-600:null;
+}
 function previewSignal(d,t){
- if(!d?.disk)return signalAt(d,t);
+ const stage=selected?.scene==='stage';
+ if(!d?.disk)return stage?stageSignal(d,t):signalAt(d,t);
  const f=frameIndex(d,t),start=analysisBlockStart(d,t),block=analysisBlocks.get(start);
- if(!block){frameTime=-1;if(!analysisError&&!audio.paused&&!playbackPending){void resumeBufferedPreview(d);return null;}if(!analysisError)prioritizePreviewBlock(start);if(!analysisError&&!analysisPending.has(start)&&analysisPending.size<2)getBlock(d,start).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
+ const previous=stage?stagePreviousStart(d,t):null;
+ const missing=!block?start:previous!==null&&!analysisBlocks.has(previous)?previous:null;
+ if(missing!==null){frameTime=-1;if(!analysisError&&!audio.paused&&!playbackPending){void resumeBufferedPreview(d);return null;}if(!analysisError)prioritizePreviewBlock(missing);if(!analysisError&&!analysisPending.has(missing)&&analysisPending.size<2)getBlock(d,missing).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
- return signalAt(block,(f-start)/60);
+ return stage?stageSignal(block,(f-start)/60,previous===null?null:analysisBlocks.get(previous)):signalAt(block,(f-start)/60);
 }
 // Media seeking can outlive currentTime's synchronous update.
 function waitPreviewAudioSeek(media,signal){
@@ -217,7 +227,7 @@ async function recoverPreviewAnalysis(){
   if(!sameScene()||audio.seeking)return false;
   // The browser may clamp the requested seek to a real decodable position.
   t=audio.currentTime||0;start=d.disk?analysisBlockStart(d,t):null;
-  if(d.disk){prioritizePreviewBlock(start);await waitForExportValue(getBlock(d,start),signal);}
+  if(d.disk){prioritizePreviewBlock(start);await waitForExportValue(getBlock(d,start),signal);const previous=preset.scene==='stage'?stagePreviousStart(d,t):null;if(previous!==null){prioritizePreviewBlock(previous);await waitForExportValue(getBlock(d,previous),signal);}}
   if(!current()||audio.seeking)return false;
   await seekExportVideos(videos(),t,signal);
   if(!current())return false;
@@ -228,18 +238,20 @@ async function recoverPreviewAnalysis(){
  }catch(e){if(current()){analysisError=true;audio.pause();status((recovering?'Не удалось восстановить анализ: ':'Не удалось подготовить кадр: ')+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
  finally{if(previewRecovery===controller)previewRecovery=null;playbackPending=false;updateControls();}
 }
-function createExportSignal(d,signal){
- let currentStart=-1,currentBlock=null;
+function createExportSignal(d,signal,stage=false){
+ let currentStart=-1,currentBlock=null,previousBlock=null;
  return async t=>{
   if(signal?.aborted)throw Error('Экспорт отменён');
-  if(!d.disk)return signalAt(d,t);
+  if(!d.disk)return stage?stageSignal(d,t):signalAt(d,t);
   const f=frameIndex(d,t),start=Math.floor(f/600)*600;
   if(start!==currentStart){
+   previousBlock=stage&&currentStart===start-600?currentBlock:null;
    currentBlock=await waitForExportValue(getBlock(d,start),signal);currentStart=start;
+   if(stage&&start>0&&!previousBlock)previousBlock=await waitForExportValue(getBlock(d,start-600),signal);
    // Prefetch exactly one next block; failure is retried at its actual boundary.
    if(start+600<d.n)getBlock(d,start+600).catch(()=>{});
   }
-  return signalAt(currentBlock,(f-start)/60);
+  return stage?stageSignal(currentBlock,(f-start)/60,previousBlock):signalAt(currentBlock,(f-start)/60);
  };
 }
 // Reset the bitmap and entire context state after a failed render.
@@ -609,7 +621,7 @@ function requestExportCancel(){
  return cancelRequest;
 }
 $('cancel').onclick=()=>{abortExport=true;exportAbortController?.abort();$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
-$('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||importPending||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),n=data.n;can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal),exportId=job,videos=sceneVideoSources(p,im,w<h);
+$('export').onclick=async()=>{if(exporting||preparePending||playbackPending||pendingPhoto()||importPending||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),n=data.n;can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');const request=exportAudioRequest({w,h,frames:n,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal,p.scene==='stage'),exportId=job,videos=sceneVideoSources(p,im,w<h);
 await streamExportFrames(n,async index=>{const t=index/60;await seekExportVideos(videos,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,values,t,w,h,im);return blobFrame(can,signal);},(start,batch)=>boundedExportRequest(s=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),s),420000,'Не получено подтверждение записи кадров. Экспорт остановлен.',signal),()=>abortExport,written=>{progress(written/n);status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/60)} / ${playbackClock(n/60)} · ${w}×${h}, 60 FPS`);},signal);if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await boundedExportRequest(s=>api(url('/api/export/finish',{id:exportId}),new Blob(),s),2400000,'Не получено подтверждение сохранения MP4. Проверьте папку готовых видео.',signal);job=null;status('Видео сохранено: '+res.file);progress(1);}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Отмена не подтверждена: '+e.message+'. Проверьте папку готовых видео.'):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;if(can){can.width=1;can.height=1;}exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true)}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});

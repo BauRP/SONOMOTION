@@ -342,49 +342,175 @@ export function stagePlasmaIntensity(band,accent){
  const v=clamp(band),a=clamp(accent);
  return clamp(v*(.66+.34*a)+.12*a*(.18+.82*v));
 }
+// Stage 01: measured transient births, finite lifetimes and deterministic pigment advection.
+// The lookback spans two analysis blocks at most; no mutable particle state or generated beats.
+export const STAGE_HISTORY_FRAMES=108;
+export function stageEventsAt(data,t,previous=null){
+ if(!data||!data.n)return [];
+ const offset=data.frameOffset??0,frame=offset+clamp(Math.round(t*60),0,data.n-1);
+ const read=(absolute,k)=>{
+  if(absolute<0)return 0;
+  const block=absolute>=offset?data:previous;
+  if(!block)return 0;
+  const i=absolute-(block.frameOffset??0);
+  return i>=0&&i<block.n?clamp(Number(block.frames[i*block.stride+k])||0):0;
+ };
+ const out=[];
+ // Fixed 10-frame cells suppress double triggers without depending on playback order.
+ for(let cell=Math.floor(Math.max(0,frame-96)/10)*10;cell<=frame;cell+=10){
+  for(let at=cell;at<=Math.min(cell+9,frame);at++){
+   const energy=read(at,68),onset=read(at,69),beat=read(at,70),bass=read(at,65),high=read(at,67);
+   const kick=beat>=.94&&read(at-1,70)<.94&&energy>.055;
+   const edge=onset>.30&&onset-read(at-1,69)>.09&&energy>.065;
+   if(!kick&&!edge)continue;
+   const strength=clamp(.16+.40*onset+.25*bass+.19*energy+(kick?.13:0));
+   const count=kick&&strength>.60?3:kick||strength>.58?2:1;
+   for(let j=0;j<count;j++){
+    const seed=at*17+j*131+23;
+    const life=.39+.38*strength+.33*rnd(seed+2)+(j===2?.12:0);
+    const age=(frame-at)/60;
+    if(age>=0&&age<life)out.push({seed,age,life,strength,high});
+   }
+   break;
+  }
+ }
+ return out.slice(-8);
+}
+const stageColors=['#ff4e21','#ffde12','#ff1881','#c52bff','#00caff','#2fffe0','#83ff16','#ff9420'];
+export function stagePigmentPose(event,w,h){
+ const {seed,age,life,strength}=event,q=clamp(age/life),u=Math.min(w,h);
+ const rise=clamp(age/.048),decay=Math.pow(1-clamp((q-.15)/.85),1.85);
+ const fade=rise*decay,expand=.32+1.10*(1-Math.exp(-4.4*q));
+ const r=u*(.048+.093*strength)*(.72+.52*rnd(seed+4));
+ const a=rnd(seed+5)*TAU,drift=u*(.035+.10*rnd(seed+6))*q;
+ const margin=Math.min(w*.24,r*1.12);
+ return {q,fade,r,expand,x:margin+(w-2*margin)*rnd(seed+7)+Math.cos(a)*drift,
+  y:h*(.12+.61*rnd(seed+8))+Math.sin(a)*drift*.70,
+  angle:rnd(seed+9)*TAU,color:stageColors[Math.floor(rnd(seed+10)*stageColors.length)]};
+}
+// A soft directional beam rather than a solid triangle; sample across its width.
+function stageBeam(c,x,y,ex,ey,spread,amount){
+ const dx=ex-x,dy=ey-y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+ c.save();c.globalCompositeOperation='screen';
+ for(let i=0;i<13;i++){
+  const z=(i-6)/6,k=Math.exp(-z*z*3);
+  c.globalAlpha=amount*k*.13;
+  const eX=ex+nx*z*spread,eY=ey+ny*z*spread;
+  poly(c,[[x-nx*2,y-ny*2],[eX-nx*spread*.22,eY-ny*spread*.22],[eX+nx*spread*.22,eY+ny*spread*.22],[x+nx*2,y+ny*2]],
+   grad(c,x,y,ex,ey,[[0,'#ececed'],[.22,'#949598'],[.67,'#444548'],[1,'transparent']]));
+ }
+ c.restore();
+}
+function stagePigment(c,event,pose,reflection=false){
+ const {seed,strength,high}=event,{q,fade,r,expand,x,y,angle,color}=pose;
+ if(fade<=0)return;
+ c.save();try{
+  c.translate(x,y);c.rotate(angle);c.globalCompositeOperation='screen';
+  const bright=(.50+.50*strength)*fade,core=Math.pow(1-clamp(q/.50),2);
+  const amp=r*expand,stretch=.65+.45*rnd(seed+18);
+  // Asymmetric cluster centers, driven outward with different velocities.
+  // The outer contour is a broken, curled sheet, not rays joined at a center.
+  const lobes=reflection?8:19;
+  for(let k=0;k<lobes;k++){
+   const id=seed*31+k*13;
+   const a=rnd(id+1)*TAU,rr=Math.sqrt(rnd(id+2))*amp*(.22+.68*q);
+   const curl=.28*Math.sin(q*5+rnd(id+3)*TAU);
+   const xx=Math.cos(a+curl)*rr*1.30,yy=Math.sin(a+curl)*rr*stretch;
+   const size=r*(.13+.31*rnd(id+4))*(.55+.50*Math.sin(Math.PI*q));
+   const erosion=clamp((1-q)/(.25+.46*rnd(id+5)));
+   if(erosion<=0)continue;
+   c.globalAlpha=bright*erosion*(reflection?.20:.73);
+   // Filled ruffled edges, soft luminous interior, no permanent outline.
+   const g=c.createRadialGradient(xx,yy,0,xx,yy,Math.max(1,size*1.45));
+   g.addColorStop(0,core>.28?'#fffdf4':color);g.addColorStop(.27,color);g.addColorStop(.76,color+'70');g.addColorStop(1,color+'00');
+   c.beginPath();
+   for(let n=0;n<13;n++){
+    const b=n/13*TAU,rad=size*(.70+.55*rnd(id+n*17+50)+.17*Math.sin(b*3+q*5));
+    const px=xx+Math.cos(b)*rad*1.22,py=yy+Math.sin(b)*rad;
+    if(n===0)c.moveTo(px,py);else c.lineTo(px,py);
+   }
+   c.closePath();c.fillStyle=g;c.fill();
+   if(!reflection&&core>.04){
+    c.globalAlpha=bright*core*.78;
+    glow(c,xx,yy,size*.63,'#fff8e6b0');
+   }
+   if(!reflection){
+    // Small torn ribbons follow local flow instead of sharing a radial origin.
+    const turn=a+q*1.6,reach=size*(.75+.65*q),points=[];
+    for(let n=0;n<6;n++){
+     const b=turn+n*.58+.4*rnd(id+n*5+221);
+     points.push([xx+Math.cos(b)*reach*n/5,yy+Math.sin(b)*reach*n/5*.74]);
+    }
+    c.globalAlpha=bright*erosion*.54;line(c,points,color,.8+r*.018*(1-q));
+    c.globalAlpha=bright*erosion*core*.45;line(c,points,'#fffce5',.65);
+   }
+  }
+  c.globalAlpha=bright*(reflection?.16:.32);
+  glow(c,0,0,r*(.9+.6*q),color+'90');
+  if(!reflection)for(let k=0;k<40;k++){
+   const id=seed*53+k*19,ttl=.25+.73*rnd(id+11);
+   if(q>=ttl)continue;
+   const a=rnd(id+12)*TAU,rr=r*(.22+(.65+1.05*rnd(id+13))*q),xx=Math.cos(a+.3*q)*rr*1.28,yy=Math.sin(a+.3*q)*rr*stretch;
+   const alpha=bright*Math.pow(1-q/ttl,.75)*(.30+.70*rnd(id+14));
+   c.globalAlpha=alpha;const width=.55+rnd(id+15)*r*.021;
+   line(c,[[xx-Math.cos(a)*width*(2+high*4),yy-Math.sin(a)*width*2],[xx,yy]],k%5?color:'#fff8e9',width);
+  }
+ }finally{c.restore();}
+}
 function stage(c,w,h,s,t,m,img,p){
- const cx=w/2,hy=h*.69,u=Math.min(w,h),pulse=clamp(Math.max(fx(s,'burst',s.onset),s.rhythm*.60)),light=fx(s,'lights',s.beat),beamBands=spectrumLevels(s,{},4);
- rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#080909'],[.65,'#111315'],[1,'#22262a']]));
- rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#25292b'],[.35,'#171a1c'],[1,'#060809']]));
- for(let j=0;j<4;j++){const x=w*(.12+j*.253),y=j%2?h*.46:h*.035,end=x+Math.sin(t*.26+j)*w*.045; c.save();c.globalCompositeOperation='screen';c.globalAlpha=.12+.12*light+.09*beamBands[j];
- poly(c,[[x-3,y],[end-u*.19,hy],[end+u*.19,hy],[x+3,y]],grad(c,x,y,end,hy,[[0,'#d7dce0'],[.38,'#697277'],[1,'transparent']]));glow(c,x,y,u*.11,'#9eabb0');c.restore();circle(c,x,y,3.5,'#e3e8e9');
- c.save();c.translate(end,hy+h*.075);c.scale(.68,.22);c.globalAlpha=.55+.45*beamBands[j];glow(c,0,0,u*.29,'#a3b3ba66');c.restore();}
- // Rear spotlights converge into the scene rather than illuminating a flat wall.
+ const cx=w*.5,hy=h*.70,u=Math.min(w,h),light=clamp(fx(s,'lights',s.beat));
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0b0b0c'],[.55,'#161617'],[.70,'#111112'],[1,'#060607']]));
+ // A continuous horizon with soft overhead pools and atmospheric dust.
+ atmospheric(c,w*.035,h*.025,u*.50,'#c9c9c958',.66+.12*light);
+ atmospheric(c,w*.965,h*.025,u*.50,'#c9c9c958',.66+.12*light);
+ rect(c,0,hy-u*.035,w,h-hy+u*.035,grad(c,0,hy-u*.035,0,h,[[0,'#11111200'],[.14,'#202021'],[.48,'#171718'],[1,'#070708']]));
+ for(let i=0;i<240;i++){
+  const {x,y,end,alpha,width}=stageFloorStroke(w,h,hy,i),f=(y-hy)/(h-hy);
+  line(c,[[x,y],[end,y+.25*Math.sin(i*7)]], 'rgba(186,187,188,'+(alpha*(.85+.45*f))+')',width*(.65+.35*f));
+ }
+ const lamps=[];
  for(const side of [-1,1]){
-  const x=cx+side*w*.105,y=h*.35,spread=u*.17;
-  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.12+.12*light;
-  poly(c,[[x-3,y],[cx+side*w*.32-spread,hy],[cx+side*w*.32+spread,hy],[x+3,y]],
-   grad(c,x,y,x,hy,[[0,'#e4eef2'],[.32,'#a5bbc633'],[1,'transparent']]));
-  c.restore();atmospheric(c,x,y,u*.075,'#e4f4ffb0',.58+.22*light);
-  circle(c,x,y,Math.max(1,u*.003),'#f0f5f8');
+  const x=cx+side*w*(.23+.025*Math.sin(t*.65)),y=h*(.47-.025*Math.sin(t*.75+side)),ex=x+side*w*.18,ey=h*.81;
+  lamps.push([x,y,ex,ey]);
+  atmospheric(c,x,y,u*.19,'#efefef65',.40+.46*light);
+  stageBeam(c,x,y,ex,ey,u*.27,.20+.62*light);
+  atmospheric(c,x,hy+h*.065,u*.26,'#f6f6f6b0',.31+.48*light,.26);
+  atmospheric(c,ex,hy+h*.13,u*.34,'#e4e4e47f',.39+.32*light,.23);
+  // Fine perspective highlights concentrate below each source.
+  for(let i=0;i<50;i++){
+   const z=rnd(i+75+side*95),yy=hy+(h-hy)*z*z,xx=ex+(rnd(i+181)-.5)*u*(.15+.34*z);
+   line(c,[[xx,yy],[xx+u*(.018+.055*z)*rnd(i+85),yy]],'rgba(236,236,236,'+((.025+.10*light)*(1-z*.65))+')',.7+z*2);
+  }
+  atmospheric(c,x,y,u*.053,'#ffffffd0',.60+.40*light);
+  circle(c,x,y,u*(.006+.005*light),'#fffefe');
  }
- // Faint overhead pools and reflected stage light give the empty scene depth.
- atmospheric(c,w*.15,h*.10,u*.43,'#aebec147',.37+.24*light);
- atmospheric(c,w*.85,h*.10,u*.43,'#aebec147',.37+.24*light);
- atmospheric(c,w*.15,hy+h*.085,u*.43,'#c7dbdf4d',.26+.23*light,.15);
- atmospheric(c,w*.85,hy+h*.085,u*.43,'#c7dbdf4d',.26+.23*light,.15);
- for(let i=0;i<240;i++){const {x,y,end,alpha,width}=stageFloorStroke(w,h,hy,i);line(c,[[x,y],[end,y]],`rgba(166,179,184,${alpha})`,width);}
- const colors=['#ff5c36','#ffcb46','#25caff','#35f8d1','#ff3e9a'],burstBands=plasmaPeaks(s);
- for(let j=0;j<5;j++){let v=stagePlasmaIntensity(burstBands[j],pulse);if(v<.025)continue;const {x,y,r}=stageBurstLayout(w,h,j,t,v),col=colors[j];
- c.save();c.globalCompositeOperation='screen';c.globalAlpha=v*.7;glow(c,x,y,r*1.7,col+'74');
- const branches=plasmaBranches(j,x,y,r,t);
- for(const {points,twig,weight} of branches){
-  c.globalAlpha=v*weight*.20;line(c,points,col,4+v*5);
-  c.globalAlpha=v*weight*.66;line(c,points,col,1.1+v*1.8);line(c,twig,col,.8+v*.7);
-  c.globalAlpha=v*weight*.53;line(c,points,'#fff4dc',.55);
+ for(let i=0;i<42;i++){
+  const xx=((rnd(i+500)*w+t*(2+rnd(i+700)*8))%(w+20))-10;
+  const yy=((rnd(i+600)*h+t*(2+rnd(i+900)*5))%h);
+  const a=.045+.085*rnd(i+800),len=u*(.002+.010*rnd(i+410));
+  line(c,[[xx,yy],[xx-len*.65,yy-len]],'rgba(201,203,205,'+a+')',.6+rnd(i+422)*1.4);
  }
- for(let k=0;k<20;k++){let a=rnd(k+331+j*20)*TAU,rr=r*(.45+rnd(k+15)*1.1);c.globalAlpha=v*rnd(k+12)*.65;circle(c,x+Math.cos(a)*rr,y+Math.sin(a)*rr*.8,.8+2*rnd(k+3),col);}
- // Fine luminous cores and concentric haze during actual accents.
- for(let k=0;k<3;k++){const rr=r*(.23+k*.24);c.globalAlpha=v*(.10+.12*k);c.beginPath();c.ellipse(x,y,rr,rr*.55,t*.12+k*.3,0,TAU);c.strokeStyle=col;c.lineWidth=.8+v;c.stroke();}
- c.restore();c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
- // Reflect actual branches in the polished floor, foreshortened and faded.
- c.globalCompositeOperation='screen';c.translate(0,hy*1.25);c.scale(1,-.25);
- for(const {points,twig,weight} of branches){
-  c.globalAlpha=v*weight*.105;line(c,points,col,4+v*3);
-  c.globalAlpha=v*weight*.20;line(c,points,col,1.2);line(c,twig,col,.8);
+ // Direct-render fixtures and thumbnails can supply a single measured cue.
+ // Normal playback/export always supplies stageEvents, including an empty array in silence.
+ const strength=clamp(Math.max(s.onset||0,s.beat||0));
+ const events=s.stageEvents??(strength>.30&&s.energy>.055?[{seed:23,age:.12,life:.82,strength,high:s.high||0}]:[]);
+ const poses=events.map(event=>[event,stagePigmentPose(event,w,h)]);
+ // Floor reflections follow exactly the same finite event, not separate coloured lights.
+ c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
+ for(const [event,pose] of poses){
+  const y=hy+Math.abs(hy-pose.y)*.27;
+  atmospheric(c,pose.x,y,pose.r*1.8,pose.color+'a0',pose.fade*.30,.21);
+  c.save();c.translate(pose.x,y);c.scale(1,-.22);
+  stagePigment(c,event,{...pose,x:0,y:0},true);c.restore();
  }
- c.restore();c.save();c.translate(x,hy+(hy-y)*.25);c.scale(1,.22);c.globalAlpha=v*.24;glow(c,0,0,r*1.8,col+'b0');c.restore();}
- let pts=Array.from({length:64},(_,i)=>[i*w/63,h*.50+(s.wave[i]||0)*u*.045]);line(c,pts,'#b7c3c877',1);const captions=stageCaptionBoxes(w,h);sceneCaption(c,m.title,captions.title,[{color:'#e1e6e8',glow:'#c2d6e0',weight:'500'}]);sceneCaption(c,m.subtitle,captions.subtitle,[{color:'#a8b0b6',weight:'400'}]);shade(c,w,h);
+ c.restore();
+ const pts=Array.from({length:64},(_,i)=>[w*(.035+.93*i/63),h*.50+(s.wave[i]||0)*u*.065]);
+ line(c,pts,'#c8c8c840',2.0);line(c,pts,'#ececec88',.85);
+ for(const [event,pose] of poses)stagePigment(c,event,pose);
+ const captions=stageCaptionBoxes(w,h);
+ sceneCaption(c,m.title,{...captions.title,size:captions.title.size*.78},[{color:'#f0f0f1',glow:'#dddddd',weight:'400',blur:8}]);
+ sceneCaption(c,m.subtitle,{...captions.subtitle,size:captions.subtitle.size*.82},[{color:'#b7b7b9',weight:'400'}]);
+ shade(c,w,h);
 }
 export function sunsetDeckLayout(w,h){
  const u=Math.min(w,h),bw=Math.min(w*(w<h?.88:.76),u*1.03),bh=bw*.44,cy=h*.61;
