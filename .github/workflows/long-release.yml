@@ -1,0 +1,86 @@
+name: SONOMOTION long release evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/long-release.yml'
+      - 'release_checks/long_analysis.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: sonomotion-long-release
+  cancel-in-progress: false
+jobs:
+  analysis-six-hours:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare actual decoder and stock presets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python make_presets.py
+      - name: Analyze six-hour composition and verify distant blocks
+        shell: bash
+        run: |
+          mkdir -p evidence
+          printf 'sha=%s\ncheck=analysis\nduration=21600\n' "$(git rev-parse HEAD)" > evidence/result.txt
+          ffmpeg -version > evidence/ffmpeg.txt
+          node --version >> evidence/result.txt
+          set +e
+          set -o pipefail
+          timeout 150m node release_checks/long_analysis.mjs 21600 2>&1 | tee evidence/analysis.log
+          rc=$?
+          printf 'exit_code=%s\n' "$rc" >> evidence/result.txt
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-analysis-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+  export-two-hours:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare actual browser and encoders
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          python make_presets.py
+      - name: Export two-hour composition through the actual browser
+        shell: bash
+        run: |
+          mkdir -p evidence
+          printf 'sha=%s\ncheck=export\nduration=7200\n' "$(git rev-parse HEAD)" > evidence/result.txt
+          ffmpeg -version > evidence/ffmpeg.txt
+          node --version >> evidence/result.txt
+          set +e
+          set -o pipefail
+          timeout 320m node tests/test_long_export.mjs 7200 2>&1 | tee evidence/export.log
+          rc=$?
+          printf 'exit_code=%s\n' "$rc" >> evidence/result.txt
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-export-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
