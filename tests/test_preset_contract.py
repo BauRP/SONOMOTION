@@ -60,3 +60,34 @@ with tempfile.TemporaryDirectory() as tmp:
         assert server.scan()['presets'][0]['name']=='Duplicate'
         reset()
 print('Preset identity survives restart and invalid preference safely falls back: PASS')
+
+
+# Persist only the two existing export settings. The JSON is local to HOME,
+# independent of the temporary loopback port and never used to open paths.
+with tempfile.TemporaryDirectory() as tmp:
+    home=pathlib.Path(tmp)
+    path=home/'.output-settings.json'
+    with patch.object(server,'HOME',home):
+        default={'aspect':'landscape','resolution':'1080'}
+        assert server.load_output_settings()==default
+        for aspect in ('landscape','portrait'):
+            for resolution in ('720','1080'):
+                settings={'aspect':aspect,'resolution':resolution}
+                assert server.save_output_settings(settings)==settings
+                assert server.load_output_settings()==settings
+        last=path.read_bytes()
+        for invalid in ({'aspect':'square','resolution':'720'},{'aspect':'portrait','resolution':'2160'},{'aspect':'portrait','resolution':720},{'aspect':'portrait','resolution':'720','path':'../music'},[]):
+            try: server.save_output_settings(invalid)
+            except ValueError: pass
+            else: raise AssertionError('Invalid settings saved')
+            assert path.read_bytes()==last
+        with patch('server.os.replace',side_effect=OSError('write interrupted')):
+            try: server.save_output_settings(default)
+            except OSError: pass
+            else: raise AssertionError('Interrupted save accepted')
+        assert path.read_bytes()==last
+        assert list(home.iterdir())==[path]
+        for bad in (b'{',b'[]',b' '*1025,b'{"aspect":"square","resolution":"720"}'):
+            path.write_bytes(bad)
+            assert server.load_output_settings()==default
+print('Output settings: all four combinations, invalid input, atomic write failure and corrupt file recovery PASS')

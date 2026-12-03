@@ -17,6 +17,7 @@ RESERVED_IDS={'__proto__','constructor','prototype'}
 PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock(); PRESET_LOCK=threading.RLock()
 AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=21600
 PLAYBACK=PreviewCache()
+OUTPUT_SETTINGS_LOCK=threading.Lock()
 
 
 def ffmpeg():
@@ -348,6 +349,32 @@ def save_preset_preferences(path,values):
         os.replace(tmp,path)
     finally: tmp.unlink(missing_ok=True)
 
+def validated_output_settings(values):
+    if not isinstance(values,dict) or set(values)!={'aspect','resolution'}:
+        raise ValueError('Неверные настройки видео')
+    if values['aspect'] not in ('landscape','portrait') or values['resolution'] not in ('720','1080'):
+        raise ValueError('Неверный формат или разрешение видео')
+    return {'aspect':values['aspect'],'resolution':values['resolution']}
+
+
+def load_output_settings():
+    path=HOME/'.output-settings.json'
+    with OUTPUT_SETTINGS_LOCK:
+        try:
+            if path.stat().st_size<=1024:
+                return validated_output_settings(json.loads(path.read_text(encoding='utf-8')))
+        except (OSError,ValueError):
+            pass
+        return {'aspect':'landscape','resolution':'1080'}
+
+
+def save_output_settings(values):
+    values=validated_output_settings(values)
+    with OUTPUT_SETTINGS_LOCK:
+        save_preset_preferences(HOME/'.output-settings.json',values)
+    return values
+
+
 def scan():
     with PRESET_LOCK:
         # Current accepted paths take precedence; a persisted preference restores
@@ -634,7 +661,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(OUT)})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(OUT),'outputSettings':load_output_settings()})
             if path.startswith('/playback/'):
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')
@@ -690,6 +717,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
         u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
         try:
+            if u.path=='/api/output-settings':
+                if self.body_length(0) or set(q)!={'aspect','resolution'} or any(len(v)!=1 for v in q.values()):
+                    raise ValueError('Неверные настройки видео')
+                return self.send(200,save_output_settings({k:v[0] for k,v in q.items()}))
             if u.path=='/api/playback/prepare':
                 exe=ffmpeg()
                 if not exe: raise ValueError('FFmpeg не найден')

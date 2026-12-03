@@ -18,6 +18,34 @@ function tempoDescription(d){
 function progress(v){$('progressBox').hidden=v===null;$('progress').value=v||0;}
 async function api(path,body,signal){let opt=body===undefined?{}:{method:'POST',headers:{'X-MVS-Token':info.token},body};if(signal)opt.signal=signal;let r=await fetch(path,opt);let j=await r.json();if(!r.ok)throw Error(j.error||`HTTP ${r.status}`);return j;}
 function url(path,q){return path+'?'+new URLSearchParams(q)}
+// The local server uses a different port at each launch, so persist only
+// the two existing output choices in its private application directory.
+function outputSettingsWriter(send,onError){
+ let pending=null,running=false;
+ return async function save(value){
+  pending=value;
+  if(running)return;
+  running=true;
+  try{
+   while(pending){
+    const next=pending;pending=null;
+    try{await send(next)}catch(e){if(!pending)onError(e);}
+   }
+  }finally{running=false;}
+ };
+}
+const saveOutputSettings=outputSettingsWriter(async value=>{
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{await api(url('/api/output-settings',value),new Blob(),controller.signal)}
+ finally{clearTimeout(timer);}
+},()=>status('Не удалось сохранить формат и разрешение. Текущий экспорт доступен.',true));
+function rememberOutputSettings(){
+ if(info&&!exporting)void saveOutputSettings({aspect:$('aspect').value,resolution:$('res').value});
+}
+function restoreOutputSettings(value){
+ if(['landscape','portrait'].includes(value?.aspect))$('aspect').value=value.aspect;
+ if(['720','1080'].includes(value?.resolution))$('res').value=value.resolution;
+}
 const textEdits=new Map();
 function fieldKey(f){return (f.type||'text')+':'+f.id}
 function model(p){
@@ -385,7 +413,7 @@ async function select(p){if(exporting)return;seekResume=null;cancelPreviewRecove
 let scanTask=null,importPending=false;
 function scan(force=false){if(exporting||importPending&&!force)return Promise.resolve(false);if(scanTask)return force?scanTask.then(()=>scan(true)):scanTask;const task=scanOnce(force);scanTask=task;const clear=()=>{if(scanTask===task)scanTask=null};task.then(clear,clear);return task;}
 async function scanOnce(force=false){if(scanBusy||exporting)return false;scanBusy=true;try{let r=await api('/api/presets');if(exporting)return false;let next=JSON.stringify(r);if(next!==signature||force){signature=next;let current=selected?.id;for(let p of r.presets){let old=all.find(x=>x.id===p.id);if(old&&old._revision!==p._revision){disposeAssets(p.id);models.delete(p.id)}}for(const id of assets.keys())if(!r.presets.some(p=>p.id===id))disposeAssets(id);all=r.presets;$('presetErrors').textContent=r.errors.map(x=>x.file+': '+x.error).join(' · ');let p=all.find(x=>x.id===current)||all[0];if(p){if(selected?.id!==p.id||selected?._revision!==p._revision||!readyAssets){await select(p)}else{selected=p;buildCatalog()}}else{++assetGen;selectionResume=null;seekResume=null;cancelPreviewRecovery();cancelAssetLoad();readyAssets=false;selected=null;frameTime=-1;audio.pause();$('description').textContent='';ctx.clearRect(0,0,cv.width,cv.height);buildCatalog();$('fields').textContent='Добавьте пресет';$('sceneName').textContent='Нет визуализаций'};}return true;}catch(e){status('Ошибка библиотеки: '+e.message,true);return false}finally{scanBusy=false;updateControls()}}
-function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('rewind').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto()||importPending;$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('chooseMusic').disabled=$('music').disabled;$('aspect').disabled=exporting;$('res').disabled=exporting;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button').forEach(x=>x.disabled=exporting);for(const id of ['refresh','presetFile','choosePreset'])$(id).disabled=exporting||importPending;}
+function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('rewind').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto()||importPending;$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('chooseMusic').disabled=$('music').disabled;$('aspect').disabled=exporting||!info;$('res').disabled=exporting||!info;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button').forEach(x=>x.disabled=exporting);for(const id of ['refresh','presetFile','choosePreset'])$(id).disabled=exporting||importPending;}
 async function releaseAudioId(id){if(id)try{await api(url('/api/audio/release',{id}),new Blob())}catch{}}
 async function releaseAudio(){const id=audioSession;audioSession=null;resetAnalysisCache();await releaseAudioId(id)}
 async function releasePlayback(){const id=playbackSession;playbackSession=null;if(id)try{await api(url('/api/playback/release',{id}),new Blob())}catch{}}
@@ -473,7 +501,7 @@ $('music').onchange=async()=>{
   worker.postMessage(payload,transfer);
  }catch(e){await finish(e.message,null,0);}
 };
-$('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('rewind').onclick=()=>seekPreview(0,true);$('aspect').onchange=resize;
+$('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('rewind').onclick=()=>seekPreview(0,true);$('aspect').onchange=()=>{resize();rememberOutputSettings()};$('res').onchange=rememberOutputSettings;
 $('refresh').onclick=()=>scan(true);$('openLib').onclick=()=>api('/api/open-folder',new Blob()).catch(e=>status(e.message,true));$('openOut').onclick=()=>api('/api/open-folder?kind=output',new Blob()).catch(e=>status(e.message,true));$('presetFile').onchange=async()=>{
  const input=$('presetFile'),f=input.files[0];input.value='';
  if(!f||exporting||importPending)return;
@@ -502,4 +530,4 @@ await streamExportFrames(n,async index=>{const t=index/60;await seekExportVideos
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});
 document.fonts?.addEventListener('loadingdone',()=>{invalidateTextMetrics();catalogFontVersion++;if(!exporting)buildCatalog();frameTime=-1;draw(true)});
-(async()=>{try{info=await api('/api/info');await scan();resize();loop();status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>scan(),3500);setInterval(()=>{if(exporting&&job)api(url('/api/export/touch',{id:job}),new Blob()).catch(()=>{});if(candidateSession)api(url('/api/audio/touch',{id:candidateSession}),new Blob()).catch(()=>{});if(audioSession)api(url('/api/audio/touch',{id:audioSession}),new Blob()).catch(()=>{});if(playbackSession)api(url('/api/playback/touch',{id:playbackSession}),new Blob()).catch(()=>{})},60000)}catch(e){status(e.message,true)}})();
+(async()=>{try{info=await api('/api/info');restoreOutputSettings(info.outputSettings);resize();await scan();loop();status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>scan(),3500);setInterval(()=>{if(exporting&&job)api(url('/api/export/touch',{id:job}),new Blob()).catch(()=>{});if(candidateSession)api(url('/api/audio/touch',{id:candidateSession}),new Blob()).catch(()=>{});if(audioSession)api(url('/api/audio/touch',{id:audioSession}),new Blob()).catch(()=>{});if(playbackSession)api(url('/api/playback/touch',{id:playbackSession}),new Blob()).catch(()=>{})},60000)}catch(e){status(e.message,true)}})();

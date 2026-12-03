@@ -16,6 +16,27 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);
+ await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ // Save both output choices, restore on a fresh page and reject unauthorized
+ // or unsupported settings without changing the saved file.
+ assert.equal(await page.locator('#aspect').inputValue(),'landscape');
+ assert.equal(await page.locator('#res').inputValue(),'1080');
+ await page.locator('#aspect').selectOption('portrait');
+ await page.locator('#res').selectOption('720');
+ await page.waitForFunction(async()=>{const x=(await (await fetch('/api/info')).json()).outputSettings;return x.aspect==='portrait'&&x.resolution==='720';});
+ for(const [token,query,status] of [['wrong','aspect=landscape&resolution=1080',403],[info.token,'aspect=square&resolution=720',400],[info.token,'aspect=portrait&resolution=2160',400],[info.token,'aspect=portrait&aspect=landscape&resolution=720',400]]){
+  const r=await fetch(base+'/api/output-settings?'+query,{method:'POST',headers:{'X-MVS-Token':token},body:''});
+  assert.equal(r.status,status);
+ }
+ await page.reload();
+ await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ assert.equal(await page.locator('#aspect').inputValue(),'portrait');
+ assert.equal(await page.locator('#res').inputValue(),'720');
+ assert(await page.locator('#preview').evaluate(c=>c.width<c.height));
+ await page.locator('#aspect').selectOption('landscape');
+ await page.locator('#res').selectOption('1080');
+ await page.waitForFunction(async()=>{const x=(await (await fetch('/api/info')).json()).outputSettings;return x.aspect==='landscape'&&x.resolution==='1080';});
+ console.log('Browser: output settings restore and invalid/unauthorized updates rejected PASS');
  await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>document.getElementById('sceneName').textContent.includes('Неоновое кольцо'));
  await page.evaluate(()=>{window.__catalogThumb=document.querySelector('[data-id="05-halo"] canvas');});
