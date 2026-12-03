@@ -249,3 +249,20 @@ console.log('Legacy ring count, mirrored spectrum and orientation override: PASS
  }
 }
 console.log('Legacy short text rectangle: bounded one-line font, no truncation: PASS');
+
+{
+ // Every allowed display count and source range length must produce an
+ // exactly mirrored spectrum, including narrow ranges repeated over many rays.
+ const source=emptySignal();source.bands=Float32Array.from({length:64},(_,i)=>i/63);
+ for(let length=1;length<=64;length++)for(let count=8;count<=128;count++)for(const direction of ['forward','reverse']){
+  const v=spectrumLevels(source,{band:[0,length-1],direction},count,true);
+  for(let i=0;i<Math.floor(count/2);i++)assert.equal(v[i],v[count-1-i],length+' / '+count+' / '+direction);
+ }
+ // Exactly on a bin boundary the selection uses the mathematical index.
+ assert.equal(spectrumLevels(source,{band:[0,4]},15,true)[4],source.bands[2]);
+ for(let count=8;count<=128;count++){
+  const forward=spectrumLevels(source,{},count),reverse=spectrumLevels(source,{direction:'reverse'},count);
+  for(let i=0;i<count;i++)assert.equal(forward[i],reverse[count-1-i]);
+ }
+}
+console.log('Mirrored spectrum symmetry and exact frequency boundaries: PASS');

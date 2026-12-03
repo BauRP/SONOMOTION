@@ -785,15 +785,18 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
  if(spectrumPlans.has(key)){const plan=spectrumPlans.get(key);spectrumPlans.delete(key);spectrumPlans.set(key,plan);return plan;}
  const length=hi-lo+1,half=mirror?Math.max(1,count/2):count,plan=[];
  for(let i=0;i<count;i++){
-  const center=mirror?Math.abs((i+.5)/count*2-1):(i+.5)/count,u=reverse?1-center:center;
-  if(length<=half){plan.push({index:lo+Math.min(length-1,Math.floor(u*length))});continue;}
+  // Integer numerators avoid rounding a frequency boundary to different
+  // bins on opposite sides of an otherwise identical mirrored spectrum.
+  if(mirror&&i>=Math.ceil(count/2)){plan.push(plan[count-1-i]);continue;}
+  const den=mirror?count:2*count,center=mirror?Math.abs(2*i+1-count):2*i+1,u=reverse?den-center:center;
+  if(length<=half){plan.push({index:lo+Math.min(length-1,Math.floor(u*length/den))});continue;}
   let a,b;
-  if(mirror){const x=i/count*2-1,y=(i+1)/count*2-1;a=x*y<=0?0:Math.min(Math.abs(x),Math.abs(y));b=Math.max(Math.abs(x),Math.abs(y));}
-  else{a=i/count;b=(i+1)/count;}
-  if(reverse)[a,b]=[1-b,1-a];
+  if(mirror){const x=2*i-count,y=2*(i+1)-count;a=x*y<=0?0:Math.min(Math.abs(x),Math.abs(y));b=Math.max(Math.abs(x),Math.abs(y));}
+  else{a=2*i;b=2*(i+1);}
+  if(reverse)[a,b]=[den-b,den-a];
   a*=length;b*=length;
   const bins=[];
-  for(let k=Math.floor(a);k<Math.min(length,Math.ceil(b));k++)bins.push([lo+k,Math.max(0,Math.min(b,k+1)-Math.max(a,k))]);
+  for(let k=Math.floor(a/den);k<Math.min(length,Math.ceil(b/den));k++)bins.push([lo+k,Math.max(0,Math.min(b,(k+1)*den)-Math.max(a,k*den))]);
   plan.push({bins,divisor:b-a});
  }
  spectrumPlans.set(key,plan);

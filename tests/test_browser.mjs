@@ -17,6 +17,19 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);
  await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ // A failed library refresh must retain the previous catalog and allow
+ // another refresh. Do not replace the displayed library with an empty one.
+ const catalogBefore=await page.locator('#catalog button').count();
+ await page.route('**/api/presets',route=>route.abort('failed'));
+ try{
+  await page.locator('#refresh').click();
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Ошибка библиотеки'));
+  assert.equal(await page.locator('#catalog button').count(),catalogBefore);
+ }finally{await page.unroute('**/api/presets');}
+ const refreshed=page.waitForResponse(r=>r.url().endsWith('/api/presets')&&r.ok());
+ await page.locator('#refresh').click();await refreshed;
+ assert.equal(await page.locator('#catalog button').count(),catalogBefore);
+ console.log('Browser: failed library refresh retains catalog and permits retry PASS');
  // Save both output choices, restore on a fresh page and reject unauthorized
  // or unsupported settings without changing the saved file.
  assert.equal(await page.locator('#aspect').inputValue(),'landscape');
