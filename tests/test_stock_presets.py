@@ -27,3 +27,55 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not list(lib.glob('*.pending'))
     sync_stock_presets(lib,lib,ledger)
 print('Stock preset updates preserve modified and unknown packages: PASS')
+
+# Updating stock packages must not replace a user file that appeared during
+# the copy, or prevent startup when Windows reports a sharing violation.
+from unittest.mock import patch
+import server
+with tempfile.TemporaryDirectory() as tmp:
+    root=pathlib.Path(tmp); built=root/'built'; lib=root/'library'; built.mkdir(); lib.mkdir()
+    ledger=root/'stock.json'
+    a=built/'01.mvpreset'; b=built/'02.mvpreset'; c=built/'03.mvpreset'
+    a.write_bytes(b'original 1'); b.write_bytes(b'original 2'); c.write_bytes(b'original 3')
+    original_copy=server.shutil.copyfile
+    def racing_copy(source,target):
+        result=original_copy(source,target)
+        if source==a: (lib/a.name).write_bytes(b'user arrived during copy')
+        return result
+    with patch('server.shutil.copyfile',side_effect=racing_copy):
+        warnings=sync_stock_presets(built,lib,ledger)
+    assert (lib/a.name).read_bytes()==b'user arrived during copy'
+    assert any(w['file']==a.name for w in warnings)
+    assert a.name not in json.loads(ledger.read_text())
+    previous=preset_digest(b)
+    b.write_bytes(b'updated 2'); c.write_bytes(b'updated 3')
+    def locked_copy(source,target):
+        if source==b: raise PermissionError('simulated sharing violation')
+        return original_copy(source,target)
+    with patch('server.shutil.copyfile',side_effect=locked_copy):
+        warnings=sync_stock_presets(built,lib,ledger)
+    assert (lib/b.name).read_bytes()==b'original 2'
+    assert (lib/c.name).read_bytes()==b'updated 3'
+    assert json.loads(ledger.read_text())[b.name]==previous
+    assert any(w['file']==b.name for w in warnings)
+    assert sync_stock_presets(built,lib,ledger)==[]
+    assert (lib/b.name).read_bytes()==b'updated 2'
+    # Recheck a known stock file after staging the replacement.
+    b.write_bytes(b'new 2')
+    def edited_copy(source,target):
+        result=original_copy(source,target)
+        if source==b: (lib/b.name).write_bytes(b'edited during update')
+        return result
+    with patch('server.shutil.copyfile',side_effect=edited_copy):
+        warnings=sync_stock_presets(built,lib,ledger)
+    assert (lib/b.name).read_bytes()==b'edited during update'
+    assert b.name not in json.loads(ledger.read_text())
+    assert any(w['file']==b.name for w in warnings)
+    # Failure saving the ownership ledger is non-fatal and does not change data.
+    with patch('server.os.replace',side_effect=PermissionError('locked ledger')):
+        warnings=sync_stock_presets(built,lib,ledger)
+    assert any(w['file']==ledger.name for w in warnings)
+    assert (lib/a.name).read_bytes()==b'user arrived during copy'
+    assert (lib/b.name).read_bytes()==b'edited during update'
+    assert not list(lib.glob('*.pending')) and not list(root.glob('.stock-index-*.tmp'))
+print('Stock startup: late user file, locked update, retry, concurrent edit and locked ledger PASS')

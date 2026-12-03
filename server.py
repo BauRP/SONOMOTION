@@ -233,50 +233,82 @@ def preset_digest(path):
         for block in iter(lambda:stream.read(1024*1024),b''): digest.update(block)
     return digest.hexdigest()
 
-def atomic_copy_preset(source,target):
+def atomic_copy_preset(source,target,expected_source,expected_old=None):
     fd,tmp=tempfile.mkstemp(prefix='.stock-',suffix='.pending',dir=target.parent)
     os.close(fd)
     tmp=Path(tmp)
     try:
         shutil.copyfile(source,tmp)
-        # Preserve file integrity if interrupted before publication.
-        os.replace(tmp,target)
+        if preset_digest(tmp)!=expected_source:
+            raise ValueError('Встроенный пакет изменился при копировании')
+        if expected_old is None:
+            # A user file created during the copy must never be overwritten.
+            publish_no_replace(tmp,target)
+        else:
+            # Recheck immediately before replacement; a changed or missing
+            # user file must not be silently claimed by the stock ledger.
+            if target.is_symlink() or not target.is_file() or preset_digest(target)!=expected_old:
+                return False
+            os.replace(tmp,target)
+        return True
     finally: tmp.unlink(missing_ok=True)
 
+
 def sync_stock_presets(built,library,ledger):
-    if built.resolve()==library.resolve(): return
+    if built.resolve()==library.resolve(): return []
     try:
         saved=json.loads(ledger.read_text(encoding='utf-8'))
         if not isinstance(saved,dict): saved={}
     except (OSError,ValueError): saved={}
-    managed={}
+    managed={}; warnings=[]
     for source in sorted(built.glob('*.mvpreset')):
         target=library/source.name
-        new_hash=preset_digest(source)
-        if target.is_symlink(): continue
-        if target.exists():
-            if not target.is_file(): continue
-            existing=preset_digest(target)
-            if existing==new_hash:
+        try:
+            new_hash=preset_digest(source)
+            if target.is_symlink(): continue
+            existing=None
+            if target.exists():
+                if not target.is_file(): continue
+                existing=preset_digest(target)
+                if existing==new_hash:
+                    managed[source.name]=new_hash
+                    continue
+                if existing!=saved.get(source.name): continue
+            if atomic_copy_preset(source,target,new_hash,existing):
                 managed[source.name]=new_hash
-                continue
-            if existing!=saved.get(source.name): continue
-            # Only replace a known, unchanged prior stock package.
-            if preset_digest(target)!=existing: continue
-        atomic_copy_preset(source,target)
-        managed[source.name]=new_hash
-    fd,tmp=tempfile.mkstemp(prefix='.stock-index-',suffix='.tmp',dir=ledger.parent)
-    tmp=Path(tmp)
+            else:
+                warnings.append({'file':source.name,'error':'Пакет изменился во время обновления; сохранена пользовательская версия'})
+        except (OSError,ValueError):
+            # A sharing violation or interrupted copy must not prevent the
+            # other stock packages or the application itself from loading.
+            # Retain only the previous known ownership hash, never claim
+            # the new hash for an update that did not succeed.
+            previous=saved.get(source.name)
+            if isinstance(previous,str) and re.fullmatch(r'[0-9a-f]{64}',previous):
+                managed[source.name]=previous
+            warnings.append({'file':source.name,'error':'Не удалось обновить встроенный пакет; исходный файл не заменён. Закройте использующие его программы и перезапустите SONOMOTION.'})
+    tmp=None
     try:
+        fd,name=tempfile.mkstemp(prefix='.stock-index-',suffix='.tmp',dir=ledger.parent)
+        tmp=Path(name)
         with os.fdopen(fd,'w',encoding='utf-8') as stream:
             json.dump(managed,stream,ensure_ascii=False,sort_keys=True)
             stream.flush(); os.fsync(stream.fileno())
         os.replace(tmp,ledger)
-    finally: tmp.unlink(missing_ok=True)
+    except OSError:
+        warnings.append({'file':ledger.name,'error':'Не удалось сохранить сведения об обновлении встроенных пакетов; пользовательские файлы сохранены'})
+    finally:
+        if tmp is not None:
+            try: tmp.unlink(missing_ok=True)
+            except OSError: pass
+    return warnings
+
+
+STOCK_SYNC_ERRORS=[]
 
 def init():
     LIB.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
-    sync_stock_presets(ROOT/'Визуализации',LIB,HOME/'.stock-presets.json')
+    STOCK_SYNC_ERRORS[:]=sync_stock_presets(ROOT/'Визуализации',LIB,HOME/'.stock-presets.json')
 
 def valid_path(s):
     return isinstance(s,str) and len(s)<240 and not s.startswith(('/', '\\')) and '\\' not in s and ':' not in s and all(x not in ('','.','..') for x in s.split('/'))
@@ -542,7 +574,7 @@ def scan():
         preference_path=HOME/'.preset-preferences.json'
         preferences=load_preset_preferences(preference_path)
         with LOCK: previous=dict(PRESETS)
-        result=[]; errors=[]; found={}; fresh={}; failures={}; candidates=[]
+        result=[]; errors=list(STOCK_SYNC_ERRORS); found={}; fresh={}; failures={}; candidates=[]
         for p in sorted(LIB.glob('*.mvpreset')):
             identity=None
             try:
