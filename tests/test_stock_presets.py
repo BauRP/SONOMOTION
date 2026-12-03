@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
     home = pathlib.Path(tmp)
     library = home / 'Визуализации'
     output = home / 'Готовые видео'
-    with patch.multiple(server, ROOT=home, HOME=home, LIB=library, OUT=output):
+    with patch.multiple(server, ROOT=home, HOME=home, LIB=library, OUT=output, EXPORT_WORK=home/'.export-work'):
         server.init()
         stock = list(library.glob('*.mvpreset'))
         assert len(stock) == 11, 'Clean source startup did not install the stock presets'
