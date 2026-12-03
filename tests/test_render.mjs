@@ -484,3 +484,38 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
 assert(clubLightCue(1,emptySignal()).hot);
 assert(!clubLightCue(5,emptySignal()).hot);
 console.log('Reference art: branch topology, clouds, reflected puddles, club cues and bounded halo ticks PASS');
+
+
+import {lyricLineProgress,miamiShoreline,avatarCameraEffect,deckReflectionStrength,timberGrain,cassetteTrace,glitchGridPoint} from '../web/engine.js';
+const artLrc='[offset:500]\n[00:01.00]Қазақша\n[00:03.00]Русский\n[00:06.00]English';
+assert.equal(lyricLineProgress(artLrc,1),null);
+assert.equal(lyricLineProgress(artLrc,1.5),0);
+assert.equal(lyricLineProgress(artLrc,2.5),.5);
+assert.equal(lyricLineProgress(artLrc,3.5),0);
+assert.equal(lyricLineProgress(artLrc,6.5),null);
+assert.equal(lyricLineProgress('',1),null);
+const artQuiet=emptySignal(),artHit=emptySignal();artHit.beat=1;artHit.mid=1;artHit.energy=1;artHit.bands[20]=1;
+assert.equal(avatarCameraEffect(artQuiet).blur,0);
+assert(avatarCameraEffect(artHit).scale>1&&avatarCameraEffect(artHit).blur>0);
+assert(deckReflectionStrength(artHit).left>deckReflectionStrength(artHit).right);
+assert.equal(cassetteTrace(artQuiet,100).strength,0);
+assert(Math.abs(cassetteTrace(artHit,100).strength-.32)<1e-12);
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const flat=miamiShoreline(w,h,artQuiet);assert(flat.every(p=>p.y===p.base));assert.equal(flat[0].x,0);assert.equal(flat[63].x,w);
+ for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(miamiShoreline(w,h,s).some(p=>p.y<p.base));}
+ for(let j=0;j<54;j++){const p=timberGrain(w,h,h*.57,j);assert(p.y>=h*.57&&p.y<=h&&p.length>0);}
+ for(const sign of [-1,1])for(let i=0;i<35;i++){
+  const near=glitchGridPoint(w,h,sign,13,i,21600),far=glitchGridPoint(w,h,sign,0,i,21600);
+  assert(near.x>=-1e-8&&near.x<=w+1e-8&&near.y>0&&near.y<h);
+  assert(Math.abs(near.y-h*.5)>Math.abs(far.y-h*.5)&&near.size>far.size);
+ }
+}
+console.log('Seven-scene art package: timing, frequencies, camera, metal, wood and perspective PASS');
+
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'walk'},m={title:'Текст',lyrics:'[00:00]Қазақша строка\n[00:04]English',artist:'Әнші',track:'Тест'};
+ render(ctx,p,m,emptySignal(),2,w,h);const timed=canvas.toBufferSync('png');
+ render(ctx,p,{...m,lyrics:'[00:00]Қазақша строка'},emptySignal(),2,w,h);assert(!timed.equals(canvas.toBufferSync('png')));
+ render(ctx,p,m,emptySignal(),2,w,h);assert(timed.equals(canvas.toBufferSync('png')));
+}
+console.log('Timed lyric overlay in both orientations: PASS');
