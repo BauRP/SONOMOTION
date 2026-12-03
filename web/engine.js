@@ -1877,7 +1877,7 @@ const hudCache=new Map();
 function hudAtmosphere(c,w,h){
  const p=w<h,key=p?'p':'l';if(hudCache.has(key))return hudCache.get(key);
  const aw=p?540:1080,ah=p?960:546,a=stageCanvas(c,aw,ah),g=a.getContext('2d');
- rect(g,0,0,aw,ah,grad(g,0,0,aw,ah,[[0,'#14191b'],[.45,'#4b5050'],[1,'#101719']]));
+ rect(g,0,0,aw,ah,grad(g,0,0,aw,ah,[[0,'#101416'],[.38,'#303637'],[.67,'#5c6060'],[1,'#172326']]));
  // Deterministic layered smoke and film grain, generated only once.
  for(let i=0;i<65;i++){const x=rnd(i*19+6)*aw,y=rnd(i*31+8)*ah,rr=ah*(.07+.32*rnd(i*7+3));glow(g,x,y,rr,i%3?'#a5b0ae19':'#060a0d55');}
  g.save();g.globalAlpha=.17;for(let i=0;i<18000;i++)rect(g,rnd(i*11+33)*aw,rnd(i*37+5)*ah,1,1,i%2?'#b4c0c1':'#020607');g.restore();
@@ -1916,8 +1916,10 @@ function hud(c,w,h,s,t,m,img){
  if(photo){c.save();c.filter='grayscale(1)';c.globalAlpha=.88;hudPhoto(c,photo,0,0,w,h,1.045+.012*bass+.008*hit);c.restore();}
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#070d0c55'],[.42,'#080b0b62'],[1,'#151b1e26']]));
  // Slowly travelling broad shadows and haze, independent of the text and cover.
- for(let j=0;j<3;j++){const f=.5+.5*Math.sin(t*(.31+j*.073)+j*2.1),xx=w*(.12+.39*j+.18*(f-.5)),yy=h*(.26+.22*j);c.save();c.globalAlpha=.29+.09*bass;glow(c,xx,yy,h*(.42+.12*j),'#02070baf');c.restore();}
- c.save();c.globalAlpha=.17+.13*energy;glow(c,w*(.74+.08*Math.sin(t*.19)),h*.25,h*.70,'#a6b4b64d');c.restore();
+ for(let j=0;j<3;j++){const f=.5+.5*Math.sin(t*(.31+j*.073)+j*2.1),xx=w*(.12+.39*j+.18*(f-.5)),yy=h*(.26+.22*j);c.save();c.translate(xx,yy);c.rotate(-.30+j*.19);c.scale(1.25,.70);c.globalAlpha=.30+.09*bass;glow(c,0,0,h*(.42+.12*j),'#02070bc4');c.restore();}
+ c.save();c.globalAlpha=(photo?.17:.34)+.10*energy;glow(c,w*(.74+.08*Math.sin(t*.19)),h*.22,h*.78,'#c0c8c85e');c.restore();
+ // A wide soft bank drifts over the lower background, behind the text.
+ c.save();c.translate(w*(.52+.13*Math.sin(t*.24)),h*.72);c.scale(1.65,.47);c.globalAlpha=.30;glow(c,0,0,h*.69,'#030609d0');c.restore();
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#09100c15'],[.65,'transparent'],[1,'#071014d9']]));
  // Small airborne particles drift continuously and brighten with high frequencies.
  for(let i=0;i<56;i++){const f=rnd(i+771),x=(rnd(i*13+21)*w+t*(2+5*f))%w,y=(rnd(i*23+54)*h-t*(3+7*f)%h+h)%h;
