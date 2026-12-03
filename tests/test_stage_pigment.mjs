@@ -47,3 +47,23 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  }
 }
 console.log('Stage art: bounded independent musical title/subtitle shake and two moving-head beam trajectories PASS');
+
+for(const [w,h] of [[960,540],[540,960]]){
+ const canvas=new Canvas(w,h),c=canvas.getContext('2d'),p={scene:'stage'};
+ const draw=(s,t)=>{render(c,p,{title:'',subtitle:''},s,t,w,h);return c.getImageData(0,0,w,h).data;};
+ const quiet=draw(emptySignal(),2.4),lit=draw({...music,stageEvents:[{seed:23,age:.12,life:1,strength:.94,high:.8}]},2.4);
+ let floorMin=255,floorMax=0,detail=0,white=0,colored=0;
+ for(let y=Math.floor(h*.74);y<Math.floor(h*.94);y++)for(let x=1;x<w;x++){
+  const i=(y*w+x)*4,v=quiet[i];floorMin=Math.min(floorMin,v);floorMax=Math.max(floorMax,v);
+  if(Math.abs(v-quiet[i-4])>=5)detail++;
+ }
+ for(let i=0;i<lit.length;i+=4){
+  const hi=Math.max(lit[i],lit[i+1],lit[i+2]),lo=Math.min(lit[i],lit[i+1],lit[i+2]);
+  if(lo>230)white++;if(hi>150&&hi-lo>50)colored++;
+ }
+ assert(floorMax-floorMin>45&&detail>100,'Ground must have visible reflected highlights and material detail');
+ assert(white>40&&colored>100,'Bright white cores and saturated pigment are visible');
+ const first=canvas.toBufferSync('png');draw(emptySignal(),7);draw({...music,stageEvents:[{seed:23,age:.12,life:1,strength:.94,high:.8}]},2.4);
+ assert(first.equals(canvas.toBufferSync('png')),'Cached material rendering must be repeatable');
+}
+console.log('Stage material: rendered ground relief, bright light, pigment saturation, deterministic cached drawing PASS');
