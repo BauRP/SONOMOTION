@@ -30,8 +30,9 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 Source: "..\dist\SONOMOTION\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
 [Icons]
-Name: "{group}\SONOMOTION"; Filename: "{app}\SONOMOTION.exe"; IconFilename: "{app}\SONOMOTION.exe"; IconIndex: 0
-Name: "{autodesktop}\SONOMOTION"; Filename: "{app}\SONOMOTION.exe"; IconFilename: "{app}\SONOMOTION.exe"; IconIndex: 0; Tasks: desktopicon
+; Use the executable's embedded default icon: Windows resolves it from the target.
+Name: "{group}\SONOMOTION"; Filename: "{app}\SONOMOTION.exe"
+Name: "{autodesktop}\SONOMOTION"; Filename: "{app}\SONOMOTION.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\SONOMOTION.exe"; Description: "Запустить SONOMOTION"; Flags: nowait postinstall skipifsilent
 [Code]
