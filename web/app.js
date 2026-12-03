@@ -292,7 +292,7 @@ function requiredPresetAssets(p){
 }
 function releaseMedia(obj){
  for(const v of Object.values(obj)){
-  if(v instanceof HTMLVideoElement){v.onseeked=null;v.pause();v.removeAttribute('src');v.load();}
+  if(v instanceof HTMLVideoElement){cancelVideoRefresh(v);v.onseeked=null;v.pause();v.removeAttribute('src');v.load();}
   else if(v instanceof HTMLImageElement)v.removeAttribute('src');
  }
 }
@@ -362,6 +362,26 @@ function previewVideosReady(videos,t){
 // Track decoder inactivity, not total playback time. Reset on successful
 // decoding, explicit recovery, or a new layout/selection.
 let previewVideoWaits=new WeakMap();
+// A completed native seek is not necessarily a newly presented video
+// texture. Redraw once on presentation and once on the next paint for
+// a paused preview. Neither callback changes the clock or seeks again.
+const previewVideoRefresh=new WeakMap();
+function cancelVideoRefresh(v){
+ const old=previewVideoRefresh.get(v);if(!old)return;
+ previewVideoRefresh.delete(v);
+ if(old.frame!=null)cancelAnimationFrame(old.frame);
+ if(old.media!=null&&typeof v.cancelVideoFrameCallback==='function')v.cancelVideoFrameCallback(old.media);
+}
+function refreshDecodedPreview(v,target,generation,portrait){
+ cancelVideoRefresh(v);
+ const pending={frame:null,media:null};previewVideoRefresh.set(v,pending);
+ const current=()=>previewVideoRefresh.get(v)===pending&&!exporting&&generation===assetGen&&(cv.width<cv.height)===portrait&&audio.paused&&readyAssets&&!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-target)<.002&&Math.abs(videoTime(v,audio.currentTime||0)-target)<.002;
+ const redraw=()=>{if(current()){frameTime=-1;draw(true);}};
+ pending.frame=requestAnimationFrame(()=>{pending.frame=null;redraw();});
+ if(typeof v.requestVideoFrameCallback==='function'){
+  pending.media=v.requestVideoFrameCallback(()=>{pending.media=null;redraw();});
+ }
+}
 function resetPreviewVideoWaits(){previewVideoWaits=new WeakMap();}
 function pendingPreviewVideo(v,now){
  const started=previewVideoWaits.get(v);
@@ -383,7 +403,11 @@ function syncPreviewVideos(videos,t,precise=false){
    // Keep the last complete composition until all active videos are ready.
    ready=false;pendingPreviewVideo(v,now);
    const generation=assetGen,portrait=cv.width<cv.height;
-   v.onseeked=()=>{v.onseeked=null;if(!exporting&&generation===assetGen&&(cv.width<cv.height)===portrait){frameTime=-1;draw(true)}};
+   cancelVideoRefresh(v);
+   v.onseeked=()=>{v.onseeked=null;if(!exporting&&generation===assetGen&&(cv.width<cv.height)===portrait){
+    frameTime=-1;draw(true);
+    if(audio.paused&&!v.seeking&&Math.abs(v.currentTime-target)<.002)refreshDecodedPreview(v,target,generation,portrait);
+   }};
    v.currentTime=target;
   }
  }
@@ -408,7 +432,7 @@ function seekVideoFrame(v,target,signal){
   try{if(Math.abs(v.currentTime-target)>=.002)v.currentTime=target;check();}catch(e){finish(e)}
  });
 }
-async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
+async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);cancelVideoRefresh(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 const catalogEntries=new Map();let catalogFontVersion=0;
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function buildCatalog(){

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia,visualWaveSample,interpolatedWave} from '../web/engine.js';
+import {render,emptySignal,drawGlitchTitle,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia,visualWaveSample,interpolatedWave} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -380,3 +380,27 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  }
 }
 console.log('Declarative and built-in glyph ink stays in the clip for 12 layouts PASS');
+
+{
+ // Deliberately exaggerated ink extents expose clipping in RGB passes.
+ const title='j\u0301 Қазақша\nҒажап English\nРусский текст';
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const hit of [0,1]){
+  const calls=[];let clip,depth=0;
+  const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},translate(){},beginPath(){},rect(x,y,w,h){clip={x,y,w,h};},clip(){},
+   measureText(v){const size=Number(this.font.match(/([\d.]+)px/)?.[1]||12),width=[...v].length*size*.55;
+    return {width,actualBoundingBoxLeft:width/2+.12*size,actualBoundingBoxRight:width/2+.13*size,actualBoundingBoxAscent:.9*size,actualBoundingBoxDescent:.35*size};},
+   fillText(value,x,y){calls.push({value,x,y,...this.measureText(value)});}};
+  drawGlitchTitle(ctx,title,w,h,Math.PI/58,hit);
+  const passes=hit?3:1;assert(calls.length>=3*passes&&calls.length%passes===0);
+  const count=calls.length/passes;
+  for(let i=0;i<passes;i++)assert.equal(calls.slice(i*count,(i+1)*count).map(x=>x.value).join(''),title.replaceAll('\n',''));
+  for(const p of calls){
+   assert(p.x-p.actualBoundingBoxLeft>=clip.x-1e-6);
+   assert(p.x+p.actualBoundingBoxRight<=clip.x+clip.w+1e-6);
+   assert(p.y-p.actualBoundingBoxAscent>=clip.y-1e-6);
+   assert(p.y+p.actualBoundingBoxDescent<=clip.y+clip.h+1e-6);
+  }
+  assert.equal(depth,0);
+ }
+}
+console.log('Glitch RGB title preserves all glyphs in four output sizes PASS');

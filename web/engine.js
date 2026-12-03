@@ -725,7 +725,7 @@ export function glitchTitleLayout(w,h){
  const u=Math.min(w,h);
  return {x:w/2,y:h*.445,w:w*.84,h:h*.11,size:Math.min(u*.067,w*.075)};
 }
-function drawGlitchTitle(c,value,w,h,t,hit){
+export function drawGlitchTitle(c,value,w,h,t,hit){
  if(!value)return;
  const b=glitchTitleLayout(w,h),shift=hit*Math.min(w,h)*.012*Math.sin(t*29);
  c.save();try{
@@ -734,11 +734,19 @@ function drawGlitchTitle(c,value,w,h,t,hit){
    if(hit>.05){label(c,value,b.x+shift,b.y,b.size,{max:w*.86,weight:'900',color:'#ff43ac',alpha:hit*.8});label(c,value,b.x-shift,b.y,b.size,{max:w*.86,weight:'900',color:'#33e9ff',alpha:hit*.8});}
    label(c,value,b.x,b.y,b.size,{max:w*.86,weight:'900',glow:'#ce69fa'});return;
   }
-  const layout=layoutText(c,value,b.w,b.h,b.size,{weight:'900',font:'Arial, sans-serif',lineHeight:1.08});
-  c.translate(b.x,b.y);c.beginPath();c.rect(-w*.46,-b.h/2,w*.92,b.h);c.clip();
+  c.textAlign='center';c.textBaseline='middle';
+  const layout=layoutText(c,value,b.w,b.h,b.size,{weight:'900',font:'Arial, sans-serif',lineHeight:1.08,ink:true}),ink=layout.ink;
+  const clipHalf=w*.46;
+  c.translate(b.x,b.y);c.beginPath();c.rect(-clipHalf,-b.h/2,clipHalf*2,b.h);c.clip();
   c.font='900 '+layout.size+'px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';
-  const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2;
-  function pass(x,col,alpha,blur){c.save();try{c.globalAlpha*=alpha;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=blur;for(let i=0;i<layout.lines.length;i++)c.fillText(layout.lines[i],x,first+i*step,b.w);}finally{c.restore();}}
+  const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2+clamp(0,-b.h/2+ink.top,b.h/2-ink.bottom);
+  function pass(x,col,alpha,blur){c.save();try{
+   c.globalAlpha*=alpha;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=blur;
+   for(let i=0;i<layout.lines.length;i++){
+    const {left,right}=ink.lines[i],px=clamp(x,-clipHalf+left,clipHalf-right);
+    c.fillText(layout.lines[i],px,first+i*step,b.w);
+   }
+  }finally{c.restore();}}
   if(hit>.05){pass(shift,'#ff43ac',hit*.8,0);pass(-shift,'#33e9ff',hit*.8,0);}
   pass(0,'#ffffff',1,14);
  }finally{c.restore();}

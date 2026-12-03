@@ -577,7 +577,7 @@ try{
     const seeks=await page.evaluate(()=>window.__videoSeeks);
     assert(seeks.length>0&&seeks.every(x=>x.endsWith('/'+file)));
    }catch(error){
-    console.error('Orientation seek diagnostics',aspect,await page.evaluate(()=>({clock:document.getElementById('audio').currentTime,seeks:window.__videoSeeks,media:[...window.__videoMedia].map(([path,v])=>({path,time:v.currentTime,ready:v.readyState,seeking:v.seeking,error:v.error?.code})),status:document.getElementById('status').textContent})));
+    console.error('Orientation seek diagnostics',aspect,await page.evaluate(()=>({clock:document.getElementById('audio').currentTime,seeks:window.__videoSeeks,media:[...window.__videoMedia].map(([path,v])=>({path,time:v.currentTime,ready:v.readyState,seeking:v.seeking,error:v.error?.code})),status:document.getElementById('status').textContent,pixel:(()=>{const c=document.getElementById('preview');return Array.from(c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data);})()})));
     throw error;
    }
   }
