@@ -562,7 +562,7 @@ console.log('Measured abrupt tempo transitions preserve smooth envelopes and dis
 console.log('Multiple tempo transitions preserve smooth envelopes and absolute offsets PASS');
 
 // First reference-driven art package: actual geometry and complete spectral response.
-import {plasmaBranches,sunsetCloudShape,sunsetPuddle,clubLightCue,haloRadialTick,haloDrive,haloArcState} from '../web/engine.js';
+import {plasmaBranches,sunsetCloudShape,sunsetPuddle,clubLightCue,clubSpotGain,haloRadialTick,haloDrive,haloArcState} from '../web/engine.js';
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  for(let j=0;j<5;j++)for(const t of [0,4,21600]){
   const {x,y,r}=stageBurstLayout(w,h,j,t,1),branches=plasmaBranches(j,x,y,r,t);
@@ -582,6 +582,39 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
 assert(clubLightCue(1,emptySignal()).hot);
 assert(!clubLightCue(4,emptySignal()).hot);
 assert(clubLightCue(5.3,emptySignal()).hot);
+{
+ const s=emptySignal();s.high=1;s.mid=1;s.beat=1;s.onset=1;
+ assert.equal(clubSpotGain(s),1,'No extra spotlight gain for hats or broadband beats');
+ for(let i=0;i<=100;i++){
+  const amount=i/100,gain=clubSpotGain({...s,clubBassPulse:{amount}});
+  assert(Math.abs(gain-(1+.16*amount))<1e-12);
+  assert(gain>=1&&gain<=1.16+1e-12);
+ }
+ const d={n:120,sunsetAttacks:new Uint8Array(120)};d.sunsetAttacks[30]=255;
+ assert.equal(clubSpotGain({clubBassPulse:sunsetPulseAt(d,.5)}),1.16);
+ let previous=1.16;for(let i=1;i<=13;i++){
+  const gain=clubSpotGain({clubBassPulse:sunsetPulseAt(d,(30+i)/60)});
+  assert(gain<=previous&&gain>=1);previous=gain;
+ }
+ assert.equal(previous,1);
+ // Full render at fixed time/signal: extra light must be visible, but
+ // not recolor the independent display or brighten the entire room.
+ for(const [w,h] of [[640,360],[360,640]]){
+  const can=new Canvas(w,h),g=can.getContext('2d'),sig=emptySignal(),p={scene:'club'},m={artist:'Artist',track:'Song'};
+  render(g,p,m,sig,1,w,h,{});const before=Buffer.from(g.getImageData(0,0,w,h).data);
+  render(g,p,m,{...sig,clubBassPulse:{amount:1}},1,w,h,{});const after=Buffer.from(g.getImageData(0,0,w,h).data);
+  let delta=0,changed=0;for(let i=0;i<before.length;i+=4){
+   const d=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
+   delta+=d;if(d>0)changed++;
+  }
+  assert(changed>0&&delta/(w*h*3)<8,'Restrained local light gain must be visible without global flash');
+  const f=clubPhotoLayout(w,h),x=Math.floor(f.x+f.w/2),y=Math.floor(f.y+f.h/2),k=(y*w+x)*4;
+  assert.deepEqual(after.subarray(k,k+4),before.subarray(k,k+4),'Independent cover unaffected');
+  render(g,p,m,sig,1,w,h,{});assert(before.equals(Buffer.from(g.getImageData(0,0,w,h).data)));
+ }
+}
+console.log('Scene 04 ceiling spotlights: bass-only gain, bounded decay and both raster orientations PASS');
+
 console.log('Reference art: branch topology, clouds, reflected puddles, club cues and bounded halo ticks PASS');
 
 
