@@ -216,3 +216,36 @@ console.log('Manifest media keys preserve asset fallback and explicit photo over
  }
 }
 console.log('Legacy multiline layer text retains spaces and explicit lines at all four output sizes: PASS');
+
+{
+ // Legacy ring uses all frequency bins, respects count and mirrors like the
+ // configured ring, but keeps the original default 64-ray appearance.
+ const sig=emptySignal();sig.bands[63]=1;
+ const capture=(preset,w,h)=>{
+  const lines=[];let start,depth=0;
+  const ctx={globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){},moveTo(x,y){start=[x,y]},lineTo(x,y){lines.push([start,[x,y]])},stroke(){}};
+  render(ctx,preset,{},sig,0,w,h);assert.equal(depth,0);return lines;
+ };
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  const base={type:'ring',w:.5,h:.5},p={scene:'layers',layers:[base]};
+  assert.equal(capture(p,w,h).length,64);
+  for(const count of [8,13,32,64,128])for(const mirror of [false,true]){
+   const layer={...base,count,mirror},legacy=capture({scene:'layers',layers:[layer]},w,h),styled=capture({scene:'layers',layers:[{...layer,spectrum:{reach:.24,thickness:2}}]},w,h);
+   assert.equal(legacy.length,count);assert.deepEqual(legacy,styled);
+   assert(legacy.some(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>.01));
+  }
+  const portrait={...base,count:13,portrait:{count:32}};
+  assert.equal(capture({scene:'layers',layers:[portrait]},w,h).length,w<h?32:13);
+ }
+}
+console.log('Legacy ring count, mirrored spectrum and orientation override: PASS');
+{
+ const value='Әнші Русский English',p={scene:'layers',layers:[{type:'text',text:value,w:.8,h:.02,size:.09}]};
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  const calls=[];let depth=0,clipHeight=0;
+  const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){},rect(x,y,w,h){clipHeight=h},clip(){},measureText(v){return {width:[...v].length*Number(this.font.match(/([\d.]+)px/)?.[1]||12)*.6};},fillText(v,x,y){calls.push({v,y,size:Number(this.font.match(/([\d.]+)px/)[1])});}};
+  render(ctx,p,{},quiet,0,w,h);
+  assert.equal(calls.length,1);assert.equal(calls[0].v,value);assert(calls[0].size*1.2<=clipHeight+1e-7);assert.equal(depth,0);
+ }
+}
+console.log('Legacy short text rectangle: bounded one-line font, no truncation: PASS');

@@ -391,3 +391,27 @@ console.log('Sustained notes: 75 attacks retained, no false internal release bea
  assert(recovered.frames[60*71+65]>.9&&recovered.frames[60*71+68]>.9);
 }
 console.log('Browser fallback: ordinary mono/stereo preserved; opposite phase recovered, genuine silence stays zero PASS');
+
+{
+ // A fixed absolute beat gate loses all accents in a globally quiet track.
+ for(const amp of [.003,.001])for(const hz of [70,1600,5000]){
+  const input=Float32Array.from({length:sr*6},(_,i)=>{const t=i/sr,u=(t-.5)%.5;return amp*(.08*Math.sin(t*2*Math.PI*440)+(t>=.5&&u<.075?.8*Math.sin(2*Math.PI*hz*u)*Math.exp(-u*27):0));});
+  const out=analyse(input),hits=[];
+  for(let i=0;i<out.n;i++)if(out.frames[i*71+70]===1)hits.push(i/60);
+  assert.equal(hits.length,11);
+  for(let i=1;i<=11;i++)assert(hits.some(t=>Math.abs(t-i*.5)<.065),'Quiet accent '+hz+' '+amp);
+  assert(out.tempo&&Math.abs(out.tempo.bpm-120)<3);
+ }
+ for(const amp of [.00005,.0001,.0002,.0004,.001]){
+  const out=analyse(Float32Array.from({length:sr*5},(_,i)=>amp*Math.sin(i*2*Math.PI*440/sr)));
+  for(let i=10;i<out.n;i++)assert(out.frames[i*71+70]!==1);
+  assert.equal(out.tempo,null);
+ }
+ for(const amp of [.0002,.0004,.001,.003]){
+  let seed=12;
+  const out=analyse(Float32Array.from({length:sr*8},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return amp*(seed/4294967296*2-1);}));
+  for(let i=10;i<out.n;i++)assert(out.frames[i*71+70]!==1);
+  assert.equal(out.tempo,null);
+ }
+}
+console.log('Quiet music: 66 measured attacks recovered; steady quiet tones and seeded noise do not create repeated beats: PASS');
