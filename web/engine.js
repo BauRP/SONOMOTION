@@ -634,7 +634,9 @@ function sunsetPaintCloud(c,x,y,rx,ry,seed,top,base,rim){
  sunsetPath(c,p,grad(c,x,y-ry,x,y+ry,[[0,top],[.59,base],[1,rim]]));
  for(let j=0;j<7;j++){const q=(j-3)/3,xx=x+q*rx*.79,yy=y+ry*(.18+.22*rnd(seed+j+19)),rr=rx*(.15+.13*rnd(seed+j*11)),hh=ry*(.30+.30*rnd(seed+j*7));const a=[];
   for(let i=0;i<=20;i++){const v=i/20*TAU,k=.84+.18*rnd(seed+j*101+i);a.push([xx+Math.cos(v)*rr*k,yy+Math.sin(v)*hh*k]);}
-  sunsetPath(c,a,grad(c,xx,yy-hh,xx,yy+hh,[[0,base],[.74,base],[1,rim]]));}
+  sunsetPath(c,a,grad(c,xx,yy-hh,xx,yy+hh,[[0,base],[.64,base],[.87,rim],[1,rim]]));
+  // Broken warm edge, rather than a continuous smooth oval highlight.
+  const edge=a.slice(2,10).map(([px,py],i)=>[px,py-(.4+1.5*rnd(seed+j*7+i))]);line(c,edge,rim+'70',Math.max(.45,hh*.09));}
 }
 // Curved tapered trunk, individually curved lanceolate leaflets, irregular crown.
 function sunsetPalm(c,bx,by,tx,ty,spread,seed,col,detail=true){
@@ -677,6 +679,12 @@ function sunsetBackground(c,portrait){
  poly(g,[[760,348],[814,345],[869,332],[906,335],[941,326],[992,316],[1044,302],[1080,306],[1080,358]],'#201f32');
  poly(g,[[172,348],[185,339],[194,329],[201,331],[206,341],[219,350]],'#52313d');
  for(let i=0;i<32;i++){const right=i>=7,v=right?(i-7)/24:i/6,x=right?773+v*310:42+v*245,y=right?349-44*v:348-4*Math.sin(v*3.14),height=13+36*rnd(661+i*5),lean=(rnd(i+273)-.5)*19;sunsetPalm(g,x,y,x+lean,y-height,height*.43,801+i,'#493043',false);}
+ // Distant palms have narrow, vertically broken reflections at the same roots.
+ g.save();g.beginPath();g.rect(0,346,1080,53);g.clip();
+ for(let i=0;i<32;i++){const right=i>=7,v=right?(i-7)/24:i/6,x=right?773+v*310:42+v*245,y=right?349-44*v:348-4*Math.sin(v*3.14),height=13+36*rnd(661+i*5),lean=(rnd(i+273)-.5)*19;
+  g.save();g.translate(0,y*1.64);g.scale(1,-.64);g.globalAlpha=.36;sunsetPalm(g,x,y,x+lean,y-height,height*.43,801+i,'#493043',false);g.restore();}
+ for(let i=0;i<115;i++){const y=347+rnd(i+809)*50,x=rnd(i*19+120)*1080;line(g,[[x,y],[x+4+28*rnd(i+30),y]],i%3?'#d96a3760':'#ffb35a66',.6);}
+ g.restore();
  const trees=portrait?sunsetTrees.concat([[382,405,394,71,118,177],[692,402,687,19,132,183]]):sunsetTrees;
  g.save();g.beginPath();g.rect(0,350,1080,67);g.clip();
  for(const [bx,by,tx,ty,spread,seed] of trees){if(by<345)continue;g.save();g.translate(0,by*1.27);g.scale(1,-.27);g.globalAlpha=.21;sunsetPalm(g,bx,by,tx,ty,spread,seed,'#311c36',false);g.restore();}g.restore();
@@ -693,7 +701,8 @@ function sunsetBackground(c,portrait){
  for(let i=0;i<21;i++){let x=rnd(i*91+121)*1080,y=478+rnd(i*137+22)*119;if(i%3===0)poly(g,[[x,y],[x+9,y-3],[x+18,y+2],[x+12,y+7]],'#6689a190');}
  for(let i=0;i<2;i++){let x=58+i*37,y=366+i*5;poly(g,[[x,y],[x+17,y-3],[x+34,y+20],[x+49,y+19],[x+46,y+23],[x+25,y+23]],'#151c2a');line(g,[[x+5,y],[x-4,y+32],[x+43,y+31],[x+33,y+20]],'#111724',3);}
  for(const [bx,by,tx,ty,spread,seed] of trees){sunsetPalm(g,bx,by,tx,ty,spread,seed,seed===33||seed===63?'#172032':'#202030',true);poly(g,[[bx-5,by],[bx+5,by],[bx+(bx<540?83:-78),by+17],[bx+(bx<540?54:-53),by+19]],'#14182475');}
- g.save();g.globalAlpha=.13;for(let i=0;i<8500;i++){const x=rnd(i*17+290)*1080,y=rnd(i*29+709)*606;rect(g,x,y,.6+rnd(i+8)*1.1,.55,i%2?'#d88371':'#172034');}g.restore();
+ // Static fine material grain is generated once, never as frame noise.
+ g.save();g.globalAlpha=.15;for(let i=0;i<14000;i++){const x=rnd(i*17+290)*1080,y=rnd(i*29+709)*606;rect(g,x,y,.6+rnd(i+8)*1.1,.55,i%2?'#d88371':'#172034');}g.restore();
  sunsetArtCache.set(key,a);return a;
 }
 export function sunsetDeckLayout(w,h){
