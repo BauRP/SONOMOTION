@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -114,6 +114,40 @@ assert.equal(sunsetFlash(emptySignal()),0);
 assert.equal(sunsetFlash({beat:1,onset:1}),.34);
 assert(sunsetFlash({beat:.5,onset:.5})<.01);
 console.log('Scene 02 proportions, deterministic painting, bounded motion, flash and timed word transitions: PASS');
+{
+ const n=1200,stride=71,frames=new Float32Array(n*stride);
+ for(let f=0;f<n;f++){
+  const o=f*stride;frames[o+67]=1;frames[o+69]=1;frames[o+70]=1;
+  if([30,598,660,900].some(k=>f>=k&&f<k+5)){frames[o+64]=.8;frames[o+65]=.8;}
+ }
+ const d={n,stride,frames},blocks=[0,600].map(start=>({n:600,stride,frameOffset:start,frames:frames.subarray(start*stride,(start+600)*stride)}));
+ for(let f=0;f<1199;f+=.25){
+  const i=Math.min(1,Math.floor(Math.round(f)/600)),pulse=sunsetPulseAt(d,f/60),local=sunsetPulseAt(blocks[i],(f-i*600)/60,blocks[i-1]);
+  assert.equal(local?.frame,pulse?.frame);
+  assert(Math.abs((local?.amount||0)-(pulse?.amount||0))<1e-9);
+  for(const [w,h] of [[1920,1080],[1080,1920],[1280,720],[720,1280]]){
+   const v=sunsetMotion({sunsetPulse:local},f/60,w,h);
+   assert(v.z>=1&&v.z<=1.068+1e-9);
+   assert(Math.abs(v.dx)<=(v.z-1)*w/2&&Math.abs(v.dy)<=(v.z-1)*h/2);
+  }
+ }
+ for(const k of [30,598,660,900]){
+  const pulse=sunsetPulseAt(d,k/60);assert(pulse?.amount>.5);
+  assert(sunsetMotion({sunsetPulse:pulse},k/60,1920,1080).z>1.03);
+  assert.equal(sunsetPulseAt(d,(k+13)/60),null);
+ }
+ for(const values of [{high:1,beat:1,onset:1},{mid:1,beat:1,onset:1},{bass:1,beat:1,onset:1}]){
+  assert.deepEqual(sunsetMotion(values,1,1920,1080),{z:1,dx:0,dy:0});
+ }
+ for(const [w,h] of [[640,360],[360,640]]){
+  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'sunset'},m={title:'STATIC',artist:'Artist',track:'Song'},sig=emptySignal();
+  render(ctx,p,m,sig,.5,w,h,{});const still=canvas.toBufferSync('png');
+  render(ctx,p,m,{...sig,sunsetPulse:sunsetPulseAt(d,.5)},.5,w,h,{});assert(!still.equals(canvas.toBufferSync('png')),'Bass pulse must actually move the raster');
+  render(ctx,p,m,sig,.5,w,h,{});assert(still.equals(canvas.toBufferSync('png')),'Rendering a previous pulse must not leave camera state');
+ }
+}
+console.log('Scene 02 bass-only camera geometry, fractional block boundary, stationary highs and rendered displacement PASS');
+
 
 const isolated=emptySignal();isolated.high=1;
 assert.equal(speakerPulse(isolated,'bass'),0);assert.equal(speakerPulse(isolated,'mid'),0);assert.equal(speakerPulse(isolated,'high'),.7);
