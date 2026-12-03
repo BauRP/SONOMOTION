@@ -525,8 +525,10 @@ $('music').onchange=async()=>{
    const r=await libraryRequest(path,f,4200000,'Не получено подтверждение подготовки аудио');candidate=r.id;candidateSession=candidate;duration=r.duration;
    payload={remote:{id:candidate,samples:r.samples,token:info.token,disk:true},rate:r.rate,duration};
   }else{
-   const ac=new AudioContext({sampleRate:24000});let decoded;
-   try{decoded=await ac.decodeAudioData(await f.arrayBuffer())}finally{await ac.close()}
+   // Analysis does not need a playback device. The decoder resamples at
+   // 24 kHz and retains the source channels for the analysis mix.
+   const decoder=new OfflineAudioContext(1,1,24000);
+   const decoded=await decoder.decodeAudioData(await f.arrayBuffer());
    duration=decoded.duration;if(duration>3600)throw Error('Без FFmpeg максимальная длительность — 60 минут');
    const rate=decoded.sampleRate,mono=mixAnalysisChannels(decoded);
    payload={samples:mono,rate,duration};transfer=[mono.buffer];

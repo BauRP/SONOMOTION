@@ -691,4 +691,53 @@ try{
  assert(displayedChange>0&&displayedChange<10,driftStatus);
  assert.deepEqual(errors,[]);
  console.log('Browser: short-track measured tempo range through native disk analysis PASS');
+
+ // The local decoder must work even if the audio output device cannot open.
+ const fallbackPage=await browser.newPage(),fallbackErrors=[];
+ fallbackPage.on('pageerror',error=>fallbackErrors.push(error.message));
+ try{
+  await fallbackPage.route('**/api/info',async route=>{
+   const response=await route.fetch();
+   await route.fulfill({response,json:{...await response.json(),audioDecode:false}});
+  });
+  await fallbackPage.addInitScript(()=>{
+   const NativeWorker=window.Worker;
+   window.AudioContext=class {constructor(){throw new DOMException('Unavailable output device','NotSupportedError');}};
+   window.Worker=class extends NativeWorker {
+    postMessage(data,transfer){
+     if(data.samples){
+      const {samples,rate}=data;
+      const magnitude=hz=>{
+       let re=0,im=0;const length=rate/4;
+       for(let i=0;i<length;i++){
+        const v=samples[rate/2+i],angle=2*Math.PI*hz*i/rate;
+        re+=v*Math.cos(angle);im+=v*Math.sin(angle);
+       }
+       return 2*Math.hypot(re,im)/length;
+      };
+      window.__decodedAudio={rate,samples:samples.length,signal:magnitude(440),alias:magnitude(9000)};
+     }
+     return super.postMessage(data,transfer);
+    }
+   };
+  });
+  const inputRate=48000,stereoSamples=inputRate*2,stereo=Buffer.alloc(44+stereoSamples*4);
+  wav.copy(stereo,0,0,44);
+  stereo.writeUInt32LE(stereo.length-8,4);stereo.writeUInt16LE(2,22);stereo.writeUInt32LE(inputRate,24);
+  stereo.writeUInt32LE(inputRate*4,28);stereo.writeUInt16LE(4,32);stereo.writeUInt32LE(stereoSamples*4,40);
+  for(let i=0;i<stereoSamples;i++){
+   const t=i/inputRate,v=Math.round(32767*(.25*Math.sin(2*Math.PI*440*t)+.15*Math.sin(2*Math.PI*15000*t)));
+   stereo.writeInt16LE(v,44+i*4);stereo.writeInt16LE(-v,46+i*4);
+  }
+  await fallbackPage.goto(base);
+  await fallbackPage.locator('#catalog button[data-id="05-halo"]').waitFor();
+  await fallbackPage.locator('#music').setInputFiles({name:'native-decoder-unavailable.wav',mimeType:'audio/wav',buffer:stereo});
+  await fallbackPage.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:30000});
+  assert.match(await fallbackPage.locator('#status').textContent(),/Музыка готова/);
+  const result=await fallbackPage.evaluate(()=>window.__decodedAudio);
+  assert.equal(result.rate,24000);assert.equal(result.samples,48000);
+  assert(result.signal>.18&&result.alias<.01,JSON.stringify(result));
+  assert.deepEqual(fallbackErrors,[]);
+ }finally{await fallbackPage.close();}
+ console.log('Browser: local stereo analysis works without the output device and suppresses aliasing PASS');
 }finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}
