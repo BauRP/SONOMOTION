@@ -357,14 +357,14 @@ function tempoTrendTracker(){
  };
 }
 function sectionTempoTracker(n){
- const sectionFrames=1200,sections=[];let current=0,tracker=tempoTracker(),trend=tempoTrendTracker(),lastFrame=-1;
- const enabled=n>sectionFrames;
+ const sectionFrames=1200,sectionCount=Math.ceil(n/sectionFrames),sections=[];
+ let current=0,tracker=sectionCount>1?tempoTracker():null,trend=tempoTrendTracker(),lastFrame=-1;
  function advance(frame){
-  const index=Math.min(Math.ceil(n/sectionFrames)-1,Math.floor(frame/sectionFrames));
+  const index=Math.min(sectionCount-1,Math.floor(frame/sectionFrames));
   while(current<index){sections.push(trend.result()||tracker.result());tracker=tempoTracker();trend=tempoTrendTracker();current++;}
  }
  return {
-  push(frame){if(enabled){
+  push(frame){
    if(!Number.isInteger(frame)||frame<0||frame<=lastFrame)return;
    const previousSection=current;
    advance(frame);
@@ -372,10 +372,17 @@ function sectionTempoTracker(n){
    // never bridge silence or invent an accent.
    if(current===previousSection+1&&lastFrame>=0&&frame-lastFrame<=90)tracker.push(lastFrame);
    if(lastFrame>=0&&current===previousSection)trend.push(lastFrame,frame);
-   tracker.push(frame);lastFrame=frame;
-  }},
-  pause(frame){if(enabled){advance(frame);tracker.pause();trend.pause();lastFrame=-1;}},
-  result(){if(!enabled)return null;advance(n-1);sections.push(trend.result()||tracker.result());return {sectionFrames,sections};}
+   tracker?.push(frame);lastFrame=frame;
+  },
+  pause(frame){advance(frame);tracker?.pause();trend.pause();lastFrame=-1;},
+  result(){
+   advance(n-1);
+   const last=trend.result()||tracker?.result()||null;
+   // Keep the global-tempo path for a short track without measured drift.
+   if(sectionCount===1&&!last)return null;
+   sections.push(last);
+   return {sectionFrames,sections};
+  }
  };
 }
 const edges=Array.from({length:B+1},(_,j)=>25*Math.pow(12000/25,j/B)*N/SR);

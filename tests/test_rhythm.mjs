@@ -522,3 +522,29 @@ console.log('All 64 visual bands: leakage suppression and genuine secondary tone
  const paused=get.tempoTrendTracker();let f=30;for(let i=0;i<20;i++){const g=60-i;paused.push(f,f+g);f+=g;if(i===10)paused.pause();}assert.equal(paused.result(),null);
 }
 console.log('Local measured tempo drift: five PCM tracks, trend guard and no invented beats PASS');
+
+// A short track can contain enough measured full beats to show tempo drift.
+for(const [seconds,from,to] of [[15,48,25],[19,68,57],[20,28,49]]){
+ const frames=seconds*60,starts=[];
+ for(let frame=25;frame<frames-18;frame+=Math.round(from+(to-from)*frame/frames))starts.push(frame);
+ let index=0;
+ const pcm=Float32Array.from({length:sr*seconds},(_,i)=>{
+  const time=i/sr;
+  while(index+1<starts.length&&time>=starts[index+1]/60)index++;
+  const elapsed=time-starts[index]/60;
+  const kick=elapsed>=0&&elapsed<.065?.65*Math.sin(2*Math.PI*70*elapsed)*Math.exp(-elapsed*50):0;
+  return .04*Math.sin(2*Math.PI*330*time)+kick;
+ });
+ const out=analyse(pcm);
+ assert.equal(out.tempoSections?.sections.length,1,`Expected one measured section at ${seconds} seconds`);
+ const {trend}=out.tempoSections.sections[0];
+ assert(trend&&trend.startFrame>=0&&trend.endFrame<frames);
+ assert.equal(Math.sign(trend.endPeriodFrames-trend.startPeriodFrames),Math.sign(to-from));
+ const hits=Array.from({length:out.n},(_,i)=>i).filter(i=>out.frames[i*71+70]===1);
+ assert(starts.every(f=>hits.some(h=>Math.abs(h-f)<=3)));
+ assert(hits.every(h=>h===0||starts.some(f=>Math.abs(h-f)<=3)));
+}
+assert.equal(r.tempoSections,null);
+assert.equal(steady.tempoSections,null);
+assert.equal(silence.tempoSections,null);
+console.log('Measured short-track tempo drift: 15, 19 and 20 seconds PASS');

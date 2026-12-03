@@ -10,8 +10,9 @@ function status(s,error=false){$('status').textContent=s;$('status').className=e
 function playbackClock(t){return fmtTime(t);}
 function tempoDescription(d){
  const reliable=x=>x&&x.confidence>=.65&&Number.isFinite(x.bpm)&&x.bpm>0;
- const values=d.tempoSections?.sections?.filter(reliable).flatMap(x=>x.trend?[36000/x.trend.startPeriodFrames,36000/x.trend.endPeriodFrames]:[x.bpm]).filter(Number.isFinite)||[];
- if(values.length>1){const lo=Math.min(...values),hi=Math.max(...values);if(hi-lo>=10)return ' · Темп меняется: около '+Math.round(lo)+'–'+Math.round(hi)+' BPM';}
+ const sections=d.tempoSections?.sections?.filter(reliable)||[];
+ const values=sections.flatMap(x=>x.trend?[3600/x.trend.startPeriodFrames,3600/x.trend.endPeriodFrames]:[x.bpm]).filter(Number.isFinite);
+ if(values.length>1){const lo=Math.min(...values),hi=Math.max(...values);if(hi-lo>=10||sections.some(x=>x.trend))return ' · Темп меняется: около '+Math.round(lo)+'–'+Math.round(hi)+' BPM';}
  if(reliable(d.tempo))return ' · Темп около '+Math.round(d.tempo.bpm)+' BPM';
  if(values.length)return ' · Темп на отдельных участках: около '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' BPM';
  return '';

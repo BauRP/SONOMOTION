@@ -665,4 +665,30 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.__playWhileSeeking),[false]);
  assert.deepEqual(errors,[]);
  console.log('Browser: play waits for audio seek completion PASS');
+
+ // A slow accelerando can span fewer than 10 BPM and still be measured.
+ const driftFrames=19*60,driftSamples=19*sr,driftWav=Buffer.alloc(44+driftSamples*2),beats=[];
+ wav.copy(driftWav,0,0,44);
+ driftWav.writeUInt32LE(driftWav.length-8,4);
+ driftWav.writeUInt32LE(driftSamples*2,40);
+ for(let frame=25;frame<driftFrames-18;frame+=Math.round(68-11*frame/driftFrames))beats.push(frame);
+ let beatIndex=0;
+ for(let i=0;i<driftSamples;i++){
+  const time=i/sr;
+  while(beatIndex+1<beats.length&&time>=beats[beatIndex+1]/60)beatIndex++;
+  const elapsed=time-beats[beatIndex]/60;
+  const kick=elapsed>=0&&elapsed<.065?.65*Math.sin(2*Math.PI*70*elapsed)*Math.exp(-elapsed*50):0;
+  driftWav.writeInt16LE(Math.round(32767*(.04*Math.sin(2*Math.PI*330*time)+kick)),44+i*2);
+ }
+ await page.locator('#music').setInputFiles({name:'short-accelerando.wav',mimeType:'audio/wav',buffer:driftWav});
+ await page.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:60000});
+ const driftStatus=await page.locator('#status').textContent();
+ const driftRange=driftStatus.match(/Музыка готова · Темп меняется: около (\d+)–(\d+) BPM/);
+ assert(driftRange,driftStatus);
+ const lowTempo=Number(driftRange[1]),highTempo=Number(driftRange[2]);
+ assert(lowTempo>=52&&lowTempo<=55&&highTempo>=60&&highTempo<=64,driftStatus);
+ const displayedChange=highTempo-lowTempo;
+ assert(displayedChange>0&&displayedChange<10,driftStatus);
+ assert.deepEqual(errors,[]);
+ console.log('Browser: short-track measured tempo range through native disk analysis PASS');
 }finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}
