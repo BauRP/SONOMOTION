@@ -1,4 +1,4 @@
-import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,sunsetPulseAt,SUNSET_HISTORY_FRAMES} from './engine.js';
+import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,sunsetPulseAt} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
@@ -174,28 +174,26 @@ function seekPreview(t,commit=false){
  draw(true);
  if(commit){const intent=seekResume;seekResume=null;if(intent)void finishPreviewSeek(intent);}
 }
-function sceneHistoryFrames(scene){
- return scene==='stage'?STAGE_HISTORY_FRAMES:scene==='sunset'?SUNSET_HISTORY_FRAMES:0;
+function stageSignal(d,t,previous=null){
+ const s=signalAt(d,t);s.stageEvents=stageEventsAt(d,t,previous);return s;
 }
-function sceneSignal(scene,d,t,previous=null){
- const s=signalAt(d,t);
- if(scene==='stage')s.stageEvents=stageEventsAt(d,t,previous);
- if(scene==='sunset')s.sunsetPulse=sunsetPulseAt(d,t,previous);
+function stagePreviousStart(d,t){
+ const f=frameIndex(d,t),start=analysisBlockStart(d,t);
+ return start>0&&f-start<STAGE_HISTORY_FRAMES?start-600:null;
+}
+function sunsetCameraSignal(s,d,t,scene){
+ if(scene==='sunset')s.sunsetPulse=sunsetPulseAt(d,t);
  return s;
 }
-function scenePreviousStart(d,t,scene){
- const f=frameIndex(d,t),start=analysisBlockStart(d,t);
- return start>0&&f-start<sceneHistoryFrames(scene)?start-600:null;
-}
 function previewSignal(d,t){
- const scene=selected?.scene,history=sceneHistoryFrames(scene);
- if(!d?.disk)return sceneSignal(scene,d,t);
+ const scene=selected?.scene,stage=scene==='stage';
+ if(!d?.disk)return sunsetCameraSignal(stage?stageSignal(d,t):signalAt(d,t),d,t,scene);
  const f=frameIndex(d,t),start=analysisBlockStart(d,t),block=analysisBlocks.get(start);
- const previous=scenePreviousStart(d,t,scene);
+ const previous=stage?stagePreviousStart(d,t):null;
  const missing=!block?start:previous!==null&&!analysisBlocks.has(previous)?previous:null;
  if(missing!==null){frameTime=-1;if(!analysisError&&!audio.paused&&!playbackPending){void resumeBufferedPreview(d);return null;}if(!analysisError)prioritizePreviewBlock(missing);if(!analysisError&&!analysisPending.has(missing)&&analysisPending.size<2)getBlock(d,missing).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
- return history?sceneSignal(scene,block,t-start/60,previous===null?null:analysisBlocks.get(previous)):signalAt(block,(f-start)/60);
+ return sunsetCameraSignal(stage?stageSignal(block,t-start/60,previous===null?null:analysisBlocks.get(previous)):signalAt(block,(f-start)/60),d,t,scene);
 }
 // Media seeking can outlive currentTime's synchronous update.
 function waitPreviewAudioSeek(media,signal){
@@ -233,7 +231,7 @@ async function recoverPreviewAnalysis(){
   if(!sameScene()||audio.seeking)return false;
   // The browser may clamp the requested seek to a real decodable position.
   t=audio.currentTime||0;start=d.disk?analysisBlockStart(d,t):null;
-  if(d.disk){prioritizePreviewBlock(start);await waitForExportValue(getBlock(d,start),signal);const previous=scenePreviousStart(d,t,preset.scene);if(previous!==null){prioritizePreviewBlock(previous);await waitForExportValue(getBlock(d,previous),signal);}}
+  if(d.disk){prioritizePreviewBlock(start);await waitForExportValue(getBlock(d,start),signal);const previous=preset.scene==='stage'?stagePreviousStart(d,t):null;if(previous!==null){prioritizePreviewBlock(previous);await waitForExportValue(getBlock(d,previous),signal);}}
   if(!current()||audio.seeking)return false;
   await seekExportVideos(videos(),t,signal);
   if(!current())return false;
@@ -245,20 +243,20 @@ async function recoverPreviewAnalysis(){
  finally{if(previewRecovery===controller)previewRecovery=null;playbackPending=false;updateControls();}
 }
 function createExportSignal(d,signal,scene){
- const history=sceneHistoryFrames(scene);
+ const stage=scene==='stage';
  let currentStart=-1,currentBlock=null,previousBlock=null;
  return async t=>{
   if(signal?.aborted)throw Error('Экспорт отменён');
-  if(!d.disk)return sceneSignal(scene,d,t);
+  if(!d.disk)return sunsetCameraSignal(stage?stageSignal(d,t):signalAt(d,t),d,t,scene);
   const f=frameIndex(d,t),start=Math.floor(f/600)*600;
   if(start!==currentStart){
-   previousBlock=history&&currentStart===start-600?currentBlock:null;
+   previousBlock=stage&&currentStart===start-600?currentBlock:null;
    currentBlock=await waitForExportValue(getBlock(d,start),signal);currentStart=start;
-   if(history&&start>0&&!previousBlock)previousBlock=await waitForExportValue(getBlock(d,start-600),signal);
+   if(stage&&start>0&&!previousBlock)previousBlock=await waitForExportValue(getBlock(d,start-600),signal);
    // Prefetch exactly one next block; failure is retried at its actual boundary.
    if(start+600<d.n)getBlock(d,start+600).catch(()=>{});
   }
-  return history?sceneSignal(scene,currentBlock,t-start/60,previousBlock):signalAt(currentBlock,(f-start)/60);
+  return sunsetCameraSignal(stage?stageSignal(currentBlock,t-start/60,previousBlock):signalAt(currentBlock,(f-start)/60),d,t,scene);
  };
 }
 // Reset the bitmap and entire context state after a failed render.
