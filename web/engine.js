@@ -838,7 +838,7 @@ export function walkStep(t,side){
  const pivot=angle<0?-8:18,cs=Math.cos(angle),sn=Math.sin(angle);
  const ankleX=x+pivot-pivot*cs+4*sn;
  const sole=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([u,v])=>u*sn+v*cs));
- const bob=1.15*Math.cos(TAU*2*t/walkPeriod),hip=[side*1.8,-79+bob],ankle=[ankleX,-sole-lift];
+ const bob=-1.3*Math.cos(TAU*2*t/walkPeriod),hip=[side*1.8+.95*Math.sin(TAU*2*t/walkPeriod),-79+bob],ankle=[ankleX,-sole-lift];
  const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],len=Math.hypot(dx,dy),upper=42,lower=43,d=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,len));
  const proj=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-proj*proj)),ux=dx/len,uy=dy/len;
  const knee=[hip[0]+ux*proj+uy*bend,hip[1]+uy*proj-ux*bend];
@@ -877,36 +877,101 @@ function walkShape(c,fill,ink,draw,width=1){
  c.beginPath();draw(c);c.closePath();c.fillStyle=fill;c.fill();
  if(ink){c.strokeStyle=ink;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();}
 }
-function walkLimb(c,a,b,d,wa,wb,wd,color,ink){
- const norm=(p,q)=>{const x=q[0]-p[0],y=q[1]-p[1],l=Math.hypot(x,y)||1;return [-y/l,x/l]};
- const n=norm(a,b),m=norm(b,d),j=[(n[0]+m[0])*.5,(n[1]+m[1])*.5],at=(p,v,w)=>[p[0]+v[0]*w,p[1]+v[1]*w];
- const p=at(a,n,wa),q=at(b,j,wb),r=at(d,m,wd),u=at(d,m,-wd),v=at(b,j,-wb),z=at(a,n,-wa);
- walkShape(c,color,ink,c=>{c.moveTo(...p);c.quadraticCurveTo(q[0]+1,q[1],...r);c.lineTo(...u);c.quadraticCurveTo(v[0],v[1],...z);},1);
+// Rounded swept garment: construct the two sides of one continuous silhouette
+// from the local tangent of a softened anatomical joint. No miter joins.
+export function walkLimbOutline(a,b,d,wa,wb,wd){
+ const mix=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+ const before=mix(b,a,.24),after=mix(b,d,.24);
+ const nodes=[a,mix(a,b,.40),before];
+ for(let i=1;i<=7;i++){const u=i/8;nodes.push(mix(mix(before,b,u),mix(b,after,u),u));}
+ nodes.push(after,mix(b,d,.69),d);
+ const widths=[wa,wa*.91,wb*1.04,...Array(7).fill(wb),wb*.99,wd+(wb-wd)*.42,wd];
+ const left=[],right=[];
+ for(let i=0;i<nodes.length;i++){
+  const p=nodes[i],lo=nodes[Math.max(0,i-1)],hi=nodes[Math.min(nodes.length-1,i+1)];
+  const dx=hi[0]-lo[0],dy=hi[1]-lo[1],length=Math.hypot(dx,dy)||1,r=widths[i];
+  const nx=-dy/length*r,ny=dx/length*r;
+  left.push([p[0]+nx,p[1]+ny]);right.push([p[0]-nx,p[1]-ny]);
+ }
+ return {left,right,nodes};
+}
+function walkContour(c,shape){
+ const {left,right}=shape,mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+ c.beginPath();c.moveTo(...left[0]);
+ for(let i=1;i<left.length-1;i++)c.quadraticCurveTo(...left[i],...mid(left[i],left[i+1]));
+ c.lineTo(...left.at(-1));c.quadraticCurveTo(...shape.nodes.at(-1),...right.at(-1));
+ for(let i=right.length-2;i>0;i--)c.quadraticCurveTo(...right[i],...mid(right[i],right[i-1]));
+ c.lineTo(...right[0]);c.quadraticCurveTo(...shape.nodes[0],...left[0]);c.closePath();
+}
+function walkLimb(c,a,b,d,wa,wb,wd,color,ink,detail=null){
+ const shape=walkLimbOutline(a,b,d,wa,wb,wd);
+ walkContour(c,shape);c.fillStyle=color;c.fill();
+ if(detail){
+  c.save();try{
+   // Folds and seam strokes can NEVER protrude outside the garment.
+   c.clip();
+   const {left,right,nodes}=shape,mid=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+   walkShape(c,detail.shade,null,c=>{
+    c.moveTo(...right[0]);for(const p of right.slice(1))c.lineTo(...p);
+    for(let i=nodes.length-1;i>=0;i--)c.lineTo(...mid(nodes[i],right[i],.38));
+   });
+   line(c,[mid(nodes[1],left[1],.55),mid(nodes[3],left[3],.53),mid(nodes[7],left[7],.45),mid(nodes[10],left[10],.6)],detail.seam,.65);
+   // Broken folds at the knee and cuff, rather than exposed skeletal lines.
+   for(const i of [4,7,10]){
+    const p=mid(nodes[i],right[i],.72),q=mid(nodes[i],left[i],.16);
+    c.beginPath();c.moveTo(...p);c.quadraticCurveTo(nodes[i][0],nodes[i][1]+1.5,...q);
+    c.strokeStyle=detail.fold;c.lineWidth=.85;c.lineCap='round';c.stroke();
+   }
+  }finally{c.restore();}
+ }
+ walkContour(c,shape);c.strokeStyle=ink;c.lineWidth=.85;c.lineJoin='round';c.lineCap='round';c.stroke();
 }
 function walkShoe(c,pose,hero,ink,far){
  const [x,y]=pose.ankle;c.save();c.translate(x,y);c.rotate(pose.footAngle);
- walkShape(c,hero?(far?'#77706a':'#9b9389'):'#213e5d',ink,c=>{c.moveTo(-7,-7);c.quadraticCurveTo(-2,-4,4,-5);c.lineTo(9,-1);c.quadraticCurveTo(20,-1,18,4);c.lineTo(-8,4);c.quadraticCurveTo(-11,2,-7,-7);});
- line(c,[[-8,3],[5,3],[16,3]],hero?'#bdb3a2':'#466785',1.6);
- if(hero){line(c,[[-4,-3],[0,0],[3,-2],[7,0]],'#514b49',.85);line(c,[[8,0],[13,1],[16,0]],'#5b5752',.8);}
+ const upper=hero?(far?'#66666c':'#929299'):'#294b69',sole=hero?'#b5b3ad':'#547493';
+ // Entire shoe lies inside the heel/toe contact envelope used by walkStep.
+ walkShape(c,upper,ink,c=>{c.moveTo(-8,2);c.lineTo(-7,-6);c.quadraticCurveTo(-5,-8,-2,-6);c.quadraticCurveTo(2,-4,5,-5);c.lineTo(10,-2);c.quadraticCurveTo(17,-2,18,1);c.lineTo(18,3);c.quadraticCurveTo(14,4,9,4);c.lineTo(-7,4);c.quadraticCurveTo(-8,4,-8,2);},.75);
+ walkShape(c,sole,ink,c=>{c.moveTo(-7,1);c.quadraticCurveTo(3,2,9,1.5);c.lineTo(18,1);c.lineTo(18,3);c.quadraticCurveTo(14,4,9,4);c.lineTo(-7,4);},.55);
+ if(hero){
+  walkShape(c,far?'#88878a':'#b0afb0',ink,c=>{c.moveTo(-6,-5);c.lineTo(-2,-4);c.lineTo(1,-1);c.lineTo(-5,1);},.55);
+  walkShape(c,far?'#77767b':'#a7a6aa',ink,c=>{c.moveTo(3,-4);c.lineTo(6,-3);c.lineTo(11,0);c.lineTo(6,1);c.lineTo(1,-1);},.55);
+  line(c,[[7,-1],[11,-1],[15,0]],'#5b5b60',.6);
+  for(let j=0;j<3;j++)line(c,[[.3+j*2,-3.6+j*.5],[2+j*2,-2.4+j*.5]],'#d0cfca',.55);
+  for(let j=0;j<4;j++)line(c,[[-4+j*5,2.5],[-3+j*5,3.5]],'#6b6865',.55);
+ }
  c.restore();
 }
-function walkProfile(c,t,hero,kind,accent){
+export function walkProfile(c,t,hero,kind,accent){
  const ink=hero?'#382b29':'#24425f',hair=hero?'#49332b':kind%2?'#213d59':'#2a4a69',skin=hero?'#e8ae80':'#73a8d3';
  const coat=hero?'#dd611b':['#466e96','#365a7e','#416f98','#2d5277','#315b84','#294969'][kind%6];
  const pants=hero?'#29292c':'#264760',skirt=!hero&&(kind===2||kind===4),longHair=!hero&&(kind===4||kind===5);
  const far=walkStep(t,-1),near=walkStep(t,1),bob=near.bob;
  const legWidth=hero?1:kind===3?1.10:kind===1?.86:.94;
- // Fixed foot contact, with hip and upper body motion independent from feet.
- for(const [p,isFar] of [[far,true],[near,false]]){
-  if(skirt){walkLimb(c,p.hip,p.knee,p.ankle,4.5,3.7,2.4,isFar?'#5686b1':skin,ink);}
-  else{walkLimb(c,p.hip,p.knee,p.ankle,10.7*legWidth,8.1*legWidth,5.4*legWidth,isFar?(hero?'#222226':'#203d58'):pants,ink);
-   line(c,[[p.hip[0]+4,p.hip[1]+4],[p.knee[0]+2,p.knee[1]+2],[p.ankle[0]+2,p.ankle[1]-4]],hero?'#474348':'#385976',.85);
-   if(hero)line(c,[[p.knee[0]-3,p.knee[1]-1],[p.knee[0]+4,p.knee[1]+3]],'#4c4749',1);}
+ // Foot, ankle, trousers and pelvis share one rig. The leg begins INSIDE
+ // the pelvis, not at its exposed edge; the hoodie is painted over it.
+ const leg=(p,isFar)=>{
+  const root=[p.hip[0],p.hip[1]-6],dx=p.ankle[0]-p.knee[0],dy=p.ankle[1]-p.knee[1],len=Math.hypot(dx,dy)||1;
+  const cuff=[p.ankle[0]-dx/len*4.5,p.ankle[1]-dy/len*4.5];
+  // Back of the shoe and sock are overlapped by the trouser cuff.
   walkShoe(c,p,hero,ink,isFar);
- }
- c.save();c.translate(0,bob-23.45);c.scale(hero?1.04:kind===3?1.12:kind===1?.91:1,.87);
+  if(skirt){walkLimb(c,root,p.knee,p.ankle,4.8,3.9,3.0,isFar?'#5686b1':skin,ink);}
+  else{
+   walkLimb(c,cuff,p.ankle,[p.ankle[0],p.ankle[1]+1],4.2,3.7,3.2,hero?(isFar?'#898891':'#c4c3c1'):'#456783',ink);
+   const color=isFar?(hero?'#222329':'#203d58'):pants;
+   walkLimb(c,root,p.knee,cuff,11.8*legWidth,9.6*legWidth,6.2*legWidth,color,ink,
+    {shade:hero?(isFar?'#17191e':'#202127'):'#1c3853',seam:hero?'#525058':'#446584',fold:hero?'#17191f':'#1b3954'});
+  }
+ };
+ leg(far,true);
+ if(!skirt)walkShape(c,hero?'#29292c':'#264760',ink,c=>{
+  c.moveTo(-15,-89+bob);c.quadraticCurveTo(0,-92+bob,14,-88+bob);
+  c.quadraticCurveTo(17,-78+bob,11,-68+bob);c.quadraticCurveTo(0,-64+bob,-11,-68+bob);
+  c.quadraticCurveTo(-16,-77+bob,-15,-89+bob);
+ },.85);
+ leg(near,false);
+ c.save();c.translate(0,bob-18.5);c.scale(hero?1.12:kind===3?1.12:kind===1?.91:1,.90);
  const arm=walkerArmPose(t,-1,accent);
- if(!hero&&!skirt){walkLimb(c,arm.shoulder,arm.elbow,arm.hand,7,5.1,3.8,'#294b6c',ink);}
+ if(!hero){walkLimb(c,[arm.shoulder[0],arm.shoulder[1]-5],arm.elbow,arm.hand,7,5.4,3.8,'#294b6c',ink);circle(c,arm.hand[0],arm.hand[1]+1.5,3.6,skin,ink,.65);}
  // Neck connects the face to shoulders; the silhouette has a real nose,
  // jaw, ear, hairline, shoulder slope, cuffs and clothing folds.
  walkShape(c,skin,ink,c=>{c.moveTo(-5,-146);c.lineTo(6,-143);c.lineTo(7,-132);c.quadraticCurveTo(1,-126,-8,-133);c.lineTo(-7,-141);});
@@ -916,7 +981,7 @@ function walkProfile(c,t,hero,kind,accent){
   line(c,[[-7,-86],[-9+sway,-38]],'#4d7194',.9);line(c,[[7,-87],[10+sway,-38]],'#203e5a',.8);
  }
  const torso=hero?grad(c,-18,-130,18,-67,[[0,'#ff8b28'],[.35,'#ec6717'],[.72,coat],[1,'#b3420c']]):grad(c,-18,-130,18,-67,[[0,coat],[1,kind===3?'#28476a':'#315579']]);
- walkShape(c,torso,ink,c=>{c.moveTo(-9,-134);c.quadraticCurveTo(-21,-130,-20,-117);c.quadraticCurveTo(-18,-94,-17,-80);c.quadraticCurveTo(-20,-72,-13,-67);c.quadraticCurveTo(2,-64,15,-68);c.quadraticCurveTo(19,-73,15,-83);c.quadraticCurveTo(15,-104,12,-119);c.quadraticCurveTo(8,-132,-2,-134);});
+ walkShape(c,torso,ink,c=>{c.moveTo(-9,-134);c.bezierCurveTo(-17,-134,-23,-127,-22,-116);c.quadraticCurveTo(-21,-96,-18,-82);c.quadraticCurveTo(-21,-72,-14,-67);c.quadraticCurveTo(1,-63,16,-67);c.quadraticCurveTo(21,-71,17,-83);c.quadraticCurveTo(18,-104,14,-120);c.quadraticCurveTo(9,-132,-2,-134);});
  if(hero){
   // Hood folds backward; both hands rest at the kangaroo pocket.
   walkShape(c,'#ce5819',ink,c=>{c.moveTo(-8,-135);c.quadraticCurveTo(-26,-141,-24,-126);c.quadraticCurveTo(-24,-119,-13,-119);c.quadraticCurveTo(-14,-130,3,-131);});
@@ -925,16 +990,18 @@ function walkProfile(c,t,hero,kind,accent){
   walkShape(c,'#e36a20',ink,c=>{c.moveTo(-9,-127);c.quadraticCurveTo(2,-130,8,-118);c.quadraticCurveTo(11,-108,5,-99);c.lineTo(15,-85);c.quadraticCurveTo(12,-79,5,-81);c.quadraticCurveTo(-8,-89,-11,-98);c.quadraticCurveTo(-14,-112,-9,-127);});
   line(c,[[-8,-119],[-7,-107],[-5,-99],[4,-88]],'#ab410e',1.1);
   line(c,[[4,-129],[6,-119],[6,-105]],'#8d3610',1);line(c,[[9,-128],[11,-116],[10,-107]],'#8d3610',1);
-  line(c,[[-14,-70],[-2,-68],[13,-71]],'#8b3513',1.4);
+  walkShape(c,'#c24d13',ink,c=>{c.moveTo(-15,-73);c.quadraticCurveTo(0,-69,16,-73);c.lineTo(16,-67);c.quadraticCurveTo(2,-64,-14,-67);},.65);
+  for(let j=0;j<7;j++)line(c,[[-12+j*4,-70],[-12+j*4,-67.8]],'#9c3e10',.5);
+  line(c,[[-14,-70],[-2,-68],[13,-71]],'#8b3513',.8);
   walkShape(c,'#f98932',null,c=>{c.moveTo(-12,-123);c.quadraticCurveTo(-18,-111,-14,-99);c.lineTo(-11,-106);c.quadraticCurveTo(-14,-115,-8,-122);});
   walkShape(c,'#b4470e',null,c=>{c.moveTo(-12,-92);c.quadraticCurveTo(-4,-86,1,-83);c.lineTo(-1,-77);c.quadraticCurveTo(-10,-81,-12,-92);});
   line(c,[[3,-118],[4,-110],[1,-103]],'#fb9d4d',.95);line(c,[[-12,-83],[-10,-76],[-6,-74]],'#ef8734',.85);
   line(c,[[-13,-72],[-10,-69]],'#f18b33',.7);line(c,[[-3,-70],[-2,-67]],'#f18b33',.7);
  }else{
   const p=walkerArmPose(t,1,accent);
-  if(skirt){if(kind===4){walkLimb(c,[-5,-124],[4,-105],[7,-91],6.4,4.3,2.8,coat,ink);circle(c,7,-90,3,skin,ink,.7);}else{walkLimb(c,p.shoulder,p.elbow,p.hand,5.9,4.3,2.8,coat,ink);circle(c,p.hand[0],p.hand[1]+2,3,skin,ink,.7);}}
+  if(skirt){if(kind===4){walkLimb(c,[-5,-124],[4,-105],[7,-91],6.4,4.3,2.8,coat,ink);circle(c,7,-90,3,skin,ink,.7);}else{walkLimb(c,[p.shoulder[0],p.shoulder[1]-5],p.elbow,p.hand,6.5,4.8,3.3,coat,ink);circle(c,p.hand[0],p.hand[1]+1.5,3.5,skin,ink,.65);}}
   else if(kind===3){walkLimb(c,[-8,-122],[-7,-97],[10,-82],7.1,5.5,3.6,coat,ink);line(c,[[8,-91],[13,-83]],ink,.9);}
-  else{walkLimb(c,p.shoulder,p.elbow,p.hand,7,5,3.5,coat,ink);circle(c,p.hand[0],p.hand[1]+2,3.5,skin,ink,.7);}
+  else{walkLimb(c,[p.shoulder[0],p.shoulder[1]-5],p.elbow,p.hand,7.5,5.6,3.8,coat,ink);circle(c,p.hand[0],p.hand[1]+1.5,4,skin,ink,.65);}
   line(c,[[-14,-116],[-11,-96],[-12,-73]],'#233f5f',.9);
   if(kind===1||kind===3){walkShape(c,'#6e9bc1',ink,c=>{c.moveTo(-8,-133);c.lineTo(2,-127);c.lineTo(7,-132);c.lineTo(9,-119);c.lineTo(0,-123);c.lineTo(-7,-118);},.75);line(c,[[5,-121],[8,-109],[8,-85]],'#274765',.8);for(let z=0;z<4;z++)circle(c,8,-114+z*8,.7,'#274765');}
   else{line(c,[[-13,-129],[-2,-123],[8,-126]],'#567fa5',1.1);}
