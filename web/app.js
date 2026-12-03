@@ -241,8 +241,11 @@ function createExportSignal(d,signal){
   return signalAt(currentBlock,(f-start)/60);
  };
 }
+// Reset the bitmap and entire context state after a failed render.
+// A scene can throw after an inner save(), leaving a clip/transform on the stack.
+function resetFailedCanvas(canvas){canvas.width=canvas.width;}
 function failPreview(message){
- readyAssets=false;frameTime=-1;audio.pause();updateControls();
+ resetFailedCanvas(cv);readyAssets=false;frameTime=-1;audio.pause();updateControls();
  status(message+' Нажмите «Обновить» для повторной загрузки.',true);
 }
 function draw(force=false){
@@ -401,14 +404,14 @@ function buildCatalog(){
  for(let index=0;index<all.length;index++){
   const p=all[index];let e=catalogEntries.get(p.id);
   if(!e){const button=document.createElement('button'),thumb=document.createElement('canvas'),label=document.createElement('span');thumb.width=tw;thumb.height=th;button.dataset.id=p.id;button.append(thumb,label);e={button,thumb,label,key:null,refs:[]};catalogEntries.set(p.id,e);}
-  const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==exporting)button.disabled=exporting;if(label.textContent!==p.name)label.textContent=p.name;button.onclick=()=>select(p);
+  const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==exporting)button.disabled=exporting;if(label.textContent!==p.name)label.textContent=p.name;button.onclick=()=>{if(readyAssets&&selected?.id===p.id&&selected?._revision===p._revision)return;return select(p);};
   if(cat.children[index]!==button)cat.insertBefore(button,cat.children[index]??null);
   const m=model(p),im=sceneImages(p),refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;
   if(thumb.width!==tw||thumb.height!==th){thumb.width=tw;thumb.height=th;}
   const s=emptySignal();s.bass=.54;s.mid=.43;s.high=.48;s.energy=.5;s.beat=.35;s.bands=Float32Array.from({length:64},(_,i)=>.15+.46*Math.abs(Math.sin(i*.34))*Math.exp(-i/95));s.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.65)*.23);
-  try{render(thumb.getContext('2d'),p,m,s,1.4,tw,th,im);button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){const c=thumb.getContext('2d');c.clearRect(0,0,tw,th);button.title='Ошибка миниатюры: '+err.message;e.key=null;e.refs=[];}
+  try{render(thumb.getContext('2d'),p,m,s,1.4,tw,th,im);button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title='Ошибка миниатюры: '+err.message;e.key=null;e.refs=[];}
  }
 }
 let catalogUpdateTimer=null;

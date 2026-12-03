@@ -66,6 +66,37 @@ try{
   const r=c.getBoundingClientRect();return c.width===240&&c.height===135&&r.width>0&&Math.abs(r.height/r.width-135/240)<.025;
  })));
  console.log('Browser: catalog thumbnails match selected aspect and retain canvas identity PASS');
+ // A renderer throwing after an unbalanced save/transform must not leave
+ // the preview or thumbnail context corrupted on the next render.
+ await page.evaluate(()=>{
+  window.__arcOriginal=CanvasRenderingContext2D.prototype.arc;
+  window.__badCanvases=new Set();
+  CanvasRenderingContext2D.prototype.arc=function(...args){
+   const id=this.canvas.closest?.('button')?.dataset.id;
+   const key=this.canvas.id==='preview'?'preview':id==='05-halo'?'thumbnail':null;
+   if(key&&!window.__badCanvases.has(key)){
+    window.__badCanvases.add(key);this.save();this.translate(100,200);this.globalAlpha=.2;
+    throw Error('injected canvas state fault');
+   }
+   return window.__arcOriginal.apply(this,args);
+  };
+ });
+ try{
+  await page.locator('#aspect').selectOption('portrait');
+  await page.waitForFunction(()=>window.__badCanvases.size===2);
+  assert(await page.evaluate(()=>{
+   const canvases=[document.querySelector('#preview'),document.querySelector('[data-id="05-halo"] canvas')];
+   return canvases.every(c=>{const x=c.getContext('2d');return x.getTransform().isIdentity&&x.globalAlpha===1;});
+  }));
+  assert.match(await page.locator('#status').textContent(),/Ошибка предпросмотра/);
+  assert.match(await page.locator('[data-id="05-halo"]').getAttribute('title'),/Ошибка миниатюры/);
+ }finally{await page.evaluate(()=>{CanvasRenderingContext2D.prototype.arc=window.__arcOriginal;delete window.__arcOriginal;});}
+ await page.locator('#catalog button[data-id="05-halo"]').click();
+ await page.waitForFunction(()=>!document.querySelector('[data-id="05-halo"]').hasAttribute('title'));
+ assert(await page.evaluate(()=>document.querySelector('#preview').getContext('2d').getTransform().isIdentity));
+ await page.locator('#aspect').selectOption('landscape');
+ console.log('Browser: failed canvas context recovery and thumbnail retry PASS');
+
  // Narrow Windows windows still keep every export control inside the workspace.
  for(const width of [640,800,801,900,1024,1280]){
   await page.setViewportSize({width,height:900});
@@ -103,6 +134,8 @@ try{
   await page.locator('#img_cover').setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>typeof window.__releasePhotoDecode==='function');
   await page.locator('#img_cover').setInputFiles([]);
+  // Re-clicking the active, ready scene must not cancel the pending photo.
+  await page.locator('#catalog button[data-id="05-halo"]').click();
   await page.evaluate(()=>{window.__releasePhotoDecode();});
   await page.waitForFunction(()=>document.querySelector('#fields .image-field img')?.getAttribute('src')?.startsWith('blob:'));
  }finally{
