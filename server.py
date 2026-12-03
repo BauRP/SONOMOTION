@@ -840,18 +840,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         info=z.getinfo(asset); size=info.file_size
         if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ASSET_TYPES:
             raise ValueError('Недопустимый ресурс')
-        start,end=0,size-1
         range_value=self.headers.get('Range')
-        if range_value:
-            match=re.fullmatch(r'bytes=(\d*)-(\d*)',range_value)
-            if match and size and (match[1] or match[2]):
-                if match[1]:
-                    start=int(match[1]); end=min(size-1,int(match[2])) if match[2] else size-1
-                else:
-                    start=max(0,size-int(match[2]))
-            else: start=size
-            if start>=size or end<start:
-                self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.send_header('Content-Length','0'); self.end_headers(); return
+        bounds=byte_range(range_value,size)
+        if bounds is None:
+            self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.send_header('Content-Length','0'); self.end_headers(); return
+        start,end=bounds
         with z.open(info) as stream:
             if start: stream.seek(start)
             self.send_response(206 if range_value else 200)
@@ -866,13 +859,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if not chunk: break
                     self.wfile.write(chunk); remaining-=len(chunk)
             except (BrokenPipeError,ConnectionResetError): pass
-    def authorized(self): return secrets.compare_digest(self.headers.get('X-MVS-Token',''),TOKEN)
+    def authorized(self):
+        # HTTP headers can contain Latin-1; compare_digest only accepts ASCII strings.
+        token=self.headers.get('X-MVS-Token','')
+        return token.isascii() and secrets.compare_digest(token,TOKEN)
     def allowed_host(self):
         return self.headers.get('Host') == f'127.0.0.1:{self.server.server_address[1]}'
     def do_GET(self):
         if not self.allowed_host(): return self.send(403,{'error':'Forbidden host'})
-        path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         try:
+            path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
@@ -935,7 +931,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         self._body_received=0; self._body_read_failed=False
         if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
-        u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
+        try:
+            u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
+        except ValueError:
+            return self.send(400,{'error':'Неверный адрес запроса'})
         try:
             require_running()
             if u.path=='/api/output-settings':
