@@ -98,7 +98,7 @@ export function layoutText(c,value,w,h,maxSize,options={}){
    const metrics=c.measureText(line);
    const left=metrics.actualBoundingBoxLeft||0,right=metrics.actualBoundingBoxRight||0;
    const y=first+i*step;
-   ink.lines.push({left,right});
+   ink.lines.push({left,right,advance:metrics.width});
    ink.top=Math.max(ink.top,(metrics.actualBoundingBoxAscent||0)-y);
    ink.bottom=Math.max(ink.bottom,(metrics.actualBoundingBoxDescent||0)+y);
    if(Math.max(metrics.width,left+right)>w+1e-7)fits=false;
@@ -131,7 +131,8 @@ export function sceneCaption(c,value,box,passes){
    for(const opts of passes)label(c,text,x+(opts.align==='left'?-w/2:opts.align==='right'?w/2:0)+(opts.dx||0),(box.shortY??y)+(opts.dy||0),size,{...opts,max:w});
    return;
   }
-  const layout=layoutText(c,text,w,h,Math.min(size,h),{font,weight,italic:!!style.italic,lineHeight:1.08});
+  c.textAlign='center';c.textBaseline='middle';
+  const layout=layoutText(c,text,w,h,Math.min(size,h),{font,weight,italic:!!style.italic,lineHeight:1.08,ink:true}),ink=layout.ink;
   c.translate(x,y);c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();
   c.font=prefix+weight+' '+layout.size+'px '+font;c.textAlign='center';c.textBaseline='middle';
   const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2;
@@ -139,9 +140,13 @@ export function sceneCaption(c,value,box,passes){
    c.fillStyle=opts.color||'#fff';c.globalAlpha*=opts.alpha??1;
    if(opts.glow){c.shadowColor=opts.glow;c.shadowBlur=opts.blur||14;}
    c.textAlign=opts.align||'center';
-   const left=opts.align==='left'?-w/2:opts.align==='right'?w/2:0;
+   const anchor=opts.align==='left'?-w/2:opts.align==='right'?w/2:0;
+   const offsetY=clamp(opts.dy||0,-h/2+ink.top,h/2-ink.bottom);
    for(let i=0;i<layout.lines.length;i++){
-    const px=left+(opts.dx||0),py=first+i*step+(opts.dy||0);
+    const {left,right,advance}=ink.lines[i];
+    const centerOffset=opts.align==='left'?advance/2:opts.align==='right'?-advance/2:0;
+    const px=clamp(anchor+(opts.dx||0)+centerOffset,-w/2+left,w/2-right)-centerOffset;
+    const py=first+i*step+offsetY;
     if(opts.outline){c.strokeStyle=opts.color||'#fff';c.lineWidth=opts.width||1.5;c.strokeText(layout.lines[i],px,py,w);}
     else c.fillText(layout.lines[i],px,py,w);
    }

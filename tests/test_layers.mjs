@@ -363,13 +363,20 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
    portrait:{w:.036,h:.047,textLayout:{align,wrap:false}}};
   render(ctx,{scene:'layers',layers:[layer]}, {},quiet,0,w,h);
   assert.equal(calls.length,1);
-  const paint=calls[0];
-  assert.equal(paint.value,value);
-  assert(paint.x-paint.actualBoundingBoxLeft>=box.x-1e-6,`Clipped left ${w}×${h} ${align}`);
-  assert(paint.x+paint.actualBoundingBoxRight<=box.x+box.w+1e-6,`Clipped right ${w}×${h} ${align}`);
-  assert(paint.y-paint.actualBoundingBoxAscent>=box.y-1e-6,`Clipped top ${w}×${h} ${align}`);
-  assert(paint.y+paint.actualBoundingBoxDescent<=box.y+box.h+1e-6,`Clipped bottom ${w}×${h} ${align}`);
+  assert.equal(calls[0].value,value);
+  function checkInk(paint){
+   assert(paint.x-paint.actualBoundingBoxLeft>=box.x-1e-6,`Clipped left ${w}×${h} ${align}`);
+   assert(paint.x+paint.actualBoundingBoxRight<=box.x+box.w+1e-6,`Clipped right ${w}×${h} ${align}`);
+   assert(paint.y-paint.actualBoundingBoxAscent>=box.y-1e-6,`Clipped top ${w}×${h} ${align}`);
+   assert(paint.y+paint.actualBoundingBoxDescent<=box.y+box.h+1e-6,`Clipped bottom ${w}×${h} ${align}`);
+  }
+  checkInk(calls[0]);
+  calls.length=0;
+  sceneCaption(ctx,`${value}\nӘ`,{x:w/2,y:h/2,w:w*.035,h:h*.052,size:h*.1},
+   [{align,italic:true,dx:-1,dy:-1},{align,dx:1,dy:1,glow:'#ffffff'}]);
+  assert.deepEqual(calls.map(paint=>paint.value),[value,'Ә',value,'Ә']);
+  calls.forEach(checkInk);
   assert.equal(depth,0);
  }
 }
-console.log('Declarative italic and combining glyph ink stays in the clip for 12 layouts PASS');
+console.log('Declarative and built-in glyph ink stays in the clip for 12 layouts PASS');
