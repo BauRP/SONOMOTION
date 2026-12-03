@@ -18,6 +18,36 @@ with tempfile.TemporaryDirectory() as td:
             assert response.status==206 and response.headers.get_content_type()=='video/mp4' and response.read()==payload[:16]
         with get('/api/info') as r:
             info=json.load(r); token=info['token']; assert info['audioDecode'] is True and info['ffmpeg'] is True and info['ffmpegError']==''
+        # Malformed credentials and request targets must receive HTTP errors,
+        # not an unhandled handler exception and a dropped connection.
+        import socket
+        from urllib.parse import urlsplit
+        address=urlsplit(base)
+        def raw_status(method,target,credential=None):
+            headers=f'{method} {target} HTTP/1.0\r\nHost: {address.netloc}\r\nContent-Length: 0\r\n'
+            if credential is not None:
+                headers+=f'X-MVS-Token: {credential}\r\n'
+            with socket.create_connection((address.hostname,address.port),timeout=10) as client:
+                client.sendall((headers+'\r\n').encode('latin-1'))
+                with client.makefile('rb') as response:
+                    line=response.readline()
+                    assert line.startswith(b'HTTP/'), ('Missing HTTP response',method,target)
+                    return int(line.split()[1])
+        assert raw_status('POST','/api/playback/touch','é')==403
+        assert raw_status('POST','/api/playback/touch','wrong')==403
+        assert raw_status('POST','http://[invalid',token)==400
+        assert raw_status('GET','http://[invalid')==400
+        assert raw_status('POST','/api/playback/touch?id=missing',token)==200
+        assert raw_status('GET','/api/info')==200
+        for invalid_range in ('bytes='+'9'*5000+'-', 'bytes=-0', 'bytes=2-1', 'bytes=0-1,3-4'):
+            try: get('/asset/range/clip.mp4',{'Range':invalid_range})
+            except urllib.error.HTTPError as e:
+                assert e.code==416 and e.headers['Content-Range']==f'bytes */{len(payload)}'
+                e.close()
+            else: raise AssertionError('Invalid resource byte range accepted')
+        with get('/asset/range/clip.mp4',{'Range':'bytes=16-31'}) as response:
+            assert response.status==206 and response.read()==payload[16:32]
+        print('HTTP malformed token, request targets, bounded byte ranges and recovery: PASS')
         original=(lib/'range.mvpreset').read_bytes()
         def packet(id,name):
             b=io.BytesIO()
