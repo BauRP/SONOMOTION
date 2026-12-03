@@ -1711,29 +1711,60 @@ export function hudCaptionBoxes(w,h,two){
  track:{x:left+(p?w*.898:w*.70)/2,y:l.trackY,w:p?w*.898:w*.70,h:l.trackSize,size:l.trackSize},
  extra:{x:w*.20,y:h*.111,w:w*.30,h:h*.05,size:h*.015}};
 }
+// Three frequency regions can form high crests, but the entire spectrum
+// forms one continuous moving relief. A weak, broad hill is not a cone.
 export function hudPeakProfile(s){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- const groups=[[0,16,.155,.040,1],[16,37,.483,.043,.55],[37,64,.795,.041,.45]];
- const lobes=groups.map(([lo,hi,center,width,gain])=>{
-  let peak=0,sum=0,weighted=0;for(let i=lo;i<hi;i++){peak=Math.max(peak,bands[i]);sum+=bands[i];weighted+=bands[i]*(i-lo)/(hi-lo-1);}
-  const v=Math.pow(.88*peak+.12*sum/(hi-lo),1.12),centroid=sum?weighted/sum:.5;
-  return {center:center+(centroid-.5)*.023,width:width*(.84+.43*v+.36*sum/(hi-lo)),value:v*gain};
+ const smooth=bands.map((v,i)=>.08*bands[Math.max(0,i-2)]+.22*bands[Math.max(0,i-1)]+.40*v+.22*bands[Math.min(63,i+1)]+.08*bands[Math.min(63,i+2)]);
+ const groups=[[0,16,.155,1],[16,37,.483,.55],[37,64,.795,.45]];
+ const lobes=groups.map(([lo,hi,center,gain])=>{
+  let peak=0,sum=0,weighted=0;for(let i=lo;i<hi;i++){peak=Math.max(peak,bands[i]);sum+=smooth[i];weighted+=smooth[i]*(i-lo)/(hi-lo-1);}
+  const mean=sum/(hi-lo),centroid=sum?weighted/sum:.5;
+  const v=Math.pow(.76*peak+.24*mean,1.12);
+  // Wide rolling hills at lower levels; high isolated attacks keep a
+  // narrower rounded crest, rather than three identical steep cones.
+  const width=.026+.043*(1-v)+.035*mean;
+  return {center:center+(centroid-.5)*.065,width,value:v*gain};
  });
- return Array.from({length:64},(_,i)=>{
-  const f=i/63,local=.22*(bands[Math.max(0,i-1)]+bands[Math.min(63,i+1)])+.56*bands[i];
-  let v=.042*Math.pow(local,1.4)+.025*Math.pow(bands[i],1.25);
-  for(const p of lobes){const d=Math.abs(f-p.center)/p.width;v+=p.value*Math.max(0,1-d*.57)**1.18;}
-  return clamp(v);
+ return bands.map((b,i)=>{
+  const f=i/63;
+  // Full-width, independently responding secondary relief. No artificial
+  // floor: all components are exactly zero during silence.
+  const near=smooth[i],wide=(smooth[Math.max(0,i-5)]+2*smooth[Math.max(0,i-3)]+3*near+2*smooth[Math.min(63,i+3)]+smooth[Math.min(63,i+5)])/9;
+  const local=.15*Math.pow(near,.9)+.09*Math.pow(wide,.9)+.018*b;
+  let primary=0;
+  for(const p of lobes){
+   const d=(f-p.center)/p.width;
+   primary+=p.value*Math.exp(-.5*d*d);
+  }
+  return clamp(primary+(1-primary)*local);
  });
 }
 export function hudTerrainRows(w,cw,s,base,depth,amplitude){
  const profile=hudPeakProfile(s),left=(w-cw)/2;
- // Ten contour levels share the same crest. Small offsets create depth, not
- // a second unrelated spectrum. At silence the entire mesh collapses.
  return Array.from({length:10},(_,j)=>{
   const q=j/9;
   return profile.map((v,i)=>[left+i*cw/63,base-v*(amplitude*q+depth*q*q)]);
  });
+}
+// Shape-preserving cubic interpolation: derivative is zero at extrema,
+// harmonic mean elsewhere. No overshoot above a crest or below the base.
+export function hudCurveSegments(points){
+ const slopes=points.slice(1).map((p,i)=>(p[1]-points[i][1])/(p[0]-points[i][0]));
+ const tangent=points.map((_,i)=>{
+  if(i===0||i===points.length-1)return 0;
+  const a=slopes[i-1],b=slopes[i];return a*b>0?2*a*b/(a+b):0;
+ });
+ return points.slice(1).map((p,i)=>{
+  const a=points[i],dx=(p[0]-a[0])/3;
+  return [[a[0]+dx,a[1]+dx*tangent[i]],[p[0]-dx,p[1]-dx*tangent[i+1]],p];
+ });
+}
+function hudCurve(c,points,segments){
+ c.moveTo(...points[0]);for(const [a,b,d] of segments)c.bezierCurveTo(...a,...b,...d);
+}
+function hudCrestStroke(c,points,segments,color,width){
+ c.beginPath();hudCurve(c,points,segments);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();
 }
 // Original angular glyph outlines, designed on a 10×10 grid. Counters are
 // separate contours, so both the filled and hollow versions share geometry.
@@ -1908,27 +1939,36 @@ function hud(c,w,h,s,t,m,img){
   const add=i===0&&!p&&rows[i].trim().length>0&&rows[i].trim().length<=9?' »':'';
   hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true,i===0?1.01:.94);
  }
- // Two connected scales: contour ribs + vertical columns, with short
- // alternating diagonals only where the surface actually rises.
- const mesh=hudTerrainRows(w,cw,s,l.base,l.depth,l.amplitude),crest=mesh[9],peak=hudPeakProfile(s);
+ // The fill, contour rows and bright crest use identical smooth curves.
+ const mesh=hudTerrainRows(w,cw,s,l.base,l.depth,l.amplitude),crest=mesh[9],curves=mesh.map(hudCurveSegments);
+ const peak=crest.map(p=>(l.base-p[1])/(l.amplitude+l.depth));
  c.save();c.beginPath();c.rect(left,h*.055,cw,l.base-h*.055+5);c.clip();
  c.globalCompositeOperation='screen';
- poly(c,[[left,l.base],...crest,[right,l.base]],grad(c,0,l.top,0,l.base,[[0,'#c5d8f22e'],[.5,'#b0c4df24'],[1,'#91abc40c']]));
- // Draw the surface in one path, keeping the quiet baseline out of the
- // nine coincident contour strokes. Grid spacing expands with peak height.
+ c.beginPath();hudCurve(c,crest,curves[9]);c.lineTo(right,l.base);c.lineTo(left,l.base);c.closePath();
+ c.fillStyle=grad(c,0,l.top,0,l.base,[[0,'#dceaff46'],[.5,'#c5d7f23e'],[1,'#9bb7d81b']]);c.fill();
+ // Smooth horizontal ribs; fewer diagonals so the relief reads as flowing
+ // white terrain rather than a collection of pointed triangular cages.
  c.beginPath();
- for(let j=1;j<10;j++){const row=mesh[j];for(let i=0;i<63;i++){if(Math.max(peak[i],peak[i+1])<.015)continue;c.moveTo(...row[i]);c.lineTo(...row[i+1]);}}
- for(let i=0;i<64;i+=2)if(peak[i]>.015){c.moveTo(...mesh[0][i]);c.lineTo(...crest[i]);}
- c.strokeStyle='#c6d8f2c0';c.lineWidth=Math.max(.65,h*.00125);c.shadowColor='#c1dbff';c.shadowBlur=h*(.006+.005*energy);c.stroke();c.shadowBlur=0;
+ for(let j=1;j<9;j++){
+  const row=mesh[j];let pen=false;
+  for(let i=0;i<63;i++){
+   if(Math.max(peak[i],peak[i+1])<.008){pen=false;continue;}
+   if(!pen)c.moveTo(...row[i]);
+   const [a,b,d]=curves[j][i];c.bezierCurveTo(...a,...b,...d);pen=true;
+  }
+ }
+ for(let i=0;i<64;i+=2)if(peak[i]>.012){c.moveTo(...mesh[0][i]);c.lineTo(...crest[i]);}
+ c.strokeStyle='#d7e6ffb3';c.lineWidth=Math.max(.62,h*.00125);c.lineJoin='round';c.shadowColor='#d0e3ff';c.shadowBlur=h*(.006+.005*energy);c.stroke();c.shadowBlur=0;
  c.beginPath();
- for(let j=1;j<9;j++)for(let i=0;i<62;i+=2)if(Math.max(peak[i],peak[i+2])>.09){const k=j%2?i:i+2;c.moveTo(...mesh[j][k]);c.lineTo(...mesh[j+1][j%2?i+2:i]);}
- c.strokeStyle='#c4d8f168';c.lineWidth=Math.max(.5,h*.00095);c.stroke();
- // The luminous surface has a broad halo and a narrow crisp edge.
- c.save();c.shadowColor='#b8d4ff';c.shadowBlur=h*(.016+.010*energy);line(c,crest,'#d5e6ffbc',Math.max(1.3,h*.0036));line(c,mesh[0],'#b7cdef8f',Math.max(1,h*.003));c.restore();
- c.save();c.shadowColor='#d9e9ff';c.shadowBlur=h*(.004+.004*hit);line(c,crest,'#f3f8ff',Math.max(1,h*.0018));line(c,mesh[0],'#f0f6ff',Math.max(.8,h*.0014));c.restore();
- // Sparse pinpoints emerge at bright mesh intersections, not throughout
- // the frame. No extra flashing at silence.
- for(let i=0;i<64;i+=2){const v=peak[i];if(v<.045)continue;const x=crest[i][0],y=crest[i][1];c.save();c.globalAlpha=.18+.45*v;circle(c,x,y,Math.max(.45,h*.00125),'#e5eeff');c.restore();}
+ for(let j=2;j<8;j+=2)for(let i=0;i<62;i+=2)if(Math.max(peak[i],peak[i+2])>.16){const k=j%4?i:i+2;c.moveTo(...mesh[j][k]);c.lineTo(...mesh[j+1][j%4?i+2:i]);}
+ c.strokeStyle='#c4d8f13a';c.lineWidth=Math.max(.45,h*.0008);c.stroke();
+ // Wider, neutral white-blue halo; the fine white core is still legible.
+ c.save();c.shadowColor='#c2dcff';c.shadowBlur=h*(.023+.010*energy);
+ hudCrestStroke(c,crest,curves[9],'#dceaffaf',Math.max(1.5,h*.0042));
+ line(c,mesh[0],'#b7cdef8f',Math.max(1,h*.003));c.restore();
+ c.save();c.shadowColor='#e1edff';c.shadowBlur=h*(.005+.004*hit);
+ hudCrestStroke(c,crest,curves[9],'#f6f9ff',Math.max(1,h*.0019));
+ line(c,mesh[0],'#f0f6ff',Math.max(.8,h*.0014));c.restore();
  c.restore();
  const tr=caps.track;hudTechText(c,m.track,left,tr.y-tr.h*.5,tr.w,tr.h,false);
 }
