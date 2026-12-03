@@ -132,3 +132,25 @@ from export_frames import verify_audio_edits
 edits=struct.pack('>II',0x01000000,2)+struct.pack('>QqI',10,-1,65536)+struct.pack('>QqI',400,1024,65536)
 verify_audio_edits(io.BytesIO(edits),(0,len(edits)),1000,410,24000,10624)
 print('AAC presentation edit with leading silence and encoder priming: PASS')
+
+# Reproduce real FFmpeg AAC edit rounding at non-integral millisecond frame
+# lengths; decode both streams and confirm non-silent audio is retained.
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp)
+    for rate,frames in [(24000,23),(44100,61),(48000,121),(44100,3491)]:
+        p=root/f'rounding-{rate}-{frames}.mp4'
+        source=root/'source.mp3'
+        duration=f'{frames/60:.9f}'
+        subprocess.run([exe,'-v','error','-y','-f','lavfi','-i',f'sine=frequency=440:sample_rate={rate}:duration={duration}','-c:a','libmp3lame',str(source)],check=True,timeout=60)
+        subprocess.run([exe,'-v','error','-y','-f','lavfi','-i','color=c=black:s=64x64:r=60','-i',str(source),'-map','0:v:0','-map','1:a:0','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t',duration,'-movflags','+faststart',str(p)],check=True,timeout=90)
+        verify_mp4(p,frames,64,64)
+        pcm=subprocess.run([exe,'-v','error','-i',str(p),'-map','0:a:0','-f','s16le','-ac','1','-ar','24000','pipe:1'],check=True,capture_output=True,timeout=60).stdout
+        assert abs(len(pcm)/48000-frames/60)<.05 and any(pcm)
+    # Synthetic exact boundary: one millisecond allowed, two rejected.
+    e=struct.pack('>II',0,1)+struct.pack('>IiI',383,1024,65536)
+    verify_audio_edits(io.BytesIO(e),(0,len(e)),1000,384,24000,10224)
+    for ticks in [385,386]:
+        try: verify_audio_edits(io.BytesIO(e),(0,len(e)),1000,ticks,24000,10224)
+        except ValueError: pass
+        else: raise AssertionError('Excessive audio presentation gap accepted')
+print('AAC edit rounding: four real MP3-to-MP4 exports, decoded audio and strict one-tick limit PASS')
