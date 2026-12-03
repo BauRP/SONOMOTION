@@ -448,3 +448,17 @@ console.log('Measured local tempo envelopes: smooth boundaries and disk offsets 
  assert.equal(tempoAtFrame({...data,tempoSections:{sectionFrames:1200,sections:[invalid]}},550),invalid);
 }
 console.log('Measured abrupt tempo transitions preserve smooth envelopes and disk offsets PASS');
+
+{
+ const changes=[{frame:300,beforePeriodFrames:30,afterPeriodFrames:45},{frame:700,beforePeriodFrames:45,afterPeriodFrames:30},{frame:1000,beforePeriodFrames:30,afterPeriodFrames:45}];
+ const tempo={bpm:96,confidence:1,periodFrames:37.5,changes},data={tempo:null,tempoSections:{sectionFrames:1200,sections:[tempo]}};
+ for(const [f,p] of [[0,30],[300,37.5],[500,45],[700,37.5],[850,30],[1000,37.5],[1199,45]])assert.equal(tempoAtFrame(data,f).periodFrames,p);
+ for(let f=0;f<1199;f++){
+  assert.equal(localRhythm(0,data,f),0);assert.equal(localRhythm(1,data,f),1);
+  assert.equal(localRhythm(.4,data,f),localRhythm(.4,{...data,frameOffset:f},0));
+  assert(Math.abs(localRhythm(.4,data,f+1)-localRhythm(.4,data,f))<.02);
+ }
+ const invalid={...tempo,changes:[changes[0],{...changes[1],beforePeriodFrames:30}]};
+ assert.equal(tempoAtFrame({...data,tempoSections:{sectionFrames:1200,sections:[invalid]}},550),invalid);
+}
+console.log('Multiple tempo transitions preserve smooth envelopes and absolute offsets PASS');

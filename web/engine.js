@@ -9,8 +9,14 @@ export function rhythmEnvelope(beat,tempo){
 }
 export const emptySignal=()=>({bands:new Float32Array(64),wave:new Float32Array(64),sub:0,bass:0,mid:0,high:0,energy:0,onset:0,beat:0,rhythm:0});
 function measuredTempoAt(tempo,absolute){
- const change=tempo?.change;
- if(change&&[change.frame,change.beforePeriodFrames,change.afterPeriodFrames].every(Number.isFinite)&&change.frame>=0&&change.beforePeriodFrames>=20&&change.beforePeriodFrames<=90&&change.afterPeriodFrames>=20&&change.afterPeriodFrames<=90){
+ const validChange=c=>c&&[c.frame,c.beforePeriodFrames,c.afterPeriodFrames].every(Number.isFinite)&&c.frame>=0&&c.beforePeriodFrames>=20&&c.beforePeriodFrames<=90&&c.afterPeriodFrames>=20&&c.afterPeriodFrames<=90;
+ const changes=tempo?.changes;
+ let change=tempo?.change;
+ if(Array.isArray(changes)&&changes.length>=2&&changes.length<=3&&changes.every((c,i)=>validChange(c)&&(!i||(c.frame-changes[i-1].frame>=60&&c.beforePeriodFrames===changes[i-1].afterPeriodFrames)))){
+  // Before, between and after changes use the appropriate measured period.
+  change=changes.find(c=>absolute<=c.frame+30)||changes.at(-1);
+ }
+ if(validChange(change)){
   // Blend only the envelope's period near the measured boundary.
   const u=clamp((absolute-change.frame+30)/60),v=u*u*(3-2*u);
   const periodFrames=change.beforePeriodFrames+(change.afterPeriodFrames-change.beforePeriodFrames)*v;
