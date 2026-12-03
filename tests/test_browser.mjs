@@ -35,6 +35,28 @@ try{
   await page.locator(selector).focus();await page.keyboard.press(key);
   await (await chooser).setFiles([]);
  }
+ // Cancelling a second photo chooser must not cancel the first in-flight image.
+ await page.evaluate(()=>{
+  const original=HTMLImageElement.prototype.decode;window.__photoOriginalDecode=original;
+  window.__photoDecodeStarted=false;
+  HTMLImageElement.prototype.decode=function(){
+   const pending=original.call(this);
+   if(!this.src.startsWith('blob:')||window.__photoDecodeStarted)return pending;
+   window.__photoDecodeStarted=true;
+   return pending.then(()=>new Promise(resolve=>window.__releasePhotoDecode=resolve));
+  };
+ });
+ try{
+  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#e15d21';x.fillRect(0,0,8,8);return c.toDataURL('image/png').split(',')[1];});
+  await page.locator('#img_cover').setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>typeof window.__releasePhotoDecode==='function');
+  await page.locator('#img_cover').setInputFiles([]);
+  await page.evaluate(()=>{window.__releasePhotoDecode();});
+  await page.waitForFunction(()=>document.querySelector('#fields .image-field img')?.getAttribute('src')?.startsWith('blob:'));
+ }finally{
+  await page.evaluate(()=>{window.__releasePhotoDecode?.();HTMLImageElement.prototype.decode=window.__photoOriginalDecode;delete window.__photoOriginalDecode;});
+ }
+ await page.locator('#fields button[aria-label^="Убрать:"]').click();
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
  const sr=24000,n=480400,duration=n/sr,wav=Buffer.alloc(44+n*2);

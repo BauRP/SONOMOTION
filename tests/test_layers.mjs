@@ -168,3 +168,15 @@ console.log('Built-in multiline captions preserve text in every glow pass: PASS'
  for(let i=0;i<count;i++){assert.equal(calls[i].align,'left');assert.equal(calls[i].x,-50);assert.equal(calls[i+count].x,-49);assert.equal(calls[i+count].y,calls[i].y+1);}
  assert.equal(calls.slice(0,count).map(x=>x.v).join(''),value);
 }
+
+{
+ // The one-line fast path also has to respect the vertical region.
+ const sizes=[],ctx={font:'',globalAlpha:1,save(){},restore(){},translate(){},beginPath(){},rect(){},clip(){},measureText(v){return {width:v.length*Number(this.font.match(/([\d.]+)px/)?.[1]||12)*.5};},fillText(v){sizes.push(Number(this.font.match(/([\d.]+)px/)[1]));}};
+ sceneCaption(ctx,'A',{x:30,y:30,w:100,h:10,size:25},[{}]);
+ assert.equal(sizes.length,1);assert(sizes[0]*1.08<=10+1e-7);
+ const value=Array(160).fill('Қ').join('\n'),layout=layoutText(ctx,value,50,40,20);
+ assert(layout.fits&&layout.size<1&&layout.lines.length===160);
+ assert.equal(layout.lines.join('\n'),value);
+ assert(layout.lines.length*layout.size*layout.lineHeight<=40+1e-7);
+}
+console.log('Caption height and fractional layout preserve all explicit lines: PASS');

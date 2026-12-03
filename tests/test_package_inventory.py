@@ -8,6 +8,7 @@ import hashlib
 import base64
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from package_inventory import REQUIRED, MANIFEST, STOCK, write_inventory, verify_inventory
+from collect_notices import FFMPEG_UPSTREAM, ffmpeg_upstream_identity
 
 
 def reject(root):
@@ -44,11 +45,14 @@ with tempfile.TemporaryDirectory() as tmp:
     notice_path = notices / 'inventory.json'
     notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
     digest = hashlib.sha256(pe_fixture()).digest()
+    fixture_blob = hashlib.sha1(b'blob ' + str(len(pe_fixture())).encode('ascii') + bytes((0,)) + pe_fixture(), usedforsecurity=False).hexdigest()
+    FFMPEG_UPSTREAM['1'] = {'repository':'fixture','commit':'fixture','path':'fixture.exe','git_blob_sha1':fixture_blob,'size':len(pe_fixture())}
+    assert ffmpeg_upstream_identity(root / '_internal/ffmpeg.exe', '1') == FFMPEG_UPSTREAM['1']
     provenance = {'distribution':'imageio-ffmpeg','version':'1',
                   'record_path':'imageio_ffmpeg/binaries/ffmpeg-win64.exe',
                   'record_sha256':base64.urlsafe_b64encode(digest).decode('ascii').rstrip('='),
                   'sha256':digest.hex(),'size':len(pe_fixture()),
-                  'source_status':'corresponding source not verified'}
+                  'source_status':'corresponding source not verified','upstream_binary':dict(FFMPEG_UPSTREAM['1'])}
     provenance_path = notices / 'ffmpeg-provenance.json'
     provenance_path.write_text(json.dumps(provenance), encoding='utf-8')
     presets = root / '_internal/Визуализации'
@@ -60,7 +64,7 @@ with tempfile.TemporaryDirectory() as tmp:
         stock(preset)
     original = write_inventory(root)
     verify_inventory(root)
-    for field, value in [('sha256','0'*64),('record_sha256','incorrect'),('version','wrong'),('record_path','../ffmpeg.exe'),('size',0)]:
+    for field, value in [('sha256','0'*64),('record_sha256','incorrect'),('version','wrong'),('record_path','../ffmpeg.exe'),('size',0),('source_status','verified'),('upstream_binary',{})]:
         provenance_path.write_text(json.dumps({**provenance,field:value}), encoding='utf-8')
         try:
             write_inventory(root)
@@ -89,6 +93,16 @@ with tempfile.TemporaryDirectory() as tmp:
     reject(root)
     binary.write_bytes(pe_fixture())
     verify_inventory(root)
+    # Same length, different bytes: RECORD alone must not certify upstream.
+    modified = bytearray(pe_fixture()); modified[-1] = 1
+    binary.write_bytes(modified)
+    try:
+        ffmpeg_upstream_identity(binary, '1')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Unexpectedly matched modified upstream binary')
+    binary.write_bytes(pe_fixture())
     for invalid in (pe_fixture(0x14c, 0x10b), pe_fixture(flags=0x2002), pe_fixture()[:100], b'not an exe'):
         binary.write_bytes(invalid)
         try:

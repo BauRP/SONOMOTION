@@ -83,7 +83,16 @@ export function layoutText(c,value,w,h,maxSize,options={}){
   return {lines,size,fits,lineHeight};
  }
  let result=at(maxSize);
- if(!result.fits){let lo=Math.min(maxSize,1),hi=maxSize;result=at(lo);if(result.fits){for(let i=0;i<11;i++){const mid=(lo+hi)/2,test=at(mid);if(test.fits){lo=mid;result=test;}else hi=mid;}}}
+ if(!result.fits){
+  let lo=Math.min(maxSize,1),hi=maxSize;result=at(lo);
+  // A very small declared region or many explicit lines can require a
+  // fractional font size. Keep the text intact instead of clipping lines.
+  if(!result.fits){
+   hi=lo;
+   for(let i=0;i<12&&!result.fits;i++){lo/=2;result=at(lo);}
+  }
+  if(result.fits){for(let i=0;i<11;i++){const mid=(lo+hi)/2,test=at(mid);if(test.fits){lo=mid;result=test;}else hi=mid;}}
+ }
  cache.set(key,result);while(cache.size>24)cache.delete(cache.keys().next().value);
  return result;
 }
@@ -94,7 +103,7 @@ export function sceneCaption(c,value,box,passes){
  const text=String(value),{x,y,w,h,size}=box,style=passes[0],font=style.font||'Arial, sans-serif',weight=style.weight||'600',prefix=style.italic?'italic ':'';
  c.save();try{
   c.font=prefix+weight+' '+size+'px '+font;
-  if(!/[\r\n]/.test(text)&&c.measureText(text).width<=w){
+  if(!/[\r\n]/.test(text)&&size*1.08<=h&&c.measureText(text).width<=w){
    for(const opts of passes)label(c,text,x+(opts.align==='left'?-w/2:opts.align==='right'?w/2:0)+(opts.dx||0),(box.shortY??y)+(opts.dy||0),size,{...opts,max:w});
    return;
   }

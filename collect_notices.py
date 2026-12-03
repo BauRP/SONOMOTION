@@ -7,6 +7,35 @@ import sys
 import hashlib
 import base64
 
+FFMPEG_UPSTREAM = {
+    '0.6.0': {
+        'repository': 'https://github.com/imageio/imageio-binaries',
+        'commit': 'f8f64710ea88e7e4a352c0f7d8c0deac9f5fd685',
+        'path': 'ffmpeg/ffmpeg-win-x86_64-v7.1.exe',
+        'git_blob_sha1': '2f7e6546b8648db9a1e2a7270d02e4569e3fd546',
+        'size': 87638016,
+    },
+}
+
+
+def ffmpeg_upstream_identity(binary, version):
+    expected = FFMPEG_UPSTREAM.get(version)
+    if expected is None:
+        raise ValueError('No verified upstream binary identity for FFmpeg wheel version')
+    path = pathlib.Path(binary)
+    size = path.stat().st_size
+    if size != expected['size']:
+        raise ValueError('FFmpeg size does not match upstream Git object')
+    digest = hashlib.sha1(usedforsecurity=False)
+    digest.update(b'blob ' + str(size).encode('ascii') + bytes((0,)))
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    if digest.hexdigest() != expected['git_blob_sha1']:
+        raise ValueError('FFmpeg does not match upstream Git object')
+    return dict(expected)
+
+
 def collect(destination):
     destination=pathlib.Path(destination)
     destination.mkdir(parents=True,exist_ok=True)
@@ -56,7 +85,8 @@ def collect_ffmpeg(destination, bundled):
     data = {'distribution':'imageio-ffmpeg','version':dist.version,
             'record_path':entry.as_posix(),'record_sha256':recorded,
             'sha256':binary.hex(),'size':source.stat().st_size,
-            'source_status':'corresponding source not verified'}
+            'source_status':'corresponding source not verified',
+            'upstream_binary':ffmpeg_upstream_identity(bundled,dist.version)}
     (pathlib.Path(destination)/'ffmpeg-provenance.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
 
 if __name__=='__main__':

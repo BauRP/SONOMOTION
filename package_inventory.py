@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 import struct
 from server import read_preset
+from collect_notices import ffmpeg_upstream_identity
 
 MANIFEST = 'PACKAGE-INVENTORY.json'
 STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'club',
@@ -68,7 +69,9 @@ def verify_ffmpeg_provenance(root):
                 or record.parts[0] != 'imageio_ffmpeg' or record.suffix.lower() != '.exe'
                 or data['sha256'] != digest.hex()
                 or data['record_sha256'] != base64.urlsafe_b64encode(digest).decode('ascii').rstrip('=')
-                or data['size'] != binary.stat().st_size):
+                or data['size'] != binary.stat().st_size
+                or data['source_status'] != 'corresponding source not verified'
+                or data['upstream_binary'] != ffmpeg_upstream_identity(binary, data['version'])):
             raise ValueError('FFmpeg provenance does not match payload')
     except (KeyError, TypeError, OSError, ValueError) as exc:
         raise ValueError('Invalid FFmpeg provenance: ' + str(exc)) from exc
