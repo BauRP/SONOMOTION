@@ -551,6 +551,24 @@ function fillFFTWindow(source,offset,re,im,from=0,to=N){
 // Independent group normalization can amplify tiny FFT leakage into
 // a strong visual channel. Fade the weakest relative group energies;
 // keep substantial secondary groups, spectrum, RMS and beat logic intact.
+// Separate scene-02 camera cues from the visual normalization and broadband
+// beat. Read unmodified low-band energy, reject leakage relative to mid/high,
+// and keep a small raw history across both direct and disk analysis.
+function sunsetAttackTracker(reference){
+ const history=new Float32Array(11);let lastCandidate=-100;
+ const scale=Math.max(.0002,reference);
+ return (frame,sub,bass,mid,high,rms)=>{
+  const low=Math.hypot(sub,bass),previous=frame?history[(frame-1)%11]:0;
+  let baseline=0;
+  for(let j=4;j<=10;j++)if(frame>=j)baseline=Math.max(baseline,history[(frame-j)%11]);
+  history[frame%11]=low;
+  const rise=low-baseline;
+  if(rms<.0001||low<.18*Math.max(mid,high)||low<.18*scale||
+     low-previous<.025*scale||rise<Math.max(.12*scale,.18*baseline))return 0;
+  const fresh=frame-lastCandidate>4;lastCandidate=frame;
+  return fresh?Math.round(255*Math.min(1,.35+.65*rise/scale)):0;
+ };
+}
 function groupPresence(value,peak){
  if(!(peak>0))return 0;
  const q=Math.max(0,Math.min(1,(value/peak-.005)/.035));
@@ -578,12 +596,15 @@ let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<
 mags[N/2]=Math.abs(re[N/2])/N*Math.SQRT1_2;}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const visualNorms=visualNormalizationLevels(raw,n,stride,normSamples,norms);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
+// One byte per 60 Hz frame (at most 1,296,000 bytes for a six-hour song).
+const sunsetAttacks=new Uint8Array(n),sunsetAttack=sunsetAttackTracker(Math.hypot(visualNorms[B],visualNorms[B+1]));
 // Keep the established gate on normal recordings; scale it down for
 // globally quiet music, above the silence floor, without amplifying PCM.
 const beatFloor=Math.max(.00015,Math.min(.001,norms[B+4]*.20));
 for(let f=0;f<n;f++){
   let local=disk?f%600:f;if(disk&&local===0){const count=Math.min(600,n-f),body=yield {action:'read',phase:'raw',start:f,count};if(body.length!==count*135)throw Error('Неполный блок анализа');normalizationBlock=validatePCM(body);raw=body.subarray(0,count*71);wave=body.subarray(count*71);}
   let off=local*(B+7),r=raw[off+B+4];
+  sunsetAttacks[f]=sunsetAttack(f,raw[off+B],raw[off+B+1],raw[off+B+2],raw[off+B+3],r);
   let bassRaw=Math.min(2,(raw[off+B]/norms[B]+raw[off+B+1]/norms[B+1])/2);
   let rms=Math.min(2,r/norms[B+4]),flux=Math.min(3,raw[off+B+5]/norms[B+5]);
   // A falling sustained note can create positive FFT flux from its
@@ -629,7 +650,7 @@ for(let f=0;f<n;f++){
   else if(!disk&&(f%600===599||f===n-1))self.postMessage({progress:.85+.15*(f+1)/n});
 }
 
-const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections});else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections},[raw.buffer,wave.buffer]);}
+const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections,sunsetAttacks},[sunsetAttacks.buffer]);else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections,sunsetAttacks},[raw.buffer,wave.buffer,sunsetAttacks.buffer]);}
 async function requestAnalysisBlock(remote,{action,phase,start,count,body}){
  const q=new URLSearchParams({id:remote.id,start,count});if(phase)q.set('phase',phase);
  const path=action?'/api/audio/analysis/'+action:'/api/audio/chunk';
