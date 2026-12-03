@@ -150,6 +150,23 @@ def verify_video_timing(stream,area,frames,scale):
     if total!=frames: raise ValueError('Неверное количество кадров MP4')
 
 
+def verify_audio_timing(stream,area,samples,duration):
+    # AAC has a variable final packet duration and encoder priming. Its
+    # decode-time table must still account for every packet and the media
+    # clock, independently of the track's presentation edit list.
+    header=read(stream,area,8)
+    entries=number(header,4)
+    if header[:4]!=b'\0\0\0\0' or not 1<=entries<=samples:
+        raise ValueError('Неверная таблица времени звука MP4')
+    count=total=0
+    for row in table_rows(stream,area,8,entries,8):
+        amount,delta=number(row,0),number(row,4)
+        if not amount or not delta: raise ValueError('Неверная длительность аудиоотсчёта MP4')
+        count+=amount; total+=amount*delta
+        if count>samples or total>duration: raise ValueError('Лишние аудиоотсчёты MP4')
+    if count!=samples or total!=duration: raise ValueError('Неполная временная шкала звука MP4')
+
+
 def table_rows(stream,area,header_size,count,width):
     if area[1]-area[0]!=header_size+count*width:
         raise ValueError('Неверная длина таблицы MP4')
@@ -233,7 +250,9 @@ def verify_mp4(path,frames,width,height):
                 verify_video_timing(stream,one(stream,table,b'stts'),frames,media_scale)
                 visual=read(stream,entry,28)
                 if (number(visual,24,2),number(visual,26,2))!=(width,height): raise ValueError('Неверное разрешение MP4')
-            elif codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')
+            else:
+                if codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')
+                verify_audio_timing(stream,one(stream,table,b'stts'),count,media_duration)
             verify_sample_storage(stream,table,mdat,count)
             tracks[handler]=duration
         if set(tracks)!={b'vide',b'soun'}: raise ValueError('Не найдены видео и звук MP4')

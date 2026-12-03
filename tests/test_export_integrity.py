@@ -51,6 +51,20 @@ with tempfile.TemporaryDirectory() as temp:
             for pos,value in [(offset,mdat[1]),(size_pos,0xffffffff if fixed else 0),(mapping,2)]:
                 data=bytearray(original); struct.pack_into('>I',data,pos,value)
                 corrupt=root/'corrupt-sample-table.mp4'; corrupt.write_bytes(data); reject(corrupt)
+    # Corrupt only the AAC decode-time table, keeping all track metadata
+    # and storage extents intact. Previously these mutations passed.
+    with valid.open('rb') as stream:
+        for kind,track in boxes(stream,*moov):
+            if kind!=b'trak': continue
+            media=one(stream,track,b'mdia')
+            if read(stream,one(stream,media,b'hdlr'),12)[8:12]!=b'soun': continue
+            table=one(stream,one(stream,media,b'minf'),b'stbl')
+            timing_area=one(stream,table,b'stts')
+            position=timing_area[0]+8
+            count,delta=struct.unpack_from('>II',original,position)
+            for pos,value in [(position,0),(position,count+1),(position+4,0),(position+4,delta+1)]:
+                data=bytearray(original);struct.pack_into('>I',data,pos,value)
+                corrupt=root/'corrupt-audio-timing.mp4';corrupt.write_bytes(data);reject(corrupt)
     damaged=root/'truncated.mp4'; damaged.write_bytes(valid.read_bytes()[:-1]); reject(damaged)
     subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-c:v','libx264',str(silent)],check=True,timeout=30)
     reject(silent)
@@ -69,3 +83,14 @@ for entries in [[(6,255),(6,257)],[(11,256)],[(0,256),(12,256)],[(13,256)]]:
     except ValueError: pass
     else: raise AssertionError('Invalid frame timing accepted')
 print('Exact constant 60 FPS sample timing: PASS')
+
+
+from export_frames import verify_audio_timing
+stream,area=timing([(18,1024),(1,232)])
+verify_audio_timing(stream,area,19,18664)
+for entries in [[(18,1024),(1,231)],[(17,1024),(1,1256)],[(19,0)],[(0,1024),(19,1024)],[(20,1024)]]:
+    stream,area=timing(entries)
+    try: verify_audio_timing(stream,area,19,18664)
+    except ValueError: pass
+    else: raise AssertionError('Invalid AAC timing accepted')
+print('AAC media timing, priming and partial final packet: PASS')
