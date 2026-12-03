@@ -730,10 +730,51 @@ function sunsetDeck(c,cx,cy,w,h,s){
  for(let i=0;i<4;i++)circle(c,i%2?378:11,i<2?12:173,1.8,'#687080','#161b24',.5);
  rect(c,15,184,23,6,'#111b29');rect(c,344,184,23,6,'#101b28');c.restore();
 }
+// Scene 02 camera only: observe low-frequency attacks, not the broadband
+// beat/onset or continuous bass level. History is bounded and seekable.
+export const SUNSET_HISTORY_FRAMES=28;
+export function sunsetPulseAt(data,t,previous=null){
+ if(!data?.n)return null;
+ const offset=data.frameOffset??0,clock=clamp(t*60,0,data.n-1);
+ const frame=Math.floor(clock+1e-7);
+ function low(i,k){
+  const block=i<0?previous:data,index=i<0?i+(previous?.n??0):i;
+  if(!block||index<0||index>=block.n)return 0;
+  return clamp(block.frames[index*block.stride+k]||0);
+ }
+ function attack(i){
+  if(i+offset<0)return 0;
+  let strength=0;
+  for(const k of [64,65]){
+   const v=low(i,k),delta=v-low(i-1,k);let baseline=0;
+   for(let j=4;j<=10;j++)baseline=Math.max(baseline,low(i-j,k));
+   const rise=v-baseline;
+   if(v>=.20&&delta>=.035&&rise>=Math.max(.12,baseline*.18))
+    strength=Math.max(strength,clamp(.35+rise*.65));
+  }
+  return strength;
+ }
+ let best=null;
+ for(let i=frame;i>=frame-13;i--){
+  const strength=attack(i);if(!strength)continue;
+  // A rising front is one event, not a fresh shake on every rising sample.
+  let repeated=false;for(let j=1;j<=4;j++)if(attack(i-j)>0){repeated=true;break;}
+  if(repeated)continue;
+  const age=Math.max(0,clock-i),u=age/13;
+  if(u>=1)continue;
+  const decay=(1-u)*(1-u),amount=strength*decay;
+  if(!best||amount>best.amount)best={amount,age,frame:offset+i};
+ }
+ return best;
+}
 export function sunsetMotion(s,t,w,h){
- const hit=clamp(s.beat||0),bass=clamp(s.bass||0),accent=clamp(s.onset||0),z=1+.016*bass+.032*hit+.020*accent*hit;
- if(z===1)return {z:1,dx:0,dy:0};
- const dx=(z-1)*w*.36*Math.sin(t*8.7),dy=(z-1)*h*.30*Math.cos(t*7.1);
+ const pulse=s.sunsetPulse,amount=clamp(pulse?.amount||0);
+ if(!amount)return {z:1,dx:0,dy:0};
+ const z=1+.068*amount;
+ // Direction belongs to the measured attack, never the running clock.
+ const direction=pulse.frame%2===0?1:-1,phase=clamp(pulse.age/13);
+ const dx=(z-1)*w*.32*direction*(1-.8*phase);
+ const dy=-(z-1)*h*.28*(1-.6*phase);
  return {z,dx,dy};
 }
 // Separate line timing from the camera/audio clock. Untimed text is stable.
