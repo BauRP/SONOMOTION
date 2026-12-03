@@ -16,6 +16,15 @@ FFMPEG_UPSTREAM = {
         'size': 87638016,
     },
 }
+FFMPEG_LICENSE_NAME = 'FFmpeg-LICENSE.txt'
+FFMPEG_BUILD_ORIGINS = {
+    '0.6.0': {
+        'archive': 'https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-essentials_build.zip',
+        'archive_sha256': 'fa7d4d7e795db0e2503f49f105f46ed5852386f0cfdd819899be3b65ebde24fc',
+        'ffmpeg_revision': 'https://github.com/FFmpeg/FFmpeg/commit/b08d7969c550a804a59511c7b83f2dd8cc0499b8',
+        'license_sha256': '8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903',
+    },
+}
 
 
 def ffmpeg_upstream_identity(binary, version):
@@ -82,12 +91,21 @@ def collect_ffmpeg(destination, bundled):
     recorded = base64.urlsafe_b64encode(binary).decode('ascii').rstrip('=')
     if recorded != entry.hash.value or binary != digest(bundled):
         raise ValueError('Bundled FFmpeg does not match installed distribution RECORD')
+    upstream = ffmpeg_upstream_identity(bundled,dist.version)
+    origin = FFMPEG_BUILD_ORIGINS[dist.version]
+    license_file = pathlib.Path(__file__).with_name('licenses') / FFMPEG_LICENSE_NAME
+    # Use the upstream LF bytes even if Windows Git checked out CRLF lines.
+    license_bytes = license_file.read_text(encoding='utf-8').encode('utf-8')
+    if hashlib.sha256(license_bytes).hexdigest() != origin['license_sha256']:
+        raise ValueError('FFmpeg license does not match the identified upstream archive')
+    destination = pathlib.Path(destination)
+    (destination / FFMPEG_LICENSE_NAME).write_bytes(license_bytes)
     data = {'distribution':'imageio-ffmpeg','version':dist.version,
             'record_path':entry.as_posix(),'record_sha256':recorded,
             'sha256':binary.hex(),'size':source.stat().st_size,
             'source_status':'corresponding source not verified',
-            'upstream_binary':ffmpeg_upstream_identity(bundled,dist.version)}
-    (pathlib.Path(destination)/'ffmpeg-provenance.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
+            'upstream_binary':upstream,'build_origin':origin}
+    (destination/'ffmpeg-provenance.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
 
 if __name__=='__main__':
     collect(sys.argv[1])

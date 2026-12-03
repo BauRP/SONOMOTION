@@ -7,8 +7,8 @@ import struct
 import hashlib
 import base64
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from package_inventory import REQUIRED, MANIFEST, STOCK, write_inventory, verify_inventory
-from collect_notices import FFMPEG_UPSTREAM, ffmpeg_upstream_identity
+from package_inventory import REQUIRED, MANIFEST, STOCK, verify_ffmpeg_provenance, write_inventory, verify_inventory
+from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, FFMPEG_UPSTREAM, ffmpeg_upstream_identity
 
 
 def reject(root):
@@ -17,6 +17,15 @@ def reject(root):
     except ValueError:
         return
     raise AssertionError('Unexpectedly accepted damaged package')
+
+
+def reject_origin(root, message):
+    try:
+        verify_ffmpeg_provenance(root)
+    except ValueError as exc:
+        assert message in str(exc), exc
+    else:
+        raise AssertionError('Unexpectedly accepted invalid FFmpeg build origin')
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -73,6 +82,27 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             raise AssertionError('Accepted inconsistent FFmpeg provenance')
     provenance_path.write_text(json.dumps(provenance), encoding='utf-8')
+    verify_inventory(root)
+    license_bytes = (Path(__file__).resolve().parents[1] / 'licenses' / FFMPEG_LICENSE_NAME).read_text(encoding='utf-8').encode('utf-8')
+    origin = FFMPEG_BUILD_ORIGINS['0.6.0']
+    FFMPEG_BUILD_ORIGINS['1'] = origin
+    license_path = notices / FFMPEG_LICENSE_NAME
+    upgraded_provenance = {**provenance, 'build_origin': origin}
+    provenance_path.write_text(json.dumps(upgraded_provenance), encoding='utf-8')
+    reject_origin(root, 'Missing or inconsistent FFmpeg build origin and license')
+    license_path.write_bytes(license_bytes)
+    upgraded = write_inventory(root)
+    assert any(f['path'] == 'THIRD-PARTY-NOTICES/' + FFMPEG_LICENSE_NAME and f['sha256'] == origin['license_sha256'] for f in upgraded['files'])
+    verify_inventory(root)
+    license_path.write_bytes(b'wrong license')
+    reject_origin(root, 'FFmpeg license does not match its upstream archive')
+    license_path.write_bytes(license_bytes)
+    provenance_path.write_text(json.dumps({**provenance, 'build_origin':{}}), encoding='utf-8')
+    reject_origin(root, 'Missing or inconsistent FFmpeg build origin and license')
+    provenance_path.write_text(json.dumps(provenance), encoding='utf-8')
+    reject_origin(root, 'Missing or inconsistent FFmpeg build origin and license')
+    license_path.unlink()
+    write_inventory(root)
     verify_inventory(root)
     # Failed replacement leaves the previous inventory and no temporary file.
     from unittest.mock import patch

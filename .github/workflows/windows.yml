@@ -12,6 +12,7 @@ on:
       - 'collect_notices.py'
       - 'package_inventory.py'
       - 'requirements-windows-ffmpeg.txt'
+      - 'licenses/FFmpeg-LICENSE.txt'
       - 'web/**'
       - 'tests/**'
       - '.github/workflows/windows.yml'

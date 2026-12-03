@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 import struct
 from server import read_preset
-from collect_notices import ffmpeg_upstream_identity
+from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, ffmpeg_upstream_identity
 
 MANIFEST = 'PACKAGE-INVENTORY.json'
 STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'club',
@@ -73,6 +73,16 @@ def verify_ffmpeg_provenance(root):
                 or data['source_status'] != 'corresponding source not verified'
                 or data['upstream_binary'] != ffmpeg_upstream_identity(binary, data['version'])):
             raise ValueError('FFmpeg provenance does not match payload')
+        license_file = folder / FFMPEG_LICENSE_NAME
+        # Older portable packages lack both of these fields/files.
+        if 'build_origin' in data or license_file.exists():
+            origin = FFMPEG_BUILD_ORIGINS.get(data['version'])
+            if not origin or data.get('build_origin') != origin or not license_file.is_file() or license_file.is_symlink():
+                raise ValueError('Missing or inconsistent FFmpeg build origin and license')
+            with license_file.open('rb') as stream:
+                license_sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+            if license_sha256 != origin['license_sha256']:
+                raise ValueError('FFmpeg license does not match its upstream archive')
     except (KeyError, TypeError, OSError, ValueError) as exc:
         raise ValueError('Invalid FFmpeg provenance: ' + str(exc)) from exc
 
