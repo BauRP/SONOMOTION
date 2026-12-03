@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {mixAnalysisChannels} from '../web/audio-mix.js';
+import {sunsetPulseAt} from '../web/engine.js';
 const src=fs.readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
 function analyse(samples,rate=24000){let result;const self={postMessage(v){if(v.error)throw Error(v.error);if(v.done)result=v;}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Array,Number});self.onmessage({data:{samples,rate,duration:samples.length/rate}});return result;}
 const sr=24000,seconds=5,samples=new Float32Array(sr*seconds);
@@ -754,3 +755,28 @@ console.log('Measured transition intervals: actual PCM, ambiguity and pause guar
  }
 }
 console.log('Sustained mixed-phase stereo: preserved ordinary PCM, measured accents and real silence PASS');
+
+{
+// Scene 02 must use the actual production analysis, not broadband beat/onset.
+const rate=24000,length=rate*5;
+const input=(mode)=>Float32Array.from({length},(_,i)=>{
+ const t=i/rate,u=(t-.5)%.5,hit=t>=.5&&u>=0&&u<.075;
+ const kick=hit?.8*Math.sin(2*Math.PI*70*u)*Math.exp(-u*27):0;
+ const hat=hit?.65*Math.sin(2*Math.PI*5000*u)*Math.exp(-u*50):0;
+ const mid=hit?.65*Math.sin(2*Math.PI*1600*u)*Math.exp(-u*50):0;
+ return mode==='kick'?kick:mode==='mixed'?kick+hat:mode==='steady-hat'?.15*Math.sin(2*Math.PI*70*t)+hat:mode==='mid'?mid:hat;
+});
+for(const mode of ['hat','mid','steady-hat','kick','mixed']){
+ const d=analyse(input(mode)),events=new Set();
+ for(let f=0;f<d.n;f++){const p=sunsetPulseAt(d,f/60);if(p)events.add(p.frame);}
+ const measured=[...events].filter(f=>f>=20);
+ if(mode==='hat'||mode==='mid'||mode==='steady-hat'){
+  assert.equal(measured.length,0,mode+' must not move camera: '+measured);
+ }else{
+  assert.equal(measured.length,9,mode+' attack count '+measured);
+  for(let j=1;j<=9;j++)assert(measured.some(f=>Math.abs(f/60-j*.5)<=.065),mode+' missed kick '+j);
+  for(let j=1;j<=9;j++)assert.equal(sunsetPulseAt(d,j*.5+.32),null,mode+' camera must settle');
+ }
+}
+console.log('Scene 02 real PCM: bass kicks, mixed kick/hat, hat-only, mid-only and steady bass with hats PASS');
+}
