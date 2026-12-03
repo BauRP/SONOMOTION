@@ -1129,8 +1129,8 @@ export function clubCaptionBoxes(w,h){
  track:{x:f.panelX+f.panelW*.375,y:f.panelY+f.panelH*.34,w:f.panelW*.64,h:f.panelH*.088,size:size*.66}};
 }
 export function clubLightCue(t,s){
- const phase=((t%5.0)+5.0)%5.0,fade=.26,sm=x=>{x=clamp(x);return x*x*(3-2*x);};
- const mix=1-sm((phase-3.20)/fade)*sm((4.95-phase)/fade);
+ const cycle=5.15,phase=((t%cycle)+cycle)%cycle,fade=.30,sm=x=>{x=clamp(x);return x*x*(3-2*x);};
+ const mix=1-sm((phase-3.56)/fade)*sm((cycle-phase)/fade);
  return {mix,hot:mix>=.5,level:clamp(.28+.44*(s.energy||0)+.28*Math.max(s.beat||0,s.rhythm||0))};
 }
 export function clubLightColor(mix){
@@ -1140,7 +1140,7 @@ export function clubLightColor(mix){
 export function clubBeamPose(t,i,level=0){
  const x=[279,380,480,591,692,795][i],y=48,side=i<3?-1:1;
  const tx=clamp(x+side*58+Math.sin(t*1.55+i*.87)*155+Math.sin(t*.71-i*.48)*57,65,1009);
- const floorY=494+66*Math.max(0,(250-tx)/250,(tx-824)/250);
+ const floorY=clubFloorEdge(tx);
  return {x,y,tx,ty:Math.max(floorY+10,529+17*Math.sin(t*.69+i*.97)),spread:48+22*clamp(level),level:clamp(level)};
 }
 function clubLocalEllipse(c,x,y,rx,ry,fill,stroke,width=1){
@@ -1245,24 +1245,70 @@ function clubDisplay(c,s,t,m,img,portrait,duration){
  for(let i=0;i<levels.length;i++){const v=levels[i],height=Math.max(.4,Math.pow(v,.92)*h*.35*(1-.54*i/(levels.length-1)));rect(c,xx+i*step,base-height,Math.max(.5,step*.63),height,i%3===0?'#d83f77':'#8a274d');}
  line(c,[[xx,base],[xx+ww,base]],'#9e365c',.8);
 }
+// The wall/floor junction varies across the room. The same function bounds
+// light spots and anchors every reflection column.
+export function clubFloorEdge(x){return 494+66*Math.max(0,(250-x)/250,(x-824)/250);}
+export function clubReflectionColumn(x,depth){
+ const edge=clubFloorEdge(x),f=clamp(depth);
+ return {edge,sourceY:edge-f*190,destinationY:edge+f*(600-edge),opacity:.64*Math.pow(1-f,.90)};
+}
 function clubFloor(c,room,cue,beams){
  c.save();c.beginPath();c.moveTo(250,494);c.lineTo(824,494);c.lineTo(1074,560);c.lineTo(1074,600);c.lineTo(0,600);c.lineTo(0,560);c.closePath();c.clip();
- rect(c,0,490,1074,110,grad(c,0,490,0,600,[[0,'#29202c'],[.31,'#1d1422'],[1,'#090c15']]));
- // One small reflection raster for all stripes, then one filtered composite.
- let refl=clubSurfaces.get('floor');if(!refl){refl=stageCanvas(c,640,72);clubSurfaces.set('floor',refl);}
- const fctx=refl.getContext('2d');fctx.setTransform(1,0,0,1,0,0);fctx.clearRect(0,0,640,72);fctx.save();fctx.scale(640/1074,72/110);fctx.scale(1,-1);
- for(let j=0;j<20;j++){const f=j/20,sy=490-(j+1)*9,dy=-(j+1)*5.6,shift=Math.sin(j*2.1)*.8;fctx.globalAlpha=.52*(1-f*.86);
-  fctx.drawImage(room,0,sy*room.height/600,room.width,9*room.height/600,shift,dy,1074,6.2);}
- fctx.restore();c.save();c.filter='blur(2.5px)';c.drawImage(refl,0,493,1074,110);c.restore();
- for(let j=-4;j<=4;j++)line(c,[[537+j*72,494],[537+j*180,600]],'#7d65734c',.9);
- for(const y of [505,524,551,585])line(c,[[0,y],[1074,y]],'#87718235',.9);
- for(const [x,ex] of [[426,414],[650,670]]){c.save();c.globalAlpha=.53;c.shadowColor='#36c7f2';c.shadowBlur=11;line(c,[[x,494],[ex,600]],'#28a8d9',3.3);c.restore();}
- for(const [x,ex] of [[250,0],[824,1074]]){c.save();c.shadowColor='#ff2c76';c.shadowBlur=13;line(c,[[x,494],[ex,560]],'#f13d77',4);c.restore();}
- c.save();c.shadowColor='#f32a6d';c.shadowBlur=14;line(c,[[250,495],[824,495]],'#b82e62',5);c.restore();
+ rect(c,0,490,1074,110,grad(c,0,490,0,600,[[0,'#311d2a'],[.17,'#201522'],[.73,'#101019'],[1,'#090a12']]));
+ // Reflect each strip around its own point of contact with the floor,
+ // not a single horizontal mirror axis behind the angled side walls.
+ let refl=clubSurfaces.get('floor');if(!refl){refl=stageCanvas(c,768,80);clubSurfaces.set('floor',refl);}
+ const fctx=refl.getContext('2d');fctx.setTransform(1,0,0,1,0,0);fctx.clearRect(0,0,768,80);
+ fctx.save();fctx.scale(768/1074,80/110);fctx.translate(0,-490);
+ for(let k=0;k<36;k++){
+  const x=k*1074/36,ww=1074/36+.7,edge=clubFloorEdge(x+ww/2),depth=600-edge;
+  fctx.save();fctx.translate(0,edge);fctx.scale(1,-1);
+  for(let j=0;j<8;j++){const f=j/8,srcY=edge-(j+1)*190/8;
+   fctx.globalAlpha=.65*Math.pow(1-f,.9);
+   fctx.drawImage(room,x*room.width/1074,srcY*room.height/600,ww*room.width/1074,190/8*room.height/600,x,-(j+1)*depth/8,ww,depth/8+.4);
+  }fctx.restore();
+ }fctx.restore();c.save();c.filter='blur(2px)';c.drawImage(refl,0,490,1074,110);c.restore();
+ // Grazing reflections broaden and fade on polished material.
+ for(const [x,ex] of [[426,414],[650,670],[62,35],[1016,1040]]){
+  const y=clubFloorEdge(x);c.save();c.globalCompositeOperation='screen';c.globalAlpha=.72;c.shadowColor='#2ea7d9';c.shadowBlur=9;
+  line(c,[[x,y],[ex,600]],grad(c,x,y,ex,600,[[0,'#64cced'],[.42,'#287a9f'],[1,'#152a3700']]),2.4);c.restore();
+ }
+ for(const [x,ex] of [[250,0],[824,1074]]){const y=clubFloorEdge(x);c.save();c.shadowColor='#f33778';c.shadowBlur=11;line(c,[[x,y],[ex,560]],'#ec396e',4.5);line(c,[[x,y+2],[ex,562]],'#642941',2);c.restore();}
+ c.save();c.shadowColor='#e82f69';c.shadowBlur=12;line(c,[[250,495],[824,495]],'#d43970',5);
+ line(c,[[250,499],[824,499]],'#733048',2);c.restore();
+ // Short seams are subtle, not a bright grid competing with reflections.
+ for(const j of [-3,-2,-1,0,1,2,3])line(c,[[537+j*93,494],[537+j*164,600]],'#85727a30',.8);
+ for(const y of [512,542,584])line(c,[[0,y],[1074,y]],'#88708022',.8);
  const col=clubLightColor(cue.mix);
- for(const p of beams){c.save();c.translate(p.tx,p.ty);c.scale(1,.22);c.globalAlpha=.32+.27*p.level;glow(c,0,0,p.spread*1.48,col+'bc');c.restore();}
+ for(const p of beams){c.save();c.translate(p.tx,p.ty);c.scale(1,.22);
+  c.globalCompositeOperation='screen';c.globalAlpha=.39+.32*p.level;
+  glow(c,0,0,p.spread*1.40,col+'ba');
+  c.globalAlpha=.18+.20*p.level;clubLocalEllipse(c,0,0,p.spread*.8,p.spread*.75,col,null);c.restore();}
  c.restore();
 }
+// A soft volumetric core and a wider haze envelope on a single light layer.
+// Architecture receives a broad, low-frequency color wash while the photo
+// remains an independent display with its original colors.
+function clubLighting(c,room,beams,cue,portrait){
+ let layer=clubSurfaces.get('light');if(!layer){layer=stageCanvas(c,640,358);clubSurfaces.set('light',layer);}
+ const g=layer.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,640,358);g.save();g.scale(640/1074,358/600);
+ const col=clubLightColor(cue.mix);
+ for(const p of beams){
+  const dx=p.tx-p.x,dy=p.ty-p.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,lx=p.x+dx/len*8,ly=p.y+dy/len*8;
+  const stop=.88,ex=clubLerp(lx,p.tx,stop),ey=clubLerp(ly,p.ty,stop);
+  g.save();g.globalCompositeOperation='screen';
+  for(let j=0;j<8;j++){
+   const f=1-j/9,spread=p.spread*f,alpha=(.052+.039*cue.level+.022*p.level)*(1.1-f*.45);
+   g.globalAlpha=alpha;
+   poly(g,[[lx+nx*2,ly+ny*2],[ex+nx*spread,ey+ny*spread],[ex-nx*spread,ey-ny*spread],[lx-nx*2,ly-ny*2]],grad(g,lx,ly,ex,ey,[[0,col],[.12,col],[.50,col+'da'],[.78,col+'76'],[1,col+'00']]));
+  }
+  // Haze grows around the beam on its receiving side; it is not a hard triangle.
+  g.globalAlpha=.23+.12*p.level;glow(g,clubLerp(lx,p.tx,.66),clubLerp(ly,p.ty,.66),p.spread*1.44,col+'8a');g.restore();
+ }
+ g.restore();
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha=.76;c.filter='blur(3px)';c.drawImage(layer,0,0,1074,600);c.filter='none';c.globalAlpha=.68;c.drawImage(layer,0,0,1074,600);c.restore();
+}
+
 function club(c,w,h,s,t,m,img){
  const {scale,ox,oy,portrait}=clubPhotoLayout(w,h),cue=clubLightCue(t,s),rw=Math.max(c.canvas.width,c.canvas.height)>1400?1920:1280,rh=Math.round(rw*600/1074),art=clubRoomArt(c,rw,rh),roomColor=clubLightColor(cue.mix),levels=spectrumLevels(s,{},6),ports=clubPortLevels(s);
  let room=clubSurfaces.get('room');if(!room||room.width!==rw){room=stageCanvas(c,rw,rh);clubSurfaces.set('room',room);}
@@ -1272,14 +1318,22 @@ function club(c,w,h,s,t,m,img){
  const rackLevels=spectrumLevels(s,{},23);
  for(const q of clubRacks)for(let j=0;j<23;j++){const v=rackLevels[j],n=Math.floor(v*12);if(j%3!==2&&n){g.save();g.globalAlpha=.5+.45*v;for(let k=0;k<n;k++)poly(g,clubFace(q,.12+k*.034,j/23+.029,.022,.006),'#7ce4ff');g.restore();}}
  for(let i=0;i<clubPanels.length;i++)for(const d of clubDriverSpecs(i))clubRing(g,clubPanels[i],d,i,s,ports);
- if(!portrait)clubDisplay(g,s,t,m,img,false,s.duration);
+ // Apply a low-frequency wash to the side surfaces, then the beams.
  const beams=Array.from({length:6},(_,i)=>clubBeamPose(t,i,levels[i]));
- for(const p of beams){const vx=p.tx-p.x,vy=p.ty-p.y,len=Math.hypot(vx,vy),nx=-vy/len,ny=vx/len,lx=p.x+vx/len*8,ly=p.y+vy/len*8;
-  g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(vy,vx)-Math.PI/2);rounded(g,-10,-6,20,17,4,'#292630','#58515d');g.shadowColor=roomColor;g.shadowBlur=10;g.beginPath();g.ellipse(0,8,5.5,3.5,0,0,TAU);g.fillStyle=roomColor;g.fill();g.restore();
-  g.save();g.globalCompositeOperation='screen';for(let j=0;j<7;j++){const f=(7-j)/7,k=p.spread*f;g.globalAlpha=(.038+.042*cue.level+.021*p.level)*(1.05-f*.34);
-   poly(g,[[lx+nx*3,ly+ny*3],[p.tx+nx*k,p.ty+ny*k],[p.tx-nx*k,p.ty-ny*k],[lx-nx*3,ly-ny*3]],grad(g,lx,ly,p.tx,p.ty,[[0,roomColor],[.34,roomColor+'e0'],[.82,roomColor+'70'],[1,'transparent']]));
-  }g.restore();
+ g.save();g.globalCompositeOperation='screen';
+ for(const [x,y,r] of [[190,344,248],[884,344,248],[340,452,180],[734,452,180]]){
+  g.globalAlpha=.26+.19*cue.level;glow(g,x,y,r,clubLightColor(cue.mix)+'80');
  }
+ g.restore();
+ clubLighting(g,room,beams,cue,portrait);
+ // Fixture geometry is painted after the haze; lens orientation follows beam.
+ for(const p of beams){const vx=p.tx-p.x,vy=p.ty-p.y;
+  g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(vy,vx)-Math.PI/2);
+  rounded(g,-10,-6,20,18,4,grad(g,-10,-6,10,12,[[0,'#53515a'],[.35,'#292630'],[1,'#12131d']]),'#68616d');
+  g.shadowColor=roomColor;g.shadowBlur=9;g.beginPath();g.ellipse(0,8,6.1,3.9,0,0,TAU);g.fillStyle=roomColor;g.fill();g.shadowBlur=0;g.restore();
+ }
+ // The framed image and display are not tinted by the room's haze.
+ if(!portrait)clubDisplay(g,s,t,m,img,false,s.duration);
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#101820'],[.45,'#24222d'],[1,'#0a0b14']]));
  if(portrait){
   // Continue the architecture above and below the reframed landscape,
