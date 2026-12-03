@@ -8,12 +8,19 @@ export function rhythmEnvelope(beat,tempo){
  return Math.pow(b,30/tempo.periodFrames);
 }
 export const emptySignal=()=>({bands:new Float32Array(64),wave:new Float32Array(64),sub:0,bass:0,mid:0,high:0,energy:0,onset:0,beat:0,rhythm:0});
+function measuredTempoAt(tempo,absolute){
+ const t=tempo?.trend;
+ if(!t||![t.startFrame,t.endFrame,t.startPeriodFrames,t.endPeriodFrames].every(Number.isFinite)||t.endFrame<=t.startFrame||t.startPeriodFrames<20||t.startPeriodFrames>90||t.endPeriodFrames<20||t.endPeriodFrames>90)return tempo;
+ const u=clamp((absolute-t.startFrame)/(t.endFrame-t.startFrame));
+ const periodFrames=t.startPeriodFrames+(t.endPeriodFrames-t.startPeriodFrames)*u;
+ return {...tempo,periodFrames,bpm:Math.round(36000/periodFrames)/10};
+}
 export function tempoAtFrame(data,frame){
  const local=data.tempoSections;
  if(!local||!Array.isArray(local.sections)||local.sectionFrames!==1200)return data.tempo;
  const index=Math.floor((frame+(data.frameOffset??0))/local.sectionFrames);
  // Uncertain sections deliberately use the observed beat envelope, not a guessed tempo.
- return local.sections[index]??null;
+ return measuredTempoAt(local.sections[index]??null,frame+(data.frameOffset??0));
 }
 // Blend two measured envelopes across a section boundary. Do not generate beats.
 export function localRhythm(beat,data,frame){
@@ -22,7 +29,7 @@ export function localRhythm(beat,data,frame){
  const absolute=frame+(data.frameOffset??0),boundary=Math.round(absolute/1200)*1200;
  const index=boundary/1200;
  if(index<1||index>=local.sections.length||Math.abs(absolute-boundary)>=30)return primary;
- const a=rhythmEnvelope(beat,local.sections[index-1]),b=rhythmEnvelope(beat,local.sections[index]);
+ const a=rhythmEnvelope(beat,measuredTempoAt(local.sections[index-1],absolute)),b=rhythmEnvelope(beat,measuredTempoAt(local.sections[index],absolute));
  const u=clamp((absolute-boundary+30)/60),v=u*u*(3-2*u);
  return a+(b-a)*v;
 }

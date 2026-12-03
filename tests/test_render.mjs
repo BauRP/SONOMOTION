@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -410,3 +410,23 @@ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['walk','glitch']){
  render(ctx,p,{artist:long,track:long},s,2,w,h);const frame=canvas.toBufferSync('png');render(ctx,p,{artist:long,track:long},s,2,w,h);assert(frame.equals(canvas.toBufferSync('png')));render(ctx,p,{},s,2,w,h);assert(!frame.equals(canvas.toBufferSync('png')));
 }
 console.log('Walk and Glitch credits use separate bounded areas in both orientations: PASS');
+
+{
+ const trend={bpm:90,confidence:1,periodFrames:40,trend:{startFrame:100,endFrame:1100,startPeriodFrames:60,endPeriodFrames:30}};
+ const data={tempo:null,tempoSections:{sectionFrames:1200,sections:[trend,{bpm:120,confidence:1,periodFrames:30},null]}};
+ assert.equal(tempoAtFrame(data,0).periodFrames,60);
+ assert.equal(tempoAtFrame(data,600).periodFrames,45);
+ assert.equal(tempoAtFrame(data,1190).periodFrames,30);
+ assert.equal(tempoAtFrame({...data,frameOffset:600},0).periodFrames,45);
+ assert.equal(tempoAtFrame(data,2400),null);
+ for(const frame of [100,300,600,900,1100,1180,1200,1220,2390,2400]){
+  assert.equal(localRhythm(0,data,frame),0);
+  assert.equal(localRhythm(1,data,frame),1);
+  assert.equal(localRhythm(.4,data,frame),localRhythm(.4,{...data,frameOffset:frame},0));
+ }
+ assert(localRhythm(.4,data,100)>localRhythm(.4,data,1100));
+ assert(Math.abs(localRhythm(.4,data,1199)-localRhythm(.4,data,1200))<.0001);
+ const bad={...trend,trend:{...trend.trend,endFrame:100}};
+ assert.equal(tempoAtFrame({...data,tempoSections:{sectionFrames:1200,sections:[bad]}},600),bad);
+}
+console.log('Measured local tempo envelopes: smooth boundaries and disk offsets PASS');

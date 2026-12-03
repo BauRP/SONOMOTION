@@ -493,3 +493,32 @@ console.log('Exact PCM frame count and Nyquist bin coverage: PASS');
  }
 }
 console.log('All 64 visual bands: leakage suppression and genuine secondary tones PASS');
+
+{
+ // Real tempo drift in an individual section, including native PCM attacks.
+ const get=new Function('self',src+'\nreturn {sectionTempoTracker,tempoTrendTracker};')({});
+ for(const [from,to] of [[55,30],[30,55],[70,45],[45,70],[45,25]]){
+  const tracker=get.sectionTempoTracker(2400),starts=[];let frame=30;
+  while(frame<1160){tracker.push(frame);starts.push(frame);frame+=Math.round(from+(to-from)*frame/1200);}
+  const expected=tracker.result().sections[0];assert(expected?.trend&&expected.confidence>=.9);
+  assert.equal(Math.sign(expected.trend.endPeriodFrames-expected.trend.startPeriodFrames),Math.sign(to-from));
+  let ix=0;const pcm=Float32Array.from({length:sr*21},(_,i)=>{
+   const t=i/sr;while(ix+1<starts.length&&t>=starts[ix+1]/60)ix++;
+   const u=t-starts[ix]/60;return .04*Math.sin(2*Math.PI*330*t)+(u>=0&&u<.065?.65*Math.sin(2*Math.PI*70*u)*Math.exp(-u*50):0);
+  });
+  const out=analyse(pcm),actual=out.tempoSections.sections[0];assert(actual?.trend&&actual.confidence>=.9);
+  assert(Math.abs(actual.trend.startPeriodFrames-expected.trend.startPeriodFrames)<1);
+  assert(Math.abs(actual.trend.endPeriodFrames-expected.trend.endPeriodFrames)<1);
+  assert.equal(out.tempoSections.sections[1],null);
+  const hits=Array.from({length:out.n},(_,i)=>i).filter(i=>out.frames[i*71+70]===1);
+  assert(starts.every(f=>hits.some(h=>Math.abs(h-f)<=3)));
+  assert(hits.every(h=>h===0||starts.some(f=>Math.abs(h-f)<=3)));
+ }
+ // No trend for stable beats, abrupt changes, alternating clusters,
+ // subdivisions, incomplete evidence or a silence-interrupted sequence.
+ for(const gaps of [Array(24).fill(40),[...Array(12).fill(30),...Array(12).fill(60)],Array.from({length:24},(_,i)=>i%2?35:55),Array.from({length:24},(_,i)=>i%2?15:17),[40,41,42,43,44,45,46,47,48,49]]){
+  const t=get.tempoTrendTracker();let f=20;for(const gap of gaps){t.push(f,f+gap);f+=gap;}assert.equal(t.result(),null);
+ }
+ const paused=get.tempoTrendTracker();let f=30;for(let i=0;i<20;i++){const g=60-i;paused.push(f,f+g);f+=g;if(i===10)paused.pause();}assert.equal(paused.result(),null);
+}
+console.log('Local measured tempo drift: five PCM tracks, trend guard and no invented beats PASS');

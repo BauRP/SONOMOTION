@@ -327,12 +327,41 @@ function tempoTracker(){
  };
 }
 // Local tempo is estimated from actual detected accents, never a generated beat grid.
+// Fit a local accelerando/ritardando only from ordered measured full beats.
+// Bounded per-section storage; no fabricated beats or silent-gap bridging.
+function tempoTrendTracker(){
+ const points=[];let invalid=false;
+ return {
+  push(previous,frame){
+   // Frame zero can be the initial sound onset, not the first musical beat.
+   if(previous===0)return;
+   const gap=frame-previous;
+   if(gap<20||gap>90||points.length>=64){invalid=true;return;}
+   points.push([(previous+frame)/2,gap]);
+  },
+  pause(){invalid=true;},
+  result(){
+   if(invalid||points.length<12)return null;
+   const count=points.length,first=points[0][0],last=points[count-1][0],span=last-first;
+   if(span<480)return null;
+   let sx=0,sy=0;for(const [frame,gap] of points){sx+=(frame-first)/span;sy+=gap;}
+   const mx=sx/count,my=sy/count;let xx=0,xy=0,yy=0;
+   for(const [frame,gap] of points){const x=(frame-first)/span-mx,y=gap-my;xx+=x*x;xy+=x*y;yy+=y*y;}
+   if(!xx||!yy||xy*xy/(xx*yy)<.9)return null;
+   const slope=xy/xx,start=my-slope*mx,end=start+slope;
+   if(Math.abs(slope)<8||start<20||start>90||end<20||end>90)return null;
+   let close=0;for(const [frame,gap] of points){const error=Math.abs(gap-(start+slope*(frame-first)/span));if(error>4)return null;if(error<=2)close++;}
+   if(close/count<.9)return null;
+   return {bpm:Math.round(36000/my)/10,confidence:close/count,periodFrames:my,trend:{startFrame:first,endFrame:last,startPeriodFrames:start,endPeriodFrames:end}};
+  }
+ };
+}
 function sectionTempoTracker(n){
- const sectionFrames=1200,sections=[];let current=0,tracker=tempoTracker(),lastFrame=-1;
+ const sectionFrames=1200,sections=[];let current=0,tracker=tempoTracker(),trend=tempoTrendTracker(),lastFrame=-1;
  const enabled=n>sectionFrames;
  function advance(frame){
   const index=Math.min(Math.ceil(n/sectionFrames)-1,Math.floor(frame/sectionFrames));
-  while(current<index){sections.push(tracker.result());tracker=tempoTracker();current++;}
+  while(current<index){sections.push(trend.result()||tracker.result());tracker=tempoTracker();trend=tempoTrendTracker();current++;}
  }
  return {
   push(frame){if(enabled){
@@ -342,10 +371,11 @@ function sectionTempoTracker(n){
    // Preserve one measured interval across an adjacent section boundary,
    // never bridge silence or invent an accent.
    if(current===previousSection+1&&lastFrame>=0&&frame-lastFrame<=90)tracker.push(lastFrame);
+   if(lastFrame>=0&&current===previousSection)trend.push(lastFrame,frame);
    tracker.push(frame);lastFrame=frame;
   }},
-  pause(frame){if(enabled){advance(frame);tracker.pause();lastFrame=-1;}},
-  result(){if(!enabled)return null;advance(n-1);sections.push(tracker.result());return {sectionFrames,sections};}
+  pause(frame){if(enabled){advance(frame);tracker.pause();trend.pause();lastFrame=-1;}},
+  result(){if(!enabled)return null;advance(n-1);sections.push(trend.result()||tracker.result());return {sectionFrames,sections};}
  };
 }
 const edges=Array.from({length:B+1},(_,j)=>25*Math.pow(12000/25,j/B)*N/SR);
