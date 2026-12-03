@@ -103,7 +103,7 @@ class PreviewCache:
                 if not item['readers'] and time.monotonic() - item['last'] > ttl:
                     self._retire(key, item)
 
-    def close(self):
+    def close(self,wait=0):
         with self.lock:
             self.closed=True
             proc=self.process
@@ -113,6 +113,9 @@ class PreviewCache:
                     if proc.poll() is None: raise
             for key, item in list(self.items.items()):
                 self._retire(key, item)
+        # Never wait while holding the lock needed by prepare's finally.
+        if wait>0 and self.preparing.acquire(timeout=wait):
+            self.preparing.release()
 
     @contextlib.contextmanager
     def open(self, key):

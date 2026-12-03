@@ -19,6 +19,8 @@ RESERVED_IDS={'__proto__','constructor','prototype'}
 PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock(); PRESET_LOCK=threading.RLock()
 AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=21600
 PLAYBACK=PreviewCache()
+SHUTTING_DOWN=threading.Event()
+DECODERS=set()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
 # Stable browser MIME types independent of Windows registry associations.
 STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8',
@@ -101,6 +103,28 @@ def merge_side_passages(pcm, side, ranges, samples, threshold=.001):
     return True
 
 
+def require_running():
+    if SHUTTING_DOWN.is_set(): raise ValueError('Приложение закрывается')
+
+
+def run_audio_decoder(command,timeout):
+    # Register before releasing LOCK so shutdown cannot miss a new process.
+    with LOCK:
+        require_running()
+        proc=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        DECODERS.add(proc)
+    try:
+        try: code=proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
+        require_running()
+        if code: raise subprocess.CalledProcessError(code,command)
+    finally:
+        with LOCK: DECODERS.discard(proc)
+
+
 def rescue_quiet_downmix(tmp, command, size, timeout):
     pcm=tmp/'pcm'; side=tmp/'pcm-side'
     try:
@@ -120,7 +144,7 @@ def rescue_quiet_downmix(tmp, command, size, timeout):
         threshold=.001 if whole else .001*math.sqrt(2)
         alternate[i:i]=['-af',side_filter]
         alternate[-1]=str(side)
-        subprocess.run(alternate,check=True,timeout=timeout,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        run_audio_decoder(alternate,timeout)
         if side.stat().st_size!=size or not merge_side_passages(pcm,side,ranges,size//4,threshold): return False
         os.replace(side,pcm)
         return True
@@ -684,7 +708,7 @@ def stop_stalled_writers(now,timeout=EXPORT_WRITE_TIMEOUT):
 
 def expire_jobs():
     while True:
-        time.sleep(15)
+        if SHUTTING_DOWN.wait(15): return
         stop_stalled_writers(time.monotonic())
         PLAYBACK.prune()
         with LOCK:
@@ -751,6 +775,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             with open(path,'wb') as out:
                 while n:
+                    require_running()
                     chunk=self.read_body_chunk(min(n,1024*1024))
                     if not chunk: raise ValueError('Неполные данные')
                     out.write(chunk); n-=len(chunk)
@@ -853,6 +878,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
         u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
         try:
+            require_running()
             if u.path=='/api/output-settings':
                 if self.body_length(0) or set(q)!={'aspect','resolution'} or any(len(v)!=1 for v in q.values()):
                     raise ValueError('Неверные настройки видео')
@@ -896,7 +922,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     limit=decode_limit(tmp,AUDIO_LIMIT)
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'input'),'-map','0:a:0','-vn','-ac','1','-ar',str(AUDIO_RATE),'-t',str(limit+1),'-f','f32le','-y',str(tmp/'pcm')]
                     timeout=max(300,min(1800,limit//12))
-                    subprocess.run(cmd,check=True,timeout=timeout,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    run_audio_decoder(cmd,timeout)
                     size=(tmp/'pcm').stat().st_size
                     if not size or size%4: raise ValueError('Пустая или повреждённая песня')
                     if size>limit*AUDIO_RATE*4:
@@ -904,8 +930,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     rescue_quiet_downmix(tmp,cmd,size,timeout)
                     # Retain the bounded original upload for repeated exports in this session.
                     require_space(tmp,analysis_size(size//4))
-                    aid=secrets.token_hex(16)
-                    with LOCK: AUDIO[aid]={'tmp':tmp,'samples':size//4,'last':time.monotonic()}
+                    with LOCK:
+                        require_running()
+                        aid=secrets.token_hex(16)
+                        AUDIO[aid]={'tmp':tmp,'samples':size//4,'last':time.monotonic()}
                     self.send(200,{'id':aid,'samples':size//4,'rate':AUDIO_RATE,'duration':size/4/AUDIO_RATE})
                 except Exception:
                     if aid: release_audio(aid)
@@ -1010,9 +1038,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 w,h=int(q['w'][0]),int(q['h'][0]); n=int(q['frames'][0]); title=q.get('title',['Видео'])[0]
                 if (w,h) not in [(1280,720),(1920,1080),(720,1280),(1080,1920)] or not 1<=n<=60*60*60*6: raise ValueError('Неверные параметры экспорта')
                 if not START_LOCK.acquire(blocking=False): raise ValueError('Другой экспорт уже выполняется')
-                tmp=None; log=None
+                tmp=None; log=None; proc=None
                 try:
                     with LOCK:
+                        require_running()
                         if JOBS: raise ValueError('Другой экспорт уже выполняется')
                     tmp=Path(tempfile.mkdtemp(prefix='.sonomotion-export-',dir=OUT))
                     session=q.get('audio_session',[''])[0]
@@ -1024,15 +1053,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=OUT/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
                     cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
-                    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
-                    jid=secrets.token_hex(16)
-                    with LOCK: JOBS[jid]={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                    with LOCK:
+                        require_running()
+                        proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log)
+                        jid=secrets.token_hex(16)
+                        job={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                        JOBS[jid]=job
                 except Exception:
-                    if log: log.close()
-                    if tmp: shutil.rmtree(tmp,ignore_errors=True)
+                    if proc is not None: clean_job({'proc':proc,'tmp':tmp,'log':log})
+                    else:
+                        if log: log.close()
+                        if tmp: shutil.rmtree(tmp,ignore_errors=True)
                     raise
                 finally: START_LOCK.release()
-                return self.send(200,{'id':jid})
+                try: return self.send(200,{'id':jid})
+                except Exception:
+                    # No client received the job identifier; do not retain the encoder.
+                    try: cancel_export(jid,job)
+                    except (ValueError,OSError): pass
+                    raise
             if u.path.startswith('/api/export/'):
                 action=u.path.rsplit('/',1)[1]; jid=q.get('id',[''])[0]
                 with LOCK:
@@ -1087,6 +1126,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
                             verify_mp4(part,j['n'],j['width'],j['height'])
                             with LOCK:
+                                require_running()
                                 if j.get('cancelled'): raise ValueError('Экспорт отменён')
                                 try: publish_no_replace(part,j['target'])
                                 except FileExistsError: raise ValueError('Видео с таким именем уже существует')
@@ -1100,6 +1140,36 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception as e:
             self.discard_rejected_upload(u.path)
             self.send(400,{'error':str(e)})
+
+def shutdown_runtime(timeout=5):
+    # Cancel under the same lock as process registration and publication.
+    # Kill first, never close a pipe or delete a work folder while its
+    # request still owns the per-job lock.
+    deadline=time.monotonic()+timeout
+    with LOCK:
+        SHUTTING_DOWN.set()
+        jobs=list(JOBS.items())
+        for _,job in jobs: job['cancelled']=True
+        processes=set(DECODERS)|{job['proc'] for _,job in jobs}
+        sessions=list(AUDIO)
+    for proc in processes:
+        try:
+            if proc.poll() is None: proc.kill()
+        except OSError: pass
+    PLAYBACK.close(wait=max(0,deadline-time.monotonic()))
+    for jid,job in jobs:
+        if not job['lock'].acquire(timeout=max(0,deadline-time.monotonic())): continue
+        try:
+            with LOCK:
+                if JOBS.get(jid) is not job: continue
+                JOBS.pop(jid)
+            clean_job(job)
+        finally: job['lock'].release()
+    for aid in sessions: release_audio(aid)
+    # Let a cancelled decoder's finally block remove its private directory.
+    if AUDIO_LOCK.acquire(timeout=max(0,deadline-time.monotonic())):
+        AUDIO_LOCK.release()
+
 
 def main():
     init(); scan(); s=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler); port=s.server_address[1]
@@ -1115,8 +1185,6 @@ def main():
     try: s.serve_forever()
     except KeyboardInterrupt: pass
     finally:
-        for j in list(JOBS.values()): clean_job(j)
-        for aid in list(AUDIO): release_audio(aid)
-        PLAYBACK.close()
-        s.server_close()
+        try: shutdown_runtime()
+        finally: s.server_close()
 if __name__=='__main__': main()

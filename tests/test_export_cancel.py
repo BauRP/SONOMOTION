@@ -196,3 +196,57 @@ with tempfile.TemporaryDirectory() as temp:
         else: assert not fail and dest.read_bytes()==b'music'
         assert upload.connection.history==[EXPORT_WRITE_TIMEOUT,None]
 print('Bounded upload timeout and socket restoration: PASS')
+
+# Shutdown cannot miss an encoder registered before closure, publish after
+# the stop boundary or remove a directory still held by a request.
+import server
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp)
+    tmp=root/'shutdown-job';tmp.mkdir()
+    proc=Process();decoder=Process()
+    job={'proc':proc,'tmp':tmp,'log':(tmp/'ffmpeg.log').open('wb'),'lock':threading.Lock()}
+    job['lock'].acquire()
+    with LOCK:
+        JOBS['shutdown']=job
+        server.DECODERS.add(decoder)
+    errors=[]
+    def closing():
+        try: server.shutdown_runtime(timeout=3)
+        except Exception as e: errors.append(e)
+    with patch.object(server,'PLAYBACK',server.PreviewCache()):
+        thread=threading.Thread(target=closing);thread.start()
+        try:
+            assert proc.stopped.wait(2) and decoder.stopped.wait(2)
+            assert job['cancelled'] and server.SHUTTING_DOWN.is_set() and tmp.exists()
+            with patch('server.subprocess.Popen',side_effect=AssertionError('Spawn after shutdown')):
+                try: server.run_audio_decoder(['fake'],1)
+                except ValueError: pass
+                else: raise AssertionError('Decoder accepted after shutdown')
+        finally:
+            job['lock'].release()
+            thread.join(5)
+            with LOCK: server.DECODERS.discard(decoder)
+            server.SHUTTING_DOWN.clear()
+        assert not thread.is_alive() and not errors
+        assert 'shutdown' not in JOBS and not tmp.exists()
+    # Real registration path: cancellation kills a registered decoder and
+    # its wait completes before its identity is removed.
+    decoder=Process();entered=threading.Event();errors=[]
+    def decode():
+        try: server.run_audio_decoder(['fake'],5)
+        except Exception as e: errors.append(e)
+    def spawn(*args,**kwargs):
+        entered.set();return decoder
+    with patch('server.subprocess.Popen',side_effect=spawn),patch.object(server,'PLAYBACK',server.PreviewCache()):
+        thread=threading.Thread(target=decode);thread.start()
+        try:
+            assert entered.wait(2)
+            server.shutdown_runtime(timeout=3)
+            thread.join(5)
+            assert decoder.stopped.is_set() and not thread.is_alive()
+            assert len(errors)==1 and isinstance(errors[0],ValueError)
+            assert decoder not in server.DECODERS
+        finally:
+            decoder.kill();thread.join(5)
+            server.SHUTTING_DOWN.clear()
+print('Shutdown registration, decoder cancellation and export lock ordering: PASS')
