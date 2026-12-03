@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {stageEventsAt,stagePigmentPose,stageLampPose,stageCaptionMotion,signalAt,render,emptySignal} from '../web/engine.js';
+import {stageEventsAt,stagePigmentPose,stageLampPose,stageCaptionMotion,signalAt,render,emptySignal,prepareStageTextures,stageTextureDiagnostics} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const n=760,frames=new Float32Array(n*71),wave=new Float32Array(n*64);
 const full={n,stride:71,frames,wave};
@@ -86,3 +86,26 @@ for(const [w,h] of [[960,540],[540,960]]){
  assert(maxFloor<=30&&floor<upper*.42,'Floor receives only weak diffuse colour, not a second burst');
 }
 console.log('Stage: actual pixels confirm diffuse-only pigment reflection in both orientations PASS');
+
+const rhythm={n:180,stride:71,frames:new Float32Array(180*71),wave:new Float32Array(180*64)};
+for(const at of [73,83,102]){
+ rhythm.frames[at*71+65]=.9;rhythm.frames[at*71+68]=.8;rhythm.frames[at*71+69]=.9;rhythm.frames[at*71+70]=1;
+}
+// Two real beat starts inside the same former 18-frame cell are not suppressed.
+assert(!stageEventsAt(rhythm,72.9/60).some(e=>e.seed===73*17+23));
+assert(stageEventsAt(rhythm,73/60).some(e=>e.seed===73*17+23&&e.age===0));
+assert(stageEventsAt(rhythm,83/60).some(e=>e.seed===83*17+23&&e.age===0));
+assert(stageEventsAt(rhythm,83.5/60).some(e=>e.seed===83*17+23&&Math.abs(e.age-.5/60)<1e-9));
+assert.equal(stageEventsAt(rhythm,160/60).length,0);
+const atlasCanvas=new Canvas(640,360),atlasContext=atlasCanvas.getContext('2d');
+const cancelled=new AbortController();cancelled.abort();
+await assert.rejects(prepareStageTextures(atlasContext,cancelled.signal),/отменена/);
+await prepareStageTextures(atlasContext);
+const prepared=stageTextureDiagnostics();assert.equal(prepared.ready,true);assert.equal(prepared.cached,200);
+for(let i=0;i<180;i++){
+ const s=signalAt(rhythm,i/60);s.stageEvents=stageEventsAt(rhythm,i/60);
+ render(atlasContext,p,model,s,i/60,640,360);
+}
+assert.deepEqual(stageTextureDiagnostics(),prepared,'Prepared stage must not allocate or regenerate burst textures during render');
+await prepareStageTextures(atlasContext);assert.deepEqual(stageTextureDiagnostics(),prepared);
+console.log('Stage performance: every measured beat, fractional audio time, fixed prewarmed atlas and zero texture builds during playback PASS');

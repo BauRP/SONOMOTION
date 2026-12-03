@@ -1,4 +1,4 @@
-import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES} from './engine.js';
+import {render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
@@ -189,7 +189,7 @@ function previewSignal(d,t){
  const missing=!block?start:previous!==null&&!analysisBlocks.has(previous)?previous:null;
  if(missing!==null){frameTime=-1;if(!analysisError&&!audio.paused&&!playbackPending){void resumeBufferedPreview(d);return null;}if(!analysisError)prioritizePreviewBlock(missing);if(!analysisError&&!analysisPending.has(missing)&&analysisPending.size<2)getBlock(d,missing).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
- return stage?stageSignal(block,(f-start)/60,previous===null?null:analysisBlocks.get(previous)):signalAt(block,(f-start)/60);
+ return stage?stageSignal(block,t-start/60,previous===null?null:analysisBlocks.get(previous)):signalAt(block,(f-start)/60);
 }
 // Media seeking can outlive currentTime's synchronous update.
 function waitPreviewAudioSeek(media,signal){
@@ -251,7 +251,7 @@ function createExportSignal(d,signal,stage=false){
    // Prefetch exactly one next block; failure is retried at its actual boundary.
    if(start+600<d.n)getBlock(d,start+600).catch(()=>{});
   }
-  return stage?stageSignal(currentBlock,(f-start)/60,previousBlock):signalAt(currentBlock,(f-start)/60);
+  return stage?stageSignal(currentBlock,t-start/60,previousBlock):signalAt(currentBlock,(f-start)/60);
  };
 }
 // Reset the bitmap and entire context state after a failed render.
@@ -279,7 +279,7 @@ function draw(force=false){
  const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-t)>=.01)seek.value=t;
 }
 function loop(ms){
- if(!exporting&&selected&&readyAssets&&ms-previewStamp>=32){
+ if(!exporting&&selected&&readyAssets&&(selected.scene==='stage'||ms-previewStamp>=32)){
   previewStamp=ms;
   const videoError=sceneVideoSources(selected,sceneImages(selected),cv.width<cv.height).some(v=>v.error);
   if(videoError||(!analysisError&&(!audio.paused||audio.seeking||frameTime!==audio.currentTime)))draw();
@@ -356,6 +356,7 @@ function loadAssets(p){
 async function loadAssetsOnce(p,signal){
  let obj=Object.create(null),fonts=[];
  try{
+  if(p.scene==='stage'){status('Подготовка световых эффектов…');await prepareStageTextures(ctx,signal);if(signal.aborted)throw Error('Выбор визуализации изменён');}
   for(const name of requiredPresetAssets(p)){
    if(signal.aborted)throw Error('Выбор визуализации изменён');
    try{

@@ -347,31 +347,29 @@ export function stagePlasmaIntensity(band,accent){
 export const STAGE_HISTORY_FRAMES=108;
 export function stageEventsAt(data,t,previous=null){
  if(!data||!data.n)return [];
- const offset=data.frameOffset??0,frame=offset+clamp(Math.round(t*60),0,data.n-1);
- const read=(absolute,k)=>{
-  if(absolute<0)return 0;
-  const block=absolute>=offset?data:previous;
+ const offset=data.frameOffset??0;
+ // Use the audio clock, not a rounded future frame or a fixed grouping grid.
+ // Fractional age keeps expansion continuous between 60 Hz analysis samples.
+ const absolute=Math.round(clamp(offset+t*60,0,offset+data.n-1)*1e6)/1e6;
+ const frame=Math.floor(absolute),read=(at,k)=>{
+  if(at<0)return 0;
+  const block=at>=offset?data:previous;
   if(!block)return 0;
-  const i=absolute-(block.frameOffset??0);
+  const i=at-(block.frameOffset??0);
   return i>=0&&i<block.n?clamp(Number(block.frames[i*block.stride+k])||0):0;
  };
  const out=[];
- // Fixed 18-frame cells suppress double triggers without depending on playback order.
- for(let cell=Math.floor(Math.max(0,frame-84)/18)*18;cell<=frame;cell+=18){
-  for(let at=cell;at<=Math.min(cell+17,frame);at++){
-   const energy=read(at,68),onset=read(at,69),beat=read(at,70),bass=read(at,65),high=read(at,67);
-   const kick=beat>=.94&&read(at-1,70)<.94&&energy>.055;
-   const edge=onset>.36&&onset-read(at-1,69)>.12&&energy>.065;
-   if(!kick&&!edge)continue;
-   const strength=clamp(.16+.40*onset+.25*bass+.19*energy+(kick?.13:0));
-   const count=kick&&strength>.60?5:kick?3:strength>.65?3:strength>.44?2:1;
-   for(let j=0;j<count;j++){
-    const seed=at*17+j*131+23;
-    const life=.32+.19*strength+.17*rnd(seed+2);
-    const age=(frame-at)/60;
-    if(age>=0&&age<life)out.push({seed,age,life,strength,high});
-   }
-   break;
+ // Audio analysis already detects and debounces real accents (>=9 frames).
+ // Do not suppress the second measured beat merely because both share a cell.
+ for(let at=Math.max(0,frame-44);at<=frame;at++){
+  const beat=read(at,70);
+  if(beat<.94||read(at-1,70)>=.94)continue;
+  const energy=read(at,68),onset=read(at,69),bass=read(at,65),high=read(at,67);
+  const strength=clamp(.29+.40*onset+.25*bass+.19*energy);
+  const count=strength>.60?5:3;
+  for(let j=0;j<count;j++){
+   const seed=at*17+j*131+23,life=.32+.19*strength+.17*rnd(seed+2),age=(absolute-at)/60;
+   if(age>=0&&age<life)out.push({seed,age,life,strength,high});
   }
  }
  return out.slice(-8);
@@ -462,10 +460,17 @@ function stageBeam(c,l){
  }finally{c.restore();}
 }
 // Stage 01: advected granular pigment with finite, fragmented streamers.
+// Fixed palette atlas: eight independent shapes, 25 phases each. A bounded
+// complete bank replaces the 1600-key LRU, which regenerated textures on beats.
 const stageBurstCache=new Map();
+const STAGE_PHASES=25,STAGE_ATLAS_COUNT=stageColors.length*STAGE_PHASES;
+let stageTextureBuilds=0;
+export function stageTextureDiagnostics(){return {built:stageTextureBuilds,cached:stageBurstCache.size,ready:stageBurstCache.size===STAGE_ATLAS_COUNT};}
 function stageBurstTexture(c,variant,phase,color){
- const key=variant+':'+phase+':'+color;
- if(stageBurstCache.has(key)){const a=stageBurstCache.get(key);stageBurstCache.delete(key);stageBurstCache.set(key,a);return a;}
+ variant=stageColors.indexOf(color);
+ if(variant<0||!Number.isInteger(phase)||phase<0||phase>=STAGE_PHASES)throw Error('Invalid stage atlas key');
+ const key=variant+':'+phase;
+ if(stageBurstCache.has(key))return stageBurstCache.get(key);
  const N=384,a=stageCanvas(c,N,N),g=a.getContext('2d'),q=phase/24,seed=1949+variant*173;
  const hot=Math.pow(1-clamp((q-.12)/.30),2),expand=.27+.73*Math.pow(q,.60),R=N*.43;
  g.translate(N/2,N/2);g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
@@ -505,7 +510,24 @@ function stageBurstTexture(c,variant,phase,color){
   const width=.5+1.6*rnd(n+24);g.globalAlpha=.65*Math.pow(1-q/ttl,.85);g.fillStyle=k%9===0&&hot>.25?'#fff':color;
   g.fillRect(x,y,width*(1+q*1.6),width);
  }
- stageBurstCache.set(key,a);if(stageBurstCache.size>192)stageBurstCache.delete(stageBurstCache.keys().next().value);return a;
+ // OffscreenCanvas transfer finalizes the texture before playback. The
+ // Skia/DOM fallback retains the canvas, with the same deterministic pixels.
+ const image=typeof a.transferToImageBitmap==='function'?a.transferToImageBitmap():a;
+ stageBurstCache.set(key,image);stageTextureBuilds++;return image;
+}
+// Explicitly prepare while playback is stopped. Yield between small batches so
+// selecting a different preset or closing the application remains responsive.
+export async function prepareStageTextures(c,signal){
+ if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+ if(stageTextureDiagnostics().ready)return;
+ for(let variant=0;variant<stageColors.length;variant++){
+  for(let phase=0;phase<STAGE_PHASES;phase++){
+   if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+   stageBurstTexture(c,variant,phase,stageColors[variant]);
+   if(phase%2===1)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }
+ if(signal?.aborted)throw Error('Подготовка визуализации отменена');
 }
 function stagePigment(c,event,pose){
  const {seed,strength}=event,{q,fade,r,expand,x,y,angle,color}=pose;if(fade<=0||q>=1)return;
