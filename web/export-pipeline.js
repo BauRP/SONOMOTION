@@ -1,9 +1,13 @@
 // One ordered upload plus at most one prepared batch; exact frame times stay with the caller.
 const MIB=1024*1024;
 export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgress,signal){
- let start=0,carry=null,pending=null,failure=null;
+ let start=0,carry=null,pending=null,pendingFailure=null,failure=null;
  const check=()=>{if(signal?.aborted||aborted())throw Error('Экспорт отменён');if(failure)throw failure;};
  const wait=value=>signal?waitForExportValue(value,signal):value;
+ function renderFrame(index){
+  const frame=makeFrame(index);
+  return wait(pendingFailure?Promise.race([frame,pendingFailure]):frame);
+ }
  async function acknowledge(){
   if(!pending)return;
   const result=await wait(pending);pending=null;check();
@@ -14,7 +18,7 @@ export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgres
   const batch=[];let bytes=0;
   while(batch.length<12&&start+batch.length<n){
    check();
-   const frame=carry??await wait(makeFrame(start+batch.length));carry=null;
+   const frame=carry??await renderFrame(start+batch.length);carry=null;
    check();
    if(!frame||!Number.isInteger(frame.size)||frame.size<=0||frame.size>32*MIB)throw Error('Недопустимый размер кадра');
    // A large single frame remains valid under the original 32 MiB server limit.
@@ -24,11 +28,19 @@ export async function streamExportFrames(n,makeFrame,sendBatch,aborted,onProgres
   }
   await acknowledge();check();
   const count=batch.length,offset=start;
-  // Convert rejection into a settled result immediately, even while next batch renders.
+  // One rejection signal per upload bounds retained waiters to one batch.
+  let failRender;
+  pendingFailure=new Promise((_,reject)=>failRender=reject);
+  pendingFailure.catch(()=>{});
   pending=Promise.resolve().then(()=>{check();return sendBatch(offset,batch)}).then(ack=>{
    if(ack?.written!==offset+count)throw Error('Не подтверждена запись кадров');
+   pendingFailure=null;
    return ack;
-  }).catch(e=>{failure=e instanceof Error?e:Error(String(e));return null;});
+  }).catch(e=>{
+   failure=e instanceof Error?e:Error(String(e));
+   failRender(failure);
+   return null;
+  });
   start+=count;
  }
  await acknowledge();check();

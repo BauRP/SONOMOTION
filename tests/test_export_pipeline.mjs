@@ -26,6 +26,24 @@ let stop=false;
 await assert.rejects(streamExportFrames(25,async i=>{if(i===13)stop=true;return {size:1}},async(start,batch)=>({written:start+batch.length}),()=>stop,()=>{}),/отменён/);
 console.log('Ordered overlapping frame pipeline, byte limits, carry, errors and cancellation: PASS');
 
+{
+ let rendering,failUpload,timer,sends=0;
+ const started=new Promise(resolve=>rendering=resolve);
+ const upload=new Promise((_,reject)=>failUpload=reject);
+ const task=streamExportFrames(24,i=>{
+  if(i===12){rendering();return new Promise(()=>{});}
+  return {size:1};
+ },()=>{sends++;return upload;},()=>false,()=>{});
+ await started;
+ failUpload(Error('encoder stopped during render'));
+ try{
+  const deadline=new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('frame still blocking export')),1000));
+  await assert.rejects(Promise.race([task,deadline]),/encoder stopped during render/);
+ }finally{clearTimeout(timer);}
+ assert.equal(sends,1);
+}
+console.log('A rejected upload interrupts a stalled callback from the next batch: PASS');
+
 let checks=0,queuedSends=0;
 await assert.rejects(streamExportFrames(1,async()=>({size:1}),async()=>{queuedSends++;return {written:1}},()=>++checks>=5,()=>{}),/отменён/);
 assert.equal(queuedSends,0);
