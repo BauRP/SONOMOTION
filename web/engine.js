@@ -157,9 +157,16 @@ function musicalBands(c,s,x,y,w,h,color,n){
  const levels=spectrumLevels(s,{},n),step=w/n;
  for(let i=0;i<n;i++){const bh=Math.max(1,levels[i]*h);rect(c,x+i*step,y-bh,Math.max(1,step*.65),bh,color);}
 }
-function wave(c,s,x,y,w,h,color,mirror=false){let pts=[];for(let i=0;i<64;i++){let a=s.wave[i]||0;pts.push([x+i/63*w,y+a*h]);}c.save();c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror)line(c,pts.map(p=>[p[0],2*y-p[1]]),color,1);c.restore()}
+// Audio decoders may return floating-point PCM beyond full scale.
+export function visualWaveSample(s,index){
+ const value=Number(s.wave[index]);return Number.isFinite(value)?clamp(value,-1,1):0;
+}
+function wave(c,s,x,y,w,h,color,mirror=false){
+ const pts=Array.from({length:64},(_,i)=>[x+i/63*w,y+visualWaveSample(s,i)*h]);
+ c.save();try{c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror)line(c,pts.map(p=>[p[0],2*y-p[1]]),color,1);}finally{c.restore();}
+}
 export function musicalParticleLevels(s,n){return spectrumLevels(s,{},n);}
-function particle(c,s,t,w,h,col,n=50){const alpha=c.globalAlpha,levels=musicalParticleLevels(s,n);for(let i=0;i<n;i++){let x=(rnd(i+1)*w+t*(10+25*rnd(i+44)))%w,y=(rnd(i+2)*h-t*(7+15*rnd(i+88)))%h;if(y<0)y+=h;const v=levels[i];c.globalAlpha=alpha*clamp(.15+.55*s.high*rnd(i)+.25*v);circle(c,x,y,(.8+2*rnd(i+9))*(1+.4*v),col)}c.globalAlpha=alpha}
+function particle(c,s,t,w,h,col,n=50){const alpha=c.globalAlpha,levels=musicalParticleLevels(s,n);try{for(let i=0;i<n;i++){let x=(rnd(i+1)*w+t*(10+25*rnd(i+44)))%w,y=(rnd(i+2)*h-t*(7+15*rnd(i+88)))%h;if(y<0)y+=h;const v=levels[i];c.globalAlpha=alpha*clamp(.15+.55*s.high*rnd(i)+.25*v);circle(c,x,y,(.8+2*rnd(i+9))*(1+.4*v),col)}}finally{c.globalAlpha=alpha;}}
 export function cassettePalmLevels(s){return spectrumLevels(s,{},9);}
 function palm(c,x,y,s,angle,t,levels=null){c.save();c.translate(x,y);c.rotate(angle);c.scale(s,s);let bend=Math.sin(t*.42+x)*4;c.beginPath();c.moveTo(-8,0);c.quadraticCurveTo(10,-85,bend+22,-170);c.lineTo(bend+28,-170);c.quadraticCurveTo(22,-80,5,0);c.fillStyle='#160e2c';c.fill();c.translate(bend+25,-170);for(let j=0;j<9;j++){c.save();c.rotate(-2.8+j*.59+Math.sin(t*.65+j)*(.035+.035*(levels?.[j]||0)));c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(53,-35,112,5);c.quadraticCurveTo(61,-6,0,0);c.fillStyle='#18102b';c.fill();for(let k=0;k<10;k++){let a=k/10,xx=15+a*80,yy=-13*Math.sin(a*Math.PI);poly(c,[[xx,yy],[xx+12,yy-12-8*Math.sin(a*Math.PI)],[xx+21,yy+3]],'#18102b')}c.restore()}c.restore()}
 function sky(c,w,h,t,pink=false){let horizon=h*.63;rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,pink?'#46317c':'#10254b'],[.26,pink?'#a64f9b':'#9c245d'],[.6,'#ff9872'],[.72,'#ef8c6e'],[1,'#3b3158']]));for(let i=0;i<15;i++){let x=(rnd(i+11)*w+t*(1+i%3))%(w+240)-100,y=h*(.08+rnd(i+77)*.32),r=45+rnd(i+111)*100;c.globalAlpha=.35;glow(c,x,y,r,pink?'#ffa7d5':'#ff6c5b')}c.globalAlpha=1;circle(c,w*.68,horizon-28,h*.11,'#ffcc8a');rect(c,0,horizon,w,h-horizon,grad(c,0,horizon,0,h,[[0,'#bc617e'],[.4,'#403756'],[1,'#18192e']]));for(let i=0;i<55;i++){let y=horizon+rnd(i+49)*(h-horizon),x=rnd(i+100)*w,ww=15+rnd(i+7)*100;line(c,[[x,y],[x+ww,y]],i%3?'rgba(255,143,142,.17)':'rgba(255,203,151,.25)',1.5)}return horizon;}
@@ -594,7 +601,7 @@ export function avatarSpectrumLayout(w,h,r){
 }
 export function interpolatedWave(s,f){
  const pos=clamp(f)*63,i=Math.floor(pos),mix=pos-i;
- const a=s.wave[i]||0,b=s.wave[Math.min(63,i+1)]||0;
+ const a=visualWaveSample(s,i),b=visualWaveSample(s,Math.min(63,i+1));
  return a+(b-a)*mix;
 }
 export function avatarSpectrumAmplitude(s,f,peak){
@@ -710,7 +717,7 @@ function glitch(c,w,h,s,t,m,img){
  const rippleBands=spectrumLevels(s,{},50),sparkBands=spectrumLevels(s,{},35);
  for(const sign of [-1,1]){for(let j=0;j<12;j++){let pts=[],col=`hsla(${(j*31+t*14+sign*35+360)%360},92%,58%,${.13+.23*s.high})`;for(let i=0;i<50;i++){let x=w*i/49,y=glitchRippleY(w,h,sign,j,i,t,rippleBands[i]);pts.push([x,y])}c.save();c.shadowColor=col;c.shadowBlur=12;line(c,pts,col,3.5);c.restore()}
  for(let j=0;j<14;j++)for(let i=0;i<35;i++){let x=cx+(i-17)*w/34*(.65+j*.035),y=cy+sign*(h*.15+j*h*.022+Math.sin(i*.35+j*.4+t)*u*.012);circle(c,x,y,.6+1.5*rnd(i+j*51)+1.3*sparkBands[i],`hsla(${(i*9+j*18+t*8)%360},90%,65%,${.10+.18*s.energy+.24*sparkBands[i]})`)}}
- rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));drawGlitchTitle(c,m.title,w,h,t,hit);const waveLayout=glitchWaveLayout(w,h),waveShape=Array.from({length:64},(_,i)=>[i/63,Math.sin(i/63*Math.PI)**.6,clamp(Number(s.wave[i])||0,-1,1)]);for(let j=4;j>=0;j--){const pts=waveShape.map(([f,amp,v])=>[waveLayout.x+f*waveLayout.width,waveLayout.y+v*waveLayout.amplitude*(1+j*.20)*amp+j*.9]);c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}sceneCaption(c,[m.artist,m.track].filter(Boolean).join('  —  '),glitchCreditBox(w,h),[{color:'#d2c5e6',weight:'400'}]);shade(c,w,h);
+ rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));drawGlitchTitle(c,m.title,w,h,t,hit);const waveLayout=glitchWaveLayout(w,h),waveShape=Array.from({length:64},(_,i)=>[i/63,Math.sin(i/63*Math.PI)**.6,visualWaveSample(s,i)]);for(let j=4;j>=0;j--){const pts=waveShape.map(([f,amp,v])=>[waveLayout.x+f*waveLayout.width,waveLayout.y+v*waveLayout.amplitude*(1+j*.20)*amp+j*.9]);c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}sceneCaption(c,[m.artist,m.track].filter(Boolean).join('  —  '),glitchCreditBox(w,h),[{color:'#d2c5e6',weight:'400'}]);shade(c,w,h);
 }
 export function fmtTime(t){const n=Number.isFinite(t)?Math.max(0,Math.floor(t)):0,seconds=String(n%60).padStart(2,'0');if(n<3600)return Math.floor(n/60)+':'+seconds;return Math.floor(n/3600)+':'+String(Math.floor(n/60)%60).padStart(2,'0')+':'+seconds;}
 const lyricCache=new Map();
@@ -761,7 +768,7 @@ export function waveformPoints(s,w,h,options={}){
  const gain=options.gain??1,count=64,points=[];
  for(let i=0;i<count;i++){
   const index=options.direction==='reverse'?count-1-i:i;
-  const v=clamp(Number(s.wave[index])||0,-1,1),value=options.rectified?Math.abs(v):v;
+  const v=visualWaveSample(s,index),value=options.rectified?Math.abs(v):v;
   points.push([-w/2+i/(count-1)*w,clamp(value*gain,-1,1)*h/2]);
  }
  return points;

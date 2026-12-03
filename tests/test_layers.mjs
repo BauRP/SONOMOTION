@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia} from '../web/engine.js';
+import {render,emptySignal,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia,visualWaveSample,interpolatedWave} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -266,3 +266,40 @@ console.log('Legacy short text rectangle: bounded one-line font, no truncation: 
  }
 }
 console.log('Mirrored spectrum symmetry and exact frequency boundaries: PASS');
+
+{
+ // Full-scale excursions must not stretch a visual waveform beyond its
+ // configured amplitude; normal PCM keeps precisely the legacy geometry.
+ const signal=emptySignal();signal.wave[0]=-2;signal.wave[1]=3;
+ signal.wave[2]=NaN;signal.wave[3]=Infinity;signal.wave[4]=-Infinity;
+ signal.wave[5]=.25;signal.wave[63]=-.75;
+ assert.deepEqual(Array.from({length:6},(_,i)=>visualWaveSample(signal,i)),[-1,1,0,0,0,.25]);
+ assert.equal(interpolatedWave(signal,0),-1);
+ assert.equal(interpolatedWave(signal,.5/63),0);
+ assert.equal(interpolatedWave(signal,1),-.75);
+ const points=waveformPoints(signal,100,80);
+ assert.equal(points[0][1],-40);assert.equal(points[1][1],40);
+ assert.equal(points[3][1],0);assert.equal(points[5][1],10);
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+  for(const mirror of [false,true]){
+   let depth=0,current=[],paths=[];
+   const ctx={globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){current=[];},moveTo(x,y){current.push([x,y]);},lineTo(x,y){current.push([x,y]);},stroke(){paths.push(current);}};
+   const p={scene:'layers',layers:[{type:'wave',w:.8,h:.1,mirror}]};
+   render(ctx,p,{},signal,0,w,h);
+   const height=(w<h?1280:720)*.1;
+   assert.equal(paths.length,mirror?2:1);assert.equal(depth,0);
+   assert.equal(paths[0][0][1],-height);assert.equal(paths[0][1][1],height);
+   assert.equal(paths[0][3][1],0);assert.equal(paths[0][5][1],height*.25);
+   if(mirror)for(let i=0;i<64;i++)assert.equal(paths[1][i][1]+paths[0][i][1],0);
+   ctx.stroke=()=>{throw Error('stroke fault');};
+   assert.throws(()=>render(ctx,p,{},signal,0,w,h),/stroke fault/);
+   assert.equal(depth,0);
+  }
+ }
+ // Particle failure restores alpha even before the enclosing layer unwinds.
+ let depth=0,alphaAtRestore;
+ const ctx={globalAlpha:1,save(){depth++;},restore(){if(depth===2)alphaAtRestore=this.globalAlpha;depth--;},setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){},arc(){throw Error('particle fault');}};
+ assert.throws(()=>render(ctx,{scene:'layers',layers:[{type:'particles',opacity:.6}]},{},signal,0,1280,720),/particle fault/);
+ assert.equal(alphaAtRestore,.6);assert.equal(depth,0);
+}
+console.log('Bounded visual PCM, mirrored legacy wave and exception-safe effects at four output sizes: PASS');
