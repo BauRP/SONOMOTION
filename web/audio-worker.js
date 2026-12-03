@@ -349,7 +349,7 @@ function sectionTempoTracker(n){
  };
 }
 const edges=Array.from({length:B+1},(_,j)=>25*Math.pow(12000/25,j/B)*N/SR);
-const bandRanges=Array.from({length:B},(_,j)=>{let a=Math.max(1,Math.floor(edges[j])),b=Math.min(N/2,Math.max(a+1,Math.ceil(edges[j+1])));return [a,b]});
+const bandRanges=Array.from({length:B},(_,j)=>{let a=Math.max(1,Math.floor(edges[j])),b=j===B-1?N/2+1:Math.min(N/2,Math.max(a+1,Math.ceil(edges[j+1])));return [a,b]});
 // Adjacent low-frequency bands can resolve to the exact same FFT bins.
 // Evaluate each identical range once, preserving the previous peak and rounding.
 const bandPlan=(()=>{
@@ -368,7 +368,7 @@ function writeBandPeaks(mags,raw,off){
   const peak=Math.sqrt(v);for(const j of indices)raw[off+j]=peak;
  }
 }
-const groupRanges=[[20,60],[60,250],[250,2000],[2000,12000]].map(([lo,hi])=>{let a=Math.max(1,Math.ceil(lo*N/SR)),b=Math.min(N/2,Math.max(a+1,Math.ceil(hi*N/SR)));return [a,b]});
+const groupRanges=[[20,60],[60,250],[250,2000],[2000,12000]].map(([lo,hi])=>{let a=Math.max(1,Math.ceil(lo*N/SR)),b=hi===SR/2?N/2+1:Math.min(N/2,Math.max(a+1,Math.ceil(hi*N/SR)));return [a,b]});
 const hann=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(N-1)));
 function validatePCM(samples){
  for(let i=0;i<samples.length;i++)if(!Number.isFinite(samples[i]))throw Error('Повреждённые отсчёты аудио');
@@ -427,7 +427,14 @@ function groupPresence(value,peak){
  const q=Math.max(0,Math.min(1,(value/peak-.005)/.035));
  return q*q*(3-2*q);
 }
-function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Math.ceil(remote.samples/H):Math.ceil(duration*60);if(!n||n>1296000)throw Error('Неверная длительность');if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=remote?remote.samples:Math.ceil(duration*SR),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),prev=new Float64Array(N/2);let mags=new Float64Array(N/2);
+// Derive both sample and frame counts from the actual integer PCM length.
+// Multiplying floating-point seconds can add an entire frame at a boundary.
+function analysisSampleCount(samples,rate,remote){
+ const length=remote?remote.samples:Math.ceil(samples.length*SR/rate);
+ if(!Number.isSafeInteger(length)||length<1||length>SR*21600)throw Error('Неверная длительность');
+ return length;
+}
+function* analyse(data){let {samples,rate,duration,remote}=data;if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=analysisSampleCount(samples,rate,remote),n=Math.ceil(length/H),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),prev=new Float64Array(N/2);let mags=new Float64Array(N/2+1);
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 // The raw upload is awaited before the next block is filled.
 const rawPacket=disk?new Float32Array(capacity*135):null;
@@ -436,7 +443,10 @@ let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0)
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});if(block.length!==count)throw Error('Неполные аудиоданные');}
 const source=remote?block:mono,offset=start-(remote?base:0);
 rms=fillFFTWindow(source,offset,re,im,Math.max(0,-start,-offset),Math.min(N,length-start,source.length-offset));
-let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
+let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}
+// The real Nyquist bin has no conjugate partner. Give it half the
+// energy of an ordinary positive-frequency bin; leave onset flux intact.
+mags[N/2]=Math.abs(re[N/2])/N*Math.SQRT1_2;}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
 // Keep the established gate on normal recordings; scale it down for

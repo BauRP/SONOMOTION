@@ -256,7 +256,7 @@ console.log('Fast live cadence and alternating-cluster rejection: PASS');
  const get=new Function('self',src+'\nreturn {bandRanges,bandPlan,writeBandPeaks};')({});
  assert(get.bandPlan.length<64);
  for(let sample=0;sample<16;sample++){
-  const mags=Float64Array.from({length:1024},(_,i)=>sample===0?0:Math.abs(Math.sin((i+sample)*.031)*Math.cos(i*.23+sample)));
+  const mags=Float64Array.from({length:1025},(_,i)=>sample===0?0:Math.abs(Math.sin((i+sample)*.031)*Math.cos(i*.23+sample)));
   const expected=Float32Array.from(get.bandRanges,([lo,hi])=>{let max=0;for(let k=lo;k<hi;k++)max=Math.max(max,mags[k]);return Math.sqrt(max);});
   const out=new Float32Array(71);get.writeBandPeaks(mags,out,0);assert.deepEqual(out.subarray(0,64),expected);
  }
@@ -435,3 +435,38 @@ console.log('Quiet music: 66 measured attacks recovered; steady quiet tones and 
  }
 }
 console.log('Measured full beats and equal subdivisions: 10 interval patterns, 4 ambiguous cadences and 2 PCM tracks PASS');
+
+{
+ const get=new Function('self',src+'\nreturn {analysisSampleCount,bandRanges,groupRanges,writeBandPeaks};')({});
+ // Reproduce actual floating-point boundary failures, and preserve the
+ // exact duration at native and resampled rates including partial frames.
+ for(const rate of [16000,24000,32000,44100,48000,96000]){
+  for(const frames of [1,3,31,33,62,77,124,125,1001]){
+   const length=Math.round(frames*rate/60);
+   for(const delta of [-1,0,1]){
+    const input={length:length+delta};
+    const expected=Math.ceil(input.length*24000/rate);
+    assert.equal(get.analysisSampleCount(input,rate,null),expected);
+    assert.equal(Math.ceil(expected/400),Math.ceil(input.length*60/rate));
+   }
+  }
+ }
+ for(const count of [12400,13200,24800,50000,50001]){
+  const pcm=Float32Array.from({length:count},(_,i)=>.2*Math.sin(i*.1));
+  const out=analyse(pcm);assert.equal(out.n,Math.ceil(count/400));
+  assert.equal(out.frames.length,out.n*71);assert.equal(out.wave.length,out.n*64);
+ }
+ assert.equal(get.analysisSampleCount(null,24000,{samples:518400000}),518400000);
+ assert.throws(()=>get.analysisSampleCount(null,24000,{samples:518400001}),/Неверная длительность/);
+ assert.equal(get.bandRanges[63][1],1025);assert.equal(get.groupRanges[3][1],1025);
+ const mags=new Float64Array(1025),raw=new Float32Array(71);
+ mags[1024]=.09;get.writeBandPeaks(mags,raw,0);
+ assert.equal(raw[63],Math.fround(.3));assert(raw.subarray(0,63).every(v=>v===0));
+ // True PCM exactly at the representable upper edge must reach high,
+ // not create bass or spurious repeated beats.
+ const pcm=Float32Array.from({length:sr*2},(_,i)=>i%2?-.3:.3),out=analyse(pcm);
+ assert(out.frames[60*71+63]>.95);assert(out.frames[60*71+67]>.95);
+ assert(out.frames.subarray(60*71+64,60*71+67).every(v=>v<.04));
+ assert.equal(out.tempo,null);
+}
+console.log('Exact PCM frame count and Nyquist bin coverage: PASS');
