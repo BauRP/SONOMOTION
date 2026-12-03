@@ -2,8 +2,12 @@ name: SONOMOTION Windows build
 on:
   workflow_dispatch:
     inputs:
+      personal_download:
+        description: Prepare a downloadable private Windows ZIP
+        type: boolean
+        default: true
       personal_test_draft:
-        description: Existing unpublished SONOMOTION draft for this commit
+        description: Optional existing unpublished SONOMOTION draft for this commit
         type: string
         required: false
   push:
@@ -167,22 +171,16 @@ jobs:
           python package_inventory.py verify dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-FileHash dist/SONOMOTION/SONOMOTION.exe -Algorithm SHA256
-      - name: Deliver verified ZIP to the personal test draft
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.personal_test_draft != ''
+      - name: Deliver verified Windows ZIP and download link
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.personal_download || inputs.personal_test_draft != '')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           PERSONAL_TEST_DRAFT: ${{ inputs.personal_test_draft }}
         run: |
+          $ErrorActionPreference = 'Stop'
           $shortSha = $env:GITHUB_SHA.Substring(0, 12)
           $tag = $env:PERSONAL_TEST_DRAFT
-          if ($tag -cne "sonomotion-personal-test-$shortSha") { throw 'Draft tag must match this exact commit' }
-          $draftJson = gh release view $tag --json tagName,isDraft,targetCommitish,assets
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $draft = $draftJson | ConvertFrom-Json
-          if (!$draft.isDraft -or $draft.tagName -cne $tag -or $draft.targetCommitish -cne $env:GITHUB_SHA -or $draft.assets.Count -ne 0) {
-            throw 'Expected the empty unpublished test draft for this exact commit'
-          }
           $filename = "SONOMOTION-Windows-x64-$shortSha.zip"
           $archive = Join-Path $env:RUNNER_TEMP $filename
           $unpacked = Join-Path $env:RUNNER_TEMP 'sonomotion-personal-extracted'
@@ -190,30 +188,60 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m zipfile -e $archive $unpacked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $payload = Join-Path $unpacked 'SONOMOTION'
-          python package_inventory.py verify $payload
+          python package_inventory.py verify (Join-Path $unpacked 'SONOMOTION')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $originalHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-          gh release upload $tag $archive
+          $originalHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksum = "$archive.sha256"
+          "$originalHash  $filename" | Set-Content -LiteralPath $checksum -Encoding ascii
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            # New private draft for this exact successful run; never replace or publish older builds.
+            $tag = "sonomotion-personal-test-$shortSha-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+            gh release create $tag --draft --target $env:GITHUB_SHA --title "SONOMOTION Windows x64 - personal test $shortSha" --notes "Private personal test only. Source commit: $env:GITHUB_SHA. SHA-256: $originalHash. Extract the entire ZIP. Public distribution is not approved."
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } elseif ($tag -cne "sonomotion-personal-test-$shortSha") {
+            throw 'Draft tag must match this exact commit'
+          }
+          $draftJson = gh release view $tag --json tagName,isDraft,targetCommitish,assets,url
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $draft = $draftJson | ConvertFrom-Json
+          if (!$draft.isDraft -or $draft.tagName -cne $tag -or $draft.targetCommitish -cne $env:GITHUB_SHA -or $draft.assets.Count -ne 0) {
+            throw 'Expected the empty unpublished test draft for this exact commit'
+          }
+          gh release upload $tag $archive $checksum
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $downloadDir = Join-Path $env:RUNNER_TEMP 'sonomotion-personal-download'
-          gh release download $tag --dir $downloadDir --pattern $filename
+          gh release download $tag --dir $downloadDir --pattern $filename --pattern "$filename.sha256"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $savedHash = (Get-FileHash -LiteralPath (Join-Path $downloadDir $filename) -Algorithm SHA256).Hash
-          if ($originalHash -cne $savedHash) { throw 'Uploaded ZIP does not match the verified package' }
-          $state = gh release view $tag --json isDraft,assets
+          $savedHash = (Get-FileHash -LiteralPath (Join-Path $downloadDir $filename) -Algorithm SHA256).Hash.ToLowerInvariant()
+          $savedChecksum = (Get-Content -LiteralPath (Join-Path $downloadDir "$filename.sha256") -Raw).Trim()
+          if ($originalHash -cne $savedHash -or $savedChecksum -cne "$originalHash  $filename") {
+            throw 'Uploaded ZIP or checksum does not match the verified package'
+          }
+          $state = gh release view $tag --json isDraft,tagName,targetCommitish,assets,url
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $savedDraft = $state | ConvertFrom-Json
-          if (!$savedDraft.isDraft -or $savedDraft.assets.Count -ne 1 -or $savedDraft.assets[0].name -cne $filename) {
-            throw 'Expected the verified ZIP as the only attachment on the unpublished draft'
+          $expectedAssets = @($filename, "$filename.sha256")
+          $actualAssets = @($savedDraft.assets | ForEach-Object { $_.name })
+          if (!$savedDraft.isDraft -or $savedDraft.tagName -cne $tag -or $savedDraft.targetCommitish -cne $env:GITHUB_SHA -or $actualAssets.Count -ne 2 -or @(Compare-Object $expectedAssets $actualAssets -CaseSensitive).Count -ne 0) {
+            throw 'Expected only verified ZIP and checksum in the unpublished draft'
           }
+          $releaseUrl = [uri]$savedDraft.url
+          if ($releaseUrl.Scheme -ne 'https' -or $releaseUrl.Host -ne 'github.com' -or !$releaseUrl.AbsolutePath.StartsWith("/$env:GITHUB_REPOSITORY/releases/tag/")) {
+            throw 'Unexpected draft download page URL'
+          }
+          @(
+            '## Скачать SONOMOTION для Windows x64'
+            ''
+            "[Скачать SONOMOTION ZIP (открыть закрытый черновик)]($($releaseUrl.AbsoluteUri))"
+            ''
+            "Файл: $filename"
+            "SHA-256: $savedHash"
+            "Source commit: $env:GITHUB_SHA"
+            ''
+            'Войдите в GitHub под аккаунтом владельца, откройте Assets и скачайте ZIP. Рядом находится контрольная сумма .sha256.'
+            'Распакуйте весь архив и запустите SONOMOTION.exe. Не переносите один EXE без папки _internal.'
+            'Это личная тестовая сборка, не публичный релиз. GitHub Actions Artifacts для скачивания не нужны.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           Write-Output "Personal test ZIP SHA256 $savedHash"
-      # Ordinary builds store only checksums, notices, and build information.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SONOMOTION-internal-build-evidence
-          path: |
-            dist/SONOMOTION/PACKAGE-INVENTORY.json
-            dist/SONOMOTION/FFMPEG-BUILD-INFO.txt
-            dist/SONOMOTION/THIRD-PARTY-NOTICES/
-          if-no-files-found: error
+      # Package inventory and notices are already verified and included in the private ZIP.
+      # No actions/upload-artifact dependency: a full Actions storage quota must not block delivery.
