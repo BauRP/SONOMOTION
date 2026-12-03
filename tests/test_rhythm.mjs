@@ -470,3 +470,26 @@ console.log('Measured full beats and equal subdivisions: 10 interval patterns, 4
  assert.equal(out.tempo,null);
 }
 console.log('Exact PCM frame count and Nyquist bin coverage: PASS');
+
+{
+ // Independent band normalization used to amplify leakage far from
+ // a real tone. Cover the full logarithmic range and preserve quiet
+ // simultaneous tones, not just the dominant frequency group.
+ const cases=[[30,11],[70,6],[110,7],[440,2],[1000,2],[3000,1],[8000,1]];
+ for(const [hz,maximum] of cases){
+  const pcm=Float32Array.from({length:sr*2},(_,i)=>.3*Math.sin(2*Math.PI*hz*i/sr)),out=analyse(pcm);
+  const bands=out.frames.subarray(60*71,60*71+64);
+  assert(bands.filter(v=>v>.2).length<=maximum,'Leakage at '+hz);
+  assert(Math.max(...bands)>.95,'Lost dominant band '+hz);
+  assert.equal(out.tempo,null);
+ }
+ for(const [lo,hi] of [[110,3000],[440,8000],[70,1000]]){
+  for(const amplitude of [.03,.015,.009]){
+   const pcm=Float32Array.from({length:sr*2},(_,i)=>.3*Math.sin(2*Math.PI*lo*i/sr)+amplitude*Math.sin(2*Math.PI*hi*i/sr)),out=analyse(pcm);
+   const idx=Math.floor(Math.log(hi/25)/Math.log(12000/25)*64);
+   assert(out.frames.subarray(60*71+Math.max(0,idx-1),60*71+Math.min(64,idx+2)).some(v=>v>.7),'Lost secondary tone '+hi+' '+amplitude);
+   assert.equal(out.tempo,null);
+  }
+ }
+}
+console.log('All 64 visual bands: leakage suppression and genuine secondary tones PASS');
