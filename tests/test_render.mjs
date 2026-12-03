@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -143,6 +143,44 @@ console.log('Scene 02 proportions, deterministic painting, bounded motion, flash
  }
 }
 console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationary highs and rendered displacement PASS');
+{
+ // Check the actual cubic shoreline: one closed non-self-intersecting
+ // water body, with gently changing displacement at 60 FPS.
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
+  const p=sunsetPuddleGeometry(w,h),layout=sunsetDeckLayout(w,h),pts=[p.start];let from=p.start;
+  for(const [a,b,d] of p.curves){
+   for(let i=1;i<=32;i++){const t=i/32,u=1-t;pts.push([0,1].map(k=>u**3*from[k]+3*u*u*t*a[k]+3*u*t*t*b[k]+t**3*d[k]));}
+   from=d;
+  }
+  assert.deepEqual(pts.at(-1),pts[0]);assert(p.top>layout.reflectionStart&&p.top<h&&p.bottom>h);
+  for(let i=0;i<pts.length-1;i++){
+   assert(pts[i][0]>0&&pts[i][0]<w&&pts[i][1]>=layout.reflectionStart);
+   for(let j=i+2;j<pts.length-1;j++){
+    if(i===0&&j===pts.length-2)continue;
+    assert(!(cross(pts[i],pts[i+1],pts[j])*cross(pts[i],pts[i+1],pts[j+1])<0&&cross(pts[j],pts[j+1],pts[i])*cross(pts[j],pts[j+1],pts[i+1])<0));
+   }
+  }
+  for(let f=0;f<=100;f++)for(let i=0;i<60;i++){
+   const v=sunsetWaterShift(f/100,i/60);assert(Math.abs(v)<=5.02);
+   assert(Math.abs(v-sunsetWaterShift(f/100,(i+1)/60))<.13);
+   assert(Math.abs(v-sunsetWaterShift(Math.min(1,f/100+3/406),i/60))<.8);
+  }
+ }
+ // Actual Canvas: reflection ripples remain below the deck; fixed audio
+ // and text leave the upper artwork pixel-identical between times.
+ for(const [w,h] of [[640,360],[360,640]]){
+  const can=new Canvas(w,h),g=can.getContext('2d'),sig=emptySignal(),p={scene:'sunset'},m={title:'STATIC',artist:'Artist',track:'Song'};
+  sig.bands.fill(.65);
+  render(g,p,m,sig,0,w,h,{});const top=Math.floor(sunsetDeckLayout(w,h).reflectionStart),upper=Buffer.from(g.getImageData(0,0,w,top-2).data),lower=Buffer.from(g.getImageData(0,top,w,h-top).data);
+  render(g,p,m,sig,.7,w,h,{});
+  assert(upper.equals(Buffer.from(g.getImageData(0,0,w,top-2).data)),'Water animation must not alter the sky or radio');
+  assert(!lower.equals(Buffer.from(g.getImageData(0,top,w,h-top).data)),'Water ripples must animate');
+  render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(g.getImageData(0,top,w,h-top).data)),'Water must be deterministic');
+ }
+}
+console.log('Scene 02 organic shoreline, continuous water ripple, two orientations and isolated deterministic Canvas: PASS');
+
 
 
 const isolated=emptySignal();isolated.high=1;
