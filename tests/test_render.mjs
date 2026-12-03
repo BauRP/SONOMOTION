@@ -709,3 +709,21 @@ for(const [w,h] of [[1280,720],[1920,1080]]){const p=haloLayout(w,h);assert(Math
  }
 }
 console.log('Scene 06 original glyph coverage, quiet/active wireframe and cover separation: PASS');
+
+
+// Repeat scene 06 calibration: height ratios, all digits and frequent punctuation.
+{
+ for(const ch of '0123456789-.:/+!')assert(hudGlyphAvailable(ch));
+ const q=emptySignal();q.bands.fill(1);const p=hudPeakProfile(q);
+ const a=Math.max(...p.slice(4,18)),b=Math.max(...p.slice(24,39)),d=Math.max(...p.slice(44,58));
+ assert(a>.95&&b>.45&&b<.67&&d>.35&&d<b);
+ for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(hudPeakProfile(s)[k]>0);}
+ for(const [w,h] of [[1280,720],[1920,1080]]){const l=hudTextTerrainLayout(w,h,true);assert(Math.abs(l.top/h-.165)<1e-9);assert(Math.abs(hudCaptionBoxes(w,h,true).track.h/h-.079)<1e-9);}
+ for(const [w,h] of [[640,360],[360,640]]){
+  const can=new Canvas(w,h),ctx=can.getContext('2d'),s=emptySignal(),m={artist:'ӘНШІ 2026',track:'ӘН / SONG!',extra:'AUDIO SYSTEM'};
+  s.bands.fill(.72);s.energy=.65;s.beat=.8;
+  render(ctx,{scene:'hud'},m,s,5,w,h);const a=can.toBufferSync('png');render(ctx,{scene:'hud'},m,s,5,w,h);assert(a.equals(can.toBufferSync('png')));
+  render(ctx,{scene:'hud'},m,s,6,w,h);assert(!a.equals(can.toBufferSync('png')));
+ }
+}
+console.log('Scene 06 refined peak balance, original digit glyphs and deterministic moving atmosphere: PASS');
