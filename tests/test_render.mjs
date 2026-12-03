@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetMotion,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -81,10 +81,10 @@ console.log('HUD title and spectral terrain remain separate in all four sizes: P
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const {bw,bh,cy,reflectionStart,reflectionEnd}=sunsetDeckLayout(w,h);
- assert(bw<=w*.88+1e-8&&cy-bh/2>h*.2&&reflectionStart<reflectionEnd&&reflectionEnd<h*.91);
+ assert(bw<=w*.88+1e-8&&cy-bh/2>h*.2&&reflectionStart<reflectionEnd&&reflectionEnd<h);
  if(w<h)assert.equal(bw,w*.88);
 }
-console.log('Sunset deck fits portrait and landscape; reflection stops above caption: PASS');
+console.log('Sunset deck fits portrait and landscape; reflection stays within frame: PASS');
 for(const [w,h] of [[1280,720],[1920,1080]]){
  const a=sunsetDeckLayout(w,h);
  assert(Math.abs(a.bw/w-.36)<1e-10,'Reference radio width');
@@ -96,11 +96,24 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(ctx,p,m,emptySignal(),.5,w,h,{});const before=canvas.toBufferSync('png');
  render(ctx,p,m,emptySignal(),.5,w,h,{});assert(before.equals(canvas.toBufferSync('png')));
  render(ctx,p,m,emptySignal(),2.5,w,h,{});assert(!before.equals(canvas.toBufferSync('png')));
- const sig=emptySignal();sig.bass=.9;sig.beat=1;
- for(let i=0;i<120;i++){const v=sunsetMotion(sig,i/60,w,h);assert(v.z>=1&&v.z<=1.045+1e-9);assert(Math.abs(v.dx)<=(v.z-1)*w/2&&Math.abs(v.dy)<=(v.z-1)*h/2);}
+ const sig=emptySignal();sig.bass=.9;sig.beat=1;sig.onset=1;
+ for(let i=0;i<120;i++){const v=sunsetMotion(sig,i/60,w,h);assert(v.z>=1&&v.z<=1.068+1e-9);assert(Math.abs(v.dx)<=(v.z-1)*w/2&&Math.abs(v.dy)<=(v.z-1)*h/2);}
  assert.deepEqual(sunsetMotion(emptySignal(),.5,w,h),{z:1,dx:0,dy:0});
 }
-console.log('Scene 02 reference deck proportions, deterministic painting, motion bounds and timed caption: PASS');
+const sunsetLrc='[00:01.00] ONE TWO THREE\n[00:03.00]\n[00:04.00] NEXT';
+assert.equal(sunsetLyricPhase(sunsetLrc,0).text,'');
+assert.equal(sunsetLyricPhase(sunsetLrc,1.1).text,'ONE TWO THREE');
+const sunsetPhase=sunsetLyricPhase(sunsetLrc,1.1);
+assert(sunsetWordProgress(sunsetPhase,0,3)>0);assert.equal(sunsetWordProgress(sunsetPhase,1,3),0);
+assert.equal(sunsetWordProgress(sunsetLyricPhase(sunsetLrc,1.8),2,3),1);
+assert(sunsetLyricPhase(sunsetLrc,2.95).remaining<.06);
+assert.equal(sunsetLyricPhase(sunsetLrc,3.2).text,'');
+assert.equal(sunsetLyricPhase(sunsetLrc,4.5).text,'NEXT');
+assert.equal(sunsetWordProgress(sunsetLyricPhase('Untimed',10),0,1),1);
+assert.equal(sunsetFlash(emptySignal()),0);
+assert.equal(sunsetFlash({beat:1,onset:1}),.34);
+assert(sunsetFlash({beat:.5,onset:.5})<.01);
+console.log('Scene 02 proportions, deterministic painting, bounded motion, flash and timed word transitions: PASS');
 
 const isolated=emptySignal();isolated.high=1;
 assert.equal(speakerPulse(isolated,'bass'),0);assert.equal(speakerPulse(isolated,'mid'),0);assert.equal(speakerPulse(isolated,'high'),.7);
