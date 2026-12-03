@@ -69,7 +69,7 @@ export function* textClusters(value){
 export function layoutText(c,value,w,h,maxSize,options={}){
  const txt=String(value),lineHeight=options.lineHeight??1.2,family=options.font||'Arial,sans-serif',weight=options.weight||'600',prefix=options.italic?'italic ':'',wrap=options.wrap!==false;
  let cache=textLayoutCaches.get(c);if(!cache){cache=new Map();textLayoutCaches.set(c,cache);}
- const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap]);
+ const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap,options.ink?c.textAlign:null]);
  if(cache.has(key)){const result=cache.get(key);cache.delete(key);cache.set(key,result);return result;}
  const paragraphs=txt.split(/\r\n|\r|\n/);
  function at(size){
@@ -86,8 +86,25 @@ export function layoutText(c,value,w,h,maxSize,options={}){
    }
    lines.push(row);
   }
-  const fits=lines.length*size*lineHeight<=h+1e-7&&lines.every(line=>c.measureText(line).width<=w+1e-7);
-  return {lines,size,fits,lineHeight};
+  const step=size*lineHeight;
+  if(!options.ink){
+   const fits=lines.length*step<=h+1e-7&&lines.every(line=>c.measureText(line).width<=w+1e-7);
+   return {lines,size,fits,lineHeight};
+  }
+  const first=-(lines.length-1)*step/2;
+  let fits=lines.length*step<=h+1e-7;
+  const ink={lines:[],top:0,bottom:0};
+  for(const [i,line] of lines.entries()){
+   const metrics=c.measureText(line);
+   const left=metrics.actualBoundingBoxLeft||0,right=metrics.actualBoundingBoxRight||0;
+   const y=first+i*step;
+   ink.lines.push({left,right});
+   ink.top=Math.max(ink.top,(metrics.actualBoundingBoxAscent||0)-y);
+   ink.bottom=Math.max(ink.bottom,(metrics.actualBoundingBoxDescent||0)+y);
+   if(Math.max(metrics.width,left+right)>w+1e-7)fits=false;
+  }
+  if(ink.top+ink.bottom>h+1e-7)fits=false;
+  return {lines,size,fits,lineHeight,ink};
  }
  let result=at(maxSize);
  if(!result.fits){
@@ -146,14 +163,19 @@ export function avatarCaptionBox(w,h){
 }
 function drawLayerText(c,value,a,w,h,baseSize,color,sig){
  if(!value)return;
- const opts={...a.textLayout,font:a.font||'Arial,sans-serif',weight:a.weight||'600',italic:!!a.italic};
+ const opts={...a.textLayout,font:a.font||'Arial,sans-serif',weight:a.weight||'600',italic:!!a.italic,ink:true};
  c.save();try{
-  const layout=layoutText(c,value,w,h,baseSize,opts),align=opts.align||'center',x=align==='left'?-w/2:align==='right'?w/2:0;
+  const align=opts.align||'center',anchor=align==='left'?-w/2:align==='right'?w/2:0;
+  c.textAlign=align;c.textBaseline='middle';
+  const layout=layoutText(c,value,w,h,baseSize,opts),ink=layout.ink;
   c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();
-  c.textAlign=align;c.textBaseline='middle';c.font=(opts.italic?'italic ':'')+opts.weight+' '+layout.size+'px '+opts.font;
+  c.font=(opts.italic?'italic ':'')+opts.weight+' '+layout.size+'px '+opts.font;
   c.fillStyle=color;if(a.glow){c.shadowColor=a.glow;c.shadowBlur=8+sig*15;}
-  const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2;
-  for(let i=0;i<layout.lines.length;i++){const y=first+i*step;if(y+step/2>=-h/2&&y-step/2<=h/2)c.fillText(layout.lines[i],x,y,w);}
+  const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2+clamp(0,-h/2+ink.top,h/2-ink.bottom);
+  for(let i=0;i<layout.lines.length;i++){
+   const {left,right}=ink.lines[i],x=clamp(anchor,-w/2+left,w/2-right),y=first+i*step;
+   if(y+step/2>=-h/2&&y-step/2<=h/2)c.fillText(layout.lines[i],x,y,w);
+  }
  }finally{c.restore();}
 }
 function picture(c,img,x,y,w,h,shape='rect',scale=1,fit='cover'){c.save();try{c.beginPath();if(shape==='circle')c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,TAU);else c.roundRect(x,y,w,h,Math.min(w,h)*.035);c.clip();rect(c,x,y,w,h,grad(c,x,y,x+w,y+h,[[0,'#283c63'],[.6,'#713f69'],[1,'#141826']]));let iw0=img?.videoWidth||img?.naturalWidth||img?.width,ih0=img?.videoHeight||img?.naturalHeight||img?.height;if(iw0&&ih0){let s=(fit==='contain'?Math.min(w/iw0,h/ih0):Math.max(w/iw0,h/ih0))*scale;let iw=iw0*s,ih=ih0*s;c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}else{circle(c,x+w*.5,y+h*.35,w*.12,'#a9bbd9');c.beginPath();c.ellipse(x+w*.5,y+h*.86,w*.27,h*.32,0,0,TAU);c.fillStyle='#a9bbd9';c.fill()}}finally{c.restore()}}

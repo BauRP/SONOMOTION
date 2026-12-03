@@ -342,3 +342,34 @@ console.log('Bounded visual PCM, mirrored legacy wave and exception-safe effects
  }
 }
 console.log('Explicit effect proportions and legacy compatibility at four output sizes: PASS');
+
+// Ink can extend beyond the advance width and beyond the logical line box.
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ for(const align of ['left','center','right']){
+  const calls=[];
+  let box,depth=0;
+  const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},setTransform(){},clearRect(){},
+   translate(){},rotate(){},scale(){},beginPath(){},rect(x,y,w,h){box={x,y,w,h};},clip(){},
+   measureText(){
+    const size=Number(this.font.match(/([\d.]+)px/)?.[1]||12),width=.34*size;
+    const fraction=this.textAlign==='left'?0:this.textAlign==='right'?1:.5;
+    return {width,actualBoundingBoxLeft:width*fraction+.13*size,
+     actualBoundingBoxRight:width*(1-fraction)+.09*size,
+     actualBoundingBoxAscent:.88*size,actualBoundingBoxDescent:.21*size};
+   },
+   fillText(value,x,y){calls.push({value,x,y,...this.measureText()});}};
+  const value='j\u0301';
+  const layer={type:'text',text:value,w:.035,h:.052,size:.1,italic:true,textLayout:{align,wrap:false},
+   portrait:{w:.036,h:.047,textLayout:{align,wrap:false}}};
+  render(ctx,{scene:'layers',layers:[layer]}, {},quiet,0,w,h);
+  assert.equal(calls.length,1);
+  const paint=calls[0];
+  assert.equal(paint.value,value);
+  assert(paint.x-paint.actualBoundingBoxLeft>=box.x-1e-6,`Clipped left ${w}×${h} ${align}`);
+  assert(paint.x+paint.actualBoundingBoxRight<=box.x+box.w+1e-6,`Clipped right ${w}×${h} ${align}`);
+  assert(paint.y-paint.actualBoundingBoxAscent>=box.y-1e-6,`Clipped top ${w}×${h} ${align}`);
+  assert(paint.y+paint.actualBoundingBoxDescent<=box.y+box.h+1e-6,`Clipped bottom ${w}×${h} ${align}`);
+  assert.equal(depth,0);
+ }
+}
+console.log('Declarative italic and combining glyph ink stays in the clip for 12 layouts PASS');
