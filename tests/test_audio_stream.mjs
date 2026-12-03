@@ -87,14 +87,16 @@ try {
   for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);execFileSync('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-duration)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}
   // Real native FFmpeg decode: normal tracks keep the original mono mix,
   // while a nearly silent opposite-phase track recovers its audible side.
-  for(const mode of ['inphase','opposed','near','silent','leftOnly','mixed','short','mixedSilence']){
+  for(const mode of ['inphase','opposed','near','silent','leftOnly','mixed','mixedLoud','short','mixedSilence','weakSide']){
     const count=sr*2,stereo=Buffer.alloc(44+count*4);wav.copy(stereo,0,0,44);
     stereo.writeUInt32LE(36+count*4,4);stereo.writeUInt16LE(2,22);
     stereo.writeUInt32LE(sr*4,28);stereo.writeUInt16LE(4,32);stereo.writeUInt32LE(count*4,40);
     for(let i=0;i<count;i++){
       const middle=i>=sr/2&&i<sr*1.5;
-      const v=mode==='silent'||mode==='mixedSilence'&&middle?0:Math.round(12000*Math.sin(i*2*Math.PI*220/sr));
-      const other=mode==='inphase'||mode==='mixedSilence'?v:mode==='opposed'||mode==='mixed'&&middle||mode==='short'&&i>=sr/2&&i<sr*.6?-v:mode==='near'?-v+1:mode==='mixed'||mode==='short'?v:0;
+      const amplitude=mode==='mixedLoud'?31000:mode==='weakSide'&&middle?30:12000;
+      const mixed=['mixed','mixedLoud','weakSide'].includes(mode);
+      const v=mode==='silent'||mode==='mixedSilence'&&middle?0:Math.round(amplitude*Math.sin(i*2*Math.PI*220/sr));
+      const other=mode==='inphase'||mode==='mixedSilence'?v:mode==='opposed'||mixed&&middle||mode==='short'&&i>=sr/2&&i<sr*.6?-v:mode==='near'?-v+1:mixed||mode==='short'?v:0;
       stereo.writeInt16LE(v,44+i*4);stereo.writeInt16LE(other,46+i*4);
     }
     const source=join(home,'stereo-'+mode+'.wav');fs.writeFileSync(source,stereo);
@@ -110,11 +112,14 @@ try {
         assert(before.every(v=>Math.abs(v)<.0001));
         const recovered=await analyse({remote:{id:metadata.id,samples:count,token},rate:sr,duration:2});
         assert(recovered.frames[60*71+65]>.9&&recovered.frames[60*71+68]>.9);
-      }else if(mode==='mixed'){
+      }else if(mode==='mixed'||mode==='mixedLoud'){
         const bytes=Buffer.from(body);
         assert(bytes.subarray(0,sr*2).equals(baseline.subarray(0,sr*2)));
         assert(bytes.subarray(sr*6).equals(baseline.subarray(sr*6)));
-        assert(values.subarray(sr*.6,sr*1.4).some(v=>Math.abs(v)>.3));
+        const normalPeak=Math.max(...values.subarray(0,sr/2));
+        const rescuedPeak=Math.max(...values.subarray(sr*.6,sr*1.4));
+        assert(Math.abs(rescuedPeak-normalPeak)<.0001,'Restored stereo passage must match native downmix gain');
+        if(mode==='mixedLoud')assert(rescuedPeak>1.3,'Float PCM must not be clipped before analysis');
         assert.equal(values[sr/2],0);assert.equal(values[sr*1.5-1],0);
         const recovered=await analyse({remote:{id:metadata.id,samples:count,token},rate:sr,duration:2});
         assert(recovered.frames[60*71+65]>.9&&recovered.frames[60*71+68]>.9);

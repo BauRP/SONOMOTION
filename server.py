@@ -60,8 +60,8 @@ def quiet_pcm_ranges(path, samples):
     return ranges
 
 
-def merge_side_passages(pcm, side, ranges, samples):
-    audible=[(a,b) for a,b in ranges if pcm_has_peak(side,.001,a,b)]
+def merge_side_passages(pcm, side, ranges, samples, threshold=.001):
+    audible=[(a,b) for a,b in ranges if pcm_has_peak(side,threshold,a,b)]
     if not audible: return False
     if audible==[(0,samples)]: return True
     fade=AUDIO_RATE//100
@@ -103,10 +103,19 @@ def rescue_quiet_downmix(tmp, command, size, timeout):
         require_space(tmp,size+AUDIO_RATE*4+analysis_size(size//4))
         alternate=command.copy()
         i=alternate.index('-ac')
-        alternate[i:i]=['-af','aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0-0.5*c1']
+        # FFmpeg's ordinary stereo-to-mono matrix uses 1/sqrt(2) per
+        # channel. Match its gain in a recovered passage, otherwise an
+        # equal-amplitude note appears quieter after a phase change.
+        # Keep the established full-track rescue gain and side threshold.
+        # Float samples before pan avoid clipping loud recovered passages.
+        whole=ranges==[(0,size//4)]
+        side_filter=('aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0-0.5*c1' if whole else
+                     'aformat=sample_fmts=flt:channel_layouts=stereo,pan=mono|c0=0.7071067811865476*c0-0.7071067811865476*c1')
+        threshold=.001 if whole else .001*math.sqrt(2)
+        alternate[i:i]=['-af',side_filter]
         alternate[-1]=str(side)
         subprocess.run(alternate,check=True,timeout=timeout,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        if side.stat().st_size!=size or not merge_side_passages(pcm,side,ranges,size//4): return False
+        if side.stat().st_size!=size or not merge_side_passages(pcm,side,ranges,size//4,threshold): return False
         os.replace(side,pcm)
         return True
     except (OSError,ValueError,subprocess.SubprocessError):
