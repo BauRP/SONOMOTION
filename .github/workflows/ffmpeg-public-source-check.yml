@@ -25,4 +25,10 @@ jobs:
         run: python release_checks/test_verify_public_source.py
       - name: Verify actual public source assets (manual after authorized placement)
         if: github.event_name == 'workflow_dispatch'
-        run: python release_checks/verify_public_source.py
+        run: python release_checks/verify_public_source.py --receipt-dir verified-source-delivery
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: FFmpeg-verified-public-source-delivery
+          path: verified-source-delivery/
+          if-no-files-found: error
