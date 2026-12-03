@@ -1,11 +1,6 @@
 name: SONOMOTION stage verified corresponding-source package
 on:
   workflow_dispatch:
-    inputs:
-      upload_to_approved_draft:
-        description: Attach the six verified source files to the approved GitHub draft
-        type: boolean
-        default: false
   push:
     branches: [main]
     paths:
@@ -76,27 +71,13 @@ jobs:
           set -euo pipefail
           python release_checks/test_verify_source_delivery.py
           python release_checks/verify_source_delivery.py source-package
-      # The temporary source-only artifact is for staging.
+      # GitHub denied release creation with 403 in run 47101751823.
+      # No release creation, permission changes or publication here.
+      # The original source evidence already had Actions artifact visibility.
+      # This temporary source-only artifact is staging, not GPL public delivery.
       - uses: actions/upload-artifact@v4
         with:
           name: FFmpeg-corresponding-source-staging
           path: source-package/
           if-no-files-found: error
           retention-days: 90
-      - name: Attach exact source files to the approved draft
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_to_approved_draft
-        env:
-          SOURCE_TAG: ffmpeg-corresponding-source-47092927403
-        run: |
-          set -euo pipefail
-          printf '%s\n' 'ae2e7b0d00a77dc50569072a4b0d13574b46e824927c88a90d4efb57e9500ee3  source-package/SHA256SUMS.txt' | sha256sum -c -
-          gh api "repos/$GITHUB_REPOSITORY/releases/467857935" > approved-draft.json
-          jq -e --arg tag "$SOURCE_TAG" '
-            .tag_name == $tag and .draft and
-            .target_commitish == "49209aaadd509fa7e2e7447ff4ef407d10c787b2" and
-            (.assets | length == 0)
-          ' approved-draft.json
-          gh release upload "$SOURCE_TAG" source-package/*
-          gh release download "$SOURCE_TAG" --dir verified-draft --pattern '*'
-          cmp source-package/SHA256SUMS.txt verified-draft/SHA256SUMS.txt
-          python release_checks/verify_source_delivery.py verified-draft
