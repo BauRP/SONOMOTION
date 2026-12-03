@@ -1,0 +1,9 @@
+{
+  "binary_manifest_sha256": "2d97c7db7048d6389b0639c9d118c00cf283e194b284d9b5ecece0004bab3572",
+  "ffmpeg_sha256": "3fdac73ac3b10fc69ab775efdeaf42a9971068516eebac8bb61ed1332966b68c",
+  "public_access_verified": true,
+  "public_release_cleared": false,
+  "public_source_base": "https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/",
+  "source_manifest_sha256": "51569f3e8b0f05c29e8abb7182441fd23cf95e49d124f91fa08f24f3ea4cb4c6",
+  "source_only_verified": true
+}

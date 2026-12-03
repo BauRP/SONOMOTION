@@ -15,6 +15,7 @@ on:
       - 'candidate_bundle.py'
       - 'requirements-windows-ffmpeg.txt'
       - 'licenses/FFmpeg-LICENSE.txt'
+      - 'licenses/ffmpeg-source-delivery/**'
       - 'web/**'
       - 'tests/**'
       - '.github/workflows/windows.yml'
@@ -151,6 +152,11 @@ jobs:
           Get-FileHash $bundled -Algorithm SHA256 | Format-List | Out-File -Append -Encoding utf8 $inventory
           python collect_notices.py dist/SONOMOTION/THIRD-PARTY-NOTICES $bundled --candidate retained-candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $sourceReceipt = @(
+            'licenses/ffmpeg-source-delivery/FFmpeg-SOURCE.txt'
+            'licenses/ffmpeg-source-delivery/source-delivery-evidence.json'
+          )
+          Copy-Item -LiteralPath $sourceReceipt -Destination dist/SONOMOTION/THIRD-PARTY-NOTICES -ErrorAction Stop
           python package_inventory.py write dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py verify dist/SONOMOTION

@@ -1,0 +1,18 @@
+FFmpeg n8.1.4 - corresponding source / Соответствующие исходники
+FFmpeg is distributed separately under GPL version 3.
+Исходники FFmpeg и включённых компонентов доступны бесплатно:
+Corresponding source and included component sources are available without charge:
+https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/ffmpeg-source-evidence.zip
+
+Source manifest: https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/ffmpeg-source-manifest.json
+Binary manifest: https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/ffmpeg-binary-manifest.json
+Checksums: https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/SHA256SUMS.txt
+License: https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/FFmpeg-GPLv3.txt
+Build instructions: https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/README.md
+
+FFmpeg executable SHA-256: 3fdac73ac3b10fc69ab775efdeaf42a9971068516eebac8bb61ed1332966b68c
+Source manifest SHA-256: 51569f3e8b0f05c29e8abb7182441fd23cf95e49d124f91fa08f24f3ea4cb4c6
+Binary manifest SHA-256: 2d97c7db7048d6389b0639c9d118c00cf283e194b284d9b5ecece0004bab3572
+
+Public source accessibility verified for this exact source package.
+This notice is not a patent license or authorization to distribute SONOMOTION.
