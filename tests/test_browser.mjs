@@ -194,6 +194,47 @@ try{
   assert(await page.locator('#export').isEnabled());
  }finally{await page.evaluate(()=>{window.Worker=window.__originalWorker;window.setTimeout=window.__originalTimer;delete window.__originalWorker;delete window.__originalTimer;});}
  console.log('Browser: stalled audio worker is terminated, previous song retained PASS');
+ // Simulate a missing native preparation response without waiting 70 minutes.
+ await page.evaluate(()=>{
+  window.__prepareFetch=window.fetch;window.__prepareTimer=window.setTimeout;
+  window.__prepareAborted=false;
+  window.setTimeout=function(fn,ms,...args){return window.__prepareTimer.call(this,fn,ms===4200000?80:ms,...args);};
+  window.fetch=function(input,opt){
+   if(String(input).includes('/api/audio/prepare')){
+    opt.signal.addEventListener('abort',()=>{window.__prepareAborted=true;},{once:true});
+    return new Promise(()=>{});
+   }
+   return window.__prepareFetch.call(this,input,opt);
+  };
+ });
+ try{
+  await page.locator('#music').setInputFiles({name:'lost-reply.wav',mimeType:'audio/wav',buffer:wav});
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Не получено подтверждение подготовки аудио'),{},{timeout:5000});
+  assert(await page.evaluate(()=>window.__prepareAborted));
+  assert.equal(await page.locator('#audio').evaluate(el=>el.src),oldSource);
+  assert.equal(await page.locator('#trackFile').textContent(),'smoke.wav');
+  assert(await page.locator('#export').isEnabled());assert(await page.locator('#music').isEnabled());
+ }finally{await page.evaluate(()=>{window.fetch=window.__prepareFetch;window.setTimeout=window.__prepareTimer;delete window.__prepareFetch;delete window.__prepareTimer;});}
+ console.log('Browser: missing native preparation reply restores controls and previous song PASS');
+ // Fail allocation before the server encoder is started; export must unlock.
+ await page.evaluate(()=>{
+  window.__exportContext=HTMLCanvasElement.prototype.getContext;window.__exportContextFailed=false;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   if(type==='2d'&&!this.id&&args[0]?.alpha===false&&!window.__exportContextFailed){
+    window.__exportContextFailed=true;return null;
+   }
+   return window.__exportContext.call(this,type,...args);
+  };
+ });
+ try{
+  await page.locator('#export').click();
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Не удалось создать холст экспорта'),{},{timeout:5000});
+  assert(await page.evaluate(()=>window.__exportContextFailed));
+  assert(await page.locator('#export').isEnabled());assert(await page.locator('#music').isEnabled());
+  assert(await page.locator('#cancel').isHidden());
+  assert.equal(readdirSync(info.output).filter(x=>x.endsWith('.mp4')).length,0);
+ }finally{await page.evaluate(()=>{HTMLCanvasElement.prototype.getContext=window.__exportContext;delete window.__exportContext;});}
+ console.log('Browser: export allocation failure restores UI before encoder startup PASS');
 
  await page.waitForFunction(()=>document.getElementById('audio').readyState>=2,{},{timeout:15000});
  await page.locator('#play').click();
