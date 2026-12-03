@@ -29,7 +29,8 @@ def check(executable):
                 with get('/api/info') as r: info=json.load(r)
                 assert info['ffmpeg'] and info['audioDecode'] and not info['ffmpegError']
                 # The actual frozen executable must refuse a second writer.
-                duplicate=subprocess.run([str(program),'--no-browser'],cwd=cwd,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=30)
+                duplicate_env=dict(env,PYTHONIOENCODING='ascii:backslashreplace')
+                duplicate=subprocess.run([str(program),'--no-browser'],cwd=cwd,env=duplicate_env,capture_output=True,text=True,encoding='utf-8',errors='strict',timeout=30)
                 assert duplicate.returncode==2 and 'SONOMOTION уже запущен' in duplicate.stderr,duplicate
                 with get('/api/info') as r: assert json.load(r)['token']==info['token']
                 assert pathlib.Path(info['folder'])==home/'Визуализации'

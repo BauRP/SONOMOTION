@@ -7,7 +7,7 @@ from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames, verify_encoded_frames, verify_mp4
 from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
-from profile_lock import profile_lock, ProfileBusy
+from profile_lock import profile_lock, ProfileBusy, report_profile_busy
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
 LIB = HOME / 'Визуализации'
@@ -1225,7 +1225,7 @@ def main():
         with profile_lock(HOME):
             run_application()
     except ProfileBusy as exc:
-        print(str(exc),file=sys.stderr,flush=True)
+        report_profile_busy(exc,sys.stderr)
         raise SystemExit(2) from None
 
 

@@ -9,6 +9,14 @@ class ProfileBusy(RuntimeError):
     pass
 
 
+def report_profile_busy(exc, stream):
+    # Redirected Windows stderr may default to an ANSI code page and escape
+    # Cyrillic. Use UTF-8 for pipes/files; retain the native console encoding.
+    if not stream.isatty() and hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+    print(str(exc), file=stream, flush=True)
+
+
 @contextmanager
 def profile_lock(home):
     home=Path(home)
