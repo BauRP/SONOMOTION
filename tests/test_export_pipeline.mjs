@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {streamExportFrames,waitForExportValue,confirmExportCancel} from '../web/export-pipeline.js';
+import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from '../web/export-pipeline.js';
 const M=1024*1024;
 const ids=[],sent=[],confirmed=[];
 let active=0,maxActive=0,release;
@@ -88,3 +88,24 @@ console.log('Export cancellation acknowledgement is bounded and never falsely re
  }
 }
 console.log('Cancellation releases a stalled frame callback and a stalled upload without late progress: PASS');
+
+{
+ // A lost response must release the caller even when fetch ignores abort.
+ let observed,late;
+ const pending=boundedExportRequest(signal=>{observed=signal;return new Promise(r=>late=r);},15,'unknown outcome');
+ await assert.rejects(pending,/unknown outcome/);
+ assert(observed.aborted);late({file:'late.mp4'});
+ assert.deepEqual(await boundedExportRequest(async()=>({written:12}),1000,'timeout'),{written:12});
+ await assert.rejects(boundedExportRequest(async()=>{throw Error('server rejection')},1000,'timeout'),/server rejection/);
+ const parent=new AbortController();let started,enter;
+ const entered=new Promise(r=>enter=r);
+ const waiting=boundedExportRequest(signal=>{started=signal;enter();return new Promise(()=>{});},1000,'timeout',parent.signal);
+ await entered;parent.abort();await assert.rejects(waiting,/отменён/);assert(started.aborted);
+ let sends=0;
+ await assert.rejects(boundedExportRequest(()=>{sends++;},1000,'timeout',parent.signal),/отменён/);
+ assert.equal(sends,0);
+ const immediate=new AbortController();
+ const queued=boundedExportRequest(()=>{sends++;},1000,'timeout',immediate.signal);
+ immediate.abort();await assert.rejects(queued,/отменён/);assert.equal(sends,0);
+}
+console.log('Bounded export requests: lost acknowledgement, late success, normal result, rejection and cancellation PASS');

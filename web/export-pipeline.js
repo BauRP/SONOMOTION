@@ -59,3 +59,23 @@ export function confirmExportCancel(send,timeout=30000){
  const response=Promise.resolve().then(()=>send(controller.signal)).then(r=>r?.ok===true,()=>false);
  return Promise.race([response,deadline]).finally(()=>clearTimeout(timer));
 }
+
+// A request may be committed on the server even when its response is lost.
+// Never retry a mutation here. Abort the local wait and report the unknown
+// outcome; server-side cancellation and expiration still own cleanup.
+export function boundedExportRequest(send,timeout,message,signal){
+ const controller=new AbortController();
+ return new Promise((resolve,reject)=>{
+  let done=false,timer;
+  function finish(error,value){
+   if(done)return;done=true;clearTimeout(timer);
+   signal?.removeEventListener('abort',cancel);
+   if(error){controller.abort();reject(error);}else resolve(value);
+  }
+  function cancel(){finish(Error('Экспорт отменён'));}
+  signal?.addEventListener('abort',cancel,{once:true});
+  if(signal?.aborted){cancel();return;}
+  timer=setTimeout(()=>finish(Error(message)),timeout);
+  Promise.resolve().then(()=>{if(!done)return send(controller.signal);}).then(v=>finish(null,v),e=>finish(e instanceof Error?e:Error(String(e))));
+ });
+}
