@@ -527,6 +527,19 @@ def read_preset(p,*,check_resources=False):
         m['_revision']=f'{stat.st_mtime_ns}:{stat.st_size}'
     return m
 
+
+def write_video_preset(source, destination, preset_id, title):
+    asset = 'video' + source.suffix
+    manifest = {
+        'version': 1, 'id': preset_id, 'name': title, 'scene': 'layers',
+        'assets': [asset],
+        'layers': [{'type': 'video', 'asset': asset, 'w': 1, 'h': 1, 'fit': 'contain'}],
+    }
+    with zipfile.ZipFile(destination, 'w') as archive:
+        archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
+        archive.write(source, asset)
+
+
 PRESET_CACHE={}; PRESET_FAILURES={}
 def preset_identity(stat):
     return (stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns)
@@ -1054,13 +1067,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200,{'ok':True})
             if u.path=='/api/import':
                 name=q.get('name',['new.mvpreset'])[0]
-                if not name.endswith('.mvpreset') or Path(name).name!=name or '/' in name or '\\' in name or ':' in name: raise ValueError('Неверное имя файла')
-                p=LIB/name
+                if (Path(name).name != name or any(char in name for char in '/\\:')
+                        or any(ord(char) < 32 for char in name)):
+                    raise ValueError('Неверное имя файла')
+                extension = Path(name).suffix.lower()
+                video = extension in ('.mp4', '.webm')
+                if not video and not name.endswith('.mvpreset'):
+                    raise ValueError('Выберите пакет .mvpreset, видео MP4 или WebM')
+                preset_id = 'video-' + secrets.token_hex(8) if video else None
+                p = LIB / (preset_id + '.mvpreset' if video else name)
                 if p.exists() or p.is_symlink(): raise ValueError('Файл с таким именем уже существует')
                 fd,temporary=tempfile.mkstemp(prefix='.import-',suffix='.pending',dir=LIB)
                 os.close(fd); pending=Path(temporary)
                 try:
-                    self.save_body(pending,256*1024*1024)
+                    if video:
+                        size = self.body_length(MAX_ASSET)
+                        if not size:
+                            raise ValueError('Пустой видеофайл')
+                        require_space(LIB, size * 2 + 64 * 1024)
+                        with tempfile.TemporaryDirectory(prefix='.video-import-', dir=LIB) as space:
+                            source = Path(space) / ('source' + extension)
+                            self.save_body(source, MAX_ASSET)
+                            title = Path(name).stem.strip()[:160] or 'Видеофон'
+                            write_video_preset(source, pending, preset_id, title)
+                    else:
+                        self.save_body(pending,256*1024*1024)
                     manifest=read_preset(pending,check_resources=True)
                     with PRESET_LOCK:
                         current=scan()
@@ -1070,6 +1101,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         try: publish_no_replace(pending,p)
                         except FileExistsError: raise ValueError('Файл с таким именем уже существует')
                         r=scan()
+                    if video:
+                        r['imported_video'] = manifest['id']
                     return self.send(200,r)
                 finally: pending.unlink(missing_ok=True)
             if u.path=='/api/export/start':

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync,rmSync,readdirSync} from 'node:fs';
+import {mkdtempSync,rmSync,readdirSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -734,6 +734,21 @@ try{
  assert(displayedChange>0&&displayedChange<10,driftStatus);
  assert.deepEqual(errors,[]);
  console.log('Browser: short-track measured tempo range through native disk analysis PASS');
+
+ // An ordinary media file can be imported without building a preset by hand.
+ const previousPresetFiles=readdirSync(info.folder);
+ await page.locator('#presetFile').setInputFiles({name:'Повреждённый.mp4',mimeType:'video/mp4',buffer:Buffer.from('not a video')});
+ await page.waitForFunction(()=>document.getElementById('status').classList.contains('error')&&!document.getElementById('choosePreset').disabled);
+ assert.deepEqual(readdirSync(info.folder),previousPresetFiles);
+ await page.locator('#presetFile').setInputFiles({name:'Личный видеофон.webm',mimeType:'video/webm',buffer:readFileSync(video)});
+ await page.waitForFunction(()=>document.getElementById('sceneName').textContent==='Личный видеофон'&&!document.getElementById('choosePreset').disabled);
+ assert.match(await page.locator('#status').textContent(),/^Видео добавлено/);
+ const directVideoFiles=readdirSync(info.folder).filter(name=>!previousPresetFiles.includes(name));
+ assert.equal(directVideoFiles.length,1);
+ assert.match(directVideoFiles[0],/^video-[a-f0-9]{16}\.mvpreset$/);
+ await page.locator('#seek').evaluate(el=>{el.value='0.32';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>{const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return p[2]>p[0]+80;});
+ console.log('Browser: raw local video becomes a selectable preset and malformed media leaves the library intact PASS');
 
  // The local decoder must work even if the audio output device cannot open.
  const fallbackPage=await browser.newPage(),fallbackErrors=[];

@@ -319,6 +319,18 @@ function loadVideoAsset(v,src,signal){
  try{v.src=src;v.load();}catch(e){bad();}
  return waiting.finally(()=>{v.removeEventListener('loadeddata',ok);v.removeEventListener('error',bad);});
 }
+async function checkLocalVideo(file){
+ if(!file.size||file.size>128*1024*1024)throw Error('Выберите видео размером до 128 МБ');
+ const source=URL.createObjectURL(file),video=document.createElement('video');
+ video.muted=true;video.preload='auto';video.playsInline=true;
+ try{
+  await loadVideoAsset(video,source,new AbortController().signal);
+  if(!Number.isFinite(video.duration)||video.duration<=0||!video.videoWidth||!video.videoHeight)
+   throw Error('Не удалось открыть видеофон');
+ }finally{
+  video.removeAttribute('src');video.load();URL.revokeObjectURL(source);
+ }
+}
 function loadAssets(p){
  if(assets.get(p.id)?.revision===p._revision)return Promise.resolve();
  const key=p.id+'\u0000'+p._revision;
@@ -570,10 +582,17 @@ $('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPr
 $('refresh').onclick=()=>scan(true);$('openLib').onclick=()=>api('/api/open-folder',new Blob()).catch(e=>status(e.message,true));$('openOut').onclick=()=>api('/api/open-folder?kind=output',new Blob()).catch(e=>status(e.message,true));$('presetFile').onchange=async()=>{
  const input=$('presetFile'),f=input.files[0];input.value='';
  if(!f||exporting||importPending)return;
- importPending=true;updateControls();status('Добавление пресета…');
+ const video=/\.(mp4|webm)$/i.test(f.name);
+ importPending=true;updateControls();status(video?'Добавление видео…':'Добавление пресета…');
  try{
-  await libraryRequest(url('/api/import',{name:f.name}),f,600000,'Подтверждение импорта не получено. Проверьте каталог через «Обновить» перед повторной попыткой.');
-  if(await scan(true)){if(!selected||readyAssets)status('Пресет добавлен.');else status('Пресет сохранён, но выбранная сцена не загрузилась. Нажмите «Обновить».',true);}
+  if(video)await checkLocalVideo(f);
+  const imported=await libraryRequest(url('/api/import',{name:f.name}),f,600000,'Подтверждение импорта не получено. Проверьте каталог через «Обновить» перед повторной попыткой.');
+  if(await scan(true)){
+   const added=all.find(p=>p.id===imported.imported_video);
+   if(added)await select(added);
+   if(!selected||readyAssets)status(video?'Видео добавлено.':'Пресет добавлен.');
+   else status('Пресет сохранён, но выбранная сцена не загрузилась. Нажмите «Обновить».',true);
+  }
   else status('Пресет сохранён, но каталог не обновлён. Нажмите «Обновить».',true);
  }catch(e){status(e.message,true)}
  finally{importPending=false;updateControls();}
