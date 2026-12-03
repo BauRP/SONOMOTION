@@ -17,6 +17,8 @@ FFMPEG_UPSTREAM = {
     },
 }
 FFMPEG_LICENSE_NAME = 'FFmpeg-LICENSE.txt'
+REQUIRED_NOTICE_PACKAGES = frozenset(('pyinstaller','imageio-ffmpeg'))
+NOTICE_SCHEMA = 2
 FFMPEG_BUILD_ORIGINS = {
     '0.6.0': {
         'archive': 'https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-essentials_build.zip',
@@ -51,27 +53,37 @@ def collect(destination):
     records=[]
     for name in ('pyinstaller','pyinstaller-hooks-contrib','imageio-ffmpeg','altgraph','packaging','pefile','pywin32-ctypes','setuptools'):
         try: dist=metadata.distribution(name)
-        except metadata.PackageNotFoundError: continue
+        except metadata.PackageNotFoundError:
+            if name in REQUIRED_NOTICE_PACKAGES:
+                raise ValueError('Required build package missing: ' + name)
+            continue
         folder=destination/name
         folder.mkdir(exist_ok=True)
         files=[]
         for index,entry in enumerate(dist.files or []):
             parts=entry.parts
             basename=entry.name.lower()
-            if not any(part.endswith('.dist-info') for part in parts): continue
+            # Include notices shipped at the installed package root.
+            in_metadata=any(part.endswith('.dist-info') for part in parts)
+            in_package=(len(parts)==2 and parts[0].lower().replace('-','_')==name.replace('-','_'))
+            if not (in_metadata or in_package): continue
             if not (any(part.lower()=='licenses' for part in parts) or basename.startswith(('license','copying','notice','copyright'))): continue
             source=dist.locate_file(entry)
-            if source.is_file():
+            if source.is_file() and source.stat().st_size:
                 target=folder/(str(index)+'-'+entry.name)
                 shutil.copyfile(source,target)
                 files.append(target.relative_to(destination).as_posix())
+        if name in REQUIRED_NOTICE_PACKAGES and not files:
+            raise ValueError('Required package notices missing: ' + name)
         records.append({'name':name,'version':dist.version,'license':dist.metadata.get('License-Expression') or dist.metadata.get('License') or '', 'files':files})
     for name in ('LICENSE.txt','LICENSE'):
         source=pathlib.Path(sys.base_prefix)/name
-        if source.is_file():
+        if source.is_file() and source.stat().st_size:
             shutil.copyfile(source,destination/'Python-LICENSE.txt')
             break
-    (destination/'inventory.json').write_text(json.dumps({'python':sys.version,'python_license_present':(destination/'Python-LICENSE.txt').exists(),'build_environment_packages':records,'scope':'Inventory of build environment notices; not an exhaustive inventory of embedded binary libraries or a complete redistribution compliance package.'},ensure_ascii=False,indent=2),encoding='utf-8')
+    if not (destination/'Python-LICENSE.txt').is_file() or not (destination/'Python-LICENSE.txt').stat().st_size:
+        raise ValueError('Required Python runtime license missing')
+    (destination/'inventory.json').write_text(json.dumps({'notice_schema':NOTICE_SCHEMA,'python':sys.version,'python_license_present':(destination/'Python-LICENSE.txt').exists(),'build_environment_packages':records,'scope':'Inventory of build environment notices; not an exhaustive inventory of embedded binary libraries or a complete redistribution compliance package.'},ensure_ascii=False,indent=2),encoding='utf-8')
 
 def collect_ffmpeg(destination, bundled):
     import imageio_ffmpeg

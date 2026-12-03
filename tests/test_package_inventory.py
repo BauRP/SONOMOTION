@@ -219,6 +219,27 @@ with tempfile.TemporaryDirectory() as tmp:
     notice_inventory['python_license_present'] = False
     notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
     verify_inventory(root)
+    # New bundles require actual runtime notices, not just metadata rows.
+    notice_inventory['notice_schema'] = 2
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    reject_notice_write()
+    python_license = notices / 'Python-LICENSE.txt'
+    python_license.write_text('runtime license', encoding='utf-8')
+    notice_inventory['python_license_present'] = True
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    write_inventory(root); verify_inventory(root)
+    notice_inventory['build_environment_packages'][0]['files'] = []
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    reject_notice_write()
+    notice_inventory['build_environment_packages'][0]['files'] = ['pyinstaller/LICENSE.txt']
+    notice_inventory['notice_schema'] = 99
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    reject_notice_write()
+    notice_inventory.pop('notice_schema')
+    notice_inventory['python_license_present'] = False
+    python_license.unlink()
+    notice_path.write_text(json.dumps(notice_inventory), encoding='utf-8')
+    write_inventory(root); verify_inventory(root)
     extra = root / 'extra.dll'
     extra.write_bytes(b'extra')
     reject(root)

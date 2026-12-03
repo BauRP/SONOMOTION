@@ -111,6 +111,8 @@ jobs:
           $env:SONOMOTION_HOME = "$env:RUNNER_TEMP\sonomotion-smoke"
           & dist/SONOMOTION/SONOMOTION.exe --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_portable_startup.py dist/SONOMOTION/SONOMOTION.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md,AGENTS2.md,ARCHITECTURE.md dist/SONOMOTION/
           $root = Resolve-Path dist/SONOMOTION
           $bundled = Join-Path $root '_internal/ffmpeg.exe'

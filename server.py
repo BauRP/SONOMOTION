@@ -1,6 +1,6 @@
 """Offline loopback host and bounded, frame-by-frame FFmpeg export."""
 from __future__ import annotations
-import functools, hashlib, http.server, json, mimetypes, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
+import functools, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
 from pathlib import Path
 from array import array
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
@@ -19,6 +19,11 @@ PRESETS={}; JOBS={}; LOCK=threading.RLock(); START_LOCK=threading.Lock(); PRESET
 AUDIO={}; AUDIO_LOCK=threading.Lock(); AUDIO_RATE=24000; AUDIO_LIMIT=21600
 PLAYBACK=PreviewCache()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
+# Stable browser MIME types independent of Windows registry associations.
+STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8',
+              **dict.fromkeys(('app.js','engine.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
+ASSET_TYPES={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
+             '.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'}
 
 
 def pcm_values(block):
@@ -728,7 +733,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         finally: self.connection.settimeout(old_timeout)
     def send_asset(self,z,asset):
         info=z.getinfo(asset); size=info.file_size
-        if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'):
+        if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ASSET_TYPES:
             raise ValueError('Недопустимый ресурс')
         start,end=0,size-1
         range_value=self.headers.get('Range')
@@ -745,7 +750,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         with z.open(info) as stream:
             if start: stream.seek(start)
             self.send_response(206 if range_value else 200)
-            self.send_header('Content-Type',mimetypes.guess_type(asset)[0] or 'application/octet-stream')
+            self.send_header('Content-Type',ASSET_TYPES[Path(asset).suffix.lower()])
             self.send_header('Content-Length',str(end-start+1)); self.send_header('Accept-Ranges','bytes')
             self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff')
             if range_value: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
@@ -814,8 +819,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
                     with zipfile.ZipFile(source) as z: return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
-            if name not in ('index.html','style.css','app.js','engine.js','audio-worker.js','export-pipeline.js','audio-mix.js'): return self.send(404,{'error':'Не найдено'})
-            return self.send(200,(ROOT/'web'/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/javascript')
+            if name not in STATIC_TYPES: return self.send(404,{'error':'Не найдено'})
+            return self.send(200,(ROOT/'web'/name).read_bytes(),STATIC_TYPES[name])
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):
         self._body_received=0; self._body_read_failed=False

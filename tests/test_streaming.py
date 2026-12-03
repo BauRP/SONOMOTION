@@ -11,6 +11,11 @@ with tempfile.TemporaryDirectory() as td:
         base=p.stdout.readline().strip().rstrip('/'); assert base.startswith('http://127.0.0.1:')
         def get(path,headers=None): return urllib.request.urlopen(urllib.request.Request(base+path,headers=headers or {}),timeout=10)
         with get('/api/presets') as r: assert any(x['id']=='range' for x in json.load(r)['presets'])
+        for filename,kind in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('engine.js','text/javascript'),('audio-worker.js','text/javascript'),('export-pipeline.js','text/javascript'),('audio-mix.js','text/javascript')]:
+            with get('/'+filename) as response:
+                assert response.headers.get_content_type()==kind and response.read()
+        with get('/asset/range/clip.mp4',{'Range':'bytes=0-15'}) as response:
+            assert response.status==206 and response.headers.get_content_type()=='video/mp4' and response.read()==payload[:16]
         with get('/api/info') as r:
             info=json.load(r); token=info['token']; assert info['audioDecode'] is True and info['ffmpeg'] is True and info['ffmpegError']==''
         original=(lib/'range.mvpreset').read_bytes()
