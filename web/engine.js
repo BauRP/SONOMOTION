@@ -816,7 +816,7 @@ export function walkStep(t,side){
  const hip=[side*1.6,-65+bob],ankle=[x,-5-lift],dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],len=Math.hypot(dx,dy),upper=34,lower=35,d=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,len));
  const proj=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-proj*proj));
  const ux=dx/len,uy=dy/len,knee=[hip[0]+ux*proj+uy*bend,hip[1]+uy*proj-ux*bend];
- return {phase,hip,knee,ankle,lift,stance:phase<walkStance,footAngle:phase<walkStance?0:-.28*Math.sin(TAU*(phase-walkStance)/(1-walkStance)),speed:walkUnitSpeed,bob};
+ return {phase,hip,knee,ankle,lift,stance:phase<walkStance,footAngle:phase<walkStance?0:-.28*Math.sin(TAU*(phase-walkStance)/(1-walkStance))*Math.sin(Math.PI*(phase-walkStance)/(1-walkStance)),speed:walkUnitSpeed,bob};
 }
 export function walkerLegPose(t,side){
  const a=walkStep(t,side);return {px:a.hip[0],kx:a.knee[0],fx:a.ankle[0],fy:-a.lift};
@@ -956,7 +956,7 @@ function walkLyricInk(c,value,x,y,max,progress,size){
 }
 function drawWalkLyric(c,value,w,h,s,progress=null){
  if(!value)return;
- const box=walkLyricLayout(w,h),font='Segoe Print, Segoe Script, Noto Serif, Times New Roman, serif';
+ const box=walkLyricLayout(w,h),font='Segoe Print, Segoe Script, Noto Serif, DejaVu Serif, Times New Roman, serif';
  c.save();try{
   c.font='italic 400 '+box.size+'px '+font;
   if(!/[\r\n]/.test(value)&&c.measureText(value).width<=box.w){
