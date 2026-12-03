@@ -550,7 +550,7 @@ for(const [w,h] of [[640,360],[360,640]]){
 console.log('Timed lyric overlay in both orientations: PASS');
 
 // Third artistic package: local bursts, palette transitions, bounded jets and measured downward trails.
-import {stagePlasmaIntensity,clubLightColor,clubPhotoLayout,clubBeamPose,clubTrackProgress,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
+import {stagePlasmaIntensity,clubLightColor,clubPhotoLayout,clubBeamPose,clubTrackProgress,clubRingGeometry,clubFloorEdge,clubReflectionColumn,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
 {
  const q=emptySignal(),s=emptySignal();s.mid=.8;s.high=.6;s.wave.fill(-.5);
  assert.equal(stagePlasmaIntensity(0,0),0);assert(stagePlasmaIntensity(0,1)<.03);assert.equal(stagePlasmaIntensity(1,1),1);
@@ -637,3 +637,27 @@ for(const [w,h] of [[640,360],[360,640]]){
  assert(green[1]>red[1]+40&&red[0]>green[0]+40,'User cover must be visible in the central frame');
 }
 console.log('Scene 04 projected geometry, floor contact, actual central cover and track progress: PASS');
+
+
+// Scene 04: calibrated ring geometry, local floor contact and protected photo.
+for(const i of [0,2]){
+ const left=clubRingGeometry(i),right=clubRingGeometry(i+1);
+ assert.equal(left.length,i===0?8:12);assert.equal(left.length,right.length);
+ for(let j=0;j<left.length;j++){const a=left[j],b=right[j];assert.equal(a.x+b.x,1074);assert.equal(a.y,b.y);assert.equal(a.rx,b.rx);assert.equal(a.ry,b.ry);assert(Math.abs(a.angle+b.angle)<1e-9);}
+}
+for(let x=0;x<=1074;x+=3){
+ const e=clubFloorEdge(x);let prior=Infinity;
+ for(let k=0;k<=20;k++){const f=k/20,p=clubReflectionColumn(x,f);assert.equal(p.edge,e);assert(p.sourceY<=e&&p.destinationY>=e&&p.destinationY<=600);assert(p.opacity<=prior+1e-9);prior=p.opacity;}
+ assert.equal(clubReflectionColumn(x,0).sourceY,e);assert.equal(clubReflectionColumn(x,1).destinationY,600);assert.equal(clubReflectionColumn(x,1).opacity,0);
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const can=new Canvas(w,h),ctx=can.getContext('2d'),signal=emptySignal(),preset={scene:'club'},m={artist:'Әнші',track:'Песня'};
+ signal.bands.fill(.7);signal.duration=160;const b=clubPhotoLayout(w,h),x=Math.round(b.x+b.w/2),y=Math.round(b.y+b.h/2);
+ const readPhoto=()=>Array.from(ctx.getImageData(x,y,1,1).data);
+ render(ctx,preset,m,signal,1,w,h,{cover:clubCoverA});const hot=readPhoto();
+ const fy=Math.round(b.oy+555*b.scale),fw=Math.max(1,Math.round(w*.32)),fx=Math.round((w-fw)/2),fh=Math.max(1,Math.min(h-fy,Math.round(30*b.scale)));
+ const floorA=Buffer.from(ctx.getImageData(fx,fy,fw,fh).data);
+ render(ctx,preset,m,signal,4.5,w,h,{cover:clubCoverA});assert.deepEqual(readPhoto(),hot);
+ const floorB=Buffer.from(ctx.getImageData(fx,fy,fw,fh).data);assert(!floorA.equals(floorB),'Floor lighting must respond to changed light position and palette');
+}
+console.log('Scene 04 calibrated rings, local floor reflections and photo color isolation: PASS');
