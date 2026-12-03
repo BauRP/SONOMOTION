@@ -229,9 +229,9 @@ console.log('HUD portrait separation and all 64 frequency columns: PASS');
 for(const t of [0,.1,.3,1,10,21600]){
  for(const side of [-1,1]){
   const quiet=walkerArmPose(t,side,0),hit=walkerArmPose(t,side,1);
-  assert.equal(quiet.shoulder[0],side*17);assert.equal(quiet.hand[1],-80);assert.equal(hit.hand[1],-84);
-  assert(Math.abs(quiet.hand[0]-side*18)<=24+1e-8);
-  assert(Math.abs(hit.hand[0]-side*18)<=29+1e-8);
+  assert.equal(quiet.shoulder[0],side*2);assert.equal(quiet.hand[1],-76);assert.equal(hit.hand[1],-76);
+  assert(Math.abs(quiet.hand[0])<=16+1e-8);
+  assert(Math.abs(hit.hand[0])<=17.5+1e-8);
   assert.deepEqual(hit,walkerArmPose(t,side,1));
  }
 }
@@ -581,7 +581,7 @@ import {deckStudioLighting,deckFootLayout,cassetteShellGeometry,cassetteTracking
 }
 console.log('Fourth art package: grounded deck, perspective shell, bounded VHS and deterministic lighting PASS');
 
-import {sunsetDisplayBars,walkerLegPose,avatarWingProfile} from '../web/engine.js';
+import {sunsetDisplayBars,walkerLegPose,walkStep,walkTraffic,avatarWingProfile} from '../web/engine.js';
 {
  const q=emptySignal(),a=emptySignal();a.bands.fill(1);
  for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -590,7 +590,21 @@ import {sunsetDisplayBars,walkerLegPose,avatarWingProfile} from '../web/engine.j
   for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const bars=sunsetDisplayBars(s,x,y,bw,bh);assert(bars.some(b=>b.height>0));for(const b of bars)assert(b.x>=x&&b.x+b.width<=x+bw+1e-7&&b.y>=y-bh-1e-7&&b.y<=y);}
   assert.equal(new Set(sunsetDisplayBars(a,x,y,bw,bh).map(b=>b.color)).size,4);
  }
- for(let i=0;i<=1000;i++){const t=i*.037,a=walkerLegPose(t,-1),b=walkerLegPose(t,1);assert(a.fy>=-10&&a.fy<=0&&b.fy>=-10&&b.fy<=0);assert(a.fy===0||b.fy===0);assert(Math.abs(a.fx+b.fx)<1e-10);assert(avatarWingProfile(i/1000)>=.28&&avatarWingProfile(i/1000)<=1);}
+ for(let i=0;i<=1000;i++){const t=i*.037,a=walkerLegPose(t,-1),b=walkerLegPose(t,1);assert(a.fy>=-13-1e-9&&a.fy<=0&&b.fy>=-13-1e-9&&b.fy<=0);assert(a.fy===0||b.fy===0);assert(avatarWingProfile(i/1000)>=.28&&avatarWingProfile(i/1000)<=1);}
  assert(avatarWingProfile(.46)>avatarWingProfile(0));assert(avatarWingProfile(.46)>avatarWingProfile(1));
 }
 console.log('Fifth art package: multicolour display, gait contact and spectrum clusters PASS');
+for(let i=0;i<2400;i++){const time=i/240,p=walkStep(time,-1),q=walkStep(time,1);assert(p.stance||q.stance);
+ for(const v of [p,q]){
+  assert(Math.abs(Math.hypot(v.hip[0]-v.knee[0],v.hip[1]-v.knee[1])-34)<1e-7);
+  assert(Math.abs(Math.hypot(v.knee[0]-v.ankle[0],v.knee[1]-v.ankle[1])-35)<1e-7);
+  if(v.stance)assert.equal(v.lift,0);
+  for(const [x,y] of [[-8,4],[18,4],[-7,-7],[9,-1]])assert(v.ankle[1]+x*Math.sin(v.footAngle)+y*Math.cos(v.footAngle)<=1e-7);
+ }
+}
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(let lane=0;lane<11;lane++)for(let i=1;i<900;i++){
+ const a=walkTraffic(w,h,(i-1)/30,lane),b=walkTraffic(w,h,i/30,lane);
+ if(Math.abs(a.x-b.x)>w*.8){assert(a.alpha<.005&&b.alpha<.005);assert(a.x+a.scale*45<0||a.x-a.scale*45>w);assert(b.x+b.scale*45<0||b.x-b.scale*45>w);}
+ else assert.equal(Math.sign(b.x-a.x),a.dir);
+}
+console.log('Scene 03 articulated gait, grounded shoes and invisible bidirectional wraps: PASS');
