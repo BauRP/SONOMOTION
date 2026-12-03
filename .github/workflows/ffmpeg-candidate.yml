@@ -7,6 +7,7 @@ on:
       - '.github/workflows/ffmpeg-candidate.yml'
       - 'release_checks/build_ffmpeg_candidate.sh'
       - 'release_checks/verify_ffmpeg_candidate.py'
+      - 'release_checks/fetch_ubuntu_source.py'
 permissions:
   contents: read
 jobs:
@@ -27,8 +28,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-win32 binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev nasm pkg-config make curl
       - name: Build only from retained source inputs
         shell: bash
-        run: bash release_checks/build_ffmpeg_candidate.sh
+        run: |
+          bash -n release_checks/build_ffmpeg_candidate.sh
+          python -m py_compile release_checks/fetch_ubuntu_source.py release_checks/verify_ffmpeg_candidate.py
+          bash release_checks/build_ffmpeg_candidate.sh
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ffmpeg-candidate-source-evidence
           path: ffmpeg-source-evidence/

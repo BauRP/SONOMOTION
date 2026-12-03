@@ -18,6 +18,7 @@ lamehash=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
 # Store the precise build inputs and the instructions used, before compiling.
 cp "$root/release_checks/build_ffmpeg_candidate.sh" "$evidence/"
 cp "$root/release_checks/verify_ffmpeg_candidate.py" "$evidence/"
+cp "$root/release_checks/fetch_ubuntu_source.py" "$evidence/"
 cp "$root/.github/workflows/ffmpeg-candidate.yml" "$evidence/"
 git -C "$root" rev-parse HEAD > "$evidence/sonomotion-revision.txt"
 printf '%s\n' "FFmpeg https://github.com/FFmpeg/FFmpeg.git $ffrev" \
@@ -45,7 +46,8 @@ cp "$work/x264/COPYING" "$evidence/notices/x264-COPYING.txt"
 cp "$work/lame-3.100/COPYING" "$evidence/notices/LAME-COPYING.txt"
 
 # Keep the source packages corresponding to the actual cross-compiler and
-# MinGW runtime. APT verifies signed repository metadata and source checksums.
+# MinGW runtime. Prefer signed APT metadata; retired uploads use exact
+# Canonical Launchpad publication and descriptor hashes, with provenance.
 # The full GCC upstream source is separate from its cross-package recipe.
 packages=(gcc-mingw-w64-x86-64-win32 gcc-mingw-w64-x86-64-win32-runtime
           mingw-w64-x86-64-dev mingw-w64-common binutils-mingw-w64-x86-64)
@@ -59,13 +61,16 @@ nasm -v > "$evidence/toolchain/nasm-version.txt"
     cd "$evidence/toolchain"
     cut -f3,4 packages.tsv | sort -u | while IFS=$'\t' read -r name version; do
         test -n "$name" && test -n "$version"
-        apt-get source --download-only --only-source "$name=$version"
+        python "$root/release_checks/fetch_ubuntu_source.py" "$name" "$version" "$PWD"
     done
     gcc_version="$(dpkg-query -W -f='${Version}' gcc-mingw-w64-x86-64-win32)"
     gcc_source_version="${gcc_version%+*}"
     gcc_source_version="${gcc_source_version#*:}"
     gcc_major="${gcc_source_version%%.*}"
-    apt-get source --download-only --only-source "gcc-$gcc_major=$gcc_source_version"
+    python "$root/release_checks/fetch_ubuntu_source.py" "gcc-$gcc_major" "$gcc_source_version" "$PWD"
+    binutils_version="$(dpkg-query -W -f='${Version}' binutils-mingw-w64-x86-64)"
+    binutils_source_version="${binutils_version%+*}"
+    python "$root/release_checks/fetch_ubuntu_source.py" binutils "$binutils_source_version" "$PWD"
     find . -maxdepth 1 -name '*.dsc' -print | sort > source-descriptors.txt
     test -s source-descriptors.txt
 )

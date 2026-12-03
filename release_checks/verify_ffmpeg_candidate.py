@@ -35,7 +35,7 @@ def seal(out, evidence):
     require(evidence, [
         'sources/ffmpeg-' + FFREV + '.tar.gz', 'sources/x264-' + XREV + '.tar.gz',
         'sources/lame-3.100.tar.gz', 'source-identities.txt', 'sonomotion-revision.txt',
-        'build_ffmpeg_candidate.sh', 'verify_ffmpeg_candidate.py', 'ffmpeg-candidate.yml',
+        'build_ffmpeg_candidate.sh', 'verify_ffmpeg_candidate.py', 'fetch_ubuntu_source.py', 'ffmpeg-candidate.yml',
         'notices/FFmpeg-GPLv3.txt', 'notices/FFmpeg-LICENSE.md', 'notices/x264-COPYING.txt',
         'notices/LAME-COPYING.txt', 'toolchain/packages.tsv', 'toolchain/source-descriptors.txt',
         'configuration/ffmpeg-config.mak', 'configuration/ffmpeg-config.log',
@@ -49,13 +49,30 @@ def seal(out, evidence):
         raise ValueError('FFmpeg license mismatch')
     # Keep an explicit list of the downloaded source packages and require
     # their descriptors and archives, not only package names or URLs.
-    for name in (evidence/'toolchain/source-descriptors.txt').read_text().splitlines():
+    toolchain=evidence/'toolchain'
+    expected={(line.split('\t')[2],line.split('\t')[3]) for line in (toolchain/'packages.tsv').read_text().splitlines()}
+    for line in (toolchain/'packages.tsv').read_text().splitlines():
+        package,version,_,_=line.split('\t')
+        upstream=version.rsplit('+',1)[0]
+        if package=='gcc-mingw-w64-x86-64-win32':
+            expected.add(('gcc-'+upstream.split(':')[-1].split('.')[0],upstream.split(':')[-1]))
+        elif package=='binutils-mingw-w64-x86-64':
+            expected.add(('binutils',upstream))
+    found=set()
+    for name in (toolchain/'source-descriptors.txt').read_text().splitlines():
         if not re.fullmatch(r'\./[A-Za-z0-9.+~_-]+\.dsc', name):
             raise ValueError('Unsafe source descriptor path')
         descriptor = evidence/'toolchain'/name[2:]
         require(descriptor.parent, [descriptor.name])
-        import hashlib as hashes
         lines = descriptor.read_text().splitlines()
+        package=next(line[8:] for line in lines if line.startswith('Source: '))
+        version=next(line[9:] for line in lines if line.startswith('Version: '))
+        found.add((package,version))
+        provenance=descriptor.with_suffix('.provenance.json')
+        require(provenance.parent,[provenance.name])
+        p=json.loads(provenance.read_text())
+        if (p['package'],p['version'])!=(package,version):
+            raise ValueError('Source provenance mismatch')
         start = lines.index('Checksums-Sha256:')+1
         count = 0
         for line in lines[start:]:
@@ -69,6 +86,8 @@ def seal(out, evidence):
                 raise ValueError('Source archive mismatch: '+filename)
             count += 1
         if not count: raise ValueError('No source archive hashes')
+    if expected!=found:
+        raise ValueError('Incomplete exact toolchain sources: '+str(expected-found))
     (evidence/MANIFEST).write_text(json.dumps(records(evidence),sort_keys=True,indent=2)+'\n',encoding='utf-8')
     (out/'source-manifest.sha256').write_text(digest(evidence/MANIFEST)+'\n',encoding='ascii')
     (out/MANIFEST).write_text(json.dumps(records(out),sort_keys=True,indent=2)+'\n',encoding='utf-8')
