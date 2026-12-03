@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -874,3 +874,42 @@ console.log('Scene 06 original glyph coverage, quiet/active wireframe and cover 
  }
 }
 console.log('Scene 06 refined peak balance, original digit glyphs and deterministic moving atmosphere: PASS');
+{
+ const quiet=emptySignal(),wide=emptySignal();wide.bands.fill(1);
+ const profile=hudPeakProfile(wide);
+ for(const i of [0,20,40,63])assert(profile[i]>.20,'Active valleys and edges must not collapse');
+ for(const i of [0,20,40,63]){
+  const signal=emptySignal();signal.bands[i]=.8;
+  assert(hudPeakProfile(signal)[i]>.10,'Local band must make its own visible hill');
+ }
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
+  const l=hudTextTerrainLayout(w,h,true);
+  for(let k=0;k<64;k++){
+   const signal=emptySignal();signal.bands[k]=1;
+   const rows=hudTerrainRows(w,w*.896,signal,l.base,l.depth,l.amplitude);
+   for(const row of rows){
+    const seg=hudCurveSegments(row);
+    for(let i=0;i<seg.length;i++){
+     const [a,b,d]=seg[i],v=row[i][1];
+     for(let j=0;j<=8;j++){
+      const t=j/8,u=1-t,y=u**3*v+3*u*u*t*a[1]+3*u*t*t*b[1]+t**3*d[1];
+      assert(y>=Math.min(v,d[1])-1e-8&&y<=Math.max(v,d[1])+1e-8,'Curve overshoot');
+     }
+    }
+   }
+  }
+ }
+ for(const [w,h] of [[640,360],[360,640]]){
+  const can=new Canvas(w,h),ctx=can.getContext('2d'),l=hudTextTerrainLayout(w,h,true),s=emptySignal(),p={scene:'hud'};
+  const column=Math.floor(w*(.052+.896*20/63)),y=Math.floor(l.base-(l.amplitude+l.depth)*.08);
+  s.bands[10]=.8;s.bands[30]=.8;s.bands[50]=.8;
+  render(ctx,p,{},s,1,w,h);const before=Buffer.from(ctx.getImageData(column-5,y-5,10,10).data);
+  s.bands[20]=1;render(ctx,p,{},s,1,w,h);
+  assert(!before.equals(Buffer.from(ctx.getImageData(column-5,y-5,10,10).data)),'Valley actually responds in full renderer');
+  render(ctx,p,{},quiet,1,w,h);const silent=can.toBufferSync('png');
+  render(ctx,p,{},s,1,w,h);render(ctx,p,{},quiet,1,w,h);
+  assert(silent.equals(can.toBufferSync('png')),'No residual mesh or history dependence');
+ }
+}
+console.log('Scene 06 rounded continuous mesh, independent valleys/edges, no curve overshoot and raster response: PASS');
+
