@@ -1,11 +1,7 @@
 name: SONOMOTION long release evidence
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/long-release.yml'
-      - 'release_checks/long_analysis.mjs'
+  # Long checks only at the final release stage, by explicit dispatch.
 permissions:
   contents: read
 concurrency:
