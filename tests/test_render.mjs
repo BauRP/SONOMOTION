@@ -597,6 +597,8 @@ assert(clubLightCue(5.3,emptySignal()).hot);
   assert(gain<=previous&&gain>=1);previous=gain;
  }
  assert.equal(previous,1);
+ assert.equal(clubSpotGain({clubBassPulse:{amount:NaN}}),1);
+ assert.equal(clubSpotGain({clubBassPulse:{amount:10}}),1.16);
  // Full render at fixed time/signal: extra light must be visible, but
  // not recolor the independent display or brighten the entire room.
  for(const [w,h] of [[640,360],[360,640]]){
