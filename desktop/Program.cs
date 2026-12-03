@@ -228,7 +228,7 @@ namespace SonomotionDesktop
                 for (int i = 0; i < 80 && !closing; i++)
                 {
                     string result = await view.CoreWebView2.ExecuteScriptAsync(
-                        "Boolean(document.getElementById('chooseMusicTop') && document.getElementById('music').accept.includes('.mp3') && document.getElementById('music').accept.includes('.wav') && document.querySelectorAll('#catalog button').length >= 11 && document.querySelector('.brand img.mark')?.naturalWidth === 1024)");
+                        "Boolean(document.getElementById('chooseMusicTop') && document.getElementById('chooseOut') && document.getElementById('outputPath').textContent.length > 0 && document.getElementById('music').accept.includes('.mp3') && document.getElementById('music').accept.includes('.wav') && document.querySelectorAll('#catalog button').length >= 11 && document.querySelector('.brand img.mark')?.naturalWidth === 1024)");
                     if (result == "true")
                     {
                         Result = 0;
