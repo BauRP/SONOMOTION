@@ -462,3 +462,25 @@ console.log('Measured abrupt tempo transitions preserve smooth envelopes and dis
  assert.equal(tempoAtFrame({...data,tempoSections:{sectionFrames:1200,sections:[invalid]}},550),invalid);
 }
 console.log('Multiple tempo transitions preserve smooth envelopes and absolute offsets PASS');
+
+// First reference-driven art package: actual geometry and complete spectral response.
+import {plasmaBranches,sunsetCloudShape,sunsetPuddle,clubLightCue,haloRadialTick} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ for(let j=0;j<5;j++)for(const t of [0,4,21600]){
+  const {x,y,r}=stageBurstLayout(w,h,j,t,1),branches=plasmaBranches(j,x,y,r,t);
+  assert.equal(branches.length,26);assert.deepEqual(branches,plasmaBranches(j,x,y,r,t));
+  for(const {points,twig} of branches){assert.deepEqual(points[0],[x,y]);assert.deepEqual(twig[0],points[3]);for(const [px,py] of [...points,...twig])assert(Math.hypot(px-x,py-y)<=r*1.1);}
+ }
+ for(let j=0;j<24;j++){const c=sunsetCloudShape(w,h,j,21600);assert(c.rx>0&&c.ry>0&&c.y<h*.42);}
+ for(let j=0;j<12;j++){const p=sunsetPuddle(w,h,j);assert(p.y>h*.73&&p.y<h&&p.rx>p.ry);}
+ for(const side of [-1,1])for(let j=0;j<48;j++)for(const v of [0,1]){
+  const a=haloRadialTick(w,h,side,j,v,1);
+  for(const x of [a.x,a.ex])assert(x>=0&&x<=w);
+  for(const y of [a.y,a.ey])assert(y>=0&&y<=h);
+  const b=haloRadialTick(w,h,side,j,0,0);
+  assert(Math.hypot(a.ex-a.x,a.ey-a.y)+1e-8>=Math.hypot(b.ex-b.x,b.ey-b.y));
+ }
+}
+assert(clubLightCue(1,emptySignal()).hot);
+assert(!clubLightCue(5,emptySignal()).hot);
+console.log('Reference art: branch topology, clouds, reflected puddles, club cues and bounded halo ticks PASS');
