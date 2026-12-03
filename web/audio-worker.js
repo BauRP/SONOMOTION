@@ -387,14 +387,22 @@ function resampleMono(samples,rate,length){
  }
  return mono;
 }
-// The interior FFT windows need no per-sample source or bounds branch.
-// Keep zero padding and arithmetic order exactly as in the edge path.
-function fillFFTWindow(source,offset,re,im){
+// Remove the DC component before measuring audible energy and applying Hann.
+// Only actual samples contribute to the mean; zero padding stays zero.
+// Full windows avoid per-sample bounds checks; waveform output stays original.
+function fillFFTWindow(source,offset,re,im,from=0,to=N){
+ let sum=0;for(let i=from;i<to;i++)sum+=source[offset+i]||0;
+ const mean=to>from?sum/(to-from):0;
  let rms=0;
- for(let i=0;i<N;i++){const x=source[offset+i]||0;rms+=x*x;re[i]=x*hann[i];im[i]=0;}
+ if(from===0&&to===N){
+  for(let i=0;i<N;i++){const x=(source[offset+i]||0)-mean;rms+=x*x;re[i]=x*hann[i];im[i]=0;}
+ }else{
+  re.fill(0);im.fill(0);
+  for(let i=from;i<to;i++){const x=(source[offset+i]||0)-mean;rms+=x*x;re[i]=x*hann[i];}
+ }
  return rms;
 }
-function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Math.ceil(remote.samples/H):Math.ceil(duration*60);if(!n||n>1296000)throw Error('Неверная длительность');if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=remote?remote.samples:Math.ceil(duration*SR),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),win=hann,prev=new Float64Array(N/2);let mags=new Float64Array(N/2);
+function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Math.ceil(remote.samples/H):Math.ceil(duration*60);if(!n||n>1296000)throw Error('Неверная длительность');if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=remote?remote.samples:Math.ceil(duration*SR),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),prev=new Float64Array(N/2);let mags=new Float64Array(N/2);
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 // The raw upload is awaited before the next block is filled.
 const rawPacket=disk?new Float32Array(capacity*135):null;
@@ -402,8 +410,7 @@ let normIndex=0,nextNormFrame=disk?normalizationSampleFrame(n,stride,0):-1;
 let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});if(block.length!==count)throw Error('Неполные аудиоданные');}
 const source=remote?block:mono,offset=start-(remote?base:0);
-if(start>=0&&start+N<=length&&offset>=0&&offset+N<=source.length)rms=fillFFTWindow(source,offset,re,im);
-else for(let i=0;i<N;i++){let x=sample(start+i);rms+=x*x;re[i]=x*win[i];im[i]=0;}
+rms=fillFFTWindow(source,offset,re,im,Math.max(0,-start,-offset),Math.min(N,length-start,source.length-offset));
 let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null;

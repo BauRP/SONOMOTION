@@ -160,13 +160,15 @@ vm.createContext(fastContext);vm.runInContext(src,fastContext);
 const fill=vm.runInContext('fillFFTWindow',fastContext),windowHann=vm.runInContext('hann',fastContext);
 const source=Float32Array.from({length:4096},(_,i)=>i%19===0?0:Math.sin(i*.17)*.3);
 for(const offset of [0,1,400,1024,2048]){
- const re=new Float64Array(2048),im=new Float64Array(2048).fill(2);let rms=0;
- for(let i=0;i<2048;i++)rms+=(source[offset+i]||0)**2;
+ const re=new Float64Array(2048),im=new Float64Array(2048).fill(2);let rms=0,sum=0;
+ for(let i=0;i<2048;i++)sum+=source[offset+i]||0;
+ const mean=sum/2048;
+ for(let i=0;i<2048;i++)rms+=((source[offset+i]||0)-mean)**2;
  assert.equal(fill(source,offset,re,im),rms);
- for(let i=0;i<2048;i++)assert.equal(re[i],(source[offset+i]||0)*windowHann[i]);
+ for(let i=0;i<2048;i++)assert.equal(re[i],((source[offset+i]||0)-mean)*windowHann[i]);
  assert(im.every(x=>x===0));
 }
-console.log('Interior FFT window preserves values, RMS and zero imaginary input: PASS');
+console.log('Interior FFT window rejects DC, retains centered RMS and zero imaginary input: PASS');
 
 for(const cycle of [[9,12,15],[11,15,18],[10,13,19]]){
  const gaps=Array.from({length:6},()=>cycle).flat(),result=track(gaps);
@@ -315,3 +317,22 @@ for(const stride of [2,3,7,108]){
 }
 for(let i=0;i<12000;i++)assert.equal(sampleFrame(12000,1,i),i);
 console.log('Stratified normalization avoids rhythmic phase lock and preserves direct/disk equality: PASS');
+
+// DC is not sound. It must not create bass, energy or a beat at the file edges.
+for(const offset of [.02,.1,.3,-.25]){
+ const pcm=new Float32Array(sr*2+17).fill(offset),out=analyse(pcm);
+ assert(out.frames.every(x=>x===0));assert.equal(out.tempo,null);
+ assert.equal(out.wave[100],Math.fround(offset)); // signed waveform remains original
+}
+for(const [hz,period] of [[70,.5],[180,.4],[1600,.6],[5000,.75]]){
+ const pcm=Float32Array.from({length:sr*7},(_,i)=>{const t=i/sr,u=(t-.5)%period;return .04*Math.sin(2*Math.PI*330*t)+(t>=.5&&u<.065?.65*Math.sin(2*Math.PI*hz*u)*Math.exp(-u*50):0)});
+ const clean=analyse(pcm),biased=analyse(Float32Array.from(pcm,x=>x+.2));
+ assert.equal(biased.tempo.bpm,clean.tempo.bpm);
+ const hits=[];for(let i=0;i<biased.n;i++)if(biased.frames[i*71+70]===1)hits.push(i/60);
+ for(let t=.5;t<6.95;t+=period)assert(hits.some(v=>Math.abs(v-t)<.06));
+}
+{
+ const re=new Float64Array(2048).fill(9),im=re.slice(),source=new Float32Array(731).fill(.25);
+ assert.equal(fill(source,-1000,re,im,1000,1731),0);assert(re.every(x=>x===0));assert(im.every(x=>x===0));
+}
+console.log('DC bias rejection, file boundaries and real mid/high/bass accent timing: PASS');

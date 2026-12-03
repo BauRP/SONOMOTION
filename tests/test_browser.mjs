@@ -238,8 +238,19 @@ try{
  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=red:s=160x90:r=30:d=0.3','-f','lavfi','-i','color=c=blue:s=160x90:r=30:d=0.3','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-pix_fmt','yuv420p',video]);
  const manifest={version:1,id:'video-loop-test',name:'Video loop test',scene:'layers',assets:['loop.webm'],texts:[{id:'track',label:'Название',default:'Video loop test'}],layers:[{type:'video',asset:'loop.webm',w:1,h:1,fit:'cover'}]};
  execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
- await page.locator('#presetFile').setInputFiles(presetFile);
+ // Import owns its transaction until the catalog has been refreshed.
+ let importEntered,importRelease;
+ const importGate=new Promise(resolve=>importRelease=resolve),importStarted=new Promise(resolve=>importEntered=resolve);
+ const importRoute='**/api/import?*';
+ await page.route(importRoute,async route=>{importEntered();await importGate;await route.continue();});
+ try{
+  await page.locator('#presetFile').setInputFiles(presetFile);await importStarted;
+  for(const selector of ['#choosePreset','#presetFile','#refresh','#export'])assert(await page.locator(selector).isDisabled());
+ }finally{importRelease();}
  await page.locator('#catalog button[data-id="video-loop-test"]').waitFor();
+ await page.waitForFunction(()=>!document.getElementById('choosePreset').disabled);
+ await page.unroute(importRoute);
+ console.log('Preset import locks competing import and export until catalog refresh: PASS');
  await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  await page.locator('#seek').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});

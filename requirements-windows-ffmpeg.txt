@@ -1,0 +1,4 @@
+# Exact Windows x64 wheel published by PyPI, 2025-01-16.
+# https://pypi.org/project/imageio-ffmpeg/0.6.0/#files
+# Integrity pin only: corresponding FFmpeg source is not yet verified.
+imageio-ffmpeg==0.6.0 --hash=sha256:02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a
