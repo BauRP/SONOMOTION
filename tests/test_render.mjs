@@ -519,3 +519,18 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(ctx,p,m,emptySignal(),2,w,h);assert(timed.equals(canvas.toBufferSync('png')));
 }
 console.log('Timed lyric overlay in both orientations: PASS');
+
+// Third artistic package: local bursts, palette transitions, bounded jets and measured downward trails.
+import {stagePlasmaIntensity,clubLightColor,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
+{
+ const q=emptySignal(),s=emptySignal();s.mid=.8;s.high=.6;s.wave.fill(-.5);
+ assert.equal(stagePlasmaIntensity(0,0),0);assert(stagePlasmaIntensity(0,1)<.03);assert.equal(stagePlasmaIntensity(1,1),1);
+ for(let j=0;j<=100;j++){const a=j/100;assert(stagePlasmaIntensity(a,0)<=stagePlasmaIntensity(a,1));assert.match(clubLightColor(a),/^#[0-9a-f]{6}$/);if(j)assert(stagePlasmaIntensity(a,1)>=stagePlasmaIntensity((j-1)/100,1));}
+ assert.equal(clubLightColor(0),'#42d9ff');assert.equal(clubLightColor(1),'#ff397f');
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const side of [-1,1])for(let i=0;i<17;i++)for(const v of [0,.1,.5,1]){
+  const p=haloSideJet(w,h,side,i,v,1);assert(p.x>=0&&p.x<=w&&p.ex>=0&&p.ex<=w&&p.y>=0&&p.y<=h&&p.ey>=0&&p.ey<=h);assert(side*(p.ex-p.x)>=0);assert(p.alpha>=0&&p.alpha<=1);if(!v)assert.equal(p.alpha,0);
+ }
+ for(let i=0;i<64;i++){assert.equal(glitchWaveDeflection(q,i),0);assert(Math.abs(glitchWaveDeflection(s,i)-.5)<1e-7);}
+ for(const t of [0,1,10,100,21600])for(const side of [-1,1])for(let j=0;j<14;j++)for(let i=0;i<35;i++){const h=glitchFieldHue(t,s,side,j,i);assert(h>=0&&h<360);assert.equal(h,glitchFieldHue(t,s,side,j,i));}
+}
+console.log('Third art package: local bursts, palette, jet geometry and waveform PASS');

@@ -1,0 +1,50 @@
+name: SONOMOTION retained FFmpeg evidence audit
+on:
+  workflow_dispatch:
+    inputs:
+      qualification_run:
+        description: Successful FFmpeg candidate qualification run
+        required: true
+        default: '47092927403'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ffmpeg-evidence-audit.yml'
+      - 'release_checks/audit_retained_ffmpeg.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit-retained:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-source-evidence
+          path: retained-source
+          run-id: ${{ inputs.qualification_run || '47092927403' }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: retained-binary
+          run-id: ${{ inputs.qualification_run || '47092927403' }}
+          github-token: ${{ github.token }}
+      - name: Verify actual source archives, license matches and linked inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile release_checks/audit_retained_ffmpeg.py
+          python release_checks/audit_retained_ffmpeg.py retained-binary retained-source | tee ffmpeg-retained-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ffmpeg-retained-audit
+          path: ffmpeg-retained-audit.json
+          if-no-files-found: warn
+          retention-days: 90
