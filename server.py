@@ -21,41 +21,96 @@ PLAYBACK=PreviewCache()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
 
 
-def pcm_has_peak(path, threshold):
-    """Detect a meaningful sample without loading the whole PCM file."""
+def pcm_values(block):
+    if len(block)%4: raise ValueError('Повреждённые аудиоданные')
+    values=array('f'); values.frombytes(block)
+    if sys.byteorder!='little': values.byteswap()
+    return values
+
+
+def pcm_has_peak(path, threshold, start=0, end=None):
     with path.open('rb') as stream:
-        while True:
-            block=stream.read(65536)
+        stream.seek(start*4)
+        remaining=None if end is None else (end-start)*4
+        while remaining is None or remaining>0:
+            block=stream.read(65536 if remaining is None else min(65536,remaining))
             if not block: return False
-            if len(block)%4: raise ValueError('Повреждённые аудиоданные')
+            if remaining is not None: remaining-=len(block)
             if not block.strip(b'\x00'): continue
-            values=array('f')
-            values.frombytes(block)
-            if sys.byteorder!='little': values.byteswap()
+            values=pcm_values(block)
             if max(values)>threshold or min(values)<-threshold: return True
+    return False
+
+
+def quiet_pcm_ranges(path, samples):
+    # Sustained cancellation, not individual zero crossings or short gaps.
+    window=AUDIO_RATE//10; start=None; ranges=[]
+    with path.open('rb') as stream:
+        for pos in range(0,samples,window):
+            count=min(window,samples-pos); block=stream.read(count*4)
+            if len(block)!=count*4: raise ValueError('Неполные аудиоданные')
+            values=pcm_values(block)
+            quiet=max(values)<=.0001 and min(values)>=-.0001
+            if quiet:
+                if start is None: start=pos
+            elif start is not None:
+                if pos-start>=3*window: ranges.append((start,pos))
+                start=None
+        if start is not None and (start==0 or samples-start>=3*window): ranges.append((start,samples))
+    return ranges
+
+
+def merge_side_passages(pcm, side, ranges, samples):
+    audible=[(a,b) for a,b in ranges if pcm_has_peak(side,.001,a,b)]
+    if not audible: return False
+    if audible==[(0,samples)]: return True
+    fade=AUDIO_RATE//100
+    # Edit only the temporary candidate, leaving the normal PCM intact
+    # until every range and the original sample count have been preserved.
+    with pcm.open('rb') as normal,side.open('r+b') as candidate:
+        def restore(a,b):
+            normal.seek(a*4); candidate.seek(a*4)
+            remaining=(b-a)*4
+            while remaining:
+                block=normal.read(min(65536,remaining))
+                if not block: raise ValueError('Неполные аудиоданные')
+                candidate.write(block); remaining-=len(block)
+        def blend(a,b,start,end):
+            normal.seek(a*4); candidate.seek(a*4)
+            before=pcm_values(normal.read((b-a)*4)); after=pcm_values(candidate.read((b-a)*4))
+            if len(before)!=b-a or len(after)!=b-a: raise ValueError('Неполные аудиоданные')
+            for i in range(b-a):
+                pos=a+i
+                weight=min(1,(pos-start)/fade if start else 1,(end-1-pos)/fade if end<samples else 1)
+                after[i]=before[i]+weight*(after[i]-before[i])
+            if sys.byteorder!='little': after.byteswap()
+            candidate.seek(a*4); candidate.write(after.tobytes())
+        pos=0
+        for a,b in audible:
+            restore(pos,a)
+            if a: blend(a,min(b,a+fade),a,b)
+            if b<samples: blend(max(a,b-fade),b,a,b)
+            pos=b
+        restore(pos,samples)
+    return True
 
 
 def rescue_quiet_downmix(tmp, command, size, timeout):
-    # Keep the established mono mix for every ordinary track. A nearly
-    # silent full-track mix may hide audible opposite-phase stereo.
-    pcm=tmp/'pcm'
-    if pcm_has_peak(pcm,.0001): return False
-    side=tmp/'pcm-side'
+    pcm=tmp/'pcm'; side=tmp/'pcm-side'
     try:
-        # Retain the original PCM until the replacement is complete and
-        # reserve space for both the additional decode and later analysis.
+        ranges=quiet_pcm_ranges(pcm,size//4)
+        if not ranges: return False
         require_space(tmp,size+AUDIO_RATE*4+analysis_size(size//4))
         alternate=command.copy()
         i=alternate.index('-ac')
         alternate[i:i]=['-af','aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0-0.5*c1']
         alternate[-1]=str(side)
         subprocess.run(alternate,check=True,timeout=timeout,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        if side.stat().st_size!=size or not pcm_has_peak(side,.001): return False
+        if side.stat().st_size!=size or not merge_side_passages(pcm,side,ranges,size//4): return False
         os.replace(side,pcm)
         return True
     except (OSError,ValueError,subprocess.SubprocessError):
-        # Optional rescue must not turn valid quiet music into a failed
-        # upload. Preserve the already decoded normal mix.
+        # Preserve the already decoded mix if optional rescue fails.
         return False
     finally:
         side.unlink(missing_ok=True)

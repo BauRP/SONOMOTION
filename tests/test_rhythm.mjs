@@ -723,3 +723,34 @@ console.log('Three and four measured tempo passages: PCM changes and ambiguity g
  assert.equal(paused.sequence(2,true),null);
 }
 console.log('Measured transition intervals: actual PCM, ambiguity and pause guards PASS');
+
+{
+ // Mixed phase must not turn the middle of an audible stereo song into silence.
+ const mix=(...channels)=>mixAnalysisChannels({numberOfChannels:channels.length,length:channels[0].length,sampleRate:sr,getChannelData:i=>channels[i]});
+ const left=Float32Array.from({length:sr*8},(_,i)=>{
+  const t=i/sr,u=t%.5;
+  return .04*Math.sin(t*2*Math.PI*330)+.45*Math.sin(2*Math.PI*70*u)*Math.exp(-u*40);
+ });
+ const right=Float32Array.from(left,(v,i)=>i>=2*sr&&i<6*sr?-v:v),mono=mix(left,right);
+ assert.deepEqual(mono.subarray(0,2*sr),left.subarray(0,2*sr));
+ assert.deepEqual(mono.subarray(6*sr),left.subarray(6*sr));
+ assert.deepEqual(mono.subarray(2*sr+240,6*sr-240),left.subarray(2*sr+240,6*sr-240));
+ assert.equal(mono[2*sr],0);assert.equal(mono[6*sr-1],0);
+ const out=analyse(mono),hits=Array.from({length:out.n},(_,i)=>i).filter(i=>out.frames[i*71+70]===1);
+ assert(out.frames[240*71+68]>.8);
+ assert(out.tempo&&Math.abs(out.tempo.bpm-120)<2);
+ assert.equal(hits.length,16);
+ assert(Array.from({length:16},(_,i)=>i*30).every(f=>hits.some(h=>Math.abs(h-f)<=3)));
+ const short=Float32Array.from(left,(v,i)=>i>=2*sr&&i<2*sr+sr/10?-v:v);
+ assert.deepEqual(mix(left,short),Float32Array.from(left,(v,i)=>(v+short[i])*.5));
+ const silent=Float32Array.from(left,(v,i)=>i>=2*sr&&i<6*sr?0:v);
+ assert.deepEqual(mix(silent,silent),silent);
+ for(const rate of [44100,48000]){
+  const l=Float32Array.from({length:rate*2},(_,i)=>.2*Math.sin(i*2*Math.PI*440/rate));
+  const r=Float32Array.from(l,(v,i)=>i>=rate/2&&i<rate*1.5?-v:v);
+  const m=mixAnalysisChannels({numberOfChannels:2,length:l.length,sampleRate:rate,getChannelData:i=>[l,r][i]});
+  assert.deepEqual(m.subarray(0,rate/2),l.subarray(0,rate/2));
+  assert.deepEqual(m.subarray(rate*.6,rate*1.4),l.subarray(rate*.6,rate*1.4));
+ }
+}
+console.log('Sustained mixed-phase stereo: preserved ordinary PCM, measured accents and real silence PASS');
