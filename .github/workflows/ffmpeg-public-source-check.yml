@@ -1,0 +1,28 @@
+name: SONOMOTION public FFmpeg source delivery gate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release_checks/verify_public_source.py'
+      - 'release_checks/test_verify_public_source.py'
+      - '.github/workflows/ffmpeg-public-source-check.yml'
+permissions:
+  contents: read
+jobs:
+  source-check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test the anonymous download guard without network
+        run: python release_checks/test_verify_public_source.py
+      - name: Verify actual public source assets (manual after authorized placement)
+        if: github.event_name == 'workflow_dispatch'
+        run: python release_checks/verify_public_source.py
