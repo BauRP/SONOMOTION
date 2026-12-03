@@ -67,3 +67,22 @@ for(const [w,h] of [[960,540],[540,960]]){
  assert(first.equals(canvas.toBufferSync('png')),'Cached material rendering must be repeatable');
 }
 console.log('Stage material: rendered ground relief, bright light, pigment saturation, deterministic cached drawing PASS');
+
+for(const [w,h] of [[960,540],[540,960]]){
+ const canvas=new Canvas(w,h),c=canvas.getContext('2d'),model={title:'',subtitle:''},p={scene:'stage'},event={seed:23,age:.10,life:.62,strength:.94,high:.8};
+ // Isolate reflection by selecting an event whose source lies wholly above the floor.
+ let e=event;
+ for(let i=0;i<200;i++){e={...event,seed:i+1};const pose=stagePigmentPose(e,w,h);if(pose.y+pose.r*pose.expand*1.7<h*.70)break;}
+ const pose=stagePigmentPose(e,w,h);assert(pose.y+pose.r*pose.expand*1.7<h*.70);
+ const s={...emptySignal(),stageEvents:[]};
+ render(c,p,model,s,2,w,h);const baseline=c.getImageData(0,0,w,h).data;
+ render(c,p,model,{...s,stageEvents:[e]},2,w,h);const result=c.getImageData(0,0,w,h).data;
+ let upper=0,floor=0,maxFloor=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,d=Math.max(Math.abs(result[i]-baseline[i]),Math.abs(result[i+1]-baseline[i+1]),Math.abs(result[i+2]-baseline[i+2]));
+  if(y>=h*.70){floor+=d;maxFloor=Math.max(maxFloor,d);}else upper+=d;
+ }
+ assert(upper>1000,'A visible source must remain');
+ assert(maxFloor<=30&&floor<upper*.42,'Floor receives only weak diffuse colour, not a second burst');
+}
+console.log('Stage: actual pixels confirm diffuse-only pigment reflection in both orientations PASS');
