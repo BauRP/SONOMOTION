@@ -283,3 +283,36 @@ with tempfile.TemporaryDirectory() as temp:
             AUDIO.pop('shutdown-audio', None)
             server.SHUTTING_DOWN.clear()
 print('Playback termination error preserves export and audio cleanup: PASS')
+
+# Private work, persistent destination and cross-volume publication.
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp).resolve(); home=root/'profile'; home.mkdir()
+    out=home/'Готовые видео'; out.mkdir(); work=home/'.export-work'; work.mkdir()
+    chosen=root/'Рабочий стол'; chosen.mkdir()
+    old=out/'.sonomotion-export-abcd1234'; old.mkdir()
+    (old/'output.mp4').write_bytes(b'recoverable')
+    (old/'audio').write_bytes(b'audio')
+    unrelated=out/'.sonomotion-export-12345678'; unrelated.mkdir()
+    (unrelated/'personal.txt').write_bytes(b'keep')
+    original=out/'existing.mp4'; original.write_bytes(b'keep')
+    with patch.multiple(server,HOME=home,OUT=out,EXPORT_WORK=work,LIB=home/'Визуализации'):
+        assert server.load_output_folder()==out
+        assert server.save_output_folder(str(chosen))==chosen
+        assert server.load_output_folder()==chosen
+        server.migrate_legacy_exports()
+        recovered=list(work.glob('legacy-*'))
+        assert len(recovered)==1 and (recovered[0]/'output.mp4').read_bytes()==b'recoverable'
+        assert not old.exists() and original.read_bytes()==b'keep' and unrelated.exists()
+        source=work/'movie.mp4'; source.write_bytes(b'video and audio'*1000)
+        target=chosen/'movie.mp4'
+        with patch('server.same_volume',return_value=False):
+            pending=server.prepare_export_publication(source,target,{})
+            assert pending.parent==chosen and pending.read_bytes()==source.read_bytes() and not target.exists()
+            server.publish_no_replace(pending,target)
+            pending.unlink(missing_ok=True)
+            assert target.read_bytes()==source.read_bytes() and list(chosen.iterdir())==[target]
+            try: server.prepare_export_publication(source,chosen/'cancel.mp4',{'cancelled':True})
+            except ValueError: pass
+            else: raise AssertionError('Cancelled cross-drive copy succeeded')
+            assert list(chosen.iterdir())==[target]
+print('Persistent folder, safe legacy recovery, cross-volume publication and cancellation PASS')
