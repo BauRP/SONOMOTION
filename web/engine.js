@@ -1559,7 +1559,7 @@ export function hudPeakProfile(s){
  });
  return Array.from({length:64},(_,i)=>{
   const f=i/63,local=.22*(bands[Math.max(0,i-1)]+bands[Math.min(63,i+1)])+.56*bands[i];
-  let v=.115*Math.pow(local,1.4)+.025*Math.pow(bands[i],1.25);
+  let v=.042*Math.pow(local,1.4)+.025*Math.pow(bands[i],1.25);
   for(const p of lobes){const d=Math.abs(f-p.center)/p.width;v+=p.value*Math.max(0,1-d*.57)**1.18;}
   return clamp(v);
  });
@@ -1757,10 +1757,10 @@ function hud(c,w,h,s,t,m,img){
  c.beginPath();
  for(let j=1;j<10;j++){const row=mesh[j];for(let i=0;i<63;i++){if(Math.max(peak[i],peak[i+1])<.015)continue;c.moveTo(...row[i]);c.lineTo(...row[i+1]);}}
  for(let i=0;i<64;i+=2)if(peak[i]>.015){c.moveTo(...mesh[0][i]);c.lineTo(...crest[i]);}
- c.strokeStyle='#b8c9e68a';c.lineWidth=Math.max(.5,h*.00093);c.stroke();
+ c.strokeStyle='#c6d8f2c0';c.lineWidth=Math.max(.65,h*.00125);c.shadowColor='#c1dbff';c.shadowBlur=h*(.006+.005*energy);c.stroke();c.shadowBlur=0;
  c.beginPath();
  for(let j=1;j<9;j++)for(let i=0;i<62;i+=2)if(Math.max(peak[i],peak[i+2])>.09){const k=j%2?i:i+2;c.moveTo(...mesh[j][k]);c.lineTo(...mesh[j+1][j%2?i+2:i]);}
- c.strokeStyle='#b9d5f137';c.lineWidth=Math.max(.45,h*.00078);c.stroke();
+ c.strokeStyle='#c4d8f168';c.lineWidth=Math.max(.5,h*.00095);c.stroke();
  // The luminous surface has a broad halo and a narrow crisp edge.
  c.save();c.shadowColor='#b8d4ff';c.shadowBlur=h*(.016+.010*energy);line(c,crest,'#d5e6ffbc',Math.max(1.3,h*.0036));line(c,mesh[0],'#b7cdef8f',Math.max(1,h*.003));c.restore();
  c.save();c.shadowColor='#d9e9ff';c.shadowBlur=h*(.004+.004*hit);line(c,crest,'#f3f8ff',Math.max(1,h*.0018));line(c,mesh[0],'#f0f6ff',Math.max(.8,h*.0014));c.restore();
