@@ -722,6 +722,7 @@ function sunsetDeck(c,cx,cy,w,h,s){
 }
 export function sunsetMotion(s,t,w,h){
  const hit=clamp(s.beat||0),bass=clamp(s.bass||0),z=1+.018*bass+.027*hit;
+ if(z===1)return {z:1,dx:0,dy:0};
  const dx=(z-1)*w*.28*Math.sin(t*12.1),dy=(z-1)*h*.25*Math.cos(t*10.7);
  return {z,dx,dy};
 }
