@@ -2,7 +2,6 @@
 from pathlib import Path
 import json, zipfile
 ROOT=Path(__file__).resolve().parent
-P=ROOT/'Визуализации'; P.mkdir(exist_ok=True)
 def field(id,label,default='',**kw):return dict(id=id,label=label,default=default,**kw)
 def image(id,label):return dict(id=id,label=label)
 A=field('artist','Исполнитель','Имя исполнителя'); T=field('track','Название песни','Название песни'); H=field('title','Главный текст','Название песни'); S=field('subtitle','Дополнительный текст','Музыкальная визуализация'); C=image('cover','Фото / обложка'); BG=image('background','Фоновое фото')
@@ -20,9 +19,26 @@ rows=[
 ('09-cassette','09 · Кассетный вечер','cassette',[A,T],[],{'light':bind('bass',.65)},'Ретро-комната с кассетным устройством, вращающиеся катушки и текст на корпусе.','9.mp4'),
 ('10-glitch','10 · Цветовая волна','glitch',[H,A,T],[],{'glitch':bind('beat',.8)},'Многослойный цветовой фон, реакция названия на удары, центральная форма сигнала.','10.mp4'),
 ]
-for id,name,scene,texts,images,bindings,desc,ref in rows:
-    manifest={'version':1,'id':id,'name':name,'scene':scene,'texts':texts,'images':images,'bindings':bindings,'reactivity':{'sub':1,'bass':1,'mid':1,'high':1,'energy':1,'onset':1,'beat':1},'description':desc,'reference':ref,'status':'original procedural prototype','assets':[]}
-    # Fixed metadata makes identical stock packages byte-identical across builds of the same toolchain.
-    info=zipfile.ZipInfo('manifest.json',date_time=(2026,1,1,0,0,0)); info.create_system=3; info.external_attr=0o100644<<16; info.compress_type=zipfile.ZIP_STORED
-    with zipfile.ZipFile(P/(id+'.mvpreset'),'w') as z:z.writestr(info,json.dumps(manifest,ensure_ascii=False,indent=2).encode('utf-8'))
-print(len(rows),'presets')
+
+def build_presets(destination):
+    destination.mkdir(exist_ok=True)
+    for preset_id, name, scene, texts, images, bindings, description, reference in rows:
+        manifest = {
+            'version': 1, 'id': preset_id, 'name': name, 'scene': scene,
+            'texts': texts, 'images': images, 'bindings': bindings,
+            'reactivity': {'sub': 1, 'bass': 1, 'mid': 1, 'high': 1, 'energy': 1, 'onset': 1, 'beat': 1},
+            'description': description, 'reference': reference,
+            'status': 'original procedural prototype', 'assets': [],
+        }
+        # Fixed metadata keeps unchanged stock packages byte-identical.
+        info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
+        info.create_system = 3
+        info.external_attr = 0o100644 << 16
+        info.compress_type = zipfile.ZIP_STORED
+        with zipfile.ZipFile(destination / (preset_id + '.mvpreset'), 'w') as archive:
+            archive.writestr(info, json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8'))
+
+
+if __name__ == '__main__':
+    build_presets(ROOT / 'Визуализации')
+    print(len(rows), 'presets')

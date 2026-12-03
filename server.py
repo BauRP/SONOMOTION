@@ -309,7 +309,15 @@ STOCK_SYNC_ERRORS=[]
 
 def init():
     LIB.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
-    STOCK_SYNC_ERRORS[:]=sync_stock_presets(ROOT/'Визуализации',LIB,HOME/'.stock-presets.json')
+    ledger = HOME / '.stock-presets.json'
+    if getattr(sys, 'frozen', False):
+        STOCK_SYNC_ERRORS[:] = sync_stock_presets(ROOT / 'Визуализации', LIB, ledger)
+    else:
+        from make_presets import build_presets
+        with tempfile.TemporaryDirectory(prefix='sonomotion-stock-') as tmp:
+            built = Path(tmp)
+            build_presets(built)
+            STOCK_SYNC_ERRORS[:] = sync_stock_presets(built, LIB, ledger)
 
 def valid_path(s):
     return isinstance(s,str) and len(s)<240 and not s.startswith(('/', '\\')) and '\\' not in s and ':' not in s and all(x not in ('','.','..') for x in s.split('/'))

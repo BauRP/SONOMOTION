@@ -79,3 +79,22 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (lib/b.name).read_bytes()==b'edited during update'
     assert not list(lib.glob('*.pending')) and not list(root.glob('.stock-index-*.tmp'))
 print('Stock startup: late user file, locked update, retry, concurrent edit and locked ledger PASS')
+
+# Launching a clean source tree must seed stock packages without replacing edits.
+with tempfile.TemporaryDirectory() as tmp:
+    home = pathlib.Path(tmp)
+    library = home / 'Визуализации'
+    output = home / 'Готовые видео'
+    with patch.multiple(server, ROOT=home, HOME=home, LIB=library, OUT=output):
+        server.init()
+        stock = list(library.glob('*.mvpreset'))
+        assert len(stock) == 11, 'Clean source startup did not install the stock presets'
+        (library / '01-stage.mvpreset').write_bytes(b'user edit')
+        missing = library / '02-sunset.mvpreset'
+        expected = missing.read_bytes()
+        missing.unlink()
+        server.init()
+        assert (library / '01-stage.mvpreset').read_bytes() == b'user edit'
+        assert missing.read_bytes() == expected
+        assert '01-stage.mvpreset' not in json.loads((home / '.stock-presets.json').read_text())
+print('Clean source startup seeds all 11 presets and preserves existing edits: PASS')
