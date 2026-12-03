@@ -63,7 +63,8 @@ def check(executable):
                 assert duplicate.returncode==2 and 'SONOMOTION уже запущен' in duplicate.stderr,duplicate
                 with get('/api/info') as r: assert json.load(r)['token']==info['token']
                 assert pathlib.Path(info['folder'])==home/'Визуализации'
-                assert pathlib.Path(info['output'])==(chosen if expect_saved else home/'Готовые видео')
+                expected_output=chosen if expect_saved else home/'Готовые видео'
+                assert pathlib.Path(info['output']).samefile(expected_output),(info['output'],str(expected_output))
                 for name,kind in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('engine.js','text/javascript'),('audio-worker.js','text/javascript'),('audio-mix.js','text/javascript'),('export-pipeline.js','text/javascript')]:
                     with get('/'+name) as r: assert r.headers.get_content_type()==kind and r.read()
                 with get('/sonomotion.png') as r:
@@ -76,7 +77,7 @@ def check(executable):
                 else:
                     assert info['outputSettings']=={'aspect':'landscape','resolution':'1080'}
                     assert post('/api/output-settings?aspect=portrait&resolution=720') == {'aspect':'portrait','resolution':'720'}
-                    assert pathlib.Path(post('/api/output-folder',json.dumps({'path':str(chosen)}).encode('utf-8'))['output'])==chosen
+                    assert pathlib.Path(post('/api/output-folder',json.dumps({'path':str(chosen)}).encode('utf-8'))['output']).samefile(chosen)
                     return check_export(post, package/'_internal'/'ffmpeg.exe', chosen)
             finally:
                 # The actual desktop launcher closes this pipe on window exit.
