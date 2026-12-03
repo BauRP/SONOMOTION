@@ -47,6 +47,26 @@ function normalizationLevels(raw,n,stride,diskSamples){
  }
  return levels;
 }
+// Silence-heavy recordings should not drive the 96th percentile of
+// visual levels down to the noise floor. Preserve the original onset/beat
+// normalization; adapt only the displayed bands, groups and RMS.
+function visualNormalizationLevels(raw,n,stride,diskSamples,norms){
+ const count=Math.ceil(n/stride),source=diskSamples||raw,active=[];
+ for(let i=0;i<count;i++){
+  const off=diskSamples?i*(B+6):normalizationSampleFrame(n,stride,i)*(B+7);
+  if(source[off+B+4]>=.0001)active.push(off);
+ }
+ // Smoothly retain the established reference for ordinary recordings.
+ const weight=Math.max(0,Math.min(1,(.5-active.length/count)*4));
+ if(active.length<12||!weight)return norms;
+ const scratch=new Float32Array(active.length),levels=norms.slice(),k=Math.min(active.length-1,Math.floor(active.length*.96));
+ for(let j=0;j<B+5;j++){
+  for(let i=0;i<active.length;i++)scratch[i]=source[active[i]+j];
+  const reference=Math.max(norms[j],selectPercentile(scratch,k));
+  levels[j]=norms[j]+(reference-norms[j])*weight;
+ }
+ return levels;
+}
 const waveOffsets=Int16Array.from({length:64},(_,j)=>-400+Math.round(j*800/63));
 const reversed=Uint16Array.from({length:N},(_,i)=>{let v=0;for(let bit=N>>1;bit;bit>>=1){v=(v<<1)|(i&1);i>>=1;}return v;});
 // Bit-reversal swaps are identical for every FFT window.
@@ -487,7 +507,7 @@ let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<
 // The real Nyquist bin has no conjugate partner. Give it half the
 // energy of an ordinary positive-frequency bin; leave onset flux intact.
 mags[N/2]=Math.abs(re[N/2])/N*Math.SQRT1_2;}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
-let norms=normalizationLevels(raw,n,stride,normSamples);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
+let norms=normalizationLevels(raw,n,stride,normSamples);const visualNorms=visualNormalizationLevels(raw,n,stride,normSamples,norms);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
 // Keep the established gate on normal recordings; scale it down for
 // globally quiet music, above the silence floor, without amplifying PCM.
@@ -528,7 +548,7 @@ for(let f=0;f<n;f++){
    let bandPeak=0;for(let j=0;j<B;j++)bandPeak=Math.max(bandPeak,raw[off+j]);
    const magnitudePeak=bandPeak*bandPeak,peak=Math.max(raw[off+B],raw[off+B+1],raw[off+B+2],raw[off+B+3]);
    for(let j=0;j<B+5;j++){
-    let v=Math.min(1.25,raw[off+j]/norms[j]);
+    let v=Math.min(1.25,raw[off+j]/visualNorms[j]);
     if(j<B)v*=groupPresence(raw[off+j]*raw[off+j],magnitudePeak);
     else if(j<B+4)v*=groupPresence(raw[off+j],peak);
     if(r<.0001)v=0;

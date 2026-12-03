@@ -574,3 +574,49 @@ for(const [start,end] of [[2.5,20],[0,17],[2.5,17]]){
  }
 }
 console.log('Measured drift with silent starts and tails; resumed passage remains separate PASS');
+
+{
+ // Long silent intervals must not turn quiet notes into full-scale visuals.
+ const pcm=Float32Array.from({length:sr*20},(_,i)=>{
+  const t=i/sr,amp=t>=2&&t<2.3?.3:t>=10&&t<10.3?.03:0;
+  return amp*Math.sin(2*Math.PI*440*t);
+ });
+ const result=analyse(pcm),loud=129*71,quiet=609*71;
+ assert(result.frames[loud+68]>.98&&result.frames[loud+66]>.98);
+ assert(result.frames[quiet+68]>.07&&result.frames[quiet+68]<.13);
+ assert(result.frames[quiet+66]>.07&&result.frames[quiet+66]<.13);
+ assert(Math.max(...result.frames.subarray(quiet,quiet+64))>.25&&Math.max(...result.frames.subarray(quiet,quiet+64))<.4);
+ assert(result.frames.subarray(300*71,301*71).every(v=>v===0));
+ // Drive the actual disk generator across a 600-frame boundary.
+ let done;const make=new Function('self',src+'\nreturn analyse;')({postMessage(v){if(v.done)done=v;}});
+ const raw=new Map(),normalized=new Map(),g=make({remote:{samples:pcm.length,disk:true},rate:sr,duration:20});
+ let step=g.next();
+ while(!step.done){
+  const q=step.value;let reply;
+  if(q.action==='write')(q.phase==='raw'?raw:normalized).set(q.start,q.body.slice());
+  else if(q.action==='read')reply=raw.get(q.start).slice();
+  else reply=pcm.slice(q.start,q.start+q.count);
+  step=g.next(reply);
+ }
+ assert.equal(done.n,result.n);assert.deepEqual(done.tempo,result.tempo);assert.deepEqual(done.tempoSections,result.tempoSections);
+ for(const [start,block] of normalized){
+  const count=block.length/135;
+  assert.deepEqual(block.subarray(0,count*71),result.frames.subarray(start*71,(start+count)*71));
+  assert.deepEqual(block.subarray(count*71),result.wave.subarray(start*64,(start+count)*64));
+ }
+ const helper=new Function('self',src+'\nreturn {normalizationLevels,visualNormalizationLevels,normalizationSampleFrame};')({});
+ for(const fraction of [0,.01,.2,.35,.5,1]){
+  const n=12001,stride=2,count=Math.ceil(n/stride),raw=new Float32Array(n*71),disk=new Float32Array(count*70);
+  for(let i=0;i<count;i++){
+   const offset=helper.normalizationSampleFrame(n,stride,i)*71;
+   if(i<count*fraction){raw[offset]=.2;raw[offset+68]=.1;raw[offset+69]=.3;}
+   disk.set(raw.subarray(offset,offset+70),i*70);
+  }
+  const original=helper.normalizationLevels(raw,n,stride,null);
+  const a=helper.visualNormalizationLevels(raw,n,stride,null,original),b=helper.visualNormalizationLevels(null,n,stride,disk,original);
+  assert.deepEqual(a,b);assert.equal(a[69],original[69]);
+  if(fraction===0||fraction>=.5)assert.equal(a,original);
+  else assert(a[0]>=original[0]&&a[68]>=original[68]);
+ }
+}
+console.log('Silence-aware visual dynamics: measured loud/quiet notes, bounded samples and exact disk/direct equality PASS');
