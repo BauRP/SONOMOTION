@@ -39,18 +39,26 @@ with tempfile.TemporaryDirectory() as temp:
     from export_frames import boxes, one, read, number
     import struct
     original=valid.read_bytes()
+    track_offsets=[]
     with valid.open('rb') as stream:
         root_area=(0,len(original)); moov=one(stream,root_area,b'moov'); mdat=one(stream,root_area,b'mdat')
         for kind,track in boxes(stream,*moov):
             if kind!=b'trak': continue
             table=one(stream,one(stream,one(stream,track,b'mdia'),b'minf'),b'stbl')
             offset=one(stream,table,b'stco')[0]+8
+            track_offsets.append((number(original,offset),offset))
             sizes=one(stream,table,b'stsz'); fixed=number(read(stream,sizes,12),4)
             size_pos=sizes[0]+(4 if fixed else 12)
             mapping=one(stream,table,b'stsc')[0]+8
             for pos,value in [(offset,mdat[1]),(size_pos,0xffffffff if fixed else 0),(mapping,2)]:
                 data=bytearray(original); struct.pack_into('>I',data,pos,value)
                 corrupt=root/'corrupt-sample-table.mp4'; corrupt.write_bytes(data); reject(corrupt)
+    # The later track can point into the earlier track and still be
+    # monotonic and inside mdat when inspected by itself.
+    (earlier,_),(later,later_pos)=sorted(track_offsets)
+    assert earlier<later
+    data=bytearray(original);struct.pack_into('>I',data,later_pos,earlier)
+    overlap=root/'overlapping-tracks.mp4';overlap.write_bytes(data);reject(overlap)
     # Corrupt only the AAC decode-time table, keeping all track metadata
     # and storage extents intact. Previously these mutations passed.
     with valid.open('rb') as stream:
@@ -94,3 +102,19 @@ for entries in [[(18,1024),(1,231)],[(17,1024),(1,1256)],[(19,0)],[(0,1024),(19,
     except ValueError: pass
     else: raise AssertionError('Invalid AAC timing accepted')
 print('AAC media timing, priming and partial final packet: PASS')
+
+from export_frames import sample_extents
+
+def box(kind,payload):
+    return struct.pack('>I4s',len(payload)+8,kind)+payload
+
+large_offset=1<<32
+storage=b''.join((
+    box(b'stsz',struct.pack('>III',0,4,2)),
+    box(b'stsc',struct.pack('>IIIII',0,1,1,1,1)),
+    box(b'co64',struct.pack('>IIQQ',0,2,large_offset+9,large_offset+20)),
+))
+assert list(sample_extents(io.BytesIO(storage),(0,len(storage)),(large_offset,large_offset+100),2))==[
+    (large_offset+9,large_offset+13),(large_offset+20,large_offset+24),
+]
+print('MP4 cross-track storage and offsets beyond 4 GiB: PASS')

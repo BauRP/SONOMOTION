@@ -1,5 +1,7 @@
 """Validate the exact JPEG frame sequence before sending it to FFmpeg."""
 
+from heapq import merge
+
 
 def validate_frames(data, count, width, height):
     pos = 0
@@ -177,8 +179,8 @@ def table_rows(stream,area,header_size,count,width):
             yield data[offset:offset+width]
 
 
-def verify_sample_storage(stream,table,mdat,count):
-    """Validate actual sample extents without loading media or huge tables."""
+def sample_extents(stream,table,mdat,count):
+    """Yield checked sample extents in file order without loading the media."""
     sizes=one(stream,table,b'stsz'); head=read(stream,sizes,12)
     fixed=number(head,4)
     if head[:4]!=b'\0'*4 or number(head,8)!=count or not 1<=count<=mdat[1]-mdat[0]:
@@ -216,6 +218,7 @@ def verify_sample_storage(stream,table,mdat,count):
         offset=int.from_bytes(row,'big'); end=offset+length
         if offset<previous_end or end>mdat[1]: raise ValueError('Данные отсчётов MP4 за пределами файла')
         previous_end=end; used+=amount
+        yield offset,end
     if following is not None or used!=count: raise ValueError('Неполные отсчёты MP4')
 
 
@@ -230,6 +233,7 @@ def verify_mp4(path,frames,width,height):
         expected=frames/60
         if abs(total/scale-expected)>.1: raise ValueError('Неверная длительность видео')
         tracks={}
+        storage=[]
         for kind,track in boxes(stream,*moov):
             if kind!=b'trak': continue
             media=one(stream,track,b'mdia')
@@ -253,6 +257,12 @@ def verify_mp4(path,frames,width,height):
             else:
                 if codec!=b'mp4a' or count<1: raise ValueError('Отсутствует звуковая дорожка AAC')
                 verify_audio_timing(stream,one(stream,table,b'stts'),count,media_duration)
-            verify_sample_storage(stream,table,mdat,count)
+            storage.append(sample_extents(stream,table,mdat,count))
             tracks[handler]=duration
         if set(tracks)!={b'vide',b'soun'}: raise ValueError('Не найдены видео и звук MP4')
+        # A chunk can be valid within its own track yet overlap the other
+        # track. Merge both ordered streams without retaining chunk tables.
+        previous_end=mdat[0]
+        for offset,end in merge(*storage):
+            if offset<previous_end: raise ValueError('Дорожки MP4 перекрывают данные друг друга')
+            previous_end=end
