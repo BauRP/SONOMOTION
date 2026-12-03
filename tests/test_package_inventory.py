@@ -7,6 +7,7 @@ import struct
 import hashlib
 import base64
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from candidate_bundle import PUBLIC_SOURCE_EVIDENCE, PUBLIC_SOURCE_NOTICE
 from package_inventory import REQUIRED, MANIFEST, STOCK, verify_ffmpeg_provenance, write_inventory, verify_inventory
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, FFMPEG_UPSTREAM, ffmpeg_upstream_identity
 
@@ -73,6 +74,11 @@ with tempfile.TemporaryDirectory() as tmp:
         stock(preset)
     original = write_inventory(root)
     verify_inventory(root)
+    (notices / PUBLIC_SOURCE_NOTICE).write_text('Another binary', encoding='utf-8')
+    (notices / PUBLIC_SOURCE_EVIDENCE).write_text('{}', encoding='utf-8')
+    reject_origin(root, 'Missing or incompatible public source notice and evidence')
+    (notices / PUBLIC_SOURCE_NOTICE).unlink()
+    (notices / PUBLIC_SOURCE_EVIDENCE).unlink()
     inventory_file = root / MANIFEST
     reordered = {**original, 'files': list(reversed(original['files']))}
     inventory_file.write_text(json.dumps(reordered), encoding='utf-8')

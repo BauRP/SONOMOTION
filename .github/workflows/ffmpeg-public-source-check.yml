@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'candidate_bundle.py'
+      - 'release_checks/verify_source_delivery.py'
       - 'release_checks/verify_public_source.py'
       - 'release_checks/test_verify_public_source.py'
       - '.github/workflows/ffmpeg-public-source-check.yml'

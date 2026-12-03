@@ -73,6 +73,7 @@ def verify_ffmpeg_provenance(root):
                 raise ValueError('Candidate notice schema mismatch')
             candidate_bundle.verify_packaged(root,data)
             return
+        candidate_bundle.verify_source_notice(folder, None)
         records = notices['build_environment_packages']
         versions = [r['version'] for r in records if r['name'] == 'imageio-ffmpeg']
         binary = root / '_internal/ffmpeg.exe'

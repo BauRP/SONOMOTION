@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, HTTPRedirectHandler, ProxyHandler, build_opener
 from verify_source_delivery import verify_delivery, FILES, CHECKSUMS, candidate
 
-BASE='https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/'
+BASE=candidate.PUBLIC_SOURCE_BASE
 HOSTS=frozenset({'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'})
 LIMITS={'README.md':1024*1024,'FFmpeg-GPLv3.txt':1024*1024,
         'ffmpeg-source-manifest.json':2*1024*1024,'ffmpeg-binary-manifest.json':2*1024*1024,
@@ -79,41 +79,12 @@ def verify_public():
 
 
 def write_source_receipt(result, destination):
-    # This is delivery evidence, never a patent or redistribution approval.
     # Call only after verify_public() in this same invocation.
-    if (result.get('public_access_verified') is not True
-            or result.get('source_only_verified') is not True
-            or result.get('public_release_cleared') is not False
-            or result.get('public_source_base') != BASE
-            or result.get('source_manifest_sha256') != candidate.SOURCE_PIN
-            or result.get('binary_manifest_sha256') != candidate.BINARY_PIN):
-        raise ValueError('Public source delivery has not been verified')
-    binary_hash=result.get('ffmpeg_sha256')
-    if not isinstance(binary_hash,str) or len(binary_hash)!=64 or any(c not in '0123456789abcdef' for c in binary_hash):
-        raise ValueError('Missing exact FFmpeg binary identity')
+    notice=candidate.render_public_source_notice(result)
     destination=Path(destination)
-    # Never replace a previous receipt or create files in a portable payload
-    # without a subsequent package-inventory verification.
     destination.mkdir(parents=True,exist_ok=False)
-    notice=(
-        'FFmpeg n8.1.4 - corresponding source / Соответствующие исходники\n'
-        'FFmpeg is distributed separately under GPL version 3.\n'
-        'Исходники FFmpeg и включённых компонентов доступны бесплатно:\n'
-        'Corresponding source and included component sources are available without charge:\n'
-        + BASE+'ffmpeg-source-evidence.zip\n\n'
-        'Source manifest: '+BASE+'ffmpeg-source-manifest.json\n'
-        'Binary manifest: '+BASE+'ffmpeg-binary-manifest.json\n'
-        'Checksums: '+BASE+'SHA256SUMS.txt\n'
-        'License: '+BASE+'FFmpeg-GPLv3.txt\n'
-        'Build instructions: '+BASE+'README.md\n\n'
-        'FFmpeg executable SHA-256: '+binary_hash+'\n'
-        'Source manifest SHA-256: '+candidate.SOURCE_PIN+'\n'
-        'Binary manifest SHA-256: '+candidate.BINARY_PIN+'\n\n'
-        'Public source accessibility verified for this exact source package.\n'
-        'This notice is not a patent license or authorization to distribute SONOMOTION.\n'
-    )
-    (destination/'FFmpeg-SOURCE.txt').write_text(notice,encoding='utf-8')
-    (destination/'source-delivery-evidence.json').write_text(
+    (destination/candidate.PUBLIC_SOURCE_NOTICE).write_text(notice,encoding='utf-8')
+    (destination/candidate.PUBLIC_SOURCE_EVIDENCE).write_text(
         json.dumps(result,indent=2,sort_keys=True)+'\n',encoding='utf-8')
 
 

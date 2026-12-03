@@ -13,6 +13,9 @@ TAG='ffmpeg-evidence-47092927403'
 PROVIDER='sonomotion-ffmpeg-candidate'
 NOTICE_SCHEMA=3
 MANIFEST='SHA256SUMS.json'
+PUBLIC_SOURCE_BASE='https://github.com/BauRP/SONOMOTION/releases/download/ffmpeg-corresponding-source-47092927403/'
+PUBLIC_SOURCE_NOTICE='FFmpeg-SOURCE.txt'
+PUBLIC_SOURCE_EVIDENCE='source-delivery-evidence.json'
 
 def sha(path):
     with Path(path).open('rb') as f:
@@ -103,6 +106,53 @@ def collect_candidate(destination,bundled,retained):
     shutil.copyfile(binary/'LICENSE.txt',destination/'FFmpeg-LICENSE.txt')
     (destination/'ffmpeg-provenance.json').write_text(json.dumps(provenance(binaries),indent=2),encoding='utf-8')
 
+def render_public_source_notice(result):
+    if not isinstance(result,dict):
+        raise ValueError('Invalid public source evidence')
+    if (result.get('public_access_verified') is not True
+            or result.get('source_only_verified') is not True
+            or result.get('public_release_cleared') is not False
+            or result.get('public_source_base') != PUBLIC_SOURCE_BASE
+            or result.get('source_manifest_sha256') != SOURCE_PIN
+            or result.get('binary_manifest_sha256') != BINARY_PIN):
+        raise ValueError('Public source delivery has not been verified')
+    binary_hash=result.get('ffmpeg_sha256')
+    if not isinstance(binary_hash,str) or len(binary_hash)!=64 or any(c not in '0123456789abcdef' for c in binary_hash):
+        raise ValueError('Missing exact FFmpeg binary identity')
+    return (
+        'FFmpeg n8.1.4 - corresponding source / Соответствующие исходники\n'
+        'FFmpeg is distributed separately under GPL version 3.\n'
+        'Исходники FFmpeg и включённых компонентов доступны бесплатно:\n'
+        'Corresponding source and included component sources are available without charge:\n'
+        + PUBLIC_SOURCE_BASE+'ffmpeg-source-evidence.zip\n\n'
+        'Source manifest: '+PUBLIC_SOURCE_BASE+'ffmpeg-source-manifest.json\n'
+        'Binary manifest: '+PUBLIC_SOURCE_BASE+'ffmpeg-binary-manifest.json\n'
+        'Checksums: '+PUBLIC_SOURCE_BASE+'SHA256SUMS.txt\n'
+        'License: '+PUBLIC_SOURCE_BASE+'FFmpeg-GPLv3.txt\n'
+        'Build instructions: '+PUBLIC_SOURCE_BASE+'README.md\n\n'
+        'FFmpeg executable SHA-256: '+binary_hash+'\n'
+        'Source manifest SHA-256: '+SOURCE_PIN+'\n'
+        'Binary manifest SHA-256: '+BINARY_PIN+'\n\n'
+        'Public source accessibility verified for this exact source package.\n'
+        'This notice is not a patent license or authorization to distribute SONOMOTION.\n'
+    )
+
+def verify_source_notice(folder, ffmpeg_sha256):
+    notice = folder / PUBLIC_SOURCE_NOTICE
+    evidence = folder / PUBLIC_SOURCE_EVIDENCE
+    paths = (notice, evidence)
+    if not any(path.exists() or path.is_symlink() for path in paths):
+        return
+    if not ffmpeg_sha256 or any(
+            path.is_symlink() or not path.is_file() or path.stat().st_size > 64 * 1024
+            for path in paths):
+        raise ValueError('Missing or incompatible public source notice and evidence')
+    result = json.loads(evidence.read_text(encoding='utf-8'))
+    expected = render_public_source_notice(result)
+    if result['ffmpeg_sha256'] != ffmpeg_sha256 or notice.read_text(encoding='utf-8') != expected:
+        raise ValueError('Public source notice does not match the packaged FFmpeg')
+
+
 def verify_packaged(root,data):
     root=Path(root)
     folder=root/'THIRD-PARTY-NOTICES'
@@ -118,6 +168,7 @@ def verify_packaged(root,data):
     if notices.is_symlink() or set(p.name for p in notices.iterdir())!=set(entries):
         raise ValueError('Wrong candidate notices')
     for name,entry in entries.items(): verify_file(notices/name,entry)
+    verify_source_notice(folder, data['sha256'])
 
 if __name__=='__main__':
     if len(sys.argv)!=3: raise SystemExit('Usage: candidate_bundle.py ARCHIVES OUTPUT')

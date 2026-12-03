@@ -40,6 +40,29 @@ with tempfile.TemporaryDirectory() as tmp:
         reject(lambda:c.verify_packaged(package,data))
         (folder/'ffmpeg-source-notices/x264-COPYING.txt').write_bytes(b'x264')
         c.verify_packaged(package,data)
+        notice=folder/c.PUBLIC_SOURCE_NOTICE
+        evidence=folder/c.PUBLIC_SOURCE_EVIDENCE
+        notice.write_text('Source for a different build',encoding='utf-8')
+        evidence.write_text('{}',encoding='utf-8')
+        reject(lambda:c.verify_packaged(package,data))
+        receipt={'public_access_verified':True,'source_only_verified':True,
+                 'public_release_cleared':False,'public_source_base':c.PUBLIC_SOURCE_BASE,
+                 'source_manifest_sha256':sp,'binary_manifest_sha256':bp,
+                 'ffmpeg_sha256':data['sha256']}
+        evidence.write_text(json.dumps(receipt),encoding='utf-8')
+        reject(lambda:c.verify_packaged(package,data))
+        notice.write_text(c.render_public_source_notice(receipt),encoding='utf-8')
+        c.verify_packaged(package,data)
+        evidence.write_text(json.dumps(receipt)+' '*(64*1024),encoding='utf-8')
+        reject(lambda:c.verify_packaged(package,data))
+        other={**receipt,'ffmpeg_sha256':'0'*64}
+        evidence.write_text(json.dumps(other),encoding='utf-8')
+        notice.write_text(c.render_public_source_notice(other),encoding='utf-8')
+        reject(lambda:c.verify_packaged(package,data))
+        notice.unlink()
+        reject(lambda:c.verify_packaged(package,data))
+        evidence.unlink()
+        c.verify_packaged(package,data)
         with zipfile.ZipFile(root/'ffmpeg-windows-x64.zip','a') as z: z.writestr('../escape',b'bad')
         reject(lambda:c.prepare(root,root/'bad'))
         assert not (root/'escape').exists()
