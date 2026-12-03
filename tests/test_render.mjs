@@ -611,7 +611,7 @@ import {deckStudioLighting,deckFootLayout,cassetteShellGeometry,cassetteTracking
 }
 console.log('Fourth art package: grounded deck, perspective shell, bounded VHS and deterministic lighting PASS');
 
-import {sunsetDisplayBars,walkerLegPose,walkStep,walkTraffic,avatarWingProfile} from '../web/engine.js';
+import {sunsetDisplayBars,walkerLegPose,walkStep,walkTraffic,avatarWingProfile,walkLimbOutline,walkProfile} from '../web/engine.js';
 {
  const q=emptySignal(),a=emptySignal();a.bands.fill(1);
  for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -639,6 +639,48 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(let lane=
 }
 for(let i=0;i<1200;i++){const t=i*.0031;for(const side of [-1,1]){const a=walkStep(t,side),b=walkStep(t+.00001,side);assert(Math.hypot(a.ankle[0]-b.ankle[0],a.ankle[1]-b.ankle[1])<.004);if(a.stance){const y=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([x,y])=>a.ankle[1]+x*Math.sin(a.footAngle)+y*Math.cos(a.footAngle)));assert(Math.abs(y)<1e-7);}}}
 console.log('Scene 03 refined proportions, articulated gait, heel-toe contact and invisible bidirectional wraps: PASS');
+{
+ // Check the real garment outline, not just the invisible skeletal joints.
+ const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const crosses=(a,b,c,d)=>orient(a,b,c)*orient(a,b,d)<-1e-9&&orient(c,d,a)*orient(c,d,b)<-1e-9;
+ for(let i=0;i<2400;i++)for(const side of [-1,1]){
+  const p=walkStep(i/240,side),a=p.hip.map((v,j)=>v-p.knee[j]),b=p.ankle.map((v,j)=>v-p.knee[j]);
+  const angle=Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1])/(42*43))))*180/Math.PI;
+  if(p.stance)assert(angle>145&&angle<170,'Upright stance, no permanent crouch or hyperextension');
+  const root=[p.hip[0],p.hip[1]-6],len=Math.hypot(...b),cuff=[p.ankle[0]-b[0]/len*6.5,p.ankle[1]-b[1]/len*6.5];
+  for(const scale of [.86,.94,1,1.1]){
+   const o=walkLimbOutline(root,p.knee,cuff,11.8*scale,9.6*scale,6.2*scale),poly=[...o.left,...o.right.slice().reverse()];
+   assert(poly.flat().every(Number.isFinite));
+   for(let j=0;j<poly.length;j++)for(let k=j+2;k<poly.length;k++){
+    if(j===0&&k===poly.length-1)continue;
+    assert(!crosses(poly[j],poly[(j+1)%poly.length],poly[k],poly[(k+1)%poly.length]),'Garment contour crosses at knee');
+   }
+  }
+ }
+ // Raster alpha connectivity in real Canvas: all major body parts must be
+ // one silhouette before distance opacity and foreground blur are applied.
+ const w=288,h=640,can=new Canvas(w,h),g=can.getContext('2d');
+ for(let kind=0;kind<6;kind++)for(let f=0;f<24;f++){
+  g.resetTransform();g.clearRect(0,0,w,h);g.save();g.translate(144,608);g.scale(3.2,3.2);walkProfile(g,f*1.12/24,kind===0,kind,0);g.restore();
+  const rgba=g.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
+  let total=0,biggest=0;
+  for(let i=0;i<mask.length;i++)if(rgba[i*4+3]>=128){mask[i]=1;total++;}
+  for(let i=0;i<mask.length;i++)if(mask[i]){
+   let read=0,write=1;queue[0]=i;mask[i]=0;
+   while(read<write){
+    const p=queue[read++],x=p%w,y=Math.floor(p/w);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+     if((!dx&&!dy)||x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;
+     const q=p+dy*w+dx;if(mask[q]){mask[q]=0;queue[write++]=q;}
+    }
+   }
+   biggest=Math.max(biggest,write);
+  }
+  assert(total>10000&&biggest/total>.995,'Detached body part in variant '+kind+' frame '+f);
+ }
+}
+console.log('Scene 03: 19200 garment contours, upright stance and 144 raster silhouette connectivity checks PASS');
+
 
 
 // Scene 04: actual photo compositing, both orientations, source/spot coupling.
