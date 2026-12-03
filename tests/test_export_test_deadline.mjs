@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {exportDeadlineError as check,HARD_LIMIT_MS,FRAME_IDLE_MS,FINALIZE_IDLE_MS} from './export_test_deadline.mjs';
+const state={started:0,advanced:419000,finishing:false};
+assert.equal(check({...state,now:420000}),null);
+assert.equal(check({...state,now:450000}),null);
+assert.match(check({...state,now:419000+FRAME_IDLE_MS}),/stopped/);
+assert.equal(check({...state,finishing:true,now:419000+FINALIZE_IDLE_MS-1}),null);
+assert.match(check({...state,finishing:true,now:419000+FINALIZE_IDLE_MS}),/stopped/);
+assert.match(check({...state,advanced:HARD_LIMIT_MS-1,now:HARD_LIMIT_MS}),/hard limit/);
+console.log('Export test deadline: slow progress allowed, stalls and absolute limit rejected PASS');

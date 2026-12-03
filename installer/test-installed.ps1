@@ -23,6 +23,9 @@ foreach ($entry in $inventory.files) {
     if ((Get-Item -LiteralPath $p).Length -ne $entry.bytes -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.sha256) { throw "Installed file mismatch: $p" }
 }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
+# Also test the real installed engine's audio/video pipeline and pipe shutdown.
+python tests/test_portable_startup.py (Join-Path $target 'SONOMOTION-engine.exe')
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
 $uninstaller = @(Get-ChildItem -LiteralPath $target -Filter 'unins*.exe')
 if ($uninstaller.Count -ne 1) { throw 'Missing installed uninstaller' }

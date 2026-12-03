@@ -36,7 +36,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -64,6 +64,7 @@ jobs:
           node --check web/audio-mix.js
           node --check web/export-pipeline.js
           node tests/test_export_pipeline.mjs
+          node tests/test_export_test_deadline.mjs
           python server.py --self-test
       - name: Audio and preset integration
         run: |
@@ -151,7 +152,11 @@ jobs:
           dotnet build desktop/SONOMOTION.csproj --configuration Release --output desktop-output
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item desktop-output/* dist/SONOMOTION/ -Recurse -Force
-          foreach ($file in @('SONOMOTION.exe','SONOMOTION-engine.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')) {
+          $sdkRoot = Join-Path $env:USERPROFILE '.nuget/packages/microsoft.web.webview2/1.0.2903.40'
+          $loader = Join-Path $sdkRoot 'runtimes/win-x64/native/WebView2Loader.dll'
+          if (!(Test-Path $loader -PathType Leaf)) { throw 'Missing x64 WebView2 SDK loader' }
+          Copy-Item -LiteralPath $loader -Destination dist/SONOMOTION/WebView2Loader.dll -Force
+          foreach ($file in @('SONOMOTION.exe','SONOMOTION-engine.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll')) {
             if (!(Test-Path (Join-Path 'dist/SONOMOTION' $file) -PathType Leaf)) { throw "Missing desktop component: $file" }
           }
           Copy-Item README.md,AGENTS2.md,ARCHITECTURE.md dist/SONOMOTION/
@@ -175,7 +180,6 @@ jobs:
             'licenses/ffmpeg-source-delivery/source-delivery-evidence.json'
           )
           Copy-Item -LiteralPath $sourceReceipt -Destination dist/SONOMOTION/THIRD-PARTY-NOTICES -ErrorAction Stop
-          $sdkRoot = Join-Path $env:USERPROFILE '.nuget/packages/microsoft.web.webview2/1.0.2903.40'
           $sdkNotices = @(Get-ChildItem -LiteralPath $sdkRoot -File | Where-Object { $_.Name -match 'license|notice' })
           if ($sdkNotices.Count -eq 0) { throw 'WebView2 SDK notices missing' }
           New-Item -ItemType Directory -Path dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2 -Force | Out-Null
@@ -194,6 +198,11 @@ jobs:
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Untrusted WebView2 bootstrapper' }
           $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
           if ($compiler) { $iscc = $compiler.Source } else { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          }
           if (!(Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
           & $iscc installer/SONOMOTION.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

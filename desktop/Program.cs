@@ -83,7 +83,9 @@ namespace SonomotionDesktop
             deadline.Start();
             try
             {
-                string runtime = CoreWebView2Environment.GetAvailableBrowserVersionString();
+                string runtime;
+                try { runtime = CoreWebView2Environment.GetAvailableBrowserVersionString(); }
+                catch (WebView2RuntimeNotFoundException) { throw new InvalidOperationException("Не установлен Microsoft WebView2 Runtime. Повторите установку SONOMOTION."); }
                 if (String.IsNullOrWhiteSpace(runtime)) throw new InvalidOperationException("Не установлен Microsoft WebView2 Runtime. Повторите установку SONOMOTION.");
                 string directory = AppDomain.CurrentDomain.BaseDirectory;
                 var info = new ProcessStartInfo(Path.Combine(directory, "SONOMOTION-engine.exe"), "--desktop-child")
@@ -207,18 +209,20 @@ namespace SonomotionDesktop
             closing = true;
             deadline.Stop();
             monitor.Stop();
-            view.Dispose();
+            try { view.Dispose(); }
+            catch (Exception ex) { if (smoke) { Result = 1; Program.WriteSmokeError(ex.ToString()); } }
             if (engine != null)
             {
                 try
                 {
-                    engine.StandardInput.Close();
+                    if (!engine.HasExited) engine.StandardInput.Close();
                     if (!engine.WaitForExit(10000))
                     {
                         engine.Kill();
                         engine.WaitForExit(5000);
                         if (smoke) { Result = 1; Program.WriteSmokeError("Engine did not stop cleanly."); }
                     }
+                    else if (smoke && engine.ExitCode != 0) { Result = 1; Program.WriteSmokeError("Engine exit code: " + engine.ExitCode); }
                 }
                 catch (Exception ex)
                 {

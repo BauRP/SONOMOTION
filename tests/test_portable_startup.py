@@ -39,7 +39,7 @@ def check(executable):
         env['LOCALAPPDATA']=str(local)
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
         def run(expect_saved):
-            child=subprocess.Popen([str(program),'--no-browser'],cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
+            child=subprocess.Popen([str(program),'--desktop-child'],cwd=cwd,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             messages=queue.Queue()
             def read():
                 for line in child.stdout: messages.put(line.strip())
@@ -74,11 +74,16 @@ def check(executable):
                     assert post('/api/output-settings?aspect=portrait&resolution=720') == {'aspect':'portrait','resolution':'720'}
                     return check_export(post, package/'_internal'/'ffmpeg.exe', home/'Готовые видео')
             finally:
-                if child.poll() is None:
-                    child.terminate()
-                    try: child.wait(timeout=10)
-                    except subprocess.TimeoutExpired: child.kill(); child.wait(timeout=10)
-                child.stdout.close()
+                # The actual desktop launcher closes this pipe on window exit.
+                # Check graceful shutdown and release, not a forced process kill.
+                child.stdin.close()
+                try:
+                    try: child.wait(timeout=15)
+                    except subprocess.TimeoutExpired:
+                        child.kill(); child.wait(timeout=10)
+                        raise AssertionError('Desktop engine ignored closed launcher pipe')
+                    assert child.returncode==0,child.returncode
+                finally: child.stdout.close()
         movie=run(False)
         exported=movie.read_bytes()
         user=home/'Визуализации'/'user-fixture.mvpreset'

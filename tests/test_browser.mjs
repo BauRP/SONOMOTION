@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {exportDeadlineError,HARD_LIMIT_MS} from './export_test_deadline.mjs';
 const home=mkdtempSync(join(tmpdir(),'sono-browser-'));
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
 let browser;
@@ -428,20 +429,22 @@ try{
  await page.locator('#seek').evaluate(el=>{el.value='45.25';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
  await page.waitForFunction(()=>{const a=document.getElementById('audio');return !a.seeking&&Math.abs(a.currentTime-45.25)<.08;},{},{timeout:20000});
  const exportStarted=performance.now();
- let lastEvent=exportStarted,phase='waiting for start',sentFrames=0,acceptedFrames=0,lastStatus=null,lastFailure=null;
+ let lastEvent=exportStarted,lastAdvance=exportStarted,finishing=false,phase='waiting for start',sentFrames=0,acceptedFrames=0,lastStatus=null,lastFailure=null;
  const exportActions=new Set(['/api/export/start','/api/export/frames','/api/export/finish','/api/export/cancel']);
  function recordExportRequest(request){
   const url=new URL(request.url());
   if(!exportActions.has(url.pathname))return;
   phase=url.pathname.slice('/api/export/'.length);
   if(phase==='frames')sentFrames=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
+  if(phase==='finish'&&acceptedFrames===3601&&!finishing){finishing=true;lastAdvance=performance.now();}
   lastEvent=performance.now();
  }
  function recordExportResponse(response){
   const url=new URL(response.url());
   if(!exportActions.has(url.pathname))return;
   if(url.pathname==='/api/export/frames'&&response.ok()){
-   acceptedFrames=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
+   const next=Number(url.searchParams.get('start'))+Number(url.searchParams.get('count'));
+   if(next>acceptedFrames&&next<=3601){acceptedFrames=next;lastAdvance=performance.now();}
   }
   lastStatus=response.status();
   lastEvent=performance.now();
@@ -466,7 +469,17 @@ try{
   const startRequest=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/export/start');
   await page.locator('#export').click();
   const sent=await startRequest;assert(new URL(sent.url()).searchParams.get('audio_session'));assert.equal(sent.postDataBuffer()?.length??0,0);
-  await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:420000});
+  // Poll in bounded intervals so only successful new frame acknowledgements
+  // (not requests, failed responses or heartbeats) extend the inactivity budget.
+  for(;;){
+   const now=performance.now(),failure=exportDeadlineError({started:exportStarted,advanced:lastAdvance,finishing,now});
+   if(failure)throw Error(failure+'; accepted '+acceptedFrames+'/3601; phase '+phase);
+   try{
+    await page.waitForFunction(()=>document.getElementById('status').textContent.startsWith('Видео сохранено:')||document.getElementById('status').classList.contains('error'),{},{timeout:Math.max(1,Math.min(10000,HARD_LIMIT_MS-(now-exportStarted)))});
+    break;
+   }catch(e){if(e.name!=='TimeoutError')throw e;}
+  }
+  assert.equal(acceptedFrames,3601,'Every frame must have been acknowledged');
   assert.match(await page.locator('#status').textContent(),/^Видео сохранено:/);
  }finally{
   clearInterval(progressTimer);

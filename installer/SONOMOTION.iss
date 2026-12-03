@@ -1,4 +1,4 @@
-#define AppName "SONOMOTION"
+﻿#define AppName "SONOMOTION"
 [Setup]
 AppId={{85DB1193-5E12-498B-A55B-902D6E915FD0}
 AppName={#AppName}
@@ -43,13 +43,18 @@ begin
     Result := (RegQueryStringValue(HKCU, RuntimeKey, 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0'));
 end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var Code: Integer; AppPath, DataPath: String;
+var Code: Integer; NetRelease: Cardinal; AppPath, DataPath: String;
 begin
   Result := '';
   AppPath := Lowercase(AddBackslash(ExpandConstant('{app}')));
   DataPath := Lowercase(AddBackslash(ExpandConstant('{localappdata}\SONOMOTION')));
   if (Pos(DataPath, AppPath) = 1) or (Pos(AppPath, DataPath) = 1) then begin
     Result := 'Выберите папку установки отдельно от папки пользовательских данных SONOMOTION.';
+    Exit;
+  end;
+  if not RegQueryDWordValue(HKLM32, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', NetRelease) then NetRelease := 0;
+  if NetRelease < 528040 then begin
+    Result := 'Для SONOMOTION требуется Microsoft .NET Framework 4.8 или новее. Установите обновления Windows и повторите установку.';
     Exit;
   end;
   if not RuntimeInstalled() then begin
