@@ -1,6 +1,11 @@
 name: SONOMOTION Windows build
 on:
   workflow_dispatch:
+    inputs:
+      personal_test_draft:
+        description: Existing unpublished SONOMOTION draft for this commit
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
@@ -82,7 +87,7 @@ jobs:
     needs: checks
     runs-on: windows-latest
     timeout-minutes: 25
-    # Draft release assets require push access. No release write commands here.
+    # Access to the retained FFmpeg draft and the optional personal test draft.
     permissions:
       contents: write
     steps:
@@ -162,7 +167,48 @@ jobs:
           python package_inventory.py verify dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-FileHash dist/SONOMOTION/SONOMOTION.exe -Algorithm SHA256
-      # Do not distribute a binary from a public repo before release clearance.
+      - name: Deliver verified ZIP to the personal test draft
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.personal_test_draft != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PERSONAL_TEST_DRAFT: ${{ inputs.personal_test_draft }}
+        run: |
+          $shortSha = $env:GITHUB_SHA.Substring(0, 12)
+          $tag = $env:PERSONAL_TEST_DRAFT
+          if ($tag -cne "sonomotion-personal-test-$shortSha") { throw 'Draft tag must match this exact commit' }
+          $draftJson = gh release view $tag --json tagName,isDraft,targetCommitish,assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $draft = $draftJson | ConvertFrom-Json
+          if (!$draft.isDraft -or $draft.tagName -cne $tag -or $draft.targetCommitish -cne $env:GITHUB_SHA -or $draft.assets.Count -ne 0) {
+            throw 'Expected the empty unpublished test draft for this exact commit'
+          }
+          $filename = "SONOMOTION-Windows-x64-$shortSha.zip"
+          $archive = Join-Path $env:RUNNER_TEMP $filename
+          $unpacked = Join-Path $env:RUNNER_TEMP 'sonomotion-personal-extracted'
+          python -m zipfile -c $archive dist/SONOMOTION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m zipfile -e $archive $unpacked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $payload = Join-Path $unpacked 'SONOMOTION'
+          python package_inventory.py verify $payload
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $originalHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          gh release upload $tag $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $downloadDir = Join-Path $env:RUNNER_TEMP 'sonomotion-personal-download'
+          gh release download $tag --dir $downloadDir --pattern $filename
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $savedHash = (Get-FileHash -LiteralPath (Join-Path $downloadDir $filename) -Algorithm SHA256).Hash
+          if ($originalHash -cne $savedHash) { throw 'Uploaded ZIP does not match the verified package' }
+          $state = gh release view $tag --json isDraft,assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $savedDraft = $state | ConvertFrom-Json
+          if (!$savedDraft.isDraft -or $savedDraft.assets.Count -ne 1 -or $savedDraft.assets[0].name -cne $filename) {
+            throw 'Expected the verified ZIP as the only attachment on the unpublished draft'
+          }
+          Write-Output "Personal test ZIP SHA256 $savedHash"
+      # Ordinary builds store only checksums, notices, and build information.
       - uses: actions/upload-artifact@v4
         with:
           name: SONOMOTION-internal-build-evidence

@@ -1,6 +1,30 @@
 """Exercise the actual packaged application, not the Python source."""
-import json, os, pathlib, queue, shutil, subprocess, sys, tempfile, threading, urllib.request, zipfile
+import io, json, math, os, pathlib, queue, shutil, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, wave, zipfile
 STOCK={'01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch'}
+
+def check_export(post, ffmpeg, output):
+    frames = 12
+    source = io.BytesIO()
+    with wave.open(source, 'wb') as stream:
+        stream.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))
+        samples = [round(3500 * math.sin(math.tau * 440 * index / 24000)) for index in range(frames * 400)]
+        stream.writeframes(struct.pack(f'<{len(samples)}h', *samples))
+    frame = subprocess.run([
+        str(ffmpeg), '-v', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=1280x720',
+        '-frames:v', '1', '-c:v', 'mjpeg', '-threads', '1', '-f', 'image2pipe', 'pipe:1',
+    ], check=True, capture_output=True, timeout=30).stdout
+    query = urllib.parse.urlencode({'w': 1280, 'h': 720, 'frames': frames, 'title': 'Пробное видео'})
+    job = post('/api/export/start?' + query, source.getvalue())['id']
+    assert post(f'/api/export/frames?id={job}&start=0&count={frames}', frame * frames) == {'written': frames}
+    filename = post('/api/export/finish?id=' + job)['file']
+    assert filename.startswith('Пробное видео_') and pathlib.Path(filename).name == filename
+    movie = output / filename
+    subprocess.run([
+        str(ffmpeg), '-v', 'error', '-i', str(movie), '-map', '0:v:0', '-map', '0:a:0', '-f', 'null', '-',
+    ], check=True, capture_output=True, timeout=30)
+    assert movie.stat().st_size > 0 and not list(output.glob('.sonomotion-export-*'))
+    return movie
+
 
 def check(executable):
     with tempfile.TemporaryDirectory(prefix='sono-portable-') as temp:
@@ -27,6 +51,10 @@ def check(executable):
                 def get(path):
                     return opener.open(base.rstrip('/')+path,timeout=20)
                 with get('/api/info') as r: info=json.load(r)
+                def post(path, data=b''):
+                    request = urllib.request.Request(base.rstrip('/') + path, data=data, headers={'X-MVS-Token': info['token']})
+                    with opener.open(request, timeout=30) as response:
+                        return json.load(response)
                 assert info['ffmpeg'] and info['audioDecode'] and not info['ffmpegError']
                 # The actual frozen executable must refuse a second writer.
                 duplicate_env=dict(env,PYTHONIOENCODING='ascii:backslashreplace')
@@ -43,24 +71,26 @@ def check(executable):
                     assert info['outputSettings']=={'aspect':'portrait','resolution':'720'}
                 else:
                     assert info['outputSettings']=={'aspect':'landscape','resolution':'1080'}
-                    request=urllib.request.Request(base.rstrip('/')+'/api/output-settings?aspect=portrait&resolution=720',data=b'',headers={'X-MVS-Token':info['token']})
-                    with opener.open(request,timeout=15) as r: assert json.load(r)=={'aspect':'portrait','resolution':'720'}
+                    assert post('/api/output-settings?aspect=portrait&resolution=720') == {'aspect':'portrait','resolution':'720'}
+                    return check_export(post, package/'_internal'/'ffmpeg.exe', home/'Готовые видео')
             finally:
                 if child.poll() is None:
                     child.terminate()
                     try: child.wait(timeout=10)
                     except subprocess.TimeoutExpired: child.kill(); child.wait(timeout=10)
                 child.stdout.close()
-        run(False)
+        movie=run(False)
+        exported=movie.read_bytes()
         user=home/'Визуализации'/'user-fixture.mvpreset'
         with zipfile.ZipFile(user,'w') as archive:
             archive.writestr('manifest.json',json.dumps({'version':1,'id':'user-fixture','name':'User','scene':'layers','layers':[],'texts':[],'images':[],'assets':[]}))
         video=home/'Готовые видео'/'user.mp4';video.write_bytes(b'user fixture')
         before=user.read_bytes()
         run(True)
-        assert user.read_bytes()==before and video.read_bytes()==b'user fixture'
+        assert user.read_bytes()==before and video.read_bytes()==b'user fixture' and movie.read_bytes()==exported
         assert not list(cwd.iterdir()),'Application wrote into launch directory'
         print('Portable Windows: relocated EXE, Cyrillic paths, all UI resources, 11 stock presets, saved settings and user data PASS')
+        print('Portable Windows: actual WAV and frame upload, MP4 with audio, Cyrillic output and restart integrity PASS')
 
 if __name__=='__main__':
     check(pathlib.Path(sys.argv[1]).resolve())
