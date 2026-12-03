@@ -1,0 +1,90 @@
+name: SONOMOTION FFmpeg candidate qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ffmpeg-candidate.yml'
+      - 'release_checks/build_ffmpeg_candidate.sh'
+      - 'release_checks/verify_ffmpeg_candidate.py'
+permissions:
+  contents: read
+jobs:
+  sources-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install compiler and enable signed source repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'deb-src http://archive.ubuntu.com/ubuntu noble main universe' 'deb-src http://archive.ubuntu.com/ubuntu noble-updates main universe' 'deb-src http://security.ubuntu.com/ubuntu noble-security main universe' | sudo tee /etc/apt/sources.list.d/sonomotion-source.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-win32 binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev nasm pkg-config make curl
+      - name: Build only from retained source inputs
+        shell: bash
+        run: bash release_checks/build_ffmpeg_candidate.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-candidate-source-evidence
+          path: ffmpeg-source-evidence/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: ffmpeg-candidate/
+          if-no-files-found: error
+          retention-days: 90
+  windows-qualification:
+    needs: sources-and-build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: ffmpeg-candidate
+      - name: Verify identity, license, required encoders
+        shell: pwsh
+        run: |
+          python release_checks/verify_ffmpeg_candidate.py windows ffmpeg-candidate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $candidate = (Resolve-Path ffmpeg-candidate).Path
+          Copy-Item "$candidate/ffmpeg.exe" ffmpeg.exe
+          $candidate | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Prepare test dependencies
+        shell: pwsh
+        run: |
+          python make_presets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --no-save --package-lock=false skia-canvas@3.0.8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise the real decoder, playback and four MP4 output sizes
+        shell: pwsh
+        run: |
+          $candidate = (Resolve-Path ffmpeg-candidate).Path
+          if ((Get-Command ffmpeg).Source -ne "$candidate\ffmpeg.exe") { throw 'Unexpected FFmpeg on PATH' }
+          if ((Get-Command ffprobe).Source -ne "$candidate\ffprobe.exe") { throw 'Unexpected FFprobe on PATH' }
+          python server.py --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_audio_stream.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_playback_http.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_export.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_streaming.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
