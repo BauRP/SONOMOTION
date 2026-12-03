@@ -15,9 +15,9 @@ try {
   const {token}=await (await fetch(base+'/api/info')).json();
   const post=(path,body)=>fetch(base+path,{method:'POST',headers:{'X-MVS-Token':token},body});
   const src=fs.readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
-  const sr=24000,duration=65.25,n=sr*duration,wav=Buffer.alloc(44+n*2);
+  const sr=24000,duration=201.25,n=sr*duration,wav=Buffer.alloc(44+n*2);
   wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
-  const pcm=new Float32Array(n);for(let i=0;i<n;i++){let t=i/sr;let x=t>=22&&t<27?0:Math.round((2500*Math.sin(t*2*Math.PI*440)+8000*Math.sin(t*2*Math.PI*70)*Math.exp(-(t%.5)*30)));wav.writeInt16LE(x,44+i*2);pcm[i]=x/32768;}
+  const pcm=new Float32Array(n);for(let i=0;i<n;i++){let t=i/sr;let x=t>=22&&t<27?0:Math.round((2500*Math.sin(t*2*Math.PI*(t<120?440:3000))+8000*Math.sin(t*2*Math.PI*70)*Math.exp(-(t%.5)*30)));wav.writeInt16LE(x,44+i*2);pcm[i]=x/32768;}
   function analyse(data){return new Promise((resolve,reject)=>{const self={postMessage(r){if(r.error)reject(Error(r.error));if(r.done)resolve(r);}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Uint16Array,Array,Number,URLSearchParams,AbortController,setTimeout,clearTimeout,fetch:(p,o)=>fetch(base+p,o)});self.onmessage({data});});}
   let r=await post('/api/audio/prepare',wav);assert(r.ok,await r.clone().text());const meta=await r.json();assert.equal(meta.samples,n);assert.equal(meta.duration,duration);
   const again=await post('/api/audio/prepare',wav);assert.equal(again.status,400);assert.match((await again.json()).error,/Предыдущий анализ/);
@@ -37,7 +37,7 @@ try {
   const premature=await post('/api/audio/analysis/read?id='+meta.id+'&phase=normalized&start=0&count=600');assert.equal(premature.status,400);
   const cachedStart='/api/export/start?w=1280&h=720&frames='+direct.n+'&audio_session='+meta.id;
   assert.equal((await post(cachedStart)).status,400);
-  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);assert.deepEqual(JSON.parse(JSON.stringify(disk.tempo)),JSON.parse(JSON.stringify(direct.tempo)));assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempo)),JSON.parse(JSON.stringify(direct.tempo)));
+  const disk=await analyse({remote:{id:meta.id,samples:meta.samples,token,disk:true},rate:sr,duration});assert.equal(disk.disk,true);assert.equal(disk.n,direct.n);assert(direct.n>12000);assert.deepEqual(JSON.parse(JSON.stringify(disk.tempo)),JSON.parse(JSON.stringify(direct.tempo)));assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempo)),JSON.parse(JSON.stringify(direct.tempo)));
   assert.deepEqual(JSON.parse(JSON.stringify(disk.tempoSections)),JSON.parse(JSON.stringify(direct.tempoSections)));
   assert.deepEqual(JSON.parse(JSON.stringify(streamed.tempoSections)),JSON.parse(JSON.stringify(direct.tempoSections)));
   assert.equal(disk.tempoSections.sections.length,Math.ceil(disk.n/1200));

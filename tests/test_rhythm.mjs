@@ -336,3 +336,24 @@ for(const [hz,period] of [[70,.5],[180,.4],[1600,.6],[5000,.75]]){
  assert.equal(fill(source,-1000,re,im,1000,1731),0);assert(re.every(x=>x===0));assert(im.every(x=>x===0));
 }
 console.log('DC bias rejection, file boundaries and real mid/high/bass accent timing: PASS');
+
+{
+ // Verify meaningful tones and mixtures rather than only the shape of FFT bins.
+ const pure=[[30,0],[110,1],[220,1],[440,2],[1000,2],[3000,3],[8000,3]];
+ for(const [hz,group] of pure){
+  const pcm=Float32Array.from({length:sr*2},(_,i)=>.3*Math.sin(2*Math.PI*hz*i/sr)),out=analyse(pcm);
+  const g=out.frames.subarray(60*71+64,60*71+68);
+  assert(g[group]>.95,'Dominant group at '+hz);
+  for(let j=0;j<4;j++)if(j!==group)assert(g[j]<.04,'Leakage at '+hz+' group '+j);
+ }
+ for(const amp of [.03,.015,.009]){
+  const pcm=Float32Array.from({length:sr*2},(_,i)=>.3*Math.sin(2*Math.PI*110*i/sr)+amp*Math.sin(2*Math.PI*3000*i/sr)),out=analyse(pcm);
+  assert(out.frames[60*71+65]>.95);
+  assert(out.frames[60*71+67]>.75,'Lost genuine secondary group');
+ }
+ const presence=new Function('self',src+'\nreturn groupPresence;')({});
+ assert.equal(presence(0,1),0);assert.equal(presence(.005,1),0);
+ assert.equal(presence(.04,1),1);assert.equal(presence(0,0),0);
+ let prior=0;for(let i=0;i<=100;i++){const v=presence(i/1000,1);assert(v>=prior&&v<=1);prior=v;}
+}
+console.log('Frequency group separation, substantial secondary tones and smooth bounded presence: PASS');

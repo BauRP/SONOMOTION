@@ -23,10 +23,14 @@ try{
  await page.locator('#catalog button[data-id="05-halo"]').click();
  assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
  await page.locator('#aspect').selectOption('portrait');
- assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>c.width===135&&c.height===240)));
+ assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>{
+  const r=c.getBoundingClientRect();return c.width===135&&c.height===240&&r.width>0&&Math.abs(r.height/r.width-240/135)<.025;
+ })));
  assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
  await page.locator('#aspect').selectOption('landscape');
- assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>c.width===240&&c.height===135)));
+ assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>{
+  const r=c.getBoundingClientRect();return c.width===240&&c.height===135&&r.width>0&&Math.abs(r.height/r.width-135/240)<.025;
+ })));
  console.log('Browser: catalog thumbnails match selected aspect and retain canvas identity PASS');
  // The visible file controls are keyboard-operable buttons, not labels
  // pointing at hidden inputs. Capture the actual native chooser event.

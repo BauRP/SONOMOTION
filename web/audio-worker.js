@@ -402,6 +402,14 @@ function fillFFTWindow(source,offset,re,im,from=0,to=N){
  }
  return rms;
 }
+// Independent group normalization can amplify tiny FFT leakage into
+// a strong visual channel. Fade the weakest relative group energies;
+// keep substantial secondary groups, spectrum, RMS and beat logic intact.
+function groupPresence(value,peak){
+ if(!(peak>0))return 0;
+ const q=Math.max(0,Math.min(1,(value/peak-.005)/.035));
+ return q*q*(3-2*q);
+}
 function* analyse(data){let {samples,rate,duration,remote}=data;let n=remote?Math.ceil(remote.samples/H):Math.ceil(duration*60);if(!n||n>1296000)throw Error('Неверная длительность');if(!Number.isFinite(rate)||rate<8000||!Number.isFinite(duration)||duration<=0||(!remote&&!samples?.length))throw Error('Неверные данные аудио');let length=remote?remote.samples:Math.ceil(duration*SR),mono=samples;if(!remote)validatePCM(samples);if(!remote&&(rate!==SR||samples.length!==length)){mono=resampleMono(samples,rate,length);}let disk=!!remote?.disk,capacity=disk?Math.min(600,n):n,raw=new Float32Array(capacity*(B+7)),wave=new Float32Array(capacity*64),re=new Float64Array(N),im=new Float64Array(N),prev=new Float64Array(N/2);let mags=new Float64Array(N/2);
 const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Math.ceil(n/stride)*(B+6)):null;
 // The raw upload is awaited before the next block is filled.
@@ -434,7 +442,7 @@ for(let f=0;f<n;f++){
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
   if(quiet>=12){if(quiet===12)smooth.fill(0);raw.fill(0,off,off+B+5);}
-  else for(let j=0;j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;raw[off+j]=Math.min(1,smooth[j]);}
+  else for(let j=0,peak=Math.max(raw[off+B],raw[off+B+1],raw[off+B+2],raw[off+B+3]);j<B+5;j++){let v=Math.min(1.25,raw[off+j]/norms[j]);if(j>=B&&j<B+4)v*=groupPresence(raw[off+j],peak);if(r<.0001)v=0;let a=v>smooth[j]?.65:.16;smooth[j]+=(v-smooth[j])*a;raw[off+j]=Math.min(1,smooth[j]);}
   raw[off+B+5]=r<.0001?0:Math.min(1,flux);raw[off+B+6]=beat;
   if(disk&&(local===599||f===n-1)){const count=local+1;yield {action:'write',phase:'normalized',start:f-local,count,body:normalizationBlock};normalizationBlock=null;self.postMessage({progress:.85+.15*(f+1)/n});}
 }
