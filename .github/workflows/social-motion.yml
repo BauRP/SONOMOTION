@@ -1,0 +1,45 @@
+name: SONOMOTION social motion review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/social-motion.yml'
+      - 'tests/test_social_motion.mjs'
+      - 'web/engine.js'
+      - 'web/audio-worker.js'
+permissions:
+  contents: read
+jobs:
+  motion:
+    strategy:
+      fail-fast: false
+      matrix:
+        shape: [square, social]
+        group: [0, 1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare renderer and encoder
+        run: |
+          set -euo pipefail
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          npm install --no-save --package-lock=false skia-canvas@3.0.8
+          python make_presets.py
+          node --check tests/test_social_motion.mjs
+      - name: Render actual sequences and check musical response
+        run: node tests/test_social_motion.mjs ${{ matrix.shape }} ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-motion-${{ matrix.shape }}-${{ matrix.group }}
+          path: social-motion-${{ matrix.shape }}-${{ matrix.group }}/
+          if-no-files-found: warn
+          retention-days: 7
