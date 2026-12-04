@@ -74,7 +74,7 @@ try {
   const lv=longProbe.streams.find(x=>x.codec_type==='video'),la=longProbe.streams.find(x=>x.codec_type==='audio');
   assert.equal(lv.codec_name,'h264');assert.equal(la.codec_name,'aac');assert.equal(lv.r_frame_rate,'60/1');assert.equal(+lv.nb_frames,longFrames);assert(Math.abs(+longProbe.format.duration-longFrames/60)<.08);
   assert.equal(readFileSync(sentinel,'utf8'),'original');
-  assert.equal(readdirSync(info.output).length,before.length+5);
+  assert.equal(readdirSync(info.output).length,before.length+7);
   assert(readdirSync(info.output).every(x=>x.endsWith('.mp4')));
   assert.deepEqual(readdirSync(defaultOutput),[]);
   assert.deepEqual(readdirSync(join(home,'.export-work')),[]);
