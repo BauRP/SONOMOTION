@@ -23,6 +23,21 @@ const embedded=css.match(/@font-face\{font-family:'Bad Script';src:url\(data:fon
 assert(embedded,'Missing embedded Bad Script');
 const font=join(home,'BadScript.ttf');writeFileSync(font,Buffer.from(embedded[1],'base64'));
 FontLibrary.use('Bad Script',[font]);assert(FontLibrary.has('Bad Script'));
+for(const [width,height] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
+ const boxes=miamiCaptionBoxes(width,height),real=new Canvas(width,height).getContext('2d'),calls=[];
+ const context=new Proxy(real,{get(target,key){
+  if(key==='fillText')return (...args)=>{calls.push(args);return target.fillText(...args)};
+  const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;
+ },set(target,key,value){return Reflect.set(target,key,value,target)}});
+ for(const box of [boxes.artist,boxes.track]){
+  assert(box.safeInk);
+  for(const title of ['Имя исполнителя','Әнші Ғажап Құнды әуен','Artist Name']){
+   calls.length=0;sceneCaption(context,title,box,[{font:'"Bad Script", Arial, sans-serif',weight:'400',color:'#fff'}]);
+   assert.equal(calls.map(args=>args[0]).join('').replace(/\s/g,''),title.replace(/\s/g,''),'Lost caption '+title);
+   assert(calls.every(args=>args.length===3),'Unexpected secondary width limit');
+  }
+ }
+}
 function checkMovie(filename,fps){
  const {streams}=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',filename],{encoding:'utf8'}));
  const v=streams.find(s=>s.codec_type==='video'),a=streams.find(s=>s.codec_type==='audio');
