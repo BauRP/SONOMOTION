@@ -1,0 +1,126 @@
+name: SONOMOTION retained hardware candidate Windows requalification
+# Reuse the exact successful source build, without recompiling or changing release pins.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ffmpeg-candidate-recheck.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows-qualification:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: ffmpeg-candidate
+          run-id: '47364423379'
+          github-token: ${{ github.token }}
+      - name: Verify identity, license, required encoders
+        shell: pwsh
+        run: |
+          python release_checks/verify_ffmpeg_candidate.py windows ffmpeg-candidate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $candidate = (Resolve-Path ffmpeg-candidate).Path
+          Copy-Item "$candidate/ffmpeg.exe" ffmpeg.exe
+          $candidate | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Prepare test dependencies
+        shell: pwsh
+        run: |
+          python make_presets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --no-save --package-lock=false skia-canvas@3.0.8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise native decoder, playback, six MP4 sizes and extended export
+        shell: pwsh
+        run: |
+          $candidate = (Resolve-Path ffmpeg-candidate).Path
+          if ((Get-Command ffmpeg).Source -ne "$candidate\ffmpeg.exe") { throw 'Unexpected FFmpeg on PATH' }
+          if ((Get-Command ffprobe).Source -ne "$candidate\ffprobe.exe") { throw 'Unexpected FFprobe on PATH' }
+          $expected = (Get-FileHash "$candidate/ffmpeg.exe" -Algorithm SHA256).Hash
+          if ((Get-FileHash ffmpeg.exe -Algorithm SHA256).Hash -ne $expected) { throw 'Candidate copy mismatch' }
+          python -c "import server; from pathlib import Path; assert Path(server.ffmpeg()).resolve() == Path('ffmpeg.exe').resolve()"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python server.py --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_audio_stream.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_playback_http.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_export.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_streaming.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_ffmpeg_status.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  source-audit:
+    needs: windows-qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-source-evidence
+          path: retained-source
+          run-id: '47364423379'
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: retained-binary
+          run-id: '47364423379'
+          github-token: ${{ github.token }}
+      - name: Audit exact matching sources and licenses
+        run: |
+          set -euo pipefail
+          test "$(cat retained-source/sonomotion-revision.txt)" = '2f4135ea288dd57f53f71670e2ba7bd743e022c9'
+          python release_checks/audit_retained_ffmpeg.py retained-binary retained-source | tee ffmpeg-hardware-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ffmpeg-hardware-audit
+          path: ffmpeg-hardware-audit.json
+          if-no-files-found: warn
+          retention-days: 90
+  native-probes:
+    needs: windows-qualification
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: retained-binary
+          run-id: '47364423379'
+          github-token: ${{ github.token }}
+      - name: Run actual hardware probes on the available Windows host
+        shell: pwsh
+        run: |
+          python release_checks/probe_candidate_hardware.py retained-binary
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardware-candidate-probes
+          path: hardware-candidate-probes.json
+          if-no-files-found: warn
+          retention-days: 90
