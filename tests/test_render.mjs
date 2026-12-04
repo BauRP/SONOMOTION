@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,18);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,19);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,72); console.log('72 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,76); console.log('76 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1262,4 +1262,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.onset=1;loud.bands.fill(.8);assert.equal(backstagePulse(quiet),0);assert.equal(backstageGlyph(quiet,0,8),0);assert(backstageGlyph(loud,0,8)>0);assert(backstageGlyphs(loud,8).filter(v=>v>0).length<=3);assert(backstageGlyphs(loud,8).filter(v=>v===0).length>=5);assert(backstageScale(quiet)<backstageScale(loud));for(let i=0;i<64;i++){const one=emptySignal();one.bands[i]=1;one.onset=1;assert(backstageGlyphs(one,8).some(v=>v>0),'Lost band '+i);}assert.equal(backstageProgress(56.9,63).text,'00:56');assert.equal(backstageProgress(70,63).fraction,1);assert.equal(backstageProgress(10,0).fraction,0);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=backstageLayout(w,h);for(const b of [l.artist,l.title,l.extra,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);for(let i=0;i<10;i++){const a=backstageTruss(w,h,-1,i),b=backstageTruss(w,h,1,i);assert(Math.abs(a.x+b.x-w)<1e-8&&a.width>0&&a.bottom>a.top);}}
  console.log('Backstage: text regions, reactive glyphs, timer and symmetric perspective PASS');
+}
+
+{
+ const {electricLayout,electricPulse,electricCable,electricSpectrum,electricDischarge}=await import('../web/engine.js');
+ const q=emptySignal(),s=emptySignal();Object.assign(s,{bass:1,sub:1,beat:1,onset:1,energy:1});s.bands.fill(.8);assert.equal(electricPulse(q).arc,0);assert(electricPulse(s).cap>electricPulse(q).cap);
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=electricLayout(w,h);assert(l.x-l.r>0&&l.x+l.r<w);for(const b of [l.title,l.subtitle])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);for(const side of [-1,1])for(const v of [-1,1]){assert.deepEqual(electricCable(w,h,side,v,1),[side<0?0:w,v<0?0:h]);const a=electricDischarge(w,h,s,2,side,v);assert.deepEqual(a,electricDischarge(w,h,s,2,side,v));assert.notDeepEqual(a,electricDischarge(w,h,s,2+1/60,side,v));assert(electricDischarge(w,h,q,2,side,v).every(p=>p.brightness===0));}const silent=electricSpectrum(w,h,q);for(let j=0;j<64;j++){const z=emptySignal();z.bands[j]=1;const active=electricSpectrum(w,h,z);assert.notDeepEqual(active,silent,'Lost band '+j);}}
+ console.log('Electric speaker: audio envelope, cable anchors, spectrum coverage and deterministic discharges PASS');
 }

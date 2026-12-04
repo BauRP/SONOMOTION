@@ -16,7 +16,7 @@ MANIFEST = 'PACKAGE-INVENTORY.json'
 STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'club',
          '05-halo':'halo','06-hud':'hud','07-miami':'miami','08-avatar':'avatar',
          '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch',
-         '11-paper':'paper','12-prism':'prism','13-skull':'skull','14-lake':'lake','15-christmas':'christmas','16-snow-forest':'snowForest','17-backstage':'backstage'}
+         '11-paper':'paper','12-prism':'prism','13-skull':'skull','14-lake':'lake','15-christmas':'christmas','16-snow-forest':'snowForest','17-backstage':'backstage','18-electric':'electric'}
 REQUIRED = ('SONOMOTION.exe', '_internal/ffmpeg.exe', '_internal/web/index.html',
             '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/audio-worker.js',
             '_internal/web/export-pipeline.js', '_internal/web/audio-mix.js', '_internal/web/style.css', '_internal/web/sonomotion.png',
