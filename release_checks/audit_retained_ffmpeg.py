@@ -27,6 +27,57 @@ def same_notice(root, archive, member, notice):
             if stream.read() != (root/'notices'/notice).read_bytes():
                 raise ValueError('Source notice differs: '+notice)
 
+def verify_mfuuid_source(source, packages):
+    # Media Foundation GUID definitions are compiled from MinGW-w64 CRT,
+    # not a separate proprietary redistributable. Admit this archive only
+    # when its exact toolchain source, build rule and notice are present.
+    rows=[p for p in packages if p['package']=='mingw-w64-x86-64-dev']
+    if len(rows)!=1 or rows[0]['source']!='mingw-w64':
+        raise ValueError('Missing exact MinGW-w64 x64 development package')
+    version=rows[0]['source_version']
+    if not re.fullmatch(r'[0-9][A-Za-z0-9.+~_-]*',version):
+        raise ValueError('Invalid MinGW-w64 source version')
+    root=source/'toolchain'
+    descriptor=root/('mingw-w64_'+version+'.dsc')
+    lines=descriptor.read_text().splitlines()
+    if 'Source: mingw-w64' not in lines or 'Version: '+version not in lines:
+        raise ValueError('MinGW-w64 descriptor identity mismatch')
+    archives={}
+    for line in lines[lines.index('Checksums-Sha256:')+1:]:
+        if not line.startswith(' '): break
+        sha,size,name=line.split()
+        if pathlib.PurePosixPath(name).name!=name or name in archives:
+            raise ValueError('Invalid MinGW-w64 source filename')
+        file=root/name
+        if file.stat().st_size!=int(size) or digest(file)!=sha:
+            raise ValueError('MinGW-w64 source hash mismatch: '+name)
+        archives[name]=file
+    upstream=[p for n,p in archives.items() if re.fullmatch(r'mingw-w64_.*\.orig\.tar\.(bz2|xz|gz)',n)]
+    debian=[p for n,p in archives.items() if n.endswith('.debian.tar.xz')]
+    if len(upstream)!=1 or len(debian)!=1:
+        raise ValueError('Missing MinGW-w64 upstream or packaging source')
+    with tarfile.open(upstream[0],'r:*') as archive:
+        def member(suffix):
+            matches=[m for m in archive.getmembers() if m.name.endswith(suffix)]
+            if len(matches)!=1 or not matches[0].isfile() or not 0<matches[0].size<=2*1024*1024:
+                raise ValueError('Missing or invalid MinGW-w64 member: '+suffix)
+            with archive.extractfile(matches[0]) as stream:
+                return stream.read()
+        unit=member('/mingw-w64-crt/libsrc/mfuuid.c')
+        rule=member('/mingw-w64-crt/Makefile.am')
+        if not all(x in rule for x in (b'src_libmfuuid=libsrc/mfuuid.c',b'lib64_LIBRARIES += lib64/libmfuuid.a',b'lib64_libmfuuid_a_SOURCES = $(src_libmfuuid)')) or b'#include <initguid.h>' not in unit or b'#include <mfapi.h>' not in unit:
+            raise ValueError('MinGW-w64 Media Foundation GUID build rule changed; review required')
+    with tarfile.open(debian[0],'r:*') as archive:
+        notice=archive.getmember('debian/copyright')
+        if not notice.isfile() or not 0<notice.size<=1024*1024:
+            raise ValueError('Invalid MinGW-w64 copyright member')
+        with archive.extractfile(notice) as stream:
+            if stream.read()!=(source/'notices/mingw-w64-x86-64-dev-copyright.txt').read_bytes():
+                raise ValueError('MinGW-w64 package notice differs from source')
+    return {'archive':'libmfuuid.a','package':rows[0]['package'],'source_version':version,
+            'source_member':'mingw-w64-crt/libsrc/mfuuid.c','source_sha256':digest(upstream[0]),
+            'notice_matches':True}
+
 def audit(candidate, source):
     verify(candidate)
     if json.loads((source/MANIFEST).read_text(encoding='utf-8')) != records(source):
@@ -57,7 +108,40 @@ def audit(candidate, source):
     log=(source/'ffmpeg-build.log').read_text(errors='replace')
     archives=set(re.findall(r'\b(lib[A-Za-z0-9_+.-]+\.a)\b',log))
     missing=REQUIRED_ARCHIVES-archives
-    unknown=archives-KNOWN_ARCHIVES
+    # Keep unknown libraries fail-closed; libmfuuid is conditional, not a blanket allowlist addition.
+    classified=[]
+    if 'libmfuuid.a' in archives:
+        if not re.search(r'^#define CONFIG_MEDIAFOUNDATION 1
+    imports={}
+    for name in ('ffmpeg','ffprobe'):
+        dump=(source/'configuration'/(name+'-pe-imports.txt')).read_text(errors='replace')
+        imports[name]=sorted(set(re.findall(r'DLL Name:\s*([^\s]+)',dump,re.I)),key=str.lower)
+        if not imports[name]:
+            raise ValueError('Missing PE import list: '+name)
+    unknown_dlls=sorted({d for ds in imports.values() for d in ds if d.lower() not in SYSTEM_DLLS})
+    provenance=[]
+    for p in sorted((source/'toolchain').glob('*.provenance.json')):
+        provenance.append(json.loads(p.read_text()))
+    result={'source_manifest_sha256':digest(source/MANIFEST),'candidate_manifest_sha256':digest(candidate/MANIFEST),
+            'linked_archive_names':sorted(archives),'missing_expected_archives':sorted(missing),
+            'unclassified_archives':sorted(unknown),'pe_imports':imports,'unclassified_dlls':unknown_dlls,
+            'toolchain_packages':packages,'source_provenance':provenance,'verified_additional_archives':classified,
+            'notice_matches':True,'public_release_cleared':False}
+    print(json.dumps(result,indent=2,sort_keys=True))
+    if missing or unknown or unknown_dlls:
+        raise ValueError('Review linker/import exceptions before migration')
+    return result
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('candidate',type=pathlib.Path)
+    parser.add_argument('source',type=pathlib.Path)
+    args=parser.parse_args()
+    audit(args.candidate,args.source)
+,cfg,re.M):
+            raise ValueError('Unexpected Media Foundation GUID archive')
+        classified.append(verify_mfuuid_source(source,packages))
+    unknown=archives-KNOWN_ARCHIVES-{p['archive'] for p in classified}
     imports={}
     for name in ('ffmpeg','ffprobe'):
         dump=(source/'configuration'/(name+'-pe-imports.txt')).read_text(errors='replace')
