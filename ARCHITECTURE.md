@@ -1,5 +1,9 @@
 # Архитектура 0.1
 
+### 04.12.2026 — повторная квалификация сохранённого кандидата
+`tests/test_export.mjs`: assertSameFolder проверяет абсолютные существующие директории и их native realpath, включая 8.3-алиасы; persisted path и повторное чтение должны возвращать ту же каноническую строку. `ffmpeg-candidate-recheck.yml`: независимая квалификация конкретных артефактов 47364423379 без компиляции, проверка manifest и SHA256 копии, подтверждение выбранного сервером exe, native decoder/playback/MP4/streaming/encoder tests; после успеха отдельные source-audit и native-probes. Pins действующего пакета не изменены.
+
+
 ### 04.12.2026 — аппаратный кандидат и контроль временного качества
 release_checks/build_ffmpeg_candidate.sh явно включает D3D11VA для Media Foundation и проверяет CONFIG_D3D11VA. release_checks/probe_candidate_hardware.py использует production-выбор кодировщика для 8 размеров × 2 FPS × 3 качества. ffmpeg-hardware-evidence.yml после успешной квалификации проверяет точное соответствие бинарного и исходного комплектов, лицензии и связи библиотек; не публикует и не подменяет действующие pins. server.py: validate_finished_export классифицирует ValueError целостности завершённого GPU-результата как HardwareEncodeFailed; обычные CPU/IO ошибки сохраняются. Повтор CPU только через имеющуюся процедуру очистки.
 tests/test_social_motion.mjs и social-motion.yml: 11 сцен × 2 новых пропорции × 2 FPS, PCM и штатный audio-worker, детерминированность одинакового абсолютного времени/перемотки, реакция на звук, реальный MP4 с AAC, метрики межкадровых изменений, встроенный Bad Script и тест сохранения трёхъязычного текста. engine.js: safeInk в miamiCaptionBoxes только для социальных форматов, запас по высоте и фактическим границам глифов, без повторного width-fit после layoutText. Старые форматы сохраняют прежний путь рендера.
