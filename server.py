@@ -990,6 +990,8 @@ def expire_jobs():
             try: clean_job(j)
             finally: j['lock'].release()
 
+class HardwareEncodeFailed(ValueError): pass
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.0'
     def log_message(self,*args): pass
@@ -1462,7 +1464,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             if j.get('cancelled'): raise ValueError('Экспорт отменён')
                             if rc:
                                 if j.get('encoder','libx264')!='libx264':
-                                    return self.send(400,{'error':'Аппаратный кодировщик остановился','code':'hardware_encode_failed'})
+                                    raise HardwareEncodeFailed('Аппаратный кодировщик остановился')
                                 raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
@@ -1489,7 +1491,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(404,{'error':'Не найдено'})
         except Exception as e:
             self.discard_rejected_upload(u.path)
-            self.send(400,{'error':str(e)})
+            self.send(400,{'error':str(e),'code':'hardware_encode_failed'} if isinstance(e,HardwareEncodeFailed) else {'error':str(e)})
 
 def shutdown_runtime(timeout=5):
     # Cancel under the same lock as process registration and publication.

@@ -84,6 +84,11 @@ try{
  await page.locator('#aspect').selectOption('landscape');
  await page.locator('#res').selectOption('1080');
  await page.waitForFunction(async()=>{const x=(await (await fetch('/api/info')).json()).outputSettings;return x.aspect==='landscape'&&x.resolution==='1080';});
+ await page.locator('#aspect').selectOption('square');
+ await page.locator('body').click({position:{x:4,y:4}});
+ await page.keyboard.press('Control+z');await page.waitForFunction(()=>document.getElementById('aspect').value==='landscape');
+ await page.keyboard.press('Control+Shift+z');await page.waitForFunction(()=>document.getElementById('aspect').value==='square');
+ await page.keyboard.press('Control+z');await page.waitForFunction(()=>document.getElementById('aspect').value==='landscape');
  console.log('Browser: output settings restore and invalid/unauthorized updates rejected PASS');
  // Preferences are independent of the renderer and output settings.
  assert.deepEqual(info.uiPreferences,{language:'ru',theme:'dark'});
