@@ -132,7 +132,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python candidate_bundle.py retained-download retained-candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Generate 11 presets and prepare FFmpeg
+      - name: Generate 12 presets and prepare FFmpeg
         shell: pwsh
         run: |
           python make_presets.py
@@ -179,7 +179,7 @@ jobs:
           $bundled = Join-Path $root '_internal/ffmpeg.exe'
           if (!(Test-Path $bundled)) { throw 'Bundled FFmpeg missing' }
           $presetDir = Join-Path $root '_internal/Визуализации'
-          if (@(Get-ChildItem $presetDir -Filter '*.mvpreset' -File).Count -ne 11) { throw 'Expected 11 bundled presets' }
+          if (@(Get-ChildItem $presetDir -Filter '*.mvpreset' -File).Count -ne 12) { throw 'Expected 12 bundled presets' }
           $encoders = & $bundled -hide_banner -encoders 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0 -or $encoders -notmatch '\blibx264\b' -or $encoders -notmatch '\baac\b') { throw 'Required encoders missing' }
           $inventory = Join-Path $root 'FFMPEG-BUILD-INFO.txt'

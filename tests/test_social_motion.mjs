@@ -82,7 +82,7 @@ function difference(a,b){let sum=0,n=0;for(let i=0;i<a.length;i+=4*11){sum+=Math
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
  const response=await fetch(base+'/api/presets');assert(response.ok);
- const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,11);
+ const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,12);
  const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
  grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,256,256);
  g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);
@@ -132,5 +132,5 @@ try{
   const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:seconds*fps,identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true,matching30FpsFrames:seconds*30};
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
  }
- assert.equal(report.length,group===0?6:5);
+ assert.equal(report.length,6);
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

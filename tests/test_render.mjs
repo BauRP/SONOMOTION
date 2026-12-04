@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,11);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,12);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,44); console.log('44 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,48); console.log('48 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1151,3 +1151,15 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const den
  assert(project.length+reflect.length<2*Math.ceil(rw/4));
 }
 console.log('Cassette adaptive projection: subpixel error, contiguous strips, exact reflection contact and fewer draw calls PASS');
+
+ // Paper collage: geometry, full signal response, bounded contour and seek.
+ const {paperLayout,paperEdge,paperWavePoints,paperDrive}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const l=paperLayout(w,h),q=emptySignal(),hit=emptySignal();Object.assign(hit,{bass:.9,sub:.7,beat:.9,onset:.8,energy:.8,high:.6});hit.wave.fill(.7);hit.bands.fill(.6);
+  for(const b of [l.photo,l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
+  for(const t of [0,.033,1,7.7,16.4]){
+   const pts=paperEdge(l.photo,t,paperDrive(hit).hit);assert.equal(pts.length,120);assert(pts.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h));assert.deepEqual(pts,paperEdge(l.photo,t,paperDrive(hit).hit));
+   assert(paperWavePoints(q,l.wave,t).every(([,y])=>y===l.wave.y));assert(paperWavePoints(hit,l.wave,t).some(([,y])=>Math.abs(y-l.wave.y)>l.wave.h*.1));
+  }
+ }
+ console.log('Paper glitch: four compositions, deterministic torn border and true audio waveform PASS');
