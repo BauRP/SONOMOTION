@@ -98,6 +98,10 @@ try{
  await page.locator('[data-category="characters"] .category-toggle').click();
  await page.locator('#openSettings').click();
  assert(await page.locator('#preferences').evaluate(e=>e.open));
+ await page.locator('#openShortcuts').click();assert.equal(await page.locator('#shortcutList button').count(),15);
+ await page.locator('[data-shortcut="play"]').click();await page.keyboard.press('KeyM');assert((await page.locator('#shortcutStatus').textContent()).includes('занята'));
+ await page.keyboard.press('KeyP');assert.equal(await page.locator('[data-shortcut="play"]').textContent(),'P');
+ await page.locator('#resetShortcuts').click();assert.equal(await page.locator('[data-shortcut="play"]').textContent(),'Space');await page.locator('#closeShortcuts').click();
  await page.locator('#uiLanguage').selectOption('en');
  await page.locator('#uiTheme').selectOption('light');
  assert.equal(await page.locator('#openLib').textContent(),'Presets folder');

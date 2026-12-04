@@ -70,13 +70,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.object(server,'HOME',home):
         default={'aspect':'landscape','resolution':'1080'}
         assert server.load_output_settings()==default
-        for aspect in ('landscape','portrait'):
+        for aspect in ('landscape','portrait','square','social'):
             for resolution in ('720','1080'):
                 settings={'aspect':aspect,'resolution':resolution}
                 assert server.save_output_settings(settings)==settings
                 assert server.load_output_settings()==settings
         last=path.read_bytes()
-        for invalid in ({'aspect':'square','resolution':'720'},{'aspect':'portrait','resolution':'2160'},{'aspect':'portrait','resolution':720},{'aspect':'portrait','resolution':'720','path':'../music'},[]):
+        for invalid in ({'aspect':'invalid','resolution':'720'},{'aspect':'portrait','resolution':'2160'},{'aspect':'portrait','resolution':720},{'aspect':'portrait','resolution':'720','path':'../music'},[]):
             try: server.save_output_settings(invalid)
             except ValueError: pass
             else: raise AssertionError('Invalid settings saved')
@@ -87,7 +87,19 @@ with tempfile.TemporaryDirectory() as tmp:
             else: raise AssertionError('Interrupted save accepted')
         assert path.read_bytes()==last
         assert list(home.iterdir())==[path]
-        for bad in (b'{',b'[]',b' '*1025,b'{"aspect":"square","resolution":"720"}'):
+        for bad in (b'{',b'[]',b' '*1025,b'{"aspect":"invalid","resolution":"720"}'):
             path.write_bytes(bad)
             assert server.load_output_settings()==default
-print('Output settings: all four combinations, invalid input, atomic write failure and corrupt file recovery PASS')
+print('Output settings: all eight combinations, invalid input, atomic write failure and corrupt file recovery PASS')
+with tempfile.TemporaryDirectory() as tmp:
+    with patch.object(server,'HOME',pathlib.Path(tmp)):
+        default=server.load_advanced_preferences()
+        assert default['hardware']=='auto' and len(default['shortcuts'])==15
+        saved={'hardware':'cpu','sound':True,'shortcuts':dict(default['shortcuts'],play='KeyP')}
+        assert server.save_advanced_preferences(saved)==saved and server.load_advanced_preferences()==saved
+        for invalid in (dict(saved,hardware='gpu'),dict(saved,shortcuts=dict(saved['shortcuts'],play=saved['shortcuts']['mute'])),dict(saved,sound='yes')):
+            try: server.save_advanced_preferences(invalid)
+            except ValueError: pass
+            else: raise AssertionError('Invalid advanced preferences saved')
+        assert server.load_advanced_preferences()==saved
+print('Advanced settings and unique remappable shortcuts PASS')
