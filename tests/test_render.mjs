@@ -204,7 +204,7 @@ console.log('Separate bass/mid/high driver response and deterministic scene pixe
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const l=glitchWaveLayout(w,h);
  assert(l.amplitude>0&&l.x>=0&&l.x+l.width<=w);
- assert(l.y>=h*.50&&l.y+l.amplitude<=h*.68);
+ assert(l.y-l.upward>=h*.50&&l.y+l.amplitude<=h*.73);
  assert(Math.abs(l.width/w-(w<h?.8:.60))<1e-8);
 }
 console.log('Glitch waveform stays inside the central panel in both orientations: PASS');
@@ -1091,7 +1091,7 @@ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
  for(const t of [0,.1,.5,1,5,21600]){
   for(let j=0;j<6;j++){
    assert(glitchWaveCurve(q,w,h,t,j).every(p=>p[1]===l.y));
-   const pts=glitchWaveCurve(s,w,h,t,j);assert(pts.every(p=>p[1]>=l.y&&p[1]<=l.y+l.amplitude));assert(Math.max(...pts.map(p=>p[1]))>l.y+l.amplitude*.45);
+   const pts=glitchWaveCurve(s,w,h,t,j);assert(pts.every(p=>p[1]>=l.y-l.upward-1e-8&&p[1]<=l.y+l.amplitude+1e-8));assert(Math.max(...pts.map(p=>p[1]))>l.y+l.amplitude*.45);
   }
   for(const side of [-1,1]){const far=glitchPerspectivePoint(w,h,side,0,40,t,0),near=glitchPerspectivePoint(w,h,side,26,40,t,0);assert(near.size>far.size);assert(Math.abs(near.y-h*.5)>Math.abs(far.y-h*.5));}
   assert(glitchTitleSlices(t,glitchPulse(s,t).title).every(p=>Math.abs(p.shift)<=.11&&p.alpha>=0&&p.alpha<=1));
@@ -1105,3 +1105,26 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(g,p,m,q,3,w,h);assert(!a.equals(c.toBufferSync('png')));
 }
 console.log('Scene 10: bounded sliced glyphs, perspective field, bass dip and deterministic renders PASS');
+
+import {glitchPixelCells} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
+ const l=glitchWaveLayout(w,h),q=emptySignal(),s=emptySignal();s.bass=1;s.beat=1;s.energy=1;s.wave.fill(.5);
+ for(const time of [0,.1,.5,1,4,14.8,21600]){
+  assert.equal(glitchPixelCells(time,0).length,0);
+  assert(glitchPixelCells(time,1).length>0);
+  assert.deepEqual(glitchPixelCells(time,1),glitchPixelCells(time,1));
+  assert(glitchPixelCells(time,1).every(p=>p.x>=0&&p.x+p.w<=1+1e-8&&p.y>=0&&p.y+p.h<=1+1e-8&&p.alpha>=0&&p.alpha<=1));
+  const a=glitchWaveCurve(q,w,h,time,0),b=glitchWaveCurve(s,w,h,time,0);
+  assert(a.every(p=>p[1]===l.y));assert(b.every(p=>p[1]>=l.y-l.upward-1e-8&&p[1]<=l.y+l.amplitude+1e-8));
+  assert(Math.max(...b.map(p=>p[1]))>l.y+l.amplitude*.65);
+ }
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'glitch'},s=emptySignal(),m={title:'ӘҒҚҢӨҰҮҺІ / Русский / English',artist:'Әнші',track:'Track'};
+ render(g,p,m,s,1,w,h);const a=c.toBufferSync('png');
+ s.beat=1;s.bass=.9;s.energy=.8;s.bands.fill(.7);s.wave.fill(.6);
+ render(g,p,m,s,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));render(g,p,m,s,1,w,h);assert(b.equals(c.toBufferSync('png')));
+ render(g,p,m,emptySignal(),1,w,h);assert(a.equals(c.toBufferSync('png')));
+ m.title='';render(g,p,m,s,1,w,h);assert(!b.equals(c.toBufferSync('png')));
+}
+console.log('Scene 10: granular title breakup, multi-scale nebula, reference-calibrated wave and quiet restoration PASS');
