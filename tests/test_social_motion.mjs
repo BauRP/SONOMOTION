@@ -71,7 +71,7 @@ try{
     const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
     const bytes=Buffer.from(ctx.getImageData(0,0,w,h).data);
     if(previous){const delta=difference(previous,bytes);deltas.push(delta);if(previous.equals(bytes))identical++;}
-    if([0,30,60,90,120,179].includes(i))reference.set(i,hash(bytes));
+    if(i%2===0||i===179)reference.set(i,hash(bytes));
     if([30,60,90,120].includes(i)){
      const quiet=emptySignal();quiet.duration=seconds;render(ctx,p,model,quiet,t,w,h,images);
      samplesAt[i]=difference(bytes,ctx.getImageData(0,0,w,h).data);
@@ -83,15 +83,24 @@ try{
   }finally{if(encoder.exitCode===null)encoder.kill();}
   assert(identical<deltas.length*.9,p.id+' almost entirely frozen');
   assert(Object.values(samplesAt).some(x=>x>0),p.id+' no measured audio response');
-  for(const [i,expected] of [...reference].reverse()){
+  for(const [i,expected] of [...reference].filter(([i])=>[0,30,60,90,120,179].includes(i)).reverse()){
    const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
    assert.equal(hash(ctx.getImageData(0,0,w,h).data),expected,p.id+' seek frame '+i);
   }
-  // Encode a 30 FPS view of the same sequence at its exact even-frame times.
-  // The original application MP4 path has independent integration tests.
-  const half=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-i',filename,'-vf','fps=30','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-y',join(out,p.id+'-30fps.mp4')],{stdio:['ignore','ignore','inherit']});
-  assert.equal((await once(half,'close'))[0],0);
-  const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:seconds*fps,identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true};
+  // Render 30 FPS independently at the same absolute timestamps; verify
+  // every even frame against the original 60 FPS sequence before encoding.
+  const half=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','30','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-shortest','-y',join(out,p.id+'-30fps.mp4')],{stdio:['pipe','ignore','inherit']});
+  const halfDone=once(half,'close');half.stdin.on('error',()=>{});
+  try{
+   for(let i=0;i<seconds*30;i++){
+    const t=i/30;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
+    const bytes=Buffer.from(ctx.getImageData(0,0,w,h).data);
+    assert.equal(hash(bytes),reference.get(i*2),p.id+' 30/60 FPS mismatch '+i);
+    await new Promise((resolve,reject)=>half.stdin.write(bytes,e=>e?reject(e):resolve()));
+   }
+   half.stdin.end();assert.equal((await halfDone)[0],0);
+  }finally{if(half.exitCode===null)half.kill();}
+  const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:seconds*fps,identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true,matching30FpsFrames:seconds*30};
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
  }
  assert.equal(report.length,group===0?6:5);
