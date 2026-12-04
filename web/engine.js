@@ -3517,5 +3517,111 @@ function paper(c,w,h,s,t,m,img){
   }
  }finally{c.restore();}
 }
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,layers};
+
+ // Scene 12: chromatic frequency pillars, volumetric projection, rippling water.
+ // The source bars and their reflection use the same optical surface.
+export function prismLayout(w,h){
+ const u=Math.min(w,h),compact=w/h<1.4,hy=h*(compact?.60:.646),left=w*(compact?.065:.092),right=w*(compact?.935:.908);
+ return {hy,left,right,reach:hy-h*.12,count:72,artist:{x:w/2,y:h*.829,w:w*.76,h:h*.067,size:u*.052,safeInk:true},track:{x:w/2,y:h*.873,w:w*.76,h:h*.049,size:u*.032,safeInk:true},title:{x:w/2,y:h*.073,w:w*.72,h:h*.070,size:u*.052,safeInk:true},clock:{x:w/2,y:h*.951,w:w*.72,h:h*.035,size:u*.025,safeInk:true}};
+}
+export function prismHue(f){
+ const stops=[[0,54],[.12,64],[.20,110],[.36,110],[.43,48],[.49,20],[.57,-14],[.72,-26],[.81,-160],[1,-174]];
+ for(let i=1;i<stops.length;i++){const [x,b]=stops[i], [a,c]=stops[i-1];if(f<=x)return ((c+(b-c)*clamp((f-a)/(x-a)))%360+360)%360;}return 186;
+}
+export function prismBars(s,w,h){
+ const l=prismLayout(w,h),step=(l.right-l.left)/(l.count-1),out=[];
+ for(let i=0;i<l.count;i++){
+  const f=i/(l.count-1),p=f*63,j=Math.floor(p),k=p-j;
+  const a=clamp(Number(s.bands?.[j])||0),b=clamp(Number(s.bands?.[Math.min(63,j+1)])||0),v=a+(b-a)*k;
+  const low=clamp(.65*(s.bass||0)+.35*(s.sub||0));
+  const taper=.11+.89*Math.exp(-f*4.4),mid=.27*Math.exp(-Math.pow((f-.59)/.095,2)),gain=clamp(taper+mid,.12,1);
+  const local=Math.pow(v,1.58)*gain,attack=Math.pow(v,1.1)*Math.exp(-f*25)*low*.21;
+  const level=clamp(local+attack),height=level*l.reach;
+  out.push({x:l.left+i*step,y:l.hy-height,height,level,hue:prismHue(f),width:step*.39});
+ }
+ return out;
+}
+export function prismWaterRows(w,h,t,level=0){
+ const {hy}=prismLayout(w,h),depth=h-hy,n=64,rows=[];
+ for(let i=0;i<n;i++){
+  const f=i/n,g=(i+1)/n,dy=depth*f,dy2=depth*g;
+  const shift=w*(.002+.021*f)*(.65*Math.sin(t*2.35+f*66)+.35*Math.sin(f*117-t*3.4))*(.82+.18*level);
+  const source=hy-Math.min(hy-1,dy*(1.02+.64*f)),source2=hy-Math.min(hy-1,dy2*(1.02+.64*g));
+  rows.push({y:hy+dy,h:dy2-dy,sy:source2,sh:Math.max(.2,source-source2),shift,spread:1+.12*f,alpha:Math.exp(-2.8*f)*(.64+.18*Math.sin(f*97+t*1.8)**2)});
+ }
+ return rows;
+}
+let prismLightSurface=null;
+const prismBackdropCache=new Map();
+function prismBackdrop(c,w,h){
+ const key=(w/h).toFixed(4);if(prismBackdropCache.has(key))return prismBackdropCache.get(key);
+ const bw=768,bh=Math.max(1,Math.round(bw*h/w)),a=stageCanvas(c,bw,bh),g=a.getContext('2d');
+ const t=stageTexture(c,'prism:back:'+key,bw,bh,(d,i,x,y)=>{
+  const n=stageNoise(x*8,y*9,991)*.62+stageNoise(x*42,y*28,992)*.28+stageHash(Math.floor(x*bw),Math.floor(y*bh),993)*.10;
+  const folds=Math.pow(Math.max(0,Math.sin(x*22+y*1.3)),5)*Math.exp(-Math.pow((x-.80)/.31,2));
+  const v=Math.exp(-Math.pow((x-.64)/.42,2)-Math.pow((y-.38)/.48,2));
+  d[i]=Math.round(5+v*(11+15*n+8*folds));d[i+1]=Math.round(6+v*(13+18*n+9*folds));d[i+2]=Math.round(8+v*(20+27*n+22*folds));d[i+3]=255;
+ });g.drawImage(t,0,0);
+ // An abstract, original dim fabric silhouette, not a copied photograph.
+ const u=Math.min(bw,bh);g.save();g.globalAlpha=.28;
+ for(let i=0;i<9;i++){const x=bw*(.52+i*.061);g.beginPath();g.moveTo(x-bw*.12,0);g.bezierCurveTo(x+bw*.07,bh*.18,x-bw*.09,bh*.46,x+bw*.04,bh*.69);g.lineTo(x+bw*.14,bh*.69);g.bezierCurveTo(x+bw*.04,bh*.41,x+bw*.17,bh*.13,x+bw*.04,0);g.closePath();g.fillStyle=grad(g,x-bw*.05,0,x+bw*.12,0,[[0,'#0a111f'],[.53,'#34415b'],[1,'#090a10']]);g.fill();}g.restore();
+ const v=g.createRadialGradient(bw*.60,bh*.44,u*.1,bw*.55,bh*.48,Math.max(bw,bh)*.69);v.addColorStop(0,'#00000000');v.addColorStop(1,'#030305ce');rect(g,0,0,bw,bh,v);
+ prismBackdropCache.set(key,a);if(prismBackdropCache.size>4)prismBackdropCache.delete(prismBackdropCache.keys().next().value);return a;
+}
+function prismColor(h,a=1,l=62){return 'hsla('+h+',100%,'+l+'%,'+a+')'}
+function prism(c,w,h,s,t,m,img){
+ const l=prismLayout(w,h),u=Math.min(w,h),hy=l.hy,bars=prismBars(s,w,h),pw=Math.ceil(w),ph=Math.ceil(hy),energy=clamp(s.energy||0);
+ c.drawImage(prismBackdrop(c,w,h),0,0,w,h);
+ if(img.background){
+  const im=img.background,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,scale=Math.max(w/iw,hy/ih);
+  if(iw>0&&ih>0){c.save();c.beginPath();c.rect(0,0,w,hy);c.clip();c.globalAlpha=.47;drawPhoto(c,im,(w-iw*scale)/2,(hy-ih*scale)/2,iw*scale,ih*scale);c.restore();rect(c,0,0,w,hy,grad(c,0,0,0,hy,[[0,'#03050aaa'],[.57,'#070a1788'],[1,'#05061188']]));}
+ }
+ rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#060711'],[.45,'#10121e'],[1,'#08090e']]));
+ prismLightSurface=glitchSurface(c,prismLightSurface,pw,ph);
+ const g=prismLightSurface.getContext('2d');g.save();
+ try{
+  g.setTransform(pw/w,0,0,ph/hy,0,0);g.clearRect(0,0,w,hy);
+  // Peaks cast expanding, translucent wedges toward the outside of the frame.
+  for(let i=0;i<bars.length;i++){
+   const b=bars[i];if(b.level<.014)continue;
+   const f=i/(bars.length-1),outer=f<.5?0:w,spread=Math.abs(b.x-w/2)/w;
+   const top=Math.max(0,b.y-b.height*(.2+spread*.58));
+   const beam=g.createLinearGradient(b.x,b.y,outer,top);
+   beam.addColorStop(0,prismColor(b.hue,.12+b.level*.27,48));beam.addColorStop(1,prismColor(b.hue,.03+b.level*.14,42));
+   g.beginPath();g.moveTo(b.x,hy);g.lineTo(b.x,b.y);g.lineTo(outer,top);g.lineTo(outer,hy);g.closePath();g.fillStyle=beam;g.fill();
+  }
+  for(let i=0;i<bars.length;i++){
+   const b=bars[i],bh=Math.max(u*.006,b.height),x=b.x-b.width/2,y=hy-bh-u*.003;
+   if(b.level>.008){g.save();g.globalAlpha=.13+.50*b.level;glow(g,b.x,hy-u*.013,u*(.016+.11*b.level),prismColor(b.hue,1,53));g.restore();}
+   g.beginPath();g.roundRect(x,y,b.width,bh,Math.min(b.width*.45,bh*.5));
+   g.lineWidth=Math.max(.65,u*.0014);g.shadowColor=prismColor(b.hue,1,55);g.shadowBlur=u*(.005+.009*b.level);
+   g.strokeStyle=prismColor(b.hue,.86,63);g.stroke();g.shadowBlur=0;
+   g.fillStyle=prismColor(b.hue,.12+.23*b.level,53);g.fill();
+   g.strokeStyle=prismColor(b.hue,.7,79);g.lineWidth=Math.max(.35,u*.0005);g.stroke();
+  }
+ }finally{g.restore();}
+ // Project the actual lit raster upward and across the floor, never synthesize
+ // unrelated mirrored bars. Horizontal ripple strips use absolute time.
+ c.save();try{c.globalCompositeOperation='screen';c.drawImage(prismLightSurface,0,0,w,hy);
+  c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
+  const rows=prismWaterRows(w,h,t,energy);
+  for(const row of rows){const dw=w*row.spread,dx=(w-dw)/2+row.shift;c.globalAlpha=row.alpha;
+   c.save();c.translate(dx,row.y+row.h);c.scale(1,-1);c.drawImage(prismLightSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,0,0,dw,row.h+.65);c.restore();}
+ }finally{c.restore();}
+ // Low grazing crests: dark troughs and fine coloured specular highlights.
+ for(let i=0;i<42;i++){
+  const f=(i+.5)/42,y=hy+(h-hy)*f*f,r=.003+f*.012;
+  const x=w*(rnd(i+640)*1.14-.07),width=w*(.10+.47*rnd(i+1960))*(.6+.4*f),phase=t*(.8+f*.4)+i*1.7;
+  const yy=y+Math.sin(phase)*u*.0025;
+  c.save();c.globalAlpha=.20+.23*f;rect(c,x,yy,width,u*r,'#03050a');c.restore();
+  if(energy>.015){const ix=Math.min(71,Math.max(0,Math.round(x/w*71))),b=bars[ix];c.save();c.globalAlpha=(.035+.17*b.level)*(1-.5*f);line(c,[[x,yy],[x+width*.45,yy+u*.001],[x+width,yy]],prismColor(b.hue,1,67),u*(.0008+.0016*f));c.restore();}
+ }
+ rect(c,0,hy-u*.0015,w,u*.004,'#05060bdf');
+ const caption=(k,b,weight,color)=>withTextField(c,m,k,b,font=>sceneCaption(c,m[k],b,[{font:font||'Arial, "Segoe UI", sans-serif',weight,color,glow:'#080a10',blur:2}]));
+ caption('title',l.title,'800','#f6f7fc');caption('artist',l.artist,'800','#f6f6f8');caption('track',l.track,'400','#e4e4ed');
+ const clock=fmtTime(t)+(Number.isFinite(s.duration)&&s.duration>0?' - '+fmtTime(s.duration):'');
+ sceneCaption(c,clock,l.clock,[{font:'Arial, sans-serif',weight:'400',color:'#9b9da8'}]);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

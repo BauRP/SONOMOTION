@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.multiple(server, ROOT=home, HOME=home, LIB=library, OUT=output, EXPORT_WORK=home/'.export-work'):
         server.init()
         stock = list(library.glob('*.mvpreset'))
-        assert len(stock) == 12, 'Clean source startup did not install the stock presets'
+        assert len(stock) == 13, 'Clean source startup did not install the stock presets'
         (library / '01-stage.mvpreset').write_bytes(b'user edit')
         missing = library / '02-sunset.mvpreset'
         expected = missing.read_bytes()
@@ -97,4 +97,4 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (library / '01-stage.mvpreset').read_bytes() == b'user edit'
         assert missing.read_bytes() == expected
         assert '01-stage.mvpreset' not in json.loads((home / '.stock-presets.json').read_text())
-print('Clean source startup seeds all 12 presets and preserves existing edits: PASS')
+print('Clean source startup seeds all 13 presets and preserves existing edits: PASS')

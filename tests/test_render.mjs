@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,12);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,13);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,48); console.log('48 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,52); console.log('52 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1177,3 +1177,23 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const offsets=paperChromaticOffsets(attack,w,h,1.2);assert(offsets[0][0]>0&&offsets[2][0]<0);assert(offsets.flat().every(x=>Math.abs(x)<=Math.min(w,h)*.014));assert.deepEqual(offsets,paperChromaticOffsets(attack,w,h,1.2));
  }
  console.log('Paper glitch: four compositions, deterministic torn border and true audio waveform PASS');
+
+ // Rainbow spectrum: every frequency, silence, bounded layout, stable reflection
+ // and genuine raster variation without the user's source photo.
+ {
+ const {prismLayout,prismBars,prismWaterRows}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const l=prismLayout(w,h),quiet=emptySignal(),active=emptySignal();active.bands.fill(.8);active.bass=1;
+  assert(prismBars(quiet,w,h).every(b=>b.height===0));
+  assert(prismBars(active,w,h)[0].height>prismBars(active,w,h)[71].height);
+  for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const b=prismBars(s,w,h);assert(b.some(x=>x.height>0));assert(b.every(x=>x.y>=h*.12-1e-6&&x.x>=0&&x.x<=w));}
+  for(const t of [0,.033,1,7.3,15.2]){const rows=prismWaterRows(w,h,t,.8);assert.equal(rows.length,64);assert(Math.abs(rows.at(-1).y+rows.at(-1).h-h)<1e-6);assert(rows.every(r=>r.sy>=0&&r.sy+r.sh<=l.hy+1e-6));assert.deepEqual(rows,prismWaterRows(w,h,t,.8));}
+  for(const b of [l.title,l.artist,l.track,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
+ }
+ const w=640,h=360,l=prismLayout(w,h),canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'prism'},m={title:'ӘУЕН',artist:'Имя исполнителя',track:'Song Name'},q=emptySignal(),s=emptySignal();s.bands[2]=1;s.bands[33]=.9;s.energy=.7;s.bass=.9;
+ render(ctx,p,m,q,1,w,h);const a=ctx.getImageData(0,Math.ceil(l.hy+8),w,35).data;
+ render(ctx,p,m,s,1,w,h);const b=ctx.getImageData(0,Math.ceil(l.hy+8),w,35).data;
+ assert(a.some((v,i)=>v!==b[i]),'Actual reflection did not respond to sound');
+ const png=canvas.toBufferSync('png');render(ctx,p,m,s,1,w,h);assert(png.equals(canvas.toBufferSync('png')));
+ console.log('Rainbow spectrum: true bands, actual reflected pixels and deterministic time PASS');
+ }
