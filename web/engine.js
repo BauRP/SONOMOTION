@@ -2698,6 +2698,30 @@ function cassettePlayerArt(c,g,s,t,m){
  }finally{c.restore();}
 }
 
+export function cassetteProjectionPlan(g,density,rw,rh,pad,top){
+ const {bw:w,bh:h,taper}=g,ref=rh/2,step=Math.max(1,Math.floor(4*.40*w*density*h/(Math.max(taper,1e-9)*rh)));
+ const x0=clamp(pad*density,0,rw),x1=clamp((pad+w)*density,0,rw),cuts=[0,x0,x1,rw],project=[];
+ const yAt=(px,py)=>(cassetteProject(g,px/density-pad,top+py/density)[1]-g.y-top)*density;
+ for(let j=0;j<3;j++){
+  const begin=cuts[j],end=cuts[j+1];if(end<=begin)continue;
+  const nParts=j===1?Math.ceil((end-begin)/step):1;
+  for(let i=0;i<nParts;i++){
+   const px=begin+(end-begin)*i/nParts,right=begin+(end-begin)*(i+1)/nParts,n=right-px,mid=(px+right)/2;
+   const scale=1+taper/h*clamp((mid/density-pad)/w),slope=(yAt(right,ref)-yAt(px,ref))/n;
+   const offset=yAt(mid,ref)-scale*ref-slope*mid;
+   project.push({px,n,scale,slope,offset});
+  }
+ }
+ const reflect=[];
+ for(let j=0;j<3;j++){
+  const px=cuts[j],right=cuts[j+1],n=right-px;if(n<=0)continue;
+  const contact=p=>cassetteProject(g,p/density-pad,h)[1],a=contact(px),b=contact(right);
+  const start=(a-g.y-h)*density,end=(b-g.y-h)*density;
+  const slope=(end-start)/n,intercept=start+.64*(a-g.y-top)*density-1.64*slope*px;
+  reflect.push({px,n,start,end,slope:1.64*slope,offset:intercept});
+ }
+ return {project,reflect};
+}
 let cassetteFaceSurface=null,cassetteProjectedSurface=null,cassetteReflectionSurface=null;
 function cassettePlayer(c,g,s,t,m){
  const {x,y,bw:w,bh:h,dx,tilt,taper}=g,pad=h*.095,right=w+dx+w*.16+pad,top=-pad,bottom=h+tilt+taper+pad;
@@ -2708,14 +2732,15 @@ function cassettePlayer(c,g,s,t,m){
  const reflectionHeight=Math.ceil(h*.48*density);
  if(!cassetteReflectionSurface||cassetteReflectionSurface.width!==rw||cassetteReflectionSurface.height!==reflectionHeight)cassetteReflectionSurface=stageCanvas(c,rw,reflectionHeight);
  const face=cassetteFaceSurface,projected=cassetteProjectedSurface,fg=face.getContext('2d'),pg=projected.getContext('2d'),rg=cassetteReflectionSurface.getContext('2d');
+ const plan=cassetteProjectionPlan(g,density,rw,rh,pad,top);
  fg.save();try{fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,rw,rh);fg.setTransform(density,0,0,density,pad*density,-top*density);cassettePlayerArt(fg,g,s,t,m);}finally{fg.restore();}
  pg.save();try{
   pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,rw,rh);
-  // Each narrow strip has one projected vertical scale. Shared boundaries
-  // and overlapping source sampling keep the printed text and tape aligned.
-  for(let px=0;px<rw;px+=4){
-   const n=Math.min(4,rw-px),local=(px+n*.5)/density-pad,v=clamp(local/w),scale=1+taper/h*v,dy0=tilt*local/w+(scale-1)*top;
-   pg.drawImage(face,px,0,n,rh,px,dy0*density,n,rh*scale);
+  // Affine shear follows the continuous sloping edge; adaptive strip
+  // width bounds the remaining bilinear error to 0.4 working pixels.
+  for(const p of plan.project){
+   pg.setTransform(1,p.slope,0,p.scale,0,p.offset);
+   pg.drawImage(face,p.px,0,p.n,rh,p.px,0,p.n,rh);
   }
  }finally{pg.restore();}
  const base=cassetteProject(g,w*.5,h)[1];
@@ -2723,22 +2748,24 @@ function cassettePlayer(c,g,s,t,m){
  // distance fade. The foreground is never rendered twice.
  rg.save();try{
   rg.setTransform(1,0,0,1,0,0);rg.clearRect(0,0,rw,reflectionHeight);
-  // Every column reflects around its own support point on the sloping
-  // front edge; all columns share the same current foreground raster.
-  for(let px=0;px<rw;px+=4){
-   const n=Math.min(4,rw-px),local=(px+n*.5)/density-pad;
-   const contact=cassetteProject(g,local,h)[1],offset=(contact-y-h)*density;
-   const support=Math.max(1,Math.min(rh,(contact-y-top)*density));
-   rg.save();rg.translate(0,offset);rg.scale(1,-.64);
-   rg.drawImage(projected,px,0,n,support,px,-support,n,support);rg.restore();
+  // The support is piecewise linear: three affine reflections are
+  // exact at every horizontal coordinate, rather than hundreds of snapshots.
+  for(const p of plan.reflect){
+   rg.save();try{
+    rg.setTransform(1,0,0,1,0,0);
+    rg.beginPath();rg.moveTo(p.px,p.start);rg.lineTo(p.px+p.n,p.end);rg.lineTo(p.px+p.n,reflectionHeight);rg.lineTo(p.px,reflectionHeight);rg.closePath();rg.clip();
+    rg.setTransform(1,p.slope,0,-.64,0,p.offset);
+    rg.drawImage(projected,p.px,0,p.n,rh,p.px,0,p.n,rh);
+   }finally{rg.restore();}
   }
-  rg.globalCompositeOperation='destination-in';
+  rg.setTransform(1,0,0,1,0,0);rg.globalCompositeOperation='destination-in';
   rect(rg,0,0,rw,reflectionHeight,grad(rg,0,0,0,reflectionHeight,[[0,'#ffffffa6'],[.25,'#ffffff85'],[.55,'#ffffff38'],[1,'#ffffff00']]));
  }finally{rg.restore();}
  c.save();try{
   // The reflection stays on the desk below the physical support edge.
-  const left=cassetteProject(g,-pad,h),end=cassetteProject(g,right,h);
-  c.beginPath();c.moveTo(left[0],left[1]);c.lineTo(end[0],end[1]);c.lineTo(end[0],y+h+reflectionHeight/density);c.lineTo(left[0],y+h+reflectionHeight/density);c.closePath();c.clip();
+  const edge=[-pad,0,w,right].map(px=>cassetteProject(g,px,h));
+  c.beginPath();c.moveTo(...edge[0]);for(const point of edge.slice(1))c.lineTo(...point);
+  c.lineTo(edge.at(-1)[0],y+h+reflectionHeight/density);c.lineTo(edge[0][0],y+h+reflectionHeight/density);c.closePath();c.clip();
   c.globalAlpha=.45;c.filter='blur('+Math.max(1,w*.004)+'px)';
   c.drawImage(cassetteReflectionSurface,x-pad,y+h,rw/density,reflectionHeight/density);
  }finally{c.restore();}

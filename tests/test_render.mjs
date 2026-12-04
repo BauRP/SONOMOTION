@@ -1128,3 +1128,24 @@ for(const [w,h] of [[640,360],[360,640]]){
  m.title='';render(g,p,m,s,1,w,h);assert(!b.equals(c.toBufferSync('png')));
 }
 console.log('Scene 10: granular title breakup, multi-scale nebula, reference-calibrated wave and quiet restoration PASS');
+
+import {cassetteProjectionPlan} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const density of [.65,1,1.5,2]){
+ const g=cassetteShellGeometry(w,h),pad=g.bh*.095,top=-pad,rw=Math.ceil((g.bw+g.dx+g.bw*.16+pad*2)*density),rh=Math.ceil((g.bh+g.tilt+g.taper+pad*2)*density);
+ const {project,reflect}=cassetteProjectionPlan(g,density,rw,rh,pad,top);
+ let prev=0;
+ for(const p of project){
+  assert(Math.abs(p.px-prev)<1e-8);prev=p.px+p.n;
+  for(const x of [p.px,p.px+p.n/2,p.px+p.n])for(const y of [0,rh/2,rh]){
+   const expected=(cassetteProject(g,x/density-pad,top+y/density)[1]-g.y-top)*density;
+   assert(Math.abs(p.slope*x+p.scale*y+p.offset-expected)<=.400001);
+  }
+ }
+ assert(Math.abs(prev-rw)<1e-8);assert(reflect.length<=3);
+ for(const p of reflect)for(const x of [p.px,p.px+p.n/2,p.px+p.n]){
+  const a=cassetteProject(g,x/density-pad,g.bh)[1],support=(a-g.y-top)*density,target=(a-g.y-g.bh)*density;
+  assert(Math.abs(p.slope*x-.64*support+p.offset-target)<1e-7);
+ }
+ assert(project.length+reflect.length<2*Math.ceil(rw/4));
+}
+console.log('Cassette adaptive projection: subpixel error, contiguous strips, exact reflection contact and fewer draw calls PASS');
