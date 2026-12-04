@@ -4006,5 +4006,41 @@ function christmas(c,w,h,s,t,m){const l=christmasLayout(w,h),bg=christmasBackgro
  for(const p of snow)if(p.depth>=.65){c.save();c.globalAlpha=p.alpha;const r=p.r*(p.depth>.90?3.5:2.0);circle(c,p.x,p.y,r,radial(c,p.x,p.y,r,'#eef6ff'));c.globalAlpha*=.65;line(c,[[p.x,p.y-p.tail*(p.depth>.9?1:.35)],[p.x+l.u*.0009,p.y]],'#f4f7ff',p.r);c.restore();}
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,layers};
+// Scene 16: original dark winter woodland, low fog and wind-driven snow.
+export function snowForestLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,mark:{x:w*.5,y:h*.274,r:u*.093},spectrum:{x:w*.5,y:h*.769,w:compact?w*.49:w*.177,amp:u*.070},title:{x:w*.5,y:h*.803,w:compact?w*.82:w*.32,h:h*.049,size:u*.032,safeInk:true}};}
+export function snowForestSpectrum(w,h,s){const l=snowForestLayout(w,h),b=l.spectrum,out=[];for(let i=0;i<64;i++){const f=i/63,v=clamp(Number(s.bands?.[i])||0),left=Math.exp(-Math.pow((f-.065)/.085,2)),tail=Math.exp(-Math.pow((f-.965)/.035,2)),weight=.18+.74*left+.18*tail;out.push({x:b.x-b.w/2+b.w*f,y:b.y,height:b.amp*Math.pow(v,1.55)*weight,width:b.w/64*.41});}return out;}
+export function snowForestFlakes(w,h,t){const u=Math.min(w,h),out=[];for(let i=0;i<420;i++){const d=rnd(1261+i*11),v=.018+.115*d*d,py=((rnd(911+i*13)+t*v)%1+1)%1,px=((rnd(811+i*17)-t*v*.53*h/w+.005*Math.sin(t*.83+i))%1+1)%1;const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24);out.push({x:px*w,y:py*h,depth:d,alpha:(.08+.43*d)*fade,r:u*(.0005+.0019*d*d),tail:u*(.001+.016*d*d*d)});}return out;}
+export function snowForestTrunks(w,h){const out=[];for(let layer=0;layer<4;layer++){const count=[92,59,31,12][layer];for(let i=0;i<count;i++){const seed=5309+layer*701+i*31,f=(i+.2+.6*rnd(seed))/count,x=w*(f*1.12-.06),base=h*(.69+.069*layer+.065*rnd(seed+3)),width=h*(.002+.004*layer+.012*Math.pow(rnd(seed+9),3)*(1+layer*.55));out.push({x,base,width,layer,seed,lean:(rnd(seed+5)-.5)*h*.021});}}return out;}
+const snowForestCache=new Map();
+function snowForestBackground(c,w,h){
+ const key=(w/h).toFixed(5);if(snowForestCache.has(key))return snowForestCache.get(key);
+ const bw=Math.round(Math.min(1440,Math.max(720,w))),bh=Math.round(bw*h/w),im=stageCanvas(c,bw,bh),g=im.getContext('2d');
+ const tex=stageTexture(c,'snowforest:ground:v1:'+key,bw,bh,(d,i,x,y)=>{const broad=stageNoise(x*9,y*7,550),fine=stageNoise(x*57,y*43,551),grain=stageHash(Math.floor(x*bw),Math.floor(y*bh),552),vertical=stageNoise(x*71,y*3.7,554);const fog=Math.exp(-Math.pow((y-.80)/.19,2)),v=clamp(.20+.20*broad+.07*fine+.025*grain+.13*vertical+.39*fog);d[i]=Math.round(7+84*v);d[i+1]=Math.round(10+93*v);d[i+2]=Math.round(12+95*v);d[i+3]=255;});g.drawImage(tex,0,0);
+ const trunks=snowForestTrunks(bw,bh);
+ for(let layer=0;layer<4;layer++){for(const tr of trunks.filter(p=>p.layer===layer)){const {x,base,width,seed,lean}=tr,top=-bh*(.03+.19*rnd(seed+4)),col=['#354144','#2a3437','#20292b','#151d1f'][layer];g.save();g.globalAlpha=[.44,.53,.75,.90][layer];paperPoly(g,[[x-width*.62,base],[x+width*.55,base],[x+lean+width*.27,top],[x+lean-width*.24,top]]);g.fillStyle=grad(g,x-width,0,x+width,0,[[0,'#111719'],[.38,col],[.71,col],[1,'#131a1c']]);g.fill();
+ for(let j=0;j<8;j++){const f=rnd(seed+j*11+23),xx=x+lean*(1-f)+(rnd(seed+j*7+27)-.5)*width*.63,yy=top+(base-top)*f;line(g,[[xx,yy],[xx-lean*.08,Math.min(base,yy+bh*(.02+.09*rnd(seed+j+36)))]],layer>1?'#59646827':'#59646815',Math.max(.4,width*.07));}
+ for(let j=0;j<17;j++){const f=.04+.63*rnd(seed+j*31+8),yy=base-(base-top)*f,side=j%2?-1:1,reach=bh*(.018+.055*rnd(seed+j*13+90))*(.6+layer*.17),xx=x+lean*f;g.beginPath();g.moveTo(xx,yy);g.quadraticCurveTo(xx+side*reach*.4,yy-bh*.023,xx+side*reach,yy+bh*.004);g.strokeStyle=col;g.lineWidth=Math.max(.6,width*.15);g.stroke();
+ for(let k=0;k<9;k++){const a=(k+.5)/9,px=xx+side*reach*a,py=yy-bh*.015*Math.sin(a*Math.PI),rx=bh*(.004+.011*rnd(seed+j*67+k));g.beginPath();g.ellipse(px,py,rx,rx*(.45+.45*rnd(seed+k+j)),side*.55,0,TAU);g.fillStyle=layer<2?'#2a34373c':'#20292c83';g.fill();}}g.restore();}
+ lakeFog(g,bw*.46,bh*(.79+.018*layer),bw*.74,bh*.16,'#78898b',.08+.035*layer);
+ }
+ // Irregular canopy texture; the lower forest stays open and atmospheric.
+ for(let i=0;i<360;i++){const x=bw*rnd(i*11+3711),y=bh*.47*Math.pow(rnd(i*19+3731),1.6),rx=bh*(.009+.033*rnd(i*23+3751));g.save();g.globalAlpha=.08+.10*rnd(i+3791);g.beginPath();g.ellipse(x,y,rx,rx*(1.3+.8*rnd(i+3781)),(rnd(i+3717)-.5)*.7,0,TAU);g.fillStyle=i%3?'#182022':'#596264';g.fill();g.restore();}
+ const floor=g.createLinearGradient(0,bh*.65,0,bh);floor.addColorStop(0,'#78898b00');floor.addColorStop(.54,'#82929634');floor.addColorStop(.82,'#788b8f3f');floor.addColorStop(1,'#46535724');g.fillStyle=floor;g.fillRect(0,bh*.65,bw,bh*.35);
+ const result={im,bw,bh};snowForestCache.set(key,result);while(snowForestCache.size>4)snowForestCache.delete(snowForestCache.keys().next().value);return result;
+}
+function snowForestMark(c,l){const {x,y,r}=l.mark;c.save();c.translate(x,y);c.fillStyle='#e9edeb';// original stylized snow-covered mountain emblem, not the source logo.
+ paperPoly(c,[[-r*.88,r*.56],[-r*.22,-r*.72],[r*.08,-r*.24],[r*.36,-r*.64],[r*.88,r*.56],[r*.35,r*.56],[r*.10,r*.05],[-r*.10,r*.33],[-r*.34,-r*.02],[-r*.63,r*.56]]);c.fill();c.restore();}
+function snowForest(c,w,h,s,t,m){const l=snowForestLayout(w,h),u=l.u,bg=snowForestBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);
+ const flakes=snowForestFlakes(w,h,t);
+ function drawFlake(p){c.save();c.globalAlpha=p.alpha;const color=p.depth>.78?'#d9e1df':'#acbdbc';if(p.depth<.4){circle(c,p.x,p.y,p.r,color);}else{line(c,[[p.x+p.tail*.54,p.y-p.tail],[p.x,p.y]],color,p.r*1.55);}c.restore();}
+ for(const p of flakes)if(p.depth<.67)drawFlake(p);
+ // Low drifting mist remains independent of the soundtrack.
+ for(let i=0;i<9;i++){const f=rnd(712+i),phase=((rnd(111+i)+t*(.004+.003*f))%1+1)%1;lakeFog(c,w*(phase*1.6-.3),h*(.73+.13*f),w*(.20+.18*f),h*(.035+.052*f),'#9aa9ab',(.025+.075*f)*Math.min(1,phase*9,(1-phase)*9));}
+ for(const p of flakes)if(p.depth>=.67)drawFlake(p);
+ snowForestMark(c,l);
+ const bars=snowForestSpectrum(w,h,s);c.save();c.globalAlpha=.73;for(const b of bars){line(c,[[b.x,b.y],[b.x,b.y-Math.max(u*.0014,b.height)]],'#c8d3d3',Math.max(.55,b.width));}c.restore();
+ styledCaption(c,m,'title',l.title,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'400',color:'#ced6d5'}]);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

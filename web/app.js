@@ -24,7 +24,9 @@ translations.set('14 · Дождливое озеро',['14 · Rainy lake','14 �
 translations.set('Туманное озеро, лес, дождь, отражения, человек на деревянном причале и тонкая музыкальная волна.',['Misty lake, forest, rain, reflections, a person on a wooden pier and a delicate audio waveform.','Тұманды көл, орман, жаңбыр, шағылыс, ағаш айлақтағы адам және нәзік музыкалық толқын.']);
 translations.set('15 · Рождественская ночь',['15 · Christmas night','15 · Рождество түні']);
 translations.set('Заснеженный ночной лес, праздничная ель, светящиеся рукописные надписи, снег и музыкальные огни.',['Snowy night forest, festive spruce, glowing handwritten titles, snow and musical lights.','Қарлы түнгі орман, мерекелік шырша, жарқыраған қолжазба мәтіндер, қар және музыкалық шамдар.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas']);
+translations.set('16 · Снежный лес',['16 · Snowy forest','16 · Қарлы орман']);
+translations.set('Тёмный зимний лес, многоплановый снег, низкий туман, тонкий частотный спектр и редактируемая подпись.',['Dark winter forest, layered snowfall, low mist, a delicate frequency spectrum and editable caption.','Қараңғы қысқы орман, көп қабатты қар, аласа тұман, нәзік жиілік спектрі және өңделетін мәтін.']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -853,7 +855,7 @@ function seekVideoFrame(v,target,signal){
 }
 async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);cancelVideoRefresh(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas']],['characters','Персонажи и аватары',['walk','avatar']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest']],['characters','Персонажи и аватары',['walk','avatar']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map(),openCategories=[];
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}
