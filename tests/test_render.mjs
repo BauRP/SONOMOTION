@@ -1162,4 +1162,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
    assert(paperWavePoints(q,l.wave,t).every(([,y])=>y===l.wave.y));assert(paperWavePoints(hit,l.wave,t).some(([,y])=>Math.abs(y-l.wave.y)>l.wave.h*.1));
   }
  }
+ // Transients concentrate at the leading edge rather than shaking the whole trace.
+ const attack=emptySignal();attack.onset=.9;attack.beat=.8;
+ const l=paperLayout(1920,1080),pts=paperWavePoints(attack,l.wave,1.2);
+ const peak=values=>Math.max(...values.map(([,y])=>Math.abs(y-l.wave.y)));
+ assert(peak(pts.slice(0,30))>l.wave.h*.2);
+ assert(peak(pts.slice(80))<l.wave.h*.005);
+ assert.equal(paperDrive(emptySignal()).split,0);
+ const bassOnly=emptySignal();bassOnly.bass=1;assert.equal(paperDrive(bassOnly).split,0);
+ assert(paperDrive(attack).split>.7);
+ assert.deepEqual(pts,paperWavePoints(attack,l.wave,1.2));
  console.log('Paper glitch: four compositions, deterministic torn border and true audio waveform PASS');
