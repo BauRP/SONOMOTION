@@ -15,7 +15,7 @@ import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageText
 const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
 assert(['square','social','landscape'].includes(shape)&&[0,1].includes(group));
-const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?16.5:3,sr=24000;
+const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===1?16.5:15.3):3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
 const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
