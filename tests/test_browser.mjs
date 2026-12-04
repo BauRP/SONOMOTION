@@ -119,6 +119,11 @@ try{
   await page.locator('#openShortcuts').click();await checkSettingsLayout('shortcutDialog');
   assert.equal(await page.locator('#shortcutList button').count(),15);
   await page.locator('#resetShortcuts').scrollIntoViewIfNeeded();
+  const bottom=await page.evaluate(()=>{
+   const s=document.getElementById('preferencesScroll'),d=document.getElementById('preferences'),b=document.getElementById('resetShortcuts').getBoundingClientRect(),r=s.getBoundingClientRect(),h=d.querySelector('.preferences-head').getBoundingClientRect();
+   return s.scrollTop>0&&d.scrollTop===0&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&Math.abs(h.top-d.getBoundingClientRect().top-1)<2;
+  });
+  assert(bottom,'Only the shared content must scroll; the header stays fixed and reset is reachable');
   assert(await page.locator('#closeSettings').isVisible());
   await page.keyboard.press('Escape');await checkSettingsLayout('preferencesMain');
   await page.locator('#openAbout').click();await checkSettingsLayout('aboutDialog',false);
