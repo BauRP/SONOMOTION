@@ -2807,8 +2807,8 @@ function cassetteRoom(c,w,h,s,t,m,img){
 }
 
 export function glitchWaveLayout(w,h){
- const u=Math.min(w,h),width=w*(w<h?.80:.64),y=h*.59;
- return {x:(w-width)/2,width,y,amplitude:Math.max(0,Math.min(u*.075,(h*.07-3.6)/1.8))};
+ const width=w*(w<h?.80:.60),y=h*.578;
+ return {x:(w-width)/2,width,y,amplitude:h*.095};
 }
 export function glitchRippleY(w,h,sign,j,i,t,level){
  const u=Math.min(w,h),cy=h*.50;
@@ -2821,37 +2821,96 @@ export function glitchRippleY(w,h,sign,j,i,t,level){
 }
 export function glitchTitleLayout(w,h){
  const u=Math.min(w,h);
- return {x:w/2,y:h*.445,w:w*.84,h:h*.11,size:Math.min(u*.067,w*.075)};
+ return {x:w/2,y:h*.475,w:w*.82,h:h*.105,size:Math.min(u*.071,w*.074)};
 }
-export function drawGlitchTitle(c,value,w,h,t,hit){
+export function glitchPulse(s,t){
+ const a=clamp(Math.max(Number(s.beat)||0,(Number(s.onset)||0)*.85,(Number(s.rhythm)||0)*.70)),energy=clamp(Number(s.energy)||0),bass=clamp(Number(s.bass)||0);
+ const phase=((t*.92)%1+1)%1,gate=Math.pow(.5+.5*Math.cos(phase*Math.PI*2),2.4);
+ return {title:clamp(.06+.48*gate+.46*a+.18*energy),wave:clamp(.72*bass+.28*a),field:clamp(.42*energy+.34*bass+.24*a),palette:((t*49+150)%360+360)%360};
+}
+export function glitchPerspectivePoint(w,h,side,row,col,t,level=0){
+ const u=Math.min(w,h),f=row/26,z=.07+.93*Math.pow(f,1.52),q=(col-40)/40,phase=t*.72;
+ const wave=(Math.sin(q*10+phase+f*5)*.027+Math.sin(q*17-phase*.83+f*7)*.012)*(1+.5*level);
+ return {x:w*.5+q*w*.68*z+u*.028*Math.sin(f*8+phase)*z,
+ y:h*.5+side*(h*(.245+.30*Math.pow(f,1.5))+u*wave),
+ size:u*(.0008+.0045*z),depth:z,alpha:clamp(.17+.62*z+.21*level)};
+}
+export function glitchNebulaPoint(w,h,side,row,col,t,level=0){
+ const u=Math.min(w,h),f=col/95,q=row/25-.5,x=f*w,phase=t*.86;
+ const wave=Math.sin(f*13+phase+q*4)*.032+Math.sin(f*25-phase*.7+q*6)*.018+Math.sin(f*43+phase*.38)*.009;
+ const dist=h*(.245+q*.19)+u*(wave*(1+.42*level)+q*.021*Math.sin(f*8-phase));
+ return {x,y:h*.5+side*dist};
+}
+export function glitchTitleSlices(t,hit,count=28){
+ const out=[],a=clamp(hit);
+ for(let i=0;i<count;i++){
+  const f=(i+.5)/count,osc=Math.sin(t*31+i*1.93),chunk=Math.sin(t*17+Math.floor(i/3)*2.7),gate=Math.pow(Math.abs(chunk),5);
+  const shift=a*(.031*osc+.078*gate*Math.sign(chunk)),stretch=1+a*.18*Math.sin(t*22+i*.86);
+  const dropout=a>.55&&Math.sin(t*43+i*7.3)>.63;
+  out.push({from:i/count,to:(i+1)/count,shift,stretch,alpha:dropout?.18:1-a*.28*gate,chroma:a*(.008+.014*gate)});
+ }
+ return out;
+}
+export function glitchWaveCurve(s,w,h,t,trail=0){
+ const l=glitchWaveLayout(w,h),pulse=glitchPulse(s,t),n=128;
+ const bass=clamp(Number(s.bass)||0),energy=clamp(Number(s.energy)||0),attack=clamp(Math.max(Number(s.onset)||0,Number(s.beat)||0));
+ const group=clamp(.70*bass+.19*attack+.11*energy);
+ const sample=f=>{
+  const p=clamp(f)*63,i=Math.floor(p),q=p-i;
+  const a=clamp(Math.abs(Number(s.wave?.[i])||0)),b=clamp(Math.abs(Number(s.wave?.[Math.min(63,i+1)])||0));
+  return a+(b-a)*q;
+ };
+ return Array.from({length:n},(_,i)=>{
+  const f=i/(n-1),center=.16+trail*.011,notch=Math.exp(-Math.pow((f-center)/(.052+trail*.006),2));
+  const echo=.17*Math.exp(-Math.pow((f-.32-trail*.013)/.062,2))+.07*Math.exp(-Math.pow((f-.61)/.052,2));
+  const taper=Math.pow(Math.sin(Math.PI*f),.60),v=(sample(f-.025)+2*sample(f)+sample(f+.025))/4;
+  const depth=clamp(group*(notch+echo)*(.84+trail*.035)+v*.22*taper);
+  const wobble=depth*pulse.wave*.055*Math.sin(f*21-t*9+trail*.65);
+  return [l.x+f*l.width,l.y+l.amplitude*clamp(depth+wobble)];
+ });
+}
+let glitchTitleMask=null,glitchTitleTint=null;
+function glitchSurface(c,old,w,h){return old&&old.width===w&&old.height===h?old:stageCanvas(c,w,h);}
+export function drawGlitchTitle(c,value,w,h,t,hit,palette=190){
  if(!value)return;
- const b=glitchTitleLayout(w,h),shift=hit*Math.min(w,h)*.012*Math.sin(t*29);
- c.save();try{
-  c.font='900 '+b.size+'px Arial, sans-serif';
-  c.textAlign='center';c.textBaseline='middle';
-  if(!/[\r\n]/.test(value)&&c.measureText(value).width<=w*.86&&captionInkFits(c,value,w*.92,b.h,hit>.05?Math.abs(shift):0)&&captionInkFits(c,value,w*.92,b.h,hit>.05?-Math.abs(shift):0)){
-   if(hit>.05){label(c,value,b.x+shift,b.y,b.size,{max:w*.86,weight:'900',color:'#ff43ac',alpha:hit*.8});label(c,value,b.x-shift,b.y,b.size,{max:w*.86,weight:'900',color:'#33e9ff',alpha:hit*.8});}
-   label(c,value,b.x,b.y,b.size,{max:w*.86,weight:'900',glow:'#ce69fa'});return;
-  }
-  c.textAlign='center';c.textBaseline='middle';
-  const layout=layoutText(c,value,b.w,b.h,b.size,{weight:'900',font:'Arial, sans-serif',lineHeight:1.08,ink:true}),ink=layout.ink;
-  const clipHalf=w*.46;
-  c.translate(b.x,b.y);c.beginPath();c.rect(-clipHalf,-b.h/2,clipHalf*2,b.h);c.clip();
-  c.font='900 '+layout.size+'px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';
-  const step=layout.size*layout.lineHeight,first=-(layout.lines.length-1)*step/2+clamp(0,-b.h/2+ink.top,b.h/2-ink.bottom);
-  function pass(x,col,alpha,blur){c.save();try{
-   c.globalAlpha*=alpha;c.fillStyle=col;c.shadowColor=col;c.shadowBlur=blur;
-   for(let i=0;i<layout.lines.length;i++){
-    const {left,right}=ink.lines[i],px=clamp(x,-clipHalf+left,clipHalf-right);
-    c.fillText(layout.lines[i],px,first+i*step,b.w);
+ const b=glitchTitleLayout(w,h),mw=Math.ceil(Math.min(1400,b.w*1.5)),mh=Math.ceil(Math.max(1,b.h*mw/b.w));
+ glitchTitleMask=glitchSurface(c,glitchTitleMask,mw,mh);glitchTitleTint=glitchSurface(c,glitchTitleTint,mw,mh);
+ const g=glitchTitleMask.getContext('2d'),q=glitchTitleTint.getContext('2d'),sx=mw/b.w,sy=mh/b.h;
+ g.save();try{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,mw,mh);g.setTransform(sx,0,0,sy,0,0);
+ sceneCaption(g,value,{x:b.w/2,y:b.h/2,w:b.w*.91,h:b.h*.86,size:b.size},[{font:'Arial Black, Arial, sans-serif',weight:'900',color:'#ffffff'}]);
+ }finally{g.restore();}
+ const left=b.x-b.w/2,top=b.y-b.h/2,parts=glitchTitleSlices(t,hit);
+ function tint(col){q.save();try{q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,mw,mh);q.drawImage(glitchTitleMask,0,0);q.globalCompositeOperation='source-in';rect(q,0,0,mw,mh,col);}finally{q.restore();}}
+ function paint(surface,offset,alpha,primary){
+  c.save();try{
+   c.beginPath();c.rect(w*.04,top-b.h*.09,w*.92,b.h*1.18);c.clip();
+   for(const p of parts){
+    const y0=Math.floor(p.from*mh),y1=Math.floor(p.to*mh),n=y1-y0;if(n<=0)continue;
+    const y=top+y0/sy,shift=p.shift*b.w,ww=b.w*p.stretch;
+    c.globalAlpha=alpha*p.alpha;
+    const chroma=primary?0:p.chroma*b.w*offset;
+    c.drawImage(surface,0,y0,mw,n,b.x-ww/2+shift+chroma,y,ww,n/sy+.12);
    }
-  }finally{c.restore();}}
-  if(hit>.05){pass(shift,'#ff43ac',hit*.8,0);pass(-shift,'#33e9ff',hit*.8,0);}
-  pass(0,'#ffffff',1,14);
+  }finally{c.restore();}
+ }
+ // A clean phase remains fully legible. The distorted phases use actual
+ // displaced glyph raster fragments, not a whole-word lateral RGB shift.
+ c.save();try{
+  c.globalAlpha=.15+.28*(1-hit);c.filter='blur('+Math.max(1,b.size*.055)+'px)';c.drawImage(glitchTitleMask,left,top,b.w,b.h);
  }finally{c.restore();}
+ if(hit>.10){tint('hsl('+((palette+92)%360)+',100%,61%)');paint(glitchTitleTint,-1,hit*.78,false);tint('hsl('+((palette+230)%360)+',100%,65%)');paint(glitchTitleTint,1,hit*.70,false);}
+ if(hit>.53){tint('hsl('+palette+',90%,69%)');paint(glitchTitleTint,0,.90,true);}else paint(glitchTitleMask,0,1,true);
+ // Small broken pieces remain inside the title region and never modify
+ // the original text string or the separate artist/track credits.
+ if(hit>.50){
+  c.save();try{c.beginPath();c.rect(w*.04,top,w*.92,b.h);c.clip();
+   for(let i=0;i<18;i++){const yy=Math.floor((.14+.72*rnd(i+317))*mh),xx=Math.floor((.20+.60*rnd(i+451))*mw),sw=Math.max(1,Math.min(mw-xx,Math.floor(mw*(.008+.04*rnd(i+601))))),sh=Math.min(mh-yy,Math.max(1,Math.floor(mh*.08)));
+    c.globalAlpha=hit*.48;c.drawImage(glitchTitleMask,xx,yy,sw,sh,left+xx/sx+Math.sin(t*34+i)*b.w*.04,top+yy/sy,sw/sx,sh/sy);}
+  }finally{c.restore();}
+ }
 }
 export function glitchCreditBox(w,h){
- return {x:w/2,y:h*.91,w:w*.9,h:h*.11,size:Math.min(w,h)*.026};
+ return {x:w/2,y:h*.94,w:w*.9,h:h*.09,size:Math.min(w,h)*.034};
 }
 export function glitchGridPoint(w,h,side,row,col,t){
  const f=row/13,u=Math.min(w,h),depth=.54+.46*f;
@@ -2872,16 +2931,80 @@ export function glitchWaveDeflection(s,i){
  .64*Math.abs(visualWaveSample(s,index))+
  .18*Math.abs(visualWaveSample(s,Math.min(63,index+1)));
 }
+let glitchFieldSurface=null;
+function glitchField(c,w,h,s,t,p){
+ // Both half-spaces are the same perspective construction. The broad
+ // interference band and foreground radial point grid are separate depths.
+ const fw=Math.min(896,Math.ceil(w)),fh=Math.max(1,Math.round(fw*h/w)),sx=fw/w,sy=fh/h;
+ glitchFieldSurface=glitchSurface(c,glitchFieldSurface,fw,fh);
+ const g=glitchFieldSurface.getContext('2d'),u=Math.min(w,h),bands=spectrumLevels(s,{},96);
+ g.save();try{
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(sx,0,0,sy,0,0);
+  g.globalCompositeOperation='screen';
+  for(const side of [-1,1]){
+   for(let row=0;row<=25;row++){
+    const f=row/25,base=p.palette+side*14+f*98;
+    // Short joined segments use a coherent spatial hue gradient.
+    for(let group=0;group<8;group++){
+     const pts=[];
+     for(let i=group*12;i<=Math.min(95,(group+1)*12);i++){
+      const v=bands[i],q=glitchNebulaPoint(w,h,side,row,i,t,.65*v+.35*p.field);
+      pts.push([q.x,q.y]);
+     }
+     const hue=(base+group*24+20*Math.sin(t*.9+group*.7)+360)%360;
+     const a=(.21+.22*p.field)*(.65+.35*Math.sin(f*Math.PI));
+     line(g,pts,'hsla('+hue+',100%,57%,'+a+')',u*(.005+.007*Math.sin(f*Math.PI)));
+    }
+   }
+   // Dense projected points: spacing and apparent size increase with
+   // depth. Group by row and colour, not hundreds of shadow operations.
+   for(let row=0;row<=26;row++){
+    for(let group=0;group<9;group++){
+     const hue=(p.palette+group*37+row*7+side*22+360)%360;
+     g.beginPath();
+     for(let i=group*9;i<Math.min(81,(group+1)*9);i++){
+      const v=bands[Math.min(95,Math.round(i*95/80))],q=glitchPerspectivePoint(w,h,side,row,i,t,v);
+      if(q.x<0||q.x>w||q.y<0||q.y>h)continue;
+      const r=q.size*(.6+.55*rnd(i+row*83)+.32*v);
+      g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.64+.36*q.depth),0,0,TAU);
+     }
+     g.fillStyle='hsla('+hue+',96%,65%,'+(.25+.45*Math.pow(row/26,1.3)+.22*p.field)+')';g.fill();
+    }
+   }
+  }
+ }finally{g.restore();}
+ // One reusable optical layer, two bloom scales plus a sharp point core.
+ c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=.92;c.filter='blur('+Math.max(3,u*.017)+'px)';c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='blur('+Math.max(1,u*.004)+'px)';c.globalAlpha=.88;c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='none';c.globalAlpha=.70;c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
+}
 function glitch(c,w,h,s,t,m,img){
- const cx=w/2,cy=h*.50,u=Math.min(w,h),hit=clamp(Math.max(fx(s,'glitch',s.beat),s.rhythm*.65));rect(c,0,0,w,h,'#080711');for(const side of [-1,1]){atmospheric(c,cx,cy+side*h*.29,w*.68,'#a4284968',.42+.32*s.energy,.24);atmospheric(c,cx,cy+side*h*.35,w*.60,'#674dc268',.34+.18*s.high,.31);}
- const rippleBands=spectrumLevels(s,{},50),sparkBands=spectrumLevels(s,{},35);
- for(const sign of [-1,1]){for(let j=0;j<12;j++){let pts=[],col=`hsla(${glitchFieldHue(t,s,sign,j,0)},92%,58%,${.13+.23*s.high})`;for(let i=0;i<50;i++){let x=w*i/49,y=glitchRippleY(w,h,sign,j,i,t,rippleBands[i]);pts.push([x,y])}c.save();c.shadowColor=col;c.shadowBlur=12;line(c,pts,col,3.5);c.restore()}
- for(let i=0;i<35;i+=4){
-  const pts=Array.from({length:14},(_,j)=>{const p=glitchGridPoint(w,h,sign,j,i,t);return [p.x,p.y]});
-  line(c,pts,`hsla(${glitchFieldHue(t,s,sign,0,i)},85%,65%,${.06+.11*sparkBands[i]})`,.8);
+ const u=Math.min(w,h),p=glitchPulse(s,t),cx=w*.5;
+ rect(c,0,0,w,h,'#05040b');
+ for(const side of [-1,1]){
+  for(let i=0;i<5;i++){
+   const x=w*(.06+i*.22),y=h*.5+side*h*(.246+.023*Math.sin(i*1.7+t*.66));
+   atmospheric(c,x,y,w*.31,'hsla('+((p.palette+i*44+side*16+360)%360)+',100%,50%,.38)',.48+.33*p.field,.24);
+  }
  }
- for(let j=0;j<14;j++)for(let i=0;i<35;i++){const {x,y,size}=glitchGridPoint(w,h,sign,j,i,t);circle(c,x,y,size*(.6+.65*rnd(i+j*51)+.8*sparkBands[i]),`hsla(${glitchFieldHue(t,s,sign,j,i)},90%,65%,${.10+.18*s.energy+.24*sparkBands[i]})`)}}
- rect(c,0,cy-h*.16,w,h*.32,grad(c,0,cy-h*.16,0,cy+h*.16,[[0,'transparent'],[.28,'#060610ef'],[.72,'#060610ef'],[1,'transparent']]));drawGlitchTitle(c,m.title,w,h,t,hit);const waveLayout=glitchWaveLayout(w,h),waveShape=Array.from({length:64},(_,i)=>[i/63,Math.sin(i/63*Math.PI)**.6,glitchWaveDeflection(s,i)]);for(let j=4;j>=0;j--){const pts=waveShape.map(([f,amp,v])=>[waveLayout.x+f*waveLayout.width,waveLayout.y+v*waveLayout.amplitude*(1+j*.20)*amp+j*.9]);c.save();c.globalAlpha=1-j*.14;c.shadowColor=j%2?'#ff98d6':'#8adfff';c.shadowBlur=3+j*2;line(c,pts,'#f4efff',j===0?2:1);c.restore()}sceneCaption(c,[m.artist,m.track].filter(Boolean).join('  —  '),glitchCreditBox(w,h),[{color:'#d2c5e6',weight:'400'}]);shade(c,w,h);
+ glitchField(c,w,h,s,t,p);
+ // Reference has a black central channel; fade only the surrounding
+ // field so the title and white signal keep separate optical identities.
+ rect(c,0,h*.31,w,h*.39,grad(c,0,h*.31,0,h*.70,[[0,'transparent'],[.25,'#040309c7'],[.43,'#030207f8'],[.68,'#030207f8'],[.86,'#040309c7'],[1,'transparent']]));
+ drawGlitchTitle(c,m.title,w,h,t,p.title,p.palette);
+ const l=glitchWaveLayout(w,h);
+ c.save();try{
+  c.lineCap='round';c.lineJoin='round';
+  // Slightly offset trails separate only during musical peaks. The main
+  // trace remains white, continuous and much less corrupted than the text.
+  for(let j=5;j>=1;j--){
+   const pts=glitchWaveCurve(s,w,h,t,j);
+   c.globalAlpha=p.wave*(.12+.072*(6-j));
+   if(c.globalAlpha>0)line(c,pts,j%2?'#c7dff9':'#f8d4e4',Math.max(.65,u*.0017));
+  }
+  const pts=glitchWaveCurve(s,w,h,t,0);
+  c.globalAlpha=.75;c.shadowColor='#c9dfff';c.shadowBlur=u*.010;line(c,pts,'#e5edff',u*.0065);
+  c.shadowBlur=0;c.globalAlpha=1;line(c,pts,'#fffaff',u*.0037);
+ }finally{c.restore();}
+ sceneCaption(c,[m.artist,m.track].filter(Boolean).join('  —  '),glitchCreditBox(w,h),[{font:'Arial, sans-serif',color:'#c8c3d3',weight:'400',alpha:.76}]);
 }
 export function fmtTime(t){const n=Number.isFinite(t)?Math.max(0,Math.floor(t)):0,seconds=String(n%60).padStart(2,'0');if(n<3600)return Math.floor(n/60)+':'+seconds;return Math.floor(n/3600)+':'+String(Math.floor(n/60)%60).padStart(2,'0')+':'+seconds;}
 const lyricCache=new Map();
