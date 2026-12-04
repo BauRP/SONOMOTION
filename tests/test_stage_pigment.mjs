@@ -110,7 +110,7 @@ assert.deepEqual(stageTextureDiagnostics(),prepared,'Prepared stage must not all
 await prepareStageTextures(atlasContext);assert.deepEqual(stageTextureDiagnostics(),prepared);
 console.log('Stage performance: every measured beat, fractional audio time, fixed prewarmed atlas and zero texture builds during playback PASS');
 
- // Plasma Storm: independent original layout, identical absolute timing,
+ // Plasma Storm regression: independent original layout, identical absolute timing,
  // all saturated palette entries and four stationary emitter mounts.
 const palette=new Set(Array.from({length:800},(_,seed)=>stagePigmentPose({seed,age:.09,life:.65,strength:1},960,540).color));
 assert.deepEqual([...palette].sort(),['#ff3808','#eaff00','#ff0072','#bb18ff','#009dff','#00ffe4','#65ff00','#ff7900'].sort());
