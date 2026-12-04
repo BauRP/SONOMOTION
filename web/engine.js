@@ -330,9 +330,9 @@ export function stageFloorStroke(w,h,hy,i){
  return {x,y,end:x+u*(.018+.12*f)*length,alpha:.018+.06*alpha,width:.6+f*1.5};
 }
 export function stageCaptionBoxes(w,h){
- const u=Math.min(w,h),portrait=h>w*1.3,social=socialShape(w,h);
- return {title:{x:w*.50,y:h*(portrait?.315:.335),w:w*.86,h:h*.17,size:Math.min(u*(social?.079:.074),w*.093)},
-  subtitle:{x:w*.50,y:h*.635,w:w*.81,h:h*.10,size:u*(social?.038:.035)}};
+ const u=Math.min(w,h),social=socialShape(w,h);
+ return {title:{x:w/2,y:h*(social?.49:.50),w:w*.85,h:h*.15,size:Math.min(u*(social?.044:.035),w*.07)},
+  subtitle:{x:w/2,y:h*(social?.84:.81),w:w*.83,h:h*.12,size:u*(social?.026:.022)}};
 }
 // Branch topology is stable across frames; only curvature and reach move.
 const plasmaSeeds=Array.from({length:5},(_,j)=>Array.from({length:26},(_,k)=>{
@@ -392,29 +392,26 @@ export function stageEventsAt(data,t,previous=null){
 const stageColors=['#ff3808','#eaff00','#ff0072','#bb18ff','#009dff','#00ffe4','#65ff00','#ff7900'];
 export function stagePigmentPose(event,w,h){
  const {seed,age,life,strength}=event,q=clamp(age/life),u=Math.min(w,h);
- const rise=clamp(age/.026),decay=Math.pow(1-clamp((q-.19)/.81),1.12);
- const fade=rise*decay,expand=.72+.70*(1-Math.exp(-4.7*q));
- const r=u*(.071+.136*strength)*(.74+.49*rnd(seed+4));
- // Independent streams travel along a shared diagonal vortex field instead of
- // random circular explosions scattered across the whole screen.
- const side=rnd(seed+5)<.5?-1:1,track=rnd(seed+7),lane=rnd(seed+8);
- const margin=Math.min(w*.20,r*.88);
- const x=clamp(margin+(w-2*margin)*track+side*u*.11*q,margin,w-margin);
- const y=h*(.23+.34*lane)+side*u*.09*Math.sin(q*1.7);
- return {q,fade,r,expand,x,y,angle:side*(.36+.50*rnd(seed+9))+.32*q,color:stageColors[Math.floor(rnd(seed+10)*stageColors.length)]};
+ const rise=clamp(age/.026),decay=Math.pow(1-clamp((q-.20)/.80),1.18);
+ const fade=rise*decay,expand=.78+.64*(1-Math.exp(-4.7*q));
+ const r=u*(.065+.138*strength)*(.70+.58*rnd(seed+4));
+ const a=rnd(seed+5)*TAU,drift=u*(.075+.18*rnd(seed+6))*q;
+ const margin=Math.min(w*.25,r*1.05);
+ return {q,fade,r,expand,x:margin+(w-2*margin)*rnd(seed+7)+Math.cos(a)*drift,
+  y:h*(.065+.86*rnd(seed+8))+Math.sin(a)*drift*.72,
+  angle:rnd(seed+9)*TAU+q*.35,color:stageColors[Math.floor(rnd(seed+10)*stageColors.length)]};
 }
-// Four actual emitter positions in the hall; rear and overhead pairs follow
-// independent continuous pan/tilt curves, with a shared acoustic envelope.
+// Two independently panning and tilting moving heads. Their lens, beam and floor
+// footprint are derived from the same direction, not unrelated animated dots.
 export function stageLampPose(w,h,t,s,side){
  const u=Math.min(w,h),beat=clamp(s.beat||0),onset=clamp(s.onset||0),energy=clamp(s.energy||0);
- const cue=clamp(.72*beat+.48*onset),sign=Math.sign(side),upper=Math.abs(side)===2;
- const phase=t*(sign<0?1.16:.94)+side*1.7+(upper?.8:0);
- const x=w*(.5+sign*(upper?.365:.235)),y=h*(upper?.11:.44);
- const a=(upper?Math.PI/2:-Math.PI/2)+Math.sin(phase)*1.49+Math.sin(phase*.43+side)*.53+sign*cue*.24;
- const dx=Math.cos(a),dy=Math.sin(a),length=u*(upper?.78:.55)+u*.20*cue;
+ const cue=clamp(.72*beat+.48*onset),phase=t*(side<0?1.16:.94)+side*1.7;
+ const x=w*(.5+side*(.194+.052*Math.sin(t*.68+side))),y=h*(.468+.022*Math.sin(t*.92+side));
+ const a=-Math.PI/2+Math.sin(phase)*1.49+Math.sin(phase*.43+side)*.53+side*cue*.24;
+ const dx=Math.cos(a),dy=Math.sin(a),length=u*(.47+.25*cue);
  const aimX=x+dx*length,aimY=y+dy*length;
  const footprint=clamp((x+dx*u*(.21+.15*cue))/w,.035,.965)*w;
- return {x,y,angle:a,aimX,aimY,footprint,power:clamp(.045+(upper?.72:.88)*cue+.08*energy),spread:u*(.10+.13*cue)};
+ return {x,y,angle:a,aimX,aimY,footprint,power:clamp(.045+.88*cue+.08*energy),spread:u*(.12+.13*cue)};
 }
 // Scene 01 procedural material textures; created once and reused across frames.
 // Independent of the audio clock and of all other scene renderers.
@@ -436,17 +433,16 @@ function stageTexture(c,key,w,h,paint){
  if(stageTextureCache.size>256)stageTextureCache.delete(stageTextureCache.keys().next().value);
  return a;
 }
-// Dark honed stone: projected fine-grain surface, broken specular lobes,
-// and subtle straight joints. All quiet-state materials are neutral.
+// Projected rough wet ground: anisotropic multi-frequency normal/roughness field.
 function stageGround(c,kind){return stageTexture(c,'ground:'+kind,kind==='base'?896:320,240,(d,i,x,y)=>{
- const z=1/(.12+y*.88),X=(x-.5)*z,Y=z*2.5;
- const broad=stageNoise(X*8,Y*5,29),mid=stageNoise(X*28,Y*29,71),fine=stageNoise(X*92,Y*125,91);
- const ridge=Math.pow(clamp(.16+.41*broad+.43*mid+.36*fine),2.2);
- const grain=stageNoise(X*145,Y*180,19),seam=Math.min((X*2.4+100)%1,1-(X*2.4+100)%1);
+ const z=1/(.08+y*.92),X=(x-.5)*z,Y=z*2.65;
+ const broad=stageNoise(X*13,Y*6,29),mid=stageNoise(X*27,Y*30,71),fine=stageNoise(X*76,Y*116,91);
+ const ridge=Math.pow(clamp(.24+.48*broad+.48*mid+.33*fine),3.4);
+ const pit=stageNoise(X*54,Y*55,35),grain=stageNoise(X*130,Y*177,19);
  let v;
- if(kind==='base')v=(11+31*broad+18*mid+11*fine)*(1-.48*y)*(seam<.012?.63:1);
- else {const width=.12+.24*y,fall=Math.exp(-Math.pow((x-.5+(mid-.5)*.034)/width,2)*1.4);v=255*fall*(.10+.90*ridge)*Math.exp(-y*1.20)*Math.min(1,y*19);}
- v=clamp(v+(grain-.5)*7,0,255);d[i]=d[i+1]=d[i+2]=v;d[i+3]=kind==='base'?255*clamp(y*9):255;
+ if(kind==='base')v=(8+34*broad+20*mid+14*fine)*(1-.58*y)*(1-.60*clamp((.43-pit)*3));
+ else {const width=.13+.20*y,fall=Math.exp(-Math.pow((x-.5+(mid-.5)*.032)/width,2)*1.6);v=255*fall*(.16+.84*ridge)*Math.exp(-y*1.35)*Math.min(1,y*21);}
+ v=clamp(v+(grain-.5)*5,0,255);d[i]=d[i+1]=d[i+2]=v;d[i+3]=kind==='base'?255*clamp(y*9):255;
 });}
 function stageFloorSurface(c,w,h,hy,lamps,poses){
  const u=Math.min(w,h),depth=h-hy;
@@ -493,64 +489,41 @@ function stageBurstTexture(c,variant,phase,color){
  const N=384,a=stageCanvas(c,N,N),g=a.getContext('2d'),q=phase/24,seed=1949+variant*173;
  const hot=Math.pow(1-clamp((q-.12)/.30),2),expand=.27+.73*Math.pow(q,.60),R=N*.43;
  g.translate(N/2,N/2);g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
- // An original elongated torsion ribbon. Each strand is transported along
- // a bent spatial spine, with near/far crossings, diffuse envelope, hot
- // ignition and fine discontinuous sparks. No borrowed source imagery.
- const hand=variant%2?1:-1,span=R*(.61+.37*expand),twist=hand*(1.6+.22*variant),shape=.67+.15*(variant%3);
- const spine=(f,lane=0)=>{
-  const arc=(f-.5)*Math.PI*1.30,theta=twist*f+q*2.2+lane;
-  return [span*(2*f-1)*(.80+.15*Math.cos(theta)),
-   span*(shape*.46*Math.sin(arc)+.38*Math.sin(theta)*Math.sin(Math.PI*f))+lane*R*.049];
- };
- // Broad colored volume, white ignition confined to the ribbon's leading knot.
- for(let j=0;j<13;j++){
-  const f=j/12,[x,y]=spine(f),rad=R*(.12+.22*Math.sin(Math.PI*f))*(.68+.35*expand);
-  const bloom=g.createRadialGradient(x,y,0,x,y,rad);
-  bloom.addColorStop(0,color+'c8');bloom.addColorStop(.38,color+'55');bloom.addColorStop(1,color+'00');
-  g.globalAlpha=(.32+.33*hot)*(1-q);g.fillStyle=bloom;g.fillRect(x-rad,y-rad,rad*2,rad*2);
- }
- if(hot>.01)for(let j=0;j<8;j++){
-  const f=.22+j*.065,[x,y]=spine(f),rad=R*(.075+.105*rnd(seed+j*39))*expand;
-  const bloom=g.createRadialGradient(x,y,0,x,y,rad);
-  bloom.addColorStop(0,'#ffffff');bloom.addColorStop(.32,'#ffffff');bloom.addColorStop(.60,color);bloom.addColorStop(1,color+'00');
-  g.globalAlpha=hot*.96;g.fillStyle=bloom;g.fillRect(x-rad,y-rad,rad*2,rad*2);
- }
- // Turbulent volumes attached to the curved flow: different lifetimes,
- // sizes and depths, with fine mottling rather than smooth neon outlines.
- for(let j=0;j<108;j++){
-  const id=seed+j*139,ttl=.28+.72*rnd(id+1);if(q>=ttl)continue;
-  const f=rnd(id+2),lane=(rnd(id+3)+rnd(id+4)-1)*4.8,[sx,sy]=spine(f,lane);
-  const spread=R*(.025+.11*q),x=sx+(rnd(id+5)-.5)*spread,y=sy+(rnd(id+6)-.5)*spread;
-  const rad=R*(.017+.065*rnd(id+7))*(.56+.44*expand);
-  const mist=g.createRadialGradient(x,y,0,x,y,rad);
-  mist.addColorStop(0,color+'c8');mist.addColorStop(.47,color+'4c');mist.addColorStop(1,color+'00');
-  g.globalAlpha=(.30+.27*hot)*Math.pow(1-q/ttl,.8);
-  g.fillStyle=mist;g.fillRect(x-rad,y-rad,rad*2,rad*2);
- }
- // Continuous bent filaments, with stable seeded lane topology and staggered
- // disintegration. Thin warm cores sit inside softer colored bands.
- for(let j=0;j<24;j++){
-  const id=seed+j*197,lane=(rnd(id+1)-.5)*4.5,ttl=.36+.64*rnd(id+2);
-  if(q>=ttl)continue;
-  const start=.03+.21*rnd(id+3)+q*.10,end=.97-.16*rnd(id+4)-q*.16;
-  const alpha=Math.pow(1-q/ttl,.85),width=(.6+2.8*rnd(id+5))*(1-.63*q);
-  g.beginPath();
-  for(let k=0;k<=28;k++){
-   const f=start+(end-start)*k/28,[x,y]=spine(f,lane);
-   const ripple=R*(.018+.013*Math.sin(lane*7))*Math.sin(f*24+lane*4+q*3)*Math.sin(Math.PI*f);
-   if(!k)g.moveTo(x,y+ripple);else g.lineTo(x,y+ripple);
+ // A brief overexposed mass, split into irregular lobes rather than a circular ball.
+ if(hot>.01){
+  for(let j=0;j<12;j++){
+   const id=seed+j*197,ang=j*2.399963,rr=R*expand*(.12+.38*rnd(id+3)),x=Math.cos(ang)*rr,y=Math.sin(ang)*rr,rad=R*expand*(.14+.19*rnd(id+5));
+   const bloom=g.createRadialGradient(x,y,0,x,y,rad);bloom.addColorStop(0,'#ffffff');bloom.addColorStop(.27,'#ffffff');bloom.addColorStop(.48,color);bloom.addColorStop(1,color+'00');
+   g.globalAlpha=hot*.90;g.fillStyle=bloom;g.fillRect(x-rad,y-rad,rad*2,rad*2);
   }
-  g.strokeStyle=color;g.lineWidth=width*3.4;g.globalAlpha=alpha*.16;g.stroke();
-  g.lineWidth=width;g.globalAlpha=alpha*.72;g.stroke();
-  if(hot>.01&&j%3===0){g.strokeStyle='#ffffff';g.lineWidth=width*.66;g.globalAlpha=hot*alpha*.8;g.stroke();}
  }
- for(let k=0;k<240;k++){
-  const id=seed+k*113,ttl=.23+.77*rnd(id+21);if(q>=ttl)continue;
-  const f=rnd(id+22),lane=(rnd(id+23)-.5)*5,[x,y]=spine(f,lane);
-  const drift=R*q*(.05+.25*rnd(id+24)),angle=twist*f+lane,px=x+Math.cos(angle)*drift,py=y+Math.sin(angle)*drift;
-  const width=.6+1.9*rnd(id+25);
-  g.globalAlpha=.76*Math.pow(1-q/ttl,.8);g.fillStyle=k%9===0&&hot>.24?'#fff':color;
-  g.fillRect(px,py,width*(1+q*2),width);
+ // Unequal coherent jets, each with a local turbulent flow and independently dying strands.
+ for(let j=0;j<13;j++){
+  const id=seed+j*197,heading=j*2.399963+(rnd(id+1)-.5)*.8,reach=R*(.28+.65*rnd(id+2))*expand;
+  const skew=(rnd(id+3)-.5)*1.5,spread=R*(.08+.16*rnd(id+4))*expand;
+  const vx=Math.cos(heading),vy=Math.sin(heading),nx=-vy,ny=vx;
+  for(let k=0;k<52;k++){
+   const n=id+k*59,ttl=.29+.71*rnd(n+5);if(q>=ttl)continue;
+   const s=rnd(n+6),cross=(rnd(n+7)+rnd(n+8)-1)*spread;
+   const length=reach*(.23+.90*s),curl=Math.sin(s*6+skew+q*2.2)*spread*.75;
+   const slip=(rnd(n+10)-.5)*R*q*.30;
+   const x=vx*length+nx*(cross+curl+slip),y=vy*length+ny*(cross+curl+slip);
+   const tangent=heading+Math.sin(s*5+skew+q*2.7)*1.18+(rnd(n+11)-.5)*1.2;
+   const len=(1.3+9*rnd(n+12))*expand*(1-.53*q),width=(.65+3.1*rnd(n+13))*(1-.68*q);
+   const alpha=clamp((.23+.77*rnd(n+14))*Math.pow(1-q/ttl,.72));
+   g.strokeStyle=color;g.globalAlpha=alpha*.88;g.lineWidth=width;
+   g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(tangent+.52)*len*.48,y+Math.sin(tangent+.52)*len*.48,x+Math.cos(tangent)*len,y+Math.sin(tangent)*len);g.stroke();
+   // Fine discontinuous grains are transported by the same local flow, not a circular contour.
+   if(k%3===0){g.globalAlpha=alpha*.75;g.fillStyle=color;g.fillRect(x+nx*len*.7,y+ny*len*.7,Math.max(.65,width*.64),Math.max(.65,width*.64));}
+   if(hot>.015&&rnd(n+15)<.72){g.strokeStyle='#ffffff';g.globalAlpha=hot*alpha*.90;g.lineWidth=width*.82;g.stroke();}
+  }
+ }
+ // Separate small ejecta continue outwards after the luminous mass breaks apart.
+ for(let k=0;k<160;k++){
+  const n=seed+k*113,ttl=.20+.80*rnd(n+21);if(q>=ttl)continue;
+  const ang=rnd(n+22)*TAU,rr=R*(.10+.82*rnd(n+23))*expand,x=Math.cos(ang)*rr,y=Math.sin(ang)*rr;
+  const width=.5+1.6*rnd(n+24);g.globalAlpha=.65*Math.pow(1-q/ttl,.85);g.fillStyle=k%9===0&&hot>.25?'#fff':color;
+  g.fillRect(x,y,width*(1+q*1.6),width);
  }
  // OffscreenCanvas transfer finalizes the texture before playback. The
  // Skia/DOM fallback retains the canvas, with the same deterministic pixels.
@@ -594,76 +567,52 @@ export function stageCaptionMotion(s,t,u,lower=false){
 }
 function stageText(c,value,box,s,t,u,lower,customFont=null){
  if(!value)return;
- const move=stageCaptionMotion(s,t,u,lower),text=String(value),size=box.size*(lower?.94:1);
+ const move=stageCaptionMotion(s,t,u,lower),text=String(value),size=box.size*(lower?.92:.89);
  c.save();try{
-  c.translate(box.x+move.x*.55,box.y+move.y*.75);c.rotate(move.rotation*.55);c.scale(move.scale,move.scale);
-  const safeW=box.w*.94,safeH=box.h*.80,weight=lower?'500':'700',font=customFont||'Arial, sans-serif';
-  const passes=lower?[{color:'#c7c7c7',weight,font,glow:'#dddddd',blur:2+move.glow*6}]:
-   [{color:'#101010',weight,font,outline:true,width:Math.max(1,size*.075),glow:'#000000',blur:5,dy:Math.max(1,size*.055)},
-    {color:'#ffffff',weight,font,glow:'#ffffff',blur:4+move.glow*13}];
-  sceneCaption(c,text,{...box,x:0,y:0,w:safeW,h:safeH,size,safeInk:true},passes);
+  c.translate(box.x+move.x,box.y+move.y);c.rotate(move.rotation);c.scale(move.scale,move.scale);
+  const safeW=box.w*.90,safeH=box.h*.78,weight='400',color=lower?'#c4c4c4':'#f2f2f2';
+  c.font=weight+' '+size+'px '+(customFont||'Arial, sans-serif');c.textAlign='left';c.textBaseline='middle';
+  const gap=size*(lower?.48:.43),chars=/[\r\n]/.test(text)?[]:Array.from(textClusters(text));
+  const advances=chars.map(ch=>c.measureText(ch).width),width=advances.reduce((a,b)=>a+b,0)+Math.max(0,chars.length-1)*gap;
+  if(chars.length&&width<=safeW){
+   let x=-width/2;c.fillStyle=color;c.shadowColor='#eeeeee';c.shadowBlur=lower?2+move.glow*4:4+move.glow*11;
+   for(let i=0;i<chars.length;i++){c.fillText(chars[i],x,0);x+=advances[i]+gap;}
+  }else{
+   sceneCaption(c,text,{...box,x:0,y:0,w:safeW,h:safeH,size},[{color,weight,font:customFont||'Arial, sans-serif',glow:'#dddddd',blur:3+move.glow*8}]);
+  }
  }finally{c.restore();}
-}
-function stageHall(c,w,h,t,light){
- const u=Math.min(w,h),vx=w*(.53+.014*Math.sin(t*.18)),vy=h*.39;
- rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#070707'],[.45,'#151515'],[.70,'#0b0b0b'],[1,'#080808']]));
- // Receding architectural ribs define a physical volume without WebGL or
- // changing the renderer shared by preview and export. Parallax is bounded.
- for(let i=7;i>=0;i--){
-  const f=i/7,hw=w*(.105+.53*f),top=vy-h*(.11+.43*f),bottom=vy+h*(.055+.235*f);
-  const col='rgba(185,185,185,'+(.045+.12*f+.075*light)+')';
-  c.beginPath();c.moveTo(vx-hw,bottom);c.lineTo(vx-hw,top+h*.12*f);c.quadraticCurveTo(vx-hw*.87,top,vx-hw*.63,top);c.lineTo(vx+hw*.63,top);c.quadraticCurveTo(vx+hw*.87,top,vx+hw,top+h*.12*f);c.lineTo(vx+hw,bottom);
-  c.strokeStyle='rgba(4,4,4,'+(.30+.22*f)+')';c.lineWidth=Math.max(1,u*(.010+.017*f));c.stroke();
-  c.strokeStyle=col;c.lineWidth=Math.max(.8,u*(.002+.005*f));c.stroke();
-  c.strokeStyle='rgba(25,25,25,.65)';c.lineWidth=Math.max(.5,u*.0015);c.stroke();
- }
- // Broad architectural surfaces and receding perspective edges.
- for(const side of [-1,1]){
-  const edge=side<0?0:w,inner=vx+side*w*.16,top=vy-h*.15,bottom=vy+h*.12;
-  c.beginPath();c.moveTo(edge,0);c.lineTo(inner,top);c.lineTo(inner,bottom);c.lineTo(edge,h*.70);c.closePath();
-  c.fillStyle=grad(c,edge,0,inner,h*.52,[[0,'#08080872'],[.52,'#34343422'],[1,'#09090900']]);c.fill();
-  line(c,[[edge,h*.70],[inner,bottom]],'rgba(165,165,165,'+(.12+.12*light)+')',Math.max(1,u*.0025));
-  line(c,[[edge,h*.02],[inner,top]],'rgba(140,140,140,.13)',Math.max(.8,u*.0017));
- }
- for(const side of [-1,1]){
-  const x=w*(side<0?.12:.88);
-  atmospheric(c,x,h*.11,u*.45,'#eeeeee8c',.40+.47*light);
-  atmospheric(c,x,h*.45,u*.36,'#b8b8b845',.42);
- }
 }
 function stage(c,w,h,s,t,m,img,p){
  const hy=h*.70,u=Math.min(w,h),light=clamp(fx(s,'lights',s.beat));
- stageHall(c,w,h,t,light);
- const lamps=[-2,-1,1,2].map(side=>stageLampPose(w,h,t,s,side));
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0b0b0b'],[.50,'#151515'],[.70,'#101010'],[1,'#080808']]));
+ // Broad overhead white haze, black central depth and moving rear heads.
+ for(const side of [-1,1]){
+  const x=w*(side<0?.02:.98);
+  atmospheric(c,x,h*.018,u*.52,'#dddddd9c',.68+.28*light);
+  atmospheric(c,x+side*u*.05,h*.19,u*.47,'#b8b8b845',.66);
+ }
+ const lamps=[stageLampPose(w,h,t,s,-1),stageLampPose(w,h,t,s,1)];
  const strength=clamp(Math.max(s.onset||0,s.beat||0));
  const events=s.stageEvents??(strength>.30&&s.energy>.055?[{seed:23,age:.12,life:.82,strength,high:s.high||0}]:[]);
  const poses=events.map(event=>[event,stagePigmentPose(event,w,h)]);
  stageFloorSurface(c,w,h,hy,lamps,poses);
  for(const l of lamps){atmospheric(c,l.x,l.y,u*.16,'#eeeeee65',l.power*.68);stageBeam(c,l);}
- // Depth-layered dust, wrapping invisibly beyond the edges.
- for(let i=0;i<80;i++){
-  const z=rnd(i+800),pad=u*.05,xx=((rnd(i+500)*(w+2*pad)+t*(2+z*16))%(w+2*pad))-pad;
-  const yy=((rnd(i+600)*(h+2*pad)+t*(3+z*10))%(h+2*pad))-pad;
-  const a=.035+.14*z*z,len=u*(.002+.011*z*z);
-  line(c,[[xx,yy],[xx-len*.72,yy-len*.45]],'rgba(205,205,205,'+a+')',.55+z*z*1.7);
+ // In-air debris traverses the full scene; brighter, longer near-camera streaks.
+ for(let i=0;i<72;i++){
+  const z=rnd(i+800),xx=((rnd(i+500)*w+t*(3+z*18))%(w+40))-20,yy=((rnd(i+600)*h+t*(5+z*17))%h);
+  const a=.035+.16*z*z,len=u*(.002+.017*z*z);
+  line(c,[[xx,yy],[xx-len*.62,yy-len]],'rgba(205,205,205,'+a+')',.55+z*z*2.0);
  }
- // Two separated curved wave rails, not the original straight central line.
- // Actual PCM samples control deflection, with smooth endpoints.
- for(const side of [-1,1]){
-  const pts=Array.from({length:96},(_,i)=>{
-   const f=i/95,j=f*63,k=Math.floor(j),mix=j-k,amp=(s.wave[k]||0)*(1-mix)+(s.wave[Math.min(63,k+1)]||0)*mix;
-   const envelope=Math.sin(Math.PI*f);
-   return [w*(.07+.86*f),h*.505+side*(u*.030+u*.075*envelope)+amp*u*.055*envelope];
-  });
-  line(c,pts,'#dedede27',Math.max(1,u*.0045));line(c,pts,'#f4f4f497',Math.max(.75,u*.0018));
- }
+ // Pigment lighting on the ground is diffuse only; never draw a second cloud there.
+ const pts=Array.from({length:64},(_,i)=>[w*(.035+.93*i/63),h*.50+(s.wave[i]||0)*u*.078]);
+ const echo=pts.map(([x,y])=>[x,h*.50-(y-h*.50)*.56]);
+ line(c,echo,'#bdbdbd36',.8);line(c,pts,'#c8c8c843',1.7);line(c,pts,'#e5e5e583',.8);
  for(const [event,pose] of poses)stagePigment(c,event,pose);
  const captions=stageCaptionBoxes(w,h);
- // A dark translucent contrast pocket never introduces color or obscures
- // the brightest part of the vortex. Text remains independently editable.
- for(const b of Object.values(captions)){const g=c.createRadialGradient(b.x,b.y,0,b.x,b.y,b.w*.54);g.addColorStop(0,'#0808089a');g.addColorStop(1,'#08080800');rect(c,b.x-b.w*.55,b.y-b.h*.60,b.w*1.1,b.h*1.2,g);}
  withTextField(c,m,'title',captions.title,font=>stageText(c,m.title,captions.title,s,t,u,false,font));
+ if(socialShape(w,h))rect(c,0,h*.79,w,h*.12,grad(c,0,h*.79,0,h*.91,[[0,'transparent'],[.48,'#080808a8'],[1,'transparent']]));
  withTextField(c,m,'subtitle',captions.subtitle,font=>stageText(c,m.subtitle,captions.subtitle,s,t,u,true,font));
+ // Softer edges than the old global shade, preserving highlights at the sides.
  const v=c.createRadialGradient(w/2,h*.46,u*.25,w/2,h*.46,Math.max(w,h)*.74);
  v.addColorStop(0,'#00000000');v.addColorStop(1,'#00000042');rect(c,0,0,w,h,v);
 }
