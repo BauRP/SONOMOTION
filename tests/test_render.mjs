@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,13);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,14);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,52); console.log('52 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,56); console.log('56 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1199,4 +1199,18 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  assert(a.some((v,i)=>v!==b[i]),'Actual reflection did not respond to sound');
  const png=canvas.toBufferSync('png');render(ctx,p,m,s,1,w,h);assert(png.equals(canvas.toBufferSync('png')));
  console.log('Rainbow spectrum: true bands, actual reflected pixels and deterministic time PASS');
+ }
+
+ {
+ const {skullRotate,skullCamera,skullProject,skullCage,skullSurface}=await import('../web/engine.js');
+ const cage=skullCage();assert.equal(cage.points.length,12);assert.equal(cage.edges.length,30);
+ for(const p of cage.points)assert(Math.abs(Math.hypot(...p)-1)<1e-8);
+ const quiet=emptySignal(),active=emptySignal();active.bass=.9;active.onset=.9;active.beat=.8;
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(let i=0;i<474;i++){
+  const t=i/30,c=skullCamera(w,h,active,t);assert(c.scale>0&&c.scale<Math.min(w,h)*.55);
+  assert.equal(skullCamera(w,h,quiet,t).hit,0);assert(c.hit>.8);assert.deepEqual(c,skullCamera(w,h,active,2*i/60));
+  for(const p of cage.points){const q=skullProject(skullRotate(p,c.pitch,c.yaw,c.roll),c);assert(q.every(Number.isFinite)&&q[3]>0);}
+ }
+ for(let i=0;i<=30;i++)for(let j=0;j<64;j++){const f=skullSurface(i*Math.PI/30,j*Math.PI/32);assert(f.p.every(Number.isFinite));assert(f.eye>=0&&f.eye<=1&&f.nose>=0&&f.nose<=1);}
+ console.log('Red skull: 3D mesh, cage topology, camera and deterministic projection PASS');
  }
