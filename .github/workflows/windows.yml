@@ -179,7 +179,123 @@ jobs:
           $bundled = Join-Path $root '_internal/ffmpeg.exe'
           if (!(Test-Path $bundled)) { throw 'Bundled FFmpeg missing' }
           $presetDir = Join-Path $root '_internal/Визуализации'
-          if (@(Get-ChildItem $presetDir -Filter '*.mvpreset' -File).Count -ne 15) { throw 'Expected 15 bundled presets' }
+          $expectedPresets = python -c "from package_inventory import STOCK; print(len(STOCK))"
+          if ($LASTEXITCODE -ne 0 -or $expectedPresets -notmatch '^\d+
+          $encoders = & $bundled -hide_banner -encoders 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $encoders -notmatch '\blibx264\b' -or $encoders -notmatch '\baac\b') { throw 'Required encoders missing' }
+          $inventory = Join-Path $root 'FFMPEG-BUILD-INFO.txt'
+          & $bundled -version 2>&1 | Out-File -Encoding utf8 $inventory
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg version failed' }
+          & $bundled -L 2>&1 | Out-File -Append -Encoding utf8 $inventory
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg license info failed' }
+          Get-FileHash $bundled -Algorithm SHA256 | Format-List | Out-File -Append -Encoding utf8 $inventory
+          python collect_notices.py dist/SONOMOTION/THIRD-PARTY-NOTICES $bundled --candidate retained-candidate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $sourceReceipt = @(
+            'licenses/ffmpeg-source-delivery/FFmpeg-SOURCE.txt'
+            'licenses/ffmpeg-source-delivery/source-delivery-evidence.json'
+          )
+          Copy-Item -LiteralPath $sourceReceipt -Destination dist/SONOMOTION/THIRD-PARTY-NOTICES -ErrorAction Stop
+          $sdkNotices = @(Get-ChildItem -LiteralPath $sdkRoot -File | Where-Object { $_.Name -match 'license|notice' })
+          if ($sdkNotices.Count -eq 0) { throw 'WebView2 SDK notices missing' }
+          New-Item -ItemType Directory -Path dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2 -Force | Out-Null
+          $sdkNotices | Copy-Item -Destination dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2
+          python package_inventory.py write dist/SONOMOTION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python package_inventory.py verify dist/SONOMOTION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash dist/SONOMOTION/SONOMOTION.exe -Algorithm SHA256
+      - name: Compile and test Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile installer/MicrosoftEdgeWebview2Setup.exe
+          $signature = Get-AuthenticodeSignature installer/MicrosoftEdgeWebview2Setup.exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Untrusted WebView2 bootstrapper' }
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($compiler) { $iscc = $compiler.Source } else { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
+          & $iscc installer/SONOMOTION.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_branding.py --exe dist/installer/SONOMOTION-Setup-x64.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./installer/test-installed.ps1 -Setup (Resolve-Path dist/installer/SONOMOTION-Setup-x64.exe).Path
+      - name: Deliver verified Windows installer and download link
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.personal_download || inputs.personal_test_draft != '')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PERSONAL_TEST_DRAFT: ${{ inputs.personal_test_draft }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $shortSha = $env:GITHUB_SHA.Substring(0, 12)
+          $tag = $env:PERSONAL_TEST_DRAFT
+          $filename = "SONOMOTION-Setup-x64-$shortSha.exe"
+          $archive = Join-Path $env:RUNNER_TEMP $filename
+          Copy-Item dist/installer/SONOMOTION-Setup-x64.exe $archive
+          if (!(Test-Path $archive -PathType Leaf)) { throw 'Installer not built' }
+          $originalHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksum = "$archive.sha256"
+          "$originalHash  $filename" | Set-Content -LiteralPath $checksum -Encoding ascii
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            # New private draft for this exact successful run; never replace or publish older builds.
+            $tag = "sonomotion-personal-test-$shortSha-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+            gh release create $tag --draft --target $env:GITHUB_SHA --title "SONOMOTION Windows x64 - personal test $shortSha" --notes "Private personal test only. Source commit: $env:GITHUB_SHA. SHA-256: $originalHash. Run the Windows installer. Public distribution is not approved."
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } elseif ($tag -cne "sonomotion-personal-test-$shortSha") {
+            throw 'Draft tag must match this exact commit'
+          }
+          $draftJson = gh release view $tag --json tagName,isDraft,targetCommitish,assets,url
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $draft = $draftJson | ConvertFrom-Json
+          if (!$draft.isDraft -or $draft.tagName -cne $tag -or $draft.targetCommitish -cne $env:GITHUB_SHA -or $draft.assets.Count -ne 0) {
+            throw 'Expected the empty unpublished test draft for this exact commit'
+          }
+          gh release upload $tag $archive $checksum
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $downloadDir = Join-Path $env:RUNNER_TEMP 'sonomotion-personal-download'
+          gh release download $tag --dir $downloadDir --pattern $filename --pattern "$filename.sha256"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $savedHash = (Get-FileHash -LiteralPath (Join-Path $downloadDir $filename) -Algorithm SHA256).Hash.ToLowerInvariant()
+          $savedChecksum = (Get-Content -LiteralPath (Join-Path $downloadDir "$filename.sha256") -Raw).Trim()
+          if ($originalHash -cne $savedHash -or $savedChecksum -cne "$originalHash  $filename") {
+            throw 'Uploaded installer or checksum does not match the verified package'
+          }
+          $state = gh release view $tag --json isDraft,tagName,targetCommitish,assets,url
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $savedDraft = $state | ConvertFrom-Json
+          $expectedAssets = @($filename, "$filename.sha256")
+          $actualAssets = @($savedDraft.assets | ForEach-Object { $_.name })
+          if (!$savedDraft.isDraft -or $savedDraft.tagName -cne $tag -or $savedDraft.targetCommitish -cne $env:GITHUB_SHA -or $actualAssets.Count -ne 2 -or @(Compare-Object $expectedAssets $actualAssets -CaseSensitive).Count -ne 0) {
+            throw 'Expected only verified installer and checksum in the unpublished draft'
+          }
+          $releaseUrl = [uri]$savedDraft.url
+          if ($releaseUrl.Scheme -ne 'https' -or $releaseUrl.Host -ne 'github.com' -or !$releaseUrl.AbsolutePath.StartsWith("/$env:GITHUB_REPOSITORY/releases/tag/")) {
+            throw 'Unexpected draft download page URL'
+          }
+          @(
+            '## Скачать SONOMOTION для Windows x64'
+            ''
+            "[Скачать установщик SONOMOTION]($($releaseUrl.AbsoluteUri))"
+            ''
+            "Файл: $filename"
+            "SHA-256: $savedHash"
+            "Source commit: $env:GITHUB_SHA"
+            ''
+            "Войдите в GitHub под аккаунтом владельца, откройте Assets и скачайте $filename. Файл .sha256 — контрольная сумма, для установки он не нужен."
+            'Запустите установщик, примите условия, выберите папку и нажмите Установить.'
+            'Это личная тестовая сборка, не публичный релиз. Служебные архивы GitHub Actions Artifacts для установки не нужны.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          Write-Output "Personal test installer SHA256 $savedHash"
+      # Package inventory and notices are already verified and included in the private installer.
+      # No actions/upload-artifact dependency: a full Actions storage quota must not block delivery.
+) { throw 'Could not read strict preset inventory' }
+          if (@(Get-ChildItem $presetDir -Filter '*.mvpreset' -File).Count -ne [int]$expectedPresets) { throw "Expected $expectedPresets bundled presets" }
           $encoders = & $bundled -hide_banner -encoders 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0 -or $encoders -notmatch '\blibx264\b' -or $encoders -notmatch '\baac\b') { throw 'Required encoders missing' }
           $inventory = Join-Path $root 'FFMPEG-BUILD-INFO.txt'

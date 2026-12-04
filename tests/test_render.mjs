@@ -1258,8 +1258,8 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {backstageLayout,backstagePulse,backstageGlyph,backstageProgress,backstageTruss}=await import('../web/engine.js');
- const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.onset=1;loud.bands.fill(.8);assert.equal(backstagePulse(quiet),0);assert.equal(backstageGlyph(quiet,0,8),0);assert(backstageGlyph(loud,0,8)>0);assert.equal(backstageProgress(56.9,63).text,'00:56');assert.equal(backstageProgress(70,63).fraction,1);assert.equal(backstageProgress(10,0).fraction,0);
+ const {backstageLayout,backstagePulse,backstageGlyph,backstageGlyphs,backstageScale,backstageProgress,backstageTruss}=await import('../web/engine.js');
+ const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.onset=1;loud.bands.fill(.8);assert.equal(backstagePulse(quiet),0);assert.equal(backstageGlyph(quiet,0,8),0);assert(backstageGlyph(loud,0,8)>0);assert(backstageGlyphs(loud,8).filter(v=>v>0).length<=3);assert(backstageGlyphs(loud,8).filter(v=>v===0).length>=5);assert(backstageScale(quiet)<backstageScale(loud));for(let i=0;i<64;i++){const one=emptySignal();one.bands[i]=1;one.onset=1;assert(backstageGlyphs(one,8).some(v=>v>0),'Lost band '+i);}assert.equal(backstageProgress(56.9,63).text,'00:56');assert.equal(backstageProgress(70,63).fraction,1);assert.equal(backstageProgress(10,0).fraction,0);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=backstageLayout(w,h);for(const b of [l.artist,l.title,l.extra,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);for(let i=0;i<10;i++){const a=backstageTruss(w,h,-1,i),b=backstageTruss(w,h,1,i);assert(Math.abs(a.x+b.x-w)<1e-8&&a.width>0&&a.bottom>a.top);}}
  console.log('Backstage: text regions, reactive glyphs, timer and symmetric perspective PASS');
 }
