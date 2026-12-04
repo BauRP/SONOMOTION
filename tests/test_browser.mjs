@@ -84,12 +84,39 @@ try{
  await page.locator('#res').selectOption('1080');
  await page.waitForFunction(async()=>{const x=(await (await fetch('/api/info')).json()).outputSettings;return x.aspect==='landscape'&&x.resolution==='1080';});
  console.log('Browser: output settings restore and invalid/unauthorized updates rejected PASS');
+ // Preferences are independent of the renderer and output settings.
+ assert.deepEqual(info.uiPreferences,{language:'ru',theme:'dark'});
+ assert.equal(await page.locator('.topright .tag').count(),0);
+ await page.locator('#openSettings').click();
+ assert(await page.locator('#preferences').evaluate(e=>e.open));
+ await page.locator('#uiLanguage').selectOption('en');
+ await page.locator('#uiTheme').selectOption('light');
+ assert.equal(await page.locator('#openLib').textContent(),'Presets folder');
+ assert.equal(await page.locator('[data-id="05-halo"] span').textContent(),'05 · Neon ring');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ assert.equal(await page.locator('html').getAttribute('lang'),'en');
+ await page.waitForFunction(async()=>{const p=(await (await fetch('/api/info')).json()).uiPreferences;return p.language==='en'&&p.theme==='light';});
+ await page.reload();await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ assert.equal(await page.locator('html').getAttribute('lang'),'en');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await page.locator('#openSettings').click();await page.locator('#uiLanguage').selectOption('kk');
+ assert.equal(await page.locator('#openLib').textContent(),'Пресеттер қалтасы');
+ assert.equal(await page.locator('#export').textContent(),'Бейне жасау');
+ await page.keyboard.press('Escape');assert(!(await page.locator('#preferences').evaluate(e=>e.open)));
+ await page.locator('#openSettings').click();await page.locator('#uiLanguage').selectOption('ru');await page.locator('#uiTheme').selectOption('dark');
+ await page.locator('#closeSettings').click();
+ await page.waitForFunction(async()=>{const p=(await (await fetch('/api/info')).json()).uiPreferences;return p.language==='ru'&&p.theme==='dark';});
+ for(const [token,query,status] of [['wrong','language=en&theme=light',403],[info.token,'language=xx&theme=light',400],[info.token,'language=ru&theme=blue',400],[info.token,'language=ru&language=en&theme=dark',400]]){
+  const r=await fetch(base+'/api/ui-preferences?'+query,{method:'POST',headers:{'X-MVS-Token':token},body:''});assert.equal(r.status,status);
+ }
+ console.log('Browser: three languages, two themes, persisted preferences and invalid requests PASS');
  // The standalone source browser uses a prompt; the Windows host has a
  // native folder picker. Exercise choice, cancellation and reload here.
  await page.waitForFunction(()=>!document.getElementById('chooseOut').disabled);
  page.once('dialog',dialog=>dialog.accept(home));
  await page.locator('#chooseOut').click();
  await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,home);
+ assert.equal(await page.locator('#openOut').getAttribute('title'),home);
  await page.reload();
  await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,home);
  page.once('dialog',dialog=>dialog.dismiss());
@@ -98,6 +125,7 @@ try{
  page.once('dialog',dialog=>dialog.accept(info.output));
  await page.locator('#chooseOut').click();
  await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,info.output);
+ assert.equal(await page.locator('#openOut').getAttribute('title'),info.output);
  console.log('Browser: destination choice, cancellation, reload and restore PASS');
  await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>document.getElementById('sceneName').textContent.includes('Неоновое кольцо'));

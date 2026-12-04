@@ -23,6 +23,7 @@ PLAYBACK=PreviewCache()
 SHUTTING_DOWN=threading.Event()
 DECODERS=set()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
+UI_PREFERENCES_LOCK=threading.Lock()
 OUTPUT_FOLDER_LOCK=threading.Lock()
 EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
@@ -595,6 +596,32 @@ def save_output_settings(values):
     return values
 
 
+def validated_ui_preferences(values):
+    if not isinstance(values,dict) or set(values)!={'language','theme'}:
+        raise ValueError('Неверные настройки интерфейса')
+    if values['language'] not in ('ru','en','kk') or values['theme'] not in ('dark','light'):
+        raise ValueError('Неверные настройки интерфейса')
+    return {'language':values['language'],'theme':values['theme']}
+
+
+def load_ui_preferences():
+    with UI_PREFERENCES_LOCK:
+        try:
+            path=HOME/'.ui-preferences.json'
+            if path.stat().st_size<=1024:
+                return validated_ui_preferences(json.loads(path.read_text(encoding='utf-8')))
+        except (OSError,ValueError,TypeError):
+            pass
+        return {'language':'ru','theme':'dark'}
+
+
+def save_ui_preferences(values):
+    values=validated_ui_preferences(values)
+    with UI_PREFERENCES_LOCK:
+        save_preset_preferences(HOME/'.ui-preferences.json',values)
+    return values
+
+
 def checked_output_folder(value,*,require_exists=True):
     if not isinstance(value,str) or not value or len(value)>32767 or '\x00' in value:
         raise ValueError('Неверная папка сохранения')
@@ -970,7 +997,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings()})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences()})
             if path.startswith('/playback/'):
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')
@@ -1043,6 +1070,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     values=json.loads(self.get_body(128*1024).decode('utf-8'))
                     if not isinstance(values,dict) or set(values)!={'path'}: raise ValueError('Неверные параметры папки')
                     return self.send(200,{'output':str(save_output_folder(values['path']))})
+            if u.path=='/api/ui-preferences':
+                if self.body_length(0) or set(q)!={'language','theme'} or any(len(v)!=1 for v in q.values()):
+                    raise ValueError('Неверные настройки интерфейса')
+                return self.send(200,save_ui_preferences({k:v[0] for k,v in q.items()}))
             if u.path=='/api/output-settings':
                 if self.body_length(0) or set(q)!={'aspect','resolution'} or any(len(v)!=1 for v in q.values()):
                     raise ValueError('Неверные настройки видео')
@@ -1171,10 +1202,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if len(chunk)!=count*4: raise ValueError('Неполные аудиоданные')
                 return self.send(200,chunk,'application/octet-stream')
             if u.path=='/api/open-folder':
-                folder=checked_output_folder(str(load_output_folder())) if q.get('kind',[''])[0]=='output' else LIB
+                is_output=q.get('kind',[''])[0]=='output'
+                folder=checked_output_folder(str(load_output_folder())) if is_output else LIB
                 if sys.platform=='win32': os.startfile(str(folder))
                 else: subprocess.Popen(['xdg-open',str(folder)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                return self.send(200,{'ok':True})
+                return self.send(200,{'ok':True,'output':str(folder)} if is_output else {'ok':True})
             if u.path=='/api/import':
                 name=q.get('name',['new.mvpreset'])[0]
                 if (Path(name).name != name or any(char in name for char in '/\\:')

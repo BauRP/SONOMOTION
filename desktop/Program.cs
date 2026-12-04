@@ -188,13 +188,20 @@ namespace SonomotionDesktop
             string message;
             try { message = e.TryGetWebMessageAsString(); }
             catch (ArgumentException) { return; }
-            if (message != "choose-output-folder") return;
+            string language;
+            switch (message)
+            {
+                case "choose-output-folder": case "choose-output-folder:ru": language = "ru"; break;
+                case "choose-output-folder:en": language = "en"; break;
+                case "choose-output-folder:kk": language = "kk"; break;
+                default: return;
+            }
             choosingOutputFolder = true;
             try
             {
                 using (var dialog = new FolderBrowserDialog())
                 {
-                    dialog.Description = "Выберите папку для сохранения готовых видео SONOMOTION";
+                    dialog.Description = language == "en" ? "Choose the folder for finished SONOMOTION videos" : language == "kk" ? "SONOMOTION дайын бейнелерін сақтайтын қалтаны таңдаңыз" : "Выберите папку для сохранения готовых видео SONOMOTION";
                     dialog.ShowNewFolderButton = true;
                     var selected = dialog.ShowDialog(this) == DialogResult.OK ? dialog.SelectedPath : "";
                     if (!closing) view.CoreWebView2.PostWebMessageAsString("output-folder:" + selected);
