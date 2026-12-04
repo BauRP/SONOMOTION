@@ -2462,31 +2462,45 @@ export function cassetteTrace(s,t){
 }
 // Perspective shell faces and a bounded, measured VHS tracking displacement.
 export function cassetteShellGeometry(w,h){
- const portrait=w<h,bw=Math.min(w*(portrait?.65:.35),h*.72),bh=bw*.81,cx=w*(portrait?.48:.49),cy=h*(portrait?.56:.51);
- const x=cx-bw/2,y=cy-bh/2,dx=bw*.09,dy=bh*.035,tilt=bw*.046;
- return {bw,bh,cx,cy,x,y,dx,dy,tilt,top:[[x,y],[x+dx,y-dy],[x+bw+dx,y+tilt-dy],[x+bw,y+tilt]],
- side:[[x+bw,y+tilt],[x+bw+dx,y+tilt-dy],[x+bw+dx,y+tilt+bh-dy],[x+bw,y+tilt+bh]]};
+ const portrait=w<h,bw=Math.min(w*(portrait?.65:.35),h*.72),bh=bw*.77,cx=w*(portrait?.48:.49),cy=h*(portrait?.56:.495);
+ const x=cx-bw/2,y=cy-bh/2,dx=bw*.09,dy=bh*.035,tilt=bw*.028,taper=bh*.080;
+ return {bw,bh,cx,cy,x,y,dx,dy,tilt,taper,top:[[x,y],[x+dx,y-dy],[x+bw+dx,y+tilt-dy],[x+bw,y+tilt]],
+ side:[[x+bw,y+tilt],[x+bw+dx,y+tilt-dy],[x+bw+dx,y+tilt+bh+taper-dy],[x+bw,y+tilt+bh+taper]]};
+}
+export function cassetteProject(g,x,y){
+ // Face height increases toward the right, matching the measured front plane.
+ // The same map positions the case, tape, buttons, side socket and cable.
+ const v=clamp(x/g.bw),sx=g.x+x,sy=g.y+g.tilt*x/g.bw+y*(1+g.taper/g.bh*v);
+ return [sx,sy];
+}
+export function cassetteCablePose(g,s,t,w,h){
+ const end=cassetteProject(g,g.bw+g.dx*.77+g.bw*.15,g.bh*.175);
+ const energy=clamp(Number(s.energy)||0),bass=clamp(Number(s.bass)||0),v=(.004+.019*bass+.005*energy)*h;
+ return {end,points:[[w*.27,h*.754+Math.sin(t*2.2)*v],[w*.30,h*.865+Math.sin(t*2.2-.6)*v],[w*.46,h*.852+Math.sin(t*2.2-1.3)*v],[w*.62,h*.857+Math.sin(t*2.2-2)*v],[end[0]-w*.025,h*.82],[end[0]+w*.017,end[1]+h*.06]]};
 }
 export function cassetteWindowLayout(w,h){
  const portrait=w<h;
  return {x:w*(portrait?.38:.605),y:h*(portrait?.055:0),width:w*(portrait?.59:.395),height:h*(portrait?.25:.25)};
 }
 export function cassetteWindowSpectrum(s,w,h){
- const q=cassetteWindowLayout(w,h),n=80,x=q.x+q.width*.025,span=q.width*.95,step=span/n,base=q.y+q.height*.90,peak=q.height*.22;
+ const q=cassetteWindowLayout(w,h);
+ const n=80,base=q.y+q.height*.90,peak=q.height*.15;
  return Array.from({length:n},(_,i)=>{
   const p=i*63/(n-1),k=Math.floor(p),m=p-k,a=clamp(Number(s.bands[k])||0),b=clamp(Number(s.bands[Math.min(63,k+1)])||0),v=Math.sqrt(a+(b-a)*m);
-  return {x:x+i*step,y:base-peak*v,width:step*.70,height:peak*v,base};
+  // Split at the central mullion so it cannot hide any frequency band.
+  const left=i<40,j=left?i:i-40,start=left?.025:.515,span=left?.43:.46,step=q.width*span/40;
+  return {x:q.x+q.width*start+j*step,y:base-peak*v,width:step*.72,height:peak*v,base};
  });
 }
 export function cassetteDeskLayout(w,h){
  const p=w<h,g=cassetteShellGeometry(w,h),u=Math.min(w,h);
- return {desk:h*(p?.39:.34),lamp:{x:w*.105,y:h*(p?.29:.325),h:h*(p?.22:.31),w:u*.10},
- left:{x:w*(p?-.035:-.025),y:h*(p?.47:.43),w:w*(p?.31:.225),h:u*.043},
- right:{x:w*(p?.71:.785),y:h*(p?.66:.56),w:w*(p?.34:.24),h:u*.055},
- headphones:{x:w*(p?.12:.135),y:h*(p?.68:.65),r:u*(p?.078:.089)},
- cube:{x:w*(p?.79:.79),y:h*(p?.49:.385),size:u*(p?.11:.13)},
+ return {desk:h*(p?.39:.34),lamp:{x:w*.105,y:h*(p?.29:.318),h:h*(p?.22:.31),w:u*.163},
+ left:{x:w*(p?-.035:-.032),y:h*(p?.47:.43),w:w*(p?.31:.225),h:u*.062},
+ right:{x:w*(p?.71:.775),y:h*(p?.66:.51),w:w*(p?.34:.24),h:u*.081},
+ headphones:{x:w*(p?.12:.133),y:h*(p?.68:.624),r:u*(p?.078:.142)},
+ cube:{x:w*(p?.79:.74),y:h*(p?.49:.385),size:u*(p?.11:.166)},
  globe:{x:w*.98,y:h*(p?.36:.21),r:u*.15},
- glasses:{x:w*(p?.72:.86),y:h*(p?.87:.88),r:u*.075},shell:g};
+ glasses:{x:w*(p?.72:.89),y:h*(p?.87:.88),r:u*.128},shell:g};
 }
 export function cassetteTrackingTransform(w,h,s,t){
  const trace=cassetteTrace(s,t),strength=trace.strength,sign=rnd(Math.floor(t*8)+71)<.5?-1:1;
@@ -2519,20 +2533,20 @@ function cassette(c,w,h,s,t,m,img){
 function cassetteMaterial(c,key){
  if(key==='wood')return stageTexture(c,'cassette-wood-v2',768,320,(d,i,x,y)=>{
   const broad=stageNoise(x*5,y*26,301),grain=stageNoise(x*15,y*175,302),fine=stageNoise(x*60,y*410,303);
-  const v=(broad-.5)*40+(grain-.5)*24+(fine-.5)*11;
+  const v=(broad-.5)*32+(grain-.5)*42+(fine-.5)*16;
   d[i]=94+v;d[i+1]=55+v*.7;d[i+2]=42+v*.55;d[i+3]=255;
  });
  if(key==='foam')return stageTexture(c,'cassette-foam-v2',256,256,(d,i,x,y)=>{
-  const p=stageNoise(x*98,y*98,311),q=stageNoise(x*37,y*42,312),v=(p-.5)*94+(q-.5)*36;
-  d[i]=182+v;d[i+1]=85+v*.64;d[i+2]=25+v*.30;d[i+3]=255;
+  const p=stageNoise(x*98,y*98,311),q=stageNoise(x*37,y*42,312),pore=stageHash(Math.floor(x*181),Math.floor(y*181),313),v=(p-.5)*94+(q-.5)*36-(pore>.83?47:0);
+  d[i]=218+v;d[i+1]=104+v*.64;d[i+2]=24+v*.30;d[i+3]=255;
  });
  if(key==='paper')return stageTexture(c,'cassette-paper-v2',512,160,(d,i,x,y)=>{
   const v=(stageNoise(x*6,y*155,321)-.5)*27+(stageNoise(x*96,y*90,322)-.5)*10;
   d[i]=192+v;d[i+1]=157+v;d[i+2]=122+v*.8;d[i+3]=255;
  });
  return stageTexture(c,'cassette-brushed-v2',768,320,(d,i,x,y)=>{
-  const v=(stageNoise(x*7,y*310,331)-.5)*40+(stageNoise(x*48,y*150,332)-.5)*17;
-  d[i]=180+v;d[i+1]=159+v;d[i+2]=137+v;d[i+3]=255;
+  const v=(stageNoise(x*3,y*310,331)-.5)*65+(stageNoise(x*26,y*190,332)-.5)*19+(stageHash(0,Math.floor(y*320),333)-.5)*16;
+  d[i]=192+v;d[i+1]=171+v;d[i+2]=147+v;d[i+3]=255;
  });
 }
 function cassetteShadow(c,x,y,rx,ry,alpha=.8){
@@ -2610,56 +2624,128 @@ function cassetteCube(c,q){
   const p=x+i*z/3,r=y+j*z/3;rounded(c,p+z*.013,r+z*.013,z*.307,z*.307,z*.014,grad(c,p,r,p+z*.3,r+z*.3,[[0,colors[(i*3+j*2)%6]],[1,'#29404c']]),'#17222a');
   const f=i/3,g=j/3;poly(c,[[x+z*f+a*g,y-b*g],[x+z*(f+.31)+a*g,y-b*g],[x+z*(f+.31)+a*(g+.31),y-b*(g+.31)],[x+z*f+a*(g+.31),y-b*(g+.31)]],colors[(i+j+4)%6]);}
 }
-function cassetteGlobe(c,q,s){
- const {x,y,r}=q;circle(c,x,y,r,grad(c,x-r,y-r,x+r,y+r,[[0,'#4b3943'],[.4,'#161724'],[.82,'#403341'],[1,'#11121c']]),'#80626f',1.5);
- c.save();c.beginPath();c.arc(x,y,r*.96,0,TAU);c.clip();
- for(let row=-7;row<=7;row++)for(let k=-7;k<=7;k++){
-  const xx=k/8,yy=row/8,rr=xx*xx+yy*yy;if(rr>.95)continue;
-  const z=Math.sqrt(1-rr),v=stageHash(k,row,421),px=x+r*xx,py=y+r*yy,sz=r*.102*(.55+.45*z),light=(v>.87?.7:.18)+.16*clamp(s.high||0);
-  rect(c,px-sz/2,py-sz/2,sz,sz, 'rgba('+(k<0?'255,167,111':'155,194,255')+','+light*z+')');
+export function cassetteMirrorFacets(r,phase){
+ const faces=[],rows=15,cols=24,view=0.05;
+ const project=(lat,lon)=>[r*Math.cos(lat)*Math.sin(lon),r*Math.sin(lat),Math.cos(lat)*Math.cos(lon)];
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const a=-Math.PI/2+j*Math.PI/rows,b=-Math.PI/2+(j+1)*Math.PI/rows,l=-Math.PI/2+i*Math.PI/cols,rr=-Math.PI/2+(i+1)*Math.PI/cols;
+  const lat=(a+b)/2,lon=(l+rr)/2,normal=[Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)];
+  const pts=[project(a,l),project(a,rr),project(b,rr),project(b,l)].map(p=>[p[0]*(1-view+view*p[2]),p[1]*(1-view+view*p[2])]);
+  const az=lon+phase*.11,lit=Math.pow(Math.max(0,Math.cos(az+1.1)*Math.cos(lat+.22)),18),cool=Math.pow(Math.max(0,Math.cos(az-1.0)*Math.cos(lat+.1)),23);
+  const stripe=Math.pow(Math.max(0,Math.cos(az*3.8+lat*.8)),24)*Math.pow(Math.max(0,Math.cos(lat+.15)),8);
+  faces.push({pts,lit,cool,stripe,depth:normal[2],row:j,col:i});
+ }
+ return faces;
+}
+function cassetteGlobe(c,q,s,t){
+ const {x,y,r}=q;
+ circle(c,x,y,r,grad(c,x-r,y-r,x+r,y+r,[[0,'#432e39'],[.42,'#10111a'],[.82,'#342534'],[1,'#080911']]),'#6b4f59',1.5);
+ const e=clamp(s.energy||0),hi=clamp(s.high||0);
+ c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r*.99,0,TAU);c.clip();
+ for(const tile of cassetteMirrorFacets(r,t)){
+  const {lit,cool,stripe,depth,pts,row,col}=tile,glint=stripe*(.45+.35*hi),shade=.30+.70*depth;
+  const seed=stageHash(col,row,421),base=12+seed*19;
+  const R=(base+lit*205+cool*98+glint*188)*shade,G=(base+lit*142+cool*135+glint*170)*shade,B=(base+lit*69+cool*220+glint*190)*shade;
+  poly(c,pts,'rgb('+Math.min(255,Math.round(R))+','+Math.min(255,Math.round(G))+','+Math.min(255,Math.round(B))+')');
+  line(c,[pts[0],pts[1],pts[2]],'rgba(9,8,16,.58)',Math.max(.55,r*.008));
  }
  c.restore();
+ atmospheric(c,x-r*.38,y-r*.22,r*.48,'#ffc99e35',.45+.35*e,.82);
 }
-function cassettePlayer(c,g,s,t,m){
- const {x,y,bw:w,bh:h,dx,dy,tilt}=g;
- cassetteShadow(c,x+w*.54,y+h+tilt,w*.67,h*.095,.92);
+function cassettePlayerArt(c,g,s,t,m){
+ const {bw:w,bh:h,dx,dy}=g;
  c.save();try{
- c.transform(1,tilt/w,0,1,x,y);
- poly(c,[[0,0],[dx,-dy-tilt*dx/w],[w+dx,-dy-tilt*dx/w],[w,0]],grad(c,0,-dy,w,0,[[0,'#ebd0ad'],[.55,'#a48168'],[1,'#4d5368']]));
- poly(c,[[w,0],[w+dx,-dy-tilt*dx/w],[w+dx,h-dy-tilt*dx/w],[w,h]],grad(c,w,0,w+dx,h,[[0,'#7b4832'],[.35,'#322a2e'],[.85,'#1d283b'],[1,'#597ba3']]));
+ poly(c,[[0,0],[dx,-dy],[w+dx,-dy],[w,0]],grad(c,0,-dy,w,0,[[0,'#ebd0ad'],[.55,'#a48168'],[1,'#4d5368']]));
+ poly(c,[[w,0],[w+dx,-dy],[w+dx,h-dy],[w,h]],grad(c,w,0,w+dx,h,[[0,'#7b4832'],[.35,'#322a2e'],[.85,'#1d283b'],[1,'#597ba3']]));
  rounded(c,-1,0,w+2,h,Math.max(3,h*.018),'#382a26','#30222a');
  c.save();c.beginPath();c.roundRect(0,0,w,h,h*.017);c.clip();c.drawImage(cassetteMaterial(c,'metal'),0,0,w,h);
- rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#fff5ce9c'],[.23,'#f3bd7e28'],[.56,'#482c201f'],[1,'#271e2d9d']]));
+ rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#fff6d9d9'],[.23,'#f3bd7e4b'],[.56,'#482c201f'],[1,'#271e2d9d']]));
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#fff2da42'],[.22,'transparent'],[.61,'#281a1824'],[1,'#16121b88']]));
+ rect(c,w*.98,0,w*.02,h,grad(c,w*.98,0,w,0,[[0,'#ad6038'],[1,'#341c22']]));
  rect(c,0,h*.72,w,h*.28,grad(c,0,h*.72,0,h,[[0,'transparent'],[1,'#251a1c90']]));
  rect(c,w*.97,0,w*.03,h,grad(c,w*.97,0,w,0,[[0,'#33202630'],[1,'#7d342c']]));
  c.restore();
  line(c,[[w*.015,h*.018],[w*.985,h*.018]],'#fff2d0bb',Math.max(1,h*.007));
  line(c,[[w*.015,h*.985],[w*.985,h*.985]],'#2e2029',Math.max(1,h*.009));
- for(let k=0;k<5;k++){let bx=w*(.21+k*.128),by=-h*.065,ww=w*.11,hh=h*.063;rounded(c,bx,by,ww,hh,2,grad(c,bx,by,bx,by+hh,[[0,k===0?'#b48965':'#ded0b5'],[.4,'#897a6e'],[1,'#352b2d']]),'#34272d');line(c,[[bx+1,by+1],[bx+ww-1,by+1]],'#eee1ca9c',.8);}
+ for(let k=0;k<6;k++){let bx=w*(.21+k*.113),by=-h*.065,ww=w*(k===5?.077:.098),hh=h*(k===5?.039:.063);rounded(c,bx,by,ww,hh,2,grad(c,bx,by,bx,by+hh,[[0,k===0?'#b48965':'#ded0b5'],[.4,'#897a6e'],[1,'#352b2d']]),'#34272d');line(c,[[bx+1,by+1],[bx+ww-1,by+1]],'#eee1ca9c',.8);}
  // Engraved artist name, physically bounded to the metal fascia.
- sceneCaption(c,m.artist,{x:w*.50,y:h*.17,w:w*.91,h:h*.22,size:w*.112},[{font:'Arial, sans-serif',weight:'500',italic:true,dx:1.3,dy:1.6,color:'#4b3b35'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:-1,color:'#f8e1c5'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:.25,color:'#c3a289'}]);
- const tx=w*.09,ty=h*.34,tw=w*.84,th=h*.59;
+ sceneCaption(c,m.artist,{x:w*.50,y:h*.17,w:w*.91,h:h*.22,size:w*.112},[{font:'Arial, sans-serif',weight:'500',italic:true,dx:1.2,dy:1.4,color:'#6c493d'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:-1,color:'#fff3dc'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:.25,color:'#bca087'}]);
+ const tx=w*.09,ty=h*.35,tw=w*.84,th=h*.60;
  rounded(c,tx-2,ty-2,tw+4,th+4,h*.017,'#4d3b32','#bda58a');
  rounded(c,tx,ty,tw,th,h*.015,'#141219','#3a2c27');
  rounded(c,tx+tw*.04,ty+th*.045,tw*.92,th*.90,3,grad(c,tx,ty,tx+tw,ty+th,[[0,'#b49a7c'],[.36,'#8b7867'],[1,'#493d36']]));
- const ix=tx+tw*.075,iy=ty+th*.05,iw=tw*.85,ih=th*.60;
+ const ix=tx+tw*.075,iy=ty+th*.04,iw=tw*.85,ih=th*.65;
  rounded(c,ix,iy,iw,ih,2,'#c8a67d','#51443a');c.save();c.beginPath();c.rect(ix+2,iy+2,iw-4,ih-4);c.clip();c.drawImage(cassetteMaterial(c,'paper'),ix,iy,iw,ih);c.restore();
  for(let j=0;j<5;j++)line(c,[[ix+iw*.04,iy+ih*(.12+j*.12)],[ix+iw*.96,iy+ih*(.12+j*.12)]],'#70503c40',.6);
  sceneCaption(c,m.track,{x:ix+iw*.50,y:iy+ih*.235,w:iw*.90,h:ih*.24,size:iw*.07},[{font:'Bad Script, Segoe Script, Georgia, serif',italic:true,weight:'400',color:'#514234'}]);
  const rx=ix+iw*.12,ry=iy+ih*.37,rw=iw*.76,rh=ih*.40;
  rounded(c,rx,ry,rw,rh,2,'#241e1b','#8d7156');
  rect(c,rx+rw*.40,ry+rh*.08,rw*.20,rh*.84,grad(c,rx,ry,rx+rw,ry,[[0,'#211b18'],[.5,'#71604a'],[1,'#201a17']]));
- for(const j of [-1,1]){const xx=rx+rw*(j<0?.16:.84),yy=ry+rh*.50;tapeReel(c,xx,yy,rh*.43,t,j,s);}
+ for(const j of [-1,1]){const xx=rx+rw*(j<0?.16:.84),yy=ry+rh*.50;circle(c,xx,yy,rh*.48,'#100e11','#c1ad90',1.15);tapeReel(c,xx,yy,rh*.43,t,j,s);}
  rect(c,ix,iy+ih*.79,iw,ih*.21,grad(c,ix,iy+ih*.79,ix,iy+ih,[[0,'#cb5034'],[.55,'#a93826'],[1,'#722c24']]));
- for(const px of [.17,.30,.55,.68,.83])circle(c,tx+tw*px,ty+th*.79,th*.024,'#45382e','#9e846c',.6);
+ poly(c,[[tx+tw*.27,ty+th*.74],[tx+tw*.76,ty+th*.74],[tx+tw*.82,ty+th*.96],[tx+tw*.20,ty+th*.96]],grad(c,tx,ty+th*.74,tx,ty+th*.96,[[0,'#887d71'],[1,'#50483f']]));
+ for(const px of [.17,.30,.55,.68,.83])circle(c,tx+tw*px,ty+th*.79,th*.025,'#302721','#a89987',.85);
+ for(const px of [.12,.88])rounded(c,tx+tw*px,ty+th*.83,tw*.035,th*.085,2,'#29251f','#81705e');
  for(const xx of [tx+tw*.07,tx+tw*.93])for(const yy of [ty+th*.09,ty+th*.88])screw(c,xx,yy,th*.024);
  glassSheen(c,tx+tw*.035,ty+th*.04,tw*.93,th*.90,.11);
  // Side control wheel and headphone socket physically attach to the case.
  rounded(c,w+dx*.10,h*.13,dx*.73,h*.22,3,grad(c,w,h*.13,w+dx,h*.13,[[0,'#16151b'],[.45,'#51545c'],[1,'#090c17']]),'#111019');
  for(let k=0;k<12;k++)line(c,[[w+dx*.15,h*(.145+k*.016)],[w+dx*.76,h*(.145+k*.016)]],'#88867b74',.65);
- rounded(c,w+dx*.77,h*.145,w*.15,h*.059,3,grad(c,w,h*.145,w,h*.204,[[0,'#8d8e82'],[.25,'#24242c'],[1,'#10131d']]),'#10111b');
+ rounded(c,w+dx*.10,h*.43,dx*.69,h*.48,3,'#251d23','#677083');
+ rect(c,w+dx*.25,h*.47,dx*.21,h*.39,grad(c,w,h,w+dx,h,[[0,'#1c161a'],[1,'#799cc2']]));
+ rounded(c,w+dx*.77,h*.145,w*.15,h*.059,3,grad(c,w,h*.145,w,h*.204,[[0,'#9a9c91'],[.25,'#24242c'],[1,'#10131d']]),'#10111b');
+ for(let k=1;k<7;k++)line(c,[[w+dx*.77+w*.15*k/7,h*.15],[w+dx*.77+w*.15*k/7,h*.20]],'#727d8680',.6);
  }finally{c.restore();}
 }
+
+let cassetteFaceSurface=null,cassetteProjectedSurface=null,cassetteReflectionSurface=null;
+function cassettePlayer(c,g,s,t,m){
+ const {x,y,bw:w,bh:h,dx,tilt,taper}=g,pad=h*.095,right=w+dx+w*.16+pad,top=-pad,bottom=h+tilt+taper+pad;
+ const tr=c.getTransform(),density=Math.max(.65,Math.min(2,Math.max(Math.abs(tr.a),Math.abs(tr.d))));
+ const rw=Math.ceil((right+pad)*density),rh=Math.ceil((bottom-top)*density);
+ function get(a){return a&&a.width===rw&&a.height===rh?a:stageCanvas(c,rw,rh);}
+ cassetteFaceSurface=get(cassetteFaceSurface);cassetteProjectedSurface=get(cassetteProjectedSurface);
+ const reflectionHeight=Math.ceil(h*.48*density);
+ if(!cassetteReflectionSurface||cassetteReflectionSurface.width!==rw||cassetteReflectionSurface.height!==reflectionHeight)cassetteReflectionSurface=stageCanvas(c,rw,reflectionHeight);
+ const face=cassetteFaceSurface,projected=cassetteProjectedSurface,fg=face.getContext('2d'),pg=projected.getContext('2d'),rg=cassetteReflectionSurface.getContext('2d');
+ fg.save();try{fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,rw,rh);fg.setTransform(density,0,0,density,pad*density,-top*density);cassettePlayerArt(fg,g,s,t,m);}finally{fg.restore();}
+ pg.save();try{
+  pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,rw,rh);
+  // Each narrow strip has one projected vertical scale. Shared boundaries
+  // and overlapping source sampling keep the printed text and tape aligned.
+  for(let px=0;px<rw;px+=4){
+   const n=Math.min(4,rw-px),local=(px+n*.5)/density-pad,v=clamp(local/w),scale=1+taper/h*v,dy0=tilt*local/w+(scale-1)*top;
+   pg.drawImage(face,px,0,n,rh,px,dy0*density,n,rh*scale);
+  }
+ }finally{pg.restore();}
+ const base=cassetteProject(g,w*.5,h)[1];
+ // Same current image, inverted at the actual support plane with isolated
+ // distance fade. The foreground is never rendered twice.
+ rg.save();try{
+  rg.setTransform(1,0,0,1,0,0);rg.clearRect(0,0,rw,reflectionHeight);
+  // Every column reflects around its own support point on the sloping
+  // front edge; all columns share the same current foreground raster.
+  for(let px=0;px<rw;px+=4){
+   const n=Math.min(4,rw-px),local=(px+n*.5)/density-pad;
+   const contact=cassetteProject(g,local,h)[1],offset=(contact-y-h)*density;
+   const support=Math.max(1,Math.min(rh,(contact-y-top)*density));
+   rg.save();rg.translate(0,offset);rg.scale(1,-.64);
+   rg.drawImage(projected,px,0,n,support,px,-support,n,support);rg.restore();
+  }
+  rg.globalCompositeOperation='destination-in';
+  rect(rg,0,0,rw,reflectionHeight,grad(rg,0,0,0,reflectionHeight,[[0,'#ffffffa6'],[.25,'#ffffff85'],[.55,'#ffffff38'],[1,'#ffffff00']]));
+ }finally{rg.restore();}
+ c.save();try{
+  // The reflection stays on the desk below the physical support edge.
+  const left=cassetteProject(g,-pad,h),end=cassetteProject(g,right,h);
+  c.beginPath();c.moveTo(left[0],left[1]);c.lineTo(end[0],end[1]);c.lineTo(end[0],y+h+reflectionHeight/density);c.lineTo(left[0],y+h+reflectionHeight/density);c.closePath();c.clip();
+  c.globalAlpha=.45;c.filter='blur('+Math.max(1,w*.004)+'px)';
+  c.drawImage(cassetteReflectionSurface,x-pad,y+h,rw/density,reflectionHeight/density);
+ }finally{c.restore();}
+ cassetteShadow(c,x+w*.54,base+h*.035,w*.68,h*.10,.90);
+ c.drawImage(projected,x-pad,y+top,rw/density,rh/density);
+}
+
 function cassetteHeadphones(c,q,s){
  const {x,y,r}=q,levels=cassetteHeadphoneLevels(s);
  cassetteShadow(c,x,y+r*.72,r*2.15,r*.52,.84);
@@ -2690,7 +2776,9 @@ function cassetteRoom(c,w,h,s,t,m,img){
  const q=cassetteDeskLayout(w,h),u=Math.min(w,h),g=q.shell;
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#462332'],[.43,'#261925'],[.70,'#12111d'],[1,'#0a1022']]));
  atmospheric(c,w*.12,h*.19,h*.52,'#ff5b6a54',.60,.86);
- cassetteWindow(c,w,h,s,t);cassettePoster(c,w,h);cassetteLamp(c,q.lamp,s,t);
+ cassetteWindow(c,w,h,s,t);cassettePoster(c,w,h);
+ rect(c,0,h*.295,w*.29,h*.04,grad(c,0,h*.295,0,h*.335,[[0,'#794048'],[1,'#171321']]));
+ cassetteLamp(c,q.lamp,s,t);
  // Back of the desk and anisotropic varnished wood grain. Texture is fixed
  // in material coordinates; only the illumination and foreground move.
  const desk=q.desk;rect(c,0,desk,w,h-desk,'#523329');c.drawImage(cassetteMaterial(c,'wood'),0,desk,w,h-desk);
@@ -2698,16 +2786,21 @@ function cassetteRoom(c,w,h,s,t,m,img){
  c.save();c.beginPath();c.rect(0,desk,w,h-desk);c.clip();
  atmospheric(c,w*.12,desk+h*.17,w*.38,'#e94d6b90',.54+.23*clamp(s.bass||0),.62);
  atmospheric(c,w*.74,desk+h*.25,w*.21,'#3a77ffad',.58+.23*clamp(s.high||0),1.25);
- atmospheric(c,w*.49,h*.82,w*.24,'#e6c29476',.65,.28);
+ atmospheric(c,w*.49,h*.82,w*.24,'#e6c294a0',.80,.28);
+ atmospheric(c,w*.73,desk+h*.30,w*.095,'#5093ffda',.86,3.2);
+ atmospheric(c,w*.10,desk+h*.22,w*.22,'#f2616080',.68,.85);
  c.restore();
- cassetteBooks(c,q.left);cassetteBooks(c,q.right);cassetteCube(c,q.cube);cassetteGlobe(c,q.globe,s);
+ cassetteBooks(c,q.left);cassetteCube(c,q.cube);cassetteBooks(c,q.right);cassetteGlobe(c,q.globe,s,t);
  // Additional upper stack beneath the mirrored globe.
  cassetteBook(c,q.right.x+q.right.w*.30,q.right.y-q.right.h*1.12,q.right.w*.74,q.right.h*.74,q.right.w*.12,'#4c3646');
  cassettePlayer(c,g,s,t,m);
  cassetteHeadphones(c,q.headphones,s);
  // The cable's plug is exactly at the side socket of the tilted player.
- const hp=q.headphones,sx=g.x+g.bw+g.dx*.77+g.bw*.15,sy=g.y+g.tilt*(1+g.dx*.77/g.bw+.15)+g.bh*.175;
- c.save();c.beginPath();c.moveTo(hp.x-hp.r*.73,hp.y+hp.r*.88);c.bezierCurveTo(w*.26,h*.73,w*.28,h*.88,w*.45,h*.85);c.bezierCurveTo(w*.63,h*.86,sx-w*.015,h*.83,sx+w*.017,sy+h*.06);c.quadraticCurveTo(sx+w*.024,sy,sx,sy);c.strokeStyle='#0a0911';c.lineWidth=u*.0065;c.lineCap='round';c.stroke();c.strokeStyle='#b68b8a89';c.lineWidth=u*.0018;c.stroke();c.restore();
+ const hp=q.headphones,cable=cassetteCablePose(g,s,t,w,h),[sx,sy]=cable.end;
+ c.save();c.beginPath();c.moveTo(hp.x-hp.r*.73,hp.y+hp.r*.88);
+ c.bezierCurveTo(...cable.points[0],...cable.points[1],...cable.points[2]);c.bezierCurveTo(...cable.points[3],...cable.points[4],...cable.points[5]);c.quadraticCurveTo(sx+w*.024,sy,sx,sy);
+ c.lineCap='round';c.shadowColor='#030309';c.shadowBlur=u*.005;c.shadowOffsetY=u*.004;c.strokeStyle='#080810';c.lineWidth=u*.009;c.stroke();
+ c.shadowBlur=0;c.shadowOffsetY=0;c.strokeStyle=grad(c,0,0,w,h,[[0,'#edb9a7'],[.40,'#7a5264'],[.68,'#384164'],[1,'#8192ab']]);c.lineWidth=u*.0019;c.stroke();c.restore();
  cassetteGlasses(c,q.glasses);
  // Local soft vignette, no global colour wash over the artist text.
  const edge=c.createRadialGradient(w*.49,h*.47,h*.24,w*.49,h*.47,Math.max(w,h)*.72);edge.addColorStop(0,'transparent');edge.addColorStop(1,'#09061077');rect(c,0,0,w,h,edge);

@@ -1048,7 +1048,7 @@ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[960,540],[540
  assert(q.x>=0&&q.y>=0&&q.x+q.width<=w+1e-8&&q.y+q.height<=h);
  assert.deepEqual(d.shell,g);assert.deepEqual(g.top[3],g.side[0]);
  assert(cassetteWindowSpectrum(emptySignal(),w,h).every(b=>b.height===0));
- for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const a=cassetteWindowSpectrum(s,w,h);assert(a.some(b=>b.height>q.height*.12));assert(a.every(b=>b.x>=q.x&&b.x+b.width<=q.x+q.width&&b.y>=q.y&&b.base<=q.y+q.height));}
+ for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const a=cassetteWindowSpectrum(s,w,h);assert(a.some(b=>b.height>q.height*.08));assert(a.every(b=>b.x>=q.x&&b.x+b.width<=q.x+q.width&&b.y>=q.y&&b.base<=q.y+q.height));}
 }
 for(const [w,h] of [[640,360],[360,640]]){
  const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'cassette'},s=emptySignal(),m={artist:'Әнші / Artist',track:'Русский / Әуен'};
@@ -1059,3 +1059,28 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(g,p,m,emptySignal(),1,w,h);assert(quiet.equals(can.toBufferSync('png')));
 }
 console.log('Scene 09: perspective room, textured materials, window-only full spectral range and repeatable frame PASS');
+
+
+import {cassetteProject,cassetteCablePose,cassetteMirrorFacets} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[960,540],[540,960]]){
+ const g=cassetteShellGeometry(w,h),q=cassetteWindowLayout(w,h);
+ assert(Math.abs(cassetteProject(g,g.bw,g.bh)[1]-g.side[3][1])<1e-8);
+ assert(g.taper>0);
+ for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const bars=cassetteWindowSpectrum(s,w,h);assert(bars.some(b=>b.height>q.height*.08));assert(bars.every(b=>b.x+b.width<=q.x+q.width*.47||b.x>=q.x+q.width*.505));}
+ const s=emptySignal();s.bass=1;
+ const a=cassetteCablePose(g,s,0,w,h),b=cassetteCablePose(g,s,1,w,h);
+ assert.deepEqual(a.end,b.end);assert.notDeepEqual(a.points,b.points);
+ assert.deepEqual(a.end,cassetteProject(g,g.bw+g.dx*.77+g.bw*.15,g.bh*.175));
+}
+for(const r of [50,100,180])for(const time of [0,1,6,100]){
+ const facets=cassetteMirrorFacets(r,time);assert.equal(facets.length,360);
+ assert(facets.every(f=>f.pts.every(p=>Math.hypot(...p)<=r+1e-8)&&[f.lit,f.cool,f.stripe,f.depth].every(v=>v>=0&&v<=1+1e-8)));
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const c=new Canvas(w,h),g=c.getContext('2d'),s=emptySignal(),p={scene:'cassette'},m={artist:'Әнші / Artist',track:'Русский / Әуен'};
+ render(g,p,m,s,1,w,h);const a=c.toBufferSync('png');
+ s.bass=.8;s.energy=.6;s.bands.fill(.7);render(g,p,m,s,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));
+ render(g,p,m,s,1,w,h);assert(b.equals(c.toBufferSync('png')));
+ render(g,p,m,emptySignal(),1,w,h);assert(a.equals(c.toBufferSync('png')));
+}
+console.log('Scene 09: projected cabinet, mirror facets, unobstructed spectrum and attached cable PASS');
