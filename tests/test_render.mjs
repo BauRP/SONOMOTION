@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,15);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,16);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,60); console.log('60 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,64); console.log('64 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1237,3 +1237,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const birds=lakeBirdLayout(w,h,8),prior=lakeBirdLayout(w,h,7);assert.equal(birds.length,5);assert(Math.abs((prior[0].x-birds[0].x)/w-.093)<1e-9);assert(birds.every((b,i)=>i===0||b.x>birds[i-1].x));assert(lakeBirdLayout(w,h,0).every(b=>b.x-b.size>w));assert(lakeBirdLayout(w,h,15.99).every(b=>b.x+b.size<0));assert.deepEqual(lakeBirdLayout(w,h,8),birds);const posts=lakePostLayout(w,h);assert.equal(posts.length,17);assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
  console.log('Rainy lake: layout, localized audio waveform, reflection, local post contacts and deterministic time PASS');
  }
+
+{
+ const {christmasLayout,christmasPulse,christmasBars,christmasSnow}=await import('../web/engine.js');
+ const silent=emptySignal(),active=emptySignal();active.bass=.8;active.beat=.9;active.onset=.9;active.bands.fill(.8);
+ assert.equal(christmasPulse(silent),0);assert(christmasPulse(active)>.8);
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const l=christmasLayout(w,h);for(const b of [l.title,l.subtitle])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
+  const q=christmasBars(w,h,silent),a=christmasBars(w,h,active);assert.equal(q.length,a.length);assert(a.some((b,i)=>b.height>q[i].height));assert(q.every(b=>Math.abs(b.height-l.u*.004)<1e-8));assert(a.every(b=>b.height>=0&&b.height<l.u*.13&&b.x>0&&b.x<w));
+  const flakes=christmasSnow(w,h,8);assert.equal(flakes.length,450);assert.deepEqual(flakes,christmasSnow(w,h,8));assert.notDeepEqual(flakes,christmasSnow(w,h,8+1/60));assert(flakes.every(f=>f.x>=0&&f.x<=w&&f.y>=-h*.061&&f.y<=h*1.061&&f.alpha>=0&&f.alpha<=1));
+ }
+ console.log('Christmas: quiet ornaments, real spectrum, deterministic layered snow and safe captions PASS');
+}
