@@ -111,34 +111,7 @@ def audit(candidate, source):
     # Keep unknown libraries fail-closed; libmfuuid is conditional, not a blanket allowlist addition.
     classified=[]
     if 'libmfuuid.a' in archives:
-        if not re.search(r'^#define CONFIG_MEDIAFOUNDATION 1
-    imports={}
-    for name in ('ffmpeg','ffprobe'):
-        dump=(source/'configuration'/(name+'-pe-imports.txt')).read_text(errors='replace')
-        imports[name]=sorted(set(re.findall(r'DLL Name:\s*([^\s]+)',dump,re.I)),key=str.lower)
-        if not imports[name]:
-            raise ValueError('Missing PE import list: '+name)
-    unknown_dlls=sorted({d for ds in imports.values() for d in ds if d.lower() not in SYSTEM_DLLS})
-    provenance=[]
-    for p in sorted((source/'toolchain').glob('*.provenance.json')):
-        provenance.append(json.loads(p.read_text()))
-    result={'source_manifest_sha256':digest(source/MANIFEST),'candidate_manifest_sha256':digest(candidate/MANIFEST),
-            'linked_archive_names':sorted(archives),'missing_expected_archives':sorted(missing),
-            'unclassified_archives':sorted(unknown),'pe_imports':imports,'unclassified_dlls':unknown_dlls,
-            'toolchain_packages':packages,'source_provenance':provenance,'verified_additional_archives':classified,
-            'notice_matches':True,'public_release_cleared':False}
-    print(json.dumps(result,indent=2,sort_keys=True))
-    if missing or unknown or unknown_dlls:
-        raise ValueError('Review linker/import exceptions before migration')
-    return result
-
-if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument('candidate',type=pathlib.Path)
-    parser.add_argument('source',type=pathlib.Path)
-    args=parser.parse_args()
-    audit(args.candidate,args.source)
-,cfg,re.M):
+        if not re.search(r'^#define CONFIG_MEDIAFOUNDATION 1$',cfg,re.M):
             raise ValueError('Unexpected Media Foundation GUID archive')
         classified.append(verify_mfuuid_source(source,packages))
     unknown=archives-KNOWN_ARCHIVES-{p['archive'] for p in classified}
