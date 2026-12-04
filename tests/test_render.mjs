@@ -1224,7 +1224,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
  {
- const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout}=await import('../web/engine.js');
+ const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout,lakeBirdLayout}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=lakeLayout(w,h),q=emptySignal(),s=emptySignal();s.bass=.8;s.onset=.9;s.bands.fill(.7);s.wave.fill(.4);
   for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
@@ -1234,6 +1234,6 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  const testSignal=emptySignal();testSignal.onset=.9;const pts=lakeWave(testSignal,1920,1080),bl=lakeLayout(1920,1080).wave.y;
  assert(Math.max(...pts.slice(60,92).map(v=>v[1]-bl))>Math.max(...pts.slice(0,35).map(v=>v[1]-bl))*10);
- for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const posts=lakePostLayout(w,h);assert.equal(posts.length,17);assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const birds=lakeBirdLayout(w,h,8),prior=lakeBirdLayout(w,h,7);assert.equal(birds.length,5);assert(Math.abs((prior[0].x-birds[0].x)/w-.093)<1e-9);assert(birds.every((b,i)=>i===0||b.x>birds[i-1].x));assert(lakeBirdLayout(w,h,0).every(b=>b.x-b.size>w));assert(lakeBirdLayout(w,h,15.99).every(b=>b.x+b.size<0));assert.deepEqual(lakeBirdLayout(w,h,8),birds);const posts=lakePostLayout(w,h);assert.equal(posts.length,17);assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
  console.log('Rainy lake: layout, localized audio waveform, reflection, local post contacts and deterministic time PASS');
  }
