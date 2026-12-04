@@ -177,12 +177,12 @@ export function sceneCaption(c,value,box,passes){
  const text=String(value),{x,y,w,h,size}=box,style=passes[0],font=style.font||'Arial, sans-serif',weight=style.weight||'600',prefix=style.italic?'italic ':'';
  c.save();try{
   c.font=prefix+weight+' '+size+'px '+font;
-  if(!/[\r\n]/.test(text)&&size*1.08<=h&&shortCaptionFits(c,text,w,h,size,passes)){
+  if(!box.safeInk&&!/[\r\n]/.test(text)&&size*1.08<=h&&shortCaptionFits(c,text,w,h,size,passes)){
    for(const opts of passes)label(c,text,x+(opts.align==='left'?-w/2:opts.align==='right'?w/2:0)+(opts.dx||0),(box.shortY??y)+(opts.dy||0),size,{...opts,max:w});
    return;
   }
   c.textAlign='center';c.textBaseline='middle';
-  const pad=Math.max(0,...passes.map(o=>o.outline?(o.width||1.5)/2:0));
+  const pad=Math.max(box.safeInk?Math.min(w,h)*.045:0,...passes.map(o=>o.outline?(o.width||1.5)/2:0));
   const innerW=Math.max(.001,w-2*pad),innerH=Math.max(.001,h-2*pad);
   const layout=layoutText(c,text,innerW,innerH,Math.min(size,innerH),{font,weight,italic:!!style.italic,lineHeight:1.08,ink:true}),ink=layout.ink;
   c.translate(x,y);c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();
@@ -199,7 +199,11 @@ export function sceneCaption(c,value,box,passes){
     const centerOffset=opts.align==='left'?advance/2:opts.align==='right'?-advance/2:0;
     const px=clamp(anchor+(opts.dx||0)+centerOffset,-w/2+pad+left,w/2-pad-right)-centerOffset;
     const py=first+i*step+offsetY;
-    if(opts.outline){c.strokeStyle=opts.color||'#fff';c.lineWidth=opts.width||1.5;c.strokeText(layout.lines[i],px,py,w);}
+    // Social neon captions are already fitted against actual glyph bounds.
+    // A second width-limited draw can drop the last word in some Canvas
+    // backends at rounding boundaries. Keep the clip, not another fit.
+    if(opts.outline){c.strokeStyle=opts.color||'#fff';c.lineWidth=opts.width||1.5;if(box.safeInk)c.strokeText(layout.lines[i],px,py);else c.strokeText(layout.lines[i],px,py,w);}
+    else if(box.safeInk)c.fillText(layout.lines[i],px,py);
     else c.fillText(layout.lines[i],px,py,w);
    }
   }finally{c.restore();}}
@@ -212,8 +216,9 @@ export function haloCaptionBoxes(w,h){
 }
 export function miamiCaptionBoxes(w,h,scale=1){
  const q=miamiLayout(w,h),gap=q.trackY-q.artistY;
- return {artist:{x:w/2,y:q.artistY,w:w*.84,h:gap*1.10,size:q.artistSize*scale},
-  track:{x:w/2,y:q.trackY,w:w*.82,h:gap*.78,size:q.trackSize}};
+ const social=!!socialShape(w,h);
+ return {artist:{x:w/2,y:q.artistY,w:w*.84,h:gap*(social?1.22:1.10),size:q.artistSize*scale,...(social?{safeInk:true}:{})},
+  track:{x:w/2,y:q.trackY,w:w*.82,h:gap*.78,size:q.trackSize,...(social?{safeInk:true}:{})}};
 }
 export function avatarCaptionBox(w,h){
  return {x:w/2,y:h*(socialShape(w,h)?.755:.74),w:w*.88,h:h*.09,size:Math.min(w,h)*(socialShape(w,h)?.045:.046)};
