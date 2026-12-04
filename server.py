@@ -225,6 +225,58 @@ def ffmpeg_status():
         return probe_ffmpeg_binary(exe,stat.st_mtime_ns,stat.st_size)
     except OSError: return False,False,'FFmpeg недоступен'
 
+# Hardware capability is established by a real encode at the requested dimensions,
+# never merely by the encoder appearing in "-encoders". Keep the qualified binary.
+HARDWARE_ENCODERS=('h264_qsv','h264_nvenc','h264_amf','h264_mf')
+def video_encoder_options(encoder,w,h,fps,quality):
+    qp={'standard':23,'high':19,'maximum':15}[quality]
+    if encoder=='libx264':
+        return ['-c:v',encoder,'-preset','veryfast','-crf',str(qp),'-threads','2']
+    if encoder=='h264_qsv':
+        return ['-c:v',encoder,'-global_quality',str(qp),'-look_ahead','0','-bf','0']
+    if encoder=='h264_nvenc':
+        return ['-c:v',encoder,'-rc','constqp','-qp',str(qp),'-bf','0']
+    if encoder=='h264_amf':
+        return ['-c:v',encoder,'-rc','cqp','-qp_i',str(qp),'-qp_p',str(qp),'-bf','0']
+    if encoder=='h264_mf':
+        # Media Foundation's hardware-only MFT can use Intel UHD, AMD or NVIDIA.
+        # Quality targets are bitrate-based here; no claim of identical CRF.
+        rate=max(1000,round({'standard':6000,'high':12000,'maximum':24000}[quality]*w*h/(1920*1080)*fps/60))
+        return ['-c:v',encoder,'-hw_encoding','1','-b:v',str(rate)+'k','-bf','0']
+    raise ValueError('Unknown video encoder')
+
+@functools.lru_cache(maxsize=8)
+def listed_hardware_encoders(exe,stamp,size):
+    try:
+        p=subprocess.run([exe,'-hide_banner','-encoders'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        if p.returncode:return ()
+        return tuple(name for name in HARDWARE_ENCODERS if re.search(r'^\s*V[A-Z.]{5}\s+'+name+r'\s',p.stdout,re.M))
+    except (OSError,subprocess.SubprocessError):return ()
+
+@functools.lru_cache(maxsize=72)
+def probe_hardware_encoder(exe,stamp,size,encoder,w,h,fps,quality):
+    try:
+        with tempfile.TemporaryDirectory(prefix='sono-hardware-test-') as tmp:
+            root=Path(tmp);output=root/'test.mp4';progress=root/'progress.txt'
+            frames=12
+            cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-f','lavfi','-i',f'testsrc2=s={w}x{h}:r={fps}','-f','lavfi','-i','anullsrc=r=24000:cl=mono','-map','0:v:0','-map','1:a:0','-vf','format=nv12',*video_encoder_options(encoder,w,h,fps,quality),'-r',str(fps),'-c:a','aac','-t',f'{frames/fps:.9f}','-progress',str(progress),'-nostats',str(output)]
+            subprocess.run(cmd,check=True,timeout=18,capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            verify_encoded_frames(progress,frames)
+            verify_mp4(output,frames,w,h,fps)
+            subprocess.run([exe,'-hide_banner','-loglevel','error','-nostdin','-i',str(output),'-map','0:v:0','-map','0:a:0','-f','null','-'],check=True,timeout=12,capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            return True
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):return False
+
+def select_video_encoder(exe,w,h,fps,quality,mode):
+    if mode=='cpu':return 'libx264'
+    try:
+        stat=Path(exe).stat()
+        for encoder in listed_hardware_encoders(exe,stat.st_mtime_ns,stat.st_size):
+            if probe_hardware_encoder(exe,stat.st_mtime_ns,stat.st_size,encoder,w,h,fps,quality):
+                return encoder
+    except OSError:pass
+    return 'libx264'
+
 def smoke_encode(exe):
     # Test the exact bundled binary, not a PATH substitute or a list of names.
     with tempfile.TemporaryDirectory(prefix='sono-encoder-test-') as tmp:
@@ -1326,17 +1378,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     session=q.get('audio_session',[''])[0]
                     if session:
                         if self.body_length(MAX_UPLOAD): raise ValueError('Нельзя одновременно передавать файл и ID анализа')
-                        copy_export_audio(session,tmp/'audio',n)
+                        copy_export_audio(session,tmp/'audio',n,fps)
                     else: self.save_body(tmp/'audio',MAX_UPLOAD)
                     require_space(tmp,8*1024*1024)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=destination/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf',{'standard':'23','high':'19','maximum':'15'}[quality],'-threads','2','-r',str(fps),'-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/fps:.9f}','-y',str(tmp/'output.mp4')]
+                    requested=q.get('encoder',['auto'])[0]
+                    if requested not in ('auto','cpu'): raise ValueError('Неверный режим кодирования')
+                    mode='cpu' if requested=='cpu' else load_advanced_preferences()['hardware']
+                    encoder=select_video_encoder(exe,w,h,fps,quality,mode)
+                    pixel='yuv420p' if encoder=='libx264' else 'nv12'
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format={pixel}',*video_encoder_options(encoder,w,h,fps,quality),'-r',str(fps),'-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/fps:.9f}','-y',str(tmp/'output.mp4')]
                     with LOCK:
                         require_running()
                         proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                         jid=secrets.token_hex(16)
-                        job={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'fps':fps,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                        job={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'fps':fps,'encoder':encoder,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
                         JOBS[jid]=job
                 except Exception:
                     if proc is not None: clean_job({'proc':proc,'tmp':tmp,'log':log})
@@ -1345,7 +1402,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if tmp: remove_export_work(tmp)
                     raise
                 finally: START_LOCK.release()
-                try: return self.send(200,{'id':jid})
+                try: return self.send(200,{'id':jid,'encoder':encoder})
                 except Exception:
                     # No client received the job identifier; do not retain the encoder.
                     try: cancel_export(jid,job)
@@ -1389,6 +1446,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             with LOCK: JOBS.pop(jid,None)
                             if j.get('cancelled'): raise ValueError('Экспорт отменён')
                             if j.get('stalled'): raise ValueError('FFmpeg перестал принимать кадры. Запустите экспорт заново.')
+                            if j.get('encoder','libx264')!='libx264':
+                                return self.send(400,{'error':'Аппаратный кодировщик остановился','code':'hardware_encode_failed'})
                             raise ValueError('FFmpeg остановился: '+msg)
                         if j.get('cancelled'): raise ValueError('Экспорт отменён')
                         j['written']+=count; return self.send(200,{'written':j['written']})
@@ -1401,7 +1460,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             finish_timeout=max(180,min(1800,60+math.ceil(size/(8*1024*1024))))
                             close_export_input(j); rc=j['proc'].wait(timeout=finish_timeout); j['log'].close()
                             if j.get('cancelled'): raise ValueError('Экспорт отменён')
-                            if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
+                            if rc:
+                                if j.get('encoder','libx264')!='libx264':
+                                    return self.send(400,{'error':'Аппаратный кодировщик остановился','code':'hardware_encode_failed'})
+                                raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
                             verify_mp4(part,j['n'],j['width'],j['height'],j.get('fps',60))

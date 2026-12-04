@@ -111,7 +111,7 @@ def windows(root):
         raise ValueError('Unexpected binary or license')
     if '--enable-nonfree' in version or 'nonfree and unredistributable' in license_text.lower():
         raise ValueError('Nonfree build')
-    for codec in ('libx264','aac','libmp3lame'):
+    for codec in ('libx264','aac','libmp3lame','h264_mf'):
         if not re.search(r'^\s*[VAS][A-Z.]{5}\s+'+codec+r'\s',encoders,re.M):
             raise ValueError('Missing encoder: '+codec)
     print(version, license_text, encoders, sep='\n')
