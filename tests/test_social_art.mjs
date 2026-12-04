@@ -20,7 +20,7 @@ try{
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
   const photo=clubPhotoLayout(w,h);assert(photo.x>=0&&photo.x+photo.w<=w&&photo.y>=0&&photo.panelY+photo.panelH<=h);
-  const hud=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true);assert(hud.py-hud.iw/2>=0);assert(hud.py+hud.iw/2+hud.iw*.91*.51<caps.title.y-caps.title.h/2);
+  const hud=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true);assert(hud.py-hud.iw/2>=0);assert(hud.py+hud.iw/2+hud.iw*.91*.51<caps.title.y-caps.title.h/2); assert(caps.track.y+caps.track.h/2<h*.68);
   const halo=haloLayout(w,h);assert(halo.r*1.15<Math.min(w,h)/2);
   const deck=sunsetDeckLayout(w,h);assert(deck.bw<w&&deck.reflectionStart<h&&deck.reflectionEnd>deck.reflectionStart);
   const radio=radioLayout(w,h);assert(radio.bw<w&&radio.cy-radio.bh*.735>0&&radio.hy<h);
