@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {render,emptySignal,drawGlitchTitle,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia,visualWaveSample,interpolatedWave} from '../web/engine.js';
+import {render,emptySignal,drawGlitchTitle,drawGlitchTitleMask,glitchTitleLayout,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia,visualWaveSample,interpolatedWave} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const quiet=emptySignal(),loud=emptySignal();
 loud.bass=.8;loud.high=.4;loud.bands[1]=.2;loud.bands[2]=.8;
@@ -382,18 +382,17 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
 console.log('Declarative and built-in glyph ink stays in the clip for 12 layouts PASS');
 
 {
- // Deliberately exaggerated ink extents expose clipping in RGB passes.
+ // Deliberately exaggerated ink extents expose clipping in the actual source glyph mask.
  const title='j\u0301 Қазақша\nҒажап English\nРусский текст';
- for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const hit of [0,1]){
+ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
   const calls=[];let clip,depth=0;
   const ctx={font:'',globalAlpha:1,save(){depth++;},restore(){depth--;},translate(){},beginPath(){},rect(x,y,w,h){clip={x,y,w,h};},clip(){},
    measureText(v){const size=Number(this.font.match(/([\d.]+)px/)?.[1]||12),width=[...v].length*size*.55;
     return {width,actualBoundingBoxLeft:width/2+.12*size,actualBoundingBoxRight:width/2+.13*size,actualBoundingBoxAscent:.9*size,actualBoundingBoxDescent:.35*size};},
    fillText(value,x,y){calls.push({value,x,y,...this.measureText(value)});}};
-  drawGlitchTitle(ctx,title,w,h,Math.PI/58,hit);
-  const passes=hit?3:1;assert(calls.length>=3*passes&&calls.length%passes===0);
-  const count=calls.length/passes;
-  for(let i=0;i<passes;i++)assert.equal(calls.slice(i*count,(i+1)*count).map(x=>x.value).join(''),title.replaceAll('\n',''));
+  drawGlitchTitleMask(ctx,title,w,h);
+  assert(calls.length>=3);
+  assert.equal(calls.map(x=>x.value).join(''),title.replaceAll('\n',''));
   for(const p of calls){
    assert(p.x-p.actualBoundingBoxLeft>=clip.x-1e-6);
    assert(p.x+p.actualBoundingBoxRight<=clip.x+clip.w+1e-6);
@@ -403,7 +402,32 @@ console.log('Declarative and built-in glyph ink stays in the clip for 12 layouts
   assert.equal(depth,0);
  }
 }
-console.log('Glitch RGB title preserves all glyphs in four output sizes PASS');
+console.log('Glitch source glyph mask preserves all glyphs in four output sizes PASS');
+
+// Exercise the actual raster compositor on a real Canvas, not the old
+// fillText-only mock. Check both clean and distorted phases at all formats.
+for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
+ const can=new Canvas(w,h),ctx=can.getContext('2d'),title='j\u0301 Қазақша\nҒажап English\nРусский текст',b=glitchTitleLayout(w,h);
+ function paint(hit,value=title){
+  ctx.clearRect(0,0,w,h);drawGlitchTitle(ctx,value,w,h,Math.PI/58,hit);
+  const pixels=ctx.getImageData(0,0,w,h).data;
+  let ink=0,minX=w,maxX=-1,minY=h,maxY=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(pixels[(y*w+x)*4+3]<16)continue;
+   ink++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  }
+  assert(ink>0,'Missing source glyphs');
+  // The separate soft halo is allowed a small margin beyond the clip.
+  assert(minX>=w*.025-2&&maxX<=w*.975+2);
+  assert(minY>=b.y-b.h*.72-2&&maxY<=b.y+b.h*.72+2);
+  return can.toBufferSync('png');
+ }
+ const clean=paint(0),glitched=paint(1);
+ assert(!clean.equals(glitched));assert(glitched.equals(paint(1)));assert(clean.equals(paint(0)));
+ invalidateTextMetrics();assert(clean.equals(paint(0)));
+ assert(!clean.equals(paint(0,'ӘҒҚҢӨҰҮҺІ')));
+}
+console.log('Real glitch RGB compositor: glyph ink, bounds, cache invalidation and deterministic phases PASS');
 
 {
  // One-line ink may exceed its advance or nominal height. Exercise
@@ -437,7 +461,7 @@ console.log('Glitch RGB title preserves all glyphs in four output sizes PASS');
   // A short RGB title with a very tall combining mark must use its
   // bounded layout even if the measured advance is tiny.
   const original=ctx.measureText;ctx.measureText=function(v){const m=original.call(this,v);return {...m,actualBoundingBoxAscent:m.actualBoundingBoxAscent*3.5};};
-  drawGlitchTitle(ctx,value,vw,vh,Math.PI/58,1);verify(value,3);
+  drawGlitchTitleMask(ctx,value,vw,vh);verify(value);
   ctx.measureText=original;
   sceneCaption(ctx,'A',{x:vw/2,y:vh/2,w:200,h:100,size:20},[{}]);
   assert.equal(clip,null);assert.equal(calls.length,1);assert.equal(calls[0].x,vw/2);assert.equal(calls[0].y,vh/2);assert.equal(depth,0);

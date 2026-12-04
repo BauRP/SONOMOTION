@@ -60,7 +60,7 @@ function rounded(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);i
 function shade(c,w,h){let g=c.createRadialGradient(w/2,h*.46,h*.13,w/2,h*.46,Math.max(w,h)*.7);g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(0,0,0,.65)');rect(c,0,0,w,h,g)}
 let textMeasureCaches=new WeakMap();
 let textLayoutCaches=new WeakMap();
-export function invalidateTextMetrics(){textMeasureCaches=new WeakMap();textLayoutCaches=new WeakMap();;glitchTitleFontEpoch++;}
+export function invalidateTextMetrics(){textMeasureCaches=new WeakMap();textLayoutCaches=new WeakMap();glitchTitleFontEpoch++;}
 function fittedSize(c,txt,sz,max,prefix,weight,family){
  let cache=textMeasureCaches.get(c);if(!cache){cache=new Map();textMeasureCaches.set(c,cache);}
  const key=JSON.stringify([txt,sz,max,prefix,weight,family]);
@@ -2881,6 +2881,12 @@ export function glitchWaveCurve(s,w,h,t,trail=0){
 }
 let glitchTitleMask=null,glitchTitleTint=null,glitchTitleKey=null,glitchTitleFontEpoch=0;
 function glitchSurface(c,old,w,h){return old&&old.width===w&&old.height===h?old:stageCanvas(c,w,h);}
+// Draw the real source glyphs in local mask coordinates. This is also
+// the layout/ink contract independently of the optical raster compositor.
+export function drawGlitchTitleMask(c,value,w,h){
+ const b=glitchTitleLayout(w,h);
+ sceneCaption(c,value,{x:b.w/2,y:b.h/2,w:b.w*.91,h:b.h*.86,size:b.size},[{font:'Arial Black, Arial, sans-serif',weight:'900',color:'#ffffff'}]);
+}
 export function drawGlitchTitle(c,value,w,h,t,hit,palette=190){
  if(!value)return;
  const b=glitchTitleLayout(w,h),mw=Math.ceil(Math.min(1400,b.w*1.5)),mh=Math.ceil(Math.max(1,b.h*mw/b.w));
@@ -2889,7 +2895,7 @@ export function drawGlitchTitle(c,value,w,h,t,hit,palette=190){
  const key=JSON.stringify([value,mw,mh,b.w,b.h,b.size,glitchTitleFontEpoch]);
  if(key!==glitchTitleKey){
   g.save();try{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,mw,mh);g.setTransform(sx,0,0,sy,0,0);
-  sceneCaption(g,value,{x:b.w/2,y:b.h/2,w:b.w*.91,h:b.h*.86,size:b.size},[{font:'Arial Black, Arial, sans-serif',weight:'900',color:'#ffffff'}]);
+  drawGlitchTitleMask(g,value,w,h);
   glitchTitleKey=key;
   }finally{g.restore();}
  }
