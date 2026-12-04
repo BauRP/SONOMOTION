@@ -1181,13 +1181,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  // Rainbow spectrum: every frequency, silence, bounded layout, stable reflection
  // and genuine raster variation without the user's source photo.
  {
- const {prismLayout,prismBars,prismWaterRows}=await import('../web/engine.js');
+ const {prismLayout,prismBars,prismWaterRows,prismBeams}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=prismLayout(w,h),quiet=emptySignal(),active=emptySignal();active.bands.fill(.8);active.bass=1;
   assert(prismBars(quiet,w,h).every(b=>b.height===0));
   assert(prismBars(active,w,h)[0].height>prismBars(active,w,h)[71].height);
+  assert.equal(prismBeams(prismBars(quiet,w,h),w,h).length,0);
+  const activeBars=prismBars(active,w,h),beams=prismBeams(activeBars,w,h);assert(beams.length>0&&beams.length<=10);
+  assert(beams.every(b=>b.outer>=0&&b.outer<=w&&b.tipY>=0&&b.tipY<=b.y&&activeBars.some(v=>v.x===b.x&&v.y===b.y)));
   for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const b=prismBars(s,w,h);assert(b.some(x=>x.height>0));assert(b.every(x=>x.y>=h*.12-1e-6&&x.x>=0&&x.x<=w));}
-  for(const t of [0,.033,1,7.3,15.2]){const rows=prismWaterRows(w,h,t,.8);assert.equal(rows.length,64);assert(Math.abs(rows.at(-1).y+rows.at(-1).h-h)<1e-6);assert(rows.every(r=>r.sy>=0&&r.sy+r.sh<=l.hy+1e-6));assert.deepEqual(rows,prismWaterRows(w,h,t,.8));}
+  for(const t of [0,.033,1,7.3,15.2]){const rows=prismWaterRows(w,h,t,.8);assert.equal(rows.length,76);assert(Math.abs(rows.at(-1).y+rows.at(-1).h-h)<1e-6);assert(rows.every(r=>r.sy>=0&&r.sy+r.sh<=l.hy+1e-6));assert.deepEqual(rows,prismWaterRows(w,h,t,.8));}
   for(const b of [l.title,l.artist,l.track,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
  }
  const w=640,h=360,l=prismLayout(w,h),canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'prism'},m={title:'ӘУЕН',artist:'Имя исполнителя',track:'Song Name'},q=emptySignal(),s=emptySignal();s.bands[2]=1;s.bands[33]=.9;s.energy=.7;s.bass=.9;

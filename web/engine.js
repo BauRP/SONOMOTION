@@ -3522,7 +3522,7 @@ function paper(c,w,h,s,t,m,img){
  // The source bars and their reflection use the same optical surface.
 export function prismLayout(w,h){
  const u=Math.min(w,h),compact=w/h<1.4,hy=h*(compact?.60:.646),left=w*(compact?.065:.092),right=w*(compact?.935:.908);
- return {hy,left,right,reach:hy-h*.12,count:72,artist:{x:w/2,y:h*.829,w:w*.76,h:h*.067,size:u*.052,safeInk:true},track:{x:w/2,y:h*.873,w:w*.76,h:h*.049,size:u*.032,safeInk:true},title:{x:w/2,y:h*.073,w:w*.72,h:h*.070,size:u*.052,safeInk:true},clock:{x:w/2,y:h*.951,w:w*.72,h:h*.035,size:u*.025,safeInk:true}};
+ return {hy,left,right,reach:hy-h*.12,count:72,artist:{x:w/2,y:h*.829,w:w*.76,h:h*.068,size:u*.054,safeInk:true},track:{x:w/2,y:h*.873,w:w*.76,h:h*.052,size:u*.035,safeInk:true},title:{x:w/2,y:h*.073,w:w*.72,h:h*.070,size:u*.052,safeInk:true},clock:{x:w/2,y:h*.951,w:w*.72,h:h*.035,size:u*.025,safeInk:true}};
 }
 export function prismHue(f){
  const stops=[[0,54],[.12,64],[.20,110],[.36,110],[.43,48],[.49,20],[.57,-14],[.72,-26],[.81,-160],[1,-174]];
@@ -3534,37 +3534,60 @@ export function prismBars(s,w,h){
   const f=i/(l.count-1),p=f*63,j=Math.floor(p),k=p-j;
   const a=clamp(Number(s.bands?.[j])||0),b=clamp(Number(s.bands?.[Math.min(63,j+1)])||0),v=a+(b-a)*k;
   const low=clamp(.65*(s.bass||0)+.35*(s.sub||0));
-  const taper=.11+.89*Math.exp(-f*4.4),mid=.27*Math.exp(-Math.pow((f-.59)/.095,2)),gain=clamp(taper+mid,.12,1);
-  const local=Math.pow(v,1.58)*gain,attack=Math.pow(v,1.1)*Math.exp(-f*25)*low*.21;
-  const level=clamp(local+attack),height=level*l.reach;
-  out.push({x:l.left+i*step,y:l.hy-height,height,level,hue:prismHue(f),width:step*.39});
+  const taper=.055+.945*Math.exp(-f*5.9),mid=.57*Math.exp(-Math.pow((f-.615)/.068,2)),gain=clamp(taper+mid,.09,1);
+  const before=clamp(Number(s.bands?.[Math.max(0,j-1)])||0),after=clamp(Number(s.bands?.[Math.min(63,j+2)])||0);
+  const prominence=Math.max(0,v-(before+after)*.5),local=Math.pow(v,1.9)*gain,attack=Math.pow(v,1.25)*Math.exp(-f*22)*low*.22;
+  const level=clamp(local+attack+Math.pow(prominence,1.4)*(.22+.53*Math.exp(-Math.pow((f-.615)/.08,2)))),height=level*l.reach;
+  out.push({x:l.left+i*step,y:l.hy-height,height,level,hue:prismHue(f),width:step*.31});
+ }
+ return out;
+}
+// Select a small number of actual peaks. Beam geometry is attached to the
+// corresponding bar top; no pile of 72 full-width translucent polygons.
+export function prismBeams(bars,w,h){
+ const zones=[[0,.15,-1],[.15,.43,-1],[.43,.52,-1],[.52,.77,1],[.77,1.001,1]],out=[];
+ for(const [lo,hi,side] of zones){
+  const candidates=bars.map((b,i)=>({b,i,f:i/(bars.length-1)})).filter(x=>x.f>=lo&&x.f<hi&&x.b.level>.025).sort((a,b)=>b.b.level-a.b.level||a.i-b.i);
+  const top=candidates[0];if(!top)continue;
+  const chosen=[top],second=candidates.find(x=>Math.abs(x.i-top.i)>=5&&x.b.level>top.b.level*.72);if(second)chosen.push(second);
+  for(let k=0;k<chosen.length;k++){
+   const {b}=chosen[k],outer=side<0?Math.max(0,b.x-w*(.22+.28*b.level)):Math.min(w,b.x+w*(.22+.28*b.level));
+   const reach=Math.abs(outer-b.x),tipY=Math.max(0,b.y-reach*(.27+.62*b.level));
+   out.push({x:b.x,y:b.y,outer,tipY,base:b.y+b.height,hue:b.hue,level:b.level,alpha:(k?.54:1)*(.07+.29*b.level)});
+  }
  }
  return out;
 }
 export function prismWaterRows(w,h,t,level=0){
- const {hy}=prismLayout(w,h),depth=h-hy,n=64,rows=[];
+ const {hy}=prismLayout(w,h),depth=h-hy,n=76,rows=[];
  for(let i=0;i<n;i++){
   const f=i/n,g=(i+1)/n,dy=depth*f,dy2=depth*g;
-  const shift=w*(.002+.021*f)*(.65*Math.sin(t*2.35+f*66)+.35*Math.sin(f*117-t*3.4))*(.82+.18*level);
-  const source=hy-Math.min(hy-1,dy*(1.02+.64*f)),source2=hy-Math.min(hy-1,dy2*(1.02+.64*g));
-  rows.push({y:hy+dy,h:dy2-dy,sy:source2,sh:Math.max(.2,source-source2),shift,spread:1+.12*f,alpha:Math.exp(-2.8*f)*(.64+.18*Math.sin(f*97+t*1.8)**2)});
+  const wave=.58*Math.sin(t*2.1+f*64)+.27*Math.sin(f*147-t*3.25)+.15*Math.sin(f*239+t*1.4);
+  const shift=w*(.0015+.045*Math.pow(f,.85))*wave*(.87+.13*level);
+  const source=hy-Math.min(hy-1,dy*(.82+.24*f)),source2=hy-Math.min(hy-1,dy2*(.82+.24*g));
+  const crest=.5+.5*Math.sin(f*112+t*2.2+Math.sin(f*32-t*.82)),atten=Math.exp(-2.05*f);
+  rows.push({y:hy+dy,h:dy2-dy,sy:source2,sh:Math.max(.0001,source-source2),shift,spread:1+.12*f+.045*f*wave,alpha:atten*(.27+.65*Math.pow(crest,1.5)),blur:.1+f*2.8});
  }
  return rows;
 }
-let prismLightSurface=null;
+let prismLightSurface=null,prismBeamSurface=null;
 const prismBackdropCache=new Map();
 function prismBackdrop(c,w,h){
  const key=(w/h).toFixed(4);if(prismBackdropCache.has(key))return prismBackdropCache.get(key);
  const bw=768,bh=Math.max(1,Math.round(bw*h/w)),a=stageCanvas(c,bw,bh),g=a.getContext('2d');
- const t=stageTexture(c,'prism:back:'+key,bw,bh,(d,i,x,y)=>{
+ const t=stageTexture(c,'prism:back:v2:'+key,bw,bh,(d,i,x,y)=>{
   const n=stageNoise(x*8,y*9,991)*.62+stageNoise(x*42,y*28,992)*.28+stageHash(Math.floor(x*bw),Math.floor(y*bh),993)*.10;
   const folds=Math.pow(Math.max(0,Math.sin(x*22+y*1.3)),5)*Math.exp(-Math.pow((x-.80)/.31,2));
   const v=Math.exp(-Math.pow((x-.64)/.42,2)-Math.pow((y-.38)/.48,2));
-  d[i]=Math.round(5+v*(11+15*n+8*folds));d[i+1]=Math.round(6+v*(13+18*n+9*folds));d[i+2]=Math.round(8+v*(20+27*n+22*folds));d[i+3]=255;
+  d[i]=Math.round(7+v*(13+17*n+8*folds));d[i+1]=Math.round(8+v*(15+19*n+9*folds));d[i+2]=Math.round(11+v*(22+32*n+22*folds));d[i+3]=255;
  });g.drawImage(t,0,0);
  // An abstract, original dim fabric silhouette, not a copied photograph.
  const u=Math.min(bw,bh);g.save();g.globalAlpha=.28;
  for(let i=0;i<9;i++){const x=bw*(.52+i*.061);g.beginPath();g.moveTo(x-bw*.12,0);g.bezierCurveTo(x+bw*.07,bh*.18,x-bw*.09,bh*.46,x+bw*.04,bh*.69);g.lineTo(x+bw*.14,bh*.69);g.bezierCurveTo(x+bw*.04,bh*.41,x+bw*.17,bh*.13,x+bw*.04,0);g.closePath();g.fillStyle=grad(g,x-bw*.05,0,x+bw*.12,0,[[0,'#0a111f'],[.53,'#34415b'],[1,'#090a10']]);g.fill();}g.restore();
+ // Broad irregular fabric volumes, kept barely visible behind the light.
+ g.save();g.globalAlpha=.36;
+ g.beginPath();g.moveTo(bw*.63,-bh*.04);g.bezierCurveTo(bw*.63,bh*.12,bw*.59,bh*.23,bw*.50,bh*.39);g.bezierCurveTo(bw*.48,bh*.49,bw*.51,bh*.61,bw*.54,bh*.65);g.lineTo(bw*.90,bh*.65);g.bezierCurveTo(bw*.96,bh*.49,bw*.87,bh*.22,bw*.88,-bh*.04);g.closePath();
+ g.fillStyle=grad(g,bw*.50,0,bw*.92,bh*.45,[[0,'#111725'],[.50,'#3b374e'],[.74,'#232b42'],[1,'#0a0b13']]);g.fill();g.restore();
  const v=g.createRadialGradient(bw*.60,bh*.44,u*.1,bw*.55,bh*.48,Math.max(bw,bh)*.69);v.addColorStop(0,'#00000000');v.addColorStop(1,'#030305ce');rect(g,0,0,bw,bh,v);
  prismBackdropCache.set(key,a);if(prismBackdropCache.size>4)prismBackdropCache.delete(prismBackdropCache.keys().next().value);return a;
 }
@@ -3581,42 +3604,55 @@ function prism(c,w,h,s,t,m,img){
  const g=prismLightSurface.getContext('2d');g.save();
  try{
   g.setTransform(pw/w,0,0,ph/hy,0,0);g.clearRect(0,0,w,hy);
-  // Peaks cast expanding, translucent wedges toward the outside of the frame.
+  // Beam light is a separate translucent optical plane. Only selected
+  // local peaks cast rays, preventing a solid curtain during dense audio.
+  prismBeamSurface=glitchSurface(c,prismBeamSurface,pw,ph);
+  const bg=prismBeamSurface.getContext('2d');bg.save();
+  try{
+   bg.setTransform(pw/w,0,0,ph/hy,0,0);bg.clearRect(0,0,w,hy);
+   for(const b of prismBeams(bars,w,h)){
+    const beam=bg.createLinearGradient(b.x,b.y,b.outer,b.tipY);
+    beam.addColorStop(0,prismColor(b.hue,b.alpha,50));beam.addColorStop(.68,prismColor(b.hue,b.alpha*.68,43));beam.addColorStop(1,prismColor(b.hue,b.alpha*.22,40));
+    bg.beginPath();bg.moveTo(b.x,hy);bg.lineTo(b.x,b.y);bg.lineTo(b.outer,b.tipY);bg.lineTo(b.outer,hy);bg.closePath();bg.fillStyle=beam;bg.fill();
+    bg.save();bg.globalAlpha=b.level*.18;glow(bg,b.x,b.y,u*(.024+.07*b.level),prismColor(b.hue,1,52));bg.restore();
+   }
+  }finally{bg.restore();}
   for(let i=0;i<bars.length;i++){
-   const b=bars[i];if(b.level<.014)continue;
-   const f=i/(bars.length-1),outer=f<.5?0:w,spread=Math.abs(b.x-w/2)/w;
-   const top=Math.max(0,b.y-b.height*(.2+spread*.58));
-   const beam=g.createLinearGradient(b.x,b.y,outer,top);
-   beam.addColorStop(0,prismColor(b.hue,.12+b.level*.27,48));beam.addColorStop(1,prismColor(b.hue,.03+b.level*.14,42));
-   g.beginPath();g.moveTo(b.x,hy);g.lineTo(b.x,b.y);g.lineTo(outer,top);g.lineTo(outer,hy);g.closePath();g.fillStyle=beam;g.fill();
-  }
-  for(let i=0;i<bars.length;i++){
-   const b=bars[i],bh=Math.max(u*.006,b.height),x=b.x-b.width/2,y=hy-bh-u*.003;
+   const b=bars[i],bh=Math.max(u*.010,b.height),x=b.x-b.width/2,y=hy-bh-u*.004;
    if(b.level>.008){g.save();g.globalAlpha=.13+.50*b.level;glow(g,b.x,hy-u*.013,u*(.016+.11*b.level),prismColor(b.hue,1,53));g.restore();}
    g.beginPath();g.roundRect(x,y,b.width,bh,Math.min(b.width*.45,bh*.5));
-   g.lineWidth=Math.max(.65,u*.0014);g.shadowColor=prismColor(b.hue,1,55);g.shadowBlur=u*(.005+.009*b.level);
+   g.lineWidth=Math.max(.7,u*.00165);g.shadowColor=prismColor(b.hue,1,55);g.shadowBlur=u*(.005+.011*b.level);
    g.strokeStyle=prismColor(b.hue,.86,63);g.stroke();g.shadowBlur=0;
-   g.fillStyle=prismColor(b.hue,.12+.23*b.level,53);g.fill();
+   g.fillStyle=prismColor(b.hue,.035+.12*b.level,53);g.fill();
    g.strokeStyle=prismColor(b.hue,.7,79);g.lineWidth=Math.max(.35,u*.0005);g.stroke();
   }
  }finally{g.restore();}
  // Project the actual lit raster upward and across the floor, never synthesize
  // unrelated mirrored bars. Horizontal ripple strips use absolute time.
- c.save();try{c.globalCompositeOperation='screen';c.drawImage(prismLightSurface,0,0,w,hy);
+ c.save();try{c.globalCompositeOperation='screen';c.drawImage(prismBeamSurface,0,0,w,hy);c.drawImage(prismLightSurface,0,0,w,hy);
   c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
   const rows=prismWaterRows(w,h,t,energy);
-  for(const row of rows){const dw=w*row.spread,dx=(w-dw)/2+row.shift;c.globalAlpha=row.alpha;
-   c.save();c.translate(dx,row.y+row.h);c.scale(1,-1);c.drawImage(prismLightSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,0,0,dw,row.h+.65);c.restore();}
+  for(const row of rows){const dw=w*row.spread,dx=(w-dw)/2+row.shift;
+   c.save();c.translate(dx,row.y+row.h);c.scale(1,-1);
+   c.globalAlpha=row.alpha*.38;c.drawImage(prismBeamSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,0,0,dw,row.h+.45);
+   c.globalAlpha=row.alpha;c.drawImage(prismLightSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,0,0,dw,row.h+.45);
+   c.globalAlpha=row.alpha*.34;const sm=u*.004*row.blur;c.drawImage(prismLightSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,-sm,0,dw+sm*2,row.h+.45);
+   c.restore();}
  }finally{c.restore();}
- // Low grazing crests: dark troughs and fine coloured specular highlights.
- for(let i=0;i<42;i++){
-  const f=(i+.5)/42,y=hy+(h-hy)*f*f,r=.003+f*.012;
-  const x=w*(rnd(i+640)*1.14-.07),width=w*(.10+.47*rnd(i+1960))*(.6+.4*f),phase=t*(.8+f*.4)+i*1.7;
-  const yy=y+Math.sin(phase)*u*.0025;
-  c.save();c.globalAlpha=.20+.23*f;rect(c,x,yy,width,u*r,'#03050a');c.restore();
-  if(energy>.015){const ix=Math.min(71,Math.max(0,Math.round(x/w*71))),b=bars[ix];c.save();c.globalAlpha=(.035+.17*b.level)*(1-.5*f);line(c,[[x,yy],[x+width*.45,yy+u*.001],[x+width,yy]],prismColor(b.hue,1,67),u*(.0008+.0016*f));c.restore();}
+ // Perspective water crests are irregular tapered ribbons, not black
+ // rectangles. Their light is derived from the nearby actual frequency.
+ for(let i=0;i<65;i++){
+  const f=(i+.5)/65,y=hy+(h-hy)*f*f,r=u*(.001+f*.0065),x=w*(rnd(i+640)*1.14-.07);
+  const width=w*(.07+.42*rnd(i+1960))*(.4+.6*f),phase=t*(.8+f*.4)+i*1.7,yy=y+Math.sin(phase)*u*.0025;
+  c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+width*.41,yy-r*.65,x+width,yy+r*.18);c.quadraticCurveTo(x+width*.63,yy+r*1.4,x,yy);c.closePath();c.fillStyle='rgba(2,4,9,'+(.20+.23*f)+')';c.fill();
+  if(energy>.015){
+   const ix=Math.min(71,Math.max(0,Math.round((x+width*.5-l.left)/(l.right-l.left)*71))),b=bars[ix];
+   if(b.level>.025){const ribbon=grad(c,x,yy,x+width,yy,[[0,prismColor(b.hue,0,64)],[.38,prismColor(b.hue,(.06+.35*b.level)*(1-.6*f),68)],[1,prismColor(b.hue,0,60)]]);
+    c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+width*.45,yy-r*.7,x+width,yy+r*.1);c.quadraticCurveTo(x+width*.60,yy+r*.55,x,yy);c.closePath();c.fillStyle=ribbon;c.fill();}
+  }
  }
  rect(c,0,hy-u*.0015,w,u*.004,'#05060bdf');
+ c.save();c.globalCompositeOperation='screen';for(const b of bars){if(b.level>.035){c.globalAlpha=.09+b.level*.18;glow(c,b.x,hy+u*.009,u*(.012+b.level*.035),prismColor(b.hue,1,56));}}c.restore();
  const caption=(k,b,weight,color)=>withTextField(c,m,k,b,font=>sceneCaption(c,m[k],b,[{font:font||'Arial, "Segoe UI", sans-serif',weight,color,glow:'#080a10',blur:2}]));
  caption('title',l.title,'800','#f6f7fc');caption('artist',l.artist,'800','#f6f6f8');caption('track',l.track,'400','#e4e4ed');
  const clock=fmtTime(t)+(Number.isFinite(s.duration)&&s.duration>0?' - '+fmtTime(s.duration):'');
