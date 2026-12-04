@@ -1239,9 +1239,9 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
 {
- const {christmasLayout,christmasPulse,christmasBars,christmasSnow}=await import('../web/engine.js');
+ const {christmasLayout,christmasPulse,christmasBars,christmasSnow,christmasLighting}=await import('../web/engine.js');
  const silent=emptySignal(),active=emptySignal();active.bass=.8;active.beat=.9;active.onset=.9;active.bands.fill(.8);
- assert.equal(christmasPulse(silent),0);assert(christmasPulse(active)>.8);
+ assert.equal(christmasPulse(silent),0);assert(christmasPulse(active)>.8);const dark=christmasLighting(silent),lit=christmasLighting(active);for(const k of Object.keys(dark)){assert(lit[k]>dark[k]);assert(lit[k]<=1&&dark[k]>=0);}
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=christmasLayout(w,h);for(const b of [l.title,l.subtitle])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
   const q=christmasBars(w,h,silent),a=christmasBars(w,h,active);assert.equal(q.length,a.length);assert(a.some((b,i)=>b.height>q[i].height));assert(q.every(b=>Math.abs(b.height-l.u*.004)<1e-8));assert(a.every(b=>b.height>=0&&b.height<l.u*.13&&b.x>0&&b.x<w));
