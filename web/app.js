@@ -6,7 +6,7 @@ const analysisBlocks=new Map(),analysisPending=new Map(),analysisControllers=new
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
 let seekResume=null;
 let readyAssets=false;let info,all=[],selected=null,models=new Map(),images=new Map(),assets=new Map(),data=null,musicFile=null,musicURL=null,analysisWorker=null,loadGeneration=0,exporting=false,abortExport=false,job=null,signature='',frameTime=-1,raf=0,scanBusy=false,assetGen=0,previewStamp=0;
-function status(s,error=false){$('status').textContent=s;$('status').className=error?'error':'';}
+function status(s,error=false){$('status').textContent=s;$('status').title=s;$('status').className=error?'error':'';}
 function playbackClock(t){return fmtTime(t);}
 function tempoDescription(d){
  const reliable=x=>x&&x.confidence>=.65&&Number.isFinite(x.bpm)&&x.bpm>0;
@@ -536,7 +536,7 @@ async function select(p){if(exporting)return;resetPreviewVideoWaits();cancelPhot
 let scanTask=null,importPending=false;
 function scan(force=false){if(exporting||importPending&&!force)return Promise.resolve(false);if(scanTask)return force?scanTask.then(()=>scan(true)):scanTask;const task=scanOnce(force);scanTask=task;const clear=()=>{if(scanTask===task)scanTask=null};task.then(clear,clear);return task;}
 async function scanOnce(force=false){if(scanBusy||exporting)return false;scanBusy=true;try{let r=await libraryRequest('/api/presets',undefined,30000,'Библиотека не отвечает. Нажмите «Обновить».');if(exporting)return false;let next=JSON.stringify(r);if(next!==signature||force){signature=next;let current=selected?.id;for(let p of r.presets){let old=all.find(x=>x.id===p.id);if(old&&old._revision!==p._revision){disposeAssets(p.id);models.delete(p.id)}}for(const id of assets.keys())if(!r.presets.some(p=>p.id===id))disposeAssets(id);all=r.presets;$('presetErrors').textContent=r.errors.map(x=>x.file+': '+x.error).join(' · ');let p=all.find(x=>x.id===current)||all[0];if(p){if(selected?.id!==p.id||selected?._revision!==p._revision||!readyAssets){await select(p)}else{selected=p;buildCatalog()}}else{cancelPhotoLoads();++assetGen;selectionResume=null;seekResume=null;cancelPreviewRecovery();cancelAssetLoad();readyAssets=false;selected=null;frameTime=-1;audio.pause();$('description').textContent='';ctx.clearRect(0,0,cv.width,cv.height);buildCatalog();$('fields').textContent='Добавьте пресет';$('sceneName').textContent='Нет визуализаций'};}return true;}catch(e){if(!exporting)status('Ошибка библиотеки: '+e.message,true);return false}finally{scanBusy=false;updateControls()}}
-function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('rewind').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto()||importPending||choosingOutputFolder;$('chooseOut').disabled=!info||exporting||choosingOutputFolder;$('openOut').disabled=!info||choosingOutputFolder;$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('chooseMusic').disabled=$('music').disabled;$('chooseMusicTop').disabled=$('music').disabled;$('aspect').disabled=exporting||!info;$('res').disabled=exporting||!info;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button').forEach(x=>x.disabled=exporting);for(const id of ['refresh','presetFile','choosePreset'])$(id).disabled=exporting||importPending;}
+function updateControls(){let ready=!!data&&!!musicFile&&!!selected&&readyAssets&&!preparePending;$('play').disabled=!ready||exporting||playbackPending;$('seek').disabled=!ready||exporting||playbackPending;$('export').disabled=!ready||!info?.ffmpeg||exporting||playbackPending||pendingPhoto()||importPending||choosingOutputFolder;$('chooseOut').disabled=!info||exporting||choosingOutputFolder;$('openOut').disabled=!info||choosingOutputFolder;$('cancel').hidden=!exporting;$('music').disabled=exporting||preparePending||playbackPending;$('chooseMusic').disabled=$('music').disabled;$('chooseMusicTop').disabled=$('music').disabled;$('aspect').disabled=exporting||!info;$('res').disabled=exporting||!info;document.querySelectorAll('#fields input,#fields textarea,#fields button,#catalog button').forEach(x=>x.disabled=exporting);for(const id of ['refresh','presetFile','choosePreset'])$(id).disabled=exporting||importPending;}
 // Cleanup is idempotent; do not lock the UI on a lost response.
 async function releaseSession(path,id){if(id)try{await libraryRequest(url(path,{id}),new Blob(),10000,'Не получено подтверждение освобождения ресурса')}catch{}}
 async function releaseAudioId(id){await releaseSession('/api/audio/release',id)}
@@ -632,7 +632,28 @@ $('music').onchange=async()=>{
   armAnalysisTimeout();worker.postMessage(payload,transfer);
  }catch(e){await finish(e.message,null,0);}
 };
-$('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('rewind').onclick=()=>seekPreview(0,true);$('aspect').onchange=()=>{resize();rememberOutputSettings()};$('res').onchange=rememberOutputSettings;
+$('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('aspect').onchange=()=>{resize();rememberOutputSettings()};$('res').onchange=rememberOutputSettings;
+
+ // Preview volume is deliberately independent of the source PCM and MP4 export.
+ const volumeControl=$('volumeControl'),volumeButton=$('volumeButton'),volumePopup=$('volumePopup'),volumeSlider=$('volumeSlider');
+ function syncPreviewVolume(){
+  const value=Math.round(audio.volume*100);
+  volumeSlider.value=String(value);$('volumeValue').textContent=value+'%';
+  volumeButton.title='Громкость: '+value+'%';volumeButton.setAttribute('aria-label',volumeButton.title);
+  volumeButton.dataset.silent=String(value===0||audio.muted);
+ }
+ function setVolumeOpen(open,restoreFocus=false){
+  volumePopup.hidden=!open;volumeButton.setAttribute('aria-expanded',String(open));
+  if(open)volumeSlider.focus({preventScroll:true});else if(restoreFocus)volumeButton.focus({preventScroll:true});
+ }
+ volumeButton.addEventListener('click',()=>setVolumeOpen(volumePopup.hidden));
+ volumeSlider.addEventListener('input',()=>{audio.volume=Number(volumeSlider.value)/100;syncPreviewVolume();});
+ audio.addEventListener('volumechange',syncPreviewVolume);
+ document.addEventListener('pointerdown',e=>{if(!volumePopup.hidden&&!volumeControl.contains(e.target))setVolumeOpen(false);});
+ volumeControl.addEventListener('keydown',e=>{if(e.key==='Escape'&&!volumePopup.hidden){e.preventDefault();e.stopPropagation();setVolumeOpen(false,true);}});
+ volumeControl.addEventListener('focusout',e=>{if(!volumePopup.hidden&&e.relatedTarget&&!volumeControl.contains(e.relatedTarget))setVolumeOpen(false);});
+ syncPreviewVolume();
+
 $('refresh').onclick=()=>scan(true);$('openLib').onclick=()=>api('/api/open-folder',new Blob()).catch(e=>status(e.message,true));$('openOut').onclick=()=>api('/api/open-folder?kind=output',new Blob()).catch(e=>status(e.message,true));$('presetFile').onchange=async()=>{
  const input=$('presetFile'),f=input.files[0];input.value='';
  if(!f||exporting||importPending)return;

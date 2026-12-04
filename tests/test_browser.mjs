@@ -146,20 +146,52 @@ try{
  await page.locator('#aspect').selectOption('landscape');
  console.log('Browser: failed canvas context recovery and thumbnail retry PASS');
 
- // Narrow Windows windows still keep every export control inside the workspace.
- for(const width of [640,800,801,900,1024,1280]){
-  await page.setViewportSize({width,height:900});
-  assert(await page.evaluate(()=>{
-   const settings=document.querySelector('.settings').getBoundingClientRect();
-   const workspace=document.querySelector('.workspace').getBoundingClientRect();
-   return settings.right<=workspace.right+.5&&
-    ['#chooseMusic','#aspect','#res','#export','#openOut'].every(id=>{
-     const r=document.querySelector(id).getBoundingClientRect();
-     return r.left>=settings.left-.5&&r.right<=settings.right+.5;
-    });
-  }), 'Output controls overflow at '+width);
+ // Check actual viewport height as well as width, including reduced CSS
+ // client dimensions at Windows display scaling. Test export/progress state too.
+ for(const [width,height] of [[640,450],[640,900],[800,550],[801,700],[900,600],[1024,768],[1280,900],[1920,1040],[2560,1440]]){
+  await page.setViewportSize({width,height});
+  for(const active of [false,true]){
+   const result=await page.evaluate(active=>{
+    const status=document.getElementById('status'),path=document.getElementById('outputPath'),cancel=document.getElementById('cancel'),progress=document.getElementById('progressBox');
+    const saved=[status.textContent,path.textContent,cancel.hidden,progress.hidden];
+    try{
+     status.textContent='Длинное сообщение о состоянии '.repeat(20);
+     path.textContent='C:/'+('длинная-папка/'.repeat(40));
+     cancel.hidden=!active;progress.hidden=!active;
+     const root=document.scrollingElement,workspace=document.querySelector('.workspace'),stage=document.getElementById('stage');
+     const bounds=workspace.getBoundingClientRect();
+     const ids=['#stage','#play','#seek','#volumeButton','#chooseMusic','#aspect','#res','#export','#chooseOut','#outputPath','#openOut','#status',...(active?['#cancel','#progressBox']:[])];
+     const clipped=ids.filter(id=>{const r=document.querySelector(id).getBoundingClientRect();return r.left<bounds.left-.5||r.right>bounds.right+.5||r.top<bounds.top-.5||r.bottom>bounds.bottom+.5||r.bottom>innerHeight+.5||r.width<=0||r.height<=0;});
+     return {clipped,root:[root.scrollWidth-root.clientWidth,root.scrollHeight-root.clientHeight],work:[workspace.scrollWidth-workspace.clientWidth,workspace.scrollHeight-workspace.clientHeight],stage:stage.clientHeight,scrollable:[...document.querySelectorAll('body,main,header,aside,.workspace,.stage,.settings,.catalog,.player,#status,#outputPath')].filter(el=>el.scrollHeight>el.clientHeight+1&&['auto','scroll'].includes(getComputedStyle(el).overflowY)).map(el=>el.id||el.tagName)};
+    }finally{status.textContent=saved[0];path.textContent=saved[1];cancel.hidden=saved[2];progress.hidden=saved[3];}
+   },active);
+   assert.deepEqual(result.clipped,[],JSON.stringify({width,height,active,result}));
+   assert(result.root.every(n=>n<=1)&&result.work.every(n=>n<=1)&&result.stage>32,JSON.stringify({width,height,active,result}));
+   assert(result.scrollable.every(id=>id==='ASIDE'||id==='catalog'),JSON.stringify(result));
+  }
  }
- console.log('Browser: all output controls fit six Windows viewport widths PASS');
+ await page.setViewportSize({width:1280,height:900});
+ assert.equal(await page.locator('#rewind').count(),0);
+ await page.locator('#volumeButton').click();
+ assert(await page.locator('#volumePopup').isVisible());
+ const slider=page.locator('#volumeSlider'),vbox=await slider.boundingBox();
+ assert(vbox.height>vbox.width);
+ const volume=()=>page.locator('#audio').evaluate(a=>a.volume);
+ await page.mouse.click(vbox.x+vbox.width/2,vbox.y+vbox.height*.8);
+ assert(await volume()<.5,'Click near bottom reduces volume immediately');
+ const low=await volume();
+ await page.mouse.move(vbox.x+vbox.width/2,vbox.y+vbox.height*.8);
+ await page.mouse.down();
+ await page.mouse.move(vbox.x+vbox.width/2,vbox.y+vbox.height*.15,{steps:10});
+ await page.mouse.up();
+ assert(await volume()>.65&&await volume()>low,'Dragging upwards increases volume');
+ await slider.focus();await page.keyboard.press('Home');assert.equal(await volume(),0);
+ assert.equal(await page.locator('#volumeButton').getAttribute('data-silent'),'true');
+ await page.keyboard.press('End');assert.equal(await volume(),1);
+ await page.keyboard.press('Escape');assert(!(await page.locator('#volumePopup').isVisible()));
+ await page.locator('#volumeButton').click();await page.locator('.preview-title').click();
+ assert(!(await page.locator('#volumePopup').isVisible()));
+ console.log('Browser: viewport-fit controls, scroll boundaries and vertical preview volume PASS');
  // The visible file controls are keyboard-operable buttons, not labels
  // pointing at hidden inputs. Capture the actual native chooser event.
  for(const [selector,key] of [['#chooseMusicTop','Enter'],['#chooseMusic','Enter'],['#choosePreset','Space'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
@@ -631,7 +663,7 @@ try{
   };
  });
  try{
-  await page.locator('#rewind').click();
+  await page.locator('#seek').focus();await page.keyboard.press('Home');
   await page.locator('#play').click();
   await page.waitForFunction(()=>window.__previewVideoDraws>=2,{},{timeout:15000});
   await page.waitForFunction(()=>document.getElementById('audio').paused,{},{timeout:15000});
@@ -741,12 +773,12 @@ try{
  await page.locator('#seek').evaluate(el=>el.dispatchEvent(new Event('change',{bubbles:true})));
  await page.waitForFunction(()=>window.__dragResumes.length===1&&!document.getElementById('audio').paused,{},{timeout:15000});
  let resumedSeek=await page.evaluate(()=>window.__dragResumes[0]);assert(resumedSeek.blue&&!resumedSeek.seeking&&Math.abs(resumedSeek.position-.4)<.01);
- await page.locator('#rewind').click();
+ await page.locator('#seek').focus();await page.keyboard.press('Home');
  await page.waitForFunction(()=>window.__dragResumes.length===2&&!document.getElementById('audio').paused,{},{timeout:15000});
  resumedSeek=await page.evaluate(()=>window.__dragResumes[1]);assert(resumedSeek.red&&!resumedSeek.seeking&&resumedSeek.position<.01);
  await page.locator('#play').click();await page.waitForFunction(()=>document.getElementById('audio').paused);
  await page.evaluate(()=>{document.getElementById('audio').play=window.__dragPlay;delete window.__dragPlay;delete window.__dragResumes;});
- console.log('Browser: seek drag and rewind resume only with current decoded frame PASS');
+ console.log('Browser: seek drag and keyboard Home resume only with current decoded frame PASS');
 
 
 
