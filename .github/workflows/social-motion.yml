@@ -34,6 +34,8 @@ jobs:
             group: 6
           - shape: landscape
             group: 7
+          - shape: landscape
+            group: 8
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

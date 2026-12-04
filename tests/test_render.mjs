@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,19);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,20);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,76); console.log('76 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,80); console.log('80 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1271,4 +1271,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const sustained=emptySignal();Object.assign(sustained,{bass:.8,sub:.8,energy:.8});assert(electricPulse(sustained).arc<.2);assert(electricPulse(s).arc>.9);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=electricLayout(w,h),p=electricSpectrum(w,h,s),dist=([x,y])=>Math.hypot(x-l.x,y-l.y);assert(Math.max(...p.slice(0,16).map(dist))>Math.max(...p.slice(48,80).map(dist)));}
  console.log('Electric speaker: audio envelope, cable anchors, spectrum coverage and deterministic discharges PASS');
+}
+
+{
+ const {darkWatersLayout,darkWatersSpectrum,darkWatersBoatPose,darkWatersRows}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const l=darkWatersLayout(w,h),q=emptySignal();assert(darkWatersSpectrum(w,h,q).every(b=>b.height===0));
+  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const a=darkWatersSpectrum(w,h,s);assert(a[i].height>0&&a.every((b,j)=>j===i||b.height===0));}
+  for(const t of [0,1/60,4,8,15.1]){const r=darkWatersRows(w,h,t),b=darkWatersBoatPose(w,h,t);assert.equal(r.length,112);assert(Math.abs(r.at(-1).y+r.at(-1).dy-h)<1e-7);assert(r.every(a=>a.sy>=0&&a.sy<512&&a.offset>=0&&a.offset<a.span));assert(b.y-b.h>l.hy&&b.y<h);assert.deepEqual(r,darkWatersRows(w,h,t));}
+  assert.notDeepEqual(darkWatersRows(w,h,1),darkWatersRows(w,h,1+1/60));assert.notDeepEqual(darkWatersBoatPose(w,h,1),darkWatersBoatPose(w,h,1+1/60));
+ }
+ console.log('Dark waters: 64 independent bands, perspective water, boat geometry and absolute-time motion PASS');
 }

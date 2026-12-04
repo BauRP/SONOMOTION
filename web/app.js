@@ -30,7 +30,9 @@ translations.set('17 · За кулисами',['17 · Backstage','17 · Сах�
 translations.set('Тёмная концертная конструкция, крупный двухстрочный текст с реакцией отдельных букв, подписи и таймер.',['Dark concert trusses, large two-line lettering with individual glyph reactions, captions and a timer.','Қараңғы концерттік құрылым, жеке әріптері музыкаға жауап беретін екі жолды ірі мәтін, жазулар және таймер.']);
 translations.set('18 · Электрический динамик',['18 · Electric speaker','18 · Электрлік динамик']);
 translations.set('Металлический динамик, четыре кабеля с электрическими разрядами, голубой круговой спектр и объёмные надписи.',['Metal loudspeaker, four cables with electrical discharges, a blue circular spectrum and dimensional lettering.','Металл динамик, электр разрядтары бар төрт кабель, көгілдір шеңберлі спектр және көлемді мәтін.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric']);
+translations.set('19 · Тёмные воды',['19 · Dark waters','19 · Қараңғы су']);
+translations.set('Холодное туманное озеро, горы, движущиеся волны, одинокая лодка с отражением и тонкий дальний спектр.',['Cold misty lake, mountains, moving waves, a solitary boat with reflection and a subtle distant spectrum.','Салқын тұманды көл, таулар, қозғалған толқындар, шағылысқан жалғыз қайық және алыстағы нәзік спектр.']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -859,7 +861,7 @@ function seekVideoFrame(v,target,signal){
 }
 async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);cancelVideoRefresh(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest']],['characters','Персонажи и аватары',['walk','avatar']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters']],['characters','Персонажи и аватары',['walk','avatar']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map(),openCategories=[];
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}

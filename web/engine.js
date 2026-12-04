@@ -4142,5 +4142,121 @@ function electric(c,w,h,s,t,m){const l=electricLayout(w,h),{x,y,r,u}=l,q=electri
  c.save();c.globalCompositeOperation='screen';for(let i=0;i<42;i++){const seed=i+2900,a=rnd(seed)*TAU,phase=((t*(.35+.9*rnd(seed+2))+rnd(seed+3))%1+1)%1,rr=r*(1.04+phase*2.6),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr,tail=u*(.012+.105*Math.pow(rnd(seed+5),3))*(.4+.6*phase),alpha=(.08+.92*q.arc)*.74*Math.pow(Math.sin(Math.PI*phase),2)*Math.pow(rnd(seed+7),.6),width=Math.max(.5,u*(.001+.0021*rnd(seed+8))),x0=xx-Math.cos(a)*tail,y0=yy-Math.sin(a)*tail;const fade=c.createLinearGradient(x0,y0,xx,yy);fade.addColorStop(0,'#cde9f500');fade.addColorStop(.68,'#cde9f57a');fade.addColorStop(1,'#e5f6ffdd');c.globalAlpha=alpha*.28;line(c,[[x0,y0],[xx,yy]],fade,width*3);c.globalAlpha=alpha;line(c,[[x0,y0],[xx,yy]],fade,width);}c.restore();
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,layers};
+// Scene 19: original cinematic dark water, distant mountains and abandoned boat.
+export function darkWatersLayout(w,h){
+ const u=Math.min(w,h),hy=h*.476,scale=Math.min(w*.163,h*.345);
+ return {hy,u,boat:{x:w*.512,y:h*.704,w:scale,h:scale*.465},
+  title:{x:w*.5,y:h*.53,w:w*.83,h:h*.083,size:u*.054,safeInk:true},
+  subtitle:{x:w*.5,y:h*.325,w:w*.86,h:h*.058,size:u*.024,safeInk:true}};
+}
+export function darkWatersSpectrum(w,h,s){
+ const l=darkWatersLayout(w,h);
+ return Array.from({length:64},(_,i)=>{const f=i/63,v=clamp(Number(s.bands?.[i])||0),env=.40+.60*Math.pow(Math.abs(Math.cos(i*1.73)),3);
+ return {x:w*(.13+.74*f),y:l.hy-h*.014,height:h*.065*Math.pow(v,1.65)*env,width:Math.max(.6,l.u*.0022)};});
+}
+export function darkWatersBoatPose(w,h,t){
+ const b=darkWatersLayout(w,h).boat;
+ return {...b,x:b.x+b.w*.009*Math.sin(t*.55),y:b.y+b.h*.023*Math.sin(t*.94)+b.h*.010*Math.sin(t*1.63+.7),angle:.009*Math.sin(t*.85+.3)+.004*Math.sin(t*1.71)};
+}
+const darkWatersSkyCache=new Map();
+function darkWatersSky(c,w,h){
+ const key=(w/h).toFixed(5);if(darkWatersSkyCache.has(key))return darkWatersSkyCache.get(key);
+ const bw=Math.round(Math.min(1440,Math.max(720,w))),bh=Math.round(bw*h/w),hy=darkWatersLayout(bw,bh).hy,im=stageCanvas(c,bw,Math.ceil(hy)+2),g=im.getContext('2d'),sh=im.height;
+ const tex=stageTexture(c,'dark-waters-sky:'+key,bw,sh,(d,i,x,y)=>{
+ const X=x*bw,Y=y*sh,cloud=stageNoise(X*.005,Y*.009,671)*.58+stageNoise(X*.014,Y*.023,672)*.29+stageNoise(X*.043,Y*.036,673)*.13;
+ const opening=Math.exp(-Math.pow((x-.52)/.37,2)-Math.pow((y-.73)/.55,2)),upper=Math.pow(1-y,1.65),noise=(cloud-.50)*34+(stageHash(Math.floor(X),Math.floor(Y),676)-.5)*3;
+ d[i]=clamp(58+52*opening-25*upper+noise,0,255);d[i+1]=clamp(78+79*opening-36*upper+noise,0,255);d[i+2]=clamp(97+92*opening-38*upper+noise,0,255);d[i+3]=255;});g.drawImage(tex,0,0);
+ // Distant ridges are separate silhouettes; the central valley exposes the sky.
+ const profiles=[
+ [[0,.77],[.12,.72],[.23,.75],[.34,.79],[.45,.87],[.55,.88],[.66,.74],[.73,.60],[.82,.68],[.90,.72],[1,.77]],
+ [[0,.69],[.10,.72],[.19,.66],[.30,.77],[.42,.88],[.52,.94],[.64,.85],[.74,.57],[.84,.69],[.93,.72],[1,.68]],
+ [[0,.70],[.08,.73],[.15,.70],[.23,.75],[.34,.82],[.43,.92],[.52,.97],[.65,.96],[.76,.84],[.87,.77],[.94,.71],[1,.73]]
+ ];
+ for(let layer=0;layer<profiles.length;layer++){
+ const anchors=profiles[layer],pts=[[0,sh]];
+ for(let i=0;i<=240;i++){const f=i/240;let j=0;while(j<anchors.length-2&&f>anchors[j+1][0])j++;const a=anchors[j],b=anchors[j+1],k=(f-a[0])/(b[0]-a[0]),base=a[1]+(b[1]-a[1])*k,rough=(stageNoise(f*47,layer*4.2,680)-.5)*.035+(stageNoise(f*128,layer*5.1,681)-.5)*.013;pts.push([f*bw,(base+rough)*sh]);}
+ pts.push([bw,sh]);poly(g,pts,grad(g,0,sh*.58,0,sh,layer===0?[[0,'#729cc1'],[1,'#75a8c1']]:layer===1?[[0,'#537da4'],[1,'#648eac']]:[[0,'#405a72'],[1,'#6e97b1']]));
+ }
+ const haze=grad(g,0,sh*.68,0,sh,[[0,'#86bce200'],[.64,'#83b6d442'],[1,'#83b4d3b9']]);g.fillStyle=haze;g.fillRect(0,sh*.68,bw,sh*.32);
+ darkWatersSkyCache.set(key,im);while(darkWatersSkyCache.size>4)darkWatersSkyCache.delete(darkWatersSkyCache.keys().next().value);return im;
+}
+// Periodic anisotropic height field. Perspective sampling, not a static photograph.
+function darkWatersHeight(x,z){
+ const a=TAU*x,b=TAU*z;
+ return .45*Math.sin(6*b+2.6*Math.sin(2*a+b))+.22*Math.sin(11*b-2*a+1.9*Math.sin(3*a-2*b))+.14*Math.sin(19*b+4*a+.8*Math.sin(5*a+b))+.10*Math.sin(27*b-7*a)+.055*Math.sin(43*b+13*a)+.035*Math.sin(59*b-17*a);
+}
+let darkWatersWaterTile=null;
+function darkWatersWaterTexture(c){
+ if(darkWatersWaterTile)return darkWatersWaterTile;
+ const im=stageCanvas(c,1024,512),g=im.getContext('2d'),id=g.createImageData(1024,512),d=id.data;
+ for(let j=0;j<512;j++)for(let i=0;i<1024;i++){
+ const x=i/1024,z=j/512,h0=darkWatersHeight(x,z),slope=(darkWatersHeight(x,z+.0015)-darkWatersHeight(x,z-.0015))/.003,shine=Math.pow(clamp((slope+23)/80),2.2),foam=Math.pow(clamp((h0+.45)*1.1),4)*.10;
+ const shade=clamp(.18+.16*h0+.65*shine+foam,0,1),k=(j*1024+i)*4;
+ d[k]=8+Math.round(53*shade);d[k+1]=14+Math.round(72*shade);d[k+2]=21+Math.round(94*shade);d[k+3]=255;
+ }g.putImageData(id,0,0);darkWatersWaterTile=im;return im;
+}
+export function darkWatersRows(w,h,t){
+ const hy=darkWatersLayout(w,h).hy,d=h-hy,n=112,mod=(v,m)=>((v%m)+m)%m,out=[];
+ for(let i=0;i<n;i++){
+ const y=hy+d*i/n,dy=d/n,f=(i+.5)/n,depth=1/(.075+.925*f),repeat=.52+2.45*f,span=w*repeat,sy=mod(512*(.42*depth-t*.046),512),offset=mod(span*(.53+.046*t+.025*Math.sin(depth*.9+t*.37)),span);
+ out.push({y,dy,sy,span,offset,f});
+ }return out;
+}
+function darkWatersWater(c,w,h,t){
+ const l=darkWatersLayout(w,h),tex=darkWatersWaterTexture(c);
+ c.fillStyle='#101e2b';c.fillRect(0,l.hy,w,h-l.hy);
+ for(const a of darkWatersRows(w,h,t)){
+ const sy=Math.min(511,a.sy),sh=Math.min(1.7,512-sy),dy=a.dy+.65;
+ for(let x=-a.offset;x<w;x+=a.span)c.drawImage(tex,0,sy,1024,sh,x,a.y,a.span,dy);
+ }
+ c.fillStyle=grad(c,0,l.hy,0,h,[[0,'#6e9bb4d5'],[.11,'#50759170'],[.32,'#28455c22'],[1,'#00091238']]);c.fillRect(0,l.hy,w,h-l.hy);
+}
+let darkWatersHull=null;
+function darkWatersBoatTexture(c){
+ if(darkWatersHull)return darkWatersHull;
+ const im=stageCanvas(c,512,238),g=im.getContext('2d');g.save();g.scale(512,238);
+ // Oblique open wooden hull: left raised stern, right rounded bow, visible inner ribs.
+ const outline=()=>{g.beginPath();g.moveTo(.025,.055);g.bezierCurveTo(.20,.20,.67,.42,.985,.445);g.bezierCurveTo(.98,.65,.95,.87,.88,.94);g.bezierCurveTo(.60,1,.20,.82,.085,.68);g.bezierCurveTo(.035,.50,.018,.26,.025,.055);g.closePath();};
+ outline();g.fillStyle=grad(g,0,.23,0,.99,[[0,'#25343d'],[.45,'#10191f'],[.78,'#080d11'],[1,'#24323a']]);g.fill();g.save();g.clip();
+ // Worn planks, scratches and diffuse damp highlights.
+ for(let j=0;j<8;j++){const f=j/7;g.beginPath();g.moveTo(.04,.19+.51*f);g.bezierCurveTo(.27,.34+.54*f,.73,.60+.35*f,.96,.50+.38*f);g.strokeStyle=j%3?'#53636b45':'#090e13c0';g.lineWidth=.009;g.stroke();}
+ for(let i=0;i<420;i++){const x=stageHash(i,1,710),y=stageHash(i,2,711),z=.004+.027*stageHash(i,3,712);g.strokeStyle=i%4?'#45515933':'#00080b68';g.lineWidth=.0015;g.beginPath();g.moveTo(x,y);g.lineTo(x+z,y+.006*z);g.stroke();}
+ g.restore();
+ g.beginPath();g.moveTo(.029,.055);g.bezierCurveTo(.15,.006,.28,.13,.46,.23);g.bezierCurveTo(.69,.31,.88,.38,.985,.445);g.bezierCurveTo(.69,.55,.28,.35,.095,.25);g.closePath();g.fillStyle='#080f15';g.fill();g.strokeStyle='#64747a';g.lineWidth=.012;g.stroke();
+ g.save();g.beginPath();g.moveTo(.036,.075);g.bezierCurveTo(.27,.12,.68,.37,.97,.445);g.bezierCurveTo(.60,.52,.25,.33,.095,.25);g.closePath();g.clip();
+ for(let i=0;i<8;i++){const x=.15+i*.095;line(g,[[x,.09+x*.22],[x-.035,.24+x*.23],[x+.01,.36+x*.12]],'#52616a',.010);}
+ for(const x of [.32,.60])poly(g,[[x-.10,.18+x*.20],[x+.14,.23+x*.20],[x+.12,.30+x*.20],[x-.11,.25+x*.20]],'#2a3941');g.restore();
+ g.beginPath();g.moveTo(.025,.055);g.bezierCurveTo(.19,.26,.66,.49,.985,.445);g.strokeStyle='#6e7b80';g.lineWidth=.009;g.stroke();
+ g.beginPath();g.moveTo(.086,.68);g.bezierCurveTo(.31,.86,.68,.99,.88,.94);g.strokeStyle='#52616b80';g.lineWidth=.013;g.stroke();
+ g.restore();darkWatersHull=im;return im;
+}
+function darkWatersBoat(c,w,h,t){
+ const b=darkWatersBoatPose(w,h,t),im=darkWatersBoatTexture(c),x=b.x-b.w/2,y=b.y-b.h;
+ c.save();c.translate(b.x,b.y);c.rotate(b.angle);
+ // Reflection is a vertically inverted copy of the actual hull, disturbed by water.
+ for(let i=0;i<18;i++){const f=i/18,dy=b.h*.37/18,sh=im.height/18,dx=b.w*.018*Math.sin(i*.65+t*1.15);c.globalAlpha=.49*(1-f*.83);c.drawImage(im,0,im.height-(i+1)*sh,im.width,sh,-b.w/2+dx,i*dy,b.w,dy+.4);}
+ c.globalAlpha=1;const shadow=c.createRadialGradient(0,0,0,0,0,b.w*.56);shadow.addColorStop(0,'#02080cb8');shadow.addColorStop(1,'#02080c00');c.save();c.scale(1,.14);circle(c,0,0,b.w*.58,shadow);c.restore();
+ c.drawImage(im,-b.w/2,-b.h,b.w,b.h);c.restore();
+ const tx=x+b.w*.98,ty=y+b.h*.45;
+ c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+b.w*.12,ty+b.h*.44,tx+b.w*.26,b.y+b.h*.20);c.strokeStyle='#121d25b8';c.lineWidth=Math.max(.6,b.w*.004);c.stroke();
+}
+function darkWatersCaption(c,m,k,b,small,s){
+ if(!m[k])return;
+ withTextField(c,m,k,b,font=>{
+ const text=String(m[k]),family=font||'Georgia, "Times New Roman", "DejaVu Serif", serif',color=small?'#273d4d':'#eef5fa',spacing=b.size*(small?.66:.22),size=b.size;
+ c.save();c.font='400 '+size+'px '+family;c.textAlign='left';c.textBaseline='middle';
+ const glyphs=Array.from(text),widths=glyphs.map(v=>c.measureText(v).width),total=widths.reduce((a,v)=>a+v,0)+Math.max(0,glyphs.length-1)*spacing;
+ if(total>b.w*.94||/[\r\n]/.test(text)){c.restore();sceneCaption(c,text,b,[{font:family,weight:'400',color,glow:small?null:'#d2e8f6',blur:3}]);return;}
+ if(!small){c.shadowColor='#b3d7ee';c.shadowBlur=b.size*(.10+.07*clamp(Number(s.energy)||0));}c.fillStyle=color;let x=b.x-total/2;
+ for(let i=0;i<glyphs.length;i++){c.fillText(glyphs[i],x,b.y);x+=widths[i]+spacing;}c.restore();
+ });
+}
+function darkWaters(c,w,h,s,t,m){
+ const l=darkWatersLayout(w,h),sky=darkWatersSky(c,w,h);c.drawImage(sky,0,0,w,l.hy+1);
+ for(const a of darkWatersSpectrum(w,h,s)){if(a.height<=0)continue;c.fillStyle='#3a73906d';c.fillRect(a.x-a.width/2,a.y-a.height,a.width,a.height);}
+ darkWatersWater(c,w,h,t);darkWatersBoat(c,w,h,t);
+ darkWatersCaption(c,m,'subtitle',l.subtitle,true,s);darkWatersCaption(c,m,'title',l.title,false,s);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
