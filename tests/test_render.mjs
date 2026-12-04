@@ -980,3 +980,39 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(g,p,m,emptySignal(),1,w,h);assert(quiet.equals(canvas.toBufferSync('png')));
 }
 console.log('Scene 08: full-width 64-band spectrum, actual edge pixels, bounded bass-only whole-frame motion and silence PASS');
+
+
+// Scene 08.1: measured spectrum uses the entire amber display; square cover
+// and stable cabinet geometry, with independent musical environment/driver light.
+import {radioDisplayBars,radioCassetteLayout,radioFogState} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
+ const q=emptySignal(),{hy,bw,bh,cy}=radioLayout(w,h),dx=w/2-bw*.225,dy=cy-bh/2+bh*.048,dw=bw*.45,dh=bh*.21;
+ const captions=radioCaptionBoxes(dx,dy,dw,dh),flat=radioDisplayBars(q,dx,dy,dw,dh);
+ assert(captions.artist.y+captions.artist.h/2<captions.track.y-captions.track.h/2);
+ assert(captions.track.y+captions.track.h/2<flat[0].base-dh*.30);
+ assert.equal(flat.length,96);assert(flat.every(b=>b.height===0));assert(flat.at(-1).x+flat.at(-1).width>dx+dw*.95);
+ for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const bars=radioDisplayBars(s,dx,dy,dw,dh);assert(bars.some(b=>b.height>dh*.18));assert(bars.every(b=>b.x>=dx&&b.x+b.width<=dx+dw&&b.y>=dy+dh*.61-1e-8&&b.y<=b.base&&b.height<=dh*.30));}
+ const tx=w/2-bw*.147,ty=cy-bh/2+bh*.47,tw=bw*.294,th=bh*.34,c=radioCassetteLayout(tx,ty,tw,th);
+ assert(c.x>=tx&&c.y>=ty&&c.x+c.size<=tx+tw&&c.y+c.size<=ty+th);
+ assert(c.reelX[0]+c.reelRadius<c.x&&c.reelX[1]-c.reelRadius>c.x+c.size);
+ const s=emptySignal();s.energy=.7;s.beat=1;s.bass=.6;
+ assert(radioFogState(s,2).white>radioFogState(q,2).white);
+ assert.deepEqual(radioFogState(s,2),radioFogState(s,2));assert.notDeepEqual(radioFogState(s,2),radioFogState(s,4));
+ assert.deepEqual(radioLayout(w,h),{hy,bw,bh,cy});
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'boombox'},q=emptySignal(),s=emptySignal(),cover=new Canvas(80,80),cg=cover.getContext('2d');
+ cg.fillStyle='#08f070';cg.fillRect(0,0,80,80);
+ const m={artist:'Әнші / Artist',track:'Русский / Әуен'},im={cover};
+ const bw=w<h?720:w/h*720,bh=w<h?h/w*720:720,r=radioLayout(bw,bh),scale=w/bw;
+ const photo=radioCassetteLayout(bw/2-r.bw*.147,r.cy-r.bh/2+r.bh*.47,r.bw*.294,r.bh*.34);
+ const px=Math.round((photo.x+photo.size/2)*scale),py=Math.round((photo.y+photo.size/2)*scale);
+ render(g,p,m,q,1,w,h,im);const still=can.toBufferSync('png'),old=Buffer.from(g.getImageData(4,4,12,12).data),a=Array.from(g.getImageData(px,py,1,1).data);
+ assert(a[1]>a[0]+50&&a[1]>a[2]+50,'Square photo visible');
+ s.bands.fill(.7);s.bass=.8;s.energy=.7;s.beat=1;s.mid=.6;s.high=.4;
+ render(g,p,m,s,1,w,h,im);const active=can.toBufferSync('png');
+ assert(!still.equals(active));assert(!old.equals(Buffer.from(g.getImageData(4,4,12,12).data)),'Background responds');
+ const b=Array.from(g.getImageData(px,py,1,1).data);assert.deepEqual(a,b,'Photo remains fixed');
+ render(g,p,m,s,1,w,h,im);assert(active.equals(can.toBufferSync('png')));
+}
+console.log('Scene 08.1: 96 display bars, square cover, stable deck and reactive fog PASS');
