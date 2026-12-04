@@ -1040,3 +1040,22 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(g,p,m,emptySignal(),1,w,h,im);assert(quiet.equals(can.toBufferSync('png')));
 }
 console.log('Scene 08.1 reference framing, single-source fading reflection, stable square crop and local illumination PASS');
+
+
+import {cassetteWindowLayout,cassetteWindowSpectrum,cassetteDeskLayout} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[960,540],[540,960]]){
+ const q=cassetteWindowLayout(w,h),g=cassetteShellGeometry(w,h),d=cassetteDeskLayout(w,h);
+ assert(q.x>=0&&q.y>=0&&q.x+q.width<=w+1e-8&&q.y+q.height<=h);
+ assert.deepEqual(d.shell,g);assert.deepEqual(g.top[3],g.side[0]);
+ assert(cassetteWindowSpectrum(emptySignal(),w,h).every(b=>b.height===0));
+ for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const a=cassetteWindowSpectrum(s,w,h);assert(a.some(b=>b.height>q.height*.12));assert(a.every(b=>b.x>=q.x&&b.x+b.width<=q.x+q.width&&b.y>=q.y&&b.base<=q.y+q.height));}
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'cassette'},s=emptySignal(),m={artist:'Әнші / Artist',track:'Русский / Әуен'};
+ const baseW=w<h?720:w/h*720,baseH=w<h?h/w*720:720,scale=w/baseW,q=cassetteWindowLayout(baseW,baseH);
+ const region=()=>Buffer.from(g.getImageData(Math.floor((q.x+q.width*.025)*scale),Math.floor((q.y+q.height*.68)*scale),Math.floor(q.width*.94*scale),Math.max(1,Math.floor(q.height*.22*scale))).data);
+ render(g,p,m,s,1,w,h);const quiet=can.toBufferSync('png'),a=region();s.bands.fill(.75);
+ render(g,p,m,s,1,w,h);const active=can.toBufferSync('png');assert(!a.equals(region()),'Window spectrum must change actual pixels');assert(!quiet.equals(active));render(g,p,m,s,1,w,h);assert(active.equals(can.toBufferSync('png')));
+ render(g,p,m,emptySignal(),1,w,h);assert(quiet.equals(can.toBufferSync('png')));
+}
+console.log('Scene 09: perspective room, textured materials, window-only full spectral range and repeatable frame PASS');
