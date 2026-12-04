@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/repository-audit.yml'
+      - 'release_checks/audit_retained_ffmpeg.py'
 permissions:
   contents: read
   actions: read
@@ -82,6 +83,31 @@ jobs:
           set -euo pipefail
           test "$(cat retained-source/sonomotion-revision.txt)" = '2f4135ea288dd57f53f71670e2ba7bd743e022c9'
           python release_checks/audit_retained_ffmpeg.py retained-binary retained-source | tee ffmpeg-hardware-audit.json
+          python - <<'PY'
+          import sys, pathlib, tempfile, shutil, json
+          sys.path.insert(0,'release_checks')
+          from audit_retained_ffmpeg import verify_mfuuid_source, KNOWN_ARCHIVES
+          root=pathlib.Path('retained-source')
+          report=json.loads(pathlib.Path('ffmpeg-hardware-audit.json').read_text())
+          packages=report['toolchain_packages']
+          assert report['verified_additional_archives'][0]['archive']=='libmfuuid.a'
+          assert 'libmfuuid.a' not in KNOWN_ARCHIVES
+          with tempfile.TemporaryDirectory() as d:
+              fixture=pathlib.Path(d)
+              shutil.copytree(root/'toolchain',fixture/'toolchain',ignore=shutil.ignore_patterns('gcc-*','binutils-*','all-installed-packages.txt'))
+              (fixture/'notices').mkdir()
+              notice=fixture/'notices/mingw-w64-x86-64-dev-copyright.txt'
+              shutil.copyfile(root/'notices'/notice.name,notice)
+              verify_mfuuid_source(fixture,packages)
+              notice.write_bytes(b'wrong license')
+              try: verify_mfuuid_source(fixture,packages)
+              except ValueError: pass
+              else: raise AssertionError('Mismatched license accepted')
+              try: verify_mfuuid_source(fixture,[])
+              except ValueError: pass
+              else: raise AssertionError('Missing toolchain provenance accepted')
+          print('Media Foundation source and license negative checks PASS')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
