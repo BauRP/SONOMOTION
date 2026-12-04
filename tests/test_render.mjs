@@ -1202,7 +1202,8 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
  {
- const {skullRotate,skullCamera,skullProject,skullCage,skullSurface}=await import('../web/engine.js');
+ const {skullRotate,skullCamera,skullProject,skullCage,skullSurface,skullMeshFrom}=await import('../web/engine.js');
+ const sphere=skullMeshFrom((u,v)=>({p:[Math.sin(u)*Math.cos(v),-Math.cos(u),Math.sin(u)*Math.sin(v)],eye:0,nose:0}),12,24);assert(sphere.filter(f=>Math.hypot(...f.n)>.9).every(f=>f.n.reduce((sum,n,k)=>sum+n*f.center[k],0)>0));
  const cage=skullCage();assert.equal(cage.points.length,12);assert.equal(cage.edges.length,30);
  for(const p of cage.points)assert(Math.abs(Math.hypot(...p)-1)<1e-8);
  const quiet=emptySignal(),active=emptySignal();active.bass=.9;active.onset=.9;active.beat=.8;

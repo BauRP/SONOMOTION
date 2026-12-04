@@ -3667,14 +3667,14 @@ export function skullProject(p,c){const [x,y,z]=p,k=c.focal/Math.max(.6,c.focal-
 export function skullCage(){const phi=(1+Math.sqrt(5))/2,v=[];for(const a of [-1,1])for(const b of [-1,1])v.push([0,a,b*phi],[a,b*phi,0],[a*phi,0,b]);const n=Math.hypot(1,phi),points=v.map(p=>p.map(x=>x/n)),edges=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)if(Math.abs(Math.hypot(...v[i].map((x,k)=>x-v[j][k]))-2)<1e-6)edges.push([i,j]);return {points,edges}}
 export function skullSurface(theta,phi){const y=-Math.cos(theta),r=Math.sin(theta),x=r*Math.cos(phi),z=r*Math.sin(phi),front=Math.max(0,z),lower=clamp((y+.12)/1.12),xx=x*.79*(1-.27*lower),yy=y*.79-.20,zz=z*.73;const eye=Math.exp(-Math.pow((Math.abs(xx)-.31)/.205,2)-Math.pow((yy+.02)/.205,2))*Math.pow(front,.45),nose=Math.exp(-Math.pow(xx/.105,2)-Math.pow((yy-.235)/.18,2))*Math.pow(front,.65),cheek=Math.exp(-Math.pow((Math.abs(xx)-.51)/.17,2)-Math.pow((yy-.24)/.17,2))*front;return {p:[xx,yy,zz-.37*eye-.27*nose+.12*cheek],eye,nose,cheek}}
 const skullWire=skullCage();
-function skullMeshFrom(sample,nu,nv){
+export function skullMeshFrom(sample,nu,nv){
  const faces=[];
  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
   const a=sample(i*Math.PI/nu,j*TAU/nv),b=sample((i+1)*Math.PI/nu,j*TAU/nv),c=sample((i+1)*Math.PI/nu,(j+1)*TAU/nv),d=sample(i*Math.PI/nu,(j+1)*TAU/nv);
   const p=[a.p,b.p,c.p,d.p],center=p[0].map((_,k)=>p.reduce((s,v)=>s+v[k],0)/4);
   const u=b.p.map((v,k)=>v-a.p[k]),v=d.p.map((v,k)=>v-a.p[k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n)||1;
-  // For this parameterization the cross product points inward.
-  faces.push({p,center,n:n.map(x=>-x/len),cavity:Math.max((a.eye+b.eye+c.eye+d.eye)/4,(a.nose+b.nose+c.nose+d.nose)/4)});
+  // Increasing theta goes down and increasing phi goes left at the front; the cross product points outward.
+  faces.push({p,center,n:n.map(x=>x/len),cavity:Math.max((a.eye+b.eye+c.eye+d.eye)/4,(a.nose+b.nose+c.nose+d.nose)/4)});
  }return faces;
 }
 function skullEllipsoid(cx,cy,cz,rx,ry,rz,nu=7,nv=12){
