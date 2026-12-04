@@ -237,11 +237,11 @@ function ensureFont(id){
  return loadedFonts.get(id);
 }
 function readStyle(p,kind,key){return appearances.get(p.id)?.[kind]?.[key]||{};}
-function setStyle(p,kind,key,value,record=true){
+function setStyle(p,kind,key,value,record=true,gesture=null){
  const before={...readStyle(p,kind,key)},after={...value};
  for(const k of Object.keys(after))if(after[k]===styleDefaults[k])delete after[k];
  if(JSON.stringify(before)===JSON.stringify(after))return;
- if(record)recordHistory({id:p.id,kind,key,before,after});
+ if(record)recordHistory({id:p.id,kind,key,before,after,gesture});
  let entry=appearances.get(p.id);if(!entry){entry={text:Object.create(null),photo:Object.create(null)};appearances.set(p.id,entry);}
  if(Object.keys(after).length)entry[kind][key]=after;else delete entry[kind][key];
  if(!Object.keys(entry.text).length&&!Object.keys(entry.photo).length)appearances.delete(p.id);
@@ -255,8 +255,25 @@ function appearanceControls(p,f,kind){
   if(key==='font'){const opt=document.createElement('option');opt.value='original';opt.dataset.uiText='Исходный';opt.textContent=tr('Исходный');input.append(opt);for(const f of availableFonts()){const opt=document.createElement('option');opt.value=f.id;opt.textContent=f.name;input.append(opt);}}
   else{input.type='range';input.min=min;input.max=max;input.step=1;}
   input.value=current()[key]??styleDefaults[key];row.append(input);
-  let out;if(key!=='font'){out=document.createElement('output');out.value=input.value+'%';row.append(out);input.oninput=()=>{out.value=input.value+'%';};}
-  input.onchange=async()=>{const value=key==='font'?input.value:Number(input.value);try{if(key==='font')await ensureFont(value);if(exporting||selected?.id!==p.id)return;setStyle(p,kind,f.id,{...current(),[key]:value});refreshEditedPreset();}catch(e){input.value=current()[key]??styleDefaults[key];status('Не удалось загрузить шрифт',true);}};
+  if(key==='font'){
+   input.onchange=async()=>{const value=input.value;try{await ensureFont(value);if(exporting||resettingProject||selected?.id!==p.id||selected?._revision!==p._revision||!input.isConnected)return;setStyle(p,kind,f.id,{...current(),[key]:value});refreshEditedPreset();}catch(e){input.value=current()[key]??styleDefaults[key];status('Не удалось загрузить шрифт',true);}};
+  }else{
+   const out=document.createElement('output');out.value=input.value+'%';row.append(out);
+   let gesture=null;
+   const apply=()=>{
+    if(exporting||resettingProject||selected?.id!==p.id||selected?._revision!==p._revision||!input.isConnected)return false;
+    const value=Number(input.value);out.value=value+'%';
+    gesture??={};setStyle(p,kind,f.id,{...current(),[key]:value},true,gesture);
+    refreshEditedPreset(true);return true;
+   };
+   const finish=()=>{if(gesture){gesture=null;refreshEditedPreset();}};
+   // Input is emitted throughout pointer/keyboard interaction. Change is
+   // only the end of a gesture, not the point at which preview is updated.
+   input.oninput=apply;
+   input.onchange=()=>{apply();finish();};
+   input.addEventListener('blur',finish);
+   input.addEventListener('pointercancel',finish);
+  }
   root.append(row);
  };
  if(kind==='text'){add('font','Шрифт');add('size','Размер текста',50,200);add('x','Положение по X',-100,100);add('y','Положение по Y',-100,100);}
@@ -296,7 +313,8 @@ function recordHistory(entry){
  redoStack.length=0;
  const previous=undoStack.at(-1);
  // A continuous typed word is one edit, not an entire stack of keystrokes.
- if(!entry.action&&!entry.kind&&previous&&!previous.action&&!previous.kind&&previous.id===entry.id&&previous.key===entry.key&&previous.revision===entry.revision&&performance.now()-previous.when<650&&previous.after===entry.before){previous.after=entry.after;previous.when=performance.now();}
+ if(entry.gesture&&previous?.gesture===entry.gesture&&previous.id===entry.id&&previous.kind===entry.kind&&previous.key===entry.key&&previous.revision===entry.revision){previous.after=entry.after;previous.when=performance.now();if(JSON.stringify(previous.before)===JSON.stringify(previous.after))undoStack.pop();}
+ else if(!entry.action&&!entry.kind&&previous&&!previous.action&&!previous.kind&&previous.id===entry.id&&previous.key===entry.key&&previous.revision===entry.revision&&performance.now()-previous.when<650&&previous.after===entry.before){previous.after=entry.after;previous.when=performance.now();}
  else undoStack.push({...entry,when:performance.now()});
  while(undoStack.length>200||(undoStack.length>1&&historyMediaBytes()>1024*1024*1024))undoStack.shift();
  sweepHistoryPhotos();
@@ -611,17 +629,18 @@ function failPreview(message){
  resetFailedCanvas(cv);readyAssets=false;frameTime=-1;audio.pause();updateControls();
  status(message+' Нажмите «Обновить» для повторной загрузки.',true);
 }
+let editedPreviewDirty=false;
 function draw(force=false){
  if(!selected||exporting||!readyAssets)return;let t=audio.currentTime||0;
  const im=sceneImages(selected),videos=sceneVideoSources(selected,im,cv.width<cv.height);
  if(videos.some(v=>v.error)){
   disposeAssets(selected.id);failPreview('Видеофон недоступен.');return;
  }
- if(force||t!==frameTime){
+ if(force||editedPreviewDirty||t!==frameTime){
   const signal=previewSignal(data,t);
   if(signal){
    const precise=audio.paused||audio.seeking;
-   try{if(syncPreviewVideos(videos,t,precise)){render(ctx,selected,model(selected),(selected.scene==='club'||selected.scene==='halo')?{...signal,duration:data?Number($('seek').max):undefined}:signal,t,cv.width,cv.height,im);frameTime=t;}
+   try{if(syncPreviewVideos(videos,t,precise)){render(ctx,selected,model(selected),(selected.scene==='club'||selected.scene==='halo')?{...signal,duration:data?Number($('seek').max):undefined}:signal,t,cv.width,cv.height,im);frameTime=t;editedPreviewDirty=false;}
    else frameTime=-1;}catch(e){failPreview('Ошибка предпросмотра: '+e.message);return;}
   }
  }
@@ -629,10 +648,10 @@ function draw(force=false){
  const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-t)>=.01)seek.value=t;
 }
 function loop(ms){
- if(!exporting&&selected&&readyAssets&&(selected.scene==='stage'||ms-previewStamp>=32)){
+ if(!exporting&&selected&&readyAssets&&(editedPreviewDirty||selected.scene==='stage'||ms-previewStamp>=32)){
   previewStamp=ms;
   const videoError=sceneVideoSources(selected,sceneImages(selected),cv.width<cv.height).some(v=>v.error);
-  if(videoError||(!analysisError&&(!audio.paused||audio.seeking||frameTime!==audio.currentTime)))draw();
+  if(videoError||(!analysisError&&(editedPreviewDirty||!audio.paused||audio.seeking||frameTime!==audio.currentTime)))draw();
  }
  raf=requestAnimationFrame(loop);
 }
@@ -815,7 +834,7 @@ function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}
 function categoryGrid(p){
  const id=categoryOf(p);if(!categoryElements.has(id)){
-  const section=document.createElement('section'),body=document.createElement('div'),toggle=document.createElement('button'),label=document.createElement('span'),arrow=document.createElement('span');section.className='catalog-category';section.dataset.category=id;body.className='category-grid';body.id='category-'+id;body.hidden=true;toggle.className='secondary category-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',body.id);label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);arrow.textContent='⌄';arrow.className='category-arrow';toggle.append(label,arrow);section.append(label.cloneNode(true),body,toggle);const heading=section.firstChild;heading.className='category-heading';heading.textContent=label.textContent;toggle.replaceChildren(arrow);toggle.setAttribute('aria-label',label.textContent);
+  const section=document.createElement('section'),body=document.createElement('div'),toggle=document.createElement('button'),label=document.createElement('span'),arrow=document.createElement('span');section.className='catalog-category';section.dataset.category=id;body.className='category-grid';body.id='category-'+id;body.hidden=true;toggle.className='secondary category-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',body.id);label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);arrow.textContent='⌄';arrow.className='category-arrow';label.className='category-heading';arrow.setAttribute('aria-hidden','true');toggle.append(label,arrow);section.append(toggle,body);const heading=label;toggle.setAttribute('aria-label',label.textContent);
   const close=()=>{body.hidden=true;toggle.setAttribute('aria-expanded','false');arrow.textContent='⌄';const i=openCategories.indexOf(id);if(i>=0)openCategories.splice(i,1);};
   toggle.onclick=()=>{if(!body.hidden){close();return;}while(openCategories.length>=2)categoryElements.get(openCategories[0]).close();body.hidden=false;toggle.setAttribute('aria-expanded','true');arrow.textContent='⌃';openCategories.push(id);};
   categoryElements.set(id,{section,body,toggle,label:heading,close});$('catalog').append(section);
@@ -844,7 +863,13 @@ function buildCatalog(){
  }
 }
 let catalogUpdateTimer=null;
-function refreshEditedPreset(){draw(true);clearTimeout(catalogUpdateTimer);catalogUpdateTimer=setTimeout(()=>{if(!exporting)buildCatalog()},160);}
+function refreshEditedPreset(dragging=false){
+ // The next animation frame renders the latest model once, even at a
+ // stationary audio time; no timer or thumbnail work is on this path.
+ editedPreviewDirty=true;
+ clearTimeout(catalogUpdateTimer);catalogUpdateTimer=null;
+ if(!dragging)catalogUpdateTimer=setTimeout(()=>{catalogUpdateTimer=null;if(!exporting)buildCatalog()},160);
+}
 // Preserve a running song across a scene load, never play an obsolete scene.
 let selectionResume=null;
 async function resumeScenePlayback(intent,g){

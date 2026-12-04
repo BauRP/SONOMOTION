@@ -94,6 +94,11 @@ try{
  assert.deepEqual(info.uiPreferences,{language:'ru',theme:'dark'});
  assert.equal(await page.locator('.topright .tag').count(),0);
  assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),0);
+ assert(await page.evaluate(()=>[...document.querySelectorAll('.catalog-category')].every(section=>{
+  const toggle=section.querySelector('.category-toggle'),label=toggle.querySelector('.category-heading'),arrow=toggle.querySelector('.category-arrow'),body=section.querySelector('.category-grid');
+  const a=arrow.getBoundingClientRect(),l=label.getBoundingClientRect(),b=toggle.getBoundingClientRect();
+  return section.firstElementChild===toggle&&toggle.nextElementSibling===body&&body.hidden&&getComputedStyle(body).display==='none'&&a.left>=l.right&&Math.abs((a.top+a.bottom)-(l.top+l.bottom))<4&&b.height<=36&&section.getBoundingClientRect().height<=44;
+ })), 'Compact closed categories must have the arrow in their header on the right');
  await page.locator('[data-category="neon"] .category-toggle').click();
  await page.locator('[data-category="retro"] .category-toggle').click();
  await page.locator('[data-category="characters"] .category-toggle').click();
@@ -291,6 +296,41 @@ try{
  await page.locator('[data-field="track"]').fill('Тестовая песня');
  await page.keyboard.press('Control+z');await page.waitForFunction(()=>document.querySelector('[data-field="track"]').value!=='Тестовая песня');
  await page.keyboard.press('Control+Shift+z');await page.waitForFunction(()=>document.querySelector('[data-field="track"]').value==='Тестовая песня');
+ // Exercise INPUT without CHANGE, while the audio clock is stationary.
+ // Actual preview pixels must update within the next paint cycle for both
+ // text fields, not merely the number printed next to a slider.
+ const liveEdit=await page.evaluate(async()=>{
+  const cv=document.getElementById('preview'),audio=document.getElementById('audio');
+  const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const snapshot=()=>cv.toDataURL();
+  const emit=(input,type)=>input.dispatchEvent(new Event(type,{bubbles:true}));
+  const results=[];
+  for(const field of ['artist','track']){
+   for(const [key,value] of [['size',150],['x',32],['y',55],['opacity',0]]){
+    const input=document.querySelector('[data-appearance-field="'+field+'"][data-appearance-key="'+key+'"]');
+    const original=input.value;await paint();const before=snapshot(),clock=audio.currentTime;
+    input.value=String(value);emit(input,'input');await paint();
+    const changed=snapshot()!==before&&audio.currentTime===clock;
+    input.value=original;emit(input,'input');await paint();
+    const restored=snapshot()===before;emit(input,'change');
+    results.push({field,key,changed,restored});
+   }
+  }
+  return results;
+ });
+ assert(liveEdit.every(x=>x.changed&&x.restored),JSON.stringify(liveEdit));
+ // A continuous multi-input gesture is a single undo/redo transaction.
+ await page.locator('[data-appearance-field="track"][data-appearance-key="size"]').evaluate(el=>{
+  for(const value of [110,130,150]){el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));}
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ await page.locator('body').click({position:{x:4,y:4}});await page.keyboard.press('Control+z');
+ await page.waitForFunction(()=>document.querySelector('[data-appearance-field="track"][data-appearance-key="size"]').value==='100');
+ await page.keyboard.press('Control+Shift+z');
+ await page.waitForFunction(()=>document.querySelector('[data-appearance-field="track"][data-appearance-key="size"]').value==='150');
+ await page.keyboard.press('Control+z');
+ await page.waitForFunction(()=>document.querySelector('[data-appearance-field="track"][data-appearance-key="size"]').value==='100');
+ console.log('Browser: eight live text slider pixel updates before change, and single-gesture undo/redo PASS');
  const sr=24000,n=480400,duration=n/sr,wav=Buffer.alloc(44+n*2);
  wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
  for(let i=0;i<n;i++){const t=i/sr;wav.writeInt16LE(Math.round(7000*Math.sin(t*2*Math.PI*75)*Math.exp(-(t%.5)*18)+1800*Math.sin(t*2*Math.PI*440)),44+i*2);}
