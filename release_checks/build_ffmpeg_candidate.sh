@@ -107,7 +107,7 @@ export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
     cd "$work/ffmpeg"
     ./configure --prefix="$prefix" --arch=x86_64 --target-os=mingw32 \
         --cross-prefix="$target-" --cc="$CC" --enable-cross-compile \
-        --disable-autodetect --enable-w32threads --enable-mediafoundation \
+        --disable-autodetect --enable-w32threads --enable-mediafoundation --enable-d3d11va \
         --disable-shared --enable-static --enable-gpl --enable-version3 \
         --disable-nonfree --enable-libx264 --enable-libmp3lame \
         --disable-network --disable-ffplay --disable-doc --disable-debug \
@@ -123,6 +123,7 @@ export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
     done
     grep -qx '#define CONFIG_NONFREE 0' config.h
     grep -qx '#define CONFIG_H264_MF_ENCODER 1' config_components.h
+    grep -qx '#define CONFIG_D3D11VA 1' config.h
     make -j"$(nproc)" V=1
     for name in ffmpeg ffprobe; do
         test -s "$name.exe"
