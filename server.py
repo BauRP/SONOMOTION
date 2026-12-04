@@ -24,6 +24,7 @@ SHUTTING_DOWN=threading.Event()
 DECODERS=set()
 OUTPUT_SETTINGS_LOCK=threading.Lock()
 UI_PREFERENCES_LOCK=threading.Lock()
+ADVANCED_PREFERENCES_LOCK=threading.Lock()
 OUTPUT_FOLDER_LOCK=threading.Lock()
 EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
@@ -624,6 +625,33 @@ def save_ui_preferences(values):
     return values
 
 
+DEFAULT_SHORTCUTS={"play":"Space","back":"ArrowLeft","forward":"ArrowRight","volumeUp":"ArrowUp","volumeDown":"ArrowDown","mute":"KeyM","fullscreen":"F11","exitFullscreen":"Escape","music":"Ctrl+KeyM","export":"Ctrl+KeyE","undo":"Ctrl+KeyZ","redo":"Ctrl+Shift+KeyZ","save":"Ctrl+KeyS","open":"Ctrl+KeyO","new":"Ctrl+KeyN"}
+SHORTCUT_PATTERN=re.compile(r'(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Space|Arrow(?:Up|Down|Left|Right)|Escape|Home|End|PageUp|PageDown|Insert|Delete|Backspace)')
+RESERVED_SHORTCUTS={'Alt+F4','Ctrl+Alt+Delete','Ctrl+Shift+Escape','Ctrl+KeyW','Ctrl+KeyR','Ctrl+F4','F5'}
+def validated_advanced_preferences(value):
+    if not isinstance(value,dict) or set(value)!={'hardware','sound','shortcuts'} or value['hardware'] not in ('auto','cpu') or type(value['sound']) is not bool:
+        raise ValueError('Неверные дополнительные настройки')
+    keys=value['shortcuts']
+    if not isinstance(keys,dict) or set(keys)!=set(DEFAULT_SHORTCUTS) or any(not isinstance(v,str) or not SHORTCUT_PATTERN.fullmatch(v) or v in RESERVED_SHORTCUTS for v in keys.values()) or len(set(keys.values()))!=len(keys):
+        raise ValueError('Неверные горячие клавиши')
+    return value
+
+def load_advanced_preferences():
+    with ADVANCED_PREFERENCES_LOCK:
+        try:
+            path=HOME/'.advanced-preferences.json'
+            if path.stat().st_size<=8192:
+                return validated_advanced_preferences(json.loads(path.read_text(encoding='utf-8')))
+        except (OSError,ValueError,TypeError):
+            pass
+        return {'hardware':'auto','sound':False,'shortcuts':dict(DEFAULT_SHORTCUTS)}
+
+def save_advanced_preferences(value):
+    value=validated_advanced_preferences(value)
+    with ADVANCED_PREFERENCES_LOCK:
+        save_preset_preferences(HOME/'.advanced-preferences.json',value)
+    return value
+
 def checked_output_folder(value,*,require_exists=True):
     if not isinstance(value,str) or not value or len(value)>32767 or '\x00' in value:
         raise ValueError('Неверная папка сохранения')
@@ -999,7 +1027,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences()})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'advancedPreferences':load_advanced_preferences(),'version':'0.2'})
             if path.startswith('/playback/'):
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')
@@ -1088,6 +1116,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     values=json.loads(self.get_body(128*1024).decode('utf-8'))
                     if not isinstance(values,dict) or set(values)!={'path'}: raise ValueError('Неверные параметры папки')
                     return self.send(200,{'output':str(save_output_folder(values['path']))})
+            if u.path=='/api/advanced-preferences':
+                if q: raise ValueError('Неверные параметры настроек')
+                return self.send(200,save_advanced_preferences(json.loads(self.get_body(8192).decode('utf-8'))))
             if u.path=='/api/ui-preferences':
                 if self.body_length(0) or set(q)!={'language','theme'} or any(len(v)!=1 for v in q.values()):
                     raise ValueError('Неверные настройки интерфейса')

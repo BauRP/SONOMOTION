@@ -148,7 +148,14 @@ namespace SonomotionDesktop
                 string home = Environment.GetEnvironmentVariable("SONOMOTION_HOME");
                 if (String.IsNullOrWhiteSpace(home))
                     home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SONOMOTION");
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(home, "WebView2"));
+                var options = new CoreWebView2EnvironmentOptions();
+                try {
+                    var preferences = Path.Combine(home, ".advanced-preferences.json");
+                    if (File.Exists(preferences) && new FileInfo(preferences).Length <= 8192 &&
+                        File.ReadAllText(preferences).Contains("\"hardware\": \"cpu\""))
+                        options.AdditionalBrowserArguments = "--disable-gpu";
+                } catch (IOException) { }
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(home, "WebView2"), options);
                 if (closing) return;
                 await view.EnsureCoreWebView2Async(environment);
                 if (closing) return;
@@ -200,6 +207,13 @@ namespace SonomotionDesktop
             string message;
             try { message = e.TryGetWebMessageAsString(); }
             catch (ArgumentException) { return; }
+            if (message == "export-complete-sound") { System.Media.SystemSounds.Asterisk.Play(); return; }
+            if (message == "shutdown-after-export") {
+                // Explicit user opt-in and cancelable countdown are in the local UI. Never force-close other programs.
+                try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/s /t 0") { UseShellExecute = false, CreateNoWindow = true }); }
+                catch (Exception ex) { MessageBox.Show(ex.Message, "SONOMOTION", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                return;
+            }
             string language;
             switch (message)
             {

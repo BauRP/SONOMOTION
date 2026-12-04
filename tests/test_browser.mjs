@@ -10,6 +10,7 @@ import {exportDeadlineError,HARD_LIMIT_MS} from './export_test_deadline.mjs';
 const home=mkdtempSync(join(tmpdir(),'sono-browser-'));
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
 let browser;
+async function openCategory(page,id){const preset=page.locator('#catalog button[data-id="'+id+'"]');await preset.waitFor({state:'attached'});const section=preset.locator('xpath=ancestor::section[contains(@class,"catalog-category")]');const toggle=section.locator('.category-toggle');if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}
 try{
  const [chunk]=await once(child.stdout,'data');const base=chunk.toString().trim().replace(/\/$/,'');assert(base.startsWith('http://127.0.0.1:'));
  const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);
@@ -21,7 +22,7 @@ try{
  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'sonomotion.png');
  const brandResponse=await fetch(base+'/sonomotion.png');assert(brandResponse.ok);assert(['image/png','image/webp'].includes(brandResponse.headers.get('content-type')));
  const brandBounds=await page.locator('.brand img.mark').boundingBox();assert(brandBounds.width===40&&brandBounds.height===40);
- await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ await page.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
  // The real embedded font must load without relying on host fonts or network.
  const multilingual='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяӘҒҚҢӨҰҮҺІәғқңөұүһі0123456789';
  const fontLoaded=await page.evaluate(async sample=>{
@@ -53,16 +54,16 @@ try{
 
  // A failed library refresh must retain the previous catalog and allow
  // another refresh. Do not replace the displayed library with an empty one.
- const catalogBefore=await page.locator('#catalog button').count();
+ const catalogBefore=await page.locator('#catalog button[data-id]').count();
  await page.route('**/api/presets',route=>route.abort('failed'));
  try{
   await page.locator('#refresh').click();
   await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Ошибка библиотеки'));
-  assert.equal(await page.locator('#catalog button').count(),catalogBefore);
+  assert.equal(await page.locator('#catalog button[data-id]').count(),catalogBefore);
  }finally{await page.unroute('**/api/presets');}
  const refreshed=page.waitForResponse(r=>r.url().endsWith('/api/presets')&&r.ok());
  await page.locator('#refresh').click();await refreshed;
- assert.equal(await page.locator('#catalog button').count(),catalogBefore);
+ assert.equal(await page.locator('#catalog button[data-id]').count(),catalogBefore);
  console.log('Browser: failed library refresh retains catalog and permits retry PASS');
  // Save both output choices, restore on a fresh page and reject unauthorized
  // or unsupported settings without changing the saved file.
@@ -76,7 +77,7 @@ try{
   assert.equal(r.status,status);
  }
  await page.reload();
- await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ await page.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
  assert.equal(await page.locator('#aspect').inputValue(),'portrait');
  assert.equal(await page.locator('#res').inputValue(),'720');
  assert(await page.locator('#preview').evaluate(c=>c.width<c.height));
@@ -87,6 +88,14 @@ try{
  // Preferences are independent of the renderer and output settings.
  assert.deepEqual(info.uiPreferences,{language:'ru',theme:'dark'});
  assert.equal(await page.locator('.topright .tag').count(),0);
+ assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),0);
+ await page.locator('[data-category="neon"] .category-toggle').click();
+ await page.locator('[data-category="retro"] .category-toggle').click();
+ await page.locator('[data-category="characters"] .category-toggle').click();
+ assert.equal(await page.locator('[data-category="neon"] .category-toggle').getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),2);
+ await page.locator('[data-category="retro"] .category-toggle').click();
+ await page.locator('[data-category="characters"] .category-toggle').click();
  await page.locator('#openSettings').click();
  assert(await page.locator('#preferences').evaluate(e=>e.open));
  await page.locator('#uiLanguage').selectOption('en');
@@ -96,7 +105,7 @@ try{
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  assert.equal(await page.locator('html').getAttribute('lang'),'en');
  await page.waitForFunction(async()=>{const p=(await (await fetch('/api/info')).json()).uiPreferences;return p.language==='en'&&p.theme==='light';});
- await page.reload();await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ await page.reload();await page.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
  assert.equal(await page.locator('html').getAttribute('lang'),'en');
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  await page.locator('#openSettings').click();await page.locator('#uiLanguage').selectOption('kk');
@@ -127,20 +136,20 @@ try{
  await page.waitForFunction(path=>document.getElementById('outputPath').textContent===path,info.output);
  assert.equal(await page.locator('#openOut').getAttribute('title'),info.output);
  console.log('Browser: destination choice, cancellation, reload and restore PASS');
- await page.locator('#catalog button[data-id="05-halo"]').click();
+ await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>document.getElementById('sceneName').textContent.includes('Неоновое кольцо'));
  await page.evaluate(()=>{window.__catalogThumb=document.querySelector('[data-id="05-halo"] canvas');});
- await page.locator('#catalog button[data-id="04-club"]').click();
- await page.locator('#catalog button[data-id="05-halo"]').click();
+ await openCategory(page,"04-club");await page.locator('#catalog button[data-id="04-club"]').click();
+ await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
  assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
  await page.locator('#aspect').selectOption('portrait');
  assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>{
-  const r=c.getBoundingClientRect();return c.width===135&&c.height===240&&r.width>0&&Math.abs(r.height/r.width-240/135)<.025;
+  const r=c.getBoundingClientRect();return c.width===135&&c.height===240&&(r.width===0||Math.abs(r.height/r.width-240/135)<.025);
  })));
  assert(await page.evaluate(()=>window.__catalogThumb===document.querySelector('[data-id="05-halo"] canvas')));
  await page.locator('#aspect').selectOption('landscape');
  assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>{
-  const r=c.getBoundingClientRect();return c.width===240&&c.height===135&&r.width>0&&Math.abs(r.height/r.width-135/240)<.025;
+  const r=c.getBoundingClientRect();return c.width===240&&c.height===135&&(r.width===0||Math.abs(r.height/r.width-135/240)<.025);
  })));
  for(const [aspect,w,h] of [['square',540,540],['social',540,675]]){
   await page.locator('#aspect').selectOption(aspect);
@@ -176,7 +185,7 @@ try{
   assert.match(await page.locator('#status').textContent(),/Ошибка предпросмотра/);
   assert.match(await page.locator('[data-id="05-halo"]').getAttribute('title'),/Ошибка миниатюры/);
  }finally{await page.evaluate(()=>{CanvasRenderingContext2D.prototype.arc=window.__arcOriginal;delete window.__arcOriginal;});}
- await page.locator('#catalog button[data-id="05-halo"]').click();
+ await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>!document.querySelector('[data-id="05-halo"]').hasAttribute('title'));
  assert(await page.evaluate(()=>document.querySelector('#preview').getContext('2d').getTransform().isIdentity));
  await page.locator('#aspect').selectOption('landscape');
@@ -260,7 +269,7 @@ try{
   await page.waitForFunction(()=>typeof window.__releasePhotoDecode==='function');
   await page.locator('#img_cover').setInputFiles([]);
   // Re-clicking the active, ready scene must not cancel the pending photo.
-  await page.locator('#catalog button[data-id="05-halo"]').click();
+  await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
   await page.evaluate(()=>{window.__releasePhotoDecode();});
   await page.waitForFunction(()=>document.querySelector('#fields .image-field img')?.getAttribute('src')?.startsWith('blob:'));
  }finally{
@@ -460,11 +469,11 @@ try{
   await recoveryEntered;
   await page.locator('#play').click();
   assert(await page.locator('#play').isDisabled());
-  await page.locator('#catalog button[data-id="04-club"]').click();
+  await openCategory(page,"04-club");await page.locator('#catalog button[data-id="04-club"]').click();
   await page.waitForFunction(()=>!document.getElementById('play').disabled,{},{timeout:5000});
   assert(await page.locator('#audio').evaluate(a=>a.paused));
  }finally{releaseRecovery();await page.unroute('**/api/audio/analysis/read?*');}
- await page.locator('#catalog button[data-id="05-halo"]').click();
+ await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  console.log('Browser: stale scene recovery does not lock player controls PASS');
  await page.locator('#aspect').selectOption('portrait');
@@ -632,11 +641,11 @@ try{
   await page.locator('#presetFile').setInputFiles(presetFile);await importStarted;
   for(const selector of ['#choosePreset','#presetFile','#refresh','#export'])assert(await page.locator(selector).isDisabled());
  }finally{importRelease();}
- await page.locator('#catalog button[data-id="video-loop-test"]').waitFor();
+ await page.locator('#catalog button[data-id="video-loop-test"]').waitFor({state:'attached'});
  await page.waitForFunction(()=>!document.getElementById('choosePreset').disabled);
  await page.unroute(importRoute);
  console.log('Preset import locks competing import and export until catalog refresh: PASS');
- await page.locator('#catalog button[data-id="05-halo"]').click();
+ await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  await page.locator('#seek').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.locator('#play').click();
@@ -647,7 +656,7 @@ try{
  await page.route(sceneRoute,async route=>{await sceneGate;return route.continue();});
  try{
   const requested=page.waitForRequest(sceneRoute);
-  await page.locator('#catalog button[data-id="video-loop-test"]').click();
+  await openCategory(page,"video-loop-test");await page.locator('#catalog button[data-id="video-loop-test"]').click();
   await requested;
   await page.waitForFunction(()=>document.getElementById('audio').paused);
   const held=await page.locator('#audio').evaluate(a=>a.currentTime);
@@ -659,7 +668,7 @@ try{
   await page.waitForFunction(()=>document.getElementById('audio').paused);
  }finally{releaseScene();await page.unroute(sceneRoute);}
  console.log('Browser: scene switching holds clock until new frame is ready PASS');
- await page.locator('#catalog button[data-id="video-loop-test"]').click();
+ await openCategory(page,"video-loop-test");await page.locator('#catalog button[data-id="video-loop-test"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  await page.locator('#refresh').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
@@ -927,7 +936,7 @@ try{
    stereo.writeInt16LE(v,44+i*4);stereo.writeInt16LE(-v,46+i*4);
   }
   await fallbackPage.goto(base);
-  await fallbackPage.locator('#catalog button[data-id="05-halo"]').waitFor();
+  await fallbackPage.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
   await fallbackPage.locator('#music').setInputFiles({name:'native-decoder-unavailable.wav',mimeType:'audio/wav',buffer:stereo});
   await fallbackPage.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:30000});
   assert.match(await fallbackPage.locator('#status').textContent(),/Музыка готова/);
