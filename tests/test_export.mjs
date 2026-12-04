@@ -3,11 +3,21 @@ import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {mkdtempSync,rmSync,readdirSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,readdirSync,mkdirSync,writeFileSync,readFileSync,realpathSync,statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,isAbsolute} from 'node:path';
 import {render,emptySignal} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+// Python Path.resolve() returns the actual Windows long path even when
+// Node's TEMP contains an 8.3 alias. Compare physical directories, not
+// spelling or lowercased paths (which can hide distinct directories).
+function assertSameFolder(actual,expected){
+  for(const path of [actual,expected]){
+    assert.equal(typeof path,'string');assert(isAbsolute(path),'Expected absolute folder path');
+    assert(statSync(path).isDirectory(),'Expected an existing directory');
+  }
+  assert.equal(realpathSync.native(actual),realpathSync.native(expected),'Output folder identity');
+}
 const home=mkdtempSync(join(tmpdir(),'sono-export-'));
 const py=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
 try {
@@ -20,8 +30,11 @@ try {
   for(let i=0;i<n;i++)wav.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*70/sr)),44+i*2);
   const defaultOutput=info.output,chosen=join(home,'Выбранная папка видео');mkdirSync(chosen);
   const sentinel=join(chosen,'existing.mp4');writeFileSync(sentinel,'original');
-  const setOutput=await post('/api/output-folder',JSON.stringify({path:chosen}));assert.equal(setOutput.output,chosen);
-  info.output=(await (await fetch(base+'/api/info')).json()).output;assert.equal(info.output,chosen);
+  const setOutput=await post('/api/output-folder',JSON.stringify({path:chosen}));assertSameFolder(setOutput.output,chosen);
+  assertSameFolder(realpathSync.native(chosen),chosen);
+  assert.throws(()=>assertSameFolder(defaultOutput,chosen),assert.AssertionError,'Different output folder must be rejected');
+  console.log('Output folder identity: native realpath and distinct-directory rejection PASS');
+  info.output=(await (await fetch(base+'/api/info')).json()).output;assertSameFolder(info.output,chosen);assert.equal(info.output,setOutput.output);
   for(const path of ['relative',join(home,'missing'),join(home,'.export-work')]){
     const bad=await fetch(base+'/api/output-folder',{method:'POST',headers:{'X-MVS-Token':info.token},body:JSON.stringify({path})});assert.equal(bad.status,400);await bad.text();
   }
@@ -78,6 +91,7 @@ try {
   assert(readdirSync(info.output).every(x=>x.endsWith('.mp4')));
   assert.deepEqual(readdirSync(defaultOutput),[]);
   assert.deepEqual(readdirSync(join(home,'.export-work')),[]);
-  assert.equal(JSON.parse(readFileSync(join(home,'.output-folder.json'),'utf8')).path,chosen);
-  console.log('Extended 1201-frame HTTP export: chosen destination contains only 5 new MP4 files, original intact, private workspace cleaned PASS');
+  const storedOutput=JSON.parse(readFileSync(join(home,'.output-folder.json'),'utf8')).path;
+  assertSameFolder(storedOutput,chosen);assert.equal(storedOutput,setOutput.output);
+  console.log('Extended 1201-frame HTTP export: chosen destination contains only 7 new MP4 files, original intact, private workspace cleaned PASS');
 } finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}
