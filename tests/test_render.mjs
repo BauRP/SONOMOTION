@@ -919,6 +919,7 @@ console.log('Scene 06 rounded continuous mesh, independent valleys/edges, no cur
  for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
   const layout=miamiLayout(w,h),flat=miamiNeonBars(w,h,emptySignal());
   assert.equal(flat.length,192);assert(flat.every(p=>p.y===p.base&&p.v===0));
+  assert(flat.every(p=>p.width>0&&p.x+p.width<=w));
   for(let k=0;k<64;k++){
    const s=emptySignal();s.bands[k]=1;const bars=miamiNeonBars(w,h,s);
    assert(bars.some(p=>p.y<p.base));
