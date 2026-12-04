@@ -12,3 +12,5 @@ tests/preview.png
 # Derived from the owner's exact icon by prepare_branding.py
 /web/sonomotion.png
 /desktop/sonomotion.ico
+
+/web/fonts/

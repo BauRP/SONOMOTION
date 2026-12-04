@@ -9,6 +9,10 @@ from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
+FONT_SPEC=json.loads((ROOT/'web'/'fonts.json').read_text(encoding='utf-8')) if (ROOT/'web'/'fonts.json').is_file() else {'fonts':[]}
+FONT_FILES={f['id']:f for f in FONT_SPEC['fonts']}
+def font_catalog():
+    return [{'id':'bad-script','name':'Bad Script'}]+[{'id':f['id'],'name':f['name']} for f in FONT_FILES.values() if (ROOT/'web'/'fonts'/(f['id']+'.ttf')).is_file()]
 HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SONOMOTION' if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent))
 LIB = HOME / 'Визуализации'
 OUT = HOME / 'Готовые видео'
@@ -1027,7 +1031,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'advancedPreferences':load_advanced_preferences(),'version':'0.2'})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'advancedPreferences':load_advanced_preferences(),'version':'0.2','fontCatalog':font_catalog()})
+            if path.startswith('/fonts/'):
+                name=path.removeprefix('/fonts/')
+                if not name.endswith('.ttf') or name[:-4] not in FONT_FILES:return self.send(404,{'error':'Font not found'})
+                font=ROOT/'web'/'fonts'/name
+                if not font.is_file():return self.send(404,{'error':'Font not installed'})
+                return self.send(200,font.read_bytes(),'font/ttf')
             if path.startswith('/playback/'):
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')

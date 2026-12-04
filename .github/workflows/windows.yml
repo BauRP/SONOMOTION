@@ -20,6 +20,7 @@ on:
       - 'export_frames.py'
       - 'make_presets.py'
       - 'prepare_branding.py'
+      - 'prepare_fonts.py'
       - 'collect_notices.py'
       - 'package_inventory.py'
       - 'candidate_bundle.py'
@@ -52,6 +53,7 @@ jobs:
           sudo apt-get install -y ffmpeg
           python -m pip install Pillow==12.3.0
           python prepare_branding.py
+          python prepare_fonts.py
           python tests/test_branding.py
           npm install --no-save --package-lock=false skia-canvas@3.0.8 playwright@1.51.1
           npx playwright install --with-deps chromium
@@ -113,6 +115,7 @@ jobs:
           python -m pip install pyinstaller==6.12.0 Pillow==12.3.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python prepare_branding.py
+          python prepare_fonts.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_branding.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

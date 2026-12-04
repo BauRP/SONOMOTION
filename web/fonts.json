@@ -1,0 +1,179 @@
+{
+  "revision": "ea38d571f5afd617cab890d5e86377c75ced3e99",
+  "fonts": [
+    {
+      "id": "comfortaa",
+      "name": "Comfortaa",
+      "path": "ofl/comfortaa/Comfortaa[wght].ttf",
+      "license": "ofl/comfortaa/OFL.txt"
+    },
+    {
+      "id": "inter",
+      "name": "Inter",
+      "path": "ofl/inter/Inter[opsz,wght].ttf",
+      "license": "ofl/inter/OFL.txt"
+    },
+    {
+      "id": "roboto",
+      "name": "Roboto",
+      "path": "ofl/roboto/Roboto[wdth,wght].ttf",
+      "license": "ofl/roboto/OFL.txt"
+    },
+    {
+      "id": "robotocondensed",
+      "name": "Roboto Condensed",
+      "path": "ofl/robotocondensed/RobotoCondensed[wght].ttf",
+      "license": "ofl/robotocondensed/OFL.txt"
+    },
+    {
+      "id": "montserrat",
+      "name": "Montserrat",
+      "path": "ofl/montserrat/Montserrat[wght].ttf",
+      "license": "ofl/montserrat/OFL.txt"
+    },
+    {
+      "id": "opensans",
+      "name": "Open Sans",
+      "path": "ofl/opensans/OpenSans[wdth,wght].ttf",
+      "license": "ofl/opensans/OFL.txt"
+    },
+    {
+      "id": "lora",
+      "name": "Lora",
+      "path": "ofl/lora/Lora[wght].ttf",
+      "license": "ofl/lora/OFL.txt"
+    },
+    {
+      "id": "rubik",
+      "name": "Rubik",
+      "path": "ofl/rubik/Rubik[wght].ttf",
+      "license": "ofl/rubik/OFL.txt"
+    },
+    {
+      "id": "raleway",
+      "name": "Raleway",
+      "path": "ofl/raleway/Raleway[wght].ttf",
+      "license": "ofl/raleway/OFL.txt"
+    },
+    {
+      "id": "oswald",
+      "name": "Oswald",
+      "path": "ofl/oswald/Oswald[wght].ttf",
+      "license": "ofl/oswald/OFL.txt"
+    },
+    {
+      "id": "play",
+      "name": "Play",
+      "path": "ofl/play/Play-Regular.ttf",
+      "license": "ofl/play/OFL.txt"
+    },
+    {
+      "id": "exo2",
+      "name": "Exo 2",
+      "path": "ofl/exo2/Exo2[wght].ttf",
+      "license": "ofl/exo2/OFL.txt"
+    },
+    {
+      "id": "firasans",
+      "name": "Fira Sans",
+      "path": "ofl/firasans/FiraSans-Regular.ttf",
+      "license": "ofl/firasans/OFL.txt"
+    },
+    {
+      "id": "firasanscondensed",
+      "name": "Fira Sans Condensed",
+      "path": "ofl/firasanscondensed/FiraSansCondensed-Regular.ttf",
+      "license": "ofl/firasanscondensed/OFL.txt"
+    },
+    {
+      "id": "firasansextracondensed",
+      "name": "Fira Sans Extra Condensed",
+      "path": "ofl/firasansextracondensed/FiraSansExtraCondensed-Regular.ttf",
+      "license": "ofl/firasansextracondensed/OFL.txt"
+    },
+    {
+      "id": "ibmplexsans",
+      "name": "IBM Plex Sans",
+      "path": "ofl/ibmplexsans/IBMPlexSans[wdth,wght].ttf",
+      "license": "ofl/ibmplexsans/OFL.txt"
+    },
+    {
+      "id": "ibmplexserif",
+      "name": "IBM Plex Serif",
+      "path": "ofl/ibmplexserif/IBMPlexSerif-Regular.ttf",
+      "license": "ofl/ibmplexserif/OFL.txt"
+    },
+    {
+      "id": "ibmplexmono",
+      "name": "IBM Plex Mono",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Regular.ttf",
+      "license": "ofl/ibmplexmono/OFL.txt"
+    },
+    {
+      "id": "alegreya",
+      "name": "Alegreya",
+      "path": "ofl/alegreya/Alegreya[wght].ttf",
+      "license": "ofl/alegreya/OFL.txt"
+    },
+    {
+      "id": "alegreyasans",
+      "name": "Alegreya Sans",
+      "path": "ofl/alegreyasans/AlegreyaSans-Regular.ttf",
+      "license": "ofl/alegreyasans/OFL.txt"
+    },
+    {
+      "id": "nunito",
+      "name": "Nunito",
+      "path": "ofl/nunito/Nunito[wght].ttf",
+      "license": "ofl/nunito/OFL.txt"
+    },
+    {
+      "id": "nunitosans",
+      "name": "Nunito Sans",
+      "path": "ofl/nunitosans/NunitoSans[YTLC,opsz,wdth,wght].ttf",
+      "license": "ofl/nunitosans/OFL.txt"
+    },
+    {
+      "id": "caveat",
+      "name": "Caveat",
+      "path": "ofl/caveat/Caveat[wght].ttf",
+      "license": "ofl/caveat/OFL.txt"
+    },
+    {
+      "id": "literata",
+      "name": "Literata",
+      "path": "ofl/literata/Literata[opsz,wght].ttf",
+      "license": "ofl/literata/OFL.txt"
+    },
+    {
+      "id": "notosans",
+      "name": "Noto Sans",
+      "path": "ofl/notosans/NotoSans[wdth,wght].ttf",
+      "license": "ofl/notosans/OFL.txt"
+    },
+    {
+      "id": "notoserif",
+      "name": "Noto Serif",
+      "path": "ofl/notoserif/NotoSerif[wdth,wght].ttf",
+      "license": "ofl/notoserif/OFL.txt"
+    },
+    {
+      "id": "notosansdisplay",
+      "name": "Noto Sans Display",
+      "path": "ofl/notosansdisplay/NotoSansDisplay[wdth,wght].ttf",
+      "license": "ofl/notosansdisplay/OFL.txt"
+    },
+    {
+      "id": "notoserifdisplay",
+      "name": "Noto Serif Display",
+      "path": "ofl/notoserifdisplay/NotoSerifDisplay[wdth,wght].ttf",
+      "license": "ofl/notoserifdisplay/OFL.txt"
+    },
+    {
+      "id": "ptserif",
+      "name": "PT Serif",
+      "path": "ofl/ptserif/PT_Serif-Web-Regular.ttf",
+      "license": "ofl/ptserif/OFL.txt"
+    }
+  ]
+}
