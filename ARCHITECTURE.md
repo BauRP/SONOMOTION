@@ -1,5 +1,9 @@
 # Архитектура 0.1
 
+### 04.12.2026 — навигация настроек и единственный scroll owner
+web/index.html: один dialog#preferences, общий header с локализованными заголовками, back/close, единственный #preferencesScroll и три страницы (preferencesMain, shortcutDialog, aboutDialog). Последние два ID сохранены как section, не dialog. web/style.css: fixed inset:0 margin:auto, 80vw/80vh, overflow:hidden внешнего dialog; open flex-column, header flex:none, scroll flex:1 min-height:0 overflow-y:auto, hidden строго исключает неактивные страницы. web/app.js: showPreferencesPage управляет видимостью/aria-labelledby/фокусом, восстанавливает scroll главной страницы, отменяет захват при уходе, Escape возвращает из подраздела, X закрывает всё. Отдельный системный диалог выключения ПК не изменён. Браузерный тест проверяет геометрию, единственный scroll owner, переходы и кнопки.
+
+
 ### 04.12.2026 — редактор: живые параметры и компактная навигация
 categoryGrid создаёт один доступный button (aria-expanded/aria-controls) с label и arrow, затем category-grid; CSS flex space-between, hidden display:none, flex-shrink:0. FIFO openCategories не изменён. appearanceControls: input записывает style в APPEARANCE текущего пресета и задаёт editedPreviewDirty; change/blur/pointercancel закрывают локальный gesture. recordHistory объединяет записи с одинаковым gesture и удаляет нулевой итог. refreshEditedPreset не делает синхронный тяжёлый render на каждом DOM-событии: loop на ближайшем rAF пропускает обычный 32-мс лимит при dirty, draw учитывает dirty даже при постоянном audio.currentTime, сбрасывает его лишь после успешного render. Отложенный buildCatalog не выполняется во время активного input; по завершении восстанавливается. Асинхронные загрузки шрифтов проверяют текущий ID/revision/connected. Контракт renderer, видеосинхронизация, экспорт, сохранение проекта и история других действий сохранены.
 
