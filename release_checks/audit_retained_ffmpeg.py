@@ -132,7 +132,7 @@ def audit(candidate, source):
     result={'source_manifest_sha256':digest(source/MANIFEST),'candidate_manifest_sha256':digest(candidate/MANIFEST),
             'linked_archive_names':sorted(archives),'missing_expected_archives':sorted(missing),
             'unclassified_archives':sorted(unknown),'pe_imports':imports,'unclassified_dlls':unknown_dlls,
-            'toolchain_packages':packages,'source_provenance':provenance,
+            'toolchain_packages':packages,'source_provenance':provenance,'verified_additional_archives':classified,
             'notice_matches':True,'public_release_cleared':False}
     print(json.dumps(result,indent=2,sort_keys=True))
     if missing or unknown or unknown_dlls:
