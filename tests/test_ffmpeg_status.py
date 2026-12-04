@@ -64,3 +64,34 @@ with tempfile.TemporaryDirectory() as tmp:
             assert opts[:2]==['-c:v',enc] and '-crf' not in opts
     assert server.video_encoder_options('h264_mf',1080,1350,60,'high')[2:4]==['-hw_encoding','1']
 print('Hardware selection: actual-probe requirement, CPU mode and fallback PASS')
+
+
+# A hardware encoder can exit successfully yet write invalid frame timing.
+# A validation rejection is eligible for exactly one CPU retry, unlike an
+# unrelated destination or I/O failure. The caller cleans up before replying.
+with tempfile.TemporaryDirectory() as tmp:
+    root=pathlib.Path(tmp)
+    part=root/'output.mp4';part.write_bytes(b'fixture')
+    job={'tmp':root,'n':12,'width':720,'height':900,'fps':30,'encoder':'h264_mf'}
+    with patch.object(server,'verify_encoded_frames') as progress,patch.object(server,'verify_mp4') as mp4:
+        server.validate_finished_export(job,part)
+        progress.assert_called_once_with(root/'progress.txt',12)
+        mp4.assert_called_once_with(part,12,720,900,30)
+    for encoder in ('h264_mf','libx264'):
+        job['encoder']=encoder
+        with patch.object(server,'verify_encoded_frames'),patch.object(server,'verify_mp4',side_effect=ValueError('bad timing')):
+            try: server.validate_finished_export(job,part)
+            except ValueError as error:
+                assert isinstance(error,server.HardwareEncodeFailed)==(encoder!='libx264')
+            else: raise AssertionError('Corrupt export accepted')
+    job['encoder']='h264_mf'
+    with patch.object(server,'verify_encoded_frames',side_effect=OSError('disk failure')):
+        try: server.validate_finished_export(job,part)
+        except OSError: pass
+        else: raise AssertionError('Disk failure must not be classified as a GPU failure')
+    part.unlink()
+    with patch.object(server,'verify_encoded_frames'):
+        try: server.validate_finished_export(job,part)
+        except server.HardwareEncodeFailed: pass
+        else: raise AssertionError('Missing hardware output accepted')
+print('Hardware output integrity: CPU retry classification without filesystem retry PASS')
