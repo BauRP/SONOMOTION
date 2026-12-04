@@ -1153,7 +1153,7 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const den
 console.log('Cassette adaptive projection: subpixel error, contiguous strips, exact reflection contact and fewer draw calls PASS');
 
  // Paper collage: geometry, full signal response, bounded contour and seek.
- const {paperLayout,paperEdge,paperWavePoints,paperDrive}=await import('../web/engine.js');
+ const {paperLayout,paperEdge,paperWavePoints,paperDrive,paperChromaticOffsets}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=paperLayout(w,h),q=emptySignal(),hit=emptySignal();Object.assign(hit,{bass:.9,sub:.7,beat:.9,onset:.8,energy:.8,high:.6});hit.wave.fill(.7);hit.bands.fill(.6);
   for(const b of [l.photo,l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
@@ -1172,4 +1172,8 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const bassOnly=emptySignal();bassOnly.bass=1;assert.equal(paperDrive(bassOnly).split,0);
  assert(paperDrive(attack).split>.7);
  assert.deepEqual(pts,paperWavePoints(attack,l.wave,1.2));
+ assert(paperChromaticOffsets(emptySignal(),1920,1080,1).every(([x,y])=>x===0&&y===0));
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const offsets=paperChromaticOffsets(attack,w,h,1.2);assert(offsets[0][0]>0&&offsets[2][0]<0);assert(offsets.flat().every(x=>Math.abs(x)<=Math.min(w,h)*.014));assert.deepEqual(offsets,paperChromaticOffsets(attack,w,h,1.2));
+ }
  console.log('Paper glitch: four compositions, deterministic torn border and true audio waveform PASS');

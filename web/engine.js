@@ -3409,18 +3409,18 @@ function paperPortrait(c){
 const paperTitleCache=new Map();
 function paperTitleMasks(c,value,b,font){
  const key=JSON.stringify([value,b.w,b.h,b.size,font,glitchTitleFontEpoch]);if(paperTitleCache.has(key))return paperTitleCache.get(key);
- const mw=Math.max(1,Math.ceil(b.w*1.8)),mh=Math.max(1,Math.ceil(b.h*1.8)),a=stageCanvas(c,mw,mh),g=a.getContext('2d');
- g.save();g.scale(mw/(b.w*1.27),mh/b.h);
- sceneCaption(g,value,{...b,x:b.w*1.27/2,y:b.h/2,w:b.w*1.21,h:b.h*.91,size:b.size,safeInk:true},[{font,weight:'900',color:'#fff'}]);g.restore();
+ const mw=Math.max(1,Math.ceil(b.w*1.8)),mh=Math.max(1,Math.ceil(b.h*1.8)),a=stageCanvas(c,mw,mh),g=a.getContext('2d'),wide=font.startsWith('Impact,')?1.48:1.10;
+ g.save();g.scale(mw/(b.w*wide),mh/b.h);
+ sceneCaption(g,value,{...b,x:b.w*wide/2,y:b.h/2,w:b.w*wide*.96,h:b.h*.97,size:b.size*1.12,safeInk:true},[{font,weight:'900',color:'#fff'}]);g.restore();
  // Fine vertical worn-ink marks are clipped to actual glyph alpha.
  g.save();g.globalCompositeOperation='destination-out';
- for(let i=0;i<130;i++){const x=rnd(i+1171)*mw,y=rnd(i+1933)*mh,ww=.6+rnd(i+2731)*1.6,hh=mh*(.018+.21*rnd(i+2837));rect(g,x,y,ww,hh,i%5===0?'#000b':'#0006');}g.restore();
+ for(let i=0;i<260;i++){const x=rnd(i+1171)*mw,y=rnd(i+1933)*mh,ww=.8+rnd(i+2731)*2.2,hh=mh*(.025+.38*rnd(i+2837));rect(g,x,y,ww,hh,i%5===0?'#000d':'#0008');}g.restore();
  const tint=col=>{const surface=stageCanvas(c,mw,mh),q=surface.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';rect(q,0,0,mw,mh,col);return surface;};
  const result={warm:tint('#fff4d7'),red:tint('#ff3c66'),cyan:tint('#58eaff'),green:tint('#c4ff48')};
  paperTitleCache.set(key,result);if(paperTitleCache.size>8)paperTitleCache.delete(paperTitleCache.keys().next().value);return result;
 }
 function paperTitle(c,m,k,b,q,t,small=false){
- const family='"Arial Narrow", "Roboto Condensed", "Segoe UI", Arial, sans-serif';
+ const family='Impact, "Arial Narrow", "DejaVu Sans Condensed", "Segoe UI", Arial, sans-serif';
  withTextField(c,m,k,b,custom=>{
   const value=String(m[k]??'').toUpperCase();if(!value)return;
   const mask=paperTitleMasks(c,value,b,custom||family),split=q.split*b.size*.23;
@@ -3439,7 +3439,9 @@ export function paperWavePoints(s,b,t){
  const q=paperDrive(s),n=128;
  return Array.from({length:n},(_,i)=>{
   const f=i/(n-1),a=interpolatedWave(s,f),idx=Math.min(63,Math.floor(f*64)),band=clamp(s.bands?.[idx]||0);
-  const env=.055+.945*Math.exp(-f*8.2),burst=Math.exp(-Math.pow((f-.095)/.077,2)),v=env*(a*(.34+.36*q.body)+Math.sin(i*2.37+t*14)*band*.16)+burst*q.hit*(.48*Math.sin(i*2.73)+.32*Math.sin(i*1.43));
+  const env=.07+.93*Math.exp(-f*8.2),burst=Math.exp(-Math.pow((f-.095)/.077,2));
+  const tail=Math.pow(Math.abs(Math.sin(f*23.5+1.2)),15)*band*.11*(.4+.6*q.energy);
+  const v=env*(a*(.34+.36*q.body)+Math.sin(i*2.37+t*14)*band*.16)+burst*q.hit*(.48*Math.sin(i*2.73)+.32*Math.sin(i*1.43))+tail*Math.sin(i*2.13);
   return [b.x+f*b.w,b.y+b.h*clamp(v,-1,1)];
  });
 }
@@ -3452,14 +3454,18 @@ function paperFront(c,w,h,b,edge,t,q){
   line(c,[[-u*.075,-u*.035],[u*.075,-u*.035]],'#e4e8f03c',.8);
   for(let i=0;i<8;i++){const f=rnd(i+1190),yy=(rnd(i+1234)-.5)*u*.062;line(c,[[-u*.085*f,yy],[u*.09*f,yy+u*.022*(f-.5)]],'#d8e9ea5c',.55+f*.7);}c.restore();
  }
+ // Translucent diagonal light bands travel continuously across the paper and portrait.
+ for(let i=0;i<3;i++){const phase=t*.19+i*1.93,cy=h*(.5+.39*Math.sin(phase)),strength=(.023+.085*q.energy+.14*q.split)*(.55+.45*Math.cos(phase));
+  c.save();c.translate(w*.5,cy);c.rotate(-.29+.14*Math.sin(phase*.73));
+  rect(c,-w*.86,-u*.073,w*1.72,u*.146,grad(c,0,-u*.073,0,u*.073,[[0,'#b9d7f200'],[.35,'rgba(184,212,235,'+strength+')'],[.62,'rgba(233,190,143,'+(strength*.76)+')'],[1,'#e1c4b500']]));c.restore();}
  // Registration lines cross every optical layer, including the portrait.
  c.save();for(let i=1;i<24;i++){const x=w*i/24;line(c,[[x,0],[x,h]],i%5===0?'#cbd4e02c':'#cbd4e016',.55);}
  for(let i=1;i<10;i++)line(c,[[0,h*i/10],[w,h*i/10]],'#decce514',.45);
  c.restore();
  // Low-density moving dust / lens bokeh with stable seeded trajectories.
- for(let i=0;i<14;i++){const f=rnd(i+381),x=w*((rnd(i+121)+t*(.006+.006*f))%1),y=h*((rnd(i+545)+t*(.003+.003*f))%1);c.save();c.globalAlpha=(.07+.18*q.energy+.18*q.hit)*(.3+.7*f);glow(c,x,y,u*(.006+.036*f),i%3===0?'#f9cf9c':i%3===1?'#b4deec':'#f5a3cd');c.restore();}
+ for(let i=0;i<14;i++){const f=rnd(i+381),x=w*((rnd(i+121)+t*(.006+.006*f))%1),y=h*((rnd(i+545)+t*(.003+.003*f))%1);c.save();c.globalAlpha=(.11+.23*q.energy+.24*q.hit)*(.3+.7*f);glow(c,x,y,u*(.006+.036*f),i%3===0?'#f9cf9c':i%3===1?'#b4deec':'#f5a3cd');c.restore();}
 }
-function paper(c,w,h,s,t,m,img){
+function paperBody(c,w,h,s,t,m,img){
  const q=paperDrive(s),l=paperLayout(w,h),u=Math.min(w,h),b=l.photo,edge=paperEdge(b,t,q.hit),drift=u*.0035*Math.sin(t*.82);
  c.drawImage(paperBackground(c,w,h),0,0,w,h);
  for(let i=0;i<4;i++){const x=w*(.1+.27*i)+Math.sin(t*.44+i)*u*.05,y=h*(.15+.22*(i%3));c.save();c.globalAlpha=.08+.20*q.energy+.09*q.hit;glow(c,x,y,u*(.16+.10*rnd(i+75)),i%2?'#fba44f':'#66b9ea');c.restore();}
@@ -3472,7 +3478,7 @@ function paper(c,w,h,s,t,m,img){
  rect(c,b.x-b.w/2,b.y-b.h/2,b.w,b.h,grad(c,b.x,b.y-b.h/2,b.x,b.y+b.h/2,[[0,'#15395a28'],[.52,'#2e8f9d12'],[1,'#07122785']]));
  for(let i=0;i<10;i++){const x=b.x-b.w/2+b.w*rnd(i+723),y=b.y-b.h/2+b.h*rnd(i+849);line(c,[[x,y],[x+b.w*.18,y-b.h*.06]],'#e3faff22',.8);}
  c.restore();
- if(q.split>.025)for(const [col,sign] of [['#ff546a',1],['#32d8ff',-1],['#c6ff43',.35]]){c.save();c.translate(sign*q.split*u*.016,sign*q.split*u*.006);paperPoly(c,edge);c.strokeStyle=col;c.globalAlpha=.36+.50*q.split;c.lineWidth=u*.003;c.shadowColor=col;c.shadowBlur=u*.011;c.stroke();c.restore();}
+ if(q.split>.025)for(const [col,sign] of [['#ff546a',1],['#32d8ff',-1],['#c6ff43',.35]]){c.save();c.translate(sign*q.split*u*.007,sign*q.split*u*.003);paperPoly(c,edge);c.strokeStyle=col;c.globalAlpha=.36+.50*q.split;c.lineWidth=u*.003;c.shadowColor=col;c.shadowBlur=u*.011;c.stroke();c.restore();}
  paperPoly(c,edge);c.strokeStyle='#f5fcf3';c.lineWidth=u*.0028;c.shadowColor='#acecff';c.shadowBlur=u*.005;c.stroke();c.shadowBlur=0;
  for(let i=0;i<edge.length;i+=2){const [x,y]=edge[i],r=rnd(i+200)*u*.003;line(c,[[x,y],[x+r,y-r*.6]],'#ffffffa0',.7);}
  c.restore();
@@ -3486,5 +3492,30 @@ function paper(c,w,h,s,t,m,img){
  for(let i=0;i<28;i++){const f=rnd(i+451),x=((rnd(i+452)*w+t*(2+f*7))%w),y=((rnd(i+453)*h+t*(1+f*4))%h);c.globalAlpha=(.05+.2*q.high)*f;circle(c,x,y,.55+f*u*.0025,'#fff0df');}c.globalAlpha=1;
 }
 
+// On a real attack, chromatic displacement belongs to the whole optical
+// image, including handwritten marks, paper edges, clock and photo. Channel
+// reconstruction uses two reusable surfaces, no getImageData in the renderer.
+let paperComposite=null,paperChannel=null;
+export function paperChromaticOffsets(s,w,h,t){
+ const q=paperDrive(s),u=Math.min(w,h),a=q.split*u*.014;
+ return [[a,.16*a*Math.sin(t*13)],[-.16*a,.06*a],[-a,-.12*a*Math.sin(t*13)]];
+}
+function paper(c,w,h,s,t,m,img){
+ const q=paperDrive(s);if(q.split<.035)return paperBody(c,w,h,s,t,m,img);
+ const pw=Math.max(1,Math.round(w)),ph=Math.max(1,Math.round(h));
+ paperComposite=glitchSurface(c,paperComposite,pw,ph);paperChannel=glitchSurface(c,paperChannel,pw,ph);
+ const g=paperComposite.getContext('2d'),k=paperChannel.getContext('2d');
+ g.save();try{g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);paperBody(g,w,h,s,t,m,img);}finally{g.restore();}
+ const offsets=paperChromaticOffsets(s,w,h,t);
+ c.save();try{
+  rect(c,0,0,w,h,'#000');c.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){
+   k.save();try{k.setTransform(1,0,0,1,0,0);k.globalCompositeOperation='source-over';k.drawImage(paperComposite,0,0);k.globalCompositeOperation='multiply';rect(k,0,0,pw,ph,['#ff0000','#00ff00','#0000ff'][i]);}finally{k.restore();}
+   const [dx,dy]=offsets[i],pad=Math.max(Math.abs(dx),Math.abs(dy));
+   // Extend by a small amount to avoid introducing black strips at the edge.
+   c.drawImage(paperChannel,dx-pad,dy-pad,w+2*pad,h+2*pad);
+  }
+ }finally{c.restore();}
+}
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

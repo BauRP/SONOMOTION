@@ -17,6 +17,9 @@ jobs:
       matrix:
         shape: [square, social]
         group: [0, 1]
+        include:
+          - shape: landscape
+            group: 1
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

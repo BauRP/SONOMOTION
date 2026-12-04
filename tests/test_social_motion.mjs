@@ -14,8 +14,8 @@ import vm from 'node:vm';
 import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes} from '../web/engine.js';
 const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
-assert(['square','social'].includes(shape)&&[0,1].includes(group));
-const w=720,h=shape==='square'?720:900,fps=60,seconds=3,sr=24000;
+assert(['square','social','landscape'].includes(shape)&&[0,1].includes(group));
+const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?16.5:3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
 const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
@@ -47,11 +47,12 @@ function checkMovie(filename,fps){
  assert(Math.abs(Number(v.duration)-seconds)<.02&&Math.abs(Number(a.duration)-seconds)<.05,filename+' duration mismatch');
 }
 const samples=new Float32Array(sr*seconds);
-const accents=[.5,1,1.5,2];
+const accents=landscape?Array.from({length:28},(_,i)=>.5+i*.5):[.5,1,1.5,2];
 for(let i=0;i<samples.length;i++){
  const t=i/sr;
- if(t>=.25&&t<2.35){
-  const fade=Math.min(1,(t-.25)/.06,(2.35-t)/.09);
+ const end=landscape?seconds-.65:2.35;
+ if(t>=.25&&t<end){
+  const fade=Math.min(1,(t-.25)/.06,(end-t)/.09);
   samples[i]=fade*(.065*Math.sin(2*Math.PI*440*t)+.035*Math.sin(2*Math.PI*2300*t));
   for(const a of accents){const u=t-a;if(u>=0&&u<.09)samples[i]+=.72*Math.sin(2*Math.PI*70*u)*Math.exp(-u*26);}
  }
@@ -86,9 +87,10 @@ try{
  const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
  grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,256,256);
  g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);
- for(const p of presets.filter((_,i)=>i%2===group)){
+ for(const p of presets.filter((p,i)=>landscape?p.id==='11-paper':i%2===group)){
   const model=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка\n[00:01.50] Жаңа ән / New song':f.default||'Әуен / Music']));
-  const images=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));
+  if(landscape){model.artist='ARTIST NAME';model.track='SONG NAME';}
+  const images=landscape?{}:Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));
   const frame=new Canvas(w,h),ctx=frame.getContext('2d');
   if(p.scene==='stage')await prepareStageTextures(ctx);
   const filename=join(out,p.id+'-60fps.mp4');
@@ -99,7 +101,7 @@ try{
     const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
     const bytes=Buffer.from(ctx.getImageData(0,0,w,h).data);
     if(previous){const delta=difference(previous,bytes);deltas.push(delta);if(previous.equals(bytes))identical++;}
-    if(i%2===0||i===179)reference.set(i,hash(bytes));
+    if(i%2===0||i===seconds*fps-1)reference.set(i,hash(bytes));
     if([30,60,90,120].includes(i)){
      const quiet=emptySignal();quiet.duration=seconds;render(ctx,p,model,quiet,t,w,h,images);
      samplesAt[i]=difference(bytes,ctx.getImageData(0,0,w,h).data);
@@ -111,7 +113,7 @@ try{
   }finally{if(encoder.exitCode===null)encoder.kill();}
   assert(identical<deltas.length*.9,p.id+' almost entirely frozen');
   assert(Object.values(samplesAt).some(x=>x>0),p.id+' no measured audio response');
-  for(const [i,expected] of [...reference].filter(([i])=>[0,30,60,90,120,179].includes(i)).reverse()){
+  for(const [i,expected] of [...reference].filter(([i])=>[0,30,60,90,120,seconds*fps-1].includes(i)).reverse()){
    const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
    assert.equal(hash(ctx.getImageData(0,0,w,h).data),expected,p.id+' seek frame '+i);
   }
@@ -132,5 +134,5 @@ try{
   const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:seconds*fps,identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true,matching30FpsFrames:seconds*30};
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
  }
- assert.equal(report.length,6);
+ assert.equal(report.length,landscape?1:6);
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}
