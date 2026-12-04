@@ -428,6 +428,32 @@ try{
  await page.waitForFunction(()=>document.getElementById('audio').readyState>=2,{},{timeout:15000});
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').currentTime>.20,{},{timeout:10000});
+ // Probe the actual drawing calls during playback; a changing audio clock
+ // alone cannot establish whether the text slider affected the frame.
+ const livePlaying=await page.evaluate(async()=>{
+  const cv=document.getElementById('preview'),ctx=cv.getContext('2d'),audio=document.getElementById('audio');
+  const field=document.querySelector('[data-field="track"]'),input=document.querySelector('[data-appearance-field="track"][data-appearance-key="opacity"]');
+  const oldText=field.value,oldOpacity=input.value,original=ctx.fillText;
+  const marker='LIVEEDIT',emit=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
+  let textCalls=0,otherCalls=0;
+  ctx.fillText=function(text,...args){if(String(text)===marker)textCalls++;else otherCalls++;return original.call(this,text,...args);};
+  const wait=async predicate=>{const until=performance.now()+5000;while(!predicate()){if(performance.now()>until)throw Error('Live playback paint timeout');await new Promise(requestAnimationFrame);}};
+  try{
+   field.value=marker;emit(field,'input');await wait(()=>textCalls>0);
+   const clock=audio.currentTime;
+   input.value='0';emit(input,'input');
+   // Wait for a complete animation frame; the next real frame must draw
+   // the other captions but not the fully transparent one.
+   await new Promise(requestAnimationFrame);
+   const hiddenText=textCalls,other=otherCalls;
+   await wait(()=>otherCalls>other);
+   const hidden=textCalls===hiddenText&&!audio.paused;
+   input.value=oldOpacity;emit(input,'input');await wait(()=>textCalls>hiddenText);
+   return {hidden,restored:!audio.paused&&audio.currentTime>=clock};
+  }finally{ctx.fillText=original;input.value=oldOpacity;emit(input,'input');emit(input,'change');field.value=oldText;emit(field,'input');}
+ });
+ assert(livePlaying.hidden&&livePlaying.restored,JSON.stringify(livePlaying));
+ console.log('Browser: live opacity changes during playback before change event, without pausing audio PASS');
  await page.locator('#play').click();
  await page.waitForFunction(()=>document.getElementById('audio').paused);
  await page.locator('#seek').evaluate(el=>{el.value='10.05';el.dispatchEvent(new Event('input',{bubbles:true}));});

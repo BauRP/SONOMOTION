@@ -1,5 +1,9 @@
 # Архитектура 0.1
 
+### 04.12.2026 — редактор: живые параметры и компактная навигация
+categoryGrid создаёт один доступный button (aria-expanded/aria-controls) с label и arrow, затем category-grid; CSS flex space-between, hidden display:none, flex-shrink:0. FIFO openCategories не изменён. appearanceControls: input записывает style в APPEARANCE текущего пресета и задаёт editedPreviewDirty; change/blur/pointercancel закрывают локальный gesture. recordHistory объединяет записи с одинаковым gesture и удаляет нулевой итог. refreshEditedPreset не делает синхронный тяжёлый render на каждом DOM-событии: loop на ближайшем rAF пропускает обычный 32-мс лимит при dirty, draw учитывает dirty даже при постоянном audio.currentTime, сбрасывает его лишь после успешного render. Отложенный buildCatalog не выполняется во время активного input; по завершении восстанавливается. Асинхронные загрузки шрифтов проверяют текущий ID/revision/connected. Контракт renderer, видеосинхронизация, экспорт, сохранение проекта и история других действий сохранены.
+
+
 ### 04.12.2026 — разделение выдачи и технических проверок
 `.github/workflows/windows.yml` сохраняет проверку, сборку, тестирование, закрытый draft EXE и SHA256 с повторной верификацией; run-name и Markdown summary показывают понятную выдачу пользователю. `.github/workflows/repository-audit.yml` — отдельный ручной workflow для инвентаризации, исходников и служебных архивов с переходом на Windows builds. Не подменяет installer delivery и не отменяет другие специализированные проверки.
 
