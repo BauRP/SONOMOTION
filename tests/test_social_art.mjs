@@ -15,7 +15,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,14);
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,15);
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -41,5 +41,5 @@ try{
    const data=jpg.toString('base64');for(let offset=0;offset<data.length;offset+=3000)console.log('ARTFRAME '+name+'-'+p.id+' '+offset+' '+data.slice(offset,offset+3000));
   }
  }
- console.log('Social artwork: 56 rendered samples, 4 full-size geometry sets PASS');
+ console.log('Social artwork: 60 rendered samples, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

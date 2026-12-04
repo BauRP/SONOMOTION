@@ -20,7 +20,9 @@ translations.set('12 · Радужный спектр',['12 · Rainbow spectrum'
 translations.set('Цветные частотные столбцы, объёмные световые лучи, отражение на волнующейся воде и редактируемый фон.',['Colored frequency pillars, volumetric light beams, reflections on rippling water and an editable background.','Түрлі түсті жиілік бағандары, көлемді жарық сәулелері, толқынды судағы шағылыс және өңделетін фон.']);
 translations.set('13 · Красный череп',['13 · Red skull','13 · Қызыл бас сүйек']);
 translations.set('Объёмный красно-серебристый череп, вращающиеся световые каркасы, красные лучи и пространственное музыкальное поле.',['Three-dimensional red and silver skull, rotating luminous cages, red beams and a spatial audio field.','Көлемді қызыл-күміс бас сүйек, айналмалы жарық қаңқалары, қызыл сәулелер және кеңістіктік музыка өрісі.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull']);
+translations.set('14 · Дождливое озеро',['14 · Rainy lake','14 · Жаңбырлы көл']);
+translations.set('Туманное озеро, лес, дождь, отражения, человек на деревянном причале и тонкая музыкальная волна.',['Misty lake, forest, rain, reflections, a person on a wooden pier and a delicate audio waveform.','Тұманды көл, орман, жаңбыр, шағылыс, ағаш айлақтағы адам және нәзік музыкалық толқын.']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -849,7 +851,7 @@ function seekVideoFrame(v,target,signal){
 }
 async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);cancelVideoRefresh(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette']],['characters','Персонажи и аватары',['walk','avatar']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake']],['characters','Персонажи и аватары',['walk','avatar']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map(),openCategories=[];
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}
