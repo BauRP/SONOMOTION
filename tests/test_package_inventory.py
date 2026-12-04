@@ -70,6 +70,8 @@ with tempfile.TemporaryDirectory() as tmp:
     def stock(preset, scene=None):
         with zipfile.ZipFile(presets / (preset + '.mvpreset'), 'w') as z:
             z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'name':preset,'scene':scene or STOCK[preset]}))
+    from make_presets import rows
+    assert STOCK == {row[0]: row[2] for row in rows}, 'Installer inventory must match stock generator exactly'
     for preset in STOCK:
         stock(preset)
     original = write_inventory(root)

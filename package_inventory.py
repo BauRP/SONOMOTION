@@ -15,7 +15,8 @@ from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, ffmpeg_up
 MANIFEST = 'PACKAGE-INVENTORY.json'
 STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'club',
          '05-halo':'halo','06-hud':'hud','07-miami':'miami','08-avatar':'avatar',
-         '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch'}
+         '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch',
+         '11-paper':'paper','12-prism':'prism','13-skull':'skull','14-lake':'lake','15-christmas':'christmas'}
 REQUIRED = ('SONOMOTION.exe', '_internal/ffmpeg.exe', '_internal/web/index.html',
             '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/audio-worker.js',
             '_internal/web/export-pipeline.js', '_internal/web/audio-mix.js', '_internal/web/style.css', '_internal/web/sonomotion.png',
@@ -138,7 +139,7 @@ def inventory(root):
     verify_ffmpeg_provenance(root)
     presets = list((root / '_internal/Визуализации').glob('*.mvpreset'))
     if {p.stem for p in presets} != set(STOCK) or any(not p.is_file() or p.is_symlink() or not p.stat().st_size for p in presets):
-        raise ValueError('Expected exact eleven bundled presets')
+        raise ValueError('Expected exact bundled preset identities')
     for p in presets:
         try:
             # Use the same bounded schema, safe paths, and CRC validation as
