@@ -152,8 +152,9 @@ function runShortcut(id){switch(id){
  case 'undo':undoEdit(false);break;case 'redo':undoEdit(true);break;case 'save':void saveProject();break;case 'open':clickControl('projectFile');break;case 'new':clickControl('newProject');break;}}
 document.addEventListener('keydown',e=>{
  if($('shortcutDialog').open&&capturingShortcut){if(['Control','Alt','Shift','Meta'].includes(e.key))return;e.preventDefault();e.stopPropagation();const value=shortcutValue(e);if(!value){$('shortcutStatus').textContent=tr('Недопустимая комбинация.');return;}if(Object.entries(advanced.shortcuts).some(([k,v])=>k!==capturingShortcut&&v===value)){$('shortcutStatus').textContent=tr('Эта комбинация уже занята.');return;}advanced.shortcuts={...advanced.shortcuts,[capturingShortcut]:value};capturingShortcut=null;renderShortcuts();rememberAdvanced();$('shortcutStatus').textContent='';return;}
- if(e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]')||e.target?.closest?.('input:not([type=range]):not([type=checkbox]),textarea,[contenteditable="true"]'))return;
+ if(e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
  const value=shortcutValue(e),id=Object.keys(advanced.shortcuts).find(k=>advanced.shortcuts[k]===value);if(!id)return;
+ if(e.target?.closest?.('input:not([type=range]):not([type=checkbox]),textarea,[contenteditable="true"]')&&(!['undo','redo'].includes(id)||(!e.ctrlKey&&!e.altKey)))return;
  if(e.target?.closest?.('button,select,input[type=range],input[type=checkbox]')&&!e.ctrlKey&&!e.altKey&&['play','back','forward','volumeUp','volumeDown'].includes(id))return;
  if(e.repeat&&!['back','forward','volumeUp','volumeDown'].includes(id)){e.preventDefault();return;}
  e.preventDefault();runShortcut(id);
@@ -333,6 +334,7 @@ async function undoEdit(redo){
  const source=redo?redoStack:undoStack,target=redo?undoStack:redoStack,entry=source.at(-1);if(!entry)return;
  const value=redo?entry.after:entry.before,p=entry.id?all.find(x=>x.id===entry.id&&x._revision===entry.revision):null;
  if(entry.id&&!p){source.pop();sweepHistoryPhotos();return;}
+ const focus=document.activeElement,selection=focus?.selectionStart;
  resettingProject=true;updateControls();
  try{
   if(entry.action==='music'){if(value){if(!await loadMusicFile(value,false))return;}else await clearMusicForHistory();}
@@ -342,7 +344,7 @@ async function undoEdit(redo){
   else if(entry.kind){setStyle(p,entry.kind,entry.key,value,false);if(selected?.id===p.id)syncAppearanceControls(p);}
   else {const field=p?.texts?.find(x=>fieldKey(x)===entry.key);if(!field)return;editText(p,field,value,false);if(selected?.id===p.id)for(const input of $('fields').querySelectorAll('[data-field]'))if(input.dataset.field===field.id)input.value=model(p)[field.id];}
   source.pop();target.push(entry);sweepHistoryPhotos();refreshEditedPreset();
- }catch(e){status(e.message,true);}finally{resettingProject=false;updateControls();}
+ }catch(e){status(e.message,true);}finally{resettingProject=false;updateControls();if(focus?.isConnected&&focus!==document.body){focus.focus({preventScroll:true});if(Number.isInteger(selection)&&typeof focus.setSelectionRange==='function')try{const pos=Math.min(selection,focus.value.length);focus.setSelectionRange(pos,pos);}catch{}}}
 }
 function imgs(p){if(!images.has(p.id))images.set(p.id,Object.create(null));return images.get(p.id)}
 function sceneImages(p){

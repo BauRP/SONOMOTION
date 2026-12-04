@@ -285,8 +285,12 @@ try{
   await page.evaluate(()=>{window.__releasePhotoDecode?.();HTMLImageElement.prototype.decode=window.__photoOriginalDecode;delete window.__photoOriginalDecode;});
  }
  await page.locator('#fields button[aria-label^="Убрать:"]').click();
+ await page.keyboard.press('Control+z');await page.waitForFunction(()=>document.querySelector('[data-photo-field="cover"]')?.naturalWidth===8);
+ await page.keyboard.press('Control+Shift+z');await page.waitForFunction(()=>!document.querySelector('[data-photo-field="cover"]')?.hasAttribute('src'));
  await page.locator('[data-field="artist"]').fill('Әнші Ғажап');
  await page.locator('[data-field="track"]').fill('Тестовая песня');
+ await page.keyboard.press('Control+z');await page.waitForFunction(()=>document.querySelector('[data-field="track"]').value!=='Тестовая песня');
+ await page.keyboard.press('Control+Shift+z');await page.waitForFunction(()=>document.querySelector('[data-field="track"]').value==='Тестовая песня');
  const sr=24000,n=480400,duration=n/sr,wav=Buffer.alloc(44+n*2);
  wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
  for(let i=0;i<n;i++){const t=i/sr;wav.writeInt16LE(Math.round(7000*Math.sin(t*2*Math.PI*75)*Math.exp(-(t%.5)*18)+1800*Math.sin(t*2*Math.PI*440)),44+i*2);}
@@ -390,6 +394,10 @@ try{
  await page.waitForFunction(()=>Math.abs(document.getElementById('audio').currentTime-10.05)<.08);
  await page.locator('#music').setInputFiles({name:'smoke-again.wav',mimeType:'audio/wav',buffer:wav});
  await page.waitForFunction(()=>!document.getElementById('export').disabled,{},{timeout:60000});
+ await page.locator('body').click({position:{x:4,y:4}});await page.keyboard.press('Control+z');
+ await page.waitForFunction(()=>document.getElementById('trackFile').textContent==='smoke.wav'&&!document.getElementById('export').disabled,{},{timeout:60000});
+ await page.keyboard.press('Control+Shift+z');await page.waitForFunction(()=>document.getElementById('trackFile').textContent==='smoke-again.wav'&&!document.getElementById('export').disabled,{},{timeout:60000});
+ console.log('Browser: music replacement undo/redo with real reanalysis PASS');
  let failOld,enteredOld;
  const oldGate=new Promise(resolve=>failOld=resolve),oldEntered=new Promise(resolve=>enteredOld=resolve);
  await page.route('**/api/audio/analysis/read?*',async route=>{

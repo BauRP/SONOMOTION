@@ -1712,7 +1712,7 @@ export function hudTextTerrainLayout(w,h,two){
  return {ty,sz,trackY,trackSize,base,top,depth,amplitude};
 }
 export function hudCoverLayout(w,h){
- const p=w<h||!!socialShape(w,h),iw=socialShape(w,h)?Math.min(w*.34,h*.235):p?w*.38:h*.297;
+ const p=w<h||!!socialShape(w,h),iw=socialShape(w,h)?Math.min(w*.34,h*.205):p?w*.38:h*.297;
  return {px:p?w*.5:w*.872,py:h*(socialShape(w,h)?.18:p?.185:.432),iw};
 }
 export function hudCaptionBoxes(w,h,two){
