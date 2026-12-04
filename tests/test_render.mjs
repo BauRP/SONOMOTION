@@ -1016,3 +1016,27 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(g,p,m,s,1,w,h,im);assert(active.equals(can.toBufferSync('png')));
 }
 console.log('Scene 08.1: 96 display bars, square cover, stable deck and reactive fog PASS');
+
+
+import {radioReflectionLayout,radioLightState} from '../web/engine.js';
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[960,540],[540,960]]){
+ const g=radioLayout(w,h),r=radioReflectionLayout(w,h);
+ assert(r.x>=0&&r.x+r.width<=w&&r.y>=0&&Math.abs(r.y+r.height-r.hy)<1e-8);
+ assert.equal(r.hy,g.hy);assert(r.depth>0&&r.compression>0&&r.compression<=1);
+ if(w>=h){assert(Math.abs(g.bw/w-.73)<1e-9);assert(Math.abs((g.cy-g.bh/2)/h-.22)<.015);}
+ for(let i=0;i<=255;i++){const k=i/255,l=radioLightState({energy:k,bass:k,mid:k,high:k,beat:k,onset:k});assert(Object.values(l).every(x=>x>=0&&x<=1));}
+ const a=radioLightState({mid:1}),b=radioLightState({high:1});assert(a.left>a.right&&a.leftSpec>a.rightSpec);assert(b.right>b.left&&b.rightSpec>b.leftSpec);
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'boombox'},s=emptySignal(),m={artist:'Әнші',track:'English / Русский'},cover=new Canvas(120,80),cg=cover.getContext('2d');
+ cg.fillStyle='#f02020';cg.fillRect(0,0,120,80);cg.fillStyle='#0bf080';cg.fillRect(20,0,80,80);
+ const bw=w<h?720:w/h*720,bh=w<h?h/w*720:720,l=radioLayout(bw,bh),d=w/bw,q=radioCassetteLayout(bw/2-l.bw*.147,l.cy-l.bh/2+l.bh*.47,l.bw*.294,l.bh*.34),im={cover};
+ const photo=()=>Array.from(g.getImageData(Math.floor((q.x+q.size*.25)*d),Math.floor((q.y+q.size*.5)*d),1,1).data);
+ render(g,p,m,s,1,w,h,im);const quiet=can.toBufferSync('png'),a=photo();assert(a[1]>a[0]+50&&a[1]>a[2]+50);
+ const floorY=Math.min(h-2,Math.floor(l.hy*d)+2),floor=()=>Buffer.from(g.getImageData(Math.floor(w*.24),floorY,Math.floor(w*.52),Math.max(1,Math.min(h-floorY,8))).data);
+ const before=floor();s.energy=.8;s.bass=.8;s.mid=.7;s.high=.6;s.beat=1;s.bands.fill(.7);
+ render(g,p,m,s,1,w,h,im);const active=can.toBufferSync('png');assert(!quiet.equals(active));assert(!before.equals(floor()));assert.deepEqual(photo(),a);
+ render(g,p,m,s,1,w,h,im);assert(active.equals(can.toBufferSync('png')));
+ render(g,p,m,emptySignal(),1,w,h,im);assert(quiet.equals(can.toBufferSync('png')));
+}
+console.log('Scene 08.1 reference framing, single-source fading reflection, stable square crop and local illumination PASS');

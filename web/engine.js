@@ -2312,6 +2312,16 @@ function radioDriver(c,x,y,r,s,side,small=false){
  cone.addColorStop(0,'#55545b');cone.addColorStop(.35,'#303037');cone.addColorStop(.72,'#24242b');cone.addColorStop(1,'#090a10');
  circle(c,x,y,r*.83,cone,'#16161d',Math.max(.7,r*.008));
  for(let k=0;k<7;k++)circle(c,x,y,r*(.31+k*.073),null,'#a9a3a61d',Math.max(.55,r*.004));
+ const l=radioLightState(s),spec=side<0?l.leftSpec:l.rightSpec;
+ // Soft directional highlight, recessed cone and a fixed material response.
+ c.save();c.beginPath();c.arc(x,y,r*.83,0,TAU);c.clip();
+ const key=c.createRadialGradient(x-side*r*.33,y-r*.28,r*.015,x,y,r*.91);
+ key.addColorStop(0,`rgba(255,240,206,${.13+.55*spec})`);
+ key.addColorStop(.46,`rgba(238,222,192,${.04+.23*spec})`);
+ key.addColorStop(1,'transparent');circle(c,x,y,r*.83,key);
+ c.restore();
+ c.save();c.globalAlpha=.20+.60*spec;c.strokeStyle='#f0d8b5';c.lineWidth=Math.max(.65,r*.017);
+ c.beginPath();c.arc(x,y,r*.855,side<0?3.45:4.6,side<0?4.95:6.12);c.stroke();c.restore();
  const cap=r*(.235+.015*pulse);
  circle(c,x,y,cap,grad(c,x-cap,y-cap,x+cap,y+cap,[[0,'#51515b'],[.40,'#111219'],[1,'#020309']]),'#77737a',Math.max(.7,r*.011));
  c.save();c.globalAlpha=.18+.70*pulse;c.shadowColor=color;c.shadowBlur=Math.min(20,r*.19)*(1+.35*pulse);
@@ -2327,13 +2337,21 @@ function radioCassette(c,tx,ty,tw,th,s,t,img){
  tapeRibbon(c,q.reelX[0],q.reelX[1],q.reelY,th*.13,s);
  for(let i=0;i<2;i++)tapeReel(c,q.reelX[i],q.reelY,q.reelRadius,t,i?1:-1,s);
  rounded(c,q.x-2,q.y-2,q.size+4,q.size+4,2,'#08090d','#b3a9a2');
- picture(c,img.cover,q.x,q.y,q.size,q.size,'rect',1,'cover');
+ c.save();try{
+ c.beginPath();c.rect(q.x,q.y,q.size,q.size);c.clip();
+ if(img.cover){const iw=img.cover.naturalWidth||img.cover.videoWidth||img.cover.width,ih=img.cover.naturalHeight||img.cover.videoHeight||img.cover.height;
+  if(iw>0&&ih>0){const side=Math.min(iw,ih);c.drawImage(img.cover,(iw-side)/2,(ih-side)/2,side,side,q.x,q.y,q.size,q.size);}
+  else picture(c,null,q.x,q.y,q.size,q.size);
+ }else picture(c,null,q.x,q.y,q.size,q.size);
+ }finally{c.restore();}
  rect(c,tx+tw*.12,ty+th*.79,tw*.76,th*.10,'#15151b');
  for(const xx of [tx+tw*.09,tx+tw*.91])for(const yy of [ty+th*.13,ty+th*.85])screw(c,xx,yy,Math.max(.9,th*.014));
- glassSheen(c,tx+tw*.04,ty+th*.06,tw*.92,th*.88,.10);
+ // Keep the glass sheen off the square photo itself.
+ c.save();c.beginPath();c.rect(tx+tw*.04,ty+th*.06,tw*.92,th*.88);c.rect(q.x,q.y,q.size,q.size);c.clip('evenodd');
+ glassSheen(c,tx+tw*.04,ty+th*.06,tw*.92,th*.88,.10);c.restore();
 }
 function radioAtmosphere(c,w,h,hy,s,t){
- const l=radioFogState(s,t);
+ const l=radioFogState(s,t),lights=radioLightState(s);
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#260d20'],[.48,'#19171f'],[1,'#0b1530']]));
  c.save();c.beginPath();c.rect(0,0,w,hy);c.clip();
  // Overlapping smooth radial fields create drifting fog, never opaque blobs.
@@ -2342,6 +2360,14 @@ function radioAtmosphere(c,w,h,hy,s,t){
  atmospheric(c,w*(.50+.13*l.drift),hy*(.13+.06*l.rise),h*.80,'#e2e6efb0',l.white,.58);
  atmospheric(c,w*(.21+.055*l.rise),hy*.76,h*.52,'#f2d5df93',l.white,.43);
  atmospheric(c,w*(.81+.045*l.drift),hy*.79,h*.58,'#c6dcffb0',l.white,.44);
+ // Deep backlight: narrow bright source, broad soft scattering and low fog.
+ // The fixed bars stay at their own coordinates while only light changes.
+ for(const side of [-1,1]){
+  const x=w/2+side*w*.45,amount=side<0?lights.left:lights.right;
+  atmospheric(c,x-side*w*.034,hy*.40,h*.72,side<0?'#ffd8e7dd':'#d9e7ffec',lights.white*.86,.86);
+  atmospheric(c,x-side*w*.07,hy*.86,h*.43,side<0?'#ffd1e2c7':'#deecffd9',lights.white*.78,.27);
+  atmospheric(c,x+side*w*.016,hy*.14,h*.38,side<0?'#ee6b9777':'#6ca3ff99',amount*.48,.68);
+ }
  c.restore();
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#44414b'],[.36,'#23222b'],[1,'#0a0b11']]));
  for(const j of [-1,1]){
@@ -2351,21 +2377,75 @@ function radioAtmosphere(c,w,h,hy,s,t){
   atmospheric(c,x,hy+h*.022,h*.27,j<0?'#ff4b9dba':'#579affb0',.34+.50*level,.24);
  }
  atmospheric(c,w*.5,hy,h*.52,'#e6e1ec65',l.white,.17);
+ for(const side of [-1,1]){
+  const x=w/2+side*w*.45,level=side<0?lights.left:lights.right;
+  c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
+  const col=side<0?'255,72,135':'75,135,255';
+  const floor=grad(c,x,hy,x,h,[[0,`rgba(${col},${.40+.37*level})`],[1,'transparent']]);
+  poly(c,[[x-w*.003,hy],[x+w*.003,hy],[x+w*.014,h],[x-w*.014,h]],floor);
+  c.restore();
+ }
 }
 
 function retroDeck(c,cx,cy,w,h,s,t,m,img){let x=cx-w/2,y=cy-h/2; c.save();c.shadowColor='#000';c.shadowBlur=25;rounded(c,x,y,w,h,8,'#11121a');c.restore();rounded(c,cx-w*.38,y-h*.19,w*.76,h*.26,16,null,'#13141d');c.lineWidth=5;rounded(c,cx-w*.38,y-h*.19,w*.76,h*.26,16,null,'#79737e');c.lineWidth=1;rounded(c,cx-w*.15,y-h*.205,w*.30,h*.055,5,'#26262c');for(let i=0;i<18;i++){const xx=cx-w*.145+i*w*.016;rect(c,xx,y-h*.20,w*.006,h*.045,'#46414a');line(c,[[xx,y-h*.197],[xx,y-h*.158]],'#9b979c70',.75);}metal(c,x,y,w,h);const fixed=emptySignal();deckBodyLight(c,x,y,w,h,fixed);deckBevel(c,x,y,w,h,fixed);rounded(c,x+w*.018,y+h*.018,w*.964,h*.964,6,null,'#c6b4bc55');for(let i=0;i<7;i++){const xx=cx-w*.17+i*w*.051;rounded(c,xx,y-h*.030,w*.041,h*.032,2,grad(c,xx,y-h*.03,xx,y,[[0,'#5d5c62'],[.28,'#24252b'],[1,'#090a0e']]));}line(c,[[cx+w*.40,y],[cx+w*.14,y-h*.11]],'#33323c',3.3);line(c,[[cx+w*.40,y-1],[cx+w*.14,y-h*.11-1]],'#c6c2ca',1.2);let band=h*.28;for(const sign of [-1,1]){let xx=cx+sign*w*.385;rounded(c,xx-w*.085,y+h*.055,w*.17,h*.20,4,'#14151d','#50505b');radioGrille(c,xx-w*.082,y+h*.060,w*.164,h*.19);radioDriver(c,xx,y+h*.155,h*.073,s,sign,true);let sx=cx+sign*w*.31,sw=w*.30,sy=y+band;rounded(c,sx-sw/2,sy,sw,h*.68,4,'#080a11','#64606b');radioGrille(c,sx-sw*.48,sy+h*.015,sw*.96,h*.65);radioDriver(c,sx,sy+h*.34,Math.min(sw*.47,h*.315),s,sign);for(const xx of [sx-sw*.46,sx+sw*.46])for(const yy of [sy+h*.035,sy+h*.645])screw(c,xx,yy,h*.008)}let dx=cx-w*.225,dy=y+h*.048,dw=w*.45,dh=h*.21;rounded(c,dx,dy,dw,dh,4,'#101017','#65616c');rect(c,dx+5,dy+5,dw-10,dh-10,grad(c,dx,dy,dx,dy+dh,[[0,'#4e352a'],[1,'#241b1a']]));const captions=radioCaptionBoxes(dx,dy,dw,dh);sceneCaption(c,m.artist,captions.artist,[{align:'left',color:'#ffce84',glow:'#b7632e'}]);sceneCaption(c,m.track,captions.track,[{align:'left',color:'#e7a45e'}]);radioDisplay(c,s,dx,dy,dw,dh);glassSheen(c,dx+5,dy+5,dw-10,dh-10,.18);let mw=w*.143;meter(c,cx-mw-w*.006,y+h*.305,mw,h*.14,s.bass);meter(c,cx+w*.006,y+h*.305,mw,h*.14,s.mid);glassSheen(c,cx-mw-w*.006,y+h*.305,mw,h*.14,.22);glassSheen(c,cx+w*.006,y+h*.305,mw,h*.14,.22);let tx=cx-w*.147,ty=y+h*.47,tw=w*.294,th=h*.34;radioCassette(c,tx,ty,tw,th,s,t,img);for(let i=0;i<3;i++){let xx=cx+w*(.012+i*.047);circle(c,xx,y+h*.887,h*.035,'#14151c','#a6a3a8',2);line(c,[[xx,y+h*.87],[xx,y+h*.853]],'#bdb8b8',1.5)}for(let i=0;i<12;i++)rect(c,tx+i*tw*.037,y+h*.85,tw*.024,h*.09, i%2?'#32323a':'#8b8785');for(const j of [-1,1]){c.save();c.globalAlpha=.30;line(c,[[cx+j*w*.49,y+h*.04],[cx+j*w*.49,y+h*.96]],j<0?'#f05d9c':'#5289ff',2);c.restore()}}
 export function radioLayout(w,h){
- const portrait=w<h,hy=h*(portrait?.72:.87);
- // The deck handle extends .205 body heights above the cabinet.
- const bw=Math.min(w*(portrait?.88:.80),h*1.38,(hy-h*.045)/(1.205*.52)),bh=bw*.52,cy=hy-bh*.5-h*.03;
+ const portrait=w<h,hy=h*(portrait?.72:.92);
+ const bw=Math.min(w*(portrait?.88:.73),h*1.32,(hy-h*.045)/(1.205*.52)),bh=bw*.52,cy=hy-bh*.5-h*(portrait?.03:.025);
  return {hy,bw,bh,cy};
 }
-function radio(c,w,h,s,t,m,img){const {hy,bw,bh,cy}=radioLayout(w,h);radioAtmosphere(c,w,h,hy,s,t);c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();c.translate(0,hy);c.scale(1,-.48);c.translate(0,-hy);c.globalAlpha=.17;retroDeck(c,w/2,cy,bw,bh,s,t,m,img);c.restore();
+export function radioReflectionLayout(w,h){
+ const {hy,bw,bh,cy}=radioLayout(w,h),x=w/2-bw/2,y=cy-bh/2;
+ const pad=bh*.035,top=y-bh*.235-pad,bottom=hy;
+ return {x:x-pad,y:top,width:bw+2*pad,height:bottom-top,hy,depth:h-hy,footY:hy,compression:.72};
+}
+export function radioLightState(s){
+ const energy=clamp(Number(s.energy)||0),bass=clamp(Number(s.bass)||0),mid=clamp(Number(s.mid)||0),high=clamp(Number(s.high)||0);
+ const hit=clamp(Math.max(Number(s.beat)||0,(Number(s.onset)||0)*.75));
+ const white=clamp(.07+.22*energy+.26*bass+.40*hit);
+ return {white,left:clamp(.10+.52*mid+.19*bass+.14*energy),right:clamp(.10+.52*high+.19*bass+.14*energy),
+ leftSpec:clamp(.05+.45*mid+.23*bass+.27*hit),rightSpec:clamp(.05+.45*high+.23*bass+.27*hit)};
+}
+let radioDeckSurface=null,radioMirrorSurface=null;
+function radioSurfaces(c,w,h,q){
+ // Match the actual render density, up to a bounded 1600-pixel cabinet.
+ const tr=c.getTransform(),density=Math.max(Math.abs(tr.a),Math.abs(tr.d),.5);
+ const dw=Math.max(1,Math.min(1600,Math.ceil(q.width*density))),dh=Math.max(1,Math.ceil(dw*q.height/q.width));
+ const mw=dw,mh=Math.max(1,Math.ceil(q.depth*dw/q.width));
+ if(!radioDeckSurface||radioDeckSurface.width!==dw||radioDeckSurface.height!==dh)radioDeckSurface=stageCanvas(c,dw,dh);
+ if(!radioMirrorSurface||radioMirrorSurface.width!==mw||radioMirrorSurface.height!==mh)radioMirrorSurface=stageCanvas(c,mw,mh);
+ return {deck:radioDeckSurface,mirror:radioMirrorSurface};
+}
+function radioContact(c,w,h){
  for(const foot of deckFootLayout(w,h)){
-  atmospheric(c,foot.x+foot.width*.5,hy,foot.width*.82,'#000000cc',.82,.19);
-  rounded(c,foot.x,foot.y,foot.width,foot.height,Math.min(4,foot.height*.28),grad(c,foot.x,foot.y,foot.x,hy,[[0,'#484651'],[.38,'#14141b'],[1,'#08090e']]));
+  c.save();c.translate(foot.x+foot.width*.5,foot.y+foot.height);c.scale(1,.13);glow(c,0,0,foot.width*.82,'#000000c8');c.restore();
  }
- retroDeck(c,w/2,cy,bw,bh,s,t,m,img);for(const side of [-1,1]){c.save();c.translate(w/2+side*bw*.37,hy+h*.025);c.scale(1,.19);c.globalAlpha=.65+.35*clamp(side<0?s.mid:s.high);glow(c,0,0,bw*.20,side<0?'#ff378f40':'#3875ff40');c.restore();}shade(c,w,h)}
+}
+function radio(c,w,h,s,t,m,img){
+ const {hy,bw,bh,cy}=radioLayout(w,h),q=radioReflectionLayout(w,h);
+ radioAtmosphere(c,w,h,hy,s,t);
+ const {deck,mirror}=radioSurfaces(c,w,h,q),g=deck.getContext('2d'),r=mirror.getContext('2d');
+ // Render the cabinet and its feet once. The exact current visual state
+ // becomes both the foreground and the reflection, with no second redraw.
+ g.save();try{
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,deck.width,deck.height);
+  g.setTransform(deck.width/q.width,0,0,deck.height/q.height,-q.x*deck.width/q.width,-q.y*deck.height/q.height);
+  for(const foot of deckFootLayout(w,h))rounded(g,foot.x,foot.y,foot.width,foot.height,Math.min(4,foot.height*.28),grad(g,foot.x,foot.y,foot.x,hy,[[0,'#484651'],[.38,'#14141b'],[1,'#08090e']]));
+  retroDeck(g,w/2,cy,bw,bh,s,t,m,img);
+ }finally{g.restore();}
+ r.save();try{
+  r.setTransform(1,0,0,1,0,0);r.clearRect(0,0,mirror.width,mirror.height);
+  r.scale(1,-1);
+  r.drawImage(deck,0,-q.height*q.compression*mirror.height/q.depth,mirror.width,q.height*q.compression*mirror.height/q.depth);
+  r.setTransform(1,0,0,1,0,0);
+  r.globalCompositeOperation='destination-in';
+  rect(r,0,0,mirror.width,mirror.height,grad(r,0,0,0,mirror.height,[[0,'#ffffffba'],[.30,'#ffffff6a'],[.72,'#ffffff21'],[1,'#ffffff00']]));
+ }finally{r.restore();}
+ c.save();try{c.beginPath();c.rect(0,hy,w,h-hy);c.clip();c.globalAlpha*=.50;c.filter='blur('+Math.max(.7,bw*.0015)+'px)';c.drawImage(mirror,q.x,hy,q.width,q.depth);}finally{c.restore();}
+ radioContact(c,w,h);
+ c.drawImage(deck,q.x,q.y,q.width,q.height);
+ for(const side of [-1,1]){c.save();c.translate(w/2+side*bw*.37,hy+h*.025);c.scale(1,.19);c.globalAlpha=.45+.40*clamp(side<0?s.mid:s.high);glow(c,0,0,bw*.20,side<0?'#ff378f40':'#3875ff40');c.restore();}
+ shade(c,w,h);
+}
 export function cassetteHeadphoneLayout(w,h,cy,bh){
  const portrait=w<h;
  return {hx:w*(portrait?.15:.13),hy:cy+bh*(portrait?.58:.31),hr:Math.min(w*(portrait?.075:.095),bh*.31)};
