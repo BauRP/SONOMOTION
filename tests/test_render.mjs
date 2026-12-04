@@ -1274,12 +1274,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {darkWatersLayout,darkWatersSpectrum,darkWatersBoatPose,darkWatersRows}=await import('../web/engine.js');
+ const {darkWatersLayout,darkWatersSpectrum,darkWatersBoatPose,darkWatersRows,darkWatersHeight,darkWatersReflectionRows,darkWatersRope}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=darkWatersLayout(w,h),q=emptySignal();assert(darkWatersSpectrum(w,h,q).every(b=>b.height===0));
   for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const a=darkWatersSpectrum(w,h,s);assert(a[i].height>0&&a.every((b,j)=>j===i||b.height===0));}
-  for(const t of [0,1/60,4,8,15.1]){const r=darkWatersRows(w,h,t),b=darkWatersBoatPose(w,h,t);assert.equal(r.length,112);assert(Math.abs(r.at(-1).y+r.at(-1).dy-h)<1e-7);assert(r.every(a=>a.sy>=0&&a.sy<512&&a.offset>=0&&a.offset<a.span));assert(b.y-b.h>l.hy&&b.y<h);assert.deepEqual(r,darkWatersRows(w,h,t));}
+  for(const t of [0,1/60,4,8,15.1]){const r=darkWatersRows(w,h,t),b=darkWatersBoatPose(w,h,t);assert.equal(r.length,240);assert(Math.abs(r.at(-1).y+r.at(-1).dy-h)<1e-7);assert(r.every(a=>a.sy>=0&&a.sy<512&&a.offset>=0&&a.offset<a.span));assert(b.y-b.h>l.hy&&b.y<h);assert.deepEqual(r,darkWatersRows(w,h,t));}
   assert.notDeepEqual(darkWatersRows(w,h,1),darkWatersRows(w,h,1+1/60));assert.notDeepEqual(darkWatersBoatPose(w,h,1),darkWatersBoatPose(w,h,1+1/60));
  }
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const b=darkWatersBoatPose(w,h,8),r=darkWatersRows(w,h,8),m=darkWatersReflectionRows(b,8),[p]=darkWatersRope(b);assert(r[0].footprint>r.at(-1).footprint&&r[0].span<r.at(-1).span);assert.equal(m.length,28);assert(Math.abs(m.at(-1).sy+m.at(-1).sh-238)<1e-7);assert(m.every((a,i)=>i===0||a.alpha<m[i-1].alpha));assert(Math.abs((p[0]-b.x)*Math.cos(b.angle)+(p[1]-b.y)*Math.sin(b.angle)-b.w*.485)<1e-7);}
+ for(let i=0;i<200;i++){const x=i/200,z=i*.013;assert(Math.abs(darkWatersHeight(x,z)-darkWatersHeight(x+1,z))<1e-10);assert(Math.abs(darkWatersHeight(x,z)-darkWatersHeight(x,z+1))<1e-10);}
  console.log('Dark waters: 64 independent bands, perspective water, boat geometry and absolute-time motion PASS');
 }
