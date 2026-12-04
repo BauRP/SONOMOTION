@@ -2,7 +2,7 @@
 // offline audio worker and absolute output time. The clips are evidence, not
 // an automatic verdict on artistic similarity to a reference or target-PC FPS.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -11,13 +11,26 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures} from '../web/engine.js';
-const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes} from '../web/engine.js';
+const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
 assert(['square','social'].includes(shape)&&[0,1].includes(group));
 const w=720,h=shape==='square'?720:900,fps=60,seconds=3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
+const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
+const embedded=css.match(/@font-face\{font-family:'Bad Script';src:url\(data:font\/ttf;base64,([A-Za-z0-9+/=]+)\)/);
+assert(embedded,'Missing embedded Bad Script');
+const font=join(home,'BadScript.ttf');writeFileSync(font,Buffer.from(embedded[1],'base64'));
+FontLibrary.use('Bad Script',[font]);assert(FontLibrary.has('Bad Script'));
+function checkMovie(filename,fps){
+ const {streams}=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',filename],{encoding:'utf8'}));
+ const v=streams.find(s=>s.codec_type==='video'),a=streams.find(s=>s.codec_type==='audio');
+ assert(v&&a,filename+' missing stream');assert.equal(v.width,w);assert.equal(v.height,h);
+ const [num,den]=v.avg_frame_rate.split('/').map(Number);assert.equal(num/den,fps);
+ assert.equal(Number(v.nb_frames),seconds*fps);assert.equal(a.codec_name,'aac');
+ assert(Math.abs(Number(v.duration)-seconds)<.02&&Math.abs(Number(a.duration)-seconds)<.05,filename+' duration mismatch');
+}
 const samples=new Float32Array(sr*seconds);
 const accents=[.5,1,1.5,2];
 for(let i=0;i<samples.length;i++){
@@ -100,6 +113,7 @@ try{
    }
    half.stdin.end();assert.equal((await halfDone)[0],0);
   }finally{if(half.exitCode===null)half.kill();}
+  checkMovie(filename,60);checkMovie(join(out,p.id+'-30fps.mp4'),30);
   const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:seconds*fps,identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true,matching30FpsFrames:seconds*30};
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
  }
