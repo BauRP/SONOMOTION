@@ -1,11 +1,8 @@
-name: SONOMOTION repository and retained hardware audit
+name: SONOMOTION — технический аудит (не установщик)
+# Run the detailed evidence/snapshot audit separately when explicitly needed.
+# Regular Windows deliveries use windows.yml and do not expose audit archives.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/repository-audit.yml'
-      - 'release_checks/audit_retained_ffmpeg.py'
 permissions:
   contents: read
   actions: read
@@ -51,6 +48,18 @@ jobs:
           print('Inventoried',len(inventory),'tracked files')
           PY
           git archive --format=zip --output=/tmp/sonomotion-source.zip HEAD
+      - name: Пояснение и переход к установщику SONOMOTION
+        if: always()
+        run: |
+          {
+            echo '## Скачать SONOMOTION для Windows x64'
+            echo ''
+            echo '[Открыть сборки установщика SONOMOTION](https://github.com/BauRP/SONOMOTION/actions/workflows/windows.yml)'
+            echo ''
+            echo 'Откройте последнюю успешную сборку Windows и нажмите «Скачать установщик SONOMOTION».'
+            echo ''
+            echo 'Этот запуск — только технический аудит, он не создаёт новую версию приложения. Архивы Artifacts — служебные материалы, скачивать их для установки не нужно.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: repository-audit-snapshot
