@@ -1,0 +1,98 @@
+// Continuous production-renderer review of each social scene, with the exact
+// offline audio worker and absolute output time. The clips are evidence, not
+// an automatic verdict on artistic similarity to a reference or target-PC FPS.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {mkdirSync,writeFileSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures} from '../web/engine.js';
+const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+const shape=process.argv[2],group=Number(process.argv[3]);
+assert(['square','social'].includes(shape)&&[0,1].includes(group));
+const w=720,h=shape==='square'?720:900,fps=60,seconds=3,sr=24000;
+const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
+const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
+const samples=new Float32Array(sr*seconds);
+const accents=[.5,1,1.5,2];
+for(let i=0;i<samples.length;i++){
+ const t=i/sr;
+ if(t>=.25&&t<2.35){
+  const fade=Math.min(1,(t-.25)/.06,(2.35-t)/.09);
+  samples[i]=fade*(.065*Math.sin(2*Math.PI*440*t)+.035*Math.sin(2*Math.PI*2300*t));
+  for(const a of accents){const u=t-a;if(u>=0&&u<.09)samples[i]+=.72*Math.sin(2*Math.PI*70*u)*Math.exp(-u*26);}
+ }
+}
+const wav=Buffer.alloc(44+samples.length*2);
+wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(samples.length*2,40);
+for(let i=0;i<samples.length;i++){const n=Math.round(Math.max(-1,Math.min(1,samples[i]))*32767);wav.writeInt16LE(n,44+i*2);samples[i]=n/32768;}
+const audio=join(out,'review.wav');writeFileSync(audio,wav);
+const source=readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
+let data;const self={postMessage(v){if(v.error)throw Error(v.error);if(v.done)data=v;}};
+vm.runInNewContext(source,{self,Math,Float32Array,Float64Array,Array,Number});
+self.onmessage({data:{samples,rate:sr,duration:seconds}});
+assert.equal(data.n,seconds*60);
+const beats=[];for(let i=0;i<data.n;i++)if(data.frames[i*data.stride+70]===1)beats.push(i/60);
+for(const a of accents)assert(beats.some(t=>Math.abs(t-a)<=.075),'Missing bass accent '+a);
+function sceneSignal(p,t){
+ const s=signalAt(data,t);s.duration=seconds;
+ if(p.scene==='stage')s.stageEvents=stageEventsAt(data,t);
+ if(p.scene==='sunset')s.sunsetPulse=sunsetPulseAt(data,t);
+ if(p.scene==='club')s.clubBassPulse=sunsetPulseAt(data,t);
+ if(p.scene==='avatar')s.avatarBassPulse=sunsetPulseAt(data,t);
+ return s;
+}
+const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const report=[];
+function hash(bytes){return createHash('sha256').update(bytes).digest('hex');}
+function difference(a,b){let sum=0,n=0;for(let i=0;i<a.length;i+=4*11){sum+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);n+=3;}return sum/n;}
+try{
+ const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
+ const response=await fetch(base+'/api/presets');assert(response.ok);
+ const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,11);
+ const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
+ grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,256,256);
+ g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);
+ for(const p of presets.filter((_,i)=>i%2===group)){
+  const model=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка\n[00:01.50] Жаңа ән / New song':f.default||'Әуен / Music']));
+  const images=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));
+  const frame=new Canvas(w,h),ctx=frame.getContext('2d');
+  if(p.scene==='stage')await prepareStageTextures(ctx);
+  const filename=join(out,p.id+'-60fps.mp4');
+  const encoder=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','60','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-shortest','-y',filename],{stdio:['pipe','ignore','inherit']});
+  const done=once(encoder,'close');encoder.stdin.on('error',()=>{});let previous=null,identical=0;const deltas=[],samplesAt={},reference=new Map();
+  try{
+   for(let i=0;i<seconds*fps;i++){
+    const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
+    const bytes=Buffer.from(ctx.getImageData(0,0,w,h).data);
+    if(previous){const delta=difference(previous,bytes);deltas.push(delta);if(previous.equals(bytes))identical++;}
+    if([0,30,60,90,120,179].includes(i))reference.set(i,hash(bytes));
+    if([30,60,90,120].includes(i)){
+     const quiet=emptySignal();quiet.duration=seconds;render(ctx,p,model,quiet,t,w,h,images);
+     samplesAt[i]=difference(bytes,ctx.getImageData(0,0,w,h).data);
+    }
+    previous=bytes;
+    await new Promise((resolve,reject)=>encoder.stdin.write(bytes,e=>e?reject(e):resolve()));
+   }
+   encoder.stdin.end();const [code]=await done;assert.equal(code,0,p.id+' encoder failed');
+  }finally{if(encoder.exitCode===null)encoder.kill();}
+  assert(identical<deltas.length*.9,p.id+' almost entirely frozen');
+  assert(Object.values(samplesAt).some(x=>x>0),p.id+' no measured audio response');
+  for(const [i,expected] of [...reference].reverse()){
+   const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
+   assert.equal(hash(ctx.getImageData(0,0,w,h).data),expected,p.id+' seek frame '+i);
+  }
+  // Encode a 30 FPS view of the same sequence at its exact even-frame times.
+  // The original application MP4 path has independent integration tests.
+  const half=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-i',filename,'-vf','fps=30','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-y',join(out,p.id+'-30fps.mp4')],{stdio:['ignore','ignore','inherit']});
+  assert.equal((await once(half,'close'))[0],0);
+  const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:seconds*fps,identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true};
+  report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
+ }
+ assert.equal(report.length,group===0?6:5);
+}finally{child.kill();rmSync(home,{recursive:true,force:true});}
