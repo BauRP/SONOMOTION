@@ -1,5 +1,7 @@
 """Audit the already qualified FFmpeg pair; no rebuild and no legal clearance."""
 import argparse
+import contextlib
+import sys
 import json
 import pathlib
 import re
@@ -79,7 +81,9 @@ def verify_mfuuid_source(source, packages):
             'notice_matches':True}
 
 def audit(candidate, source):
-    verify(candidate)
+    # Keep stdout machine-readable for tee/JSON consumers; diagnostics go to stderr.
+    with contextlib.redirect_stdout(sys.stderr):
+        verify(candidate)
     if json.loads((source/MANIFEST).read_text(encoding='utf-8')) != records(source):
         raise ValueError('Source artifact differs from sealed manifest')
     if (candidate/'source-manifest.sha256').read_text().strip() != digest(source/MANIFEST):
