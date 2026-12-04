@@ -1,0 +1,34 @@
+name: SONOMOTION social artwork review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/social-art.yml'
+      - 'tests/test_social_art.mjs'
+      - 'web/engine.js'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --package-lock=false skia-canvas@3.0.8
+          python make_presets.py
+          node tests/test_social_art.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-art-review
+          path: social-art-review/
+          if-no-files-found: error
+          retention-days: 7

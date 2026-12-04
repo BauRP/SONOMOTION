@@ -1,0 +1,45 @@
+// Render the actual production scenes in the two new formats at quiet and loud moments.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {render,emptySignal,clubPhotoLayout,hudCoverLayout,hudCaptionBoxes,haloLayout,sunsetDeckLayout,radioLayout,cassetteShellGeometry,glitchTitleLayout,stageCaptionBoxes,walkCreditBoxes,walkLyricLayout,avatarCaptionBox,miamiCaptionBoxes,glitchCreditBox} from '../web/engine.js';
+const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+const home=mkdtempSync(join(tmpdir(),'sono-art-'));
+const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const out='social-art-review';mkdirSync(out,{recursive:true});
+const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
+try{
+ const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,11);
+ const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
+ const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
+ for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
+  const photo=clubPhotoLayout(w,h);assert(photo.x>=0&&photo.x+photo.w<=w&&photo.y>=0&&photo.panelY+photo.panelH<=h);
+  const hud=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true);assert(hud.py-hud.iw/2>=0);assert(hud.py+hud.iw/2+hud.iw*.91*.51<caps.title.y-caps.title.h/2);
+  const halo=haloLayout(w,h);assert(halo.r*1.15<Math.min(w,h)/2);
+  const deck=sunsetDeckLayout(w,h);assert(deck.bw<w&&deck.reflectionStart<h&&deck.reflectionEnd>deck.reflectionStart);
+  const radio=radioLayout(w,h);assert(radio.bw<w&&radio.cy-radio.bh*.735>0&&radio.hy<h);
+  const tape=cassetteShellGeometry(w,h);assert(tape.x>0&&tape.x+tape.bw+tape.dx<w&&tape.y-tape.dy>0&&tape.y+tape.bh+tape.tilt+tape.taper<h);
+  for(const b of [...Object.values(stageCaptionBoxes(w,h)),walkLyricLayout(w,h),...Object.values(walkCreditBoxes(w,h)),...Object.values(miamiCaptionBoxes(w,h)),avatarCaptionBox(w,h),glitchTitleLayout(w,h),glitchCreditBox(w,h)])fits(w,h,b);
+ }
+ for(const [name,w,h] of [['square',320,320],['social',320,400]]){
+  for(let i=0;i<presets.length;i++){
+   const p=presets[i],m=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка':f.default||'Әуен / Music']));
+   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));
+   const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
+   render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
+   render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);
+   sc.font='12px sans-serif';sc.fillStyle='#fff';sc.fillText(p.id+' | quiet',8,16);sc.fillText('beat | '+name,w+8,16);
+   const jpg=sheet.toBufferSync('jpg',{quality:.73});writeFileSync(join(out,name+'-'+p.id+'.jpg'),jpg);
+   // Short chunks allow direct review through the CI log without relying on
+   // an external image hosting service.
+   const data=jpg.toString('base64');for(let offset=0;offset<data.length;offset+=3000)console.log('ARTFRAME '+name+'-'+p.id+' '+offset+' '+data.slice(offset,offset+3000));
+  }
+ }
+ console.log('Social artwork: 44 rendered samples, 4 full-size geometry sets PASS');
+}finally{child.kill();rmSync(home,{recursive:true,force:true});}
