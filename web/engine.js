@@ -206,7 +206,7 @@ export function miamiCaptionBoxes(w,h,scale=1){
   track:{x:w/2,y:q.trackY,w:w*.82,h:gap*.78,size:q.trackSize}};
 }
 export function avatarCaptionBox(w,h){
- return {x:w/2,y:h*.74,w:w*.88,h:h*.09,size:Math.min(w,h)*.040};
+ return {x:w/2,y:h*.74,w:w*.88,h:h*.09,size:Math.min(w,h)*.046};
 }
 function drawLayerText(c,value,a,w,h,baseSize,color,sig){
  if(!value)return;
@@ -2111,62 +2111,93 @@ function miami(c,w,h,s,t,m,img){
  for(const j of [-1,1]){const x=cx+j*w*.486;miamiPalm(c,x,h*1.04,u*(j<0?.0050:.00455),-j*.16,t,j<0?'#62316eeb':'#70417ee0',j<0?7:8,palms[j<0?7:8]);}
  particle(c,s,t,w,h,'#ffd9df',25);
 }
-// Both sides terminate at their own edge in either orientation.
+// Full visible width, mirrored around the avatar; no inactive outer tails.
 export function avatarSpectrumLayout(w,h,r){
- const cx=w/2,extent=Math.min(cx-r,Math.min(w,h)*(w<h?.27:.42));
- return [-1,1].map(side=>({side,inner:cx+side*r,outer:cx+side*(r+extent),edge:cx+side*cx}));
+ const cx=w/2;
+ return [-1,1].map(side=>({side,inner:cx+side*r,outer:cx+side*cx,edge:cx+side*cx}));
 }
 export function interpolatedWave(s,f){
  const pos=clamp(f)*63,i=Math.floor(pos),mix=pos-i;
  const a=visualWaveSample(s,i),b=visualWaveSample(s,Math.min(63,i+1));
  return a+(b-a)*mix;
 }
+
+export function avatarWingProfile(f){
+ const x=clamp(f);
+ return .50+.50*Math.exp(-Math.pow((x-.48)/.29,2));
+}
 export function avatarSpectrumAmplitude(s,f,peak){
- const pos=clamp(f),idx=Math.min(63,Math.floor(pos*64)),v=clamp(Number(s.bands[idx])||0);
- // Keep the established inner shape, but taper the outer arm without
- // collapsing the last quarter of the high-frequency bars to zero.
- const phase=pos<=.65?pos*1.25+.035:.8475+(pos-.65)*(.1175/.35);
- const shape=Math.pow(Math.sin(Math.PI*phase),.8)*Math.exp(-pos*.72);
- return peak*shape*(.12+.83*v+.17*s.bass);
+ const pos=clamp(f)*63,i=Math.floor(pos),mix=pos-i;
+ const a=clamp(Number(s.bands[i])||0),b=clamp(Number(s.bands[Math.min(63,i+1)])||0);
+ const local=a+(b-a)*mix;
+ const energy=clamp(Number(s.energy)||0),bass=clamp(Number(s.bass)||0);
+ return peak*avatarWingProfile(f)*(.79*Math.sqrt(local)+.15*Math.sqrt(energy)+.06*Math.sqrt(bass));
+}
+export function avatarSpectrumBars(w,h,r,s,peak){
+ const count=w<h?96:144;
+ return avatarSpectrumLayout(w,h,r).map(arm=>({...arm,bars:Array.from({length:count},(_,i)=>{
+  const f=i/(count-1),x=arm.inner+(arm.edge-arm.inner)*f;
+  return {x,f,a:avatarSpectrumAmplitude(s,f,peak)};
+ })}));
 }
 export function avatarPortraitLayout(w,h,pulse=0){
  const u=Math.min(w,h),portrait=w<h,r=u*(portrait?.18:.147)*(1+.025*clamp(pulse));
- return {cx:w/2,cy:h*.50,u,portrait,r,peak:u*(portrait?.125:.15)};
+ return {cx:w/2,cy:h*.50,u,portrait,r,peak:u*(portrait?.15:.19)};
 }
 export function avatarCrowdLevels(s){return spectrumLevels(s,{},8);}
-export function avatarCameraEffect(s){
- const accent=clamp(Math.max(fx(s,'camera',s.beat),s.rhythm||0));
- return {scale:1+.034*accent,blur:2.6*accent};
+
+export function avatarCameraEffect(s,w=1280,h=720){
+ const pulse=s.avatarBassPulse,amount=clamp(Number(pulse?.amount)||0);
+ if(!amount)return {scale:1,dx:0,dy:0,blur:0};
+ const scale=1+.024*amount,dir=pulse.frame%2===0?1:-1,phase=clamp((Number(pulse.age)||0)/13);
+ return {scale,dx:(scale-1)*w*.24*dir*(1-.6*phase),dy:-(scale-1)*h*.22*(1-.5*phase),blur:.85*amount};
 }
-export function avatarWingProfile(f){return .28+.72*Math.exp(-Math.pow((clamp(f)-.46)/.22,2));}
 function avatar(c,w,h,s,t,m,img){
  const {cx,cy,u,portrait,r,peak}=avatarPortraitLayout(w,h,fx(s,'avatar',s.bass)),pulse=clamp(Math.max(s.beat,s.rhythm||0));
- rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#17191c'],[.55,'#41464a'],[1,'#101318']]));
- if(img.background){const camera=avatarCameraEffect(s);c.save();
+ const camera=avatarCameraEffect(s,w,h);
+ c.save();try{
+ // Move the complete composition together. Overscan is larger than the
+ // displacement, so the original canvas is covered throughout the impulse.
+ c.translate(cx+camera.dx,cy+camera.dy);c.scale(camera.scale,camera.scale);c.translate(-cx,-cy);
+ rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#1b1d20'],[.55,'#42464a'],[1,'#111316']]));
+ if(img.background){c.save();
  c.filter='grayscale(1)'+(camera.blur>.02?' blur('+camera.blur.toFixed(2)+'px)':'');
- c.globalAlpha=.52;picture(c,img.background,0,0,w,h,'rect',camera.scale);c.restore();}
- else{const crowd=avatarCrowdLevels(s);for(let i=0;i<8;i++){c.save();c.globalAlpha=.16+.10*crowd[i];person(c,w*rnd(i+4),h*.78,u/720*(1+rnd(i)),t+i,'#15191c',false,crowd[i]);c.restore();}}
- rect(c,0,0,w,h,'#080b1050');
- const spectrum=avatarSpectrumLayout(w,h,r),tailBands=spectrumLevels(s,{},24);
- c.save();c.globalCompositeOperation='screen';c.translate(cx,cy);c.scale(1,.16);glow(c,0,0,Math.min(w*.7,u*1.15),'#30d7ff50');c.restore();
- line(c,[[0,cy],[w,cy]],'#30a4c9',3);
- c.save();c.shadowColor='#61e6ff';c.shadowBlur=11;line(c,[[0,cy],[w,cy]],'#e0fbff',1.4);c.restore();
- for(const {inner,outer,edge} of spectrum){
+ c.globalAlpha=.74;picture(c,img.background,0,0,w,h,'rect',1.015);c.restore();}
+ else{const crowd=avatarCrowdLevels(s);for(let i=0;i<8;i++){c.save();c.globalAlpha=.24+.10*crowd[i];person(c,w*rnd(i+4),h*.78,u/720*(1+rnd(i)),t+i,'#15191c',false,crowd[i]);c.restore();}}
+ rect(c,0,0,w,h,'#080b1038');
+ const spectrum=avatarSpectrumBars(w,h,r,s,peak);
+ // Thin white core remains across the screen; all active bands rise above
+ // and below it, including the outermost frequencies.
+ c.save();c.shadowColor='#46e5ff';c.shadowBlur=12;line(c,[[0,cy],[w,cy]],'#63dfff',2.2);c.restore();
+ for(const {bars} of spectrum){
+  if(!bars.some(b=>b.a>0))continue;
   const pts=[],top=[],bottom=[];
-  for(let i=0;i<80;i++){
-   const f=i/79,x=inner+(outer-inner)*f,a=avatarSpectrumAmplitude(s,f,peak)*avatarWingProfile(f);
-   line(c,[[x,cy-a],[x,cy+a]],'#31cff08c',1.25);if(a>u*.018&&i%3===0){line(c,[[x,cy-a],[x,cy-a*.66]],'#c8f6ff',.85);line(c,[[x,cy+a*.66],[x,cy+a]],'#a2ebff',.85);}
-   if(i%2===0)line(c,[[x,cy-a*.77],[x,cy+a*.77]],'#80e8ff70',.65);
-   top.push([x,cy-a*.31]);bottom.push([x,cy+a*.31]);pts.push([x,cy+interpolatedWave(s,f)*a*.56]);
+  c.save();
+  c.beginPath();
+  for(const {x,a} of bars){if(a<=0)continue;c.moveTo(x,cy-a);c.lineTo(x,cy+a);}
+  c.strokeStyle='#28d5f4b0';c.lineWidth=1.2;c.lineCap='round';c.stroke();
+  c.beginPath();
+  for(const {x,a} of bars){if(a<=0)continue;c.moveTo(x,cy-a*.64);c.lineTo(x,cy+a*.64);}
+  c.strokeStyle='#9cf6ffd0';c.lineWidth=.8;c.stroke();
+  for(const {x,f,a} of bars){
+   top.push([x,cy-a*.32]);bottom.push([x,cy+a*.32]);
+   pts.push([x,cy+interpolatedWave(s,f)*a*.52]);
   }
-  c.save();c.globalCompositeOperation='screen';c.shadowColor='#21cfff';c.shadowBlur=9;poly(c,[...top,...bottom.reverse()],'#21d3ff26');line(c,top,'#65e9ff90',1.1);line(c,pts,'#e4fbff',1.6);c.restore();
-  for(let j=0;j<24;j++){const f=j/23,x=outer+(edge-outer)*f,v=tailBands[j],a=(1-f)*v*(3+u*.014*s.onset);line(c,[[x,cy-a],[x,cy+a]],'#c6f6ff65',.7);}
+  c.globalCompositeOperation='screen';
+  c.shadowColor='#18c9ff';c.shadowBlur=14;
+  poly(c,[...top,...bottom.slice().reverse()],'#1bd7ff35');
+  line(c,top,'#6cecffaa',1.15);line(c,bottom,'#6cecffaa',1.15);
+  line(c,pts,'#a8faff',2.1);
+  c.restore();
  }
- glow(c,cx,cy,r*1.7,'#35cfe929');
- picture(c,img.cover,cx-r,cy-r,r*2,r*2,'circle',1+.025*fx(s,'avatar',s.bass));circle(c,cx,cy,r,null,'#effaff',2.2);c.save();c.globalAlpha=.12+.50*pulse;c.shadowColor='#61e6ff';c.shadowBlur=8+8*s.high;circle(c,cx,cy,r*1.035,null,'#7beeff',1.5+2*pulse);c.restore();
+ c.save();c.shadowColor='#91eaff';c.shadowBlur=6;line(c,[[0,cy],[w,cy]],'#e8fbff',1.15);c.restore();
+ glow(c,cx,cy,r*1.65,'#35cfe922');
+ picture(c,img.cover,cx-r,cy-r,r*2,r*2,'circle',1+.025*fx(s,'avatar',s.bass));circle(c,cx,cy,r,null,'#effaff',2.2);
+ c.save();c.globalAlpha=.10+.36*pulse;c.shadowColor='#61e6ff';c.shadowBlur=8+6*s.high;circle(c,cx,cy,r*1.035,null,'#7beeff',1.2+1.5*pulse);c.restore();
  sceneCaption(c,[m.artist,m.track].filter(Boolean).join('  —  '),avatarCaptionBox(w,h),[{weight:'900',glow:'#000000',blur:4}]);
- const ww=w*(portrait?.72:.28),wy=h*.855,wh=u*.045;wave(c,s,cx-ww/2,wy,ww,wh,'#edf4f5');
- label(c,fmtTime(t),cx,h*.935,u*.020,{color:'#c4c9cf',weight:'600'});shade(c,w,h);
+ const ww=w*(portrait?.72:.30),wy=h*.855,wh=u*.045;wave(c,s,cx-ww/2,wy,ww,wh,'#edf4f5');
+ label(c,fmtTime(t),cx,h*.935,u*.020,{color:'#d3d7dd',weight:'600'});shade(c,w,h);
+ }finally{c.restore();}
 }
 function metal(c,x,y,w,h,warm=false){rounded(c,x,y,w,h,Math.min(w,h)*.025,grad(c,x,y,x,y+h,[[0,warm?'#e2ccb0':'#a6a5af'],[.12,warm?'#a38b70':'#535663'],[.48,warm?'#c3aa8e':'#777780'],[.88,warm?'#7f6958':'#35353e'],[1,'#24232c']]),'#22232a');for(let i=1;i<50;i++){let yy=y+h*i/50;line(c,[[x+w*.015,yy],[x+w*.985,yy]],i%3?'rgba(0,0,0,.07)':'rgba(255,255,255,.10)',.65)}}
 function screw(c,x,y,r){circle(c,x,y,r,'#2a2b32','#a3a2a6',.6);line(c,[[x-r*.6,y+r*.3],[x+r*.6,y-r*.3]],'#8c8790',1)}

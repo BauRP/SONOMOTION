@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -229,10 +229,10 @@ console.log('Halo portrait cover, separate titles and sub/high reaction: PASS');
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const pulse of [0,1]){
  const l=avatarPortraitLayout(w,h,pulse),[left,right]=avatarSpectrumLayout(w,h,l.r);
  assert(l.r*1.035<w/2&&l.cy+l.r*1.035<h*.74);
- assert(left.edge<left.outer&&left.outer<left.inner&&right.inner<right.outer&&right.outer<right.edge);
+ assert(left.edge===left.outer&&left.outer<left.inner&&right.inner<right.outer&&right.outer===right.edge);
  assert(Math.abs(l.r/l.u-(w<h?.18:.147)*(1+.025*pulse))<1e-9);
 }
-console.log('Avatar portrait cover and remaining spectrum tails in four sizes: PASS');
+console.log('Avatar portrait cover and full-width spectrum in four sizes: PASS');
 
 for(const [w,h] of [[720,1280],[1080,1920]])for(let j=0;j<5;j++)for(const t of [0,1,10,100,21600]){
  const {x,y,r}=stageBurstLayout(w,h,j,t,1);
@@ -369,7 +369,7 @@ console.log('Stage floor cache preserves all 960 reference strokes: PASS');
   hit.bands.fill(0);hit.bands[k]=1;
   assert(Array.from({length:80},(_,i)=>i/79).some(f=>avatarSpectrumAmplitude(hit,f,peak)-avatarSpectrumAmplitude(quiet,f,peak)>.1),'Invisible avatar band '+k);
  }
- for(let i=0;i<80;i++){const f=i/79;assert(Number.isFinite(avatarSpectrumAmplitude(quiet,f,peak)));assert(avatarSpectrumAmplitude(quiet,f,peak)>0);}
+ for(let i=0;i<80;i++){const f=i/79;assert(Number.isFinite(avatarSpectrumAmplitude(quiet,f,peak)));assert.equal(avatarSpectrumAmplitude(quiet,f,peak),0);}
 }
 for(const [w,h] of [[640,360],[360,640]]){
  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),s=emptySignal(),m={artist:'Әнші',track:'Әуен'};
@@ -630,7 +630,9 @@ assert.equal(lyricLineProgress(artLrc,6.5),null);
 assert.equal(lyricLineProgress('',1),null);
 const artQuiet=emptySignal(),artHit=emptySignal();artHit.beat=1;artHit.mid=1;artHit.energy=1;artHit.bands[20]=1;
 assert.equal(avatarCameraEffect(artQuiet).blur,0);
-assert(avatarCameraEffect(artHit).scale>1&&avatarCameraEffect(artHit).blur>0);
+assert.deepEqual(avatarCameraEffect(artHit),{scale:1,dx:0,dy:0,blur:0});
+const avatarAttack={...artHit,avatarBassPulse:{amount:1,frame:4,age:0}};
+assert(avatarCameraEffect(avatarAttack).scale>1&&avatarCameraEffect(avatarAttack).blur>0);
 assert(deckReflectionStrength(artHit).left>deckReflectionStrength(artHit).right);
 assert.equal(cassetteTrace(artQuiet,100).strength,0);
 assert(Math.abs(cassetteTrace(artHit,100).strength-.32)<1e-12);
@@ -936,3 +938,45 @@ console.log('Scene 06 rounded continuous mesh, independent valleys/edges, no cur
  }
 }
 console.log('Scene 07: 192 neon bars, 64-band coverage, multilingual captions and deterministic water/palms in both formats PASS');
+
+
+// Scene 08: no short inner wing plus inactive tail; a single real spectrum
+// extends all the way to each edge. Verify physical raster response there.
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
+ const q=emptySignal(),l=avatarPortraitLayout(w,h,0);
+ for(const arm of avatarSpectrumBars(w,h,l.r,q,l.peak)){
+  assert.equal(arm.bars[0].x,arm.inner);assert.equal(arm.bars.at(-1).x,arm.edge);
+  assert(arm.bars.every(b=>b.a===0));
+ }
+ for(let k=0;k<64;k++){
+  const s=emptySignal();s.bands[k]=1;
+  for(const arm of avatarSpectrumBars(w,h,l.r,s,l.peak)){
+   assert(arm.bars.some(b=>b.a>l.peak*.25),'Missing band '+k);
+   assert(arm.bars.every(b=>b.x>=0&&b.x<=w&&b.a>=0&&b.a<=l.peak));
+  }
+ }
+ const full=emptySignal();full.bands.fill(.6);full.energy=.6;full.bass=.6;
+ assert(avatarSpectrumBars(w,h,l.r,full,l.peak).every(arm=>arm.bars.every(b=>b.a>l.peak*.38)));
+ for(let i=0;i<=255;i++)for(const age of [0,4,8,12.9]){
+  const cam=avatarCameraEffect({avatarBassPulse:{amount:i/255,frame:i,age}},w,h);
+  assert(cam.scale>=1&&cam.scale<=1.024);
+  assert(Math.abs(cam.dx)<=(cam.scale-1)*w/2&&Math.abs(cam.dy)<=(cam.scale-1)*h/2);
+ }
+ assert.deepEqual(avatarCameraEffect({beat:1,high:1,bass:1},w,h),{scale:1,dx:0,dy:0,blur:0});
+}
+for(const [w,h] of [[640,360],[360,640]]){
+ const canvas=new Canvas(w,h),g=canvas.getContext('2d'),p={scene:'avatar'},m={artist:'Әнші',track:'English / Русский'},s=emptySignal();
+ const strip=x=>Buffer.from(g.getImageData(x,Math.floor(h*.50)-8,8,5).data);
+ render(g,p,m,s,1,w,h);const quiet=canvas.toBufferSync('png'),left=strip(4),right=strip(w-12);
+ s.bands.fill(.65);s.energy=.5;
+ render(g,p,m,s,1,w,h);const active=canvas.toBufferSync('png');
+ assert(!left.equals(strip(4))&&!right.equals(strip(w-12)),'Outer raster strips must actually respond');
+ render(g,p,m,s,1,w,h);assert(active.equals(canvas.toBufferSync('png')));
+ const camera={...s,avatarBassPulse:{amount:1,frame:2,age:0}};
+ render(g,p,m,camera,1,w,h);assert(!active.equals(canvas.toBufferSync('png')));
+ // A full-canvas move also affects the caption/cover, not only the backdrop.
+ const moved=Buffer.from(g.getImageData(Math.floor(w*.25),Math.floor(h*.68),Math.floor(w*.5),Math.floor(h*.14)).data);
+ render(g,p,m,s,1,w,h);assert(!moved.equals(Buffer.from(g.getImageData(Math.floor(w*.25),Math.floor(h*.68),Math.floor(w*.5),Math.floor(h*.14)).data)));
+ render(g,p,m,emptySignal(),1,w,h);assert(quiet.equals(canvas.toBufferSync('png')));
+}
+console.log('Scene 08: full-width 64-band spectrum, actual edge pixels, bounded bass-only whole-frame motion and silence PASS');

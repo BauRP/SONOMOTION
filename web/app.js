@@ -219,6 +219,7 @@ function stagePreviousStart(d,t){
 function sunsetCameraSignal(s,d,t,scene){
  if(scene==='sunset')s.sunsetPulse=sunsetPulseAt(d,t);
  if(scene==='club')s.clubBassPulse=sunsetPulseAt(d,t);
+ if(scene==='avatar')s.avatarBassPulse=sunsetPulseAt(d,t);
  return s;
 }
 function previewSignal(d,t){
