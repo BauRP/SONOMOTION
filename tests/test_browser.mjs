@@ -106,6 +106,27 @@ try{
  assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),2);
  await page.locator('[data-category="retro"] .category-toggle').click();
  await page.locator('[data-category="characters"] .category-toggle').click();
+ // All settings pages share a single native modal and scroll viewport.
+ const checkSettingsLayout=async(view,scrollRequired=true)=>{
+  const result=await page.evaluate(({view,scrollRequired})=>{
+   const d=document.getElementById('preferences'),s=document.getElementById('preferencesScroll'),head=d.querySelector('.preferences-head'),r=d.getBoundingClientRect(),sr=s.getBoundingClientRect(),hr=head.getBoundingClientRect();
+   const owners=[d,...d.querySelectorAll('*')].filter(el=>el.getClientRects().length&&['auto','scroll'].includes(getComputedStyle(el).overflowY));
+   return {valid:d.open&&document.querySelectorAll('dialog[open]').length===1&&owners.length===1&&owners[0]===s&&getComputedStyle(d).overflowY==='hidden'&&Math.abs(r.width-innerWidth*.8)<2&&Math.abs(r.height-innerHeight*.8)<2&&Math.abs(r.left-(innerWidth-r.width)/2)<2&&Math.abs(r.top-(innerHeight-r.height)/2)<2&&sr.top>=hr.bottom-1&&sr.bottom<=r.bottom+1&&(!scrollRequired||s.scrollHeight>s.clientHeight)&&!document.getElementById(view).hidden,owners:owners.map(e=>e.id)};
+  },{view,scrollRequired});assert(result.valid,JSON.stringify(result));
+ };
+ for(const [width,height] of [[1168,734],[800,550],[640,450]]){
+  await page.setViewportSize({width,height});await page.locator('#openSettings').click();await checkSettingsLayout('preferencesMain');
+  await page.locator('#openShortcuts').click();await checkSettingsLayout('shortcutDialog');
+  assert.equal(await page.locator('#shortcutList button').count(),15);
+  await page.locator('#resetShortcuts').scrollIntoViewIfNeeded();
+  assert(await page.locator('#closeSettings').isVisible());
+  await page.keyboard.press('Escape');await checkSettingsLayout('preferencesMain');
+  await page.locator('#openAbout').click();await checkSettingsLayout('aboutDialog',false);
+  await page.locator('#closeAbout').click();await checkSettingsLayout('preferencesMain');
+  await page.locator('#closeSettings').click();assert(!(await page.locator('#preferences').evaluate(e=>e.open)));
+ }
+ await page.setViewportSize({width:1280,height:900});
+ console.log('Browser: one modal and one scroll owner in all settings pages at three viewport sizes PASS');
  await page.locator('#openSettings').click();
  assert(await page.locator('#preferences').evaluate(e=>e.open));
  await page.locator('#openShortcuts').click();assert.equal(await page.locator('#shortcutList button').count(),15);

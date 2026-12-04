@@ -33,6 +33,7 @@ function translatedStatus(s){
  }
  return tr(prefix)+tail;
 }
+translations.set('Назад',['Back','Артқа']);
 const staticLocale=[];
 function initStaticLocale(){
  for(const selector of ['.brand small','#newProject','#openLib','#videoQuality option','.side-title h2','#refresh','#chooseMusicTop','#choosePreset','.section-title','.preview-title .eyebrow','.settings .eyebrow','#chooseMusic','#export','#cancel','#chooseOut','#openOut','#preferencesTitle','#languageLabel','#themeLabel','#uiTheme option','#hardwareLabel','#hardwareMode option','#hardwareHint','#soundLabel','#shutdownLabel','#shutdownHint','#shortcutsLabel','#openShortcuts','#updateLabel','#checkUpdates','#aboutLabel','#openAbout','#shortcutTitle','#resetShortcuts','#aboutTitle','#aboutDeveloper','#aboutLicenses','#shutdownTitle','#cancelShutdown']){
@@ -130,13 +131,26 @@ function restoreAdvanced(value){const keys=value?.shortcuts;if(keys&&Object.keys
 function rememberAdvanced(){if(info)void saveAdvanced({hardware:advanced.hardware,sound:advanced.sound,shortcuts:{...advanced.shortcuts}});}
 $('hardwareMode').onchange=()=>{advanced.hardware=$('hardwareMode').value;rememberAdvanced();};
 $('exportSound').onchange=()=>{advanced.sound=$('exportSound').checked;rememberAdvanced();};
-$('openShortcuts').onclick=()=>{capturingShortcut=null;renderShortcuts();$('shortcutDialog').showModal();};
-$('closeShortcuts').onclick=()=>$('shortcutDialog').close();
-$('shortcutDialog').addEventListener('close',()=>{capturingShortcut=null;$('openShortcuts').focus();});
+let preferencesPage='main',preferencesMainScroll=0;
+function showPreferencesPage(page,focus=true){
+ const scroll=$('preferencesScroll'),previous=preferencesPage;
+ if(previous==='main'&&page!=='main')preferencesMainScroll=scroll.scrollTop;
+ capturingShortcut=null;preferencesPage=page;
+ for(const [name,section,title] of [['main','preferencesMain','preferencesTitle'],['shortcuts','shortcutDialog','shortcutTitle'],['about','aboutDialog','aboutTitle']]){
+  $(section).hidden=name!==page;$(title).hidden=name!==page;
+  if(name===page)$('preferences').setAttribute('aria-labelledby',title);
+ }
+ $('closeShortcuts').hidden=page!=='shortcuts';$('closeAbout').hidden=page!=='about';
+ if(page==='shortcuts'){renderShortcuts();$('shortcutStatus').textContent='';}
+ scroll.scrollTop=page==='main'&&previous!=='main'?preferencesMainScroll:0;
+ if(focus){const target=page==='shortcuts'?'closeShortcuts':page==='about'?'closeAbout':previous==='shortcuts'?'openShortcuts':previous==='about'?'openAbout':'closeSettings';$(target).focus({preventScroll:true});}
+}
+$('openShortcuts').onclick=()=>showPreferencesPage('shortcuts');
+$('closeShortcuts').onclick=()=>showPreferencesPage('main');
 $('resetShortcuts').onclick=()=>{capturingShortcut=null;advanced.shortcuts={...defaultShortcuts};renderShortcuts();rememberAdvanced();$('shortcutStatus').textContent='';};
 $('checkUpdates').onclick=()=>{$('preferencesStatus').textContent=tr('Источник обновлений пока не настроен.');};
-$('openAbout').onclick=()=>{$('aboutVersion').textContent=tr('Версия: ')+(info?.version||'0.2');$('aboutDialog').showModal();};
-$('closeAbout').onclick=()=>$('aboutDialog').close();
+$('openAbout').onclick=()=>{$('aboutVersion').textContent=tr('Версия: ')+(info?.version||'0.2');showPreferencesPage('about');};
+$('closeAbout').onclick=()=>showPreferencesPage('main');
 $('shutdownAfter').onchange=()=>{if($('shutdownAfter').checked&&!window.confirm(tr('Выключить компьютер после следующего успешного экспорта?')))$('shutdownAfter').checked=false;};
 $('cancelShutdown').onclick=()=>{clearInterval(shutdownTimer);shutdownTimer=null;$('shutdownDialog').close();};
 $('shutdownDialog').addEventListener('cancel',()=>{clearInterval(shutdownTimer);shutdownTimer=null;});
@@ -151,7 +165,7 @@ function runShortcut(id){switch(id){
  case 'fullscreen':void toggleFullscreen();break;case 'exitFullscreen':if(document.fullscreenElement)void document.exitFullscreen();break;case 'music':clickControl('chooseMusic');break;case 'export':clickControl('export');break;
  case 'undo':undoEdit(false);break;case 'redo':undoEdit(true);break;case 'save':void saveProject();break;case 'open':clickControl('projectFile');break;case 'new':clickControl('newProject');break;}}
 document.addEventListener('keydown',e=>{
- if($('shortcutDialog').open&&capturingShortcut){if(['Control','Alt','Shift','Meta'].includes(e.key))return;e.preventDefault();e.stopPropagation();const value=shortcutValue(e);if(!value){$('shortcutStatus').textContent=tr('Недопустимая комбинация.');return;}if(Object.entries(advanced.shortcuts).some(([k,v])=>k!==capturingShortcut&&v===value)){$('shortcutStatus').textContent=tr('Эта комбинация уже занята.');return;}advanced.shortcuts={...advanced.shortcuts,[capturingShortcut]:value};capturingShortcut=null;renderShortcuts();rememberAdvanced();$('shortcutStatus').textContent='';return;}
+ if($('preferences').open&&preferencesPage==='shortcuts'&&capturingShortcut){if(['Control','Alt','Shift','Meta'].includes(e.key))return;e.preventDefault();e.stopPropagation();const value=shortcutValue(e);if(!value){$('shortcutStatus').textContent=tr('Недопустимая комбинация.');return;}if(Object.entries(advanced.shortcuts).some(([k,v])=>k!==capturingShortcut&&v===value)){$('shortcutStatus').textContent=tr('Эта комбинация уже занята.');return;}advanced.shortcuts={...advanced.shortcuts,[capturingShortcut]:value};capturingShortcut=null;renderShortcuts();rememberAdvanced();$('shortcutStatus').textContent='';return;}
  if(e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
  const value=shortcutValue(e),id=Object.keys(advanced.shortcuts).find(k=>advanced.shortcuts[k]===value);if(!id)return;
  if(e.target?.closest?.('input:not([type=range]):not([type=checkbox]),textarea,[contenteditable="true"]')&&(!['undo','redo'].includes(id)||(!e.ctrlKey&&!e.altKey)))return;
@@ -164,9 +178,10 @@ function rememberPreferences(){
  const value={language:$('uiLanguage').value,theme:$('uiTheme').value};
  applyPreferences(value);if(info)void savePreferences(value);
 }
-$('openSettings').onclick=()=>{if(!$('preferences').open)$('preferences').showModal();};
+$('openSettings').onclick=()=>{if(!$('preferences').open){showPreferencesPage('main',false);preferencesMainScroll=0;$('preferencesScroll').scrollTop=0;$('preferences').showModal();$('closeSettings').focus({preventScroll:true});}};
 $('closeSettings').onclick=()=>$('preferences').close();
-$('preferences').addEventListener('close',()=>$('openSettings').focus({preventScroll:true}));
+$('preferences').addEventListener('cancel',e=>{if(preferencesPage!=='main'){e.preventDefault();showPreferencesPage('main');}});
+$('preferences').addEventListener('close',()=>{if($('preferences').open)return;showPreferencesPage('main',false);preferencesMainScroll=0;$('preferencesScroll').scrollTop=0;$('openSettings').focus({preventScroll:true});});
 $('uiLanguage').onchange=rememberPreferences;$('uiTheme').onchange=rememberPreferences;
 function rememberOutputSettings(){
  if(info&&!exporting)void saveOutputSettings({aspect:$('aspect').value,resolution:$('res').value,fps:$('fps').value,quality:$('videoQuality').value});
