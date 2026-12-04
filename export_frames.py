@@ -134,7 +134,7 @@ def track_duration(stream,area):
     raise ValueError('Неизвестная версия дорожки MP4')
 
 
-def verify_video_timing(stream,area,frames,scale):
+def verify_video_timing(stream,area,frames,scale,fps=60):
     header=read(stream,area,8)
     entries=number(header,4)
     if header[:4]!=b'\0\0\0\0' or not 1<=entries<=frames or area[1]-area[0]!=8+8*entries:
@@ -146,7 +146,7 @@ def verify_video_timing(stream,area,frames,scale):
         data=read(stream,(start,area[1]),n*8)
         for i in range(0,len(data),8):
             count,delta=number(data,i),number(data,i+4)
-            if not count or delta*60!=scale: raise ValueError('Видео не имеет постоянных 60 FPS')
+            if not count or delta*fps!=scale: raise ValueError(f'Видео не имеет постоянных {fps} FPS')
             total+=count
             if total>frames: raise ValueError('Неверное количество кадров MP4')
     if total!=frames: raise ValueError('Неверное количество кадров MP4')
@@ -252,7 +252,7 @@ def sample_extents(stream,table,mdat,count):
     if following is not None or used!=count: raise ValueError('Неполные отсчёты MP4')
 
 
-def verify_mp4(path,frames,width,height):
+def verify_mp4(path,frames,width,height,fps=60):
     """Check the non-fragmented H.264/AAC layout produced by our encoder."""
     with path.open('rb') as stream:
         stream.seek(0,2); size=stream.tell(); root=(0,size)
@@ -260,7 +260,7 @@ def verify_mp4(path,frames,width,height):
         moov=one(stream,root,b'moov'); mdat=one(stream,root,b'mdat')
         if mdat[1]<=mdat[0]: raise ValueError('Пустой MP4')
         scale,total=clock(stream,one(stream,moov,b'mvhd'))
-        expected=frames/60
+        expected=frames/fps
         if abs(total/scale-expected)>.1: raise ValueError('Неверная длительность видео')
         tracks={}
         storage=[]
@@ -282,7 +282,7 @@ def verify_mp4(path,frames,width,height):
             count=number(read(stream,one(stream,table,b'stsz'),12),8)
             if handler==b'vide':
                 if codec!=b'avc1' or count!=frames or abs(media_duration/media_scale-expected)>1e-6: raise ValueError('Неверные кадры или кодек MP4')
-                verify_video_timing(stream,one(stream,table,b'stts'),frames,media_scale)
+                verify_video_timing(stream,one(stream,table,b'stts'),frames,media_scale,fps)
                 visual=read(stream,entry,28)
                 if (number(visual,24,2),number(visual,26,2))!=(width,height): raise ValueError('Неверное разрешение MP4')
             else:

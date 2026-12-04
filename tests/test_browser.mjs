@@ -71,7 +71,7 @@ try{
  await page.locator('#aspect').selectOption('portrait');
  await page.locator('#res').selectOption('720');
  await page.waitForFunction(async()=>{const x=(await (await fetch('/api/info')).json()).outputSettings;return x.aspect==='portrait'&&x.resolution==='720';});
- for(const [token,query,status] of [['wrong','aspect=landscape&resolution=1080',403],[info.token,'aspect=square&resolution=720',400],[info.token,'aspect=portrait&resolution=2160',400],[info.token,'aspect=portrait&aspect=landscape&resolution=720',400]]){
+ for(const [token,query,status] of [['wrong','aspect=landscape&resolution=1080',403],[info.token,'aspect=invalid&resolution=720',400],[info.token,'aspect=portrait&resolution=2160',400],[info.token,'aspect=portrait&aspect=landscape&resolution=720',400]]){
   const r=await fetch(base+'/api/output-settings?'+query,{method:'POST',headers:{'X-MVS-Token':token},body:''});
   assert.equal(r.status,status);
  }
@@ -142,6 +142,14 @@ try{
  assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog canvas')].every(c=>{
   const r=c.getBoundingClientRect();return c.width===240&&c.height===135&&r.width>0&&Math.abs(r.height/r.width-135/240)<.025;
  })));
+ for(const [aspect,w,h] of [['square',540,540],['social',540,675]]){
+  await page.locator('#aspect').selectOption(aspect);
+  assert.deepEqual(await page.locator('#preview').evaluate(c=>[c.width,c.height]),[w,h]);
+ }
+ await page.locator('#aspect').selectOption('landscape');
+ await page.locator('#fps').selectOption('30');await page.locator('#videoQuality').selectOption('maximum');
+ await page.waitForFunction(async()=>{const p=(await(await fetch('/api/info')).json()).outputSettings;return p.fps==='30'&&p.quality==='maximum';});
+ await page.locator('#fps').selectOption('60');await page.locator('#videoQuality').selectOption('high');
  console.log('Browser: catalog thumbnails match selected aspect and retain canvas identity PASS');
  // A renderer throwing after an unbalanced save/transform must not leave
  // the preview or thumbnail context corrupted on the next render.

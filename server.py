@@ -571,11 +571,13 @@ def save_preset_preferences(path,values):
     finally: tmp.unlink(missing_ok=True)
 
 def validated_output_settings(values):
-    if not isinstance(values,dict) or set(values)!={'aspect','resolution'}:
+    if not isinstance(values,dict) or not {'aspect','resolution'}<=set(values)<= {'aspect','resolution','fps','quality'}:
         raise ValueError('Неверные настройки видео')
-    if values['aspect'] not in ('landscape','portrait') or values['resolution'] not in ('720','1080'):
+    if values['aspect'] not in ('landscape','portrait','square','social') or values['resolution'] not in ('720','1080'):
         raise ValueError('Неверный формат или разрешение видео')
-    return {'aspect':values['aspect'],'resolution':values['resolution']}
+    if values.get('fps','60') not in ('30','60') or values.get('quality','high') not in ('standard','high','maximum'):
+        raise ValueError('Неверная частота кадров или качество')
+    return dict(values)
 
 
 def load_output_settings():
@@ -726,12 +728,12 @@ def release_audio(session):
     if cleanup is not None: shutil.rmtree(cleanup,ignore_errors=True)
 
 
-def copy_prepared_audio(session,target,frames=None):
+def copy_prepared_audio(session,target,frames=None,fps=60):
     with LOCK:
         j=AUDIO.get(session)
         if not j: raise ValueError('Музыкальный анализ недоступен. Загрузите песню заново.')
         n=(j['samples']+399)//400
-        if j.get('normalized_written',0)!=n or (frames is not None and frames!=n):
+        if j.get('normalized_written',0)!=n or (frames is not None and frames!=(n if fps==60 else (n+1)//2)):
             raise ValueError('Музыкальный анализ не завершён или не соответствует экспорту')
         source=j['tmp']/'input'
         if not source.is_file(): raise ValueError('Исходная музыка недоступна')
@@ -752,8 +754,8 @@ def copy_prepared_audio(session,target,frames=None):
         if cleanup is not None: shutil.rmtree(cleanup,ignore_errors=True)
 
 
-def copy_export_audio(session,target,frames):
-    return copy_prepared_audio(session,target,frames)
+def copy_export_audio(session,target,frames,fps=60):
+    return copy_prepared_audio(session,target,frames,fps)
 
 def publish_no_replace(source,target):
     # Windows rename fails if destination exists; POSIX rename would overwrite.
@@ -1062,6 +1064,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(400,{'error':'Неверный адрес запроса'})
         try:
             require_running()
+            if u.path=='/api/snapshot':
+                if q: raise ValueError('Неверные параметры снимка')
+                data=self.get_body(20*1024*1024)
+                if len(data)<33 or data[:8]!=b'\x89PNG\r\n\x1a\n' or data[12:16]!=b'IHDR' or data[-12:]!=b'\x00\x00\x00\x00IEND\xaeB\x60\x82':
+                    raise ValueError('Неверный PNG')
+                width=int.from_bytes(data[16:20],'big'); height=int.from_bytes(data[20:24],'big')
+                if not (1<=width<=1920 and 1<=height<=1920): raise ValueError('Неверный размер PNG')
+                folder=checked_output_folder(str(load_output_folder()))
+                name='SONOMOTION_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(4)+'.png'
+                fd,temp=tempfile.mkstemp(prefix='.sonomotion-snapshot-',suffix='.tmp',dir=folder)
+                pending=Path(temp)
+                try:
+                    with os.fdopen(fd,'wb') as stream: stream.write(data); stream.flush(); os.fsync(stream.fileno())
+                    publish_no_replace(pending,folder/name)
+                finally: pending.unlink(missing_ok=True)
+                return self.send(200,{'file':name})
             if u.path=='/api/output-folder':
                 if q: raise ValueError('Неверные параметры папки')
                 with START_LOCK:
@@ -1075,7 +1093,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError('Неверные настройки интерфейса')
                 return self.send(200,save_ui_preferences({k:v[0] for k,v in q.items()}))
             if u.path=='/api/output-settings':
-                if self.body_length(0) or set(q)!={'aspect','resolution'} or any(len(v)!=1 for v in q.values()):
+                if self.body_length(0) or not {'aspect','resolution'}<=set(q)<= {'aspect','resolution','fps','quality'} or any(len(v)!=1 for v in q.values()):
                     raise ValueError('Неверные настройки видео')
                 return self.send(200,save_output_settings({k:v[0] for k,v in q.items()}))
             if u.path=='/api/playback/prepare':
@@ -1252,7 +1270,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 _,encode,reason=ffmpeg_status()
                 if not exe or not encode: raise ValueError(reason or 'FFmpeg недоступен')
                 w,h=int(q['w'][0]),int(q['h'][0]); n=int(q['frames'][0]); title=q.get('title',['Видео'])[0]
-                if (w,h) not in [(1280,720),(1920,1080),(720,1280),(1080,1920)] or not 1<=n<=60*60*60*6: raise ValueError('Неверные параметры экспорта')
+                fps=int(q.get('fps',['60'])[0]); quality=q.get('quality',['high'])[0]
+                if fps not in (30,60) or quality not in ('standard','high','maximum') or (w,h) not in [(1280,720),(1920,1080),(720,1280),(1080,1920),(720,720),(1080,1080),(720,900),(1080,1350)] or not 1<=n<=fps*60*60*6: raise ValueError('Неверные параметры экспорта')
                 if not START_LOCK.acquire(blocking=False): raise ValueError('Другой экспорт уже выполняется')
                 tmp=None; log=None; proc=None
                 try:
@@ -1271,12 +1290,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     require_space(tmp,8*1024*1024)
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=destination/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19','-threads','2','-r','60','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/60:.9f}','-y',str(tmp/'output.mp4')]
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf',{'standard':'23','high':'19','maximum':'15'}[quality],'-threads','2','-r',str(fps),'-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/fps:.9f}','-y',str(tmp/'output.mp4')]
                     with LOCK:
                         require_running()
                         proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                         jid=secrets.token_hex(16)
-                        job={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
+                        job={'proc':proc,'tmp':tmp,'log':log,'target':target,'n':n,'width':w,'height':h,'fps':fps,'written':0,'last':time.monotonic(),'lock':threading.Lock()}
                         JOBS[jid]=job
                 except Exception:
                     if proc is not None: clean_job({'proc':proc,'tmp':tmp,'log':log})
@@ -1344,7 +1363,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             if rc: raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
                             verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
                             if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
-                            verify_mp4(part,j['n'],j['width'],j['height'])
+                            verify_mp4(part,j['n'],j['width'],j['height'],j.get('fps',60))
                             pending=prepare_export_publication(part,j['target'],j)
                             with LOCK:
                                 require_running()

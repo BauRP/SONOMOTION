@@ -50,6 +50,9 @@ namespace SonomotionDesktop
         private Process engine;
         private Uri origin;
         private bool closing;
+        private bool previewFullscreen;
+        private FormWindowState previousWindowState;
+        private FormBorderStyle previousBorder;
         private readonly Timer deadline = new Timer();
         private readonly Timer monitor = new Timer();
         internal int Result { get; private set; }
@@ -156,6 +159,15 @@ namespace SonomotionDesktop
                 // One narrowly scoped local message; no host objects or arbitrary commands.
                 core.Settings.IsWebMessageEnabled = true;
                 core.WebMessageReceived += ChooseOutputFolder;
+                core.ContainsFullScreenElementChanged += (s, e) => {
+                    if (closing) return;
+                    if (core.ContainsFullScreenElement && !previewFullscreen) {
+                        previousWindowState = WindowState; previousBorder = FormBorderStyle; previewFullscreen = true;
+                        FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized;
+                    } else if (!core.ContainsFullScreenElement && previewFullscreen) {
+                        previewFullscreen = false; FormBorderStyle = previousBorder; WindowState = previousWindowState;
+                    }
+                };
                 core.NavigationStarting += (s, e) => { if (!IsLocal(e.Uri)) e.Cancel = true; };
                 core.NewWindowRequested += (s, e) => { e.Handled = true; };
                 core.PermissionRequested += (s, e) => { e.State = CoreWebView2PermissionState.Deny; };
