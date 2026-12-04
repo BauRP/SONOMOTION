@@ -992,6 +992,21 @@ def expire_jobs():
 
 class HardwareEncodeFailed(ValueError): pass
 
+def validate_finished_export(job,part):
+    # An encoder may exit with code zero but produce a truncated or incorrectly
+    # timed stream. Treat that as a GPU failure only after the caller has
+    # joined the process; its finally block must clean the job before replying.
+    # Never retry filesystem/publication errors or ambiguous network failures.
+    try:
+        verify_encoded_frames(job['tmp']/'progress.txt',job['n'])
+        if not part.is_file() or part.stat().st_size<=0:
+            raise ValueError('FFmpeg не создал видео')
+        verify_mp4(part,job['n'],job['width'],job['height'],job.get('fps',60))
+    except ValueError as e:
+        if job.get('encoder','libx264')!='libx264':
+            raise HardwareEncodeFailed('Аппаратный кодировщик создал некорректное видео') from e
+        raise
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.0'
     def log_message(self,*args): pass
@@ -1466,9 +1481,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                 if j.get('encoder','libx264')!='libx264':
                                     raise HardwareEncodeFailed('Аппаратный кодировщик остановился')
                                 raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
-                            verify_encoded_frames(j['tmp']/'progress.txt',j['n'])
-                            if not part.is_file() or part.stat().st_size<=0: raise ValueError('FFmpeg не создал видео')
-                            verify_mp4(part,j['n'],j['width'],j['height'],j.get('fps',60))
+                            validate_finished_export(j,part)
                             pending=prepare_export_publication(part,j['target'],j)
                             with LOCK:
                                 require_running()
