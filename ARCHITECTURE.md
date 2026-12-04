@@ -1,5 +1,9 @@
 # Архитектура 0.1
 
+### 04.12.2026 — строгая классификация Media Foundation и проверка репозитория
+`release_checks/audit_retained_ffmpeg.py`: libmfuuid.a допускается условно только после проверки конфигурации Media Foundation, точного пакета MinGW-w64, хэшей архива по .dsc, исходного mfuuid.c и правила x64 сборки, совпадения пакетного notice с debian/copyright. Результат verified_additional_archives включён в чистый JSON, диагностическое сообщение verify() перенаправлено в stderr. Не ослаблены проверки остальных библиотек, DLL, манифестов и лицензий. `.github/workflows/repository-audit.yml`: инвентаризация всех tracked файлов, SHA256, синтаксические проверки Python/JS/shell/JSON/YAML/XML, снимок git archive на 3 дня и повторный аудит конкретной сохранённой пары, включая отрицательные проверки. Не публикует релизы и не заменяет закреплённый бинарник.
+
+
 ### 04.12.2026 — повторная квалификация сохранённого кандидата
 `tests/test_export.mjs`: assertSameFolder проверяет абсолютные существующие директории и их native realpath, включая 8.3-алиасы; persisted path и повторное чтение должны возвращать ту же каноническую строку. `ffmpeg-candidate-recheck.yml`: независимая квалификация конкретных артефактов 47364423379 без компиляции, проверка manifest и SHA256 копии, подтверждение выбранного сервером exe, native decoder/playback/MP4/streaming/encoder tests; после успеха отдельные source-audit и native-probes. Pins действующего пакета не изменены.
 
