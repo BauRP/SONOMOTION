@@ -22,6 +22,35 @@ try{
  const brandResponse=await fetch(base+'/sonomotion.png');assert(brandResponse.ok);assert(['image/png','image/webp'].includes(brandResponse.headers.get('content-type')));
  const brandBounds=await page.locator('.brand img.mark').boundingBox();assert(brandBounds.width===40&&brandBounds.height===40);
  await page.locator('#catalog button[data-id="05-halo"]').waitFor();
+ // The real embedded font must load without relying on host fonts or network.
+ const multilingual='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяӘҒҚҢӨҰҮҺІәғқңөұүһі0123456789';
+ const fontLoaded=await page.evaluate(async sample=>{
+  const faces=await document.fonts.load('400 32px "Bad Script"',sample);
+  return faces.some(f=>f.family.replace(/['"]/g,'')==='Bad Script'&&f.status==='loaded');
+ },multilingual);
+ assert(fontLoaded,'Embedded multilingual Bad Script must load in browser');
+ const css=await (await fetch(base+'/style.css')).text();
+ assert(css.includes('SIL OPEN FONT LICENSE'));
+ const font=Buffer.from(css.match(/data:font\/ttf;base64,([A-Za-z0-9+/=]+)\)/)[1],'base64');
+ const u16=p=>font.readUInt16BE(p),u32=p=>font.readUInt32BE(p);
+ let cmap=0;
+ for(let i=0;i<u16(4);i++){const p=12+16*i;if(font.toString('ascii',p,p+4)==='cmap')cmap=u32(p+8);}
+ assert(cmap>0);
+ const tables=Array.from({length:u16(cmap+2)},(_,i)=>cmap+u32(cmap+4+8*i+4)).filter(p=>u16(p)===4);
+ assert(tables.length>0);
+ function hasGlyph(cp){
+  return tables.some(p=>{
+   const n=u16(p+6)/2,e=p+14,st=e+2*n+2,delta=st+2*n,range=delta+2*n;
+   for(let j=0;j<n;j++){const first=u16(st+2*j),last=u16(e+2*j);if(cp<first||cp>last)continue;
+    const r=u16(range+2*j),g=r?u16(range+2*j+r+2*(cp-first)):cp;
+    return g!==0&&((g+u16(delta+2*j))&65535)!==0;
+   }
+   return false;
+  });
+ }
+ for(const ch of multilingual)assert(hasGlyph(ch.codePointAt(0)),'Missing real glyph '+ch);
+ console.log('Browser: offline neon font loaded, 146 English/Russian/Kazakh letters and digits verified in cmap PASS');
+
  // A failed library refresh must retain the previous catalog and allow
  // another refresh. Do not replace the displayed library with an empty one.
  const catalogBefore=await page.locator('#catalog button').count();
