@@ -1,4 +1,5 @@
 name: SONOMOTION Windows build
+run-name: SONOMOTION — сборка установщика Windows x64
 on:
   workflow_dispatch:
     inputs:
@@ -279,15 +280,15 @@ jobs:
           @(
             '## Скачать SONOMOTION для Windows x64'
             ''
-            "[Скачать установщик SONOMOTION (открыть закрытый черновик)]($($releaseUrl.AbsoluteUri))"
+            "[Скачать установщик SONOMOTION]($($releaseUrl.AbsoluteUri))"
             ''
             "Файл: $filename"
             "SHA-256: $savedHash"
             "Source commit: $env:GITHUB_SHA"
             ''
-            'Войдите в GitHub под аккаунтом владельца, откройте Assets и скачайте ZIP. Рядом находится контрольная сумма .sha256.'
+            "Войдите в GitHub под аккаунтом владельца, откройте Assets и скачайте $filename. Файл .sha256 — контрольная сумма, для установки он не нужен."
             'Запустите установщик, примите условия, выберите папку и нажмите Установить.'
-            'Это личная тестовая сборка, не публичный релиз. GitHub Actions Artifacts для скачивания не нужны.'
+            'Это личная тестовая сборка, не публичный релиз. Служебные архивы GitHub Actions Artifacts для установки не нужны.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           Write-Output "Personal test installer SHA256 $savedHash"
       # Package inventory and notices are already verified and included in the private installer.
