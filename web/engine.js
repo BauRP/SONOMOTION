@@ -3662,10 +3662,17 @@ function prism(c,w,h,s,t,m,img){
 
  // Scene 13: original red/chrome skull, projected 3D mesh and wire cages.
 export function skullRotate(p,ax,ay,az){const [x,y,z]=p,ca=Math.cos(ax),sa=Math.sin(ax),cb=Math.cos(ay),sb=Math.sin(ay),cc=Math.cos(az),sc=Math.sin(az);const y1=y*ca-z*sa,z1=y*sa+z*ca,x2=x*cb+z1*sb,z2=z1*cb-x*sb;return [x2*cc-y1*sc,x2*sc+y1*cc,z2]}
-export function skullCamera(w,h,s,t){const u=Math.min(w,h),hit=clamp(.74*(s.onset||0)+.54*(s.beat||0)),bass=clamp(.75*(s.bass||0)+.25*(s.sub||0)),phase=((t+.25)%8+8)%8,close=Math.pow(.5+.5*Math.cos(phase*TAU/8),9),overhead=Math.pow(.5+.5*Math.cos((phase-2.9)*TAU/8),15);return {cx:w*.5,cy:h*.48+u*.04*overhead,scale:u*(.205+.28*close+.027*bass),yaw:t*.40+.20*Math.sin(t*.67),pitch:.12+.42*overhead+.10*Math.sin(t*.47),roll:.10*Math.sin(t*.57)+overhead*.24*Math.sin(t*.9),hit,bass,close,overhead,focal:5.7}}
+export function skullShot(t){
+ const q=((t%16)+16)%16,keys=[[0,0,0,0],[6.35,0,0,0],[6.85,1,0,.05],[8.65,1,0,.10],[9.05,.16,1,.38],[10.85,.16,1,.38],[11.15,0,0,-.08],[12.65,0,0,-.08],[13.05,1,0,-.03],[15.65,1,0,.04],[16,0,0,0]];
+ for(let i=1;i<keys.length;i++){const b=keys[i],a=keys[i-1];if(q<=b[0]){const f=clamp((q-a[0])/(b[0]-a[0])),k=f*f*(3-2*f);return {close:a[1]+(b[1]-a[1])*k,overhead:a[2]+(b[2]-a[2])*k,tilt:a[3]+(b[3]-a[3])*k};}}return {close:0,overhead:0,tilt:0};
+}
+export function skullCamera(w,h,s,t){
+ const u=Math.min(w,h),hit=clamp(.74*(s.onset||0)+.54*(s.beat||0)),bass=clamp(.75*(s.bass||0)+.25*(s.sub||0)),{close,overhead,tilt}=skullShot(t),compact=w/h<1.4;
+ return {cx:w*.5,cy:h*(compact?.46:.5)-u*.025*close,scale:u*(.219+.282*close+.018*bass),yaw:t*.43+.16*Math.sin(t*.67),pitch:.08+.20*Math.sin(t*.47)+overhead*.97,roll:tilt+.055*Math.sin(t*.57),hit,bass,close,overhead,focal:5.7};
+}
 export function skullProject(p,c){const [x,y,z]=p,k=c.focal/Math.max(.6,c.focal-z);return [c.cx+x*c.scale*k,c.cy+y*c.scale*k,z,k]}
 export function skullCage(){const phi=(1+Math.sqrt(5))/2,v=[];for(const a of [-1,1])for(const b of [-1,1])v.push([0,a,b*phi],[a,b*phi,0],[a*phi,0,b]);const n=Math.hypot(1,phi),points=v.map(p=>p.map(x=>x/n)),edges=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)if(Math.abs(Math.hypot(...v[i].map((x,k)=>x-v[j][k]))-2)<1e-6)edges.push([i,j]);return {points,edges}}
-export function skullSurface(theta,phi){const y=-Math.cos(theta),r=Math.sin(theta),x=r*Math.cos(phi),z=r*Math.sin(phi),front=Math.max(0,z),lower=clamp((y+.12)/1.12),xx=x*.79*(1-.27*lower),yy=y*.79-.20,zz=z*.73;const eye=Math.exp(-Math.pow((Math.abs(xx)-.31)/.205,2)-Math.pow((yy+.02)/.205,2))*Math.pow(front,.45),nose=Math.exp(-Math.pow(xx/.105,2)-Math.pow((yy-.235)/.18,2))*Math.pow(front,.65),cheek=Math.exp(-Math.pow((Math.abs(xx)-.51)/.17,2)-Math.pow((yy-.24)/.17,2))*front;return {p:[xx,yy,zz-.37*eye-.27*nose+.12*cheek],eye,nose,cheek}}
+export function skullSurface(theta,phi){const y=-Math.cos(theta),r=Math.sin(theta),x=r*Math.cos(phi),z=r*Math.sin(phi),front=Math.max(0,z),lower=clamp((y+.12)/1.12),xx=x*.79*(1-.34*lower),yy=y*.74-.20,zz=z*.76;const eye=Math.exp(-Math.pow((Math.abs(xx)-.31)/.22,2)-Math.pow((yy+.02)/.18,2))*Math.pow(front,.45),nose=Math.exp(-Math.pow(xx/.105,2)-Math.pow((yy-.235)/.18,2))*Math.pow(front,.65),cheek=Math.exp(-Math.pow((Math.abs(xx)-.51)/.17,2)-Math.pow((yy-.24)/.17,2))*front;return {p:[xx,yy,zz-.48*eye-.32*nose+.15*cheek],eye,nose,cheek}}
 const skullWire=skullCage();
 export function skullMeshFrom(sample,nu,nv){
  const faces=[];
@@ -3680,8 +3687,8 @@ export function skullMeshFrom(sample,nu,nv){
 function skullEllipsoid(cx,cy,cz,rx,ry,rz,nu=7,nv=12){
  return skullMeshFrom((u,v)=>({p:[cx+rx*Math.sin(u)*Math.cos(v),cy-ry*Math.cos(u),cz+rz*Math.sin(u)*Math.sin(v)],eye:0,nose:0}),nu,nv);
 }
-const skullModel=(()=>{
- const f=skullMeshFrom(skullSurface,36,56);
+function skullBuildModel(fine){
+ const f=skullMeshFrom(skullSurface,fine?56:36,fine?84:56);
  for(const side of [-1,1]){
   for(let i=0;i<5;i++){const k=i/4;f.push(...skullEllipsoid(side*(.47-.19*k),.40+.32*k,.12+.34*k,.105,.16,.14,6,9));}
   f.push(...skullEllipsoid(side*.48,.21,.38,.18,.135,.20));
@@ -3690,71 +3697,85 @@ const skullModel=(()=>{
  f.push(...skullEllipsoid(0,.73,.42,.36,.115,.23));
  for(let i=0;i<10;i++){const x=(i-4.5)*.068,z=.62-.20*Math.pow(x/.34,2);f.push(...skullEllipsoid(x,.46,z,.033,.080,.047,5,8),...skullEllipsoid(x,.62,z-.035,.032,.071,.043,5,8));}
  return f;
-})();
-function skullPose(v,cam){return skullRotate(v,cam.pitch,cam.yaw,cam.roll)}
-function skullShade(face,n,cam){
- const diffuse=clamp(-.50*n[0]-.63*n[1]+.59*n[2]),spec=Math.pow(clamp(-.20*n[0]-.46*n[1]+.86*n[2]),15),rim=Math.pow(1-clamp(n[2]),2.8);
- const red=clamp((-face.center[1]+.24)*1.5+.18*cam.bass),dark=1-.93*Math.pow(clamp(face.cavity*1.32),.66),lum=(20+151*diffuse+88*spec+53*rim)*dark;
- const r=clamp(lum*(.80+.56*red)+54*red*dark,0,255),g=clamp(lum*(1-.80*red)+22*spec,0,255),b=clamp(lum*(1-.84*red)+19*spec,0,255);
- return 'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';
 }
+const skullModel=skullBuildModel(false),skullModelFine=skullBuildModel(true);
+function skullPose(v,cam){return skullRotate(v,cam.pitch,cam.yaw,cam.roll)}
+export function skullChrome(n,y,cavity,bass){
+ const rx=2*n[2]*n[0],ry=2*n[2]*n[1],rz=2*n[2]*n[2]-1,stripe=(v,center,width)=>Math.exp(-Math.pow((v-center)/width,2));
+ const soft=clamp(-.34*n[0]-.57*n[1]+.74*n[2]),top=stripe(ry,-.52,.20),strip=stripe(rx+.16*ry,.37,.085),side=stripe(rx,-.70,.16),darkBand=stripe(ry,.12,.20);
+ const env=clamp(.13+.34*soft+.68*top+.60*strip+.47*side-.33*darkBand+.10*Math.max(0,rz)),metal=clamp((y+.025)/.34),gloss=clamp(.71*top+.74*strip+.59*side),shadow=1-.94*Math.pow(clamp(cavity*1.20),.68);
+ const red=clamp(.58+.88*env+.14*bass),white=clamp((gloss-.25)*1.8);
+ const r=(red*(1-metal)+env*metal)*255,g=(env*.12*(1-metal)+env*metal)*255,b=(env*.09*(1-metal)+env*metal)*255;
+ return [r,g,b].map(v=>Math.round(clamp((v+(255-v)*white*.82)*shadow,0,255)));
+}
+function skullShade(face,n,cam){const col=skullChrome(n,face.center[1],face.cavity,cam.bass);return 'rgb('+col.join(',')+')';}
 function skullDrawMesh(c,cam){
  const list=[];
- for(const face of skullModel){const n=skullPose(face.n,cam);if(n[2]<-.10)continue;const q=face.p.map(p=>skullProject(skullPose(p,cam),cam)),z=q.reduce((s,v)=>s+v[2],0)/q.length;list.push({q,z,col:skullShade(face,n,cam)});}
+ const model=cam.close>.58?skullModelFine:skullModel;
+ const ca=Math.cos(cam.pitch),sa=Math.sin(cam.pitch),cb=Math.cos(cam.yaw),sb=Math.sin(cam.yaw),cc=Math.cos(cam.roll),sc=Math.sin(cam.roll);
+ const rotate=([x,y,z])=>{const y1=y*ca-z*sa,z1=y*sa+z*ca,x2=x*cb+z1*sb,z2=z1*cb-x*sb;return [x2*cc-y1*sc,x2*sc+y1*cc,z2];};
+ for(const face of model){const n=rotate(face.n);if(n[2]<-.10)continue;const q=face.p.map(p=>skullProject(rotate(p),cam)),z=q.reduce((s,v)=>s+v[2],0)/q.length;list.push({q,z,col:skullShade(face,n,cam)});}
  list.sort((a,b)=>a.z-b.z);
  for(const f of list){paperPoly(c,f.q.map(p=>p.slice(0,2)));c.fillStyle=f.col;c.fill();c.strokeStyle=f.col;c.lineWidth=.45;c.stroke();}
 }
 function skullCages(cam,t){
  const list=[];
  for(let k=0;k<3;k++){
-  const radius=[1.45,1.09,.86][k],ax=.19+t*(.21+k*.11),ay=.40+t*(k%2?-.39:.31),az=.20+k*.70+t*(.17+k*.06);
+  const radius=[1.43,1.20,.94][k],ax=.19+t*(.21+k*.11),ay=.40+t*(k%2?-.39:.31),az=.20+k*.70+t*(.17+k*.06);
   const vertices=skullWire.points.map(p=>skullProject(skullRotate(p.map(v=>v*radius),ax+cam.pitch*.3,ay,az+cam.roll),cam));
   for(const [i,j] of skullWire.edges){const a=vertices[i],b=vertices[j];list.push({a,b,z:(a[2]+b[2])/2,k});}
  }return list.sort((a,b)=>a.z-b.z);
 }
 function skullDrawCages(c,edges,cam,front,u){
  c.save();try{c.globalCompositeOperation='screen';
-  for(const e of edges){if((e.z>=0)!==front)continue;const alpha=(front?.90:.58)*(1-e.k*.12),width=u*(.0018+.00065*cam.hit)*((e.a[3]+e.b[3])/2),p=[e.a.slice(0,2),e.b.slice(0,2)];
-   c.shadowColor='#ff7766';c.shadowBlur=u*(.004+.008*cam.hit);line(c,p,'rgba(255,100,76,'+(alpha*.52)+')',width*2.7);
-   c.shadowBlur=0;line(c,p,'rgba(255,245,236,'+alpha+')',width);
+  for(const e of edges){if((e.z>=0)!==front)continue;const alpha=(front?.99:.88)*(1-e.k*.075),width=u*(.0031+.0052*cam.close+.0007*cam.hit)*((e.a[3]+e.b[3])/2),p=[e.a.slice(0,2),e.b.slice(0,2)];
+   c.shadowColor='#ff7766';c.shadowBlur=u*(.004+.008*cam.hit);line(c,p,'rgba(255,132,112,'+(alpha*.26)+')',width*2.6);
+   c.shadowBlur=0;line(c,p,'rgba(255,252,248,'+alpha+')',width);
   }
  }finally{c.restore();}
 }
 function skullField(c,w,h,s,t,cam){
- const u=Math.min(w,h),cy=h*.48,energy=clamp(s.energy||0);rect(c,0,0,w,h,'#050505');
- for(const side of [-1,1])for(let row=0;row<13;row++){
-  const f=row/12,depth=.26+.74*f;
-  for(let i=0;i<68;i++){
-   const x=i/67,q=(x-.5)*2,band=clamp(s.bands?.[Math.min(63,Math.floor(x*64))]||0),wave=Math.sin(x*19-t*.78+row*.37)*.049+Math.sin(x*34+t*.63+row*.28)*.023;
-   const a=cam.overhead,px=w*.5+q*w*.69*depth,py=cy+side*h*(.19+.30*f+wave+band*.047)*(1-.43*a);
-   const angle=Math.atan2(py-cy,px-w*.5)+a*.55*Math.sin(t*.38),dist=Math.hypot(px-w*.5,py-cy),xx=w*.5+Math.cos(angle)*dist,yy=cy+Math.sin(angle)*dist;
-   const red=Math.sin(x*16+row*.34+t*.66)>-.08,col=red?'#ff2f22':'#f0eded',sz=u*(.0019+.005*f)*(1+.28*band);
-   c.globalAlpha=(.16+.54*f)*(.38+.62*band+.25*energy);rect(c,xx,yy,sz*(1.5+f),sz*.61,col);
+ const u=Math.min(w,h),cy=h*.50,energy=clamp(s.energy||0),over=cam.overhead;rect(c,0,0,w,h,'#030303');
+ // Dense wavering point sheets fold into a circular red tunnel at the overhead shot.
+ for(const side of [-1,1])for(let row=0;row<19;row++){
+  const f=row/18,depth=.40+.60*f;
+  for(let i=0;i<86;i++){
+   const x=i/85,q=(x-.5)*2,band=clamp(s.bands?.[Math.min(63,Math.floor(x*64))]||0),wave=Math.sin(x*24-t*.78+row*.22)*.045+Math.sin(x*43+t*.63+row*.18)*.019;
+   const px=w*.5+q*w*.74*depth,py=cy+side*h*(.24+.25*f+wave+band*.04);
+   const angle=(x-.5)*Math.PI+(side===1?Math.PI:0)+t*.13,r=u*(.26+.39*f+band*.045);
+   const tx=w*.5+Math.cos(angle)*r,ty=cy+Math.sin(angle)*r,xx=px+(tx-px)*over,yy=py+(ty-py)*over;
+   const mask=.45+.55*rnd(row*137+i*19+71),red=over>.55||Math.sin(x*22+row*.39+t*.54)>-.10,sz=u*(.0022+.0058*f)*(1+.32*band);
+   c.globalAlpha=clamp(mask*(.30+.60*f)*(.62+.44*band+.17*energy));rect(c,xx,yy,sz*(1.6+f),sz*.72,red?'#ff352b':'#f0edeb');
   }
  }c.globalAlpha=1;
- for(let i=-1;i<=1;i++){const pts=[];for(let j=0;j<=64;j++){const f=j/64;pts.push([w*f,cy+i*u*.020+u*.014*Math.sin(f*6+t*.42)*cam.overhead]);}line(c,pts,'#dedbd9',u*.0026);}
+ if(over<.995){c.save();c.globalAlpha=1-over;for(let i=-1;i<=1;i++){const pts=[];for(let j=0;j<=64;j++){const f=j/64;pts.push([w*f,cy+i*u*.021+u*.022*Math.sin(f*6+t*.42)*cam.roll+w*(f-.5)*cam.roll*.20]);}line(c,pts,'#f3f1ee',u*(.003+.002*cam.close));}c.restore();}
 }
 function skullBeam(c,w,h,cam){
- const strength=clamp((cam.hit-.18)/.82)*(.45+.55*cam.bass);if(strength<=.012)return;const u=Math.min(w,h);
+ const strength=clamp((cam.hit-.14)/.86)*(.58+.42*cam.bass);if(strength<=.012)return;const u=Math.min(w,h);
  c.save();try{c.globalCompositeOperation='screen';
   for(const side of [-1,1]){
    const eye=skullProject(skullPose([side*.31,-.02,.47],cam),cam),direction=skullPose([side*.08,-.035,1],cam),dx=direction[0],dy=direction[1],len=Math.hypot(dx,dy);
    if(direction[2]<-.15)continue;
    const ex=eye[0]+(len>.12?dx/len:.8)*Math.max(w,h)*.95,ey=eye[1]+(len>.12?dy/len:.18)*Math.max(w,h)*.95;
-   const angle=Math.atan2(ey-eye[1],ex-eye[0]),nx=-Math.sin(angle),ny=Math.cos(angle),r=u*(.011+.027*cam.close)*strength,end=u*(.04+.08*cam.close)*strength;
+   const angle=Math.atan2(ey-eye[1],ex-eye[0]),nx=-Math.sin(angle),ny=Math.cos(angle),r=u*(.016+.047*cam.close)*strength,end=u*(.05+.11*cam.close)*strength;
    paperPoly(c,[[eye[0]+nx*r,eye[1]+ny*r],[ex+nx*end,ey+ny*end],[ex-nx*end,ey-ny*end],[eye[0]-nx*r,eye[1]-ny*r]]);
-   c.fillStyle=grad(c,eye[0],eye[1],ex,ey,[[0,'rgba(255,255,244,'+strength+')'],[.38,'rgba(255,60,38,'+strength*.86+')'],[1,'rgba(255,16,8,0)']]);c.fill();
-   c.shadowColor='#ff2718';c.shadowBlur=u*.035;line(c,[eye.slice(0,2),[ex,ey]],'rgba(255,230,213,'+strength*.84+')',r*1.8);c.shadowBlur=0;glow(c,eye[0],eye[1],u*.12*strength,'#ff5134');
+   c.fillStyle=grad(c,eye[0],eye[1],ex,ey,[[0,'rgba(255,255,244,'+strength+')'],[.35,'rgba(255,124,105,'+strength*.96+')'],[.82,'rgba(255,45,26,'+strength*.55+')'],[1,'rgba(255,16,8,0)']]);c.fill();
+   c.shadowColor='#ff2718';c.shadowBlur=u*.035;line(c,[eye.slice(0,2),[ex,ey]],'rgba(255,248,240,'+strength*.99+')',r*2.4);c.shadowBlur=0;glow(c,eye[0],eye[1],u*.12*strength,'#ff5134');
   }
  }finally{c.restore();}
+}
+export function skullWavePoints(s,w,h,t,trail=0){
+ const compact=w/h<1.4,bw=w*(compact?.38:.30),base=h*(compact?.82:.91),u=Math.min(w,h),out=[],n=128,bass=clamp(.7*(s.bass||0)+.3*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));
+ for(let i=0;i<n;i++){const f=i/(n-1),pos=f*63,j=Math.floor(pos),k=pos-j,a=clamp(Number(s.wave?.[j])||0,-1,1),b=clamp(Number(s.wave?.[Math.min(63,j+1)])||0,-1,1),pcm=a+(b-a)*k,band=clamp(Number(s.bands?.[Math.min(63,j)])||0),peak=Math.exp(-Math.pow((f-.26-trail*.018)/.15,2)),env=Math.pow(Math.sin(Math.PI*f),.7),height=u*.072*env*(Math.abs(pcm)*(.18+.30*bass)+peak*(.35*band+.52*attack)+band*.15*Math.abs(Math.sin(f*23+trail*.7+t*5)));out.push([w/2-bw/2+f*bw,base-height*(1-trail*.13)]);}
+ return out;
 }
 function skull(c,w,h,s,t,m){
  const cam=skullCamera(w,h,s,t),u=Math.min(w,h),edges=skullCages(cam,t);
  skullField(c,w,h,s,t,cam);c.save();c.globalAlpha=.30+.30*cam.hit;glow(c,cam.cx,cam.cy,u*(.22+.25*cam.close),'#820e09');c.restore();
  skullDrawCages(c,edges,cam,false,u);skullDrawMesh(c,cam);skullBeam(c,w,h,cam);skullDrawCages(c,edges,cam,true,u);
- const bw=w*(w/h<1.4?.62:.34),base=h*.925,pts=[];
- for(let i=0;i<128;i++){const f=i/127;pts.push([w/2-bw/2+bw*f,base+interpolatedWave(s,f)*u*.039*(.25+.75*cam.bass)]);}
- c.save();c.shadowColor='#ffffff';c.shadowBlur=u*.006;line(c,pts,'#faf7f4',u*.0017);c.restore();
+ c.save();c.shadowColor='#ffffff';c.shadowBlur=u*.006;
+ for(let k=3;k>=0;k--){c.globalAlpha=k?.19+.12*(3-k):.95;line(c,skullWavePoints(s,w,h,t,k),k?'#d2caca':'#fffefa',u*(k?.0009:.0018));}
+ c.restore();
  const compact=w/h<1.4,boxW=w*(compact?.42:.34),artist={x:w*.05+boxW/2,y:h*.887,w:boxW,h:h*.037,size:u*.023,safeInk:true},track={...artist,y:h*.932,h:h*.055,size:u*.040};
  const caption=(key,b,weight)=>withTextField(c,m,key,b,font=>sceneCaption(c,m[key],b,[{font:font||'Arial, sans-serif',weight,color:'#ffffff',align:'left'}]));
  caption('artist',artist,'600');caption('track',track,'700');

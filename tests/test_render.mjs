@@ -1202,7 +1202,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
  {
- const {skullRotate,skullCamera,skullProject,skullCage,skullSurface,skullMeshFrom}=await import('../web/engine.js');
+ const {skullRotate,skullCamera,skullProject,skullCage,skullSurface,skullMeshFrom,skullShot,skullChrome,skullWavePoints}=await import('../web/engine.js');
  const sphere=skullMeshFrom((u,v)=>({p:[Math.sin(u)*Math.cos(v),-Math.cos(u),Math.sin(u)*Math.sin(v)],eye:0,nose:0}),12,24);assert(sphere.filter(f=>Math.hypot(...f.n)>.9).every(f=>f.n.reduce((sum,n,k)=>sum+n*f.center[k],0)>0));
  const cage=skullCage();assert.equal(cage.points.length,12);assert.equal(cage.edges.length,30);
  for(const p of cage.points)assert(Math.abs(Math.hypot(...p)-1)<1e-8);
@@ -1213,5 +1213,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   for(const p of cage.points){const q=skullProject(skullRotate(p,c.pitch,c.yaw,c.roll),c);assert(q.every(Number.isFinite)&&q[3]>0);}
  }
  for(let i=0;i<=30;i++)for(let j=0;j<64;j++){const f=skullSurface(i*Math.PI/30,j*Math.PI/32);assert(f.p.every(Number.isFinite));assert(f.eye>=0&&f.eye<=1&&f.nose>=0&&f.nose<=1);}
- console.log('Red skull: 3D mesh, cage topology, camera and deterministic projection PASS');
+ assert.equal(skullShot(3).close,0);assert.equal(skullShot(7.5).close,1);assert.equal(skullShot(10).overhead,1);assert.equal(skullShot(14).close,1);
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(const time of [0,3,7.5,10,12,14]){
+  const q=skullWavePoints(quiet,w,h,time),a=skullWavePoints(active,w,h,time);
+  assert(q.every(v=>v[1]===q[0][1]));assert(a.some(v=>v[1]<q[0][1]));assert(a.every(v=>v[1]>=0&&v[1]<=h));
+ }
+ const n=[.2,-.5,Math.sqrt(.71)],bright=skullChrome(n,.5,0,.4),dark=skullChrome(n,.5,1,.4);
+ assert.equal(bright[0],bright[1]);assert.equal(bright[1],bright[2]);assert(dark.every((x,i)=>x<=bright[i]));
+ console.log('Red skull: 3D mesh, cage topology, camera, chrome, wave and deterministic projection PASS');
  }
