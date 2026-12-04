@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,17);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,18);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,68); console.log('68 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,72); console.log('72 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1255,4 +1255,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestTrunks}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const q=emptySignal(),l=snowForestLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w);assert(snowForestSpectrum(w,h,q).every(b=>b.height===0));for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const bars=snowForestSpectrum(w,h,s);assert.equal(bars.length,64);assert(bars[i].height>0);assert(bars.every((b,j)=>j===i||b.height===0));}const flakes=snowForestFlakes(w,h,8);assert.equal(flakes.length,420);assert.deepEqual(flakes,snowForestFlakes(w,h,8));assert.notDeepEqual(flakes,snowForestFlakes(w,h,8+1/60));assert(flakes.every(p=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.alpha>=0&&p.alpha<=1&&p.slope>=.28&&p.slope<=.79));const trunks=snowForestTrunks(w,h);assert.equal(trunks.length,194);assert(trunks.every(p=>p.width>0&&p.base>h*.6&&p.base<h));const next=snowForestFlakes(w,h,8+1/60);const moving=flakes.filter((p,i)=>p.x>w*.1&&p.x<w*.9&&p.y>h*.1&&p.y<h*.9&&next[i].x>p.x&&next[i].y<p.y);assert(moving.length>flakes.length*.35);}
  console.log('Snow forest: real 64-band spectrum, layered deterministic wind and geometry PASS');
+}
+
+{
+ const {backstageLayout,backstagePulse,backstageGlyph,backstageProgress,backstageTruss}=await import('../web/engine.js');
+ const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.onset=1;loud.bands.fill(.8);assert.equal(backstagePulse(quiet),0);assert.equal(backstageGlyph(quiet,0,8),0);assert(backstageGlyph(loud,0,8)>0);assert.equal(backstageProgress(56.9,63).text,'00:56');assert.equal(backstageProgress(70,63).fraction,1);assert.equal(backstageProgress(10,0).fraction,0);
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=backstageLayout(w,h);for(const b of [l.artist,l.title,l.extra,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);for(let i=0;i<10;i++){const a=backstageTruss(w,h,-1,i),b=backstageTruss(w,h,1,i);assert(Math.abs(a.x+b.x-w)<1e-8&&a.width>0&&a.bottom>a.top);}}
+ console.log('Backstage: text regions, reactive glyphs, timer and symmetric perspective PASS');
 }

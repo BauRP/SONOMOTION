@@ -132,7 +132,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python candidate_bundle.py retained-download retained-candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Generate 17 presets and prepare FFmpeg
+      - name: Generate 18 presets and prepare FFmpeg
         shell: pwsh
         run: |
           python make_presets.py

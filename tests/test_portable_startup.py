@@ -1,6 +1,6 @@
 """Exercise the actual packaged application, not the Python source."""
 import io, json, math, os, pathlib, queue, shutil, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, wave, zipfile
-STOCK={'01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest'}
+STOCK={'01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage'}
 
 def check_export(post, ffmpeg, output):
     frames = 12
@@ -101,7 +101,7 @@ def check(executable):
         assert user.read_bytes()==before and video.read_bytes()==b'user fixture' and movie.read_bytes()==exported
         assert not list(cwd.iterdir()),'Application wrote into launch directory'
         assert list(chosen.iterdir())==[movie] and not list((home/'.export-work').iterdir())
-        print('Portable Windows: relocated EXE, Cyrillic paths, all UI resources, 17 stock presets, saved settings and user data PASS')
+        print('Portable Windows: relocated EXE, Cyrillic paths, all UI resources, 18 stock presets, saved settings and user data PASS')
         print('Portable Windows: actual WAV and frame upload, MP4 with audio, Cyrillic output and restart integrity PASS')
 
 if __name__=='__main__':
