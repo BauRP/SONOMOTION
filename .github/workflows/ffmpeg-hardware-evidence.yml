@@ -1,0 +1,71 @@
+name: SONOMOTION hardware candidate evidence
+on:
+  workflow_run:
+    workflows: ['SONOMOTION FFmpeg candidate qualification']
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-audit:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-source-evidence
+          path: retained-source
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: retained-binary
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Audit exact candidate sources and linked libraries
+        env:
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          test "$(cat retained-source/sonomotion-revision.txt)" = "$BUILD_SHA"
+          python release_checks/audit_retained_ffmpeg.py retained-binary retained-source | tee ffmpeg-hardware-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ffmpeg-hardware-audit
+          path: ffmpeg-hardware-audit.json
+          if-no-files-found: warn
+          retention-days: 90
+  native-probes:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-candidate-windows-x64
+          path: retained-binary
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Check actual encoding availability rather than encoder names
+        shell: pwsh
+        run: |
+          python release_checks/probe_candidate_hardware.py retained-binary
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardware-candidate-probes
+          path: hardware-candidate-probes.json
+          if-no-files-found: warn
+          retention-days: 90
