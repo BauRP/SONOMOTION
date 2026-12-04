@@ -4007,39 +4007,58 @@ function christmas(c,w,h,s,t,m){const l=christmasLayout(w,h),bg=christmasBackgro
 }
 
 // Scene 16: original dark winter woodland, low fog and wind-driven snow.
-export function snowForestLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,mark:{x:w*.5,y:h*.274,r:u*.093},spectrum:{x:w*.5,y:h*.769,w:compact?w*.49:w*.177,amp:u*.070},title:{x:w*.5,y:h*.803,w:compact?w*.82:w*.32,h:h*.049,size:u*.032,safeInk:true}};}
-export function snowForestSpectrum(w,h,s){const l=snowForestLayout(w,h),b=l.spectrum,out=[];for(let i=0;i<64;i++){const f=i/63,v=clamp(Number(s.bands?.[i])||0),left=Math.exp(-Math.pow((f-.065)/.085,2)),tail=Math.exp(-Math.pow((f-.965)/.035,2)),weight=.18+.74*left+.18*tail;out.push({x:b.x-b.w/2+b.w*f,y:b.y,height:b.amp*Math.pow(v,1.55)*weight,width:b.w/64*.41});}return out;}
-export function snowForestFlakes(w,h,t){const u=Math.min(w,h),out=[];for(let i=0;i<420;i++){const d=rnd(1261+i*11),v=.018+.115*d*d,py=((rnd(911+i*13)+t*v)%1+1)%1,px=((rnd(811+i*17)-t*v*.53*h/w+.005*Math.sin(t*.83+i))%1+1)%1;const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24);out.push({x:px*w,y:py*h,depth:d,alpha:(.08+.43*d)*fade,r:u*(.0005+.0019*d*d),tail:u*(.001+.016*d*d*d)});}return out;}
-export function snowForestTrunks(w,h){const out=[];for(let layer=0;layer<4;layer++){const count=[92,59,31,12][layer];for(let i=0;i<count;i++){const seed=5309+layer*701+i*31,f=(i+.2+.6*rnd(seed))/count,x=w*(f*1.12-.06),base=h*(.69+.069*layer+.065*rnd(seed+3)),width=h*(.002+.004*layer+.012*Math.pow(rnd(seed+9),3)*(1+layer*.55));out.push({x,base,width,layer,seed,lean:(rnd(seed+5)-.5)*h*.021});}}return out;}
+export function snowForestLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,mark:{x:w*.5,y:h*.274,r:u*.105},spectrum:{x:w*.5,y:h*.769,w:compact?w*.49:w*.177,amp:u*.070},title:{x:w*.5,y:h*.803,w:compact?w*.82:w*.32,h:h*.049,size:u*.031,safeInk:true}};}
+export function snowForestSpectrum(w,h,s){const l=snowForestLayout(w,h),b=l.spectrum,out=[];for(let i=0;i<64;i++){const f=i/63,v=clamp(Number(s.bands?.[i])||0),left=Math.exp(-Math.pow((f-.075)/.074,2)),mid=Math.exp(-Math.pow((f-.38)/.105,2)),tail=Math.exp(-Math.pow((f-.925)/.072,2)),weight=.075+.86*left+.13*mid+.27*tail;out.push({x:b.x-b.w/2+b.w*f,y:b.y,height:b.amp*Math.pow(v,1.55)*weight,width:b.w/64*.41});}return out;}
+export function snowForestFlakes(w,h,t){const u=Math.min(w,h),out=[];for(let i=0;i<420;i++){const d=rnd(1261+i*11),v=.021+.125*d*d,slope=.28+.51*rnd(i*73+127),gust=.006*Math.sin(t*.61+i*.13),py=((rnd(911+i*13)-t*v*slope+gust*.35)%1+1)%1,px=((rnd(811+i*17)+t*v*h/w+gust*h/w)%1+1)%1;const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24);out.push({x:px*w,y:py*h,depth:d,alpha:(.045+.34*d)*fade,r:u*(.00042+.00155*d*d),tail:u*(.0015+.016*d*d*d),slope});}return out;}
+export function snowForestTrunks(w,h){const out=[],front=[-.012,.038,.105,.196,.283,.345,.469,.605,.661,.778,.908,1.013];for(let layer=0;layer<4;layer++){const count=[92,59,31,12][layer];for(let i=0;i<count;i++){const seed=5309+layer*701+i*31,f=(i+.1+.8*rnd(seed))/count,cluster=.018*Math.sin(f*31+layer*2)+.011*Math.sin(f*69-layer),x=w*(layer===3?front[i]:f*1.12-.06+cluster),base=h*(.66+.071*layer+.12*rnd(seed+3)),width=h*(.0016+.0037*layer+.014*Math.pow(rnd(seed+9),2.6)*(1+layer*.62));out.push({x,base,width,layer,seed,lean:(rnd(seed+5)-.5)*h*.025});}}return out;}
 const snowForestCache=new Map();
 function snowForestBackground(c,w,h){
  const key=(w/h).toFixed(5);if(snowForestCache.has(key))return snowForestCache.get(key);
  const bw=Math.round(Math.min(1440,Math.max(720,w))),bh=Math.round(bw*h/w),im=stageCanvas(c,bw,bh),g=im.getContext('2d');
- const tex=stageTexture(c,'snowforest:ground:v1:'+key,bw,bh,(d,i,x,y)=>{const broad=stageNoise(x*9,y*7,550),fine=stageNoise(x*57,y*43,551),grain=stageHash(Math.floor(x*bw),Math.floor(y*bh),552),vertical=stageNoise(x*71,y*3.7,554);const fog=Math.exp(-Math.pow((y-.80)/.19,2)),v=clamp(.20+.20*broad+.07*fine+.025*grain+.13*vertical+.39*fog);d[i]=Math.round(7+84*v);d[i+1]=Math.round(10+93*v);d[i+2]=Math.round(12+95*v);d[i+3]=255;});g.drawImage(tex,0,0);
+ // An irregular photographic-style tonal field; the atmosphere becomes brighter
+ // below the canopy, without placing a solid grey veil in front of the whole scene.
+ const tex=stageTexture(c,'snowforest:ground:v2:'+key,bw,bh,(d,i,x,y)=>{const broad=stageNoise(x*7.3,y*5.2,550),fine=stageNoise(x*44,y*37,551),grain=stageHash(Math.floor(x*bw),Math.floor(y*bh),552),vertical=stageNoise(x*83,y*3.3,554),mass=stageNoise(x*16,y*9,559),fog=Math.exp(-Math.pow((y-.835)/.18,2));const v=clamp(.14+.22*broad+.065*fine+.035*grain+.12*vertical+.06*mass+.37*fog);d[i]=Math.round(8+76*v);d[i+1]=Math.round(11+82*v);d[i+2]=Math.round(12+85*v);d[i+3]=255;});g.drawImage(tex,0,0);
  const trunks=snowForestTrunks(bw,bh);
- for(let layer=0;layer<4;layer++){for(const tr of trunks.filter(p=>p.layer===layer)){const {x,base,width,seed,lean}=tr,top=-bh*(.03+.19*rnd(seed+4)),col=['#354144','#2a3437','#20292b','#151d1f'][layer];g.save();g.globalAlpha=[.44,.53,.75,.90][layer];paperPoly(g,[[x-width*.62,base],[x+width*.55,base],[x+lean+width*.27,top],[x+lean-width*.24,top]]);g.fillStyle=grad(g,x-width,0,x+width,0,[[0,'#111719'],[.38,col],[.71,col],[1,'#131a1c']]);g.fill();
- for(let j=0;j<8;j++){const f=rnd(seed+j*11+23),xx=x+lean*(1-f)+(rnd(seed+j*7+27)-.5)*width*.63,yy=top+(base-top)*f;line(g,[[xx,yy],[xx-lean*.08,Math.min(base,yy+bh*(.02+.09*rnd(seed+j+36)))]],layer>1?'#59646827':'#59646815',Math.max(.4,width*.07));}
- for(let j=0;j<17;j++){const f=.04+.63*rnd(seed+j*31+8),yy=base-(base-top)*f,side=j%2?-1:1,reach=bh*(.018+.055*rnd(seed+j*13+90))*(.6+layer*.17),xx=x+lean*f;g.beginPath();g.moveTo(xx,yy);g.quadraticCurveTo(xx+side*reach*.4,yy-bh*.023,xx+side*reach,yy+bh*.004);g.strokeStyle=col;g.lineWidth=Math.max(.6,width*.15);g.stroke();
- for(let k=0;k<9;k++){const a=(k+.5)/9,px=xx+side*reach*a,py=yy-bh*.015*Math.sin(a*Math.PI),rx=bh*(.004+.011*rnd(seed+j*67+k));g.beginPath();g.ellipse(px,py,rx,rx*(.45+.45*rnd(seed+k+j)),side*.55,0,TAU);g.fillStyle=layer<2?'#2a34373c':'#20292c83';g.fill();}}g.restore();}
- lakeFog(g,bw*.46,bh*(.79+.018*layer),bw*.74,bh*.16,'#78898b',.08+.035*layer);
+ for(let layer=0;layer<4;layer++){
+  const plane=stageCanvas(c,bw,bh),q=plane.getContext('2d');const col=['#354042','#30393b','#262d2e','#1b2021'][layer];
+  for(const {x,base,width,seed,lean} of trunks.filter(p=>p.layer===layer)){
+   const top=-bh*(.03+.19*rnd(seed+4)),span=base-top,stem=(f)=>x+lean*(1-f)+width*.12*Math.sin(f*7+seed),extent=(f)=>width*(.35+.62*f);
+   q.beginPath();for(let j=0;j<=12;j++){const f=j/12,xx=stem(f)-extent(f)*.55,yy=top+span*f;if(j===0)q.moveTo(xx,yy);else q.lineTo(xx,yy);}for(let j=12;j>=0;j--){const f=j/12;q.lineTo(stem(f)+extent(f)*.52,top+span*f);}q.closePath();
+   const bark=grad(q,x-width,0,x+width,0,[[0,'#161c1d'],[.32,col],[.60,col],[1,'#1a2021']]);q.fillStyle=bark;q.fill();
+   // Long fragmented bark grain, not straight evenly spaced graphic outlines.
+   for(let j=0;j<11;j++){const f=rnd(seed+j*11+23),xx=stem(f)+(rnd(seed+j*7+27)-.5)*extent(f)*.72,yy=top+span*f;line(q,[[xx,yy],[xx-width*.06,Math.min(base,yy+bh*(.018+.08*rnd(seed+j+36)))]],j%4?'#555d5e24':'#11171842',Math.max(.38,width*.055));}
+   // Upper needles and drooping twigs in irregular clusters; the lower trunks are open.
+   const branches=layer===0?6:layer===1?9:layer===2?13:18;
+   for(let j=0;j<branches;j++){const f=.10+.52*Math.pow(rnd(seed+j*31+8),1.6),yy=top+span*f,side=rnd(seed+j*43+2)>.5?1:-1,reach=bh*(.017+.075*rnd(seed+j*13+90))*(.58+layer*.18),xx=stem(f),drop=bh*(.016+.044*rnd(seed+j*17+33));
+    q.beginPath();q.moveTo(xx,yy);q.quadraticCurveTo(xx+side*reach*.54,yy-bh*.004,xx+side*reach,yy+drop);q.strokeStyle=col;q.lineWidth=Math.max(.45,width*.09);q.stroke();
+    for(let k=0;k<12;k++){const z=(k+.35)/12,px=xx+side*reach*z,py=yy+drop*z*z,dx=bh*(.003+.010*rnd(seed+j*67+k)),dy=bh*(.006+.028*rnd(seed+k*71+j));line(q,[[px,py],[px+side*dx*.45,py+dy*.57],[px+side*dx,py+dy]],k%3?'#232b2c95':'#424b4b56',Math.max(.45,dx*.18));}
+   }
+  }
+  // Fade each depth plane at its own ground-contact range before compositing.
+  // The distant trees lose contrast in the fog; near silhouettes remain visible.
+  q.save();q.globalCompositeOperation='destination-in';q.fillStyle=grad(q,0,bh*.50,0,bh,[[0,'#ffffffff'],[.28,'#ffffffff'],[.61,layer===3?'#ffffffb0':'#ffffff68'],[.89,'#ffffff18'],[1,'#ffffff00']]);q.fillRect(0,0,bw,bh);q.restore();
+  g.save();g.globalAlpha=[.32,.45,.60,.78][layer];g.filter='blur('+Math.max(.7,bh*[.0036,.0026,.0018,.0012][layer])+'px)';g.drawImage(plane,0,0);g.restore();
+  lakeFog(g,bw*.49,bh*(.80+.014*layer),bw*.68,bh*.14,'#768083',.035+.025*layer);
  }
- // Irregular canopy texture; the lower forest stays open and atmospheric.
- for(let i=0;i<360;i++){const x=bw*rnd(i*11+3711),y=bh*.47*Math.pow(rnd(i*19+3731),1.6),rx=bh*(.009+.033*rnd(i*23+3751));g.save();g.globalAlpha=.08+.10*rnd(i+3791);g.beginPath();g.ellipse(x,y,rx,rx*(1.3+.8*rnd(i+3781)),(rnd(i+3717)-.5)*.7,0,TAU);g.fillStyle=i%3?'#182022':'#596264';g.fill();g.restore();}
- const floor=g.createLinearGradient(0,bh*.65,0,bh);floor.addColorStop(0,'#78898b00');floor.addColorStop(.54,'#82929634');floor.addColorStop(.82,'#788b8f3f');floor.addColorStop(1,'#46535724');g.fillStyle=floor;g.fillRect(0,bh*.65,bw,bh*.35);
+ // Soft irregular canopy masses, with fine broken leaf texture instead of flat circles.
+ const canopy=stageCanvas(c,bw,bh),cg=canopy.getContext('2d');
+ for(let i=0;i<740;i++){const x=bw*rnd(i*11+3711),y=bh*.48*Math.pow(rnd(i*19+3731),1.85),rx=bh*(.0025+.012*rnd(i*23+3751)),ry=rx*(1.2+.9*rnd(i+3781));cg.save();cg.translate(x,y);cg.rotate((rnd(i+3717)-.5)*.8);cg.scale(rx,ry);const glow=cg.createRadialGradient(0,0,0,0,0,1);glow.addColorStop(0,i%4?'#171c1d48':'#4b555633');glow.addColorStop(1,'transparent');cg.fillStyle=glow;cg.fillRect(-1,-1,2,2);cg.restore();}
+ g.save();g.filter='blur('+Math.max(.8,bh*.0016)+'px)';g.drawImage(canopy,0,0);g.restore();
+ const floor=g.createLinearGradient(0,bh*.59,0,bh);floor.addColorStop(0,'#78898b00');floor.addColorStop(.53,'#82929616');floor.addColorStop(.77,'#788b8f22');floor.addColorStop(.91,'#37424618');floor.addColorStop(1,'#1a22254a');g.fillStyle=floor;g.fillRect(0,bh*.59,bw,bh*.41);
  const result={im,bw,bh};snowForestCache.set(key,result);while(snowForestCache.size>4)snowForestCache.delete(snowForestCache.keys().next().value);return result;
 }
 function snowForestMark(c,l){const {x,y,r}=l.mark;c.save();c.translate(x,y);c.fillStyle='#e9edeb';// original stylized snow-covered mountain emblem, not the source logo.
- paperPoly(c,[[-r*.88,r*.56],[-r*.22,-r*.72],[r*.08,-r*.24],[r*.36,-r*.64],[r*.88,r*.56],[r*.35,r*.56],[r*.10,r*.05],[-r*.10,r*.33],[-r*.34,-r*.02],[-r*.63,r*.56]]);c.fill();c.restore();}
+ c.beginPath();c.moveTo(-r*.86,r*.67);c.quadraticCurveTo(-r*.90,r*.56,-r*.79,r*.37);c.lineTo(-r*.20,-r*.80);c.quadraticCurveTo(-r*.12,-r*.93,-r*.04,-r*.76);c.lineTo(r*.13,-r*.30);c.lineTo(r*.39,-r*.66);c.quadraticCurveTo(r*.46,-r*.76,r*.52,-r*.59);c.lineTo(r*.87,r*.48);c.quadraticCurveTo(r*.94,r*.68,r*.75,r*.68);c.lineTo(r*.40,r*.68);c.lineTo(r*.16,r*.07);c.lineTo(-r*.11,r*.42);c.lineTo(-r*.30,-r*.05);c.lineTo(-r*.56,r*.68);c.closePath();c.fill();c.restore();}
 function snowForest(c,w,h,s,t,m){const l=snowForestLayout(w,h),u=l.u,bg=snowForestBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);
  const flakes=snowForestFlakes(w,h,t);
- function drawFlake(p){c.save();c.globalAlpha=p.alpha;const color=p.depth>.78?'#d9e1df':'#acbdbc';if(p.depth<.4){circle(c,p.x,p.y,p.r,color);}else{line(c,[[p.x+p.tail*.54,p.y-p.tail],[p.x,p.y]],color,p.r*1.55);}c.restore();}
+ function drawFlake(p){c.save();c.globalAlpha=p.alpha;const color=p.depth>.78?'#d4dad9':'#a6b3b2';if(p.depth<.33){circle(c,p.x,p.y,p.r,color);}else{const x=p.x-p.tail,y=p.y+p.tail*p.slope;c.filter='blur('+Math.max(.28,u*(.0005+.0009*p.depth))+'px)';const streak=grad(c,x,y,p.x,p.y,[[0,'#a6b3b200'],[.55,color],[1,'#d6dfdd80']]);line(c,[[x,y],[p.x,p.y]],streak,p.r*1.65);}c.restore();}
  for(const p of flakes)if(p.depth<.67)drawFlake(p);
  // Low drifting mist remains independent of the soundtrack.
- for(let i=0;i<9;i++){const f=rnd(712+i),phase=((rnd(111+i)+t*(.004+.003*f))%1+1)%1;lakeFog(c,w*(phase*1.6-.3),h*(.73+.13*f),w*(.20+.18*f),h*(.035+.052*f),'#9aa9ab',(.025+.075*f)*Math.min(1,phase*9,(1-phase)*9));}
+ for(let i=0;i<9;i++){const f=rnd(712+i),phase=((rnd(111+i)+t*(.004+.003*f))%1+1)%1;lakeFog(c,w*(phase*1.6-.3),h*(.73+.13*f),w*(.20+.18*f),h*(.035+.052*f),'#9aa9ab',(.016+.043*f)*Math.min(1,phase*9,(1-phase)*9));}
  for(const p of flakes)if(p.depth>=.67)drawFlake(p);
  snowForestMark(c,l);
- const bars=snowForestSpectrum(w,h,s);c.save();c.globalAlpha=.73;for(const b of bars){line(c,[[b.x,b.y],[b.x,b.y-Math.max(u*.0014,b.height)]],'#c8d3d3',Math.max(.55,b.width));}c.restore();
- styledCaption(c,m,'title',l.title,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'400',color:'#ced6d5'}]);
+ const bars=snowForestSpectrum(w,h,s);c.save();c.globalAlpha=.66;for(const b of bars){line(c,[[b.x,b.y],[b.x,b.y-Math.max(u*.0014,b.height)]],'#c8d3d3',Math.max(.50,b.width*.78));}c.restore();
+ styledCaption(c,m,'title',l.title,[{font:'"Segoe UI Light", "Segoe UI", "DejaVu Sans", sans-serif',weight:'300',color:'#d0d6d4'}]);
 }
 
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,layers};
