@@ -51,6 +51,14 @@ try {
     const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,frames);assert(Math.abs(+probe.format.duration-frames/60)<.07);console.log(id,w,h,'MP4 H264/AAC 60 FPS PASS');
     const stale=await fetch(base+'/api/export/touch?id='+j.id,{method:'POST',headers:{'X-MVS-Token':info.token}});assert.equal(stale.status,400);await stale.text();
   }
+  for(const [w,h,quality] of [[720,720,'standard'],[720,900,'maximum']]){
+    const fps=30,count=12,p=presets.find(x=>x.id==='05-halo'),c=new Canvas(w,h),ctx=c.getContext('2d');
+    const j=await post('/api/export/start?w='+w+'&h='+h+'&frames='+count+'&fps='+fps+'&quality='+quality+'&title=social-test',wav);
+    for(let start=0;start<count;start+=6){const batch=[];for(let i=start;i<start+6;i++){render(ctx,p,{artist:'Әнші',track:'Музыка'},emptySignal(),i/fps,w,h,{});batch.push(c.toBufferSync('jpg',{quality:.94}));}await post('/api/export/frames?id='+j.id+'&count=6&start='+start,Buffer.concat(batch));}
+    const done=await post('/api/export/finish?id='+j.id),probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)])),v=probe.streams.find(x=>x.codec_type==='video');
+    assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'30/1');assert.equal(+v.nb_frames,count);assert.equal(v.codec_name,'h264');assert.equal(probe.streams.find(x=>x.codec_type==='audio').codec_name,'aac');assert(Math.abs(+probe.format.duration-count/fps)<.07);
+    console.log('Social format',w,h,quality,'30 FPS MP4 PASS');
+  }
   const longFrames=1201,longSamples=longFrames*400,longWav=Buffer.alloc(44+longSamples*2);
   wav.copy(longWav,0,0,44);longWav.writeUInt32LE(longWav.length-8,4);longWav.writeUInt32LE(longWav.length-44,40);
   for(let i=0;i<longSamples;i++)longWav.writeInt16LE(Math.round(4000*Math.sin(i*2*Math.PI*440/sr)),44+i*2);
