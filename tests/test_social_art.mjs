@@ -41,5 +41,9 @@ try{
    const data=jpg.toString('base64');for(let offset=0;offset<data.length;offset+=3000)console.log('ARTFRAME '+name+'-'+p.id+' '+offset+' '+data.slice(offset,offset+3000));
   }
  }
- console.log('Social artwork: 60 rendered samples, 4 full-size geometry sets PASS');
+ // Full landscape view of the current lake scene, independently of the social format.
+ const lake=presets.find(p=>p.id==='14-lake');assert(lake);
+ const landscape=new Canvas(1076,604),lg=landscape.getContext('2d'),lm={artist:'artist name',track:'Song Name'};
+ for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,lake,lm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-14-lake-'+time+'.png'),landscape.toBufferSync('png'));}
+ console.log('Social artwork: 60 rendered samples plus three lake landscape frames, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

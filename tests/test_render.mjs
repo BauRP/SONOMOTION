@@ -1224,13 +1224,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
  {
- const {lakeLayout,lakeWave,lakeReflectionRows}=await import('../web/engine.js');
+ const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=lakeLayout(w,h),q=emptySignal(),s=emptySignal();s.bass=.8;s.onset=.9;s.bands.fill(.7);s.wave.fill(.4);
   for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
   assert(lakeWave(q,w,h).every(x=>x[1]===l.wave.y));assert(lakeWave(s,w,h).some(x=>x[1]>l.wave.y));
   assert(lakeWave(s,w,h).every(x=>x[0]>=0&&x[0]<=w&&x[1]>=l.wave.y&&x[1]<=l.wave.y+l.wave.amp));
-  for(const time of [0,.033,1,8,17.4]){const r=lakeReflectionRows(w,h,time);assert.equal(r.length,40);assert(r.every(v=>v.src>=0&&v.src+v.sh<=l.hy+1e-6&&v.alpha>=0&&v.alpha<=1));assert(Math.abs(r.at(-1).y+r.at(-1).dy-h)<1e-6);assert.deepEqual(r,lakeReflectionRows(w,h,time));}
+  for(const time of [0,.033,1,8,17.4]){const r=lakeReflectionRows(w,h,time);assert.equal(r.length,60);assert(r.every(v=>v.src>=0&&v.src+v.sh<=l.hy+1e-6&&v.alpha>=0&&v.alpha<=1));assert(Math.abs(r.at(-1).y+r.at(-1).dy-h)<1e-6);assert.deepEqual(r,lakeReflectionRows(w,h,time));}
  }
- console.log('Rainy lake: layout, actual audio waveform, reflected raster rows and deterministic time PASS');
+ const testSignal=emptySignal();testSignal.onset=.9;const pts=lakeWave(testSignal,1920,1080),bl=lakeLayout(1920,1080).wave.y;
+ assert(Math.max(...pts.slice(60,92).map(v=>v[1]-bl))>Math.max(...pts.slice(0,35).map(v=>v[1]-bl))*10);
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const posts=lakePostLayout(w,h);assert.equal(posts.length,17);assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
+ console.log('Rainy lake: layout, localized audio waveform, reflection, local post contacts and deterministic time PASS');
  }
