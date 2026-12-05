@@ -1641,11 +1641,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {santaBeatLayout,santaBeatDrive}=await import('../web/engine.js');
+ const {santaBeatLayout,santaBeatDrive,santaBeatOverlay}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
  const quiet=santaBeatDrive(q,0),loud=santaBeatDrive(a,0);assert.equal(quiet.bars.length,104);assert(quiet.bars.every(p=>p.height===2));assert.equal(quiet.zoom,1);
  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(santaBeatDrive(s,1.3).bars.some(p=>p.height>2),'band '+i);}
- assert(loud.bars[6].height>2*loud.bars[0].height&&loud.bars[6].height>8*loud.bars[100].height);assert(loud.zoom>1);assert(loud.rise>0);assert.notEqual(santaBeatDrive(a,.4).tilt,loud.tilt);assert.notEqual(santaBeatDrive(a,.4).left,loud.left);
+ assert(loud.bars[6].height>2*loud.bars[0].height&&loud.bars[6].height>8*loud.bars[100].height);assert(loud.zoom>1);assert(loud.rise>0);const peak=emptySignal();peak.bass=1;peak.onset=1;peak.bands.fill(1);const p=santaBeatDrive(peak,0);assert.equal(p.bars[6].height,116);assert.equal(p.bars[40].height,19);assert.equal(p.rise,62);const l0=santaBeatLayout(1082,604),o=santaBeatOverlay(l0,p);assert(Math.abs(o.w/l0.spectrum.w-1.025)<1e-10);assert.equal(o.y,l0.spectrum.y-62);assert.notEqual(santaBeatDrive(a,.4).tilt,loud.tilt);assert.notEqual(santaBeatDrive(a,.4).left,loud.left);
  for(const [w,h] of [[1082,604],[720,1280],[720,720],[720,900]]){
   const l=santaBeatLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w&&l.title.y-l.title.h/2>=0&&l.spectrum.x>=0&&l.spectrum.x+l.spectrum.w<=w&&l.brandY<h);
   const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'santaBeat'},m={title:'ӘНШІ / МУЗЫКА / MUSIC'};

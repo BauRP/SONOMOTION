@@ -7215,35 +7215,46 @@ function violetOrbit(c,w,h,s,t,m){
 
 
 export function santaBeatLayout(w,h){
- const wide=w/h>=1.4,k=wide?Math.min(w/1082,h/604):Math.min(w/640,h/650),cx=w*.485,cy=h*(wide?.525:.46);
+ const wide=w/h>=1.4,k=wide?Math.min(w/1082,h/604):Math.min(w/640,h/650),cx=w*.493,cy=h*(wide?.525:.46);
  return {w,h,k,cx,cy,wide,title:{x:w*.5,y:cy-254*k,w:480*k,h:40*k,size:27*k,safeInk:true},spectrum:{x:cx-228*k,y:cy+220*k,w:456*k},brandY:cy+264*k};
 }
 export function santaBeatDrive(s,t){
  const n=Math.max(0,Number.isFinite(t)?t:0),b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),pulse=clamp(Math.max((Number(s.bass)||0)*.87,Number(s.onset)||0,(Number(s.beat)||0)*.7)),energy=clamp(Number(s.energy)||0);
  const bars=Array.from({length:104},(_,i)=>{
   const u=i*63/103,j=Math.floor(u),v=b[j]+(b[Math.min(63,j+1)]-b[j])*(u-j);
-  const env=.03+.97*Math.exp(-Math.max(0,i-6)/13),peak=(.20+.80*clamp(i/6))*(.76+.24*Math.cos(i*.40-2.4));
-  return {x:i/103,height:2+Math.min(110,110*env*peak*Math.pow(v,.78)),level:v};
+  // Spatial envelope calibrated against the left bass peak and smaller midrange islands.
+  const anchors=[[0,3],[1,6],[3,18],[5,90],[6,116],[7,91],[8,80],[10,52],[12,31],[15,23],[20,30],[25,23],[30,25],[35,13],[40,19],[50,7],[60,7],[70,9],[80,7],[90,4],[103,3]];
+  let a=0;while(a<anchors.length-2&&i>anchors[a+1][0])a++;
+  const [j0,h0]=anchors[a],[j1,h1]=anchors[a+1],cap=h0+(h1-h0)*(i-j0)/(j1-j0);
+  return {x:i/103,height:2+(cap-2)*Math.pow(v,.72),level:v};
  });
- const phase=n*TAU/1.48,groove=(.38+.62*pulse)*Math.sin(phase),nod=(.35+.65*pulse)*Math.sin(phase*2-.5);
- return {bars,pulse,energy,zoom:1+.23*Math.pow(clamp(Number(s.onset)||0),2),rise:56*pulse*(.55+.45*Math.sin(n*1.11)),tilt:.19*groove,headX:19*groove,headY:7*nod,bodyX:10*groove,bodyTilt:.043*groove,left:clamp(.12+.49*(.5+.5*Math.sin(phase+.8))+.37*pulse),right:clamp(.12+.49*(.5+.5*Math.sin(phase+3.6))+.37*pulse),phase};
+ const phase=n*TAU/1.48,groove=(.23+.77*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.22+.78*pulse)*Math.sin(phase*2-.5);
+ const accent=clamp(Math.max((Number(s.onset)||0),(Number(s.bass)||0)*.76));
+ const leftPose=Math.pow(.5+.5*Math.sin(phase+.8),2),rightPose=Math.pow(.5+.5*Math.sin(phase+3.6),2);
+ return {bars,pulse,energy,zoom:1+.20*accent*accent,rise:62*accent,tilt:.20*groove,headX:21*groove,headY:9*nod,bodyX:12*groove,bodyTilt:.052*groove,left:clamp(.05+.66*leftPose*(.25+.75*pulse)+.22*pulse),right:clamp(.05+.66*rightPose*(.25+.75*pulse)+.22*pulse),phase};
+}
+export function santaBeatOverlay(l,d){
+ const lift=(l.wide?1:.58)*d.rise*l.k,stretch=1+.025*d.pulse,w=l.spectrum.w*stretch,cy=l.spectrum.y-lift;
+ return {x:l.cx-w/2,y:cy,w,brandY:l.brandY-lift};
 }
 let santaBeatHeadCache=null,santaBeatBodyCache=null;
 function santaBeatFur(c,commands,x,y,rx,ry,seed,shade='blue',count=2200){
  const P=(p,f,s=null,w=1)=>blueRockPath(c,p,f,s,w);
- const cool=shade==='blue';
- P(commands,grad(c,x-rx*.65,y-ry,x+rx*.62,y+ry,[[0,cool?'#f4ffff':'#ffffff'],[.22,cool?'#c3e1eb':'#e7f0f5'],[.48,cool?'#7893aa':'#a3b4c0'],[.75,cool?'#46586c':'#697585'],[1,cool?'#293547':'#374152']]));
+ const cool=shade==='blue',beard=shade==='beard';
+ const stops=beard?[[0,'#b6c5d1'],[.24,'#778b9e'],[.48,'#4b5e72'],[.72,'#303c50'],[1,'#202533']]:[[0,cool?'#f4ffff':'#ffffff'],[.22,cool?'#c3e1eb':'#e7f0f5'],[.48,cool?'#7893aa':'#a3b4c0'],[.75,cool?'#46586c':'#697585'],[1,cool?'#293547':'#374152']];
+ P(commands,grad(c,x-rx*.65,y-ry,x+rx*.62,y+ry,stops));
  c.save();c.clip();
  for(let i=0;i<count;i++){
   const a=stageHash(i,seed,2901),b=stageHash(i,seed,2902),v=stageHash(i,seed,2903),xx=x+(a-.5)*2.2*rx,yy=y+(b-.5)*2.2*ry;
-  const length=3+v*12,dx=(xx-x)/rx*(cool?3:7)+(stageHash(i,seed,2904)-.5)*7;
-  const light=clamp(.75-b*.54+(a<.45?.13:0)+v*.18),col=light>.62?'rgba(244,254,255,.47)':light>.39?'rgba(152,183,202,.42)':'rgba(24,40,59,.28)';
-  P([['M',xx,yy],['Q',xx+dx*.5+3,yy+length*.45,xx+dx,yy+length]],null,col,.42+v*.95);
+  const cluster=Math.sin(xx*.10+Math.sin(yy*.11)*1.6),length=3+v*(beard?21:15),dx=(xx-x)/rx*(beard?9:cool?3:10)+cluster*5+(stageHash(i,seed,2904)-.5)*5;
+  const light=clamp(.78-b*.59+(a<.45?.17:0)+cluster*.09+v*.14);
+  const col=beard?(light>.69?'rgba(186,212,230,.29)':light>.40?'rgba(116,147,176,.24)':'rgba(14,20,34,.38)'):(light>.62?'rgba(244,254,255,.56)':light>.39?'rgba(152,183,202,.40)':'rgba(24,40,59,.31)');
+  P([['M',xx,yy],['Q',xx+dx*.5+cluster*3,yy+length*.44,xx+dx,yy+length]],null,col,.36+v*.78);
  }c.restore();
 }
 function santaBeatHead(c){
  if(santaBeatHeadCache)return santaBeatHeadCache;
- const a=stageCanvas(c,270,335),g=a.getContext('2d');g.translate(130,135);
+ const a=stageCanvas(c,280,350),g=a.getContext('2d');g.translate(130,135);
  const P=(p,f,s=null,w=1)=>blueRockPath(g,p,f,s,w);
  // Slouching red cap and dark headphone band, behind the fur brim.
  P([['M',-78,-55],['C',-74,-115,-29,-136,20,-131],['C',65,-129,78,-97,90,-54],['Q',100,-20,111,17],['L',88,29],['Q',72,6,65,-15],['L',-70,-23],['Z']],grad(g,-70,-120,80,5,[[0,'#7b2726'],[.31,'#4c171a'],[.70,'#1c1017'],[1,'#300e15']]));
@@ -7251,6 +7262,8 @@ function santaBeatHead(c){
  P([['M',-67,-41],['C',-66,-96,-34,-119,7,-121],['C',49,-126,81,-95,85,-39]],null,'rgba(96,79,87,.44)',2.2);
  const hat=[['M',-75,-65],['C',-71,-98,-43,-112,-16,-116],['C',15,-123,47,-107,58,-92],['Q',77,-87,77,-63],['L',76,-36],['Q',55,-30,38,-41],['Q',4,-46,-22,-37],['Q',-53,-32,-78,-30],['Z']];
  santaBeatFur(g,hat,-2,-76,82,46,2910,'white',3100);
+ // Face and ear cups sit lower than the bright cap; preserve its upper silhouette.
+ g.save();g.translate(0,18);
  // Ear cups; metallic edges stay subdued.
  for(const [x,y,sign] of [[-78,-29,-1],[76,-28,1]]){
   g.save();g.translate(x,y);g.rotate(sign*.14);g.beginPath();g.ellipse(0,0,17,29,0,0,TAU);g.fillStyle=grad(g,-17,-20,14,22,[[0,'#555157'],[.27,'#211f27'],[.66,'#07080d'],[1,'#201921']]);g.fill();g.beginPath();g.ellipse(sign*3,-1,11,22,0,0,TAU);g.strokeStyle='rgba(119,124,132,.28)';g.lineWidth=1.7;g.stroke();g.restore();
@@ -7265,21 +7278,24 @@ function santaBeatHead(c){
  P([['M',-9,24],['Q',-4,27,0,25],['Q',6,29,10,24]],null,'#302129',2.1);
  // Broad beard silhouette and curled moustache, independently textured.
  const beard=[['M',-61,8],['Q',-72,20,-70,45],['C',-63,84,-43,107,-15,117],['Q',3,127,21,117],['C',51,107,64,82,67,48],['Q',72,26,60,10],['Q',43,32,18,33],['Q',0,39,-20,31],['Q',-44,25,-61,8],['Z']];
- santaBeatFur(g,beard,0,67,72,63,2911,'blue',4100);
+ santaBeatFur(g,beard,0,67,72,63,2911,'beard',5600);
+ g.save();g.clip();nightDriveGlow(g,32,53,54,74,'12,14,26',.49);nightDriveGlow(g,-42,38,24,55,'153,204,234',.24);g.restore();
  P([['M',-28,33],['Q',0,27,27,35],['Q',0,39,-22,38],['Z']],'#24202c');
  const moustache=[['M',-2,24],['Q',-19,18,-32,24],['Q',-51,35,-61,23],['Q',-55,43,-36,39],['Q',-13,35,-1,30],['Q',15,36,35,41],['Q',55,40,61,25],['Q',43,33,30,24],['Q',14,19,0,24],['Z']];
- santaBeatFur(g,moustache,0,31,64,14,2913,'white',1000);
+ santaBeatFur(g,moustache,0,31,64,14,2913,'blue',1400);
  // Aviator-like opaque dark glasses. Separate lens and bridge; no visible eyes.
  const lens=(sgn)=>{g.save();g.scale(sgn,1);P([['M',-56,-14],['Q',-34,-22,-12,-14],['Q',-8,-5,-12,8],['Q',-20,17,-36,16],['Q',-54,15,-59,-4],['Z']],grad(g,-53,-18,-22,16,[[0,'#26272e'],[.2,'#0e1118'],[.67,'#06080e'],[1,'#1e2028']]),'#5d565e',1.9);P([['M',-55,-12],['Q',-35,-17,-15,-12]],null,'rgba(183,177,183,.38)',1.5);g.restore();};
  lens(1);lens(-1);P([['M',-12,-10],['Q',0,-16,12,-10]],null,'#22222a',4);
+ g.restore();
  // Hanging pom-pom, darker shadow side.
  const pom=[['M',88,20],['Q',104,12,117,28],['Q',126,44,113,55],['Q',91,64,83,47],['Q',79,32,88,20],['Z']];
- santaBeatFur(g,pom,103,39,23,23,2914,'blue',450);
+ P(pom,grad(g,86,17,120,57,[[0,'#54404a'],[.4,'#30252e'],[1,'#140f17']]));
+ g.save();g.clip();for(let i=0;i<360;i++){const x=80+stageHash(i,1,2914)*46,y=16+stageHash(i,2,2914)*48;line(g,[[x,y],[x+2,y+3]],'rgba(111,90,103,.17)',.65);}g.restore();
  santaBeatHeadCache=a;return a;
 }
 function santaBeatBody(c){
  if(santaBeatBodyCache)return santaBeatBodyCache;
- const a=stageCanvas(c,430,355),g=a.getContext('2d');g.translate(215,56);
+ const a=stageCanvas(c,450,375),g=a.getContext('2d');g.translate(215,56);
  const P=(p,f,s=null,w=1)=>blueRockPath(g,p,f,s,w);
  const coat=[['M',-68,-13],['C',-114,-10,-143,18,-161,70],['Q',-187,132,-196,205],['L',-173,310],['L',179,310],['Q',204,211,189,156],['Q',165,58,132,20],['Q',105,-6,63,-13],['Z']];
  P(coat,grad(g,-185,25,190,140,[[0,'#35171e'],[.17,'#65181b'],[.34,'#481016'],[.50,'#250b11'],[.73,'#140d14'],[1,'#2c1217']]));
@@ -7310,25 +7326,28 @@ function santaBeatArm(c,side,lift,t){
  P([['M',-14,3],['Q',-22,-8,-14,-13],['Q',-5,-16,-2,-5],['L',-4,7]],grad(c,-19,-9,-1,7,[[0,'#ab8a89'],[1,'#49343c']]));c.restore();c.restore();
 }
 function santaBeat(c,w,h,s,t,m){
- const l=santaBeatLayout(w,h),d=santaBeatDrive(s,t),k=l.k,{cx,cy}=l;
+ const l=santaBeatLayout(w,h),d=santaBeatDrive(s,t),k=l.k,{cx,cy}=l,overlay=santaBeatOverlay(l,d),motion=l.wide?1:.58;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#170e14'],[.30,'#3c1117'],[.63,'#4b1518'],[1,'#1a1018']]));
- c.save();c.translate(cx,cy-d.rise*k);c.scale(l.wide?d.zoom:1+(d.zoom-1)*.45,l.wide?d.zoom:1+(d.zoom-1)*.45);c.translate(-cx,-cy);
- nightDriveGlow(c,cx,cy-27*k,485*k,350*k,'255,30,15',.94);
- nightDriveGlow(c,cx-50*k,cy-70*k,305*k,240*k,'255,36,13',.82);
+ c.save();c.translate(cx,cy-d.rise*k*motion);c.scale(l.wide?d.zoom:1+(d.zoom-1)*.45,l.wide?d.zoom:1+(d.zoom-1)*.45);c.translate(-cx,-cy);
+ // Broad saturated red core, not a small circular spot.
+ const wash=c.createRadialGradient(cx,cy-65*k,90*k,cx,cy-35*k,505*k);
+ wash.addColorStop(0,'#ff2a18');wash.addColorStop(.42,'rgba(255,36,17,.97)');wash.addColorStop(.76,'rgba(184,35,28,.58)');wash.addColorStop(1,'rgba(39,15,21,0)');
+ rect(c,cx-550*k,cy-390*k,1100*k,780*k,wash);
  for(let side of [-1,1])for(let i=0;i<4;i++){
-  const x=cx+side*(268+i*127)*k,y=cy-28*k+(i%2?4:-9)*k,p=d.bars[(i*9+2)%104].level,amp=clamp(p*.72+d.pulse*.50);
-  const rx=(38+23*amp+(i%2?6:0))*k,ry=(60+45*amp+(i%2?29:0))*k;
-  nightDriveGlow(c,x,y,rx*2.4,ry*1.72,'255,89,12',.58+.20*amp);
-  nightDriveGlow(c,x,y,rx*1.38,ry*1.23,'255,174,18',.87);
-  nightDriveGlow(c,x,y,rx,ry,'255,243,61',.91);
+  const x=cx+side*(275+i*130)*k,y=cy-21*k+(i%2?1:-4)*k,p=d.bars[(i*9+2)%104].level,amp=clamp(p*.65+d.pulse*.48);
+  const rx=(48+16*amp+(i%2?10:0))*k,ry=(72+22*amp+(i%2?24:0))*k;
+  c.save();c.translate(x,y);c.scale(rx,ry);
+  const glow=c.createRadialGradient(0,0,0,0,0,1.8);
+  for(const [p,col] of [[0,'rgba(255,255,103,1)'],[.30,'rgba(255,249,65,.98)'],[.51,'rgba(255,218,38,.92)'],[.73,'rgba(255,107,15,.52)'],[1,'rgba(255,45,8,0)']])glow.addColorStop(p,col);
+  rect(c,-1.8,-1.8,3.6,3.6,glow);c.restore();
  }
  // Slow, low contrast haze below the light bank.
  for(let i=0;i<13;i++){const xx=cx+(stageHash(i,1,2940)-.5)*1160*k+Math.sin(t*.27+i)*29*k,yy=cy+(95+stageHash(i,2,2940)*210)*k;nightDriveGlow(c,xx,yy,(95+stageHash(i,3,2940)*130)*k,64*k,'133,49,51',.08);}
- c.save();c.translate(cx+d.bodyX*k,cy+46*k);c.scale(k,k);c.rotate(d.bodyTilt);
+ c.save();c.translate(cx+d.bodyX*k,cy+46*k);c.scale(k*1.15,k);c.rotate(d.bodyTilt);
  // Shoulders and head attach to the torso. The head has a separate neck pivot.
  c.drawImage(santaBeatBody(c),-215,-56);
  santaBeatArm(c,-1,d.left,t);santaBeatArm(c,1,d.right,t);
- c.save();c.translate(d.headX,-96+d.headY);c.rotate(d.tilt);c.drawImage(santaBeatHead(c),-130,-135);c.restore();c.restore();
+ c.save();c.translate(d.headX,-96+d.headY);c.rotate(d.tilt);c.scale(.98,1.035);c.drawImage(santaBeatHead(c),-130,-135);c.restore();c.restore();
  // Snow/dust travels independently with fixed seeds and smooth wrapping.
  for(let i=0;i<78;i++){
   const a=stageHash(i,1,2942),b=stageHash(i,2,2942),v=stageHash(i,3,2942),life=((b+t*(.019+.028*v))%1+1)%1;
@@ -7336,11 +7355,12 @@ function santaBeat(c,w,h,s,t,m){
   const radius=(.8+Math.pow(v,4)*10)*k,alpha=(.12+v*.29)*Math.min(1,life*9,(1-life)*9);
   if(radius>4*k)nightDriveGlow(c,x,y,radius*1.5,radius*1.5,'255,165,143',alpha);else circle(c,x,y,radius,'rgba(255,205,184,'+alpha+')');
  }
- const b=l.spectrum;c.save();c.shadowColor='#ffb31d';c.shadowBlur=8*k;line(c,[[b.x,b.y],[b.x+b.w,b.y]],'rgba(255,181,37,.95)',1.4*k);
- const ink=grad(c,0,b.y,0,b.y-112*k,[[0,'#ffeb5a'],[.36,'#ffcf39'],[1,'#ff7620']]);for(const p of d.bars){const x=b.x+p.x*b.w;line(c,[[x,b.y],[x,b.y-p.height*k]],ink,Math.max(.8,1.7*k));}c.restore();
- withTextField(c,m,'title',l.title,font=>sceneCaption(c,m.title,l.title,[{font:font||'Georgia, Times New Roman, serif',weight:'400',color:'#e9e0d9'}]));
- const mark={x:cx,y:l.brandY,w:220*k,h:28*k,size:15*k};sceneCaption(c,'SONOMOTION',mark,[{font:'Arial, sans-serif',weight:'700',color:'#a6b8bd'}]);
- c.restore();
+ c.restore(); // Background and figure zoom; the spectrum retains nearly constant width.
+ const b=overlay;c.save();c.shadowColor='#ffb31d';c.shadowBlur=8*k;line(c,[[b.x,b.y],[b.x+b.w,b.y]],'rgba(255,181,37,.95)',1.4*k);
+ const ink=grad(c,0,b.y,0,b.y-116*k,[[0,'#ffeb5a'],[.36,'#ffcf39'],[1,'#ff7620']]);for(const p of d.bars){const x=b.x+p.x*b.w;line(c,[[x,b.y],[x,b.y-p.height*k]],ink,Math.max(.8,1.7*k));}c.restore();
+ const title={...l.title,y:l.wide?l.title.y-d.rise*k*.88:Math.max(l.title.h/2+6*k,l.title.y-d.rise*k*.22)};
+ withTextField(c,m,'title',title,font=>{c.save();c.shadowColor='rgba(255,201,177,.55)';c.shadowBlur=6*k;sceneCaption(c,m.title,title,[{font:font||'Georgia, Times New Roman, serif',weight:'400',color:'#f6e8e0'}]);c.restore();});
+ const mark={x:cx,y:overlay.brandY,w:220*k,h:28*k,size:18*k};sceneCaption(c,'SONOMOTION',mark,[{font:'Arial, sans-serif',weight:'700',color:'#a6b8bd'}]);
  // Soft vignette on the entire frame, never on the external player controls.
  const veil=c.createRadialGradient(cx,cy,170*k,cx,cy,Math.max(w,h)*.74);veil.addColorStop(0,'rgba(12,7,14,0)');veil.addColorStop(.6,'rgba(12,7,14,.08)');veil.addColorStop(1,'rgba(10,6,13,.76)');rect(c,0,0,w,h,veil);
 }
