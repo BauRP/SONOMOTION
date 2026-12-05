@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,39);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,40);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,156); console.log('156 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,160); console.log('160 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1638,4 +1638,18 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   render(g,p,m,q,2,w,h);const quiet=c.toBufferSync('png');render(g,p,m,a,2,w,h);const loud=c.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,w,h);assert(loud.equals(c.toBufferSync('png')));render(g,p,m,a,3,w,h);assert(!loud.equals(c.toBufferSync('png')));
  }
  console.log('Violet orbit: 192 samples, 64 bands, tilted projection, rotating captions and deterministic raster PASS');
+}
+
+{
+ const {santaBeatLayout,santaBeatDrive}=await import('../web/engine.js');
+ const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
+ const quiet=santaBeatDrive(q,0),loud=santaBeatDrive(a,0);assert.equal(quiet.bars.length,104);assert(quiet.bars.every(p=>p.height===2));assert.equal(quiet.zoom,1);
+ for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(santaBeatDrive(s,1.3).bars.some(p=>p.height>2),'band '+i);}
+ assert(loud.bars[6].height>2*loud.bars[0].height&&loud.bars[6].height>8*loud.bars[100].height);assert(loud.zoom>1);assert(loud.rise>0);assert.notEqual(santaBeatDrive(a,.4).tilt,loud.tilt);assert.notEqual(santaBeatDrive(a,.4).left,loud.left);
+ for(const [w,h] of [[1082,604],[720,1280],[720,720],[720,900]]){
+  const l=santaBeatLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w&&l.title.y-l.title.h/2>=0&&l.spectrum.x>=0&&l.spectrum.x+l.spectrum.w<=w&&l.brandY<h);
+  const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'santaBeat'},m={title:'ӘНШІ / МУЗЫКА / MUSIC'};
+  render(g,p,m,q,2,w,h);const quiet=c.toBufferSync('png');render(g,p,m,a,2,w,h);const loud=c.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,w,h);assert(loud.equals(c.toBufferSync('png')));render(g,p,m,a,3,w,h);assert(!loud.equals(c.toBufferSync('png')));
+ }
+ console.log('Santa Beat: 104 bands, independent body/head/arms, camera pulse, 4 layouts and deterministic raster PASS');
 }
