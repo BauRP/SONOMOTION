@@ -1515,3 +1515,18 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
  console.log('Storm haze: all 64 bands, silence, deterministic clouds and layout PASS');
 }
+
+{
+ const {stormHazePackets,stormHazeLayout}=await import('../web/engine.js');
+ const s=emptySignal();s.bands.fill(.85);s.bass=.9;s.energy=.8;
+ const hit={...s,onset:.9,beat:.9};
+ for(let i=0;i<474;i+=3){
+  const t=i/30,p=stormHazePackets(hit,t);
+  assert(stormHazePackets(s,t).every(v=>v.flash===0),'Sustained sound must not invent periodic lightning');
+  assert(Math.max(...p.map(v=>v.flash))>.6);
+  assert(p.every(v=>v.flash>=0&&v.flash<=1&&v.x>=0&&v.x<=1&&v.y>=0&&v.y<=1));
+  assert.deepEqual(p,stormHazePackets(hit,t));
+ }
+ const l=stormHazeLayout(1076,604);assert(l.title.h/l.h>.12&&l.title.h/l.h<.14);
+ console.log('Storm haze: attack-gated local flashes and tall condensed caption PASS');
+}
