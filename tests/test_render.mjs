@@ -1429,10 +1429,24 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const l=moonlitResonanceLayout(w,h);assert(l.cx-l.rx>0&&l.cx+l.rx<w&&l.cy+l.ry<h&&l.moonY<l.hy);
   assert(moonlitResonanceBars(w,h,q,2).every(b=>b.height===0));
   for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const b=moonlitResonanceBars(w,h,s,2);assert.equal(b.length,128);assert(b.filter(p=>p.band===i).every(p=>p.height>0));}
-  for(let i=0;i<462;i+=3){const t=i/30,rows=moonlitResonanceRows(l,t);assert(rows.every(r=>r.span>0&&r.source>=0&&r.source<382&&r.offset>=0&&r.offset<r.span));const p=moonlitResonanceRipple(l,a,t,2);assert(p.points.every(v=>v.every(Number.isFinite)));assert.deepEqual(p,moonlitResonanceRipple(l,a,t,2));}
+  for(let i=0;i<462;i+=3){const t=i/30,rows=moonlitResonanceRows(l,t);assert(rows.every(r=>r.span>0&&r.source>=0&&r.source<510&&r.offset>=0&&r.offset<r.span));const p=moonlitResonanceRipple(l,a,t,2);assert(p.points.every(v=>v.every(Number.isFinite)));assert.deepEqual(p,moonlitResonanceRipple(l,a,t,2));}
  }
  assert(Math.abs(moonlitResonanceHeight(.2,2,4)-moonlitResonanceHeight(.2,2,4+1e-7))<.00001);
  const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),p={scene:'moonlitResonance'},m={title:'Әуен / MUSIC / МУЗЫКА'};
  render(ctx,p,m,q,4,640,360);const quiet=canvas.toBufferSync('png');render(ctx,p,m,a,4,640,360);const loud=canvas.toBufferSync('png');assert(!quiet.equals(loud));render(ctx,p,m,a,4,640,360);assert(loud.equals(canvas.toBufferSync('png')));render(ctx,p,m,q,5,640,360);assert(!quiet.equals(canvas.toBufferSync('png')));
  console.log('Moonlit resonance: all 64 bands, two arcs, silence, continuous water and 4 layouts PASS');
+}
+
+{
+ const {moonlitResonanceLayout,moonlitResonanceBandAt,moonlitResonanceBars,moonlitResonanceRows,moonlitResonanceReflection,moonlitResonanceRipple}=await import('../web/engine.js');
+ for(const center of [17,44])assert.equal(new Set(Array.from({length:64},(_,i)=>moonlitResonanceBandAt(i,center))).size,64);
+ const l=moonlitResonanceLayout(1080,606),s=emptySignal();s.bands[0]=1;s.bass=1;s.sub=1;s.beat=1;
+ const bars=moonlitResonanceBars(l.w,l.h,s,8),front=bars.filter(x=>x.arc===1),back=bars.filter(x=>x.arc===0);
+ assert(front.reduce((a,b)=>a.height>b.height?a:b).x<l.cx);assert(back.reduce((a,b)=>a.height>b.height?a:b).x<l.cx);
+ assert(front.reduce((a,b)=>a.height>b.height?a:b).height>back.reduce((a,b)=>a.height>b.height?a:b).height);
+ for(const t of [0,1,4,8,15.3]){
+  const rows=moonlitResonanceRows(l,t);assert(rows.length===200);for(const a of rows){const r=moonlitResonanceReflection(l,a,t);assert(Object.values(r).every(Number.isFinite));assert(r.strength>=0&&r.strength<=1&&r.thickness>0);assert(Math.abs(r.x-l.cx)<l.u*.04);}
+  const waves=[0,1,2].map(i=>moonlitResonanceRipple(l,s,t,i));assert(waves.every(v=>v.phase===waves[0].phase));assert(waves[2].points[0][0]>waves[1].points[0][0]&&waves[1].points[0][0]>waves[0].points[0][0]);
+ }
+ console.log('Moonlit resonance: folded frequency lobes, visible moon reflection and coherent ripple packets PASS');
 }
