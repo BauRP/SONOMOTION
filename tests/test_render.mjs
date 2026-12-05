@@ -1662,6 +1662,9 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   assert.equal(d.bars.length,100);assert(z.bars.every(b=>b.height===2*l.k));assert(d.bars[8].height>d.bars[90].height*5);
   for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(digitalFloorDrive(s,2,l).bars.some(b=>b.height>2*l.k),'band '+i);}
   assert(d.start>=0&&d.start+d.span<=w&&d.base-l.amp>=0);
+  assert.equal(z.packets.length,0);let seen=0;
+  for(let j=0;j<180;j++){const v=digitalFloorDrive(a,j/30,l);assert(v.start>=0&&v.start+v.span<=w);for(const p of v.packets){seen++;assert(p.low>=0&&p.high<=p.strength&&p.high>p.low);assert(v.blueAt(p.peak,(p.low+p.high)/2));}}
+  assert(seen>0);
   const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'digitalFloor'},m={track:'ӘН / МУЗЫКА / MUSIC'};
   render(g,p,m,q,2,w,h);const quiet=c.toBufferSync('png');render(g,p,m,a,2,w,h);const loud=c.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,w,h);assert(loud.equals(c.toBufferSync('png')));render(g,p,m,a,3,w,h);assert(!loud.equals(c.toBufferSync('png')));
  }

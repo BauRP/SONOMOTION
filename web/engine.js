@@ -7371,7 +7371,7 @@ export function digitalFloorLayout(w,h){
 }
 export function digitalFloorDrive(s,t,l){
  const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
- const n=100,shift=l.wide?l.w*(.023*Math.sin(t*.42)-.012*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
+ const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
  const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
  const bars=Array.from({length:n},(_,i)=>{
   const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
@@ -7379,32 +7379,49 @@ export function digitalFloorDrive(s,t,l){
   const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
   return {x:start+i*step,height,level:v};
  });
- const phase=Math.floor(t*12),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.86,active*.89);
- const slices=Array.from({length:5},(_,i)=>({a:i/5,b:(i+1)/5,dx:flash?(stageHash(phase,i,4108)-.5)*step*(i===0?2:7)*active:0,blue:flash&&stageHash(phase,i,4109)>.41}));
- return {start,span,step,base,bars,active,flash,slices};
+ const phase=Math.floor(t*13),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.87,active*.94);
+ const packets=[];
+ if(flash)for(const [g,a,b] of [[0,0,35],[1,35,69],[2,69,n]]){
+  let peak=a;for(let i=a+1;i<b;i++)if(bars[i].height>bars[peak].height)peak=i;
+  const strength=bars[peak].height/l.amp;
+  if(strength<.09||stageHash(phase,g,4109)>(g===0?.93:.48))continue;
+  const radius=5+Math.floor(stageHash(phase,g,4110)*8),low=Math.min(strength*.32,.08+.10*stageHash(phase,g,4115));
+  packets.push({peak,radius,low,high:Math.min(strength,low+.14+.19*stageHash(phase,g,4116)),dx:(stageHash(phase,g,4108)-.5)*step*5.4,strength});
+ }
+ const blueAt=(i,y)=>packets.find(p=>Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high);
+ return {start,span,step,base,bars,active,flash,packets,blueAt};
 }
 function digitalFloor(c,w,h,s,t,m){
  const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,t,l),{k,base}=l;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0a121d'],[.52,'#080e16'],[.56,'#0a1119'],[1,'#060b12']]));
  const floorH=h-base,vanish=d.start+d.span*.39;
  c.save();c.beginPath();c.rect(0,base,w,floorH);c.clip();
- rect(c,0,base,w,floorH,grad(c,0,base,0,h,[[0,'#0c131c'],[.31,'#101923'],[.66,'#0a1018'],[1,'#070c14']]));
+ rect(c,0,base,w,floorH,grad(c,0,base,0,h,[[0,'#0b121a'],[.31,'#0b1017'],[.66,'#080d14'],[1,'#070b12']]));
+ const ground=stageTexture(c,'digital-floor:wet-stone:v2',640,220,(p,i,u,v)=>{
+  const z=1/(.13+.87*v),X=(u-.5)*z,Y=z*2.25;
+  const broad=stageNoise(X*8,Y*5,4150),grain=stageNoise(X*61,Y*103,4151),ridge=stageNoise(X*19,Y*37,4152);
+  const light=(4+17*broad+11*ridge+5*grain)*(1-v*.67);
+  p[i]=light*.60;p[i+1]=light*.82;p[i+2]=light;p[i+3]=Math.round(120+65*broad);
+ });
+ c.drawImage(ground,0,base,w,floorH);
  const seam=(x,z)=>vanish+(x-vanish)*z;
- for(let j=-5;j<=6;j++){
+ for(let j=-3;j<=4;j++){
   const end=vanish+j*w*.34+Math.sin(j*2)*w*.025,near=seam(end,.09);
   line(c,[[near,base],[end,h]],'#03070b',Math.max(1,3*k));
   line(c,[[near+1*k,base],[end+4*k,h]],'rgba(102,128,147,.13)',1.1*k);
  }
- for(let j=1;j<10;j++){const z=Math.pow(j/9,2.1),y=base+floorH*z;line(c,[[0,y],[w,y]],'rgba(2,5,9,.7)',1+2*z*k);line(c,[[0,y+1.2*k],[w,y+1.2*k]],'rgba(85,108,123,.11)',.8*k);}
+ for(const z of [.10,.21,.39,.64,.91]){const y=base+floorH*z;line(c,[[0,y],[w,y]],'rgba(2,5,9,.7)',1+2*z*k);line(c,[[0,y+1.2*k],[w,y+1.2*k]],'rgba(85,108,123,.11)',.8*k);}
  for(let j=0;j<10;j++){
   const section=d.bars.slice(j*10,j*10+10),peak=Math.max(...section.map(b=>b.height))/l.amp,center=section[4].x,xx=seam(center,1.24);
-  const blue=d.flash&&stageHash(Math.floor(t*12),j,4110)>.38,rgb=blue?'0,151,255':'161,195,222';
-  nightDriveGlow(c,xx,base+floorH*.31,Math.max(24*k,d.span*.13),floorH*.47,rgb,Math.min(.48,peak*.55));
-  nightDriveGlow(c,seam(center,1.05),base+floorH*.12,d.span*.09,floorH*.16,rgb,peak*.34);
+  const packet=d.packets.find(p=>Math.abs(p.peak-(j*10+4))<=p.radius+3),rgb=packet?'10,153,255':'166,194,221';
+  const pwr=clamp((peak-2*k/l.amp)*1.3),spread=d.span*(j<3?.19:.09);
+  nightDriveGlow(c,xx,base+floorH*.29,Math.max(24*k,spread),floorH*.44,rgb,Math.min(.57,pwr*.70));
+  nightDriveGlow(c,seam(center,1.05),base+floorH*.09,spread*.70,floorH*.14,rgb,pwr*.40);
   for(let q=0;q<15;q++){
    const z=.04+Math.pow(stageHash(j,q,4111),1.4)*.84,y=base+floorH*z,x=seam(center,1+z*.65)+(stageHash(j,q,4112)-.5)*d.span*.21;
-   const len=(2+stageHash(j,q,4113)*36)*k*(.4+z);
-   line(c,[[x-len,y],[x+len,y-.9*k]],'rgba('+rgb+','+(peak*(.035+.16*stageHash(j,q,4114)))+')',(.55+z)*k);
+   const len=(2+stageHash(j,q,4113)*49)*k*(.32+z),surface=stageNoise((x/w)*17,z*29,4153);
+   if(surface<.36)continue;
+   line(c,[[x-len,y],[x+len,y-.9*k]],'rgba('+rgb+','+(pwr*(.04+.30*surface*stageHash(j,q,4114)))+')',(.55+z)*k);
   }
  }
  for(let i=0;i<230;i++){
@@ -7414,29 +7431,31 @@ function digitalFloor(c,w,h,s,t,m){
  c.restore();
  for(let i=0;i<d.bars.length;i+=5){
   const b=d.bars[i],v=b.height/l.amp;if(v<.055)continue;
-  const blue=d.flash&&stageHash(Math.floor(t*12),i,4122)>.35;
+  const blue=d.packets.some(p=>Math.abs(p.peak-i)<=p.radius);
   nightDriveGlow(c,b.x,base-b.height*.47,d.step*11,Math.max(16*k,b.height*.9),blue?'0,150,255':'128,177,219',v*(blue?.27:.105));
  }
- const thickness=Math.max(1.2*k,d.step*.61);
- for(const b of d.bars){
-  const top=base-b.height;
-  for(const sl of d.slices){
-   const y1=base-l.amp*sl.b,y2=base-l.amp*sl.a,lo=Math.max(top,y1),hi=Math.min(base,y2);
+ const thickness=Math.max(1.2*k,d.step*.60);
+ for(let i=0;i<d.bars.length;i++){
+  const b=d.bars[i],top=base-b.height;
+  if(b.height<=3*k){line(c,[[b.x,base-b.height],[b.x,base]],'#e8f6ff',thickness);continue;}
+  const p=d.packets.find(p=>Math.abs(i-p.peak)<=p.radius);
+  const cuts=p?[0,p.low,p.high,1]:[0,1];
+  for(let j=1;j<cuts.length;j++){
+   const lo=Math.max(top,base-l.amp*cuts[j]),hi=Math.min(base,base-l.amp*cuts[j-1]);
    if(hi<=lo)continue;
-   const glitch=sl.blue&&b.height>l.amp*.075,xx=b.x+(b.height>l.amp*.075?sl.dx:0);
-   c.save();c.shadowColor=glitch?'#009bff':'#c0e4ff';c.shadowBlur=(glitch?10:2.2)*k;
-   line(c,[[xx,lo],[xx,hi]],glitch?'#35c9ff':'#e8f6ff',thickness);c.restore();
+   const glitch=!!p&&j===2,xx=b.x+(glitch?p.dx:0);
+   c.save();c.shadowColor=glitch?'#009bff':'#c0e4ff';c.shadowBlur=(glitch?12:2)*k;
+   line(c,[[xx,lo],[xx,hi]],glitch?'#43ccff':'#eef7ff',thickness);c.restore();
   }
  }
- if(d.flash){
-  for(let i=0;i<11;i++){
-   const b=d.bars[Math.floor(stageHash(Math.floor(t*12),i,4123)*100)];
-   if(b.height<l.amp*.12)continue;
-   const y=base-b.height*stageHash(i,Math.floor(t*12),4124);
-   line(c,[[b.x-d.step*.7,y],[b.x+d.step*1.4,y]],'rgba(104,213,255,.72)',Math.max(1,k));
+ for(const p of d.packets){
+  const b=d.bars[p.peak],y=base-l.amp*p.low;
+  for(let q=0;q<3;q++){
+   const x=b.x+p.dx+(stageHash(Math.floor(t*13),q+p.peak,4123)-.5)*p.radius*d.step;
+   line(c,[[x-d.step*(1+q),y-q*2*k],[x+d.step*2,y-q*2*k]],'rgba(92,198,255,.60)',Math.max(1,k));
   }
  }
- const textY=base+16*k,box={x:d.start+d.span*.29,y:textY,w:d.span*.58,h:22*k,size:l.font};
+ const textY=base+18*k,box={x:d.start+d.span*.29,y:textY,w:d.span*.58,h:22*k,size:l.font};
  styledCaption(c,m,'track',box,[{font:'Arial, sans-serif',weight:'400',color:'#dcebf7',align:'left'}]);
  const clock={x:d.start+d.span*.85,y:textY,w:d.span*.30,h:22*k,size:l.font};
  sceneCaption(c,backstageProgress(t,s.duration).text,clock,[{font:'Arial, sans-serif',weight:'400',color:'#e5f0f8',align:'right'}]);
