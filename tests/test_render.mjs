@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,27);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,28);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,108); console.log('108 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,112); console.log('112 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1397,4 +1397,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [2,5,6,8,14]){const l=moonDriftLayout(w,h,t),p=moonDriftLightPool(l);assert(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.rx>0&&p.ry>0);if(l.cam.mode==='front')assert(p.y>l.bottom&&p.rx>=w*.4);assert(Math.abs(l.artist.x-l.artist.w/2-(l.track.x-l.track.w/2))<1e-8);}
  const even=emptySignal();even.bands.fill(.7);const peak=emptySignal();peak.bands[1]=1;assert(Math.max(...moonDriftSpectrum(peak).map(p=>p.y))>12*Math.max(...moonDriftSpectrum(even).map(p=>p.y)));
  console.log('Moonlight drift: observed shot cuts, on-frame headlight pools, aligned captions and sparse spectrum PASS');
+}
+
+{
+ const {midnightLyricsCamera,midnightLyricsWave,midnightLyricsLayout,midnightLyricsProject}=await import('../web/engine.js');
+ const q=emptySignal();assert(midnightLyricsWave(q).every(p=>p.y===0));
+ for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;assert(midnightLyricsWave(a).some(p=>p.y!==0),'lost band '+i);}
+ for(const [t,mode] of [[0,'detail'],[1,'side'],[5,'rear'],[7,'detail'],[9,'window'],[10,'interior'],[12,'front'],[14,'detail']])assert.equal(midnightLyricsCamera(t).mode,mode);
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(let i=0;i<459;i+=3){const l=midnightLyricsLayout(w,h,i/30);assert(l.lyric.x-l.lyric.w/2>=0&&l.lyric.x+l.lyric.w/2<=w);for(const x of [-1,1])for(const y of [0,1.6])for(const z of [-2.6,2.6])assert(midnightLyricsProject(l.c,[x,y,z]).every(Number.isFinite));}
+ const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),p={scene:'midnightLyrics'},m={artist:'Әнші',track:'Название песни',title:'TEST',lyrics:'[00:00.00] Бірінші жол\n[00:05.00] Second line\n[00:10.00] Третья строка'};
+ const a=emptySignal();a.bands[7]=1;a.wave[7]=.8;const images=[];
+ for(const t of [1,5,7,9,10,12]){render(ctx,p,m,a,t,640,360);const b=canvas.toBufferSync('png');assert(b.length>1000);render(ctx,p,m,a,t,640,360);assert(b.equals(canvas.toBufferSync('png')));images.push(b);}
+ assert(images.every((a,i)=>images.slice(i+1).every(b=>!a.equals(b))));console.log('Midnight lyrics: 64 bands, eight shots, four layouts and deterministic LRC rendering PASS');
 }
