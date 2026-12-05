@@ -1561,7 +1561,9 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 {
  const {neonHexLayout,neonHexSpectrum}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.bass=.85;a.sub=.7;a.onset=.9;a.beat=.8;a.energy=.8;
- for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(neonHexSpectrum(x,2).ribs.some(r=>r.rows.some(v=>v.v>0)));}
+ for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;const d=neonHexSpectrum(x,2);for(const rib of d.ribs){assert(rib.rows.some(v=>v.v>0));for(let i=0;i<16;i++){assert.equal(rib.rows[i].v,rib.rows[31-i].v);assert(Math.abs(rib.rows[i].dy+rib.rows[31-i].dy)<1e-9);}}}
+ const depth=neonHexSpectrum(a,2).ribs;assert(depth[0].x<160&&depth.at(-1).x>540);for(let i=1;i<depth.length;i++){assert(depth[i].x>depth[i-1].x);assert(depth[i].spread>depth[i-1].spread);}
+ assert.deepEqual(neonHexSpectrum(a,1).ribs,neonHexSpectrum(a,3).ribs,'constant signal must not manufacture depth pulses');
  for(let i=0;i<459;i+=3){const t=i/30,d=neonHexSpectrum(a,t);assert(d.ribs.length===11);assert(d.ribs.every(r=>r.rows.length===32&&r.rows.every(x=>Number.isFinite(x.v)&&x.v>=0&&x.v<=1)));assert(neonHexSpectrum(q,t).ribs.every(r=>r.rows.every(x=>x.v===0)));assert.deepEqual(d,neonHexSpectrum(a,t));}
  for(const [w,h] of [[1082,604],[720,1280],[720,720],[720,900]]){const l=neonHexLayout(w,h);assert(l.cx-l.r>=0&&l.cx+l.r<=w&&l.cy-l.r>=0&&l.cy+l.r<=h);for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'neonHex'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC'};
