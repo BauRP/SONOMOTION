@@ -1367,3 +1367,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(let i=0;i<180;i++){const t=i/60;for(const side of [-1,1]){const p=nightDriveTraffic(t,4,side);assert(p.z>=.65&&p.fade>=0&&p.fade<=1);assert.deepEqual(nightDriveBoltPoints(t,side,0,.8),nightDriveBoltPoints(t,side,0,.8));}}
  console.log('Night drive: shared road perspective, all frequency bands, stable geometry, deterministic electricity PASS');
 }
+
+{
+ const {nightDriveWave,nightDriveBoltPoints,nightDriveAudio,nightDriveLayout}=await import('../web/engine.js');
+ const full=emptySignal();full.bands.fill(.8);full.wave.fill(.5);full.bass=.8;full.onset=.9;full.beat=.9;
+ const pts=nightDriveWave(full,1),max=arr=>Math.max(...arr.map(p=>Math.abs(p.y)));assert(max(pts.slice(0,20))>max(pts.slice(-20))*5);
+ for(const side of [-1,1])for(const kind of [0,1]){const a=nightDriveBoltPoints(3/29-1e-7,side,kind,.8),b=nightDriveBoltPoints(3/29+1e-7,side,kind,.8);assert(a.every((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])<.001));}
+ const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),preset={scene:'nightDrive'};
+ render(ctx,preset,{artist:'СӘУЛЕ',track:'NIGHT DRIVE',extra:'SONOMOTION'},full,2,640,360,{});
+ const d=ctx.getImageData(0,0,640,360).data;let orange=0;for(let y=35;y<115;y++)for(let x=160;x<480;x++){const i=(y*640+x)*4;if(d[i]>130&&d[i]>d[i+1]*1.25&&d[i]>d[i+2]*1.7)orange++;}assert(orange>350,'filled warm title and wave');
+ console.log('Night drive: filled title, low-frequency wave profile and continuous bolt morph PASS');
+}
