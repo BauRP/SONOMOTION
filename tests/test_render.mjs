@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,25);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,26);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,100); console.log('100 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,104); console.log('104 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1357,4 +1357,13 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  const uniform=turbineSpectrum(s);assert(uniform[0].height>uniform[63].height*3);
  console.log('Turbine near-plane regression and spectral taper PASS');
+}
+
+{
+ const {nightDriveLayout,nightDriveProject,nightDriveTraffic,nightDriveAudio,nightDriveWave,nightDriveBoltPoints}=await import('../web/engine.js');
+ const q=emptySignal(),a=emptySignal();Object.assign(a,{bass:1,sub:1,beat:1,onset:1,high:1,energy:1});assert.equal(nightDriveAudio(q).arc,0);assert(nightDriveAudio(a).arc>.8);
+ assert(nightDriveWave(q,0).every(p=>p.y===0));for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(nightDriveWave(s,2).some(p=>p.y!==0));}
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=nightDriveLayout(w,h,3,a);assert(l.carX>=0&&l.carX+l.cw<=w&&l.carY>=0&&l.floor<h);assert.equal(nightDriveProject(l,0,0),null);assert(nightDriveProject(l,2,5)[0]>nightDriveProject(l,2,25)[0]);assert.deepEqual(l,nightDriveLayout(w,h,3,a));}
+ for(let i=0;i<180;i++){const t=i/60;for(const side of [-1,1]){const p=nightDriveTraffic(t,4,side);assert(p.z>=.65&&p.fade>=0&&p.fade<=1);assert.deepEqual(nightDriveBoltPoints(t,side,0,.8),nightDriveBoltPoints(t,side,0,.8));}}
+ console.log('Night drive: shared road perspective, all frequency bands, stable geometry, deterministic electricity PASS');
 }
