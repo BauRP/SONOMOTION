@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.multiple(server, ROOT=home, HOME=home, LIB=library, OUT=output, EXPORT_WORK=home/'.export-work'):
         server.init()
         stock = list(library.glob('*.mvpreset'))
-        assert len(stock) == 38, 'Clean source startup did not install the stock presets'
+        assert len(stock) == 39, 'Clean source startup did not install the stock presets'
         (library / '01-stage.mvpreset').write_bytes(b'user edit')
         missing = library / '02-sunset.mvpreset'
         expected = missing.read_bytes()

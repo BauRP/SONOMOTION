@@ -15,7 +15,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,38);
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,39);
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -70,5 +70,6 @@ try{
  const vinyl=presets.find(p=>p.id==='35-sunset-vinyl');assert(vinyl);const vm=Object.fromEntries(vinyl.texts.map(f=>[f.id,f.default]));for(const [time,sig] of [[0,quiet],[.7,loud],[1.2,quiet],[2,loud],[4,quiet],[6,loud],[10,quiet],[15,loud]]){render(lg,vinyl,vm,{...sig,duration:161},time,1072,604,{});writeFileSync(join(out,'landscape-35-sunset-vinyl-'+time+'.png'),landscape.toBufferSync('png'));}
  const crimson=presets.find(p=>p.id==='36-crimson-vinyl');assert(crimson);const cm=Object.fromEntries(crimson.texts.map(f=>[f.id,f.default]));for(const [time,sig] of [[0,quiet],[1,loud],[2,quiet],[4,loud],[6,quiet],[8,loud],[10,quiet],[14,loud]]){render(lg,crimson,cm,{...sig,duration:174},time,1066,604,{});writeFileSync(join(out,'landscape-36-crimson-vinyl-'+time+'.png'),landscape.toBufferSync('png'));}
  const cyan=presets.find(p=>p.id==='37-cyan-crowd');assert(cyan);for(const [time,sig] of [[0,quiet],[.73,loud],[2,quiet],[4.4,loud],[7.4,loud],[9.5,quiet],[11.7,loud],[14.8,quiet]]){render(lg,cyan,{artist:'AUTHOR NAME',track:'Song Name'},sig,time,1078,604,{});writeFileSync(join(out,'landscape-37-cyan-crowd-'+time+'.png'),landscape.toBufferSync('png'));}
- console.log('Social artwork: 152 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
+ const violet=presets.find(p=>p.id==='38-violet-orbit');assert(violet);const vc=new Canvas(1080,604),vg=vc.getContext('2d');for(const [time,sig] of [[0,loud],[.67,quiet],[2.67,loud],[4,loud],[6.67,loud],[7.5,loud],[10,quiet],[12.67,loud],[14.6,loud]]){render(vg,violet,{artist:'Author Name',track:'Song Name'},sig,time,1080,604,{});writeFileSync(join(out,'landscape-38-violet-orbit-'+time+'.png'),vc.toBufferSync('png'));}
+ console.log('Social artwork: 156 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

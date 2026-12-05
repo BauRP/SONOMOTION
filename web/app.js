@@ -44,7 +44,7 @@ translations.set('24 · Турбинный коридор',['24 · Turbine corri
 translations.set('Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.',['Dark industrial corridor, rotating fans, colored musical light shafts, pipes, wet floor and spectrum.','Қараңғы өндірістік дәліз, айналатын желдеткіштер, түрлі түсті музыкалық сәулелер, құбырлар, дымқыл еден және спектр.']);
 translations.set('25 · Ночной разгон',['25 · Night drive','25 · Түнгі жарыс']);
 translations.set('Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.',['Wet night highway, retro-futuristic car, electrical discharges, streetlight reflections, orange music waveform and dimensional captions.','Түнгі дымқыл тасжол, ретрофутуристік көлік, электр разрядтары, шамдардың шағылысуы, қызғылт сары музыкалық толқын және көлемді жазулар.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -85,6 +85,7 @@ translations.set('34 · Ретро-огни',['34 · Retro lights','34 · Рет
 translations.set('35 · Летний винил',['35 · Summer vinyl','35 · Жазғы винил']);
 translations.set('36 · Алый винил',['36 · Crimson vinyl','36 · Алқызыл винил']);
 translations.set('37 · Бирюзовый концерт',['37 · Cyan concert','37 · Көгілдір концерт']);
+translations.set('38 · Фиолетовая орбита',['38 · Violet orbit','38 · Күлгін орбита']);
 translations.set('Лейбл',['Label','Лейбл']);
 translations.set('Дата выпуска',['Release date','Шығарылған күні']);
 translations.set('Список треков',['Tracklist','Тректер тізімі']);
@@ -889,7 +890,7 @@ async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=
 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel','turbineCorridor']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel','turbineCorridor']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}
