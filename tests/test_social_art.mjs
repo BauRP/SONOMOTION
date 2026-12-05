@@ -15,7 +15,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,26);
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,27);
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -58,5 +58,6 @@ try{
  const dj=presets.find(p=>p.id==='23-chrome-dj');assert(dj);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,dj,{artist:'Author Name',track:'Song Name'},{...sig,duration:92},time,1076,604,{});writeFileSync(join(out,'landscape-23-chrome-dj-'+time+'.png'),landscape.toBufferSync('png'));}
  const turbine=presets.find(p=>p.id==='24-turbine-corridor');assert(turbine);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,turbine,{artist:'Artist Name',track:'ACCELERATE'},{...sig,duration:255},time,1076,604,{});writeFileSync(join(out,'landscape-24-turbine-corridor-'+time+'.png'),landscape.toBufferSync('png'));}
  const drive=presets.find(p=>p.id==='25-night-drive');assert(drive);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,drive,{artist:'SONOMOTION',track:'NIGHT DRIVE',extra:'SONOMOTION'},{...sig,duration:36},time,1076,606,{});writeFileSync(join(out,'landscape-25-night-drive-'+time+'.png'),landscape.toBufferSync('png'));}
- console.log('Social artwork: 104 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
+ const drift=presets.find(p=>p.id==='26-moon-drift');assert(drift);for(const time of [2,5,6,8,14]){render(lg,drift,{artist:'AUTHOR NAME',track:'SONG NAME'},{...loud,duration:36},time,1074,608,{});writeFileSync(join(out,'landscape-26-moon-drift-'+time+'.png'),landscape.toBufferSync('png'));}
+ console.log('Social artwork: 108 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

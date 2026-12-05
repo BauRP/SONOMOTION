@@ -5147,5 +5147,176 @@ function nightDrive(c,w,h,s,t,m){
  c.fillStyle=grad(c,0,0,0,h,[[0,'#0b0b2430'],[.18,'#00000000'],[.76,'#00000000'],[1,'#08070d45']]);c.fillRect(0,0,w,h);
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,layers};
+
+// 26 — Moonlight drift: an original procedural coupe mesh, camera cuts and real audio spectrum.
+export function moonDriftCamera(t){
+ const q=((Number.isFinite(t)?t:0)%17.4+17.4)%17.4;
+ const shots=[[0,.66,'side'],[.66,4.85,'wide'],[4.85,5.86,'front'],[5.86,6.82,'top'],[6.82,8.92,'side'],[8.92,9.83,'top'],[9.83,11.86,'front'],[11.86,13.92,'wide'],[13.92,14.85,'front'],[14.85,15.86,'top'],[15.86,17.4,'side']];
+ const shot=shots.find(x=>q>=x[0]&&q<x[1])||shots[0],phase=q-shot[0],mode=shot[2],v=Math.sin(phase*.85);
+ const values={side:[1.17,.10,.85,.55],wide:[.70,.14,.44,.54],front:[.025,.075,.43,.53],top:[1.42,1.37,.53,.49]}[mode];
+ return {mode,phase,yaw:values[0]+.027*v,pitch:values[1]+.015*Math.sin(phase*.7),width:values[2],center:values[3],t:q};
+}
+export function moonDriftSpectrum(s){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const peaks=b.map((v,i)=>{const n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);return (.24*v+.76*Math.max(0,v-n))*(.065+.935*Math.exp(-i/13));});
+ const points=[{x:0,y:0}];
+ for(let i=0;i<64;i++){const x=(i+.5)/64,amp=peaks[i];points.push({x:(i+.08)/64,y:amp*.08},{x,y:amp},{x:(i+.92)/64,y:amp*.07});}
+ points.push({x:1,y:0});return points;
+}
+// Shared camera projection for every body, wheel, light and ground contact vertex.
+export function moonDriftProjection(camera,p){
+ const [x,y,z]=p,sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch),yy=y-.68,forward=x*sy+z*cy,depth=8.6-forward*cp-yy*sp;
+ if(depth<.35)return null;
+ return [(z*sy-x*cy)/depth,-(yy*cp-forward*sp)/depth,depth];
+}
+let moonDriftMesh=null;
+function moonDriftBody(){
+ if(moonDriftMesh)return moonDriftMesh;
+ const f=[],face=(v,m,bias=0)=>f.push({v,m,bias}),side=(a,k)=>a.map(([x,y,z])=>[x*k,y,z]);
+ // Long hood, rear deck, broad shoulders, inset rocker panels and separate wheel arches.
+ const stations=[[-2.43,.78,.83,.52],[-2.31,.90,.92,.39],[-1.90,.96,.97,.32],[-1.48,.99,.99,.32],[-1.10,.97,.98,.32],[-.64,.94,.96,.31],[.24,.94,.96,.31],[.83,.98,.97,.32],[1.25,1.01,.99,.32],[1.70,1.01,.98,.32],[2.13,.98,.91,.38],[2.39,.86,.82,.48]];
+ const arch=z=>Math.max(.31,...[-1.48,1.36].map(k=>{const d=(z-k)/.48;return Math.abs(d)<1?.45+.48*Math.sqrt(1-d*d):.31;}));
+ const sample=z=>{let i=0;while(i<stations.length-2&&stations[i+1][0]<z)i++;const a=stations[i],b=stations[i+1],q=clamp((z-a[0])/(b[0]-a[0]));return [z,...[1,2,3].map(j=>a[j]+(b[j]-a[j])*q)];};
+ const zs=[...new Set([...stations.map(a=>a[0]),...[-1.48,1.36].flatMap(k=>Array.from({length:13},(_,i)=>k-.48+i*.08))])].sort((a,b)=>a-b);
+ for(let i=0;i<zs.length-1;i++){
+  const a=sample(zs[i]),b=sample(zs[i+1]),[z,x,y]=a,[Z,X,Y]=b;
+  for(const k of [-1,1]){
+   const A=[k*x,y,z],B=[k*X,Y,Z],C=[k*(X-.055),Math.max(b[3],arch(Z)),Z],D=[k*(x-.055),Math.max(a[3],arch(z)),z];
+   face([A,B,C,D],'blueSide');
+   face([[k*x*.88,y+.055,z],[k*X*.88,Y+.055,Z],B,A],'shoulder');
+   face([D,C,[k*(X-.14),C[1]-.035,Z],[k*(x-.14),D[1]-.035,z]],'dark');
+  }
+  face([[-x*.88,y+.055,z],[x*.88,y+.055,z],[X*.88,Y+.055,Z],[-X*.88,Y+.055,Z]],'blueTop');
+ }
+ // Cabin geometry: fastback rear window, curved roof and slanted windshield.
+ const cabin=[[-1.55,.74,1.01],[-.93,.71,1.47],[-.72,.69,1.53],[.23,.68,1.53],[.43,.72,1.46],[.96,.79,1.02]];
+ for(let i=0;i<cabin.length-1;i++){
+  const [z,x,y]=cabin[i],[Z,X,Y]=cabin[i+1];face([[-x,y,z],[x,y,z],[X,Y,Z],[-X,Y,Z]],i===0||i===4?'glass':'roof');
+ }
+ for(const k of [-1,1]){
+  const windows=[[[.80,1.03,-1.48],[.70,1.44,-.91],[.70,1.44,-.68],[.81,1.03,-.74]],[[.81,1.03,-.66],[.69,1.45,-.60],[.68,1.45,.22],[.78,1.03,.86]]];
+  for(const win of windows){face(side(win,k),'chrome');const mid=win.reduce((v,p)=>v.map((n,j)=>n+p[j]/4),[0,0,0]);face(side(win.map(p=>p.map((v,j)=>mid[j]+(v-mid[j])*.94)),k),'glass',.002);}
+  face(side([[.80,1.03,-.76],[.70,1.47,-.69],[.68,1.47,-.59],[.81,1.03,-.64]],k),'dark',.004);
+  face(side([[.956,.80,-.55],[.956,.80,-.35],[.96,.77,-.35],[.96,.77,-.55]],k),'chrome',.004);
+  // Mirror, door seam, side skirt and small metallic belt-line.
+  face(side([[.86,1.03,.69],[1.04,1.08,.69],[1.10,1.04,.60],[.90,1.00,.59]],k),'shoulder',.003);
+  face(side([[.947,.94,-.67],[.949,.94,-.66],[.928,.36,-.66],[.926,.36,-.67]],k),'dark',.004);
+  face(side([[.955,.94,.85],[.956,.94,.86],[.935,.43,.86],[.934,.43,.85]],k),'dark',.004);
+  face(side([[.95,.37,-.95],[.95,.37,.82],[.92,.30,.82],[.92,.30,-.95]],k),'dark',.005);
+ }
+ const front=2.405,back=-2.435;
+ face([[-.86,.82,front],[.86,.82,front],[.86,.48,front],[-.86,.48,front]],'dark');
+ face([[-.68,.79,front+.012],[.68,.79,front+.012],[.68,.55,front+.012],[-.68,.55,front+.012]],'grille',.003);
+ for(let i=0;i<9;i++){const y=.56+i*.025;face([[-.67,y,front+.02],[.67,y,front+.02],[.67,y+.006,front+.02],[-.67,y+.006,front+.02]],'chromeDim',.005);}
+ face([[-.94,.52,front+.026],[.94,.52,front+.026],[.83,.44,front+.045],[-.83,.44,front+.045]],'chrome',.003);
+ face([[-.78,.44,front+.015],[.78,.44,front+.015],[.75,.25,front-.03],[-.75,.25,front-.03]],'blueSide');
+ face([[-.82,.85,back],[.82,.85,back],[.78,.44,back],[-.78,.44,back]],'dark');
+ face([[-.83,.49,back-.012],[.83,.49,back-.012],[.78,.41,back-.012],[-.78,.41,back-.012]],'chrome');
+ const disk=(x,y,z,r,m,bias=0)=>face(Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return [x+Math.cos(a)*r,y+Math.sin(a)*r,z];}),m,bias);
+ for(const k of [-1,1]){disk(k*.72,.68,front+.033,.174,'chrome',.01);disk(k*.72,.68,front+.038,.143,'lamp',.012);disk(k*.36,.38,front+.047,.086,'chrome',.01);disk(k*.36,.38,front+.052,.065,'warmLamp',.013);
+ face([[k*.40,.65,back-.016],[k*.75,.65,back-.016],[k*.75,.56,back-.016],[k*.40,.56,back-.016]],'tail',.01);}
+ moonDriftMesh=f;return f;
+}
+function moonDriftWheels(t){
+ const f=[],put=(v,m,bias=0)=>f.push({v,m,bias}),rot=t*8.7;
+ for(const k of [-1,1])for(const z0 of [-1.48,1.36]){
+  const steer=z0>0?.31:0,co=Math.cos(steer),si=Math.sin(steer),point=(x,r,a)=>[k*.87+x*co+Math.cos(a)*r*si,.435+Math.sin(a)*r,z0-x*si+Math.cos(a)*r*co];
+  const n=24,outer=k*.18,inner=-k*.12;
+  for(let i=0;i<n;i++){
+   const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;
+   put([point(inner,.435,a),point(outer,.435,a),point(outer,.435,b),point(inner,.435,b)],i%2?'tread':'rubber');
+   put([point(outer,.435,a),point(outer,.435,b),point(outer+k*.006,.285,b),point(outer+k*.006,.285,a)],'rubberSide',.001);
+   put([point(outer+k*.009,.285,a),point(outer+k*.009,.285,b),point(outer+k*.009,0,b)],'rim',.002);
+  }
+  for(let i=0;i<6;i++){const a=rot+i*Math.PI/3;put([point(outer+k*.014,.07,a-.25),point(outer+k*.014,.257,a-.12),point(outer+k*.014,.257,a+.12),point(outer+k*.014,.07,a+.25)],'spoke',.004);}
+  put(Array.from({length:16},(_,i)=>point(outer+k*.016,.075,i*Math.PI/8)),'hub',.005);
+ }
+ return f;
+}
+export function moonDriftLayout(w,h,t){
+ const cam=moonDriftCamera(t),u=Math.min(w,h),compact=w/h<1.4;
+ const points=moonDriftBody().flatMap(f=>f.v).concat([[-1.1,0,-1.48],[1.1,0,-1.48],[-1.1,0,1.36],[1.1,0,1.36]]).map(p=>moonDriftProjection(cam,p));
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const target=Math.min(w*(compact?Math.min(.88,cam.width*1.35):cam.width),h*(cam.mode==='top'?.39:.48)*(maxX-minX)/(maxY-minY)),scale=target/(maxX-minX);
+ const cx=w*(compact?.5:cam.center)+w*.009*Math.sin(cam.phase*.8),bottom=h*(cam.mode==='top'?.68:cam.mode==='side'?.64:.65),ox=cx-(minX+maxX)*scale/2,oy=bottom-maxY*scale;
+ const project=p=>{const a=moonDriftProjection(cam,p);return a?[ox+a[0]*scale,oy+a[1]*scale,a[2]]:null;};
+ const left=w*(compact?.075:.155),right=w*(compact?.925:.85);
+ return {w,h,u,cam,project,cx,bottom,scale,left,right,base:h*.818,
+ artist:{x:left+(right-left)*.22,y:h*.862,w:(right-left)*.44,h:h*.031,size:u*.024,align:'left',safeInk:true},
+ track:{x:left+(right-left)*.25,y:h*.895,w:(right-left)*.50,h:h*.046,size:u*.034,align:'left',safeInk:true}};
+}
+function moonDriftPolygon(c,p,fill){
+ if(p.length<3||p.some(v=>!v))return;
+ c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath();c.fillStyle=fill;c.fill();
+}
+function moonDriftEnvironment(c,l,t,s){
+ const {w,h,u,cam}=l,top=cam.mode==='top',horizon=top?0:h*.52;
+ c.fillStyle=grad(c,0,0,0,h,[[0,'#252329'],[.34,'#303540'],[.64,'#1e232d'],[1,'#17171b']]);c.fillRect(0,0,w,h);
+ if(!top){
+  // Moon surface generated independently, diffuse halo, cloud layers and distant terrain.
+  const mx=w*.85,my=h*.132,r=u*.038;
+  nightDriveGlow(c,mx,my,r*3.4,r*3.4,'179,192,218',.22);
+  const moon=stageTexture(c,'moon-drift-moon-v1',96,96,(d,i,x,y)=>{const dx=(x-.5)*2,dy=(y-.5)*2,rr=dx*dx+dy*dy,n=stageNoise(x*12,y*12,2601),fine=stageNoise(x*39,y*39,2602);const light=clamp(171+54*n+24*fine-42*Math.max(0,dx)-22*rr,0,255);d[i]=light;d[i+1]=light;d[i+2]=Math.min(255,light+8);d[i+3]=Math.round(255*clamp((1-rr)*24)*clamp((.87-dx)*7));});
+  c.drawImage(moon,mx-r,my-r,r*2,r*2);
+  for(let k=0;k<3;k++){const pts=[[0,horizon]];for(let i=0;i<=32;i++)pts.push([i*w/32,horizon-h*(.018+k*.014+.081*stageNoise(i*.18+k*8+cam.phase*.03,k,2603))]);pts.push([w,horizon]);moonDriftPolygon(c,pts,['#292c34','#242933','#20252d'][k]);}
+  for(let i=0;i<7;i++){const x=w*(i/6),y=h*(.19+.25*stageHash(i,1,2604));nightDriveGlow(c,x,y,w*.16,h*.10,'83,94,113',.09);}
+ }
+ c.fillStyle=grad(c,0,horizon,0,h,[[0,'#282b31'],[.4,'#25252a'],[1,'#29272a']]);c.fillRect(0,horizon,w,h-horizon);
+ const tex=stageTexture(c,'moon-drift-asphalt-v1',320,320,(d,i,x,y)=>{const b=clamp(19+26*stageNoise(x*40,y*49,2605)+22*stageHash(Math.floor(x*320),Math.floor(y*320),2606),0,255);d[i]=b;d[i+1]=b;d[i+2]=b+3;d[i+3]=255;});
+ c.save();c.globalAlpha=.43;c.drawImage(tex,0,horizon,w,h-horizon);c.restore();
+ if(top){
+  c.save();c.translate(w*.49,h*.42);c.rotate(-.54);for(const [x,color,wd] of [[-u*.41,'#a07d3d',u*.005],[u*.41,'#9f7736',u*.006],[-u*.027,'#6c717c',u*.006],[u*.005,'#7c818b',u*.007]]){c.beginPath();c.moveTo(x-u*.12,-h);c.bezierCurveTo(x-u*.08,-h*.2,x+u*.08,h*.2,x+u*.17,h);c.strokeStyle=color;c.lineWidth=wd;c.stroke();}c.restore();
+ }else{
+  // Curved guardrail remains behind the vehicle and road markings share the bend.
+  for(const [off,col,wd] of [[0,'#0c1017',u*.021],[-.009,'#48505b',u*.004],[.015,'#111820',u*.009]]){c.beginPath();c.moveTo(0,horizon+off*u);c.bezierCurveTo(w*.33,horizon-u*.02+off*u,w*.73,horizon-u*.064+off*u,w,horizon-u*.078+off*u);c.strokeStyle=col;c.lineWidth=wd;c.stroke();}
+  for(let i=0;i<12;i++){const x=i*w/11,y=horizon-u*.075*i/11;line(c,[[x,y],[x,y+u*.029]],'#121720',u*.006);}
+  if(cam.mode==='wide'){for(const [dx,col,wd] of [[0,'#a0a0a0',.006],[.015,'#787e85',.008]]){c.beginPath();c.moveTo(w*(.30+dx),h);c.bezierCurveTo(w*(.13+dx),h*.79,w*(.53+dx),h*.57,w*(.82+dx),h*.53);c.strokeStyle=col;c.lineWidth=u*wd;c.stroke();}}
+  else if(cam.mode==='side'){c.beginPath();c.moveTo(0,h*.84);c.lineTo(w*.36,h);c.strokeStyle='#6d562f';c.lineWidth=u*.015;c.stroke();}
+  if(cam.mode!=='front'){const x=w*.62;line(c,[[x,horizon],[x,h*.097],[x+w*.074,h*.055]],'#20242a',u*.009);line(c,[[x+w*.057,h*.059],[x+w*.088,h*.050]],'#d2d4d2',u*.005);}
+ }
+ // Ground light anchored to the same projected front of the car, not a fixed overlay.
+ const p=l.project([0,.015,3.6]),p2=l.project([0,.015,5.4]);
+ if(p&&p2){const px=(p[0]+p2[0])*.5,py=(p[1]+p2[1])*.5,rx=u*(top?.13:cam.mode==='front'?.48:.29),ry=u*(top?.18:.105);c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,px,py,rx,ry,'236,200,157',.66);nightDriveGlow(c,px,py,rx*.69,ry*.58,'255,236,209',.58);c.restore();}
+}
+function moonDriftCar(c,l,t){
+ const faces=moonDriftBody().concat(moonDriftWheels(t)),draw=[];
+ for(const f of faces){const p=f.v.map(l.project);if(p.some(v=>!v))continue;draw.push({p,m:f.m,depth:p.reduce((n,v)=>n+v[2],0)/p.length-f.bias});}
+ draw.sort((a,b)=>b.depth-a.depth);
+ const {u,cam}=l;
+ const ground=l.project([0,0,0]),front=l.project([0,0,1.36]),rear=l.project([0,0,-1.48]);
+ if(ground&&front&&rear){const dx=front[0]-rear[0],dy=front[1]-rear[1];c.save();c.translate(ground[0],ground[1]);c.rotate(Math.atan2(dy,dx));nightDriveGlow(c,0,0,Math.max(u*.075,Math.hypot(dx,dy)*.79),u*(cam.mode==='top'?.075:.042),'0,0,0',.91);c.restore();}
+ const y0=l.bottom-u*.34,y1=l.bottom;
+ const mats={blueSide:grad(c,0,y0,0,y1,[[0,'#122b49'],[.23,'#16446a'],[.40,'#0b233d'],[.53,'#071729'],[.67,'#030b14'],[1,'#020407']]),blueTop:grad(c,0,y0,0,y1,[[0,'#14283e'],[.37,'#143453'],[.65,'#0a2138'],[1,'#06101e']]),shoulder:grad(c,0,y0,0,y1,[[0,'#41617b'],[.24,'#1f3c58'],[.55,'#14527b'],[.77,'#0b1d30'],[1,'#101923']]),roof:grad(c,0,y0,0,y1,[[0,'#243b55'],[.45,'#0b1a2a'],[1,'#050c16']]),glass:grad(c,0,y0,0,y1,[[0,'#293543'],[.28,'#0b101a'],[.7,'#030509'],[1,'#0e1822']]),chrome:'#818891',chromeDim:'#323a42',grille:'#080b10',dark:'#070a0e',rubber:'#111217',rubberSide:'#17191f',tread:'#101217',rim:'#111722',spoke:'#333e49',hub:'#10151d',lamp:'#f9fbf6',warmLamp:'#ffe5c4',tail:'#662522'};
+ for(const f of draw)moonDriftPolygon(c,f.p,mats[f.m]||'#111');
+ if(Math.cos(cam.yaw)>.17&&cam.mode!=='top'){
+  const intensity=clamp(Math.cos(cam.yaw)*1.1);
+  c.save();c.globalCompositeOperation='screen';
+  for(const k of [-1,1])for(const [x,y,r] of [[.72,.68,.039],[.36,.38,.021]]){const p=l.project([k*x,y,2.47]);if(p)nightDriveGlow(c,p[0],p[1],u*r,u*r,'255,239,216',.39*intensity);}
+  c.restore();
+ }
+ // Tire smoke follows the actual rear axle with deterministic advected particles.
+ const p=l.project([0,.15,-1.48]);
+ if(p&&cam.mode!=='front'){
+  const direction=cam.mode==='top'?-1:-Math.sign(Math.sin(cam.yaw)||1);
+  for(let i=0;i<14;i++){const q=((t*.48+i/14)%1+1)%1,fade=Math.sin(Math.PI*q)*.21;const rx=u*(.025+.10*q),ry=u*(.018+.066*q);
+   nightDriveGlow(c,p[0]+direction*u*(.035+.35*q),p[1]-u*(.012+.09*q)+u*.03*Math.sin(i*2.4+t),rx,ry,'117,128,149',fade);
+  }
+ }
+}
+function moonDrift(c,w,h,s,t,m){
+ const l=moonDriftLayout(w,h,t);moonDriftEnvironment(c,l,t,s);moonDriftCar(c,l,t);
+ const {left,right,base,u}=l,points=moonDriftSpectrum(s);
+ // Thin white left-weighted spectral trace, all 64 bands independently retained.
+ line(c,points.map(p=>[left+(right-left)*p.x,base-p.y*u*.105]),'#bfc1c7',Math.max(.8,u*.0017));
+ const font='"Segoe UI","DejaVu Sans",Arial,sans-serif';
+ styledCaption(c,m,'artist',l.artist,[{font,weight:'900',color:'#dad9d7'}]);
+ styledCaption(c,m,'track',l.track,[{font,weight:'900',color:'#e14e48'}]);
+ const clock=whiteReliefClock(t,s.duration),tx=left+(right-left)*.54,ty=h*.875;
+ c.save();c.font='900 '+Math.round(u*.029)+'px '+font;c.textAlign='right';c.textBaseline='middle';c.fillStyle='#e1e0df';c.fillText(clock.text,right,ty);c.restore();
+ line(c,[[tx,h*.916],[right,h*.916]],'#8d8d90',Math.max(.6,u*.0011));
+ line(c,[[tx,h*.916],[tx+(right-tx)*clock.fraction,h*.916]],'#d7d7da',Math.max(.8,u*.0017));
+ c.beginPath();c.arc(tx+(right-tx)*clock.fraction,h*.916,u*.009,0,Math.PI*2);c.fillStyle='#d7d7da';c.fill();
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

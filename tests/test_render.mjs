@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,26);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,27);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,104); console.log('104 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,108); console.log('108 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1377,4 +1377,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  render(ctx,preset,{artist:'СӘУЛЕ',track:'NIGHT DRIVE',extra:'SONOMOTION'},full,2,640,360,{});
  const d=ctx.getImageData(0,0,640,360).data;let orange=0;for(let y=35;y<115;y++)for(let x=160;x<480;x++){const i=(y*640+x)*4;if(d[i]>130&&d[i]>d[i+1]*1.25&&d[i]>d[i+2]*1.7)orange++;}assert(orange>350,'filled warm title and wave');
  console.log('Night drive: filled title, low-frequency wave profile and continuous bolt morph PASS');
+}
+
+{
+ const {moonDriftCamera,moonDriftProjection,moonDriftLayout,moonDriftSpectrum}=await import('../web/engine.js');
+ const q=emptySignal();assert(moonDriftSpectrum(q).every(p=>p.y===0));
+ for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;assert(moonDriftSpectrum(a).some(p=>p.y>0),'lost frequency '+i);}
+ assert.equal(moonDriftCamera(0).mode,'side');assert.equal(moonDriftCamera(3).mode,'wide');assert.equal(moonDriftCamera(5).mode,'front');assert.equal(moonDriftCamera(6).mode,'top');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(let i=0;i<522;i+=3){const t=i/30,l=moonDriftLayout(w,h,t);for(const x of [-1,1])for(const y of [0,1.53])for(const z of [-2.43,2.43])assert(l.project([x,y,z]).every(Number.isFinite));assert(l.left>=0&&l.right<=w&&l.bottom<h);assert.deepEqual(l.project([0,0,0]),moonDriftLayout(w,h,t).project([0,0,0]));}
+ const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),preset={scene:'moonDrift'},m={artist:'Әнші',track:'Название песни'},imgs=[];
+ for(const t of [2,5,6,8]){render(ctx,preset,m,q,t,640,360);const b=canvas.toBufferSync('png');assert(b.length>1000);render(ctx,preset,m,q,t,640,360);assert(b.equals(canvas.toBufferSync('png')));imgs.push(b);}
+ assert(imgs.every((a,i)=>imgs.slice(i+1).every(b=>!a.equals(b))),'camera views identical');
+ console.log('Moonlight drift: all 64 bands, camera views, deterministic mesh projection and four layouts PASS');
 }
