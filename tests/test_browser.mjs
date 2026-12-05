@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync,rmSync,readdirSync,readFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,readdirSync,readFileSync,copyFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -23,6 +23,44 @@ try{
  const brandResponse=await fetch(base+'/sonomotion.png');assert(brandResponse.ok);assert(['image/png','image/webp'].includes(brandResponse.headers.get('content-type')));
  const brandBounds=await page.locator('.brand img.mark').boundingBox();assert(brandBounds.width===40&&brandBounds.height===40);
  await page.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
+ // Compact header, no duplicate music or import controls. Keep the only
+ // music chooser and existing catalog refresh semantics.
+ assert.equal(await page.locator('#chooseMusicTop,#choosePreset,#presetFile,.catalog-import').count(),0);
+ assert.equal(await page.locator('#chooseMusic').count(),1);
+ assert.equal(await page.locator('.side-title #count + #refresh').count(),1);
+ assert.equal((await page.locator('#refresh').textContent()).trim(),'');
+ assert.equal(await page.locator('#refresh svg').count(),1);
+ assert.equal(await page.locator('#refresh').getAttribute('aria-label'),'Обновить список визуализаций');
+ const refreshBounds=await page.locator('#refresh').boundingBox();assert.equal(refreshBounds.width,refreshBounds.height);assert(refreshBounds.width<=32);
+ assert.equal(await page.locator('#catalog .preset[data-access="premium"]').count(),0);
+ assert.equal(await page.locator('#catalog .preset-crown:not([hidden])').count(),0);
+ assert.equal(await page.locator('#catalog .preset[data-access="free"]').count(),await page.locator('#catalog .preset').count());
+ // Exercise the dormant classification in an isolated test page; no real
+ // stock ID is designated paid in production and no purchase occurs.
+ const premiumPage=await browser.newPage();
+ try{
+  await premiumPage.route('**/app.js',async route=>{
+   const response=await route.fetch(),src=await response.text(),marker='const premiumPresetIds=new Set();';
+   assert(src.includes(marker));await route.fulfill({response,body:src.replace(marker,"const premiumPresetIds=new Set(['05-halo']);")});
+  });
+  await premiumPage.goto(base);
+  await premiumPage.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
+  await premiumPage.locator('#catalogAll').click();
+  const marked=premiumPage.locator('#catalog button[data-id="05-halo"]');
+  assert.equal(await marked.getAttribute('data-access'),'premium');
+  assert(await marked.locator('.preset-crown').isVisible());
+  assert.equal(await premiumPage.locator('.preset-crown:visible').count(),1);
+  await premiumPage.evaluate(()=>document.addEventListener('sonomotion:premium-request',e=>{window.__requestedPremium=e.detail.presetId;}));
+  const before=await premiumPage.locator('#sceneName').textContent();
+  await marked.click();
+  assert.equal(await premiumPage.evaluate(()=>window.__requestedPremium),'05-halo');
+  assert.equal(await premiumPage.locator('#sceneName').textContent(),before);
+  assert.match(await premiumPage.locator('#status').textContent(),/Покупка пока недоступна/);
+  await premiumPage.locator('#catalogCategories').click();await openCategory(premiumPage,'05-halo');
+  assert(await marked.locator('.preset-crown').isVisible());
+ }finally{await premiumPage.close();}
+ console.log('Browser: compact header, removed import/music duplicate, all-free catalog and isolated future premium marker PASS');
+
  // The real embedded font must load without relying on host fonts or network.
  const multilingual='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяӘҒҚҢӨҰҮҺІәғқңөұүһі0123456789';
  const fontLoaded=await page.evaluate(async sample=>{
@@ -304,17 +342,16 @@ try{
  console.log('Browser: viewport-fit controls, scroll boundaries and vertical preview volume PASS');
  // The visible file controls are keyboard-operable buttons, not labels
  // pointing at hidden inputs. Capture the actual native chooser event.
- for(const [selector,key] of [['#chooseMusicTop','Enter'],['#chooseMusic','Enter'],['#choosePreset','Space'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
+ for(const [selector,key] of [['#chooseMusic','Enter'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
   const chooser=page.waitForEvent('filechooser');
   await page.locator(selector).focus();await page.keyboard.press(key);
   const picked=await chooser;
-  if(selector==='#chooseMusicTop'||selector==='#chooseMusic'){
+  if(selector==='#chooseMusic'){
    assert.equal(await picked.element().getAttribute('id'),'music');
    const filter=await picked.element().getAttribute('accept');
    for(const ext of ['.mp3','.wav','.flac','.m4a','.ogg','.aac','.opus','.wma'])assert(filter.split(',').includes(ext));
    assert(!filter.includes('video/'));
   }
-  if(selector==='#choosePreset')assert.equal(await picked.element().getAttribute('id'),'presetFile');
   await picked.setFiles([]);
  }
  // Cancelling a second photo chooser must not cancel the first in-flight image.
@@ -392,7 +429,7 @@ try{
  let held=false;
  await page.route('**/api/audio/analysis/write?*',async route=>{if(!held){held=true;enteredAnalysis();await gate;}await route.continue();});
  const topMusicChooser=page.waitForEvent('filechooser');
- await page.locator('#chooseMusicTop').click();
+ await page.locator('#chooseMusic').click();
  await (await topMusicChooser).setFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
  try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#chooseMusic').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
  await page.unroute('**/api/audio/analysis/write?*');
@@ -632,7 +669,7 @@ try{
  try{
   await page.locator('#export').click();
   await page.waitForFunction(()=>window.__frameUploadStarted,{},{timeout:30000});
-  for(const selector of ['#chooseMusic','#choosePreset','#fields button[aria-label^="Выбрать:"]'])assert(await page.locator(selector).isDisabled());
+  for(const selector of ['#chooseMusic','#refresh','#fields button[aria-label^="Выбрать:"]'])assert(await page.locator(selector).isDisabled());
   await page.locator('#cancel').click();
   await page.waitForFunction(()=>window.__frameUploadAborted&&!document.getElementById('export').disabled,{},{timeout:30000});
   assert.match(await page.locator('#status').textContent(),/Экспорт отменён/);
@@ -766,19 +803,9 @@ try{
  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=red:s=160x90:r=30:d=0.3','-f','lavfi','-i','color=c=blue:s=160x90:r=30:d=0.3','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-pix_fmt','yuv420p',video]);
  const manifest={version:1,id:'video-loop-test',name:'Video loop test',scene:'layers',assets:['loop.webm'],texts:[{id:'track',label:'Название',default:'Video loop test'}],images:[{id:'toString',label:'Фото вместо видео'}],layers:[{type:'video',field:'toString',asset:'loop.webm',w:1,h:1,fit:'cover'}]};
  execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
- // Import owns its transaction until the catalog has been refreshed.
- let importEntered,importRelease;
- const importGate=new Promise(resolve=>importRelease=resolve),importStarted=new Promise(resolve=>importEntered=resolve);
- const importRoute='**/api/import?*';
- await page.route(importRoute,async route=>{importEntered();await importGate;await route.continue();});
- try{
-  await page.locator('#presetFile').setInputFiles(presetFile);await importStarted;
-  for(const selector of ['#choosePreset','#presetFile','#refresh','#export'])assert(await page.locator(selector).isDisabled());
- }finally{importRelease();}
- await page.locator('#catalog button[data-id="video-loop-test"]').waitFor({state:'attached'});
- await page.waitForFunction(()=>!document.getElementById('choosePreset').disabled);
- await page.unroute(importRoute);
- console.log('Preset import locks competing import and export until catalog refresh: PASS');
+ // Existing .mvpreset packages in the library remain supported after the import UI is removed.
+ copyFileSync(presetFile,join(info.folder,'video-loop.mvpreset'));
+ await page.locator('#refresh').click();await page.locator('#catalog button[data-id="video-loop-test"]').waitFor({state:'attached'});
  await openCategory(page,"05-halo");await page.locator('#catalog button[data-id="05-halo"]').click();
  await page.waitForFunction(()=>!document.getElementById('export').disabled);
  await page.locator('#seek').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -1016,21 +1043,6 @@ try{
  assert(displayedChange>0&&displayedChange<10,driftStatus);
  assert.deepEqual(errors,[]);
  console.log('Browser: short-track measured tempo range through native disk analysis PASS');
-
- // An ordinary media file can be imported without building a preset by hand.
- const previousPresetFiles=readdirSync(info.folder);
- await page.locator('#presetFile').setInputFiles({name:'Повреждённый.mp4',mimeType:'video/mp4',buffer:Buffer.from('not a video')});
- await page.waitForFunction(()=>document.getElementById('status').classList.contains('error')&&!document.getElementById('choosePreset').disabled);
- assert.deepEqual(readdirSync(info.folder),previousPresetFiles);
- await page.locator('#presetFile').setInputFiles({name:'Личный видеофон.webm',mimeType:'video/webm',buffer:readFileSync(video)});
- await page.waitForFunction(()=>document.getElementById('sceneName').textContent==='Личный видеофон'&&!document.getElementById('choosePreset').disabled);
- assert.match(await page.locator('#status').textContent(),/^Видео добавлено/);
- const directVideoFiles=readdirSync(info.folder).filter(name=>!previousPresetFiles.includes(name));
- assert.equal(directVideoFiles.length,1);
- assert.match(directVideoFiles[0],/^video-[a-f0-9]{16}\.mvpreset$/);
- await page.locator('#seek').evaluate(el=>{el.value='0.32';el.dispatchEvent(new Event('input',{bubbles:true}));});
- await page.waitForFunction(()=>{const c=document.getElementById('preview'),p=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return p[2]>p[0]+80;});
- console.log('Browser: raw local video becomes a selectable preset and malformed media leaves the library intact PASS');
 
  // The local decoder must work even if the audio output device cannot open.
  const fallbackPage=await browser.newPage(),fallbackErrors=[];
