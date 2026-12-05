@@ -5841,7 +5841,7 @@ export function alpineResonanceRockUV(X,Y,bank){
 }
 function alpineResonanceBackdrop(c,l){
  const aspect=l.w/l.h,key=aspect.toFixed(4),W=aspect>=1.3?1120:760,H=Math.round(W/aspect);
- const bg=stageTexture(c,'alpine-resonance-background-v3:'+key,W,H,(d,i,x,y)=>{
+ const bg=stageTexture(c,'alpine-resonance-background-v4:'+key,W,H,(d,i,x,y)=>{
   const X=aspect<1.3?.13+x*.74:x,Y=y;
   const dx=(X-1.04)*1.42,dy=Y-.556,warm=Math.exp(-dx*dx*7.8-dy*dy*61),broad=Math.exp(-dx*dx*1.85-dy*dy*8.5);
   const blue=Math.exp(-((X-.16)**2*2.8+(Y-.41)**2*7.4));
@@ -5858,8 +5858,12 @@ function alpineResonanceBackdrop(c,l){
   col=alpineMix(col,dark,density*(.67+.29*small));
   const blueEdge=clamp((.56-n)*2.0)*clamp((small-.34)*2.8)*blue;
   col=alpineMix(col,[14,82,139],blueEdge*.44);
+  // Irregular blue cloud openings, not uniform light over the entire sky.
+  const opening=clamp((.49-n)*4.2)*clamp((small-.28)*3.4)*blue;
+  const northwest=clamp((.65-X)*2.9)*Math.exp(-Math.pow((Y-.34)/.24,2));
+  col=alpineMix(col,[10,65,119],opening*northwest*.52);
   for(let j=0;j<3;j++){
-   const boundary=alpineCloudEdge(X,j),offset=Y-boundary,side=clamp((X-(.61+j*.038))*5.5);
+   const boundary=alpineCloudEdge(X,j)+.030*(alpineNoise(X*18.4,Y*12.1,2955+j)-.5)+.009*(stageNoise(X*76,Y*49,2959+j)-.5),offset=Y-boundary,side=clamp((X-(.61+j*.038))*5.5);
    const interruption=clamp((alpineNoise(X*12.1,Y*18.7,2950+j)-.27)*3.1);
    const edge=Math.exp(-Math.pow(offset/(.006+j*.002),2))*side*interruption;
    const body=Math.exp(-Math.pow((offset+.027)/(.047+j*.008),2))*side;
@@ -5915,12 +5919,14 @@ export function alpineResonanceBands(s){
 }
 export function alpineResonancePoint(l,s,t,ring,angle,prepared=null){
  const a=prepared||alpineResonanceBands(s),q=angle,scale=[1,.646,.375][ring],phase=t*(.34+ring*.037)+ring*.94;
- const harmonic=[.106,.109,.096][ring]*Math.sin(q*3+phase)+.055*Math.sin(q*2-phase*.62+ring*.87)+.033*Math.sin(q*5+phase*.56+ring);
+ // Persistent asymmetry plus independent bending; phase changes deform the
+ // outline rather than rotating its whole tilted silhouette.
+ const harmonic=[.078,.083,.071][ring]*Math.sin(q*3+phase)+.041*Math.sin(q*2-phase*.62+ring*.87)+.024*Math.sin(q*5+phase*.56+ring)+[.039,.059,.048][ring]*Math.cos(2*q+1.04)+.022*Math.cos(4*q+.38*ring);
  const f=((q/(Math.PI*2)%1+1)%1)*64,i=Math.floor(f)%64,j=(i+1)%64,v=a.bands[i]*(1-(f-Math.floor(f)))+a.bands[j]*(f-Math.floor(f));
  const reactive=(.031*a.bass*Math.sin(q*3-phase*1.2)+.038*v+.015*a.attack*Math.sin(q*4+phase))*([1,.84,.72][ring]);
  const r=scale*(1+harmonic+reactive),ry=l.r*[.773,.834,.955][ring];
  const dx=l.r*r*Math.cos(q),dy=ry*r*Math.sin(q);
- return {x:l.cx+dx+l.r*.010*ring*Math.sin(q*2+phase),y:l.ringCenters[ring]+dy+l.ry*.010*ring*Math.cos(q*3-phase),v};
+ return {x:l.cx+dx-dy*[.035,.13,.10][ring]+l.r*.010*ring*Math.sin(q*2+phase),y:l.ringCenters[ring]+dy+l.ry*.010*ring*Math.cos(q*3-phase),v};
 }
 export function alpineResonanceSpectrum(l,s,t,ring){
  const a=alpineResonanceBands(s),n=[356,256,180][ring],out=[];
@@ -5936,14 +5942,33 @@ export function alpineResonanceSpectrum(l,s,t,ring){
    const center=centers[k]+.17*Math.sin(t*.76+k*1.9+ring*.65)+ring*.13;
    const dist=Math.atan2(Math.sin(q-center),Math.cos(q-center));
    const strength=a.groups[k]*gains[k]*(.64+.36*a.bass+.35*a.attack);
-   local=Math.max(local,Math.exp(-dist*dist/(.017+.010*(k%2)))*strength);
+   // A broad shoulder and a narrow bright crest follow the same frequency
+   // group; the glow cannot travel independently of the actual bars.
+   const width=.017+.010*(k%2),crest=Math.exp(-dist*dist/width),shoulder=Math.exp(-dist*dist/(width*3.2));
+   local=Math.max(local,(.77*crest+.23*shoulder)*strength);
   }
   const level=clamp(.13*p.v+.87*local),peak=Math.pow(level,1.12),base=l.u*[.0054,.0025,.0019][ring];
   const height=base+l.u*[.103,.046,.032][ring]*peak*(.55+.25*a.bass+.20*a.attack);
   out.push({x:p.x,y:p.y,nx,ny,height,level,base,ring,angle:q});
  }return out;
 }
-function alpineResonanceRings(c,l,s,t){
+// The reference has soft, spatially coherent flashes over adjacent ticks.
+ // Locate strict local maxima on the closed ring, including its seam.
+ export function alpineResonanceFlashPeaks(bars){
+  const n=bars.length;if(n<3)return [];
+  const peaks=[];
+  for(let i=0;i<n;i++){
+   const p=bars[i],prev=bars[(i+n-1)%n],next=bars[(i+1)%n];
+   if(p.level>=.24&&p.level>prev.level&&p.level>=next.level)peaks.push(p);
+  }
+  const spacing=Math.max(2,Math.round(n*.032)),chosen=[];
+  for(const p of peaks.sort((a,b)=>b.level-a.level)){
+   if(chosen.every(q=>Math.abs(Math.atan2(Math.sin(p.angle-q.angle),Math.cos(p.angle-q.angle)))>=spacing*2*Math.PI/n))chosen.push(p);
+   if(chosen.length===7)break;
+  }
+  return chosen;
+ }
+ function alpineResonanceRings(c,l,s,t){
  const audio=alpineResonanceBands(s);
  c.save();c.globalCompositeOperation='screen';
  for(let ring=0;ring<3;ring++){
@@ -5952,6 +5977,16 @@ function alpineResonanceRings(c,l,s,t){
   c.save();c.shadowColor='#287fc7';c.shadowBlur=l.u*(.023+.012*audio.energy);
   line(c,closed,'rgba(26,104,166,'+(.12+.09*audio.energy)+')',l.u*(ring===0?.013:.007));c.restore();
   line(c,closed,'rgba(58,141,195,.17)',Math.max(.48,l.u*.00085));
+  // Draw compact tangent-aligned light pools behind the discrete white ticks.
+  // Their positions derive from the same normals and audio envelope as the bars.
+  for(const p of alpineResonanceFlashPeaks(bars)){
+   const strength=clamp((p.level-.24)/.76),x=p.x+p.nx*p.height*.18,y=p.y+p.ny*p.height*.18;
+   c.save();c.translate(x,y);c.rotate(Math.atan2(p.ny,p.nx)+Math.PI/2);
+   const width=l.u*[.086,.059,.041][ring]*(.55+.55*strength),depth=l.u*[.043,.029,.021][ring]*(.65+.65*strength);
+   nightDriveGlow(c,0,0,width,depth,'45,151,225',.24*strength);
+   nightDriveGlow(c,0,0,width*.58,depth*.58,'164,225,255',.28*strength);
+   c.restore();
+  }
   // Batch bars by opacity; preserve fine cyan-white tick edges and the measured
   // soft body of strong flashes. Each bar grows both inward and outward.
   for(let bucket=0;bucket<8;bucket++){

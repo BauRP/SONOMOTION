@@ -1491,3 +1491,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  console.log('Alpine resonance: cliff surface texture varies on both axes PASS');
 }
+
+{
+ const {alpineResonanceLayout,alpineResonanceSpectrum,alpineResonanceFlashPeaks}=await import('../web/engine.js');
+ const quiet=emptySignal(),loud=emptySignal();loud.bands.fill(.85);loud.bass=.9;loud.beat=.9;loud.onset=.8;loud.energy=.9;
+ for(const [w,h] of [[1072,600],[720,1280],[720,720],[720,900]])for(let ring=0;ring<3;ring++)for(const t of [0,3,5.6,8,10.4,13.6,15.5]){
+  const l=alpineResonanceLayout(w,h),a=alpineResonanceSpectrum(l,loud,t,ring),q=alpineResonanceSpectrum(l,quiet,t,ring),p=alpineResonanceFlashPeaks(a);
+  assert.equal(alpineResonanceFlashPeaks(q).length,0);assert(p.length>0&&p.length<=7);assert(p.every(v=>a.includes(v)&&v.level>=.24));assert.deepEqual(p,alpineResonanceFlashPeaks(a));
+ }
+ const seam=[.8,.4,.1,.5,.1,.2,.1,.4].map((level,i)=>({level,angle:i*Math.PI/4}));assert(alpineResonanceFlashPeaks(seam).includes(seam[0]));
+ console.log('Alpine resonance: coherent local flash peaks, seam and silence PASS');
+}
