@@ -1457,7 +1457,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
   const l=alpineResonanceLayout(w,h);
   for(let ring=0;ring<3;ring++){
-   const a=alpineResonanceSpectrum(l,quiet,2,ring);assert.equal(a.length,[300,236,176][ring]);assert(a.every(p=>p.height===p.base));
+   const a=alpineResonanceSpectrum(l,quiet,2,ring);assert.equal(a.length,[356,256,180][ring]);assert(a.every(p=>p.height===p.base));
    for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(alpineResonanceSpectrum(l,s,2,ring).some(p=>p.height>p.base));}
    for(const t of [0,3,8,13.6,15.5]){const p=alpineResonancePoint(l,loud,t,ring,0),q=alpineResonancePoint(l,loud,t,ring,Math.PI*2);assert(Math.hypot(p.x-q.x,p.y-q.y)<1e-7);const r=alpineResonanceSpectrum(l,loud,t,ring);assert(r.every(p=>Number.isFinite(p.height)&&p.x>0&&p.x<w&&p.y>0&&p.y<h));assert.deepEqual(r,alpineResonanceSpectrum(l,loud,t,ring));}
   }
@@ -1465,4 +1465,20 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),p={scene:'alpineResonance'},m={title:'Әуен / MUSIC',subtitle:'Музыка'};
  render(ctx,p,m,quiet,4,640,360);const q=canvas.toBufferSync('png');render(ctx,p,m,loud,4,640,360);const a=canvas.toBufferSync('png');assert(!q.equals(a));render(ctx,p,m,loud,4,640,360);assert(a.equals(canvas.toBufferSync('png')));
  console.log('Alpine resonance: closed contours, all 64 bands, silence, three rings and four formats PASS');
+}
+
+{
+ const {alpineResonanceLayout,alpineResonanceSpectrum,alpineResonanceBands}=await import('../web/engine.js');
+ const l=alpineResonanceLayout(1072,600),q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.bass=.9;a.beat=.9;a.onset=.8;a.energy=.9;
+ assert(l.ringCenters[0]<l.ringCenters[1]&&l.ringCenters[1]<l.ringCenters[2]);
+ assert.equal(alpineResonanceBands(a).groups.length,5);
+ for(const t of [0,5.6,8,10.4,13.6,14.4]){
+  for(let ring=0;ring<3;ring++){
+   const rows=alpineResonanceSpectrum(l,a,t,ring),quiet=alpineResonanceSpectrum(l,q,t,ring);
+   assert(rows.every(p=>Math.abs(Math.hypot(p.nx,p.ny)-1)<1e-6));assert(quiet.every(p=>p.height===p.base));
+   assert(Math.max(...rows.map(p=>p.height))>Math.max(...quiet.map(p=>p.height))*2);
+   assert(rows.some(p=>p.level<.2)&&rows.some(p=>p.level>.3));
+  }
+ }
+ console.log('Alpine resonance: separate contour centers, local frequency accents and two-sided normal geometry PASS');
 }
