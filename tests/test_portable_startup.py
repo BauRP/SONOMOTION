@@ -1,6 +1,9 @@
 """Exercise the actual packaged application, not the Python source."""
 import io, json, math, os, pathlib, queue, shutil, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, wave, zipfile
-STOCK={'01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit'}
+# The package inventory is the independent required stock contract.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from package_inventory import STOCK as STOCK_RENDERERS
+STOCK = set(STOCK_RENDERERS)
 
 def check_export(post, ffmpeg, output):
     frames = 12

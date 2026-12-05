@@ -1345,3 +1345,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const a=turbineCamera(w,h,0),b=turbineCamera(w,h,5);assert.notDeepEqual(turbineProject(a,-3.65,2.02,10),turbineProject(b,-3.65,2.02,10));assert.equal(turbineProject(a,0,0,a.z),null);assert.deepEqual(turbineCamera(w,h,5),b);}
  console.log('Turbine corridor: shared perspective, all 64 bands, darkness and deterministic camera PASS');
 }
+
+{
+ const {turbineCamera,turbineProject,turbineLights,turbineSpectrum}=await import('../web/engine.js');
+ const c=new Canvas(480,270),ctx=c.getContext('2d'),p={scene:'turbineCorridor'},s=emptySignal();
+ s.bands.fill(.8);s.onset=.8;s.beat=.9;s.duration=255;
+ // First ring crosses the near plane at multiple times: check actual rendering, not just helpers.
+ for(const t of [4.9,5.3,5.7,6.1,6.5,7,8,9.8,11.6,13.9,14.5,15.2]){
+  render(ctx,p,{track:'Әуен',artist:'Music'},s,t,480,270,{});
+  assert(c.toBufferSync('png').length>1000);
+ }
+ const uniform=turbineSpectrum(s);assert(uniform[0].height>uniform[63].height*3);
+ console.log('Turbine near-plane regression and spectral taper PASS');
+}
