@@ -553,7 +553,7 @@ def read_preset(p,*,check_resources=False):
         if not isinstance(m,dict): raise ValueError('Неверный манифест')
         if type(m.get('version')) is not int or m['version']!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
         if len(m['name'])>160: raise ValueError('Слишком длинное название')
-        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','skull','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','layers'): raise ValueError('Неизвестная сцена')
+        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','skull','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','retroLights','layers'): raise ValueError('Неизвестная сцена')
         for key in ['texts','images']:
             fields=m.get(key,[])
             if not isinstance(fields,list) or len(fields)>12 or any(not isinstance(f,dict) or not isinstance(f.get('id'),str) or not SAFE_ID.fullmatch(f['id']) or f['id'] in RESERVED_IDS or not isinstance(f.get('label'),str) for f in fields): raise ValueError('Некорректные поля')
