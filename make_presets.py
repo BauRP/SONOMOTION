@@ -42,6 +42,7 @@ rows=[
  ('32-blue-rock','32 · Синий рок','blueRock',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[],{},'Сине-голубой портрет рок-гитариста, концертные прожекторы, технические сетки и полупрозрачные блоки, тонкая музыкальная волна, имя исполнителя и название песни.','22.mp4'),
  ('33-neon-hex','33 · Неоновый резонанс','neonHex',[field('track','Название песни','SONG NAME'),field('artist','Исполнитель','ARTIST NAME')],[C],{},'Неоновый перспективный коридор, зеркальные голубые спектральные панели, розовая шестиугольная рамка с диджеем и две золотистые надписи.','23.mp4'),
  ('34-retro-lights','34 · Ретро-огни','retroLights',[field('track','Название песни','RETRO LIGHTS'),field('artist','Исполнитель','Music Visualizer')],[],{},'Ночная дорога, фактурная луна, ретроавтомобиль, тонкий спектр и голубые вспышки фар.','24.mp4'),
+ ('35-sunset-vinyl','35 · Летний винил','sunsetVinyl',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name'),field('tracklist','Список треков','Intro - 1:51\nMusic Track feat Author 02 - 2:31\nMusic Track 03 - 2:12\nMusic Track 04 - 4:05\nMusic Track 05 - 3:35\nMusic Track 06 - 4:15\nMusic Track feat Author 07 - 5:01\nMusic Track 08 - 2:34\nMusic Track 09 - 2:15\nMusic Track (Remix) 10 - 2:57\nMusic Track 11 - 4:16\nOutro - 3:42',maxLength=1500)],[C],{},'Тёплый оранжевый фон, бумажный конверт с пальмами, вращающаяся виниловая пластинка, список треков, время и тонкая музыкальная волна.','25.mp4'),
 ]
 
 def build_presets(destination):
