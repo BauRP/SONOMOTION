@@ -1482,3 +1482,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  console.log('Alpine resonance: separate contour centers, local frequency accents and two-sided normal geometry PASS');
 }
+
+{
+ const {alpineResonanceRockUV}=await import('../web/engine.js');
+ for(const x of [.03,.14,.25,.76,.88,.97]){
+  const a=alpineResonanceRockUV(x,.65,true),b=alpineResonanceRockUV(x,.70,true);
+  assert(Math.abs(a[1]-b[1])>.20,'rock wall texture collapsed into vertical stripes');
+ }
+ console.log('Alpine resonance: cliff surface texture varies on both axes PASS');
+}
