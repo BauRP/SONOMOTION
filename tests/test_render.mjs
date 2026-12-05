@@ -1613,10 +1613,13 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {cyanCrowdLayout,cyanCrowdSpectrum}=await import('../web/engine.js');
+ const {cyanCrowdLayout,cyanCrowdSpectrum,cyanCrowdZoom,cyanCrowdClock}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
- const quiet=cyanCrowdSpectrum(q);assert.equal(quiet.samples.length,128);assert.equal(quiet.pulse,0);assert(quiet.samples.every(p=>p.bar===4&&p.edge===29&&p.outer===3));
- for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const d=cyanCrowdSpectrum(s);assert(d.samples.some(p=>p.bar>4));for(let j=0;j<64;j++)assert.equal(d.samples[j].bar,d.samples[127-j].bar);}
+ const quiet=cyanCrowdSpectrum(q);assert.equal(quiet.samples.length,128);assert.equal(quiet.pulse,0);assert(quiet.samples.every(p=>p.bar===4&&p.edge===29&&p.outer===3));assert.equal(cyanCrowdZoom(q),1);assert.equal(cyanCrowdClock(6.9),'00 : 06');assert.equal(cyanCrowdClock(65.1),'01 : 05');
+ for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const d=cyanCrowdSpectrum(s);assert(d.samples.some(p=>p.bar>4));assert(d.samples.some(p=>p.outer>3));for(let j=0;j<64;j++)assert.equal(d.samples[j].bar,d.samples[127-j].bar);}
+ const peak=emptySignal();peak.bass=1;peak.onset=1;peak.bands.fill(1);assert(Math.abs(cyanCrowdZoom(peak)-1.105)<1e-10);
+ const low=emptySignal();low.bands[0]=1;const side=cyanCrowdSpectrum(low).samples;assert(side[31].outer>side[0].outer&&side[95].outer>side[64].outer);
+ const flat=cyanCrowdSpectrum(peak).samples;assert(flat[0].bar<flat[5].bar);assert(flat.every(p=>p.bar<=99&&p.edge<=122&&p.outer<=75));
  for(const [w,h] of [[1078,604],[720,1280],[720,720],[720,900]]){const l=cyanCrowdLayout(w,h);for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
  const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'cyanCrowd'},m={artist:'ӘНШІ / MUSIC',track:'Музыка'};render(g,p,m,q,2,w,h);const quiet=c.toBufferSync('png');render(g,p,m,a,2,w,h);const loud=c.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,w,h);assert(loud.equals(c.toBufferSync('png')));}
  console.log('Cyan concert: 128 mirrored samples, 64 bands, silence, 4 layouts, deterministic raster PASS');
