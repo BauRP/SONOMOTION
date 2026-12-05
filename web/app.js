@@ -44,7 +44,7 @@ translations.set('24 · Турбинный коридор',['24 · Turbine corri
 translations.set('Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.',['Dark industrial corridor, rotating fans, colored musical light shafts, pipes, wet floor and spectrum.','Қараңғы өндірістік дәліз, айналатын желдеткіштер, түрлі түсті музыкалық сәулелер, құбырлар, дымқыл еден және спектр.']);
 translations.set('25 · Ночной разгон',['25 · Night drive','25 · Түнгі жарыс']);
 translations.set('Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.',['Wet night highway, retro-futuristic car, electrical discharges, streetlight reflections, orange music waveform and dimensional captions.','Түнгі дымқыл тасжол, ретрофутуристік көлік, электр разрядтары, шамдардың шағылысуы, қызғылт сары музыкалық толқын және көлемді жазулар.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -80,6 +80,8 @@ translations.set('Обновить список визуализаций',['Refr
 translations.set('Платная визуализация',['Premium visualization','Ақылы визуализация']);
 translations.set('Покупка пока недоступна.',['Purchasing is not available yet.','Сатып алу әзірге қолжетімсіз.']);
 translations.set('32 · Синий рок',['32 · Blue rock','32 · Көк рок']);
+translations.set('33 · Неоновый резонанс',['33 · Neon resonance','33 · Неондық резонанс']);
+translations.set('Неоновый перспективный коридор, зеркальные голубые спектральные панели, розовая шестиугольная рамка с диджеем и две золотистые надписи.',['Neon perspective corridor, mirrored cyan spectrum panels, pink hexagonal DJ frame and two golden captions.','Неонды перспективалы дәліз, айнадай көгілдір спектр панельдері, диджейі бар қызғылт алтыбұрыш және екі алтын түсті жазу.']);
 translations.set('Сине-голубой портрет рок-гитариста, концертные прожекторы, технические сетки и полупрозрачные блоки, тонкая музыкальная волна, имя исполнителя и название песни.',['Blue concert portrait of a rock guitarist, stage lights, technical grids and translucent blocks, thin music trace, artist and song title.','Рок гитаристінің көк концерттік портреті, сахна жарықтары, техникалық торлар, мөлдір блоктар, жіңішке музыкалық толқын және ән атауы.']);
 const staticLocale=[];
 function initStaticLocale(){
@@ -880,7 +882,7 @@ async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=
 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel','turbineCorridor']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel','turbineCorridor']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}

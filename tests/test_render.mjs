@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,33);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,34);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,132); console.log('132 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,136); console.log('136 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1556,4 +1556,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'blueRock'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC'};
  render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
  console.log('Blue rock: fixed portrait, 64 bands, 320 trace samples, quiet baseline and four layouts PASS');
+}
+
+{
+ const {neonHexLayout,neonHexSpectrum}=await import('../web/engine.js');
+ const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.bass=.85;a.sub=.7;a.onset=.9;a.beat=.8;a.energy=.8;
+ for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(neonHexSpectrum(x,2).ribs.some(r=>r.rows.some(v=>v.v>0)));}
+ for(let i=0;i<459;i+=3){const t=i/30,d=neonHexSpectrum(a,t);assert(d.ribs.length===11);assert(d.ribs.every(r=>r.rows.length===32&&r.rows.every(x=>Number.isFinite(x.v)&&x.v>=0&&x.v<=1)));assert(neonHexSpectrum(q,t).ribs.every(r=>r.rows.every(x=>x.v===0)));assert.deepEqual(d,neonHexSpectrum(a,t));}
+ for(const [w,h] of [[1082,604],[720,1280],[720,720],[720,900]]){const l=neonHexLayout(w,h);assert(l.cx-l.r>=0&&l.cx+l.r<=w&&l.cy-l.r>=0&&l.cy+l.r<=h);for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
+ const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'neonHex'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC'};
+ render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
+ console.log('Neon Hex: mirrored spectrum, all 64 bands, silence, 4 layouts and deterministic raster PASS');
 }
