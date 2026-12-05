@@ -4536,9 +4536,9 @@ function amberTunnel(c,w,h,s,t,m){
 export function silverOrbitLayout(w,h){
  const u=Math.min(w,h),compact=w/h<1.4,cx=w*.5,cy=h*.754,rx=Math.min(w*.273,u*.49),ry=rx*.097,side=Math.min(w*.252,h*.45);
  return {w,h,u,cx,cy,rx,ry,side,barCy:cy-h*.025,barRy:rx*.103,cover:{x:cx-side/2,y:cy-side*1.025,w:side,h:side},
- mark:{x:cx,y:h*.031,w:w*.30,h:h*.042,size:u*.034,safeInk:true},
- artist:{x:cx,y:h*.121,w:w*.85,h:h*.065,size:u*.055,safeInk:true},
- track:{x:cx,y:h*.191,w:w*.84,h:h*.052,size:u*.044,safeInk:true},
+ mark:{x:cx,y:h*.031,w:w*.30,h:h*.035,size:u*.026,safeInk:true},
+ artist:{x:cx,y:h*.121,w:w*.85,h:h*.065,size:u*.046,safeInk:true},
+ track:{x:cx,y:h*.191,w:w*.84,h:h*.052,size:u*.039,safeInk:true},
  clock:{x:cx,y:h*.921,w:Math.min(w*.70,side),h:h*.027,size:u*.017,safeInk:true},
  progress:{x:cx-side/2,y:h*.891,w:side,h:u*.008}};
 }
@@ -4554,9 +4554,9 @@ export function silverOrbitBars(w,h,s){
   const angle=Math.PI*(i+.5)/32,depth=Math.sin(angle),theta=near?Math.PI-angle:Math.PI+angle,v=levels[i];
   let bed=0,n=0;for(let j=Math.max(0,i-4);j<=Math.min(31,i+4);j++)if(Math.abs(j-i)>=2){bed+=levels[j];n++;}
   bed/=Math.max(1,n);
-  const focus=.12+.88*Math.pow(clamp((v-bed)/Math.max(.15,v)),1.10),power=Math.pow(v,1.72)*focus;
+  const focus=.065+.935*Math.pow(clamp((v-bed)/Math.max(.12,v)),.86),power=Math.pow(v,1.45)*focus;
   const scale=near?.27+.73*depth:.26+.43*depth,base=l.barCy+l.barRy*Math.sin(theta);
-  const width=l.u*.023*scale,height=Math.min(base-h*.23,l.u*(.016+.68*power)*scale);
+  const width=l.u*.020*scale,height=Math.min(base-h*.23,Math.max(width*.58,l.u*(.010+.75*power)*scale));
   a.push({index:(near?32:0)+i,lo:i*2,hi:i*2+2,x:l.cx+l.rx*.846*Math.cos(theta),y:base,height,width,depth:near?depth:-depth,near,power,v});
  }
  return a;
@@ -4612,18 +4612,18 @@ function silverOrbitPhoto(c,img,x,y,w,h){
 function silverOrbitBackground(c,w,h,l,img){
  const key=(w/h).toFixed(5);let a=silverOrbitBackgroundCache.get(key);
  if(!a){const bw=960,bh=Math.round(bw*h/w);a=stageCanvas(c,bw,bh);const g=a.getContext('2d');
- g.fillStyle=grad(g,0,0,0,bh,[[0,'#252936'],[.46,'#11151e'],[.71,'#0d1017'],[1,'#090a0e']]);g.fillRect(0,0,bw,bh);
+ g.fillStyle=grad(g,0,0,0,bh,[[0,'#202330'],[.46,'#0d101a'],[.71,'#0d1017'],[1,'#090a0e']]);g.fillRect(0,0,bw,bh);
  silverOrbitBackgroundCache.set(key,a);while(silverOrbitBackgroundCache.size>4)silverOrbitBackgroundCache.delete(silverOrbitBackgroundCache.keys().next().value);}
  c.drawImage(a,0,0,w,h);
- c.save();c.globalAlpha=.45;c.filter='grayscale(1) blur('+Math.max(1,l.u*.0035)+'px)';silverOrbitPhoto(c,img,0,-h*.23,w,h*1.02);c.restore();
- c.fillStyle=grad(c,0,0,0,h,[[0,'#171b3240'],[.30,'#12172554'],[.54,'#0c101a9c'],[.74,'#090b10ff'],[1,'#08090dff']]);c.fillRect(0,0,w,h);
- const fog=grad(c,0,h*.57,0,h*.75,[[0,'#b9c4da00'],[.43,'#c6c9d027'],[.53,'#e7e9ee44'],[.65,'#d5dbe91a'],[1,'#dfe6ff00']]);c.fillStyle=fog;c.fillRect(0,h*.57,w,h*.18);
+ c.save();c.globalAlpha=.27;c.filter='grayscale(1) blur('+Math.max(1,l.u*.0048)+'px)';silverOrbitPhoto(c,img,0,-h*.25,w,h*1.08);c.restore();
+ c.fillStyle=grad(c,0,0,0,h,[[0,'#12162650'],[.30,'#10142290'],[.54,'#0b0e18c9'],[.74,'#101018ff'],[1,'#08090dff']]);c.fillRect(0,0,w,h);
+ const fog=grad(c,0,h*.55,0,h*.77,[[0,'#b9c4da00'],[.26,'#a8adc31a'],[.45,'#c6c9d02b'],[.54,'#dce0e735'],[.70,'#b7bdcc19'],[1,'#dfe6ff00']]);c.fillStyle=fog;c.fillRect(0,h*.55,w,h*.22);
 }
 function silverOrbitReflection(c,l,img){
- const b=l.cover,start=l.cy+l.ry*.28,depth=l.h*.164,n=36,iw=img?.naturalWidth||img?.videoWidth||img?.width,ih=img?.naturalHeight||img?.videoHeight||img?.height;if(!iw||!ih)return;
+ const b=l.cover,start=l.cy+l.ry*.72,depth=l.h*.151,n=48,iw=img?.naturalWidth||img?.videoWidth||img?.width,ih=img?.naturalHeight||img?.videoHeight||img?.height;if(!iw||!ih)return;
  const sw=Math.min(iw,ih),sx=(iw-sw)/2,sy=(ih-sw)/2;
  c.save();c.beginPath();c.rect(b.x,start,b.w,depth);c.clip();
- for(let i=0;i<n;i++){const f=i/n,dy=depth/n; c.globalAlpha=.28*Math.pow(1-f,2);c.save();c.translate(b.x,start+i*dy+dy);c.scale(1,-1);drawPhoto(c,img,sx,sy+sw*(1-(i+1)/n),sw,sw/n,0,0,b.w,dy+.25);c.restore();}
+ for(let i=0;i<n;i++){const f=i/n,dy=depth/n; c.globalAlpha=.50*Math.pow(1-f,1.25);c.save();c.translate(b.x,start+i*dy+dy);c.scale(1,-1);drawPhoto(c,img,sx,sy+sw*(1-(i+1)/n),sw,sw/n,0,0,b.w,dy+.25);c.restore();}
  c.restore();
 }
 function silverOrbitDisc(c,l){
@@ -4637,8 +4637,8 @@ function silverOrbitDisc(c,l){
 function silverOrbitCapsule(c,b,l,glowOnly=false){
  const x=b.x,y=b.y-b.height,w=b.width,h=b.height,r=w/2;
  c.beginPath();c.roundRect(x-w/2,y,w,h,Math.min(r,h/2));
- if(glowOnly){c.fillStyle='rgba(240,244,255,'+(.23+.70*b.power)+')';c.fill();return;}
- if(h<=w*.92){c.fillStyle='#fcfdff';c.fill();return;}
+ if(glowOnly){c.fillStyle='rgba(240,244,255,'+(.10+.82*b.power)+')';c.fill();return;}
+ if(h<=w*1.08){c.fillStyle='#fcfdff';c.fill();return;}
  c.fillStyle=grad(c,x-w/2,y,x+w/2,y,[[0,'#c9ccd233'],[.48,'#20232a44'],[1,'#dbdfe780']]);c.fill();c.strokeStyle='#f8f9fb';c.lineWidth=Math.max(.65,l.u*.0030*(b.near?.88:.57));c.stroke();
  const inset=w*.25,ih=Math.min(h*.81,Math.max(w*.48,h*(.58+.25*b.v)));
  c.beginPath();c.roundRect(x-w/2+inset,b.y-ih-w*.10,w-2*inset,ih,Math.min((w-2*inset)/2,ih*.3));c.fillStyle='#ffffff';c.fill();
@@ -4647,7 +4647,7 @@ function silverOrbitCapsule(c,b,l,glowOnly=false){
 // Floor receives the visible spectrum's actual silhouette and power, fading
 // away from the ring. This is not a second independent visualizer.
 export function silverOrbitReflectionBars(l,bars){
- return bars.filter(b=>b.near).map(b=>({x:b.x,y:l.cy+l.ry*.84,height:Math.min(l.h*.13,b.height*.48),width:b.width*.70,alpha:.045+.16*b.power}));
+ return bars.filter(b=>b.near).map(b=>({x:b.x,y:l.cy+l.ry*.84,height:Math.min(l.h*.13,b.height*.62),width:b.width*.82,alpha:.025+.24*b.power}));
 }
 function silverOrbitSpectrumReflection(c,l,bars){
  c.save();c.filter='blur('+Math.max(1,l.u*.003)+'px)';
@@ -4660,7 +4660,7 @@ function silverOrbitBloom(c,l,bars,near){
  if(!silverOrbitGlow||silverOrbitGlow.width!==bw||silverOrbitGlow.height!==bh)silverOrbitGlow=stageCanvas(c,bw,bh);
  const g=silverOrbitGlow.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,bw,bh);g.setTransform(bw/w,0,0,bh/h,0,0);
  for(const b of bars)if(b.near===near)silverOrbitCapsule(g,b,l,true);
- c.save();c.globalCompositeOperation='screen';c.globalAlpha=.55;c.filter='blur('+Math.max(1,u*.014)+'px)';c.drawImage(silverOrbitGlow,0,0,w,h);c.restore();
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha=.60;c.filter='blur('+Math.max(1,u*.018)+'px)';c.drawImage(silverOrbitGlow,0,0,w,h);c.restore();
 }
 function silverOrbit(c,w,h,s,t,m,img){
  const l=silverOrbitLayout(w,h),cover=img.cover||silverOrbitDefault(c),back=img.background||cover,bars=silverOrbitBars(w,h,s);
