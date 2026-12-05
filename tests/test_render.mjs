@@ -1600,11 +1600,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 {
  const {crimsonVinylLayout,crimsonVinylAngle,crimsonVinylSpectrum}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.9;a.onset=.8;
- assert(crimsonVinylSpectrum(q).every(v=>v.height===5));assert(crimsonVinylSpectrum(a)[6].height>crimsonVinylSpectrum(a)[55].height*3);
- for(let i=0;i<64;i++){const x=emptySignal();x.bands[i]=1;assert(crimsonVinylSpectrum(x).some(v=>v.height>5));}
+ assert(crimsonVinylSpectrum(q).every(v=>v.height===3));assert(crimsonVinylSpectrum(a)[6].height>crimsonVinylSpectrum(a)[55].height*3);
+ for(let i=0;i<64;i++){const x=emptySignal();x.bands[i]=1;assert(crimsonVinylSpectrum(x).some(v=>v.height>3));}
+ const full=emptySignal();full.bands.fill(1);const bars=crimsonVinylSpectrum(full);assert.equal(bars.length,60);assert.equal(bars[0].x,0);assert.equal(bars.at(-1).x,1);assert(bars[0].height<30&&bars[1].height<30);assert(bars.slice(2,11).every(b=>b.height===99));assert(bars[34].height>bars[38].height&&bars[25].height>bars[22].height);assert(bars.every(b=>b.height>=3&&b.height<=99));
  assert(Math.abs(crimsonVinylAngle(1)-2.414)<1e-9);
  for(const [w,h] of [[1066,604],[720,1280],[720,720],[720,900]]){const l=crimsonVinylLayout(w,h);for(const b of [l.panel,l.portrait,l.disc,l.artist,l.track,l.meta,l.badge])assert(b.x-b.w/2>=-1e-8&&b.x+b.w/2<=w+1e-8&&b.y-b.h/2>=-1e-8&&b.y+b.h/2<=h+1e-8);assert(l.bar.x>=0&&l.bar.x+l.bar.w<=w);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'crimsonVinyl'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC',label:'Independent',format:'Vinyl & Digital',release:'2026'};
  render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));render(g,p,m,a,3,640,360);assert(!loud.equals(can.toBufferSync('png')));
+ const photo=new Canvas(64,64),pg=photo.getContext('2d');pg.fillStyle='#ccc';pg.fillRect(0,0,64,64);
+ m[APPEARANCE]={photo:{background:{opacity:0}}};render(g,p,m,a,2,640,360,{background:photo});assert(loud.equals(can.toBufferSync('png')));m[APPEARANCE].photo.background.opacity=100;render(g,p,m,a,2,640,360,{background:photo});assert(!loud.equals(can.toBufferSync('png')));delete m[APPEARANCE];
  console.log('Crimson Vinyl: 64 bands, downward spectrum, measured rotation, 4 layouts and deterministic raster PASS');
 }
