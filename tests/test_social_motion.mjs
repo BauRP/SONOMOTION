@@ -14,8 +14,8 @@ import vm from 'node:vm';
 import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes} from '../web/engine.js';
 const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
-assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]:[0,1]).includes(group));
-const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===16?15.27:group===15?17.4:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.8:group===1?16.5:15.3):3,sr=24000;
+assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]:[0,1]).includes(group));
+const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===17?15.37:group===16?15.27:group===15?17.4:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.8:group===1?16.5:15.3):3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
 const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
@@ -83,11 +83,11 @@ function difference(a,b){let sum=0,n=0;for(let i=0;i<a.length;i+=4*11){sum+=Math
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
  const response=await fetch(base+'/api/presets');assert(response.ok);
- const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,28);
+ const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,29);
  const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
  grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,256,256);
  g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);
- for(const p of presets.filter((p,i)=>landscape?p.id===(group===16?'27-midnight-lyrics':group===15?'26-moon-drift':group===14?'25-night-drive':group===13?'24-turbine-corridor':group===12?'23-chrome-dj':group===11?'22-silver-orbit':group===10?'21-amber-tunnel':group===9?'20-white-relief':group===8?'19-dark-waters':group===7?'18-electric':group===6?'17-backstage':group===5?'16-snow-forest':group===4?'15-christmas':group===3?'14-lake':group===2?'13-skull':group===1?'11-paper':'12-prism'):i%2===group)){
+ for(const p of presets.filter((p,i)=>landscape?p.id===(group===17?'28-moonlit-resonance':group===16?'27-midnight-lyrics':group===15?'26-moon-drift':group===14?'25-night-drive':group===13?'24-turbine-corridor':group===12?'23-chrome-dj':group===11?'22-silver-orbit':group===10?'21-amber-tunnel':group===9?'20-white-relief':group===8?'19-dark-waters':group===7?'18-electric':group===6?'17-backstage':group===5?'16-snow-forest':group===4?'15-christmas':group===3?'14-lake':group===2?'13-skull':group===1?'11-paper':'12-prism'):i%2===group)){
   const model=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка\n[00:01.50] Жаңа ән / New song':f.default||'Әуен / Music']));
   if(landscape){model.artist='ARTIST NAME';model.track='SONG NAME';if(p.id==='12-prism')model.title='MUSIC';if(p.id==='15-christmas'){model.title='Christmas';model.subtitle='Wish';}if(p.id==='17-backstage'){model.artist='AUTHOR NAME';model.title='SONG NAME';model.extra='REMIX';}}
   const images=landscape?{}:Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));

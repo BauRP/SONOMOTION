@@ -5612,5 +5612,146 @@ function midnightLyrics(c,w,h,s,t,m){
  const clock=whiteReliefClock(t,s.duration);c.save();c.font='400 '+Math.round(u*.028)+'px '+font;c.textAlign='right';c.textBaseline='middle';c.fillStyle='#e2e2e4';c.fillText(clock.text,l.right,l.base);c.restore();
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,layers};
+
+// 28 — Moonlit resonance. Procedural dark ocean, perspective spectrum and moon optics.
+export function moonlitResonanceLayout(w,h){
+ const u=Math.min(w,h),compact=w/h<1.3,cx=w*.5,hy=h*.347;
+ const rx=Math.min(w*(compact?.405:.246),h*.455),ry=rx*.181;
+ return {w,h,u,cx,hy,moonY:h*.218,moonR:u*.0215,rx,ry,cy:h*.602,
+ title:{x:cx,y:h*.803,w:w*.83,h:h*.045,size:Math.min(u*.024,w*.034),safeInk:true},
+ timerY:h*.841,barY:h*.868,barW:Math.min(w*.54,u*.396)};
+}
+// A continuous height field, not random frame-by-frame noise.
+export function moonlitResonanceHeight(x,z,t){
+ return .52*Math.sin(z*2.5+x*.18-t*1.26)+.26*Math.sin(z*5.8-x*.68+t*1.92)+.15*Math.sin(z*10.1+x*1.7-t*2.24)+.07*Math.sin(z*18.8-x*3.9+t*2.85);
+}
+export function moonlitResonanceBands(s){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),a=clamp(.45*(s.bass||0)+.35*(s.onset||0)+.20*(s.beat||0));
+ return b.map((v,i)=>{
+  const prev=b[Math.max(0,i-1)],next=b[Math.min(63,i+1)],local=(v*2+prev+next)/4,peak=Math.max(0,v-(prev+next)*.5);
+  // Nonzero response for every input band; local maxima survive the smooth shoulders.
+  return clamp(Math.pow(.77*local+.23*peak,.92)*(.12+.88*Math.exp(-i/22))*(.82+.18*a));
+ });
+}
+export function moonlitResonanceBars(w,h,s,t){
+ const l=moonlitResonanceLayout(w,h),values=moonlitResonanceBands(s),out=[];
+ // Two distinct half-circles share the complete input spectrum. The strongest bass
+ // clusters are near the left rear and front left, not at a fixed arbitrary screen x.
+ for(let arc=0;arc<2;arc++)for(let i=0;i<64;i++){
+  const angle=arc===0?Math.PI+i/63*Math.PI:i/63*Math.PI;
+  const band=arc===0?(i+54)%64:(63-i+18)%64;
+  const depth=(Math.sin(angle)+1)/2,x=l.cx+l.rx*Math.cos(angle),y=l.cy+l.ry*Math.sin(angle);
+  const water=moonlitResonanceHeight((x-l.cx)/l.rx*2.5,3.5-depth*1.5,t);
+  const v=values[band],height=v*l.u*(.052+.128*depth),baseline=y+water*l.u*.0025;
+  out.push({arc,band,x,y:baseline,height,width:Math.max(.65,l.u*(.0010+.0021*depth)),depth,level:v});
+ }return out.sort((a,b)=>a.depth-b.depth);
+}
+export function moonlitResonanceRipple(l,s,t,index){
+ const energy=clamp(.52*(s.energy||0)+.32*(s.bass||0)+.16*(s.onset||0)),phase=((t*.16+index/5)%1+1)%1;
+ const factor=1.06+.57*phase,fade=Math.sin(Math.PI*phase)*(.22+.78*energy),points=[];
+ for(let j=0;j<=128;j++){const a=j/128*Math.PI*2,distort=.014*Math.sin(a*7+t*1.4)+.009*Math.sin(a*13-t*.88)+energy*.009*Math.sin(a*19+t*2);
+  const r=factor+distort,x=l.cx+l.rx*r*Math.cos(a),y=l.cy+l.ry*r*Math.sin(a);
+  points.push([x,y+l.u*.003*Math.sin(a*9+t*1.2)]);
+ }return {phase,fade,points};
+}
+function moonlitResonanceSky(c,l){
+ const key=(l.w/l.h).toFixed(4),bw=640,bh=Math.max(80,Math.round(bw*l.hy/l.w));
+ const sky=stageTexture(c,'moonlit-resonance-sky-v1:'+key,bw,bh,(d,i,x,y)=>{
+  const dx=(x-.5)*(l.w/l.h),dy=(y*l.hy-l.moonY)/l.h,r=dx*dx+dy*dy;
+  const glow=Math.exp(-r*8.5),halo=Math.exp(-r*98),core=Math.exp(-r*650),haze=Math.exp(-Math.pow((y-.90)/.22,2)),grain=stageHash(Math.floor(x*bw),Math.floor(y*bh),2811)-.5;
+  d[i]=clamp(8+11*glow+5*halo+16*core+3*haze+grain*1.3,0,255);
+  d[i+1]=clamp(10+15*glow+11*halo+29*core+4*haze+grain*1.3,0,255);
+  d[i+2]=clamp(16+26*glow+23*halo+54*core+5*haze+grain*1.7,0,255);d[i+3]=255;
+ });
+ c.drawImage(sky,0,0,l.w,l.hy+1);
+ const moon=stageTexture(c,'moonlit-resonance-moon-v1',144,144,(d,i,x,y)=>{
+  const X=(x-.5)*2,Y=(y-.5)*2,rr=X*X+Y*Y;
+  const base=207+26*stageNoise(x*8,y*8,2813)+10*stageNoise(x*31,y*31,2814)-25*rr;
+  const maria=35*Math.exp(-((X+.30)**2/.22+(Y+.12)**2/.31))+23*Math.exp(-((X-.22)**2/.10+(Y-.41)**2/.22));
+  const lit=clamp(base-maria+14*X-5*Y,0,255);
+  d[i]=lit;d[i+1]=Math.min(255,lit+5);d[i+2]=Math.min(255,lit+9);d[i+3]=Math.round(255*clamp((1-rr)*46));
+ });
+ c.drawImage(moon,l.cx-l.moonR,l.moonY-l.moonR,2*l.moonR,2*l.moonR);
+}
+// An anisotropic, seamless water texture with two distinct scales of wave ridges.
+// The texture is sampled in perspective strips; each strip has an absolute-time phase.
+function moonlitResonanceWaterTexture(c){
+ return stageTexture(c,'moonlit-resonance-water-v1',768,384,(d,i,x,y)=>{
+  const X=x*20,Y=y*44;
+  const periodic=(a,b)=>Math.sin(a+Math.sin(b)*.75);
+  const big=periodic(Y*Math.PI*2,X*.9),mid=periodic(Y*Math.PI*4+X*.37,X*1.6),fine=periodic(Y*Math.PI*8-X*1.5,X*2.8);
+  const crest=Math.pow(clamp(.5+.29*big+.15*mid+.06*fine),5),n=stageNoise(x*48,y*110,2821),v=5+16*crest+6*n;
+  d[i]=Math.round(v*.79);d[i+1]=Math.round(v*.98+1);d[i+2]=Math.round(v*1.38+2);d[i+3]=255;
+ });
+}
+export function moonlitResonanceRows(l,t){
+ const out=[],n=166,spanY=l.h-l.hy,mod=(v,m)=>((v%m)+m)%m;
+ for(let i=0;i<n;i++){
+  const f=(i+.5)/n,y=l.hy+spanY*i/n,z=1/(.095+.905*f),span=l.w*(.22+1.48*f);
+  const source=mod(z*121.4+t*12.8+2.8*Math.sin(z*.8+t*.54),382);
+  const offset=mod(span*.5-l.w*.5+span*.025*Math.sin(z*.63+t*.44),span);
+  out.push({f,y,dy:spanY/n+.4,z,span,source,offset,alpha:.22+.66*Math.sqrt(f)});
+ }return out;
+}
+function moonlitResonanceWater(c,l,t){
+ const {w,h,hy,cx,u}=l,tex=moonlitResonanceWaterTexture(c);
+ c.fillStyle=grad(c,0,hy,0,h,[[0,'#151e2c'],[.18,'#101721'],[.42,'#0b1019'],[.72,'#090e15'],[1,'#080b10']]);c.fillRect(0,hy,w,h-hy);
+ c.save();
+ for(const a of moonlitResonanceRows(l,t)){c.globalAlpha=a.alpha;for(let x=-a.offset;x<w;x+=a.span)c.drawImage(tex,0,a.source,768,2,x,a.y,a.span,a.dy);}
+ c.restore();
+ // Broad far-horizon haze merges sky and water without a hard shoreline edge.
+ c.fillStyle=grad(c,0,hy-h*.025,0,hy+h*.055,[[0,'#111b2a00'],[.34,'#18243b65'],[1,'#0f192500']]);c.fillRect(0,hy-h*.025,w,h*.08);
+ // Perspective reflection of the moon: coherent broken crests, narrow at horizon,
+ // wider and dimmer at the foreground. Each crest varies in position and width.
+ c.save();c.globalCompositeOperation='screen';
+ for(const a of moonlitResonanceRows(l,t)){
+  const f=a.f,z=a.z,phase=z*7.4-t*2.9+.55*Math.sin(z*2.3+t*.7),q=Math.pow(clamp(.50+.46*Math.sin(phase)+.13*Math.sin(phase*2.07+t*.73)),3.6);
+  const shift=u*(.004+.027*f)*Math.sin(z*1.1+t*.88)+u*.012*f*Math.sin(z*3.5-t*.83);
+  const rw=u*(.020+.035*f)*(.53+.95*q),x=cx+shift,y=a.y+(.5*a.dy);
+  const strength=(.035+.63*q)*(.87-.43*f)*(.82+.18*Math.sin(z*4.5+t*1.7));
+  const yy=Math.max(.45,a.dy*(.45+.55*q));
+  const g=grad(c,x-rw,0,x+rw,0,[[0,'rgba(86,130,178,0)'],[.22,'rgba(74,127,173,'+(strength*.46)+')'],[.48,'rgba(162,195,223,'+strength+')'],[.66,'rgba(103,157,201,'+(strength*.75)+')'],[1,'rgba(66,115,164,0)']]);
+  c.fillStyle=g;c.fillRect(x-rw,y-yy*.5,rw*2,yy);
+ }
+ c.restore();
+ // Long, irregular surface ridges have horizontal flow and soften toward distance.
+ c.save();
+ for(let i=0;i<46;i++){const f=(i+.8)/46,y=hy+(h-hy)*Math.pow(f,1.55),amp=u*(.001+.009*f),pts=[];
+  for(let j=0;j<=40;j++){const x=j*w/40,xx=(x-cx)/u,z=3/(.19+f),v=moonlitResonanceHeight(xx*(4.2-2*f),z,t);pts.push([x,y+amp*v]);}
+  line(c,pts,'rgba(37,59,88,'+(.022+.055*f)+')',Math.max(.5,u*(.00065+.0011*f)));
+ }c.restore();
+}
+function moonlitResonanceRing(c,l,s,t){
+ const bars=moonlitResonanceBars(l.w,l.h,s,t),energy=clamp(.50*(s.energy||0)+.50*(s.bass||0));
+ // Separate traveling ripples and quiet orbit, with restrained deep-blue highlights.
+ c.save();c.globalCompositeOperation='screen';
+ for(let k=0;k<5;k++){const r=moonlitResonanceRipple(l,s,t,k);line(c,r.points,'rgba(36,100,151,'+(.12*r.fade)+')',Math.max(.55,l.u*.0013));}
+ for(let k=0;k<3;k++){const pts=[];for(let j=0;j<=128;j++){const a=j/128*Math.PI*2,f=1.035+k*.014;pts.push([l.cx+l.rx*f*Math.cos(a),l.cy+l.ry*f*Math.sin(a)+l.u*.0018*Math.sin(a*8+t*1.15+k*.2)]);}line(c,pts,'rgba(35,99,143,'+(.032+energy*.035)+')',Math.max(.55,l.u*.001));}
+ // The same upright bar and its local reflection on water; no full-screen bloom.
+ for(const a of bars){
+  if(a.height<=.0001)continue;
+  const glow=clamp(.12+a.level*.84)*(.42+.58*a.depth),x=a.x,y=a.y,bw=a.width,top=y-a.height;
+  const reflected=a.height*(.22+.11*a.depth),off=l.u*.0025*Math.sin(a.band*1.8+t*2.3);
+  const mirror=grad(c,0,y,0,y+reflected,[[0,'rgba(62,143,181,'+(glow*.29)+')'],[.4,'rgba(47,109,147,'+(glow*.17)+')'],[1,'rgba(20,65,109,0)']]);
+  c.fillStyle=mirror;c.fillRect(x-bw*.65+off,y+1,bw*1.3,reflected);
+  const halo=grad(c,x-bw*2.4,0,x+bw*2.4,0,[[0,'rgba(22,103,151,0)'],[.5,'rgba(54,157,194,'+(glow*.38)+')'],[1,'rgba(22,103,151,0)']]);
+  c.fillStyle=halo;c.fillRect(x-bw*2.4,top-bw*.8,bw*4.8,a.height+bw*1.6);
+  const body=grad(c,0,top,0,y,[[0,'rgba(99,191,217,'+(glow*.96)+')'],[.32,'rgba(88,175,208,'+glow+')'],[.8,'rgba(48,137,180,'+(glow*.85)+')'],[1,'rgba(40,103,149,'+(glow*.42)+')']]);
+  c.fillStyle=body;c.fillRect(x-bw*.5,top,bw,a.height);
+  c.fillStyle='rgba(191,230,240,'+(glow*.53)+')';c.fillRect(x-bw*.15,top,Math.max(.35,bw*.30),a.height*.72);
+ }c.restore();
+}
+function moonlitResonance(c,w,h,s,t,m){
+ const l=moonlitResonanceLayout(w,h);moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);moonlitResonanceRing(c,l,s,t);
+ // Vignette preserves the central moonlight path and the dark outer water.
+ const v=c.createRadialGradient(l.cx,h*.45,l.u*.16,l.cx,h*.45,Math.max(w,h)*.69);
+ v.addColorStop(0,'#00000000');v.addColorStop(.58,'#00000000');v.addColorStop(1,'#00000045');c.fillStyle=v;c.fillRect(0,0,w,h);
+ amberTunnelCaption(c,m,'title',l.title,'400','#d5d8e2',.43);
+ const clock=whiteReliefClock(t,s.duration),x=l.cx-l.barW/2,y=l.barY;
+ c.save();c.font='500 '+Math.round(l.u*.0115)+'px "Segoe UI", "DejaVu Sans", Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#38869f';c.fillText(clock.text,l.cx,l.timerY);c.restore();
+ line(c,[[x,y],[x+l.barW,y]],'#173b49',Math.max(.65,l.u*.0018));
+ if(clock.fraction>0){const xx=x+l.barW*clock.fraction;c.save();c.shadowColor='#3bd0ed';c.shadowBlur=l.u*.006;line(c,[[x,y],[xx,y]],'#4db4ce',Math.max(.8,l.u*.0023));c.shadowBlur=0;c.restore();}
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

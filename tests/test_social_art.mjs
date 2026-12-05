@@ -15,7 +15,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,28);
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,29);
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -60,5 +60,6 @@ try{
  const drive=presets.find(p=>p.id==='25-night-drive');assert(drive);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,drive,{artist:'SONOMOTION',track:'NIGHT DRIVE',extra:'SONOMOTION'},{...sig,duration:36},time,1076,606,{});writeFileSync(join(out,'landscape-25-night-drive-'+time+'.png'),landscape.toBufferSync('png'));}
  const drift=presets.find(p=>p.id==='26-moon-drift');assert(drift);for(const time of [2,5,6,8,9,12,14,15,16]){render(lg,drift,{artist:'AUTHOR NAME',track:'SONG NAME'},{...loud,duration:36},time,1074,608,{});writeFileSync(join(out,'landscape-26-moon-drift-'+time+'.png'),landscape.toBufferSync('png'));}
  const midnight=presets.find(p=>p.id==='27-midnight-lyrics');assert(midnight);for(const time of [1,4.5,6,7,9,10,11.5,13,14.5]){render(lg,midnight,{artist:'AUTHOR NAME',track:'Song Name',title:'Music after midnight',lyrics:'[00:00.00]\n[00:04.00] A city full of lights\n[00:06.80] Follow the rhythm\n[00:08.60] Into the night\n[00:09.80]\n[00:11.00] A road into the night\n[00:13.60] Another road'},{...loud,duration:36},time,1082,604,{});writeFileSync(join(out,'landscape-27-midnight-lyrics-'+time+'.png'),landscape.toBufferSync('png'));}
- console.log('Social artwork: 112 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
+ const moonlit=presets.find(p=>p.id==='28-moonlit-resonance');assert(moonlit);for(const [time,sig] of [[1,quiet],[3,loud],[5,loud],[8,loud],[11,loud],[14,loud]]){render(lg,moonlit,{title:'MUSIC IN THE NIGHT'},{...sig,duration:36},time,1080,606,{});writeFileSync(join(out,'landscape-28-moonlit-resonance-'+time+'.png'),landscape.toBufferSync('png'));}
+ console.log('Social artwork: 116 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

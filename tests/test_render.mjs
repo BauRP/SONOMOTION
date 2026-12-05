@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,28);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,29);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,112); console.log('112 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,116); console.log('116 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1420,4 +1420,19 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const p={scene:'midnightLyrics'},m={title:'Music',artist:'AUTHOR',track:'Song',lyrics:lrc},canvas=new Canvas(640,360),ctx=canvas.getContext('2d');
  for(const t of [1,4.5,7,9,10,11.5,14.5]){render(ctx,p,m,a,t,640,360);const image=canvas.toBufferSync('png');assert(image.length>1000);render(ctx,p,m,a,t,640,360);assert(image.equals(canvas.toBufferSync('png')));}
  console.log('Midnight lyrics: blank LRC cue, smooth transitions, layered beat wave, cabin and camera determinism PASS');
+}
+
+{
+ const {moonlitResonanceLayout,moonlitResonanceBars,moonlitResonanceRows,moonlitResonanceRipple,moonlitResonanceHeight}=await import('../web/engine.js');
+ const q=emptySignal(),a=emptySignal();a.bands.fill(.75);a.bass=.8;a.energy=.7;a.onset=.6;
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=moonlitResonanceLayout(w,h);assert(l.cx-l.rx>0&&l.cx+l.rx<w&&l.cy+l.ry<h&&l.moonY<l.hy);
+  assert(moonlitResonanceBars(w,h,q,2).every(b=>b.height===0));
+  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const b=moonlitResonanceBars(w,h,s,2);assert.equal(b.length,128);assert(b.filter(p=>p.band===i).every(p=>p.height>0));}
+  for(let i=0;i<462;i+=3){const t=i/30,rows=moonlitResonanceRows(l,t);assert(rows.every(r=>r.span>0&&r.source>=0&&r.source<382&&r.offset>=0&&r.offset<r.span));const p=moonlitResonanceRipple(l,a,t,2);assert(p.points.every(v=>v.every(Number.isFinite)));assert.deepEqual(p,moonlitResonanceRipple(l,a,t,2));}
+ }
+ assert(Math.abs(moonlitResonanceHeight(.2,2,4)-moonlitResonanceHeight(.2,2,4+1e-7))<.00001);
+ const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),p={scene:'moonlitResonance'},m={title:'Әуен / MUSIC / МУЗЫКА'};
+ render(ctx,p,m,q,4,640,360);const quiet=canvas.toBufferSync('png');render(ctx,p,m,a,4,640,360);const loud=canvas.toBufferSync('png');assert(!quiet.equals(loud));render(ctx,p,m,a,4,640,360);assert(loud.equals(canvas.toBufferSync('png')));render(ctx,p,m,q,5,640,360);assert(!quiet.equals(canvas.toBufferSync('png')));
+ console.log('Moonlit resonance: all 64 bands, two arcs, silence, continuous water and 4 layouts PASS');
 }
