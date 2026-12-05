@@ -1547,6 +1547,9 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const {blueRockLayout,blueRockDrive,blueRockTrace}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.wave.fill(.4);a.onset=.9;a.beat=.85;a.energy=.8;
  for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(blueRockDrive(x).mean>0);assert(blueRockTrace(x,2).some(v=>v.amp>0));}
+ const low=emptySignal(),high=emptySignal(),even=emptySignal();low.bands.fill(.9,0,7);high.bands.fill(.9,54);even.bands.fill(.5);low.onset=high.onset=.9;low.beat=high.beat=.8;
+ const peak=(p,lo,hi)=>Math.max(...p.filter(v=>v.u>=lo&&v.u<=hi).map(v=>v.amp));
+ for(let i=0;i<522;i+=3){const t=i/30,L=blueRockTrace(low,t),H=blueRockTrace(high,t),E=blueRockTrace(even,t);assert(peak(L,0,.09)>.2&&peak(L,.9,1)===0);assert(peak(H,.9,1)>.2&&peak(H,0,.09)===0);assert(peak(E,.2,.8)<.08);}
  for(let i=0;i<522;i+=3){const t=i/30,p=blueRockTrace(a,t);assert(p.length===320&&blueRockTrace(q,t).every(v=>v.amp===0));assert(p.every(v=>Number.isFinite(v.amp)&&v.amp>=0&&v.amp<=1));assert.deepEqual(p,blueRockTrace(a,t));}
  for(const [w,h] of [[1074,604],[720,1280],[720,720],[720,900]]){const l=blueRockLayout(w,h);for(const b of [l.photo,l.wave,l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'blueRock'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC'};
