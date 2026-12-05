@@ -1295,5 +1295,6 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const a=whiteReliefShadow(l,h*.2);assert(a.dx>0&&a.dy>a.dx);
  }
  assert.equal(whiteReliefClock(27,166).text,'00:27 - 02:46');assert.equal(whiteReliefClock(3,0).text,'00:03 - --:--');assert.equal(whiteReliefClock(20,10).fraction,1);
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=whiteReliefLayout(w,h),flat=emptySignal();flat.bands.fill(.67);assert(Math.max(...whiteReliefBars(w,h,flat).map(b=>b.height))<h*.028);const a=emptySignal();a.bands[3]=1;assert(Math.max(...whiteReliefBars(w,h,a).map(b=>b.height))>h*.6);const near=whiteReliefShadow(l,h*.006),far=whiteReliefShadow(l,h*.55);assert(far.dx>near.dx&&far.blur>near.blur&&far.opacity>near.opacity);}
  console.log('White relief: 60 bars, all 64 frequencies, centered limits, directional shadows and real clock PASS');
 }
