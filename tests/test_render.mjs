@@ -1307,5 +1307,6 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const s=emptySignal();Object.assign(s,{bass:1,sub:1,onset:1,beat:1,energy:1});s.bands.fill(.8);assert(amberTunnelPulse(s).scale>1);assert.equal(amberTunnelBars(w,h,s).length,64);
   for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
  }
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const flat=emptySignal();flat.bands.fill(.67);assert(amberTunnelBars(w,h,flat).filter(b=>b.plane==='side').every(b=>b.height<h*.17));const active=emptySignal();active.bands.fill(1);active.bass=1;const left=amberTunnelBars(w,h,active).filter(b=>b.plane==='side'&&b.sign===-1);assert(left.every((b,i)=>!i||b.x>left[i-1].x));assert(Math.abs(left[0].x/w-.007)<1e-9&&Math.abs(left.at(-1).x/w-.351)<1e-9);assert(amberTunnelPulse(active).scale<=1.36+1e-9);}
  console.log('Amber tunnel: 64 inputs, four perspective planes, silence, pulse and deterministic geometry PASS');
 }

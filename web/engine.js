@@ -4403,23 +4403,34 @@ function whiteRelief(c,w,h,s,t,m){
 // Scene 21: original amber perspective spectrum over a defocused DJ desk.
 export function amberTunnelLayout(w,h){
  const u=Math.min(w,h);return {w,h,u,cx:w*.504,cy:h*.495,
-  mark:{x:w*.504,y:h*.504,r:u*.106},
-  artist:{x:w*.504,y:h*.885,w:w*.82,h:u*.065,size:u*.045,safeInk:true},
-  track:{x:w*.504,y:h*.932,w:w*.80,h:u*.043,size:u*.027,safeInk:true}};
+  mark:{x:w*.504,y:h*.504,r:u*.103},
+  artist:{x:w*.504,y:h*.885,w:w*.82,h:u*.065,size:u*.043,safeInk:true},
+  track:{x:w*.504,y:h*.932,w:w*.80,h:u*.043,size:u*.026,safeInk:true}};
 }
 // Each plane samples the complete 64-band spectrum in 16 disjoint groups.
 // Near-plane bass is wider and taller; treble remains visible deeper in the tunnel.
+// Calibrated screen-space locations: the near edge and three separated
+// groups of increasingly narrow bars. Frequencies never change position.
+const AMBER_TUNNEL_POSITIONS=[.007,.032,.057,.078,.097,.117,.153,.191,.214,.236,.258,.287,.299,.310,.332,.351];
 export function amberTunnelBars(w,h,s){
  const l=amberTunnelLayout(w,h),levels=[],out=[];
  for(let i=0;i<16;i++){
   let sum=0,peak=0;for(let j=i*4;j<i*4+4;j++){const v=clamp(Number(s.bands?.[j])||0);sum+=v;peak=Math.max(peak,v);}
-  levels.push(.85*peak+.15*sum/4);
+  levels.push(.91*peak+.09*sum/4);
  }
  const bass=clamp(.65*(s.bass||0)+.35*(s.sub||0));
  for(let i=0;i<16;i++){
-  const f=i/15,dist=Math.pow(1-f,1.5),v=levels[i],bed=(levels[Math.max(0,i-1)]+levels[Math.min(15,i+1)])/2,contrast=clamp((v-bed)*2.4);
-  const drive=clamp(Math.pow(v,1.75)*(.55+.45*contrast)+Math.pow(v,1.45)*bass*.28*dist);
-  const px=w*(.142+.365*dist),py=h*(.208+.315*dist),sideHeight=h*drive*(.15+1.48*Math.pow(dist,1.8)),sideWidth=l.u*(.004+.046*Math.pow(dist,2.4)),crossWidth=Math.min(w*.64,l.u*drive*(.11+.65*Math.pow(dist,1.5))),crossHeight=l.u*(.004+.012*dist);
+  const position=AMBER_TUNNEL_POSITIONS[i],dist=(.351-position)/(.351-.007),v=levels[i];
+  let bed=0,n=0;
+  for(let j=Math.max(0,i-4);j<=Math.min(15,i+4);j++)if(Math.abs(j-i)>=2){bed+=levels[j];n++;}
+  bed/=Math.max(1,n);
+  const prominence=clamp((v-bed)/Math.max(.18,v)),gate=.16+.84*Math.pow(prominence,.95);
+  // A quiet broadband bed stays short, not a solid wall of equal-height bars.
+  // A genuine bass or isolated frequency peak retains a strong response.
+  const drive=clamp(Math.pow(v,1.65)*gate+Math.pow(v,1.85)*bass*.52*Math.pow(dist,3));
+  const px=w*(.504-position),py=h*(.242+.282*dist),
+   sideHeight=h*drive*(.19+1.64*Math.pow(dist,1.7)),sideWidth=l.u*(.005+.039*Math.pow(dist,2.1)),
+   crossWidth=Math.min(w*.53,l.u*drive*(.19+.67*Math.pow(dist,1.6))),crossHeight=l.u*(.0035+.012*dist);
   for(const sign of [-1,1]){
    out.push({plane:'side',sign,index:i,lo:i*4,hi:i*4+4,x:l.cx+sign*px,y:l.cy,height:sideHeight,width:sideWidth,drive,depth:dist});
    out.push({plane:'cross',sign,index:i,lo:i*4,hi:i*4+4,x:l.cx,y:l.cy+sign*py,height:crossHeight,width:crossWidth,drive,depth:dist});
@@ -4429,12 +4440,12 @@ export function amberTunnelBars(w,h,s){
 }
 export function amberTunnelPulse(s){
  const b=clamp(.58*(s.bass||0)+.42*(s.sub||0)),a=clamp(.65*(s.onset||0)+.35*(s.beat||0)),e=clamp(Number(s.energy)||0);
- const p=clamp(.58*b+.32*a+.16*e);return {scale:1+.48*Math.pow(clamp(.57*a+.43*b),1.45),bloom:clamp(.68*b+.40*a+.18*e),power:p};
+ const p=clamp(.58*b+.32*a+.16*e);return {scale:1+.36*Math.pow(clamp(.67*a+.33*b),1.6),bloom:clamp(.78*b+.35*a+.12*e),power:p,attack:a};
 }
 export function amberTunnelQuad(b){
  const {x,y,width:w,height:h,depth:d,sign}=b;
- if(b.plane==='side'){const skew=h*.085*d*sign;return [[x-w/2,y-h/2+skew],[x+w/2,y-h/2-skew],[x+w/2,y+h/2+skew],[x-w/2,y+h/2-skew]];}
- const skew=w*.048*d;return [[x-w/2+skew,y-h/2],[x+w/2-skew,y-h/2],[x+w/2+skew,y+h/2],[x-w/2-skew,y+h/2]];
+ if(b.plane==='side'){const skew=Math.min(h*.11,w*.42)*sign;return [[x-w/2,y-h/2+skew],[x+w/2,y-h/2-skew],[x+w/2,y+h/2+skew],[x-w/2,y+h/2-skew]];}
+ const skew=Math.min(w*.035,h*.45)*sign;return [[x-w/2+skew,y-h/2],[x+w/2-skew,y-h/2],[x+w/2+skew,y+h/2],[x-w/2-skew,y+h/2]];
 }
 const amberTunnelBackdropCache=new Map();
 // Original illustration of a blurred mixing desk and hands, no source pixels.
@@ -4444,25 +4455,27 @@ function amberTunnelBackdrop(c,w,h){
  g.save();g.scale(bw,bh);g.fillStyle=grad(g,0,0,0,1,[[0,'#24170f'],[.47,'#292017'],[1,'#08090a']]);g.fillRect(0,0,1,1);
  // Defocused room, dark-clothed torso and isolated colored equipment lights.
  const ellipse=(x,y,rx,ry,color,angle=0)=>{g.save();g.translate(x,y);g.rotate(angle);g.beginPath();g.ellipse(0,0,rx,ry,0,0,TAU);g.fillStyle=color;g.fill();g.restore();};
- ellipse(.32,.10,.15,.20,'#3a173d',-.3);ellipse(.53,.18,.31,.31,'#141310',.1);ellipse(.78,.26,.22,.31,'#221c13');
+ ellipse(.32,.10,.15,.20,'#39243a',-.3);ellipse(.53,.18,.31,.31,'#1e1915',.1);ellipse(.78,.26,.22,.31,'#272019');
  g.fillStyle='#5b2020';g.fillRect(.16,.19,.09,.071);g.fillStyle='#8d2420';g.fillRect(.205,.21,.052,.065);g.fillStyle='#594839';g.fillRect(.12,.22,.09,.037);
  // Main forearm descending diagonally from upper right, wrist over faders.
  g.beginPath();g.moveTo(.655,.107);g.bezierCurveTo(.703,.071,.752,.13,.75,.21);g.bezierCurveTo(.746,.30,.697,.37,.668,.48);g.bezierCurveTo(.646,.54,.637,.59,.613,.63);g.bezierCurveTo(.579,.65,.550,.61,.565,.56);g.bezierCurveTo(.591,.49,.607,.42,.618,.33);g.bezierCurveTo(.629,.22,.625,.14,.655,.107);g.closePath();
- g.fillStyle=grad(g,.60,.22,.75,.34,[[0,'#3e3028'],[.30,'#94725b'],[.63,'#82604b'],[1,'#49342b']]);g.fill();
- ellipse(.685,.17,.043,.078,'#a07b63',.15);ellipse(.716,.29,.029,.12,'#49342b',.45);
+ g.fillStyle=grad(g,.60,.22,.75,.34,[[0,'#352a23'],[.30,'#715744'],[.63,'#856751'],[1,'#3e3026']]);g.fill();
+ ellipse(.685,.17,.043,.078,'#826953',.15);ellipse(.716,.29,.029,.12,'#45372d',.45);
  // Wrist, palm and four separated fingers reaching the console.
  g.beginPath();g.moveTo(.568,.526);g.bezierCurveTo(.592,.51,.633,.54,.643,.59);g.bezierCurveTo(.662,.64,.64,.70,.604,.72);g.lineTo(.551,.677);g.bezierCurveTo(.536,.638,.536,.569,.568,.526);g.closePath();g.fillStyle=grad(g,.55,.55,.65,.73,[[0,'#8e6b53'],[.55,'#714a36'],[1,'#3e2b23']]);g.fill();
  for(let i=0;i<4;i++){const x=.558+i*.024,y=.668+i*.007;g.save();g.translate(x,y);g.rotate(.25-i*.09);g.beginPath();g.roundRect(-.012,0,.025,.133-i*.012,.011);g.fillStyle=grad(g,-.012,0,.013,0,[[0,'#493126'],[.40,'#976745'],[1,'#5a392a']]);g.fill();g.restore();}
  // Second hand near the left-center bank and colored mixer controls.
  ellipse(.35,.372,.048,.030,'#70503e',.22);ellipse(.42,.50,.074,.05,'#5b4937',-.24);
- g.fillStyle='#181b1d';g.beginPath();g.moveTo(0,.62);g.lineTo(1,.62);g.lineTo(1,1);g.lineTo(0,1);g.closePath();g.globalAlpha=.57;g.fill();g.globalAlpha=1;
- g.fillStyle='#1d5270';g.fillRect(.69,.46,.047,.23);g.fillStyle='#347a9a';g.fillRect(.704,.47,.031,.142);g.fillStyle='#1a6684';g.fillRect(.348,.592,.031,.065);
- g.fillStyle='#3d414b';g.fillRect(.115,.438,.10,.112);g.fillStyle='#87725a';g.fillRect(.13,.46,.048,.061);g.fillStyle='#343942';g.fillRect(.783,.43,.115,.145);
+ g.fillStyle=grad(g,0,.65,0,1,[[0,'#181b1d00'],[.33,'#181b1d30'],[1,'#181b1d9a']]);g.fillRect(0,.65,1,.35);
+ g.fillStyle='#244459';g.fillRect(.66,.46,.052,.23);g.fillStyle='#3b6373';g.fillRect(.67,.49,.031,.142);g.fillStyle='#285663';g.fillRect(.348,.592,.031,.065);
+ g.fillStyle='#393832';g.fillRect(.115,.438,.10,.112);g.fillStyle='#77624b';g.fillRect(.13,.46,.048,.061);g.fillStyle='#353434';g.fillRect(.783,.43,.115,.145);
  for(let i=0;i<13;i++){const x=.04+i*.072;g.fillStyle='#252421';g.fillRect(x,.76,.056,.016);g.fillStyle=i%4===0?'#46545c':'#161a1a';g.fillRect(x+.012,.79,.018,.10);ellipse(x+.028,.82,.011,.012,'#46413a');}
+ for(let i=0;i<18;i++){const x=.06+i*.051,y=.71+.034*Math.sin(i*1.7);ellipse(x,y,.023,.011,i%5===0?'#5e4b39':'#3b3328',-.05);}
  g.restore();
- const result=stageCanvas(c,bw,bh),r=result.getContext('2d');r.fillStyle='#20150f';r.fillRect(0,0,bw,bh);r.filter='blur('+Math.max(7,Math.min(bw,bh)*.029)+'px)';r.drawImage(im,0,0);r.filter='none';
+ const result=stageCanvas(c,bw,bh),r=result.getContext('2d');r.fillStyle='#20150f';r.fillRect(0,0,bw,bh);r.filter='blur('+Math.max(7,Math.min(bw,bh)*.034)+'px)';r.drawImage(im,0,0);r.filter='none';
  const vignette=r.createRadialGradient(bw*.51,bh*.48,bh*.15,bw*.51,bh*.48,Math.max(bw,bh)*.69);vignette.addColorStop(0,'#00000000');vignette.addColorStop(.65,'#08050030');vignette.addColorStop(1,'#070504bf');r.fillStyle=vignette;r.fillRect(0,0,bw,bh);
- r.fillStyle=grad(r,0,bh*.68,0,bh,[[0,'#08060400'],[1,'#030303b0']]);r.fillRect(0,bh*.68,bw,bh*.32);
+ r.fillStyle=grad(r,0,bh*.68,0,bh,[[0,'#08060400'],[1,'#03030398']]);r.fillRect(0,bh*.68,bw,bh*.32);
+ const tint=r.createRadialGradient(bw*.49,bh*.47,0,bw*.49,bh*.47,Math.max(bw,bh)*.67);tint.addColorStop(0,'#61401916');tint.addColorStop(1,'#56311738');r.fillStyle=tint;r.fillRect(0,0,bw,bh);
  amberTunnelBackdropCache.set(key,result);while(amberTunnelBackdropCache.size>4)amberTunnelBackdropCache.delete(amberTunnelBackdropCache.keys().next().value);return result;
 }
 let amberTunnelGlowLayer=null;
@@ -4470,28 +4483,33 @@ function amberTunnelLighting(c,w,h,l,bars,p){
  const scale=Math.min(1,640/w,640/h),bw=Math.max(1,Math.ceil(w*scale)),bh=Math.max(1,Math.ceil(h*scale));
  if(!amberTunnelGlowLayer||amberTunnelGlowLayer.width!==bw||amberTunnelGlowLayer.height!==bh)amberTunnelGlowLayer=stageCanvas(c,bw,bh);
  const g=amberTunnelGlowLayer.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,bw,bh);g.setTransform(bw/w,0,0,bh/h,0,0);
+ let edge=0;
  g.globalCompositeOperation='source-over';for(const b of bars){
   if(b.drive<.008)continue;
-  g.globalAlpha=clamp(b.drive*(b.plane==='side'?.77:.31));const r=l.u*(.09+.27*b.depth);
-  circle(g,b.x,b.y,r,radial(g,b.x,b.y,r,b.plane==='side'?'#ff9700':'#f6a000'));
-  g.globalAlpha=clamp(b.drive*.76);poly(g,amberTunnelQuad(b),'#ffaf00');
+  if(b.plane==='side'&&b.depth>.72)edge=Math.max(edge,b.drive);
+  const floor=b.plane==='cross'&&b.sign>0;
+  g.globalAlpha=clamp(b.drive*(b.plane==='side'?.92:floor?.15:.48));const r=l.u*(.10+.36*b.depth);
+  circle(g,b.x,b.y,r,radial(g,b.x,b.y,r,b.plane==='side'?'#ff9c00':'#ffad0a'));
+  g.globalAlpha=clamp(b.drive*(floor?.30:.86));poly(g,amberTunnelQuad(b),'#ffad00');
  }
- g.globalAlpha=1;c.save();c.globalCompositeOperation='screen';c.globalAlpha=.42+.35*p.bloom;c.filter='blur('+Math.max(2,l.u*.033)+'px)';c.drawImage(amberTunnelGlowLayer,0,0,w,h);c.filter='none';
- // Broad edge spill is continuous with the bass envelope, never a timed flash.
- for(const sign of [-1,1]){const x=l.cx+sign*w*.49,r=l.u*.63;c.globalAlpha=p.bloom*.54;circle(c,x,l.cy,r,radial(c,x,l.cy,r,'#ff9900'));}
+ g.globalAlpha=1;c.save();c.globalCompositeOperation='screen';c.globalAlpha=.56+.35*p.bloom;c.filter='blur('+Math.max(2,l.u*.040)+'px)';c.drawImage(amberTunnelGlowLayer,0,0,w,h);c.filter='none';
+ // Edge illumination depends on the emitting near bars as well as the bass.
+ // Light reaches into the room, while the floor and center stay darker.
+ const spill=clamp(.18*p.bloom+.88*edge);
+ for(const sign of [-1,1]){const x=l.cx+sign*w*.49,r=l.u*1.05;c.globalAlpha=spill*.78;circle(c,x,l.cy,r,radial(c,x,l.cy,r,'#ff9900'));}
  c.restore();
 }
 function amberTunnelFace(c,b){
  if(b.drive<.006||b.width<.5||b.height<.5)return;
- const x=b.x,y=b.y,hot=clamp(b.drive*1.7),a=Math.round(155+100*hot),color='rgb(255,'+a+','+Math.round(8+48*hot)+')';
- c.save();c.globalAlpha=clamp(.23+b.drive*1.9)*(b.plane==='side'?1:.72);
- const paint=b.plane==='side'?grad(c,x,y-b.height/2,x,y+b.height/2,[[0,color],[.47,'#ffcf43'],[1,'#e27e16']]):grad(c,x-b.width/2,y,x+b.width/2,y,[[0,'#df800d'],[.5,color],[1,'#ec9714']]);
+ const x=b.x,y=b.y,hot=clamp(b.drive*2.2),a=Math.round(153+102*hot),color='rgb(255,'+a+','+Math.round(3+16*hot)+')',floor=b.plane==='cross'&&b.sign>0;
+ c.save();c.globalAlpha=clamp(.18+b.drive*2.4)*(b.plane==='side'?1:floor?.34:.83);
+ const paint=b.plane==='side'?grad(c,x,y-b.height/2,x,y+b.height/2,[[0,color],[.47,'#ffd421'],[1,'#e18b20']]):grad(c,x-b.width/2,y,x+b.width/2,y,[[0,'#df800d'],[.5,color],[1,'#ec9714']]);
  poly(c,amberTunnelQuad(b),paint);c.restore();
 }
 function amberTunnelMark(c,l,p){
  const {x,y,r}=l.mark;c.save();c.translate(x,y);c.scale(r*p.scale,r*p.scale);
  // Two original beveled chevrons around a diagonal negative-space gap.
- c.shadowColor='#fff6e438';c.shadowBlur=.035;
+ c.shadowColor='#fff6e438';c.shadowBlur=l.u*.0025;
  const g=grad(c,-1,-1,1,1,[[0,'#ffffff'],[.6,'#fffdf8'],[1,'#e8e8e4']]);
  c.beginPath();c.moveTo(-.60,-.89);c.quadraticCurveTo(-.36,-.99,.30,-.70);c.lineTo(-.28,.04);c.quadraticCurveTo(-.37,.18,-.17,.18);c.lineTo(.03,.18);c.lineTo(-.16,.86);c.quadraticCurveTo(-.57,1.00,-.69,.67);c.quadraticCurveTo(-.98,.04,-.60,-.89);c.closePath();c.fillStyle=g;c.fill();
  c.beginPath();c.moveTo(.51,-.62);c.quadraticCurveTo(.99,-.33,1.04,-.04);c.quadraticCurveTo(1.03,.24,.26,.79);c.lineTo(.52,.03);c.lineTo(.24,.03);c.lineTo(.51,-.62);c.closePath();c.fillStyle=g;c.fill();c.restore();
@@ -4510,8 +4528,8 @@ function amberTunnel(c,w,h,s,t,m){
  c.drawImage(amberTunnelBackdrop(c,w,h),0,0,w,h);amberTunnelLighting(c,w,h,l,bars,p);
  for(const b of bars)amberTunnelFace(c,b);
  amberTunnelMark(c,l,p);
- amberTunnelCaption(c,m,'artist',l.artist,'700','#f7f3ef',.12);
- amberTunnelCaption(c,m,'track',l.track,'400','#b6aaa1',.12);
+ amberTunnelCaption(c,m,'artist',l.artist,'700','#f7f3ef',.14);
+ amberTunnelCaption(c,m,'track',l.track,'400','#b6aaa1',.16);
 }
 
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,layers};
