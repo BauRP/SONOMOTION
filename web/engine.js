@@ -7365,5 +7365,83 @@ function santaBeat(c,w,h,s,t,m){
  const veil=c.createRadialGradient(cx,cy,170*k,cx,cy,Math.max(w,h)*.74);veil.addColorStop(0,'rgba(12,7,14,0)');veil.addColorStop(.6,'rgba(12,7,14,.08)');veil.addColorStop(1,'rgba(10,6,13,.76)');rect(c,0,0,w,h,veil);
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,layers};
+export function digitalFloorLayout(w,h){
+ const wide=w/h>1.3,k=Math.min(w/1078,h/453),span=wide?w*.645:w*.86,base=h*(wide?.55:.51),x=wide?w*.145:w*.07;
+ return {w,h,wide,k,span,base,x,amp:Math.min(h*.365,span*.238),font:Math.max(11,14*k)};
+}
+export function digitalFloorDrive(s,t,l){
+ const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
+ const n=100,shift=l.wide?l.w*(.023*Math.sin(t*.42)-.012*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
+ const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
+ const bars=Array.from({length:n},(_,i)=>{
+  const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
+  const envelope=.045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));
+  const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
+  return {x:start+i*step,height,level:v};
+ });
+ const phase=Math.floor(t*12),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.86,active*.89);
+ const slices=Array.from({length:5},(_,i)=>({a:i/5,b:(i+1)/5,dx:flash?(stageHash(phase,i,4108)-.5)*step*(i===0?2:7)*active:0,blue:flash&&stageHash(phase,i,4109)>.41}));
+ return {start,span,step,base,bars,active,flash,slices};
+}
+function digitalFloor(c,w,h,s,t,m){
+ const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,t,l),{k,base}=l;
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0a121d'],[.52,'#080e16'],[.56,'#0a1119'],[1,'#060b12']]));
+ const floorH=h-base,vanish=d.start+d.span*.39;
+ c.save();c.beginPath();c.rect(0,base,w,floorH);c.clip();
+ rect(c,0,base,w,floorH,grad(c,0,base,0,h,[[0,'#0c131c'],[.31,'#101923'],[.66,'#0a1018'],[1,'#070c14']]));
+ const seam=(x,z)=>vanish+(x-vanish)*z;
+ for(let j=-5;j<=6;j++){
+  const end=vanish+j*w*.34+Math.sin(j*2)*w*.025,near=seam(end,.09);
+  line(c,[[near,base],[end,h]],'#03070b',Math.max(1,3*k));
+  line(c,[[near+1*k,base],[end+4*k,h]],'rgba(102,128,147,.13)',1.1*k);
+ }
+ for(let j=1;j<10;j++){const z=Math.pow(j/9,2.1),y=base+floorH*z;line(c,[[0,y],[w,y]],'rgba(2,5,9,.7)',1+2*z*k);line(c,[[0,y+1.2*k],[w,y+1.2*k]],'rgba(85,108,123,.11)',.8*k);}
+ for(let j=0;j<10;j++){
+  const section=d.bars.slice(j*10,j*10+10),peak=Math.max(...section.map(b=>b.height))/l.amp,center=section[4].x,xx=seam(center,1.24);
+  const blue=d.flash&&stageHash(Math.floor(t*12),j,4110)>.38,rgb=blue?'0,151,255':'161,195,222';
+  nightDriveGlow(c,xx,base+floorH*.31,Math.max(24*k,d.span*.13),floorH*.47,rgb,Math.min(.48,peak*.55));
+  nightDriveGlow(c,seam(center,1.05),base+floorH*.12,d.span*.09,floorH*.16,rgb,peak*.34);
+  for(let q=0;q<15;q++){
+   const z=.04+Math.pow(stageHash(j,q,4111),1.4)*.84,y=base+floorH*z,x=seam(center,1+z*.65)+(stageHash(j,q,4112)-.5)*d.span*.21;
+   const len=(2+stageHash(j,q,4113)*36)*k*(.4+z);
+   line(c,[[x-len,y],[x+len,y-.9*k]],'rgba('+rgb+','+(peak*(.035+.16*stageHash(j,q,4114)))+')',(.55+z)*k);
+  }
+ }
+ for(let i=0;i<230;i++){
+  const z=Math.pow(stageHash(i,0,4120),1.8),y=base+floorH*z,x=stageHash(i,1,4120)*w,len=(1+stageHash(i,2,4120)*27)*k*(.2+z);
+  line(c,[[x,y],[x+len,y+(stageHash(i,3,4120)-.5)*k]],i%3?'rgba(1,5,10,.28)':'rgba(112,133,151,.095)',Math.max(.35,k*.6));
+ }
+ c.restore();
+ for(let i=0;i<d.bars.length;i+=5){
+  const b=d.bars[i],v=b.height/l.amp;if(v<.055)continue;
+  const blue=d.flash&&stageHash(Math.floor(t*12),i,4122)>.35;
+  nightDriveGlow(c,b.x,base-b.height*.47,d.step*11,Math.max(16*k,b.height*.9),blue?'0,150,255':'128,177,219',v*(blue?.27:.105));
+ }
+ const thickness=Math.max(1.2*k,d.step*.61);
+ for(const b of d.bars){
+  const top=base-b.height;
+  for(const sl of d.slices){
+   const y1=base-l.amp*sl.b,y2=base-l.amp*sl.a,lo=Math.max(top,y1),hi=Math.min(base,y2);
+   if(hi<=lo)continue;
+   const glitch=sl.blue&&b.height>l.amp*.075,xx=b.x+(b.height>l.amp*.075?sl.dx:0);
+   c.save();c.shadowColor=glitch?'#009bff':'#c0e4ff';c.shadowBlur=(glitch?10:2.2)*k;
+   line(c,[[xx,lo],[xx,hi]],glitch?'#35c9ff':'#e8f6ff',thickness);c.restore();
+  }
+ }
+ if(d.flash){
+  for(let i=0;i<11;i++){
+   const b=d.bars[Math.floor(stageHash(Math.floor(t*12),i,4123)*100)];
+   if(b.height<l.amp*.12)continue;
+   const y=base-b.height*stageHash(i,Math.floor(t*12),4124);
+   line(c,[[b.x-d.step*.7,y],[b.x+d.step*1.4,y]],'rgba(104,213,255,.72)',Math.max(1,k));
+  }
+ }
+ const textY=base+16*k,box={x:d.start+d.span*.29,y:textY,w:d.span*.58,h:22*k,size:l.font};
+ styledCaption(c,m,'track',box,[{font:'Arial, sans-serif',weight:'400',color:'#dcebf7',align:'left'}]);
+ const clock={x:d.start+d.span*.85,y:textY,w:d.span*.30,h:22*k,size:l.font};
+ sceneCaption(c,backstageProgress(t,s.duration).text,clock,[{font:'Arial, sans-serif',weight:'400',color:'#e5f0f8',align:'right'}]);
+ const veil=c.createRadialGradient(w*.43,h*.53,Math.min(w,h)*.22,w*.48,h*.53,Math.max(w,h)*.70);veil.addColorStop(0,'rgba(2,5,9,0)');veil.addColorStop(.65,'rgba(2,5,9,.05)');veil.addColorStop(1,'rgba(2,5,9,.57)');rect(c,0,0,w,h,veil);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
