@@ -1628,11 +1628,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 {
  const {violetOrbitLayout,violetOrbitPoint,violetOrbitDrive}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
- assert(violetOrbitDrive(q,0).levels.every(p=>p.outer===0&&p.inner===0));
+ assert(violetOrbitDrive(q,0).levels.every(p=>p.outer===0&&p.inner===0&&p.secondary===0&&p.innerFill===0&&p.tick===0));
  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(violetOrbitDrive(s,1.3).levels.some(p=>p.inner>0),'band '+i);}
- const d=violetOrbitDrive(a,0),next=violetOrbitDrive(a,1);assert.equal(d.levels.length,192);assert.notDeepEqual(d.levels.map(p=>p.outer),next.levels.map(p=>p.outer));assert.equal(next.captionPhase,.82);
+ const d=violetOrbitDrive(a,0),next=violetOrbitDrive(a,1);assert.equal(d.levels.length,192);assert.notDeepEqual(d.levels.map(p=>p.outer),next.levels.map(p=>p.outer));assert.equal(next.captionPhase,.84);assert(Math.abs(next.phase-d.phase-1.70)<1e-10);assert(d.levels.every(p=>p.outer>=0&&p.outer<=1&&p.secondary>=0&&p.secondary<=.68&&p.innerFill>=0&&p.innerFill<=1&&p.tick>=0&&p.tick<=1));
  for(const [w,h] of [[1080,604],[720,1280],[720,720],[720,900]]){
-  const l=violetOrbitLayout(w,h);assert(l.cx-l.disc>0&&l.cx+l.disc<w&&l.cy-l.disc>0&&l.cy+l.disc+l.depth<h);
+  const l=violetOrbitLayout(w,h);assert.equal(l.flatten,.433);assert.equal(l.tilt,-.462);assert(l.cx-l.disc>0&&l.cx+l.disc<w&&l.cy-l.disc>0&&l.cy+l.disc+l.depth<h);
   for(let i=0;i<64;i++)assert(violetOrbitPoint(l,i*Math.PI/32,l.disc).every(Number.isFinite));
   const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'violetOrbit'},m={artist:'ӘНШІ / MUSIC',track:'Музыка'};
   render(g,p,m,q,2,w,h);const quiet=c.toBufferSync('png');render(g,p,m,a,2,w,h);const loud=c.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,w,h);assert(loud.equals(c.toBufferSync('png')));render(g,p,m,a,3,w,h);assert(!loud.equals(c.toBufferSync('png')));
