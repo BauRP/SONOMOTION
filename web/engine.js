@@ -4698,17 +4698,21 @@ export function chromeDjSpectrum(s,t){
 }
 function chromeDjShape(c,fill,path,stroke=null,width=1){c.beginPath();path(c);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
 function chromeDjMetal(c,x,y,w,h){return grad(c,x,y,x+w,y+h,[[0,'#090a0b'],[.16,'#24272a'],[.28,'#777a7e'],[.37,'#292a2c'],[.55,'#101113'],[.72,'#383a3d'],[.84,'#a1a3a5'],[.91,'#303235'],[1,'#090a0c']]);}
+export function chromeDjArmPoints(x,y,a){
+ const ex=x+133*Math.sin(a.upper),ey=y+133*Math.cos(a.upper),angle=a.upper+a.lower;
+ return {elbow:{x:ex,y:ey},wrist:{x:ex+108*Math.sin(angle),y:ey+108*Math.cos(angle)}};
+}
 function chromeDjArm(c,x,y,side,a){
- c.save();c.translate(x,y);c.scale(side,1);c.rotate(a.upper*side);
+ c.save();c.translate(x,y);c.scale(side,1);c.rotate(-a.upper*side);
  // Jointed shoulder, sleeve and elbow. Sleeve volume has distinct highlights and folds.
  chromeDjShape(c,chromeDjMetal(c,-36,0,82,25),p=>{p.moveTo(-35,-16);p.bezierCurveTo(-57,27,-46,82,-33,134);p.quadraticCurveTo(0,157,38,132);p.bezierCurveTo(42,79,46,29,30,-12);},'#121316',2);
  line(c,[[-33,10],[-27,45],[-22,89],[-30,124]],'#b0b3b566',2);
  for(let j=0;j<4;j++){let yy=77+j*14;line(c,[[-37,yy],[0,yy+9],[31,yy-3]],'#04050799',3);line(c,[[-30,yy+3],[2,yy+12],[25,yy+2]],'#85878b55',1.7);}
- c.translate(0,133);c.rotate(a.lower*side);
+ c.translate(0,133);c.rotate(-a.lower*side);
  chromeDjShape(c,chromeDjMetal(c,-31,0,68,15),p=>{p.moveTo(-34,-10);p.bezierCurveTo(-40,29,-26,82,-22,103);p.quadraticCurveTo(0,115,26,100);p.bezierCurveTo(35,64,37,22,31,-8);},'#121316',2);
  for(let j=0;j<4;j++){const yy=27+j*18;line(c,[[-29,yy],[2,yy+7],[28,yy-3]],'#06070988',3);line(c,[[-24,yy+4],[5,yy+10],[24,yy+1]],'#92949866',1.6);}
  c.fillStyle='#17191c';c.fillRect(-24,94,49,16);for(let j=0;j<9;j++)line(c,[[-21+j*5,96],[-21+j*5,109]],'#595b5e66',1.3);
- c.translate(0,108);c.rotate(a.hand*side);
+ c.translate(0,108);c.rotate(-a.hand*side);
  chromeDjShape(c,chromeDjMetal(c,-22,0,45,20),p=>{p.moveTo(-20,0);p.quadraticCurveTo(-25,15,-18,34);p.quadraticCurveTo(0,47,19,31);p.lineTo(21,3);},'#15171a',1.5);
  for(let j=0;j<4;j++){const xx=-16+j*10,ln=24+(j===1?11:j===2?7:0);chromeDjShape(c,chromeDjMetal(c,xx-3,22,8,5),p=>{p.moveTo(xx-4,24);p.quadraticCurveTo(xx-6,ln+30,xx,ln+32);p.quadraticCurveTo(xx+5,ln+30,xx+4,24);},'#16191b',.9);}
  chromeDjShape(c,'#292b2e',p=>{p.moveTo(-18,10);p.quadraticCurveTo(-32,16,-29,34);p.lineTo(-21,38);p.lineTo(-12,24);});

@@ -14,7 +14,7 @@ import vm from 'node:vm';
 import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes} from '../web/engine.js';
 const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
-assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11]:[0,1]).includes(group));
+assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11,12]:[0,1]).includes(group));
 const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.8:group===1?16.5:15.3):3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
