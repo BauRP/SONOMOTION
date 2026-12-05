@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,22);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,23);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,88); console.log('88 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,92); console.log('92 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1309,4 +1309,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const flat=emptySignal();flat.bands.fill(.67);assert(amberTunnelBars(w,h,flat).filter(b=>b.plane==='side').every(b=>b.height<h*.17));const active=emptySignal();active.bands.fill(1);active.bass=1;const left=amberTunnelBars(w,h,active).filter(b=>b.plane==='side'&&b.sign===-1);assert(left.every((b,i)=>!i||b.x>left[i-1].x));assert(Math.abs(left[0].x/w-.007)<1e-9&&Math.abs(left.at(-1).x/w-.351)<1e-9);assert(amberTunnelPulse(active).scale<=1.36+1e-9);}
  console.log('Amber tunnel: 64 inputs, four perspective planes, silence, pulse and deterministic geometry PASS');
+}
+
+{
+ const {silverOrbitLayout,silverOrbitBars,silverOrbitClock}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const l=silverOrbitLayout(w,h),q=emptySignal(),a=silverOrbitBars(w,h,q);
+  assert.equal(a.length,64);assert.equal(a.filter(b=>b.near).length,32);assert(a.every(b=>b.power===0&&b.height>0));
+  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const b=silverOrbitBars(w,h,s);assert.equal(b.filter(v=>v.power>0).length,1);assert(b[i].height>a[i].height);assert(b.every(v=>v.y-v.height>=h*.24-1e-8));}
+  assert(a.every(b=>Math.abs(((b.x-l.cx)/(l.rx*.846))**2+((b.y-l.cy)/l.ry)**2-1)<1e-9));
+ }
+ assert.equal(silverOrbitClock(60,216).text,'00:01:00 - 00:03:36');assert.equal(silverOrbitClock(300,216).fraction,1);
+ console.log('Silver orbit: 64 independent capsules, ellipse, depth and actual clock PASS');
 }
