@@ -1544,9 +1544,10 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {blueRockLayout,blueRockDrive,blueRockTrace}=await import('../web/engine.js');
+ const {blueRockLayout,blueRockDrive,blueRockTrace,blueRockTitleLevels}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.wave.fill(.4);a.onset=.9;a.beat=.85;a.energy=.8;
  for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(blueRockDrive(x).mean>0);assert(blueRockTrace(x,2).some(v=>v.amp>0));}
+ const steady={...a,onset:0,beat:0};assert(blueRockTitleLevels(q).track>.15);assert(blueRockTitleLevels(steady).track<.35);assert(blueRockTitleLevels(a).track>.65);assert(blueRockTitleLevels(a).artist<blueRockTitleLevels(a).track);
  const low=emptySignal(),high=emptySignal(),even=emptySignal();low.bands.fill(.9,0,7);high.bands.fill(.9,54);even.bands.fill(.5);low.onset=high.onset=.9;low.beat=high.beat=.8;
  const peak=(p,lo,hi)=>Math.max(...p.filter(v=>v.u>=lo&&v.u<=hi).map(v=>v.amp));
  for(let i=0;i<522;i+=3){const t=i/30,L=blueRockTrace(low,t),H=blueRockTrace(high,t),E=blueRockTrace(even,t);assert(peak(L,0,.09)>.2&&peak(L,.9,1)===0);assert(peak(H,.9,1)>.2&&peak(H,0,.09)===0);assert(peak(E,.2,.8)<.08);}
