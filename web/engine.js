@@ -4836,5 +4836,126 @@ function chromeDj(c,w,h,s,t,m,img){
  const clock=silverOrbitClock(t,s.duration),px=w*.41,py=h*.872,pw=w*.18;c.fillStyle='#b9c5cb66';c.fillRect(px,py,pw,Math.max(1,u*.0013));c.fillStyle='#e4f2f5';c.fillRect(px,py,pw*clock.fraction,Math.max(1,u*.0013));sceneCaption(c,clock.text,l.clock,[{font,weight:'400',color:'#e2e6ed'}]);
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,layers};
+
+// Original perspective industrial corridor. All geometry shares a moving camera;
+// no source footage or pre-recorded lighting timeline is used.
+export function turbineCamera(w,h,t){
+ t=Number.isFinite(t)?Math.max(0,t):0;
+ const u=Math.min(w,h),f=u*.95,travel=2.4*(1-Math.cos(t*TAU/13.6)),yaw=.065*Math.sin(t*TAU/13.6);
+ return {w,h,u,f,x:-.1+.12*Math.sin(t*.31),y:1.65,z:travel,cx:w*(w/h<1.4?.62:.655)+yaw*f,cy:h*.455,near:.48};
+}
+export function turbineProject(c,x,y,z){
+ const d=z-c.z;if(d<c.near)return null;
+ return [c.cx+(x-c.x)*c.f/d,c.cy-(y-c.y)*c.f/d];
+}
+export function turbineLights(s){
+ const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),out=[];
+ for(let k=0;k<3;k++){
+  const lo=[0,12,32][k],hi=[12,32,64][k],a=bands.slice(lo,hi),mean=a.reduce((x,y)=>x+y,0)/a.length,peak=Math.max(...a),on=clamp(s.onset||0),beat=clamp(s.beat||0);
+  const level=Math.pow(clamp((.56*peak+.44*mean-.16)/.84),1.25),gate=clamp(.66*level+.24*on*level+.38*beat*level);
+  out.push({lo,hi,level:gate,color:['#d22bfa','#1477ff','#f5a847'][k],rgb:['211,34,250','23,109,255','255,166,55'][k]});
+ }return out;
+}
+export function turbineSpectrum(s){return Array.from({length:64},(_,i)=>{const v=clamp(Number(s.bands?.[i])||0);return {i,v,height:.002+.040*Math.pow(v,1.4)};});}
+function turbineFace(c,cam,points,fill,stroke,width=1){
+ // Clip in world space against the near plane before projecting.
+ const z=cam.z+cam.near,out=[];for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],ia=a[2]>=z,ib=b[2]>=z;if(ia)out.push(a);if(ia!==ib){const k=(z-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,z+1e-7]);}}
+ if(out.length<3)return;const pts=out.map(p=>turbineProject(cam,...p));if(pts.some(p=>!p))return;poly(c,pts,fill);if(stroke){c.beginPath();c.moveTo(...pts[0]);for(const p of pts.slice(1))c.lineTo(...p);c.closePath();c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+}
+function turbineLine(c,cam,a,b,col,width=1){
+ const z=cam.z+cam.near;if(a[2]<z&&b[2]<z)return;
+ if(a[2]<z||b[2]<z){const k=(z-a[2])/(b[2]-a[2]),p=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,z+1e-7];if(a[2]<z)a=p;else b=p;}
+ const p=turbineProject(cam,...a),q=turbineProject(cam,...b);if(p&&q)line(c,[p,q],col,width);
+}
+function turbineBox(c,cam,x,y,z,dx,dy,dz,colors){
+ const a=[x,y,z],b=[x+dx,y,z],d=[x,y+dy,z],e=[x+dx,y+dy,z],f=[x,y,z+dz],g=[x+dx,y,z+dz],h=[x,y+dy,z+dz],i=[x+dx,y+dy,z+dz];
+ turbineFace(c,cam,[f,g,i,h],colors[2]);turbineFace(c,cam,[a,f,h,d],colors[1]);turbineFace(c,cam,[b,g,i,e],colors[1]);turbineFace(c,cam,[d,e,i,h],colors[2]);turbineFace(c,cam,[a,b,e,d],colors[0]);
+}
+function turbinePipe(c,cam,x,z,r,top,bottom){
+ const p=turbineProject(cam,x,top,z),q=turbineProject(cam,x,bottom,z);if(!p||!q)return;const rw=r*cam.f/(z-cam.z),hh=q[1]-p[1],left=p[0]-rw;
+ if(rw<.6)return;
+ const metal=grad(c,left,0,left+2*rw,0,[[0,'#070a0e'],[.15,'#171c22'],[.30,'#444b51'],[.40,'#333b43'],[.59,'#1a2028'],[.84,'#10141b'],[1,'#05070a']]);
+ c.fillStyle=metal;c.fillRect(left,p[1],2*rw,hh);
+ for(const k of [.13,.43,.74,.94]){const y=p[1]+hh*k;c.fillStyle=metal;c.fillRect(left-rw*.12,y-rw*.12,rw*2.24,rw*.28);c.beginPath();c.ellipse(p[0],y,rw*1.12,rw*.17,0,0,TAU);c.strokeStyle='#454d54';c.lineWidth=Math.max(.5,rw*.035);c.stroke();}
+ c.beginPath();c.ellipse(p[0],p[1],rw,rw*.21,0,0,TAU);c.fillStyle='#252b31';c.fill();
+ // Lower curved junction into the transverse floor pipe.
+ c.beginPath();c.moveTo(p[0],q[1]-rw);c.quadraticCurveTo(p[0],q[1]+rw,p[0]+rw*2.4,q[1]+rw*.55);c.strokeStyle='#0a0e12';c.lineWidth=rw*1.55;c.stroke();c.beginPath();c.moveTo(p[0]-rw*.26,q[1]-rw);c.quadraticCurveTo(p[0]-rw*.16,q[1]+rw*.35,p[0]+rw*2.3,q[1]+rw*.12);c.strokeStyle='#3a4148';c.lineWidth=Math.max(1,rw*.20);c.stroke();
+}
+function turbineFanRing(c,cam,z,y,r,light,t,idx){
+ const X=-3.65,P=(a,rr)=>turbineProject(cam,X,y+Math.sin(a)*rr,z+Math.cos(a)*rr);
+ const center=turbineProject(cam,X,y,z);if(!center||z-r<=cam.z+cam.near)return;
+ const ring=(rr,fill,stroke,lw)=>{const pts=Array.from({length:65},(_,i)=>P(i/64*TAU,rr));poly(c,pts,fill);if(stroke)line(c,pts,stroke,lw);};
+ const rad=cam.f*r/(z-cam.z),g=light.level;
+ ring(r*1.09,'#080a0d','#32383e',Math.max(1,rad*.035));ring(r*.99,'#161d25','#07090d',Math.max(1,rad*.055));ring(r*.89,g>.02?'rgba('+light.rgb+','+(.09+.72*g)+')':'#0a0e13',null,0);
+ const angle=t*(1.45+idx*.11)+idx*1.8;
+ for(let k=0;k<8;k++){
+  const a=angle+k*TAU/8;
+  const pts=[P(a,.14*r),P(a+.10,.48*r),P(a-.13,.85*r),P(a+.22,.88*r),P(a+.43,.43*r),P(a+.27,.14*r)];
+  poly(c,pts,g>.02?'rgba(198,221,236,'+(.16+.48*g)+')':'#303940');line(c,[pts[1],pts[2]],'#a0b1ba55',Math.max(.4,rad*.01));
+ }
+ ring(r*.17,'#454b52','#121920',Math.max(.6,rad*.02));ring(r*.11,g>.02?'rgba('+light.rgb+','+(.2+.65*g)+')':'#252c32',null,0);
+ // Metal safety grille lies in front of the blades.
+ for(let k=-6;k<=6;k++){const a=k/7*r*.87,b=Math.sqrt(Math.max(0,r*r*.80-a*a));turbineLine(c,cam,[X+.015,y+a,z-b],[X+.015,y+a,z+b],'#1c252c77',Math.max(.45,rad*.006));turbineLine(c,cam,[X+.016,y-b,z+a],[X+.016,y+b,z+a],'#1c252c77',Math.max(.45,rad*.006));}
+}
+function turbineBeam(c,cam,z,y,r,light,t,idx){
+ if(light.level<.006||z-r<=cam.z+cam.near)return;
+ const g=light.level,src=turbineProject(cam,-3.58,y,z),target=turbineProject(cam,3.55,.18,z+4.8);if(!src||!target)return;
+ const rad=cam.f*r/(z-cam.z),reach=5.9+g*1.3;
+ c.save();c.globalCompositeOperation='screen';
+ const bloom=c.createRadialGradient(src[0],src[1],0,src[0],src[1],Math.max(5,rad*2.25));bloom.addColorStop(0,'rgba('+light.rgb+','+(.58*g)+')');bloom.addColorStop(.32,'rgba('+light.rgb+','+(.24*g)+')');bloom.addColorStop(1,'rgba('+light.rgb+',0)');c.fillStyle=bloom;c.fillRect(src[0]-rad*2.3,src[1]-rad*2.3,rad*4.6,rad*4.6);
+ // Eight separate angular shafts; their occlusion is linked to rotating blades.
+ for(let k=0;k<12;k++){
+  const a=t*(1.45+idx*.11)+idx*1.8+k*TAU/12,rr=r*(.55+.34*stageHash(k,idx,1401)),sy=y+Math.sin(a)*rr,sz=z+Math.cos(a)*rr;
+  const p=turbineProject(cam,-3.56,sy,sz),q=turbineProject(cam,-3.56,sy+.17,sz+.15),e=turbineProject(cam,-3.56+reach,.05+Math.max(0,Math.sin(a)*.52),sz+4.7),f=turbineProject(cam,-3.56+reach,.40+Math.max(0,Math.sin(a)*.68),sz+6.0);
+  if(!p||!q||!e||!f)continue;
+  const b=grad(c,p[0],p[1],e[0],e[1],[[0,'rgba('+light.rgb+','+(.40*g)+')'],[.28,'rgba('+light.rgb+','+(.25*g)+')'],[.76,'rgba('+light.rgb+','+(.065*g)+')'],[1,'rgba('+light.rgb+',0)']]);poly(c,[p,q,f,e],b);
+ }
+ // Irregular reflected patches derived from the same projected light, no independent flash.
+ for(let j=0;j<18;j++){
+  const x=-3.1+j*.39,zp=z+j*.24+(stageHash(j,idx,1402)-.5)*.66;
+  const p=turbineProject(cam,x,.025,zp);if(!p)continue;
+  const ww=cam.f/(zp-cam.z)*(.21+.38*stageHash(j,idx,1403)),hh=ww*.24;
+  c.save();c.translate(...p);c.scale(1,.35);const rgrad=c.createRadialGradient(0,0,0,0,0,ww);rgrad.addColorStop(0,'rgba('+light.rgb+','+(.32*g*(1-j/21))+')');rgrad.addColorStop(1,'rgba('+light.rgb+',0)');c.fillStyle=rgrad;c.fillRect(-ww,-ww,ww*2,ww*2);c.restore();
+  if(j%3===0){c.fillStyle='rgba('+light.rgb+','+(.3*g)+')';c.fillRect(p[0]-ww*.25,p[1],ww*.5,Math.max(.6,hh*.09));}
+ }
+ c.restore();
+}
+function turbineCorridor(c,w,h,s,t,m){
+ const cam=turbineCamera(w,h,t),lights=turbineLights(s),u=cam.u,z0=cam.z+cam.near+.001,Z=42,L=-3.7,R=3.7,H=4.1;
+ c.fillStyle='#080b10';c.fillRect(0,0,w,h);
+ // All surfaces meet at the shared vanishing point.
+ turbineFace(c,cam,[[L,0,z0],[R,0,z0],[R,0,Z],[L,0,Z]],grad(c,0,h*.45,0,h,[[0,'#0a1118'],[.38,'#222a31'],[.78,'#161c23'],[1,'#0b1017']]));
+ turbineFace(c,cam,[[L,0,z0],[L,H,z0],[L,H,Z],[L,0,Z]],grad(c,0,0,w*.65,h*.5,[[0,'#1b2027'],[.30,'#161a20'],[.75,'#0c1117'],[1,'#080c12']]));
+ turbineFace(c,cam,[[R,0,z0],[R,H,z0],[R,H,Z],[R,0,Z]],'#10151b');
+ turbineFace(c,cam,[[L,H,z0],[R,H,z0],[R,H,Z],[L,H,Z]],grad(c,0,0,0,h*.47,[[0,'#11161d'],[1,'#090d13']]));
+ // World-space floor grit and puddle shards: move with camera, not screen noise.
+ for(let k=0;k<1800;k++){const x=L+(R-L)*stageHash(k,1,1410),z=1+38*stageHash(k,2,1411),p=turbineProject(cam,x,.006,z);if(!p)continue;const d=z-cam.z,sz=cam.f/d*(.012+.15*stageHash(k,3,1412));c.fillStyle=k%4===0?'#5a626a38':k%3===0?'#020509a0':'#38434e35';c.fillRect(p[0],p[1],Math.min(30,sz),Math.max(.45,sz*.18));}
+ for(let k=0;k<900;k++){const y=H*stageHash(k,4,1413),z=2+36*stageHash(k,5,1414),p=turbineProject(cam,L+.001,y,z);if(!p)continue;const a=Math.min(7,cam.f/(z-cam.z)*.045);c.fillStyle=k%3?'#89939c12':'#00000045';c.fillRect(p[0],p[1],Math.max(.5,a*.5),Math.max(.5,a));}
+ // Concrete expansion joints, crossbeams and wall pillars; far to near.
+ for(let z=38;z>=2;z-=5.4){if(z<cam.z+.7)continue;
+  turbineBox(c,cam,L,0,z,.28,H,.36,['#34383b','#20252b','#171d23']);
+  turbineBox(c,cam,L,H-.30,z,7.4,.30,.42,['#30363c','#171c24','#20262c']);
+  turbineLine(c,cam,[L,0,z],[R,0,z],'#090d13aa',1);
+ }
+ for(const y of [.43,3.10,3.18])turbineLine(c,cam,[L+.04,y,z0],[L+.04,y,Z],'#5b646d60',Math.max(1,u*.0018));
+ // Drooping cable loops follow the left wall depth.
+ for(let z=7;z<36;z+=5.4){let last=null;for(let k=0;k<=18;k++){const q=k/18,p=[L+.055,3.15-.75*Math.sin(q*Math.PI),z+q*1.55];if(last)turbineLine(c,cam,last,p,'#48505977',Math.max(.7,u*.0012));last=p;}}
+ const fans=[];for(let i=0;i<6;i++)fans.push({z:5.6+i*5.4,y:2.02,r:1.02,idx:i});
+ for(let i=5;i>=0;i--){const z=4.5+i*5.4;if(z>cam.z+.85)turbinePipe(c,cam,3.05,z,.46,3.48,.42);}
+ for(const fan of [...fans].reverse()){const k=(fan.idx+1)%3;turbineFanRing(c,cam,fan.z,fan.y,fan.r,lights[k],t,fan.idx);}
+ for(const fan of [...fans].reverse()){const k=(fan.idx+1)%3;turbineBeam(c,cam,fan.z,fan.y,fan.r,lights[k],t,fan.idx);}
+ // Deep atmospheric darkness and a soft vignette, then sparse moving dust.
+ const dark=c.createRadialGradient(w*.58,h*.53,u*.10,w*.58,h*.53,Math.max(w,h)*.73);dark.addColorStop(0,'#00000000');dark.addColorStop(.65,'#00000022');dark.addColorStop(1,'#000000ac');c.fillStyle=dark;c.fillRect(0,0,w,h);
+ c.beginPath();for(let k=0;k<150;k++){const z=2+34*stageHash(k,8,1415),x=L+7.4*stageHash(k,9,1416)+.10*Math.sin(t*.3+k),y=.12+3.7*stageHash(k,10,1417)+.06*Math.sin(t*.8+k),p=turbineProject(cam,x,y,z);if(!p)continue;const d=Math.max(.5,cam.f/(z-cam.z)*.008);c.rect(p[0],p[1],d,d);}c.fillStyle='#b9cddd46';c.fill();
+ // Original editable lower-centre typography and actual track timing.
+ const compact=w/h<1.4,boxW=w*(compact?.72:.27),cx=w*.5,font='"Segoe UI", "DejaVu Sans", Arial, sans-serif';
+ styledCaption(c,m,'track',{x:cx,y:h*.751,w:w*.85,h:h*.065,size:u*.049,safeInk:true},[{font,weight:'900',color:'#f6f7f9'}]);
+ styledCaption(c,m,'artist',{x:cx,y:h*.803,w:w*.80,h:h*.033,size:u*.022,safeInk:true},[{font,weight:'400',color:'#326db5'}]);
+ const base=h*.878,left=cx-boxW/2,step=boxW/64;
+ for(const b of turbineSpectrum(s)){const bh=b.height*h;c.fillStyle='#e0e5e9';c.fillRect(left+b.i*step,base-bh,Math.max(.65,step*.59),bh);}
+ const progress=silverOrbitClock(t,s.duration),py=h*.907;c.fillStyle='#888e98';c.fillRect(left,py,boxW,Math.max(1,u*.0017));c.fillStyle='#e8edf3';c.fillRect(left,py,boxW*progress.fraction,Math.max(1,u*.0017));circle(c,left+boxW*progress.fraction,py,Math.max(1.7,u*.0042),'#e8edf3');
+ const clock=progress.text.split(' - ');sceneCaption(c,clock[0],{x:left+boxW*.12,y:h*.934,w:boxW*.24,h:h*.024,size:u*.013,safeInk:true},[{font,weight:'700',color:'#2864b7'}]);sceneCaption(c,clock[1],{x:left+boxW*.88,y:h*.934,w:boxW*.24,h:h*.024,size:u*.013,safeInk:true},[{font,weight:'700',color:'#2864b7'}]);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
