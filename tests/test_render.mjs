@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,36);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,37);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,144); console.log('144 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,148); console.log('148 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1595,4 +1595,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'sunsetVinyl'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC',tracklist:'Intro - 1:51\nSecond - 2:12'};
  render(g,p,m,q,5,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,5,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,5,640,360);assert(loud.equals(can.toBufferSync('png')));render(g,p,m,a,0,640,360);assert(!loud.equals(can.toBufferSync('png')));
  console.log('Summer Vinyl: 64 frequency bands, real waveform, intro, 4 layouts and deterministic raster PASS');
+}
+
+{
+ const {crimsonVinylLayout,crimsonVinylAngle,crimsonVinylSpectrum}=await import('../web/engine.js');
+ const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.9;a.onset=.8;
+ assert(crimsonVinylSpectrum(q).every(v=>v.height===5));assert(crimsonVinylSpectrum(a)[6].height>crimsonVinylSpectrum(a)[55].height*3);
+ for(let i=0;i<64;i++){const x=emptySignal();x.bands[i]=1;assert(crimsonVinylSpectrum(x).some(v=>v.height>5));}
+ assert(Math.abs(crimsonVinylAngle(1)-2.414)<1e-9);
+ for(const [w,h] of [[1066,604],[720,1280],[720,720],[720,900]]){const l=crimsonVinylLayout(w,h);for(const b of [l.panel,l.portrait,l.disc,l.artist,l.track,l.meta,l.badge])assert(b.x-b.w/2>=-1e-8&&b.x+b.w/2<=w+1e-8&&b.y-b.h/2>=-1e-8&&b.y+b.h/2<=h+1e-8);assert(l.bar.x>=0&&l.bar.x+l.bar.w<=w);}
+ const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'crimsonVinyl'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC',label:'Independent',format:'Vinyl & Digital',release:'2026'};
+ render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));render(g,p,m,a,3,640,360);assert(!loud.equals(can.toBufferSync('png')));
+ console.log('Crimson Vinyl: 64 bands, downward spectrum, measured rotation, 4 layouts and deterministic raster PASS');
 }
