@@ -1390,3 +1390,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  assert(imgs.every((a,i)=>imgs.slice(i+1).every(b=>!a.equals(b))),'camera views identical');
  console.log('Moonlight drift: all 64 bands, camera views, deterministic mesh projection and four layouts PASS');
 }
+
+{
+ const {moonDriftCamera,moonDriftLayout,moonDriftLightPool,moonDriftSpectrum}=await import('../web/engine.js');
+ for(const [t,mode] of [[.96,'wide'],[4.50,'front'],[5.23,'top'],[6.47,'side'],[8.60,'top'],[9.93,'front'],[11.37,'wide'],[13.30,'front'],[14.80,'top'],[15.50,'side']])assert.equal(moonDriftCamera(t).mode,mode);
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [2,5,6,8,14]){const l=moonDriftLayout(w,h,t),p=moonDriftLightPool(l);assert(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.rx>0&&p.ry>0);if(l.cam.mode==='front')assert(p.y>l.bottom&&p.rx>=w*.4);assert(Math.abs(l.artist.x-l.artist.w/2-(l.track.x-l.track.w/2))<1e-8);}
+ const even=emptySignal();even.bands.fill(.7);const peak=emptySignal();peak.bands[1]=1;assert(Math.max(...moonDriftSpectrum(peak).map(p=>p.y))>12*Math.max(...moonDriftSpectrum(even).map(p=>p.y)));
+ console.log('Moonlight drift: observed shot cuts, on-frame headlight pools, aligned captions and sparse spectrum PASS');
+}
