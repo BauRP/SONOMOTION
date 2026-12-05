@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,21);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,22);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,84); console.log('84 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,88); console.log('88 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1297,4 +1297,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  assert.equal(whiteReliefClock(27,166).text,'00:27 - 02:46');assert.equal(whiteReliefClock(3,0).text,'00:03 - --:--');assert.equal(whiteReliefClock(20,10).fraction,1);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=whiteReliefLayout(w,h),flat=emptySignal();flat.bands.fill(.67);assert(Math.max(...whiteReliefBars(w,h,flat).map(b=>b.height))<h*.028);const a=emptySignal();a.bands[3]=1;assert(Math.max(...whiteReliefBars(w,h,a).map(b=>b.height))>h*.6);const near=whiteReliefShadow(l,h*.006),far=whiteReliefShadow(l,h*.55);assert(far.dx>near.dx&&far.blur>near.blur&&far.opacity>near.opacity);}
  console.log('White relief: 60 bars, all 64 frequencies, centered limits, directional shadows and real clock PASS');
+}
+
+{
+ const {amberTunnelLayout,amberTunnelBars,amberTunnelPulse,amberTunnelQuad}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const q=emptySignal(),l=amberTunnelLayout(w,h);assert(amberTunnelBars(w,h,q).every(b=>b.drive===0));assert.equal(amberTunnelPulse(q).scale,1);
+  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const b=amberTunnelBars(w,h,s).filter(b=>b.drive>0);assert.equal(b.length,4);assert(b.every(a=>a.lo<=i&&a.hi>i&&amberTunnelQuad(a).flat().every(Number.isFinite)));}
+  const s=emptySignal();Object.assign(s,{bass:1,sub:1,onset:1,beat:1,energy:1});s.bands.fill(.8);assert(amberTunnelPulse(s).scale>1);assert.equal(amberTunnelBars(w,h,s).length,64);
+  for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
+ }
+ console.log('Amber tunnel: 64 inputs, four perspective planes, silence, pulse and deterministic geometry PASS');
 }
