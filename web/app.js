@@ -66,7 +66,7 @@ function translatedStatus(s){
 translations.set('Назад',['Back','Артқа']);
 const staticLocale=[];
 function initStaticLocale(){
- for(const selector of ['.brand small','#newProject','#openLib','#videoQuality option','.side-title h2','#refresh','#chooseMusicTop','#choosePreset','.section-title','.preview-title .eyebrow','.settings .eyebrow','#chooseMusic','#export','#cancel','#chooseOut','#openOut','#preferencesTitle','#languageLabel','#themeLabel','#uiTheme option','#hardwareLabel','#hardwareMode option','#hardwareHint','#soundLabel','#shutdownLabel','#shutdownHint','#shortcutsLabel','#openShortcuts','#updateLabel','#checkUpdates','#aboutLabel','#openAbout','#shortcutTitle','#resetShortcuts','#aboutTitle','#aboutDeveloper','#aboutLicenses','#shutdownTitle','#cancelShutdown']){
+ for(const selector of ['.brand small','#newProject','#openLib','#videoQuality option','.side-title h2','#refresh','#chooseMusicTop','#choosePreset','#catalogAll','#catalogCategories','.section-title','.preview-title .eyebrow','.settings .eyebrow','#chooseMusic','#export','#cancel','#chooseOut','#openOut','#preferencesTitle','#languageLabel','#themeLabel','#uiTheme option','#hardwareLabel','#hardwareMode option','#hardwareHint','#soundLabel','#shutdownLabel','#shutdownHint','#shortcutsLabel','#openShortcuts','#updateLabel','#checkUpdates','#aboutLabel','#openAbout','#shortcutTitle','#resetShortcuts','#aboutTitle','#aboutDeveloper','#aboutLicenses','#shutdownTitle','#cancelShutdown']){
   for(const el of document.querySelectorAll(selector))staticLocale.push([el,'textContent',el.textContent]);
  }
  for(const id of ['openSettings','closeSettings','choosePreset','preview','play','seek','volumeSlider','fullPreview','snapshot','closeShortcuts','closeAbout']){
@@ -873,32 +873,47 @@ function seekVideoFrame(v,target,signal){
 }
 async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);cancelVideoRefresh(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 
+translations.set('Все',['All','Барлығы']);
+translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel','turbineCorridor']],['custom','Мои пресеты',[]]];
-const categoryElements=new Map(),openCategories=[];
+const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}
 function categoryGrid(p){
- const id=categoryOf(p);if(!categoryElements.has(id)){
-  const section=document.createElement('section'),body=document.createElement('div'),toggle=document.createElement('button'),label=document.createElement('span'),arrow=document.createElement('span');section.className='catalog-category';section.dataset.category=id;body.className='category-grid';body.id='category-'+id;body.hidden=true;toggle.className='secondary category-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',body.id);label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);arrow.textContent='⌄';arrow.className='category-arrow';label.className='category-heading';arrow.setAttribute('aria-hidden','true');toggle.append(label,arrow);section.append(toggle,body);const heading=label;toggle.setAttribute('aria-label',label.textContent);
-  const close=()=>{body.hidden=true;toggle.setAttribute('aria-expanded','false');arrow.textContent='⌄';const i=openCategories.indexOf(id);if(i>=0)openCategories.splice(i,1);};
-  toggle.onclick=()=>{if(!body.hidden){close();return;}while(openCategories.length>=2)categoryElements.get(openCategories[0]).close();body.hidden=false;toggle.setAttribute('aria-expanded','true');arrow.textContent='⌃';openCategories.push(id);};
-  categoryElements.set(id,{section,body,toggle,label:heading,close});$('catalog').append(section);
+ const id=categoryOf(p);
+ if(!categoryElements.has(id)){
+  const section=document.createElement('section'),body=document.createElement('div'),toggle=document.createElement('button'),label=document.createElement('span'),arrow=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  section.className='catalog-category';section.dataset.category=id;body.className='category-grid';body.id='category-'+id;body.hidden=true;toggle.className='secondary category-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',body.id);label.className='category-heading';label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);
+  arrow.setAttribute('class','category-arrow');arrow.setAttribute('viewBox','0 0 16 16');arrow.setAttribute('width','16');arrow.setAttribute('height','16');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('focusable','false');path.setAttribute('d','M4 6l4 4 4-4');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');arrow.append(path);
+  toggle.append(label,arrow);section.append(toggle,body);toggle.setAttribute('aria-label',label.textContent);
+  // Only this category changes. The same SVG rotates around its fixed centre.
+  toggle.onclick=()=>{body.hidden=!body.hidden;toggle.setAttribute('aria-expanded',String(!body.hidden));};
+  categoryElements.set(id,{section,body,toggle,label});$('catalog').append(section);
  }
  return categoryElements.get(id).body;
 }
+function setCatalogMode(mode){
+ if(mode===catalogMode)return;
+ const cat=$('catalog');catalogScroll[catalogMode]=cat.scrollTop;catalogMode=mode;
+ $('catalogAll').setAttribute('aria-pressed',String(mode==='all'));$('catalogCategories').setAttribute('aria-pressed',String(mode==='categories'));
+ // Reparent existing cards, preserving thumbnail identity, selection and editor state.
+ buildCatalog();cat.scrollTop=catalogScroll[mode];
+}
+$('catalogAll').onclick=()=>setCatalogMode('all');
+$('catalogCategories').onclick=()=>setCatalogMode('categories');
 
 const catalogEntries=new Map();let catalogFontVersion=0;
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 function buildCatalog(){
  const [tw,th]=currentCatalogDimensions();
- const cat=$('catalog'),live=new Set(all.map(p=>p.id)),count=$('count');if(count.textContent!==String(all.length))count.textContent=String(all.length);
+ const cat=$('catalog'),flat=$('catalogFlat'),live=new Set(all.map(p=>p.id)),count=$('count');flat.hidden=catalogMode!=='all';if(count.textContent!==String(all.length))count.textContent=String(all.length);
  for(const [id,e] of catalogEntries)if(!live.has(id)){e.button.remove();catalogEntries.delete(id);}
  for(let index=0;index<all.length;index++){
   const p=all[index];let e=catalogEntries.get(p.id);
   if(!e){const button=document.createElement('button'),thumb=document.createElement('canvas'),label=document.createElement('span');thumb.width=tw;thumb.height=th;button.dataset.id=p.id;button.append(thumb,label);e={button,thumb,label,key:null,refs:[]};catalogEntries.set(p.id,e);}
   const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==(exporting||resettingProject))button.disabled=exporting||resettingProject;const localizedName=presetText(p,p.name);if(label.textContent!==localizedName)label.textContent=localizedName;button.onclick=async()=>{if(exporting||resettingProject||fontPending>0)return;if(readyAssets&&selected?.id===p.id&&selected?._revision===p._revision)return;const before=selected?{id:selected.id,revision:selected._revision}:null;await select(p);if(before&&before.id!==p.id&&selected?.id===p.id)recordHistory({action:'selection',before,after:{id:p.id,revision:p._revision}});};
-  const grid=categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
+  const grid=catalogMode==='all'?$('catalogFlat'):categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
   const m=model(p),im=sceneImages(p),refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,m[APPEARANCE],catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;
@@ -906,6 +921,8 @@ function buildCatalog(){
   const s=emptySignal();s.bass=.54;s.mid=.43;s.high=.48;s.energy=.5;s.beat=.35;s.bands=Float32Array.from({length:64},(_,i)=>.15+.46*Math.abs(Math.sin(i*.34))*Math.exp(-i/95));s.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.65)*.23);
   try{render(thumb.getContext('2d'),p,m,s,1.4,tw,th,im);button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title=tr('Ошибка миниатюры: ')+err.message;e.key=null;e.refs=[];}
  }
+ // Remove empty groups from view and keep their independent expanded state for later refreshes.
+ for(const {section,body} of categoryElements.values())section.hidden=catalogMode==='all'||!body.childElementCount;
 }
 let catalogUpdateTimer=null;
 function refreshEditedPreset(dragging=false){

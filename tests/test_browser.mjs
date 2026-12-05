@@ -99,13 +99,38 @@ try{
   const a=arrow.getBoundingClientRect(),l=label.getBoundingClientRect(),b=toggle.getBoundingClientRect();
   return section.firstElementChild===toggle&&toggle.nextElementSibling===body&&body.hidden&&getComputedStyle(body).display==='none'&&a.left>=l.right&&Math.abs((a.top+a.bottom)-(l.top+l.bottom))<4&&b.height<=36&&section.getBoundingClientRect().height<=44;
  })), 'Compact closed categories must have the arrow in their header on the right');
- await page.locator('[data-category="neon"] .category-toggle').click();
- await page.locator('[data-category="retro"] .category-toggle').click();
- await page.locator('[data-category="characters"] .category-toggle').click();
- assert.equal(await page.locator('[data-category="neon"] .category-toggle').getAttribute('aria-expanded'),'false');
- assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),2);
- await page.locator('[data-category="retro"] .category-toggle').click();
- await page.locator('[data-category="characters"] .category-toggle').click();
+ // Mode switch reuses every card and preserves selection and category state.
+ const catalogIds=await page.locator('#catalog .preset').evaluateAll(nodes=>nodes.map(n=>n.dataset.id).sort());
+ await page.evaluate(()=>{window.__catalogCards=new Map([...document.querySelectorAll('#catalog .preset')].map(n=>[n.dataset.id,n]));});
+ const selectedBefore=await page.locator('#sceneName').textContent();
+ await page.locator('#catalogAll').click();
+ assert.equal(await page.locator('#catalogAll').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#catalogCategories').getAttribute('aria-pressed'),'false');
+ assert.deepEqual(await page.locator('#catalogFlat .preset').evaluateAll(nodes=>nodes.map(n=>n.dataset.id).sort()),catalogIds);
+ assert.equal(await page.locator('.catalog-category:visible').count(),0);
+ assert(await page.locator('#catalogFlat').isVisible());
+ await page.locator('#catalogCategories').click();
+ assert.equal(await page.locator('#catalogCategories').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#catalogFlat').isVisible(),false);
+ assert(await page.evaluate(()=>[...document.querySelectorAll('#catalog .preset')].every(n=>window.__catalogCards.get(n.dataset.id)===n)));
+ assert.equal(await page.locator('#sceneName').textContent(),selectedBefore);
+ // Measure SVG centre relative to its own header before/after repeated opening.
+ for(const id of ['neon','retro','characters','tech']){
+  const toggle=page.locator('[data-category="'+id+'"] .category-toggle');
+  const metrics=()=>toggle.evaluate(el=>{const a=el.querySelector('.category-arrow'),r=a.getBoundingClientRect(),b=el.getBoundingClientRect();return {x:r.x-b.x,y:r.y-b.y,w:r.width,h:r.height,header:b.height,rotation:getComputedStyle(a).transform};});
+  const before=await metrics();await toggle.click();const after=await metrics();
+  for(const k of ['x','y','w','h','header'])assert(Math.abs(before[k]-after[k])<.1,k+' '+id);
+  assert.notEqual(before.rotation,after.rotation);
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await toggle.click();const closed=await metrics();assert.deepEqual(closed,before);
+ }
+ // Opening another category must not unexpectedly close an earlier one.
+ for(const id of ['neon','retro','characters'])await page.locator('[data-category="'+id+'"] .category-toggle').click();
+ assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),3);
+ await page.locator('#catalogAll').click();await page.locator('#catalogCategories').click();
+ assert.equal(await page.locator('.category-toggle[aria-expanded="true"]').count(),3);
+ for(const id of ['neon','retro','characters'])await page.locator('[data-category="'+id+'"] .category-toggle').click();
+ console.log('Browser: all/category modes, stable arrow geometry, independent category state and card identity PASS');
  // All settings pages share a single native modal and scroll viewport.
  const checkSettingsLayout=async(view,scrollRequired=true)=>{
   const result=await page.evaluate(({view,scrollRequired})=>{
