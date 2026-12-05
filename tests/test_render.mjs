@@ -1535,9 +1535,8 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const {mysticCandleLayout,mysticCandleDrive}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.onset=.95;a.beat=1;a.bass=.9;
  for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(mysticCandleDrive(x,2).avg>0);assert(mysticCandleDrive(x,2).flame>mysticCandleDrive(q,2).flame);}
- let red=0,blue=0;
- for(let i=0;i<462;i++){const t=i/30,d=mysticCandleDrive(a,t),quiet=mysticCandleDrive(q,t);assert(quiet.apparition===0&&quiet.lightning===0);assert([d.flame,d.lightning,d.apparition,d.hit].every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.deepEqual(d,mysticCandleDrive(a,t));if(d.apparition>.5)red++;if(d.lightning>.5)blue++;}
- assert(red>0&&blue>0);
+ const redSignal={...a,bands:Float32Array.from({length:64},(_,i)=>i<32?.94:.24)},blueSignal={...a,onset:.49,beat:.7,bands:Float32Array.from({length:64},(_,i)=>i<32?.3:.95)},held={...a,onset:0,beat:0};
+ for(let i=0;i<462;i++){const t=i/30,d=mysticCandleDrive(redSignal,t),blue=mysticCandleDrive(blueSignal,t),quiet=mysticCandleDrive(q,t),steady=mysticCandleDrive(held,t);assert(quiet.apparition===0&&quiet.lightning===0&&quiet.flare===0);assert(steady.apparition===0&&steady.lightning===0);assert(d.apparition>.5&&d.lightning===0&&d.flare>.5);assert(blue.lightning>.2&&blue.apparition===0);assert([d.flame,d.lightning,d.apparition,d.hit,d.flare].every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.deepEqual(d,mysticCandleDrive(redSignal,t));}
  for(const [w,h] of [[1078,602],[720,1280],[720,720],[720,900]]){const l=mysticCandleLayout(w,h);for(const b of [l.window,l.wax,l.base,l.title])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'mysticCandle'},m={title:'Әуен / MUSIC'};
  render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
