@@ -1410,3 +1410,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const t of [1,5,7,9,10,12]){render(ctx,p,m,a,t,640,360);const b=canvas.toBufferSync('png');assert(b.length>1000);render(ctx,p,m,a,t,640,360);assert(b.equals(canvas.toBufferSync('png')));images.push(b);}
  assert(images.every((a,i)=>images.slice(i+1).every(b=>!a.equals(b))));console.log('Midnight lyrics: 64 bands, eight shots, four layouts and deterministic LRC rendering PASS');
 }
+
+{
+ const {midnightLyricsCamera,midnightLyricsCue,midnightLyricsWave,midnightLyricsProject}=await import('../web/engine.js');
+ const lrc='[00:00.00] First line\n[00:01.00]\n[00:02.00] Әуен\n[00:04.00] Новая строка';
+ assert.equal(midnightLyricsCue(lrc,1.5,'fallback').text,'');assert.equal(midnightLyricsCue(lrc,2.3).text,'Әуен');assert.equal(midnightLyricsCue(lrc,4.3).text,'Новая строка');
+ assert(midnightLyricsCue(lrc,2.02).opacity<midnightLyricsCue(lrc,2.4).opacity);assert(midnightLyricsCue(lrc,3.99).opacity<midnightLyricsCue(lrc,3).opacity);
+ const q=emptySignal();assert(midnightLyricsWave(q,3).every(p=>p.y===0));const a=emptySignal();a.bass=1;a.beat=1;a.onset=1;assert(midnightLyricsWave(a,3).some(p=>p.y<0));
+ const p={scene:'midnightLyrics'},m={title:'Music',artist:'AUTHOR',track:'Song',lyrics:lrc},canvas=new Canvas(640,360),ctx=canvas.getContext('2d');
+ for(const t of [1,4.5,7,9,10,11.5,14.5]){render(ctx,p,m,a,t,640,360);const image=canvas.toBufferSync('png');assert(image.length>1000);render(ctx,p,m,a,t,640,360);assert(image.equals(canvas.toBufferSync('png')));}
+ console.log('Midnight lyrics: blank LRC cue, smooth transitions, layered beat wave, cabin and camera determinism PASS');
+}
