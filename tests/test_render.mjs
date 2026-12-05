@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,29);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,30);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,116); console.log('116 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,120); console.log('120 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1449,4 +1449,20 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const waves=[0,1,2].map(i=>moonlitResonanceRipple(l,s,t,i));assert(waves.every(v=>v.phase===waves[0].phase));assert(waves[2].points[0][0]>waves[1].points[0][0]&&waves[1].points[0][0]>waves[0].points[0][0]);
  }
  console.log('Moonlit resonance: folded frequency lobes, visible moon reflection and coherent ripple packets PASS');
+}
+
+{
+ const {alpineResonanceLayout,alpineResonancePoint,alpineResonanceSpectrum}=await import('../web/engine.js');
+ const quiet=emptySignal(),loud=emptySignal();loud.bands.fill(.8);loud.bass=.8;loud.energy=.7;loud.onset=.6;
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=alpineResonanceLayout(w,h);
+  for(let ring=0;ring<3;ring++){
+   const a=alpineResonanceSpectrum(l,quiet,2,ring);assert.equal(a.length,[300,236,176][ring]);assert(a.every(p=>p.height===p.base));
+   for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(alpineResonanceSpectrum(l,s,2,ring).some(p=>p.height>p.base));}
+   for(const t of [0,3,8,13.6,15.5]){const p=alpineResonancePoint(l,loud,t,ring,0),q=alpineResonancePoint(l,loud,t,ring,Math.PI*2);assert(Math.hypot(p.x-q.x,p.y-q.y)<1e-7);const r=alpineResonanceSpectrum(l,loud,t,ring);assert(r.every(p=>Number.isFinite(p.height)&&p.x>0&&p.x<w&&p.y>0&&p.y<h));assert.deepEqual(r,alpineResonanceSpectrum(l,loud,t,ring));}
+  }
+ }
+ const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),p={scene:'alpineResonance'},m={title:'Әуен / MUSIC',subtitle:'Музыка'};
+ render(ctx,p,m,quiet,4,640,360);const q=canvas.toBufferSync('png');render(ctx,p,m,loud,4,640,360);const a=canvas.toBufferSync('png');assert(!q.equals(a));render(ctx,p,m,loud,4,640,360);assert(a.equals(canvas.toBufferSync('png')));
+ console.log('Alpine resonance: closed contours, all 64 bands, silence, three rings and four formats PASS');
 }
