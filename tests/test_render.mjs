@@ -1575,9 +1575,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const {retroLightsLayout,retroLightsDrive}=await import('../web/engine.js');
  const quiet=emptySignal(),loud=emptySignal();loud.bands.fill(.8);loud.bass=.9;loud.sub=.7;loud.beat=.95;loud.onset=.9;
  assert.equal(retroLightsDrive(quiet).flare,0);assert(retroLightsDrive(loud).flare>.5);
+ const sustained=emptySignal();sustained.bass=.9;sustained.sub=.8;assert(retroLightsDrive(sustained).flare>.5);const bars=retroLightsDrive(loud).bars;assert(bars.every(b=>b.x>=282&&b.x<=798&&b.tail>=13));assert(Math.max(...bars.slice(5,13).map(b=>b.h))>2*Math.max(...bars.slice(27,37).map(b=>b.h)));
  for(let i=0;i<64;i++){const q=emptySignal();q.bands[i]=1;assert(retroLightsDrive(q).bars[i].h>retroLightsDrive(quiet).bars[i].h);}
  for(const [w,h] of [[1076,604],[720,1280],[720,720],[720,900]]){const l=retroLightsLayout(w,h);for(const b of [l.title,l.credit])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'retroLights'},m={track:'РЕТРО / RETRO',artist:'Әнші'};
  render(g,p,m,quiet,2,640,360);const a=can.toBufferSync('png');render(g,p,m,loud,2,640,360);const b=can.toBufferSync('png');assert(!a.equals(b));render(g,p,m,loud,2,640,360);assert(b.equals(can.toBufferSync('png')));
+ render(g,p,{track:'RETRO LIGHTS',artist:'Music Visualizer'},loud,2,640,360);assert(can.toBufferSync('png').length>0);
  console.log('Retro Lights: 64 bands, silence, headlamp attack, layouts and deterministic raster PASS');
 }
