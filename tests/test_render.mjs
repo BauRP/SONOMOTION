@@ -1312,12 +1312,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {silverOrbitLayout,silverOrbitBars,silverOrbitClock}=await import('../web/engine.js');
+ const {silverOrbitLayout,silverOrbitBars,silverOrbitClock,silverOrbitReflectionBars}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=silverOrbitLayout(w,h),q=emptySignal(),a=silverOrbitBars(w,h,q);
   assert.equal(a.length,64);assert.equal(a.filter(b=>b.near).length,32);assert(a.every(b=>b.power===0&&b.height>0));
-  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const b=silverOrbitBars(w,h,s);assert.equal(b.filter(v=>v.power>0).length,1);assert(b[i].height>a[i].height);assert(b.every(v=>v.y-v.height>=h*.24-1e-8));}
-  assert(a.every(b=>Math.abs(((b.x-l.cx)/(l.rx*.846))**2+((b.y-l.cy)/l.ry)**2-1)<1e-9));
+  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const b=silverOrbitBars(w,h,s);const hot=b.filter(v=>v.power>0);assert.equal(hot.length,2);assert(hot.every(v=>v.lo<=i&&v.hi>i));assert(hot.some(v=>v.near));assert(b.every(v=>v.y-v.height>=h*.23-1e-8));}
+  assert(a.every(b=>Math.abs(((b.x-l.cx)/(l.rx*.846))**2+((b.y-l.barCy)/l.barRy)**2-1)<1e-9));const front=a.filter(b=>b.near);assert(front.every((b,i)=>!i||b.x>front[i-1].x));const refl=silverOrbitReflectionBars(l,a);assert.equal(refl.length,32);assert(refl.every((b,i)=>b.x===front[i].x&&b.height<=h*.13));
  }
  assert.equal(silverOrbitClock(60,216).text,'00:01:00 - 00:03:36');assert.equal(silverOrbitClock(300,216).fraction,1);
  console.log('Silver orbit: 64 independent capsules, ellipse, depth and actual clock PASS');
