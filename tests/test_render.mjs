@@ -1585,10 +1585,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {sunsetVinylLayout,sunsetVinylIntro,sunsetVinylWave}=await import('../web/engine.js');
+ const {sunsetVinylLayout,sunsetVinylIntro,sunsetVinylPose,sunsetVinylWave}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.42)*.7);a.bands.fill(.7);a.energy=.8;a.bass=.8;
  assert(sunsetVinylWave(q).every(p=>p.y===0));assert(sunsetVinylWave(a).some(p=>Math.abs(p.y)>1));
  assert.equal(sunsetVinylIntro(0).open,0);assert.equal(sunsetVinylIntro(4.1).list,1);
+ assert(sunsetVinylWave(a)[0].y===0&&sunsetVinylWave(a).at(-1).y===0);for(const [w,h] of [[1072,604],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h),p=sunsetVinylPose(l,0),e=sunsetVinylPose(l,4.1);assert(p.size>e.size);assert(Math.abs(e.x-l.coverX)<1e-8&&Math.abs(e.recordX-l.recordX)<1e-8);for(let i=0;i<=150;i++){const d=sunsetVinylPose(l,i/60);assert(d.x>=0&&d.y>=0&&d.x+d.size<=w&&d.y+d.size<=h);assert(d.recordX-d.size/2>=0&&d.recordX+d.size/2<=w);}}
  for(let i=0;i<64;i++){const x=emptySignal();x.bands[i]=1;assert(sunsetVinylWave(x).some(p=>Math.abs(p.y)>1e-9));}
  for(const [w,h] of [[1072,604],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h);for(const b of [l.title,l.list])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);assert(l.coverX>=0&&l.coverY>=0&&l.recordX+l.side/2<=w&&l.coverY+l.side<=h);assert(l.wave.x>=0&&l.wave.x+l.wave.w<=w&&l.wave.y<h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'sunsetVinyl'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC',tracklist:'Intro - 1:51\nSecond - 2:12'};
