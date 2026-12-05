@@ -15,7 +15,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,30);
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,31);
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -62,5 +62,6 @@ try{
  const midnight=presets.find(p=>p.id==='27-midnight-lyrics');assert(midnight);for(const time of [1,4.5,6,7,9,10,11.5,13,14.5]){render(lg,midnight,{artist:'AUTHOR NAME',track:'Song Name',title:'Music after midnight',lyrics:'[00:00.00]\n[00:04.00] A city full of lights\n[00:06.80] Follow the rhythm\n[00:08.60] Into the night\n[00:09.80]\n[00:11.00] A road into the night\n[00:13.60] Another road'},{...loud,duration:36},time,1082,604,{});writeFileSync(join(out,'landscape-27-midnight-lyrics-'+time+'.png'),landscape.toBufferSync('png'));}
  const moonlit=presets.find(p=>p.id==='28-moonlit-resonance');assert(moonlit);for(const [time,sig] of [[1,quiet],[2,loud],[4,loud],[6,loud],[8,loud],[10,loud],[12,loud],[14,loud]]){render(lg,moonlit,{title:'MUSIC IN THE NIGHT'},{...sig,duration:36},time,1080,606,{});writeFileSync(join(out,'landscape-28-moonlit-resonance-'+time+'.png'),landscape.toBufferSync('png'));}
  const alpine=presets.find(p=>p.id==='29-alpine-resonance');assert(alpine);for(const [time,sig] of [[1,quiet],[3,loud],[4,quiet],[5.6,loud],[8,loud],[10.4,loud],[13.6,loud],[14.4,loud],[15,loud]]){render(lg,alpine,{title:'DISTANT LIGHT',subtitle:'NEW HORIZONS'},{...sig,duration:23},time,1072,600,{});writeFileSync(join(out,'landscape-29-alpine-resonance-'+time+'.png'),landscape.toBufferSync('png'));}
- console.log('Social artwork: 120 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
+ const storm=presets.find(p=>p.id==='30-storm-haze');assert(storm);for(const [time,sig] of [[0,quiet],[1.73,loud],[3,quiet],[5.59,loud],[6.99,loud],[8,quiet],[10.31,loud],[11.18,loud],[14.67,loud],[15.37,quiet]]){render(lg,storm,{title:'SONOMOTION'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-30-storm-haze-'+time+'.png'),landscape.toBufferSync('png'));}
+ console.log('Social artwork: 124 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

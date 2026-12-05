@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,30);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,31);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,120); console.log('120 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,124); console.log('124 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1501,4 +1501,17 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  const seam=[.8,.4,.1,.5,.1,.2,.1,.4].map((level,i)=>({level,angle:i*Math.PI/4}));assert(alpineResonanceFlashPeaks(seam).includes(seam[0]));
  console.log('Alpine resonance: coherent local flash peaks, seam and silence PASS');
+}
+
+{
+ const {stormHazeLayout,stormHazeDrive,stormHazePackets}=await import('../web/engine.js');
+ const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.onset=.9;a.beat=.9;a.bass=.9;a.energy=.8;
+ for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(stormHazeDrive(x).groups.some(v=>v>0));assert(stormHazePackets(x,2).some(v=>v.level>0));}
+ for(const [w,h] of [[1076,604],[720,1280],[720,720],[720,900]]){
+  const l=stormHazeLayout(w,h);for(const b of [l.mark,l.title])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
+  for(const t of [0,1.73,5.59,8,10.31,15.37]){const p=stormHazePackets(a,t);assert(stormHazePackets(q,t).every(v=>v.level===0&&v.flash===0));assert(p.every(v=>Object.values(v).every(Number.isFinite)));assert.deepEqual(p,stormHazePackets(a,t));}
+ }
+ const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'stormHaze'},m={title:'Әуен / MUSIC'};
+ render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
+ console.log('Storm haze: all 64 bands, silence, deterministic clouds and layout PASS');
 }

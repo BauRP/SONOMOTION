@@ -6019,5 +6019,73 @@ function alpineResonance(c,w,h,s,t,m){
  if(clock.fraction>0){c.save();c.shadowColor='#29b8f3';c.shadowBlur=l.u*.009;line(c,[[x,y],[xx,y]],'#41add9',Math.max(.8,l.u*.0022));c.shadowBlur=0;c.restore();nightDriveGlow(c,xx,y,l.u*.012,l.u*.006,'66,192,245',.48);}
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,layers};
+
+// 30 — Storm haze: original procedural cloud illumination and dark backlit mark.
+export function stormHazeLayout(w,h){
+ const u=Math.min(w,h),gw=Math.min(w*(w/h<1.3?.84:.49),h*.94),cx=w*.50,cy=h*.505,mark=gw*.29,gap=gw*.033,tw=gw-mark-gap;
+ return {w,h,u,cx,cy,mark:{x:cx-gw/2+mark/2,y:cy,w:mark,h:mark},title:{x:cx+gw/2-tw/2,y:cy,w:tw,h:mark*.58,size:mark*.62}};
+}
+export function stormHazeDrive(s){
+ const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const groups=Array.from({length:5},(_,j)=>{const a=bands.slice(Math.floor(j*64/5),Math.floor((j+1)*64/5));return .72*Math.max(...a)+.28*a.reduce((n,v)=>n+v,0)/a.length;});
+ return {groups,attack:clamp(.50*(s.onset||0)+.32*(s.beat||0)+.18*(s.bass||0)),energy:clamp(s.energy||0)};
+}
+export function stormHazePackets(s,t){
+ const a=stormHazeDrive(s),out=[];
+ for(let j=0;j<5;j++){
+  const phase=t*(.34+j*.063)+j*2.399,turn=t*(.24+j*.031)+j*1.71,x=.50+.46*Math.sin(phase),y=.50+.49*Math.cos(turn);
+  const gate=.30+.70*Math.pow(.5+.5*Math.sin(t*(1.37+j*.13)+j*2.21),3);
+  const level=clamp((.68*a.groups[j]+.32*a.attack)*gate),flash=Math.pow(clamp((level-.34)/.66),1.35);
+  out.push({x,y,angle:.35*Math.sin(phase*.73+j),size:.34+.13*Math.sin(turn*.82+j),level,flash});
+ }return out;
+}
+function stormHazeTexture(c,j){
+ return stageTexture(c,'storm-haze-cloud-v1:'+j,256,256,(d,i,x,y)=>{
+  const X=x-.5,Y=y-.5,r=Math.hypot(X,Y)*2,warp=alpineNoise(x*3.1,y*3.1,3100+j*11)-.49;
+  const wx=x*5.7+warp*1.9,wy=y*5.7+warp*2.3;
+  const mass=alpineNoise(wx,wy,3101+j*11),coarse=alpineNoise(x*2.9+warp,y*3.4-warp,3102+j*11),fine=alpineNoise(wx*2.8,wy*2.8,3103+j*11);
+  const v=.69*mass+.31*coarse,rim=Math.exp(-Math.pow((v-.48)/.068,2))*(.40+.60*fine),density=clamp((v-.36)*2.6),edge=Math.pow(clamp(1-r*r),1.8);
+  d[i]=Math.round(4+rim*12);d[i+1]=Math.round(69+rim*94);d[i+2]=Math.round(121+rim*102);d[i+3]=Math.round(clamp((rim*.83+density*.27)*edge)*255);
+ });
+}
+function stormHazeClouds(c,l,s,t){
+ const {w,h,u}=l,packets=stormHazePackets(s,t);
+ c.fillStyle='#0b1d30';c.fillRect(0,0,w,h);
+ const v=c.createRadialGradient(w*.50,h*.48,u*.04,w*.50,h*.48,Math.max(w,h)*.63);
+ v.addColorStop(0,'#0c2942');v.addColorStop(.57,'#0b2035');v.addColorStop(1,'#09192a');c.fillStyle=v;c.fillRect(0,0,w,h);
+ c.save();c.globalCompositeOperation='screen';
+ for(let j=0;j<packets.length;j++){
+  const p=packets[j],x=p.x*w,y=p.y*h,r=u*p.size,tex=stormHazeTexture(c,j);
+  c.save();c.translate(x,y);c.rotate(p.angle);
+  c.globalAlpha=.12+.68*p.level;c.drawImage(tex,-r*1.40,-r,r*2.80,r*2);
+  c.globalAlpha=.055+.28*p.level;c.drawImage(tex,-r*1.66,-r*.95,r*3.1,r*2.15);c.globalAlpha=1;
+  if(p.flash>0){
+   nightDriveGlow(c,0,0,r*1.12,r*.76,'0,109,184',p.flash*.72);
+   nightDriveGlow(c,0,0,r*.48,r*.30,'38,202,255',p.flash*.83);
+   nightDriveGlow(c,0,0,r*.14,r*.105,'203,250,255',p.flash*.96);
+   c.globalAlpha=p.flash*.72;c.drawImage(tex,-r*1.1,-r*.83,r*2.2,r*1.66);
+  }c.restore();
+ }
+ nightDriveGlow(c,l.cx,l.cy,l.title.w*.92,l.mark.h*.92,'0,92,165',.23+.17*stormHazeDrive(s).energy);c.restore();
+}
+function stormHazeMark(c,b,a){
+ c.save();c.translate(b.x,b.y);c.scale(b.w/2,b.h/2);c.lineJoin='round';c.lineCap='round';
+ // Own angular split symbol, never an embedded third-party logo.
+ c.beginPath();c.moveTo(-.43,-.91);c.bezierCurveTo(-.71,-.99,-.87,-.65,-.89,-.19);c.bezierCurveTo(-.96,.24,-.85,.77,-.61,.89);c.quadraticCurveTo(-.47,.97,-.33,.85);c.lineTo(-.13,.24);c.lineTo(-.55,.24);c.lineTo(.12,-.76);c.quadraticCurveTo(-.13,-.87,-.43,-.91);c.closePath();
+ c.moveTo(.25,-.65);c.quadraticCurveTo(.68,-.43,.89,-.11);c.quadraticCurveTo(1,.02,.87,.19);c.quadraticCurveTo(.52,.56,-.04,.84);c.lineTo(.48,-.13);c.lineTo(.04,-.13);c.closePath();
+ c.shadowColor='#058bce';c.shadowBlur=b.w*(.07+.04*a.energy);c.fillStyle='#092033';c.fill();
+ c.shadowBlur=0;c.lineWidth=.015;c.strokeStyle='rgba(23,124,177,.60)';c.stroke();c.restore();
+}
+function stormHazeTitle(c,l,m,a){
+ const b=l.title;if(!m.title)return;
+ withTextField(c,m,'title',b,font=>{
+  c.save();c.translate(b.x,b.y);c.font='900 '+b.size+'px '+(font||'"Arial Narrow", "DejaVu Sans", Arial, sans-serif');c.textAlign='center';c.textBaseline='middle';
+  const text=String(m.title).replace(/[\r\n]+/g,' '),width=c.measureText(text).width||1;c.scale(Math.min(1,b.w*.99/width),.91);
+  c.lineJoin='round';c.lineWidth=l.u*.0020;c.strokeStyle='rgba(23,117,165,.62)';c.shadowColor='#078bc8';c.shadowBlur=l.u*(.021+.012*a.energy);c.fillStyle='#071827';
+  c.strokeText(text,0,0);c.fillText(text,0,0);c.shadowBlur=0;c.strokeStyle='rgba(16,73,107,.78)';c.lineWidth=l.u*.0008;c.strokeText(text,0,0);c.restore();
+ });
+}
+function stormHaze(c,w,h,s,t,m){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,s,t);stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
