@@ -1327,10 +1327,13 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {chromeDjLayout,chromeDjPose,chromeDjSpectrum,chromeDjArmPoints}=await import('../web/engine.js');
+ const {chromeDjLayout,chromeDjPose,chromeDjSpectrum,chromeDjArmPoints,chromeDjReach,chromeDjParticlePoint,chromeDjSprayPoint}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=chromeDjLayout(w,h);assert(l.cover.x>=0&&l.cover.x+l.cover.w<=w&&l.cover.y+l.cover.h<h);assert(l.scale>0);}
  const q=emptySignal(),p=chromeDjPose(1.25,q),a=emptySignal();a.bass=1;a.onset=1;a.beat=1;assert(chromeDjPose(1.25,a).light>p.light);assert.deepEqual(chromeDjPose(1.25,q),p);assert.notDeepEqual(chromeDjPose(3,q),p);
- const raised=chromeDjPose(.62,q),left=chromeDjArmPoints(-147,220,raised.left);assert(left.elbow.x< -147&&left.elbow.y<220);const both=chromeDjPose(2.79,q);assert(chromeDjArmPoints(-147,220,both.left).elbow.x< -147&&chromeDjArmPoints(147,220,both.right).elbow.x>147);
+ const raised=chromeDjPose(.228,q),left=chromeDjArmPoints(-147,220,raised.left);assert(left.wrist.x< -300&&left.wrist.y<80);const both=chromeDjPose(3.496,q);assert(chromeDjArmPoints(-147,220,both.left).wrist.x< -350&&chromeDjArmPoints(147,220,both.right).wrist.x>350);
+ const rest=chromeDjPose(2,q);for(const side of [-1,1]){const arm=side<0?rest.left:rest.right,pts=chromeDjArmPoints(side*147,220,arm);assert(pts.wrist.y>480&&pts.wrist.y<500);assert(Math.abs(Math.hypot(pts.elbow.x-side*147,pts.elbow.y-220)-155)<1e-8);assert(Math.abs(Math.hypot(pts.wrist.x-pts.elbow.x,pts.wrist.y-pts.elbow.y)-135)<1e-8);}
+ const l=chromeDjLayout(1080,608);for(let i=0;i<64;i++){const b={i,x:(i+.5)/64,v:0};const quiet=chromeDjParticlePoint(b,20,1,l),loud=chromeDjParticlePoint({...b,v:1},20,1,l);assert(loud.y<quiet.y);assert(quiet.x>=0&&quiet.x<=l.w);}
+ assert.deepEqual(chromeDjSprayPoint(10,2,2,l,.5),chromeDjSprayPoint(10,2,2,l,.5));
  for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;const r=chromeDjSpectrum(a,2);assert.equal(r.length,64);assert.equal(r.filter(x=>x.v>0).length,1);assert.equal(r[i].v,1);assert(r[i].height>r[(i+1)%64].height);}
  console.log('Night DJ: 64 bands, deterministic pose, audio lighting and safe cover PASS');
 }
