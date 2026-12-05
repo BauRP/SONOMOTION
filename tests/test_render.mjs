@@ -11,7 +11,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,23);
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,24);
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -24,7 +24,7 @@ try {
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,92); console.log('92 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,96); console.log('96 layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -1324,4 +1324,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  assert.equal(silverOrbitClock(60,216).text,'00:01:00 - 00:03:36');assert.equal(silverOrbitClock(300,216).fraction,1);
  console.log('Silver orbit: 64 input bands, quiet dots, local peaks, ellipse, depth and actual clock PASS');
+}
+
+{
+ const {chromeDjLayout,chromeDjPose,chromeDjSpectrum}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=chromeDjLayout(w,h);assert(l.cover.x>=0&&l.cover.x+l.cover.w<=w&&l.cover.y+l.cover.h<h);assert(l.scale>0);}
+ const q=emptySignal(),p=chromeDjPose(1.25,q),a=emptySignal();a.bass=1;a.onset=1;a.beat=1;assert(chromeDjPose(1.25,a).light>p.light);assert.deepEqual(chromeDjPose(1.25,q),p);assert.notDeepEqual(chromeDjPose(3,q),p);
+ for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;const r=chromeDjSpectrum(a,2);assert.equal(r.length,64);assert.equal(r.filter(x=>x.v>0).length,1);assert.equal(r[i].v,1);assert(r[i].height>r[(i+1)%64].height);}
+ console.log('Night DJ: 64 bands, deterministic pose, audio lighting and safe cover PASS');
 }

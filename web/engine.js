@@ -4676,5 +4676,127 @@ function silverOrbit(c,w,h,s,t,m,img){
  sceneCaption(c,p.text,l.clock,[{font,weight:'400',color:'#a6a7ae'}]);
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,layers};
+
+/* Original articulated 2.5D DJ, separate optical and spectral layers. */
+export function chromeDjLayout(w,h){
+ const compact=w/h<1.4,u=Math.min(w,h),scale=Math.min(h/608,w/(compact?700:1080)),cx=w*(compact?.55:.51),floor=h*(compact?.86:.905),side=Math.min(w*.149,h*.263);
+ return {w,h,u,scale,cx,floor,cover:{x:w*(compact?.035:.093),y:h*(compact?.64:.537),w:side,h:side},artist:{x:w*(compact?.035:.093)+side/2,y:h*(compact?.601:.491),w:side,h:h*.022,size:u*.017,safeInk:true},track:{x:w*(compact?.035:.093)+side/2,y:h*(compact?.622:.515),w:side,h:h*.020,size:u*.014,safeInk:true},clock:{x:w*.5,y:h*.974,w:w*.34,h:h*.022,size:u*.012,safeInk:true}};
+}
+export function chromeDjPose(t,s){
+ t=Number.isFinite(t)?Math.max(0,t):0;
+ const beat=clamp(s.beat||0),bass=clamp(s.bass||0),onset=clamp(s.onset||0),cycle=t/6.2,phase=cycle-Math.floor(cycle);
+ // Periodic choreography, continuous at loop boundaries, not reference timestamps.
+ const up=Math.pow(Math.max(0,Math.cos(TAU*(phase-.10))),2.4),both=Math.pow(Math.max(0,Math.cos(TAU*(phase-.45))),6),right=Math.pow(Math.max(0,Math.cos(TAU*(phase-.64))),8)*.42;
+ const sway=Math.sin(t*1.54)*7+Math.sin(t*.76)*5, nod=Math.sin(t*3.8)*3+beat*5;
+ return {sway,nod,turn:Math.sin(t*1.07)*.14,light:clamp(.11+.34*bass+.22*beat+.55*onset),left:{upper:-.24-1.82*up-.91*both,lower:.77-.55*up-.33*both,hand:.18*Math.sin(t*4)+.16*beat},right:{upper:.24+.98*both+.63*right,lower:-.77+.66*both+.35*right,hand:-.14*Math.sin(t*4.1)},lift:beat*3};
+}
+export function chromeDjSpectrum(s,t){
+ const rows=[];t=Number.isFinite(t)?t:0;
+ for(let i=0;i<64;i++){const v=clamp(Number(s.bands?.[i])||0),x=(i+.5)/64;
+  rows.push({i,x,v,height:.024+.23*Math.pow(v,.72),phase:x*TAU*2-t*.65});
+ }return rows;
+}
+function chromeDjShape(c,fill,path,stroke=null,width=1){c.beginPath();path(c);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
+function chromeDjMetal(c,x,y,w,h){return grad(c,x,y,x+w,y+h,[[0,'#090a0b'],[.16,'#24272a'],[.28,'#777a7e'],[.37,'#292a2c'],[.55,'#101113'],[.72,'#383a3d'],[.84,'#a1a3a5'],[.91,'#303235'],[1,'#090a0c']]);}
+function chromeDjArm(c,x,y,side,a){
+ c.save();c.translate(x,y);c.scale(side,1);c.rotate(a.upper*side);
+ // Jointed shoulder, sleeve and elbow. Sleeve volume has distinct highlights and folds.
+ chromeDjShape(c,chromeDjMetal(c,-36,0,82,25),p=>{p.moveTo(-35,-16);p.bezierCurveTo(-57,27,-46,82,-33,134);p.quadraticCurveTo(0,157,38,132);p.bezierCurveTo(42,79,46,29,30,-12);},'#121316',2);
+ line(c,[[-33,10],[-27,45],[-22,89],[-30,124]],'#b0b3b566',2);
+ for(let j=0;j<4;j++){let yy=77+j*14;line(c,[[-37,yy],[0,yy+9],[31,yy-3]],'#04050799',3);line(c,[[-30,yy+3],[2,yy+12],[25,yy+2]],'#85878b55',1.7);}
+ c.translate(0,133);c.rotate(a.lower*side);
+ chromeDjShape(c,chromeDjMetal(c,-31,0,68,15),p=>{p.moveTo(-34,-10);p.bezierCurveTo(-40,29,-26,82,-22,103);p.quadraticCurveTo(0,115,26,100);p.bezierCurveTo(35,64,37,22,31,-8);},'#121316',2);
+ for(let j=0;j<4;j++){const yy=27+j*18;line(c,[[-29,yy],[2,yy+7],[28,yy-3]],'#06070988',3);line(c,[[-24,yy+4],[5,yy+10],[24,yy+1]],'#92949866',1.6);}
+ c.fillStyle='#17191c';c.fillRect(-24,94,49,16);for(let j=0;j<9;j++)line(c,[[-21+j*5,96],[-21+j*5,109]],'#595b5e66',1.3);
+ c.translate(0,108);c.rotate(a.hand*side);
+ chromeDjShape(c,chromeDjMetal(c,-22,0,45,20),p=>{p.moveTo(-20,0);p.quadraticCurveTo(-25,15,-18,34);p.quadraticCurveTo(0,47,19,31);p.lineTo(21,3);},'#15171a',1.5);
+ for(let j=0;j<4;j++){const xx=-16+j*10,ln=24+(j===1?11:j===2?7:0);chromeDjShape(c,chromeDjMetal(c,xx-3,22,8,5),p=>{p.moveTo(xx-4,24);p.quadraticCurveTo(xx-6,ln+30,xx,ln+32);p.quadraticCurveTo(xx+5,ln+30,xx+4,24);},'#16191b',.9);}
+ chromeDjShape(c,'#292b2e',p=>{p.moveTo(-18,10);p.quadraticCurveTo(-32,16,-29,34);p.lineTo(-21,38);p.lineTo(-12,24);});
+ c.restore();
+}
+function chromeDjBody(c,pose){
+ c.save();c.translate(pose.sway,pose.nod);c.rotate(pose.turn*.19);
+ // Left/right arms behind torso, with articulated sleeve-to-wrist continuity.
+ chromeDjArm(c,-147,220,-1,pose.left);chromeDjArm(c,147,220,1,pose.right);
+ chromeDjShape(c,chromeDjMetal(c,-185,180,340,85),p=>{p.moveTo(-72,171);p.quadraticCurveTo(-141,173,-177,223);p.bezierCurveTo(-190,288,-174,388,-166,526);p.lineTo(-86,548);p.lineTo(95,548);p.lineTo(168,526);p.bezierCurveTo(181,390,186,281,171,220);p.quadraticCurveTo(140,179,69,172);},'#121315',2);
+ // Fitted matte black inner garment with shaped seams and softer curved highlights.
+ chromeDjShape(c,grad(c,-92,210,108,390,[[0,'#0a0b0c'],[.3,'#414347'],[.49,'#141619'],[.7,'#2c2e31'],[1,'#08090a']]),p=>{p.moveTo(-61,186);p.bezierCurveTo(-100,244,-113,290,-100,349);p.quadraticCurveTo(-74,417,-83,521);p.quadraticCurveTo(0,552,88,521);p.quadraticCurveTo(74,424,101,346);p.bezierCurveTo(111,285,92,238,63,186);},'#08090a',2);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  chromeDjShape(c,grad(c,7,259,94,324,[[0,'#111315'],[.32,'#4b4e51'],[.55,'#1b1d20'],[1,'#090b0c']]),p=>{p.moveTo(4,275);p.bezierCurveTo(32,230,87,242,98,296);p.bezierCurveTo(90,339,34,348,4,308);},'#101113',1.8);
+  chromeDjShape(c,chromeDjMetal(c,73,176,102,42),p=>{p.moveTo(67,174);p.lineTo(151,197);p.lineTo(114,251);p.lineTo(153,273);p.lineTo(81,418);p.quadraticCurveTo(100,290,67,174);},'#0a0b0d',2);
+  line(c,[[69,178],[111,246],[153,273],[81,418]],'#a6a9ab70',2);
+  line(c,[[30,340],[45,403],[39,472],[15,501]],'#71747888',1.7);
+  line(c,[[103,382],[121,462],[114,532]],'#b5b7b844',2);
+  line(c,[[160,265],[153,358],[165,451]],'#060708aa',4);
+  c.restore();
+ }
+ line(c,[[0,314],[0,400],[0,492]],'#08090a',2);
+ line(c,[[-83,470],[-49,487],[0,508],[49,487],[83,470]],'#83868a88',2);
+ // Neck and headphones, separately shaded cups and rim.
+ chromeDjShape(c,grad(c,-41,119,42,176,[[0,'#151617'],[.45,'#292b2d'],[1,'#090a0a']]),p=>{p.moveTo(-35,113);p.lineTo(35,113);p.lineTo(48,185);p.quadraticCurveTo(0,220,-48,185);});
+ c.beginPath();c.ellipse(0,183,55,29,0,0,TAU);c.strokeStyle='#090a0b';c.lineWidth=12;c.stroke();
+ for(const side of [-1,1]){c.save();c.translate(side*50,188);c.rotate(side*.29);c.beginPath();c.ellipse(0,0,21,31,0,0,TAU);c.fillStyle=chromeDjMetal(c,-24,-30,48,14);c.fill();c.strokeStyle='#050607';c.lineWidth=3;c.stroke();c.beginPath();c.ellipse(side*5,0,12,25,0,0,TAU);c.strokeStyle='#93969a77';c.lineWidth=2;c.stroke();c.restore();}
+ // Faceless shadowed head and individually layered glossy black hair.
+ c.save();c.translate(0,4);c.rotate(pose.turn);
+ chromeDjShape(c,grad(c,-57,28,65,125,[[0,'#282b2d'],[.40,'#151617'],[1,'#060708']]),p=>{p.moveTo(-66,45);p.bezierCurveTo(-77,0,-37,-18,8,-14);p.bezierCurveTo(62,-11,79,30,70,86);p.quadraticCurveTo(63,141,8,169);p.quadraticCurveTo(-43,146,-63,108);});
+ chromeDjShape(c,chromeDjMetal(c,-80,0,146,40),p=>{p.moveTo(-76,62);p.bezierCurveTo(-86,10,-52,-23,1,-22);p.bezierCurveTo(59,-22,81,6,86,62);p.lineTo(101,91);p.lineTo(73,85);p.lineTo(82,124);p.lineTo(54,106);p.lineTo(42,145);p.lineTo(23,122);p.lineTo(-6,141);p.lineTo(-3,92);p.lineTo(-40,107);p.lineTo(-39,61);p.lineTo(-69,111);});
+ for(let j=0;j<12;j++){const x=-63+j*10.6,tip=-60+j*14.5,end=76+19*Math.sin(j*.65);c.beginPath();c.moveTo(x*.45-4,-17+Math.abs(x)*.13);c.bezierCurveTo(x-19,6,x-11,48,tip,end);c.strokeStyle=j%3===0?'#c4c6c8a0':j%3===1?'#727579a0':'#3f4245';c.lineWidth=j%3===0?3.8:2.2;c.stroke();c.beginPath();c.moveTo(x*.45,-16);c.bezierCurveTo(x-8,13,x,49,tip+9,end+4);c.strokeStyle='#070809cc';c.lineWidth=2.5;c.stroke();}
+ c.restore();c.restore();
+}
+function chromeDjParticles(c,l,s,t){
+ const {w,h,cx,floor}=l,rows=chromeDjSpectrum(s,t),u=l.u;
+ // 64 independent frequency groups, projected into a blue terrain and white sprays.
+ for(const color of ['#1945ff','#3189ff','#93baff','#ffffff']){
+  c.beginPath();
+  for(const r of rows)for(let j=0;j<14;j++){const n=r.i*19+j,rand=stageHash(n,7,1321),v=stageHash(n,8,1322),x=r.x+(rand-.5)*.021,depth=v;
+   const envelope=Math.sin(Math.PI*clamp(x))*Math.sin(Math.PI*depth),y=floor-h*(.035+.22*depth+r.height*envelope*.64+.045*Math.sin(r.phase+depth*7));
+   const px=x*w,py=y+(stageHash(n,9,1323)-.5)*h*.037;
+   if((j%4)!==['#1945ff','#3189ff','#93baff','#ffffff'].indexOf(color))continue;
+   const size=u*(.0009+.0024*rand)*(1+.5*r.v);c.rect(px,py,size,size);
+  }c.fillStyle=color;c.globalAlpha=color==='#ffffff'?.73:.84;c.fill();
+ }c.globalAlpha=1;
+ // Airborne arcing particle trails; deterministic positions with depth and phase drift.
+ for(let layer=0;layer<3;layer++){c.beginPath();for(let i=0;i<330;i++){const q=stageHash(i,layer,1330),r=stageHash(i,layer,1331),phase=(q+t*(.048+layer*.012))%1,side=layer===1?1:-1,band=rows[i%64].v;
+  const x=cx+side*w*(.05+.43*phase)+(r-.5)*w*.075*phase;
+  const y=h*(.36-.43*phase+.10*Math.sin(phase*Math.PI*1.3))+(stageHash(i,layer,1332)-.5)*h*(.015+.08*phase);
+  const d=u*(.00065+.0016*r)*(1+.5*band);c.rect(x,y,d,d);
+ }c.globalAlpha=.34+clamp(s.high||0)*.36;c.fillStyle=layer===2?'#a77afa':'#f1e7ff';c.fill();}c.globalAlpha=1;
+}
+function chromeDjDeck(c,l,s,t){
+ const {w,h,floor}=l,top=floor-h*.008,hh=h-top;
+ c.save();c.beginPath();c.moveTo(w*.12,top);c.lineTo(w*.88,top);c.lineTo(w*1.04,h);c.lineTo(-w*.04,h);c.closePath();c.clip();
+ c.fillStyle=grad(c,0,top,0,h,[[0,'#24272c'],[.38,'#101419'],[1,'#03070d']]);c.fillRect(0,top,w,hh);
+ for(const side of [-1,1]){const x=w*(.5+side*.32),y=top+hh*.37,rx=w*.12,ry=hh*.28;
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle='#121619';c.fill();c.strokeStyle='#687680';c.lineWidth=l.u*.004;c.stroke();
+  for(let k=1;k<6;k++){c.beginPath();c.ellipse(x,y,rx*(1-k*.13),ry*(1-k*.13),0,0,TAU);c.strokeStyle=k%2?'#858d8d66':'#05080c';c.lineWidth=1;c.stroke();}
+  c.beginPath();c.ellipse(x,y,rx*.31,ry*.31,0,0,TAU);c.fillStyle='#a4a6a4';c.fill();
+  const a=t*.85*side;c.beginPath();c.moveTo(x+rx*.35*Math.cos(a),y+ry*.35*Math.sin(a));c.lineTo(x+rx*.83*Math.cos(a),y+ry*.83*Math.sin(a));c.strokeStyle='#a9b3b9';c.stroke();
+ }
+ for(let i=0;i<10;i++)for(let j=0;j<5;j++){const x=w*(.37+i*.029),y=top+hh*(.14+j*.17),v=stageHash(i,j,1340);c.fillStyle='#080b0e';c.fillRect(x,y,w*.018,hh*.095);c.fillStyle=j===4?'#6c8186':v>.6?'#1c5d7e':'#373c40';c.fillRect(x+w*.002,y,w*.014,hh*.041);}
+ for(let i=0;i<42;i++){const x=w*(.04+.92*stageHash(i,5,1341)),y=top+hh*stageHash(i,6,1342);c.fillStyle=i%5?'#2176a255':'#f4a235';c.fillRect(x,y,w*.007,hh*.035);}
+ for(let i=0;i<64;i++){const v=clamp(s.bands?.[i]||0),x=w*(.36+i*.0043);c.fillStyle=v>.8?'#ffb452':'#36b5eb';c.fillRect(x,top+hh*.07,w*.002,hh*.28*v);}
+ c.restore();
+}
+function chromeDj(c,w,h,s,t,m,img){
+ const l=chromeDjLayout(w,h),pose=chromeDjPose(t,s),{u,cx,floor,scale}=l;
+ c.fillStyle=grad(c,0,0,0,h,[[0,'#46212e'],[.35,'#4c2065'],[.52,'#591774'],[.77,'#2d14a8'],[1,'#1320c9']]);c.fillRect(0,0,w,h);
+ const horizon=h*.49;c.fillStyle=grad(c,0,horizon-h*.12,0,horizon+h*.095,[[0,'#f5153300'],[.43,'rgba(255,0,54,'+(.32+.58*pose.light)+')'],[.52,'rgba(255,44,65,'+(.62+.36*pose.light)+')'],[.64,'#f6175d70'],[1,'#d1154300']]);c.fillRect(0,horizon-h*.12,w,h*.215);
+ c.save();c.globalCompositeOperation='screen';const flare=c.createRadialGradient(cx,h*.31,0,cx,h*.31,h*.61);flare.addColorStop(0,'rgba(255,25,22,'+(.22+.61*pose.light)+')');flare.addColorStop(.28,'rgba(255,9,42,'+(.13+.46*pose.light)+')');flare.addColorStop(1,'#ff124300');c.fillStyle=flare;c.fillRect(0,0,w,h);c.restore();
+ chromeDjParticles(c,l,s,t);
+ const b=l.cover;
+ if(img.cover)silverOrbitPhoto(c,img.cover,b.x,b.y,b.w,b.h);else{
+  c.save();c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();c.fillStyle=grad(c,b.x,b.y,b.x+b.w,b.y+b.h,[[0,'#ba8591'],[.6,'#75525d'],[1,'#241a27']]);c.fillRect(b.x,b.y,b.w,b.h);c.translate(b.x+b.w*.52,b.y+b.h*.09);c.scale(b.w/460,b.w/460);chromeDjBody(c,chromeDjPose(1.7,{}));c.restore();
+ }
+ c.save();c.translate(cx,floor-548*scale);c.scale(scale,scale);chromeDjBody(c,pose);c.restore();
+ // Local shoulder rim and narrow lens flare, not a full-screen opacity jump.
+ c.save();c.globalCompositeOperation='screen';for(const x of [cx-scale*74,cx+scale*62]){const y=floor-scale*378,r=u*.115,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,32,8,'+pose.light*.7+')');g.addColorStop(1,'#ff321000');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}c.restore();
+ chromeDjDeck(c,l,s,t);
+ const font='"Segoe UI", Arial, sans-serif';styledCaption(c,m,'artist',l.artist,[{font,weight:'700',color:'#eee6ef'}]);styledCaption(c,m,'track',l.track,[{font,weight:'400',color:'#ddc9e4'}]);
+ // Original angular SONOMOTION emblem, not the source publisher mark.
+ c.save();c.translate(w*.895,h*.13);c.scale(u*.066,u*.066);line(c,[[-.75,.55],[-.34,-.59],[.10,.36],[.56,-.58]],'#b9ad31',.22);line(c,[[.1,.55],[.70,-.38]],'#b9ad31',.20);c.restore();
+ const clock=silverOrbitClock(t,s.duration),px=w*.41,py=h*.948,pw=w*.18;c.fillStyle='#b9c5cb66';c.fillRect(px,py,pw,Math.max(1,u*.0013));c.fillStyle='#e4f2f5';c.fillRect(px,py,pw*clock.fraction,Math.max(1,u*.0013));sceneCaption(c,clock.text,l.clock,[{font,weight:'400',color:'#e2e6ed'}]);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,skull,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

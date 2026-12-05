@@ -38,7 +38,9 @@ translations.set('21 · Янтарный туннель',['21 · Amber tunnel','
 translations.set('Янтарный перспективный спектр, размытый диджейский пульт, пульсирующий знак, золотое свечение и две подписи.',['Amber perspective spectrum, defocused DJ desk, pulsing emblem, golden glow and two captions.','Кәріптас перспективалы спектр, бұлдыр диджей пульті, ырғақты белгі, алтын жарқыл және екі жазу.']);
 translations.set('22 · Серебряная орбита',['22 · Silver orbit','22 · Күміс орбита']);
 translations.set('Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.',['Silver circular spectrum, square cover, dark reflective floor, luminous haze and timer.','Күміс шеңберлі спектр, шаршы мұқаба, қараңғы шағылысатын еден, жарық тұман және таймер.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit']);
+translations.set('23 · Ночной диджей',['23 · Night DJ','23 · Түнгі диджей']);
+translations.set('Анимированный диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы, пульт и обложка.',['Animated DJ in black leather, musical red flashes, blue spatial particles, mixing deck and cover.','Қара былғары киімді анимациялық диджей, музыкалық қызыл жарқылдар, көк кеңістіктік бөлшектер, пульт және мұқаба.']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','13-skull','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -867,7 +869,7 @@ function seekVideoFrame(v,target,signal){
 }
 async function seekExportVideos(videos,t,signal){await Promise.all(videos.map(v=>{previewVideoWaits.delete(v);cancelVideoRefresh(v);v.onseeked=null;return seekVideoFrame(v,videoTime(v,t),signal)}));}
 
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj']],['tech','Технологии и волны',['hud','glitch','paper','prism','skull','backstage','electric','whiteRelief','amberTunnel']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map(),openCategories=[];
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}
