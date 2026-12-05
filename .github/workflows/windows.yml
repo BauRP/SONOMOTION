@@ -32,6 +32,7 @@ on:
       - 'desktop/**'
       - 'installer/**'
       - 'tests/**'
+      - 'release_checks/repository_inventory.py'
       - '.github/workflows/windows.yml'
       - 'START_WINDOWS.bat'
 permissions:
@@ -52,12 +53,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          python -m pip install Pillow==12.3.0
+          python -m pip install Pillow==12.3.0 PyYAML==6.0.2
           python prepare_branding.py
           python prepare_fonts.py
           python tests/test_branding.py
           npm install --no-save --package-lock=false skia-canvas@3.0.8 playwright@1.51.1
           npx playwright install --with-deps chromium
+      - name: Inventory and syntax-check every tracked file
+        run: python release_checks/repository_inventory.py --output /tmp/sono-repository-inventory.json
       - name: Generate presets and check startup
         run: |
           python make_presets.py

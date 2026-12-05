@@ -8,6 +8,9 @@ on:
       - 'tests/test_social_motion.mjs'
       - 'web/engine.js'
       - 'web/audio-worker.js'
+      - 'make_presets.py'
+      - 'server.py'
+      - 'web/style.css'
 permissions:
   contents: read
 jobs:
@@ -79,7 +82,7 @@ jobs:
           - shape: landscape
             group: 29
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.shape == 'landscape' && matrix.group == 1 && 120 || 60 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

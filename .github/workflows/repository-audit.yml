@@ -22,31 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install PyYAML==6.0.2
-          python - <<'PY'
-          import ast, hashlib, json, pathlib, subprocess, xml.etree.ElementTree as ET, yaml
-          files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          inventory=[]
-          for name in filter(None,files):
-              p=pathlib.Path(name)
-              b=p.read_bytes()
-              suffix=p.suffix.lower()
-              if suffix in ('.webp','.png','.ico'):
-                  assert b, name
-                  kind='binary'
-              else:
-                  s=b.decode('utf-8')
-                  assert '\0' not in s, name
-                  if suffix=='.py': ast.parse(s,filename=name)
-                  elif suffix in ('.js','.mjs'): subprocess.run(['node','--check',name],check=True)
-                  elif suffix in ('.yaml','.yml'): yaml.safe_load(s)
-                  elif suffix=='.json': json.loads(s)
-                  elif suffix in ('.csproj','.manifest'): ET.fromstring(s)
-                  elif suffix=='.sh': subprocess.run(['bash','-n',name],check=True)
-                  kind='text'
-              inventory.append({'path':name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'kind':kind})
-          pathlib.Path('/tmp/repo-inventory.json').write_text(json.dumps(inventory,ensure_ascii=False,indent=2),encoding='utf-8')
-          print('Inventoried',len(inventory),'tracked files')
-          PY
+          python release_checks/repository_inventory.py --output /tmp/repo-inventory.json
           git archive --format=zip --output=/tmp/sonomotion-source.zip HEAD
       - name: Пояснение и переход к установщику SONOMOTION
         if: always()

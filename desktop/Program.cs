@@ -261,7 +261,7 @@ namespace SonomotionDesktop
                 for (int i = 0; i < 80 && !closing; i++)
                 {
                     string result = await view.CoreWebView2.ExecuteScriptAsync(
-                        "Boolean(document.getElementById('chooseMusicTop') && document.getElementById('chooseOut') && document.getElementById('outputPath').textContent.length > 0 && document.getElementById('music').accept.includes('.mp3') && document.getElementById('music').accept.includes('.wav') && document.querySelectorAll('#catalog button[data-id]').length >= 11 && document.querySelector('.brand img.mark')?.naturalWidth === 1024)");
+                        "Boolean(document.querySelectorAll('#chooseMusic').length === 1 && !document.getElementById('chooseMusicTop') && document.getElementById('chooseOut') && document.getElementById('outputPath')?.textContent.trim().length > 0 && document.getElementById('music')?.accept.includes('.mp3') && document.getElementById('music')?.accept.includes('.wav') && document.querySelectorAll('#catalog button[data-id]').length >= 11 && Number(document.getElementById('count')?.textContent) === document.querySelectorAll('#catalog button[data-id]').length && document.querySelector('.brand img.mark')?.naturalWidth === 1024)");
                     if (result == "true")
                     {
                         Result = 0;
@@ -270,7 +270,12 @@ namespace SonomotionDesktop
                     }
                     await Task.Delay(500);
                 }
-                if (!closing) Fail("Не загружены библиотека или музыкальные элементы.");
+                if (!closing)
+                {
+                    string details = await view.CoreWebView2.ExecuteScriptAsync(
+                        "({music:!!document.getElementById('chooseMusic'),legacy:!!document.getElementById('chooseMusicTop'),accept:document.getElementById('music')?.accept,output:!!document.getElementById('chooseOut'),outputReady:!!document.getElementById('outputPath')?.textContent.trim(),count:document.getElementById('count')?.textContent,cards:document.querySelectorAll('#catalog button[data-id]').length,brand:document.querySelector('.brand img.mark')?.naturalWidth})");
+                    Fail("Не загружены библиотека или музыкальные элементы. " + details);
+                }
             }
             catch (Exception ex) { if (!closing) Fail(ex.Message); }
         }
