@@ -1,4 +1,5 @@
 import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
+import {CHRISTMAS_ART_ASSET,loadChristmasArt} from './christmas_art_asset.mjs';
 import {CASSETTE_ASSET,loadCassetteAsset} from './cassette_asset.mjs';
 import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
@@ -20,12 +21,13 @@ try {
   const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
   const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
   const lakePersonImage=await loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake'));
+  const christmasArtImage=await loadChristmasArt(base,presets.find(p=>p.id==='15-christmas'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
@@ -1297,7 +1299,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
 {
- const {christmasLayout,christmasPulse,christmasBars,christmasSnow,christmasLighting}=await import('../web/engine.js');
+ const {christmasLayout,christmasPulse,christmasBars,christmasSnow,christmasLighting,christmasArtLayout,christmasArtFrames}=await import('../web/engine.js');
  const silent=emptySignal(),active=emptySignal();active.bass=.8;active.beat=.9;active.onset=.9;active.bands.fill(.8);
  assert.equal(christmasPulse(silent),0);assert(christmasPulse(active)>.8);const dark=christmasLighting(silent),lit=christmasLighting(active);for(const k of Object.keys(dark)){assert(lit[k]>dark[k]);assert(lit[k]<=1&&dark[k]>=0);}
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
@@ -1306,7 +1308,8 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   for(let bin=0;bin<64;bin++){const single=emptySignal();single.bands[bin]=1;const bars=christmasBars(w,h,single);assert(bars.some((b,i)=>b.height>q[i].height),'Christmas lost frequency '+bin);}
   const flakes=christmasSnow(w,h,8);assert.equal(flakes.length,450);assert.deepEqual(flakes,christmasSnow(w,h,8));assert.notDeepEqual(flakes,christmasSnow(w,h,8+1/60));assert(flakes.every(f=>f.x>=0&&f.x<=w&&f.y>=-h*.061&&f.y<=h*1.061&&f.alpha>=0&&f.alpha<=1));
  }
- console.log('Christmas: quiet ornaments, real spectrum, deterministic layered snow and safe captions PASS');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=christmasLayout(w,h),a=christmasArtLayout(w,h);assert(a.star.y+a.star.r>=a.tree.y);assert.equal(a.star.x,l.treeX);assert(a.tree.x>=0&&a.tree.x+a.tree.w<=w);assert(a.santa.x>=0&&a.santa.x+a.santa.w<=w);for(const [x,y,sw,sh] of Object.values(christmasArtFrames))assert(x>=0&&y>=0&&x+sw<=480&&y+sh<=560);}
+ console.log('Christmas: attached star, generated sprites, real spectrum, deterministic layered snow and safe captions PASS');
 }
 
 {
