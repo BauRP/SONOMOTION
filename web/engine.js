@@ -4613,9 +4613,13 @@ export function whiteReliefBars(w,h,s){
   // Compare with surrounding spectral bed outside the immediate peak.
   // Keep a positive response for every input; no synthetic audio or timed peaks.
   for(let j=Math.max(0,i-5);j<=Math.min(n-1,i+5);j++)if(Math.abs(i-j)>=2){bed+=levels[j].v;count++;}
-  bed/=Math.max(1,count);const contrast=clamp((v-bed)/Math.max(.16,v)),focus=.055+.945*Math.pow(contrast,1.35);
+  bed/=Math.max(1,count);const contrast=clamp((v-bed)/Math.max(.12,v)),focus=.15+.85*Math.pow(contrast,.95);
   const low=Math.exp(-Math.pow((f-.052)/.062,2)),mid=.76*Math.exp(-Math.pow((f-.355)/.064,2)),upper=.62*Math.exp(-Math.pow((f-.475)/.067,2));
-  const weight=.32+.68*Math.max(low,mid,upper),height=h*(.006+.754*Math.pow(v,2.45)*weight*focus);
+  const weight=.42+.58*Math.max(low,mid,upper);
+  // Preserve moderate frequencies and accent only energy actually present.
+  const attack=clamp(.62*(Number(s.onset)||0)+.38*(Number(s.beat)||0));
+  const accent=1+.24*attack*(.25+.75*Math.max(low,mid,upper));
+  const height=h*(.006+.754*clamp(Math.pow(v,1.58)*weight*focus*accent));
   out.push({x:l.left+(l.right-l.left)*f,y:l.baseline,height,width:Math.max(.85,l.u*.0034),lo,hi,value:v,contrast});
  }return out;
 }
@@ -4625,18 +4629,13 @@ export function whiteReliefClock(t,duration){
  return {fraction:valid?clamp(elapsed/duration):0,text:fmt(elapsed)+' - '+(valid?fmt(duration):'--:--')};
 }
 export function whiteReliefShadow(l,height){
- const f=clamp(height/(l.u*.60)),length=l.u*(.030+.202*Math.pow(f,.53));
- return {dx:length*.91,dy:length*.99,blur:l.u*(.008+.033*Math.pow(f,.65)),opacity:.15+.25*Math.pow(f,.55)};
+ const f=clamp(height/(l.u*.60)),length=l.u*(.009+.222*Math.pow(f,.62));
+ return {dx:length*.91,dy:length*.99,blur:l.u*(.0035+.032*Math.pow(f,.65)),opacity:.10+.29*Math.pow(f,.55)};
 }
-const whiteReliefBackgroundCache=new Map(),whiteReliefTextCache=new Map();
+// Matte neutral material; no localized illumination or gradient.
+const whiteReliefTextCache=new Map();
 function whiteReliefBackground(c,w,h){
- const key=(w/h).toFixed(5);if(whiteReliefBackgroundCache.has(key))return whiteReliefBackgroundCache.get(key);
- const bw=Math.round(Math.min(1440,Math.max(720,w))),bh=Math.round(bw*h/w);
- const im=stageTexture(c,'white-relief:v2:'+key,bw,bh,(d,i,x,y)=>{
-  const spot=Math.exp(-Math.pow((x-.255)/.30,2)-Math.pow((y-.25)/.45,2)),broad=Math.exp(-Math.pow((x-.20)/.67,2)-Math.pow((y-.18)/.95,2));
-  const leftFill=8*Math.exp(-Math.pow((x-.10)/.34,2)-Math.pow((y-.67)/.35,2)),rightFall=7*Math.exp(-Math.pow((x-.67)/.19,2)-Math.pow((y-.28)/.24,2)),shade=clamp(207+29*spot+18*broad+leftFill-rightFall-6*y-3*x+(stageNoise(x*9,y*7,4123)-.5)*1.1,0,255);
-  d[i]=Math.round(shade);d[i+1]=Math.round(shade);d[i+2]=Math.round(shade);d[i+3]=255;
- });whiteReliefBackgroundCache.set(key,im);while(whiteReliefBackgroundCache.size>4)whiteReliefBackgroundCache.delete(whiteReliefBackgroundCache.keys().next().value);return im;
+ c.fillStyle='#dedede';c.fillRect(0,0,w,h);
 }
 // Reused shadow layer: one spatial blur per frame, not 60 full-canvas blurs.
 let whiteReliefShadowLayer=null;
@@ -4663,8 +4662,9 @@ function whiteReliefBarShadow(c,l,b,contact){
 }
 function whiteReliefBarFace(c,b){
  const x=b.x-b.width/2,y=b.y-b.height/2;
- c.fillStyle=grad(c,x,y,x+b.width,y,[[0,'#ffffff'],[.50,'#fefefe'],[.78,'#f4f4f4'],[1,'#d5d5d5']]);c.fillRect(x,y,b.width,b.height);
- c.fillStyle='#ffffffa0';c.fillRect(x,y,Math.max(.35,b.width*.22),b.height);
+ const radius=Math.min(b.width,b.height)*.5;
+ c.fillStyle=grad(c,x,y,x+b.width,y,[[0,'#ffffff'],[.46,'#ffffff'],[.78,'#f5f5f5'],[1,'#c6c6c6']]);
+ c.beginPath();c.roundRect(x,y,b.width,b.height,radius);c.fill();
 }
 function whiteReliefTextSurface(c,value,b,font,weight,u){
  const text=String(value||''),key=JSON.stringify([text,b.w,b.h,b.size,font,weight,u]);if(whiteReliefTextCache.has(key))return whiteReliefTextCache.get(key);
@@ -4696,7 +4696,7 @@ function whiteReliefFooter(c,l,t,s){
  sceneCaption(c,p.text,b,[{font:'"Segoe UI", "DejaVu Sans", Arial, sans-serif',weight:'400',color:'#ffffff'}]);
 }
 function whiteRelief(c,w,h,s,t,m){
- const l=whiteReliefLayout(w,h);c.drawImage(whiteReliefBackground(c,w,h),0,0,w,h);
+ const l=whiteReliefLayout(w,h);whiteReliefBackground(c,w,h);
  const bars=whiteReliefBars(w,h,s);
  whiteReliefShadows(c,w,h,l,bars);
  for(const b of bars)whiteReliefBarFace(c,b);

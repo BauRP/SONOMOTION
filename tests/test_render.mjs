@@ -1373,8 +1373,25 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const a=whiteReliefShadow(l,h*.2);assert(a.dx>0&&a.dy>a.dx);
  }
  assert.equal(whiteReliefClock(27,166).text,'00:27 - 02:46');assert.equal(whiteReliefClock(3,0).text,'00:03 - --:--');assert.equal(whiteReliefClock(20,10).fraction,1);
- for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=whiteReliefLayout(w,h),flat=emptySignal();flat.bands.fill(.67);assert(Math.max(...whiteReliefBars(w,h,flat).map(b=>b.height))<h*.028);const a=emptySignal();a.bands[3]=1;assert(Math.max(...whiteReliefBars(w,h,a).map(b=>b.height))>h*.6);const near=whiteReliefShadow(l,h*.006),far=whiteReliefShadow(l,h*.55);assert(far.dx>near.dx&&far.blur>near.blur&&far.opacity>near.opacity);}
- console.log('White relief: 60 bars, all 64 frequencies, centered limits, directional shadows and real clock PASS');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=whiteReliefLayout(w,h),flat=emptySignal();flat.bands.fill(.67);assert(Math.max(...whiteReliefBars(w,h,flat).map(b=>b.height))<h*.09);assert(Math.max(...whiteReliefBars(w,h,flat).map(b=>b.height))>h*.04);const a=emptySignal();a.bands[3]=1;assert(Math.max(...whiteReliefBars(w,h,a).map(b=>b.height))>h*.6);const near=whiteReliefShadow(l,h*.006),far=whiteReliefShadow(l,h*.55);assert(far.dx>near.dx&&far.blur>near.blur&&far.opacity>near.opacity);}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const q=emptySignal(),s=emptySignal();s.bands[3]=.4;s.bands[23]=.32;s.bands[49]=.35;
+  const low=whiteReliefBars(w,h,s),quiet=whiteReliefBars(w,h,q);
+  assert.equal(low.filter((v,i)=>v.height>quiet[i].height).length,3);
+  for(const j of [3,23,49]){const v=low.find(v=>v.lo<=j&&v.hi>j);assert(v.height>h*.035);}
+  const stronger={...s,bands:Float32Array.from(s.bands,x=>x*1.5),onset:.8,beat:.6};
+  const high=whiteReliefBars(w,h,stronger);assert(low.every((v,i)=>v.value===0?high[i].height===v.height:high[i].height>v.height));
+  assert.deepEqual(whiteReliefBars(w,h,{...q,beat:1,onset:1}),quiet);
+  const cv=new Canvas(w,h),g=cv.getContext('2d'),preset={scene:'whiteRelief'},m={title:'SONG NAME',artist:'ARTIST NAME'};
+  render(g,preset,m,q,0,w,h);const pix=g.getImageData(0,0,w,h).data;
+  const sample=(x,y)=>pix[(Math.floor(y*h)*w+Math.floor(x*w))*4];
+  const corners=[sample(.06,.06),sample(.24,.12),sample(.91,.06),sample(.06,.90),sample(.94,.90)];
+  assert(Math.max(...corners)-Math.min(...corners)<=2,'white relief unwanted spotlight');
+  assert(corners.every(v=>v>=220&&v<=224));
+  const first=cv.toBufferSync('png');render(g,preset,m,s,0,w,h);const second=cv.toBufferSync('png');assert(!first.equals(second));
+  render(g,preset,m,s,0,w,h);assert(second.equals(cv.toBufferSync('png')));
+ }
+ console.log('White relief: even matte background, responsive 64-band relief, directional shadows and real clock PASS');
 }
 
 {
