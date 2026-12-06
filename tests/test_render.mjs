@@ -1,3 +1,4 @@
+import {ALPINE_ASSET,loadAlpineArt} from './alpine_asset.mjs';
 import {MOONLIT_ASSET,loadMoonlitArt} from './moonlit_asset.mjs';
 import {MIDNIGHT_ASSET,loadMidnightArt} from './midnight_asset.mjs';
 import {MOON_DRIFT_ASSET,loadMoonDriftArt} from './moon_drift_asset.mjs';
@@ -42,16 +43,18 @@ try {
  const moonDriftArt=await loadMoonDriftArt(base,presets.find(p=>p.id==='26-moon-drift'));
  const midnightArt=await loadMidnightArt(base,presets.find(p=>p.id==='27-midnight-lyrics'));
  const moonlitArt=await loadMoonlitArt(base,presets.find(p=>p.id==='28-moonlit-resonance'));
+ const alpineArt=await loadAlpineArt(base,presets.find(p=>p.id==='29-alpine-resonance'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Alpine atmosphere motion in silence missing');}
     if(p.id==='28-moonlit-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moonlit sea missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Moonlit sea motion in silence missing');}
     if(p.id==='26-moon-drift'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moon drift art missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet drift motion missing');}
     if(p.id==='25-night-drive'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated night drive art missing');render(ctx,p,{...m,extra:'REMOVED'},loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Removed credit still rendered');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Road motion in silence missing');}
@@ -1706,7 +1709,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
    const rows=alpineResonanceSpectrum(l,a,t,ring),quiet=alpineResonanceSpectrum(l,q,t,ring);
    assert(rows.every(p=>Math.abs(Math.hypot(p.nx,p.ny)-1)<1e-6));assert(quiet.every(p=>p.height===p.base));
    assert(Math.max(...rows.map(p=>p.height))>Math.max(...quiet.map(p=>p.height))*2);
-   assert(rows.some(p=>p.level<.2)&&rows.some(p=>p.level>.3));
+   assert(Math.max(...rows.map(p=>p.level))-Math.min(...rows.map(p=>p.level))>.15);assert(rows.every(p=>p.height>p.base));
   }
  }
  console.log('Alpine resonance: separate contour centers, local frequency accents and two-sided normal geometry PASS');
@@ -1918,4 +1921,19 @@ console.log('HUD upper photo panel and raised text in all four aspect ratios: PA
   for(const t of [0,1.2,7.6,15.3]){const rows=moonlitPhotoRows(l,t);assert.equal(rows.length,160);assert.deepEqual(rows,moonlitPhotoRows(l,t));assert(rows.every((a,i)=>a.sx>=0&&a.sx+a.sw<=256&&a.sy>=0&&a.sy+a.sh<=256&&a.sh>0&&a.width>0&&a.alpha>=0&&a.alpha<=1&&(i===0||a.sy>rows[i-1].sy)));assert(rows[0].sw>rows[159].sw&&rows[0].width<rows[159].width);assert.notDeepEqual(rows,moonlitPhotoRows(l,t+.1));}
   for(let band=0;band<64;band++){const s=emptySignal();s.bands[band]=.4;const bars=moonlitResonanceBars(w,h,s,2);assert.equal(bars.filter(b=>b.band===band&&b.height>0).length,2);assert(bars.filter(b=>b.band===band).every(b=>b.height<l.u*.18));}
  }
+}
+
+{
+ const {alpineResonanceLayout,alpineResonanceSpectrum,alpinePhotoAtmosphere}=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=alpineResonanceLayout(w,h);
+  for(const k of [0,7,18,31,45,63]){
+   const s=emptySignal();s.bands[k]=.65;
+   for(let r=0;r<3;r++){const bars=alpineResonanceSpectrum(l,s,4,r);assert(bars.every(p=>p.height>p.base));assert(Math.max(...bars.map(p=>p.level))>Math.min(...bars.map(p=>p.level)));}
+  }
+ }
+ const a=alpinePhotoAtmosphere(1),b=alpinePhotoAtmosphere(2);assert.deepEqual(a,alpinePhotoAtmosphere(1));
+ assert(b.clouds[0].x>a.clouds[0].x&&b.fog[0].x>a.fog[0].x&&b.fog[0].y>a.fog[0].y);
+ for(const t of [-1,0,1,15,40,1000])for(const p of [...alpinePhotoAtmosphere(t).clouds,...alpinePhotoAtmosphere(t).fog])assert(Object.values(p).every(Number.isFinite)&&p.alpha>=0&&p.alpha<=1&&p.width>0&&p.height>0);
+ console.log('Alpine generated atmosphere: continuous full-ring spectral response, independent cloud advection and downhill fog PASS');
 }
