@@ -1,3 +1,4 @@
+import {CLUB_DRIVER_ASSET,loadClubDriver} from './club_driver_asset.mjs';
 import {SUNSET_WATER_ASSET,loadSunsetWater} from './sunset_water_asset.mjs';
 import {CHROME_DJ_ASSET,loadChromeDjArt} from './chrome_dj_asset.mjs';
 import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
@@ -26,12 +27,13 @@ try {
   const christmasArtImage=await loadChristmasArt(base,presets.find(p=>p.id==='15-christmas'));
   const chromeDjArt=await loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj'));
   const sunsetWaterImage=await loadSunsetWater(base,presets.find(p=>p.id==='02-sunset'));
+  const clubDriverImage=await loadClubDriver(base,presets.find(p=>p.id==='04-club'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
@@ -600,18 +602,18 @@ assert(clubLightCue(5.3,emptySignal()).hot);
  assert.equal(clubSpotGain(s),1,'No extra spotlight gain for hats or broadband beats');
  for(let i=0;i<=100;i++){
   const amount=i/100,gain=clubSpotGain({...s,clubBassPulse:{amount}});
-  assert(Math.abs(gain-(1+.16*amount))<1e-12);
-  assert(gain>=1&&gain<=1.16+1e-12);
+  assert(Math.abs(gain-(1+.34*amount))<1e-12);
+  assert(gain>=1&&gain<=1.34+1e-12);
  }
  const d={n:120,sunsetAttacks:new Uint8Array(120)};d.sunsetAttacks[30]=255;
- assert.equal(clubSpotGain({clubBassPulse:sunsetPulseAt(d,.5)}),1.16);
- let previous=1.16;for(let i=1;i<=13;i++){
+ assert.equal(clubSpotGain({clubBassPulse:sunsetPulseAt(d,.5)}),1.34);
+ let previous=1.34;for(let i=1;i<=13;i++){
   const gain=clubSpotGain({clubBassPulse:sunsetPulseAt(d,(30+i)/60)});
   assert(gain<=previous&&gain>=1);previous=gain;
  }
  assert.equal(previous,1);
  assert.equal(clubSpotGain({clubBassPulse:{amount:NaN}}),1);
- assert.equal(clubSpotGain({clubBassPulse:{amount:10}}),1.16);
+ assert.equal(clubSpotGain({clubBassPulse:{amount:10}}),1.34);
  // Full render at fixed time/signal: extra light must be visible, but
  // not recolor the independent display or brighten the entire room.
  for(const [w,h] of [[640,360],[360,640]]){
@@ -670,7 +672,7 @@ for(const [w,h] of [[640,360],[360,640]]){
 console.log('Timed lyric overlay in both orientations: PASS');
 
 // Third artistic package: local bursts, palette transitions, bounded jets and measured downward trails.
-import {stagePlasmaIntensity,clubLightColor,clubPhotoLayout,clubBeamPose,clubTrackProgress,clubRingGeometry,clubFloorEdge,clubReflectionColumn,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
+import {stagePlasmaIntensity,clubLightColor,clubPhotoLayout,clubBeamPose,clubTrackProgress,clubRingGeometry,clubMembrane,clubFloorEdge,clubReflectionColumn,haloSideJet,glitchFieldHue,glitchWaveDeflection} from '../web/engine.js';
 {
  const q=emptySignal(),s=emptySignal();s.mid=.8;s.high=.6;s.wave.fill(-.5);
  assert.equal(stagePlasmaIntensity(0,0),0);assert(stagePlasmaIntensity(0,1)<.03);assert.equal(stagePlasmaIntensity(1,1),1);
@@ -812,10 +814,21 @@ for(const [w,h] of [[640,360],[360,640]]){
 console.log('Scene 04 projected geometry, floor contact, actual central cover and track progress: PASS');
 
 
-// Scene 04: calibrated ring geometry, local floor contact and protected photo.
+// Scene 04: revised ring geometry, isolated membrane and local floor contact.
+{
+ const side=clubRingGeometry(2);assert.equal(side.filter(x=>x.kind==='cyan').length,3);
+ assert(!side.some(x=>x.x===274&&x.y===207));assert(side.some(x=>x.x===248&&x.y===238&&x.kind==='cyan'));
+ const q=emptySignal();for(const kind of ['pink','cyan'])for(let i=0;i<=100;i++){
+  const t=i/60,quiet=clubMembrane(q,kind,t,i%8);assert.equal(quiet.scale,1);assert.equal(quiet.offset,0);
+  assert.equal(clubMembrane({...q,high:1,mid:1},kind,t).scale,1);
+  const loud=clubMembrane({...q,bass:.9,sub:.8,beat:.9,clubBassPulse:{amount:.9}},kind,t,i%8);
+  assert(loud.scale>1&&loud.scale<=1.135+1e-9&&loud.offset>0&&loud.offset<=.018&&loud.shade<=.19);
+ }
+}
+
 for(const i of [0,2]){
  const left=clubRingGeometry(i),right=clubRingGeometry(i+1);
- assert.equal(left.length,i===0?8:12);assert.equal(left.length,right.length);
+ assert.equal(left.length,i===0?8:11);assert.equal(left.length,right.length);
  for(let j=0;j<left.length;j++){const a=left[j],b=right[j];assert.equal(a.x+b.x,1074);assert.equal(a.y,b.y);assert.equal(a.rx,b.rx);assert.equal(a.ry,b.ry);assert(Math.abs(a.angle+b.angle)<1e-9);}
 }
 for(let x=0;x<=1074;x+=3){

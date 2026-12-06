@@ -87,6 +87,9 @@ def build_presets(destination):
         elif scene == 'sunset':
             manifest['assets'] = ['sunset-water.jpg']
             manifest['status'] = 'three separate animated water pools with original generated diffuse texture'
+        elif scene == 'club':
+            manifest['assets'] = ['club-driver.jpg']
+            manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'
         # Fixed metadata keeps unchanged stock packages byte-identical.
         info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3

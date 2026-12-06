@@ -1,3 +1,4 @@
+import {CLUB_DRIVER_ASSET,loadClubDriver} from './club_driver_asset.mjs';
 import {SUNSET_WATER_ASSET,loadSunsetWater} from './sunset_water_asset.mjs';
 import {CHROME_DJ_ASSET,loadChromeDjArt} from './chrome_dj_asset.mjs';
 import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
@@ -30,6 +31,7 @@ try{
  const christmasArtImage=await loadChristmasArt(base,presets.find(p=>p.id==='15-christmas'));
  const chromeDjArt=await loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj'));
  const sunsetWaterImage=await loadSunsetWater(base,presets.find(p=>p.id==='02-sunset'));
+ const clubDriverImage=await loadClubDriver(base,presets.find(p=>p.id==='04-club'));
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -44,7 +46,7 @@ try{
  for(const [name,w,h] of [['square',320,320],['social',320,400]]){
   for(let i=0;i<presets.length;i++){
    const p=presets[i],m=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка':f.default||'Әуен / Music']));
-   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;if(p.id==='14-lake')im[LAKE_PERSON_ASSET]=lakePersonImage;if(p.id==='15-christmas')im[CHRISTMAS_ART_ASSET]=christmasArtImage;if(p.id==='23-chrome-dj')im[CHROME_DJ_ASSET]=chromeDjArt;if(p.id==='02-sunset')im[SUNSET_WATER_ASSET]=sunsetWaterImage;
+   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;if(p.id==='14-lake')im[LAKE_PERSON_ASSET]=lakePersonImage;if(p.id==='15-christmas')im[CHRISTMAS_ART_ASSET]=christmasArtImage;if(p.id==='23-chrome-dj')im[CHROME_DJ_ASSET]=chromeDjArt;if(p.id==='02-sunset')im[SUNSET_WATER_ASSET]=sunsetWaterImage;if(p.id==='04-club')im[CLUB_DRIVER_ASSET]=clubDriverImage;
    const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
    render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
    render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);

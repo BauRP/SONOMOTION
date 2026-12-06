@@ -1386,7 +1386,7 @@ const clubBackRings=[
 ];
 const clubSideRings=[
  [179,31,9,17,-.33,'port'],[199,53,9,16,-.32,'port'],[216,73,8,15,-.29,'port'],[231,94,7,13,-.27,'port'],
- [161,189,21,33,-.16,'cyan'],[202,217,17,29,-.13,'cyan'],[248,186,14,26,-.08,'cyan'],[274,207,11,24,-.08,'cyan'],
+ [161,189,21,33,-.16,'cyan'],[202,217,17,29,-.13,'cyan'],[248,238,14,26,-.08,'cyan'],
  [162,311,34,51,.12,'pink'],[241,341,22,44,.04,'pink'],[140,446,35,58,.16,'pink'],[226,445,24,45,.08,'pink']
 ];
 function clubDriverSpecs(index){
@@ -1400,7 +1400,7 @@ export function clubCabinetLayout(w,h){
 }
 export function clubPortLevels(s){return spectrumLevels(s,{},16);}
 export function clubPhotoLayout(w,h){
- const social=socialShape(w,h),portrait=w<h||!!social,scale=social?Math.min(w/1074,h/730):portrait?w/700:Math.min(w/1074,h/600),ox=(w-1074*scale)/2,oy=portrait?h*.46-300*scale:(h-600*scale)/2;
+ const social=socialShape(w,h),portrait=w<h||!!social,scale=social?Math.min(w/1074,h/730):portrait?w/700:Math.min(w/1074,h/600)*1.055,ox=(w-1074*scale)/2,oy=portrait?h*.46-300*scale:(h-600*scale)/2;
  const x=portrait?397:458,ww=portrait?280:167,yy=portrait?143:181,hh=portrait?270:159;
  return {x:ox+x*scale,y:oy+yy*scale,w:ww*scale,h:hh*scale,panelX:ox+(portrait?386:440)*scale,panelY:oy+(portrait?428:359)*scale,panelW:(portrait?302:204)*scale,panelH:(portrait?104:116)*scale,scale,ox,oy,portrait};
 }
@@ -1414,11 +1414,10 @@ export function clubLightCue(t,s){
  const mix=1-sm((phase-3.56)/fade)*sm((cycle-phase)/fade);
  return {mix,hot:mix>=.5,level:clamp(.28+.44*(s.energy||0)+.28*Math.max(s.beat||0,s.rhythm||0))};
 }
-// Extra light only on measured bass attacks; the existing color cycle,
- // beam sweep, room wash and speaker levels are deliberately unchanged.
+// Extra light only on measured bass attacks; retain the independent color cycle.
 export function clubSpotGain(s){
  const amount=s.clubBassPulse?.amount;
- return 1+.16*clamp(Number.isFinite(amount)?amount:0);
+ return 1+.34*clamp(Number.isFinite(amount)?amount:0);
 }
 export function clubLightColor(mix){
  const f=clamp(mix),a=[96,137,239],b=[247,51,119];
@@ -1433,7 +1432,33 @@ export function clubBeamPose(t,i,level=0){
 function clubLocalEllipse(c,x,y,rx,ry,fill,stroke,width=1){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
 }
-function clubRing(c,q,d,index,signal,ports){
+// A fixed mounting ring and elastic diaphragm: no motion of the cabinet.
+export function clubMembrane(s,kind,t=0,band=0){
+ const bass=clamp(Number(s.bass)||0),sub=clamp(Number(s.sub)||0),beat=clamp(Number(s.beat)||0);
+ const hit=clamp(Number(s.clubBassPulse?.amount)||0);
+ const drive=clamp(.58*bass+.22*sub+.20*beat+.30*hit);
+ const phase=Number.isFinite(t)?t:0,flex=drive*(.72+.28*Math.sin(phase*TAU*7.2+band*.38));
+ const range=kind==='pink'?.135:.092;
+ return {drive,scale:1+range*flex,offset:.018*flex,shade:.19*flex};
+}
+function clubDriverArt(c,rx,ry,im,pose=null){
+ if(!im||im.width!==128||im.height!==128)return false;
+ c.save();
+ // The outer image is stationary. Only the inner cone is resampled.
+ c.beginPath();c.ellipse(0,0,rx*.925,ry*.925,0,0,TAU);c.clip();
+ if(!pose)c.drawImage(im,-rx,-ry,rx*2,ry*2);
+ else{
+  c.beginPath();c.ellipse(0,0,rx*.735,ry*.735,0,0,TAU);c.clip();
+  const k=pose.scale;c.drawImage(im,-rx*k,-ry*k+ry*pose.offset,rx*2*k,ry*2*k);
+  if(pose.drive>0){
+   const g=c.createRadialGradient(-rx*.22,-ry*.27,0,0,0,Math.max(rx,ry)*.75);
+   g.addColorStop(0,'rgba(221,217,235,'+pose.shade+')');g.addColorStop(1,'rgba(0,0,0,0)');
+   clubLocalEllipse(c,0,0,rx*.735,ry*.735,g,null);
+  }
+ }
+ c.restore();return true;
+}
+function clubRing(c,q,d,index,signal,ports,im=null,t=0){
  const {x,y,rx,ry,angle,kind}=d,port=kind==='port',col=port?'#d99c40':kind==='cyan'?'#48b6d7':'#e94983';
  c.save();c.translate(x,y);c.rotate(angle);
  if(!signal){
@@ -1446,7 +1471,7 @@ function clubRing(c,q,d,index,signal,ports){
   if(port){
    const g=c.createRadialGradient(-rx*.24,-ry*.28,0,0,0,Math.max(rx,ry)*.94);g.addColorStop(0,'#29252a');g.addColorStop(1,'#12141c');
    clubLocalEllipse(c,0,0,rx*.81,ry*.82,g,'#7a5c33',.65);
-  }else{
+  }else if(!clubDriverArt(c,rx,ry,im)){
    // Elliptical shading follows the same transform as the membrane.
    c.save();c.scale(rx,ry);
    const roll=c.createRadialGradient(-.16,-.24,.12,0,0,1);roll.addColorStop(0,'#292a31');roll.addColorStop(.52,'#20212a');roll.addColorStop(.72,'#11151d');roll.addColorStop(.91,'#382b37');roll.addColorStop(1,'#16151e');
@@ -1459,21 +1484,22 @@ function clubRing(c,q,d,index,signal,ports){
   }
   c.beginPath();c.ellipse(0,0,rx*1.035,ry*1.035,0,Math.PI*1.04,Math.PI*1.77);c.strokeStyle='#d0b9c04d';c.lineWidth=port?.7:1.2;c.stroke();
  }else{
-  const drive=port?ports[index*4+d.band]:speakerPulse(signal,kind==='pink'?'bass':d.band%2?'high':'mid');
+  const pose=clubMembrane(signal,kind,t,d.band),drive=port?ports[index*4+d.band]:pose.drive;
+  if(!port)clubDriverArt(c,rx,ry,im,pose);
   c.globalAlpha=port?.38+.45*drive:.52+.46*drive;c.shadowColor=col;c.shadowBlur=port?5:10+7*drive;
   clubLocalEllipse(c,0,0,rx*.99,ry*.99,null,col,port?1.4:3.6+drive*.7);c.shadowBlur=0;
   c.globalAlpha=port?.27:.45+.26*drive;
   clubLocalEllipse(c,0,0,rx*.99,ry*.99,null,port?'#ffca67':kind==='cyan'?'#b6eaff':'#ff9ab9',port?.55:.8);
-  if(!port){
+  if(!port&&!im){
    const cap=c.createRadialGradient(-rx*.08,-ry*.1,0,0,0,Math.max(rx,ry)*.35);cap.addColorStop(0,'#46424b');cap.addColorStop(1,'#141720');
-   c.globalAlpha=.72;clubLocalEllipse(c,0,0,rx*.29*(1+.12*drive),ry*.29*(1+.12*drive),cap,'#1b1922',.8);
-   c.globalAlpha=.26+.3*drive;clubLocalEllipse(c,0,0,rx*.79*(1+.025*drive),ry*.79*(1+.025*drive),null,'#9b687f',.9);
+   c.globalAlpha=.72;clubLocalEllipse(c,0,0,rx*.29*pose.scale,ry*.29*pose.scale,cap,'#1b1922',.8);
+   c.globalAlpha=.26+.3*drive;clubLocalEllipse(c,0,0,rx*.73*pose.scale,ry*.73*pose.scale,null,'#9b687f',.9);
   }
  }
  c.restore();
 }
-function clubRoomArt(c,rw,rh){
- if(clubArt.has(rw))return clubArt.get(rw);
+function clubRoomArt(c,rw,rh,im=null){
+ const key=rw+':'+(im?.width===128&&im?.height===128?'photo':'fallback');if(clubArt.has(key))return clubArt.get(key);
  const a=stageCanvas(c,rw,rh),g=a.getContext('2d');g.scale(rw/1074,rh/600);
  rect(g,0,0,1074,600,grad(g,0,0,0,600,[[0,'#14151d'],[.3,'#24232c'],[.79,'#171823'],[1,'#100b14']]));
  poly(g,[[160,0],[914,0],[783,137],[292,137]],grad(g,0,0,0,137,[[0,'#0b111c'],[.42,'#22232c'],[1,'#191c25']]));
@@ -1494,12 +1520,13 @@ function clubRoomArt(c,rw,rh){
   }
  }
  for(let i=0;i<clubPanels.length;i++){
-  const q=clubPanels[i];poly(g,q,grad(g,q[0][0],q[0][1],q[2][0],q[2][1],[[0,'#29272e'],[.45,'#24232b'],[1,'#171a24']]));
+  const q=clubPanels[i];poly(g,q,grad(g,0,0,0,537,[[0,'#29272e'],[.45,'#25242e'],[1,'#171a24']]));
   for(const v of [.15,.27,.49,.75]){line(g,[clubProject(q,0,v),clubProject(q,1,v)],'#0c1019',4);line(g,[clubProject(q,.02,v+.007),clubProject(q,.98,v+.007)],'#6d5a66',1.2);}
-  for(const u of [.018,.982]){line(g,[clubProject(q,u,0),clubProject(q,u,1)],'#11141e',5);line(g,[clubProject(q,u+.008,0),clubProject(q,u+.008,1)],'#75636e50',1.2);}
-  for(let j=0;j<4;j++)for(const u of [.035,.965]){const v=.11+j*.25,p=clubProject(q,u,v);poly(g,clubFace(q,u-.022,v-.015,.044,.035),'#665866');line(g,[[p[0]-2,p[1]-2],[p[0]+2,p[1]+2]],'#a296a0',.7);circle(g,p[0],p[1],.9,'#282630');}
+  // One connected cabinet: retain outside frame, suppress doubled corner dividers.
+  const inside=i===0||i===3?0:1;for(const u of [.018,.982]){const seam=Math.abs(u-inside)<.05;line(g,[clubProject(q,u,0),clubProject(q,u,1)],seam?'#282730':'#11141e',seam?1.2:3.5);if(!seam)line(g,[clubProject(q,u+.008,0),clubProject(q,u+.008,1)],'#75636e50',.8);}
+  for(let j=0;j<4;j++)for(const u of [.035,.965]){if(Math.abs(u-inside)<.06)continue;const v=.11+j*.25,p=clubProject(q,u,v);poly(g,clubFace(q,u-.022,v-.015,.044,.035),'#665866');line(g,[[p[0]-2,p[1]-2],[p[0]+2,p[1]+2]],'#a296a0',.7);circle(g,p[0],p[1],.9,'#282630');}
   line(g,[clubProject(q,.17,.25),clubProject(q,.83,.25)],'#9a6a35',1.8);
-  for(const d of clubDriverSpecs(i))clubRing(g,q,d,i,null,null);
+  for(const d of clubDriverSpecs(i))clubRing(g,q,d,i,null,null,im);
  }
  for(const p of [[[160,0],[62,537]],[[914,0],[1016,537]],[[438,137],[426,494]],[[639,137],[650,494]],[[292,137],[783,137]]]){
   g.save();g.shadowColor='#34c7ec';g.shadowBlur=9;line(g,p,'#2e98b9',3);g.shadowBlur=0;line(g,p,'#69c1d7',1);g.restore();}
@@ -1507,13 +1534,14 @@ function clubRoomArt(c,rw,rh){
  line(g,[[445,144],[632,144]],'#54616c',1.4);poly(g,[[445,147],[537,147],[529,168],[454,168]],grad(g,0,147,0,168,[[0,'#34343e'],[1,'#0c1018']]));poly(g,[[544,147],[631,147],[623,168],[552,168]],grad(g,0,147,0,168,[[0,'#34343e'],[1,'#0c1018']]));line(g,[[540,144],[540,173]],'#54545e',2);
  for(const [x,y] of [[442,141],[638,141],[429,491],[649,491]])rect(g,x-3,y-2,7,5,'#6d7880');
  g.save();g.globalAlpha=.12;for(let i=0;i<7800;i++){let x=rnd(442+i*17)*1074,y=rnd(567+i*31)*492;rect(g,x,y,.65,.65,i%2?'#727887':'#03040a');}g.restore();
- clubArt.set(rw,a);return a;
+ clubArt.set(key,a);while(clubArt.size>4)clubArt.delete(clubArt.keys().next().value);return a;
 }
 function clubTime(t){const z=fmtTime(t);return z.length===4?'0'+z:z;}
 export function clubTrackProgress(t,duration){return Number.isFinite(duration)&&duration>0&&Number.isFinite(t)?clamp(t/duration):0;}
 function clubDisplay(c,s,t,m,img,portrait,duration){
  const photo=portrait?{x:397,y:143,w:280,h:270}:{x:458,y:181,w:167,h:159},panel=portrait?{x:386,y:428,w:302,h:104}:{x:440,y:359,w:204,h:116};
- rounded(c,photo.x-7,photo.y-7,photo.w+14,photo.h+14,1,grad(c,photo.x-7,photo.y-7,photo.x+photo.w+7,photo.y+photo.h+7,[[0,'#57606b'],[.12,'#252a35'],[.76,'#151923'],[1,'#6f515f']]),'#222632');
+ rounded(c,photo.x-9,photo.y-9,photo.w+18,photo.h+18,3,grad(c,photo.x-9,photo.y-9,photo.x+photo.w+9,photo.y+photo.h+9,[[0,'#87929c'],[.09,'#363e49'],[.27,'#161b25'],[.76,'#10151c'],[1,'#765166']]),'#252a34');
+ line(c,[[photo.x-7,photo.y+photo.h+7],[photo.x-7,photo.y-7],[photo.x+photo.w+7,photo.y-7]],'#8ca2b272',1.2);
  rect(c,photo.x-3,photo.y-3,photo.w+6,photo.h+6,'#0d111a');
  picture(c,img.cover,photo.x,photo.y,photo.w,photo.h,'rect',1,'cover');
  line(c,[[photo.x,photo.y],[photo.x+photo.w,photo.y]],'#78899565',1);
@@ -1605,16 +1633,16 @@ function clubLighting(c,beams,cue,gain=1){
 }
 
 function club(c,w,h,s,t,m,img){
- const {scale,ox,oy,portrait}=clubPhotoLayout(w,h),cue=clubLightCue(t,s),rw=Math.max(c.canvas.width,c.canvas.height)>1400?1920:1280,rh=Math.round(rw*600/1074),art=clubRoomArt(c,rw,rh),roomColor=clubLightColor(cue.mix),levels=spectrumLevels(s,{},6),ports=clubPortLevels(s);
+ const {scale,ox,oy,portrait}=clubPhotoLayout(w,h),cue=clubLightCue(t,s),rw=Math.max(c.canvas.width,c.canvas.height)>1400?1920:1280,rh=Math.round(rw*600/1074),driver=img?.['club-driver.jpg'],art=clubRoomArt(c,rw,rh,driver),roomColor=clubLightColor(cue.mix),levels=spectrumLevels(s,{},6),ports=clubPortLevels(s);
  let room=clubSurfaces.get('room');if(!room||room.width!==rw){room=stageCanvas(c,rw,rh);clubSurfaces.set('room',room);}
  const g=room.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,room.width,room.height);g.scale(room.width/1074,room.height/600);
  g.drawImage(art,0,0,1074,600);
  // The rack meters are independent of the stationary metal texture.
  const rackLevels=spectrumLevels(s,{},23);
  for(const q of clubRacks)for(let j=0;j<23;j++){const v=rackLevels[j],n=Math.floor(v*12);if(j%3!==2&&n){g.save();g.globalAlpha=.5+.45*v;for(let k=0;k<n;k++)poly(g,clubFace(q,.12+k*.034,j/23+.029,.022,.006),'#7ce4ff');g.restore();}}
- for(let i=0;i<clubPanels.length;i++)for(const d of clubDriverSpecs(i))clubRing(g,clubPanels[i],d,i,s,ports);
+ for(let i=0;i<clubPanels.length;i++)for(const d of clubDriverSpecs(i))clubRing(g,clubPanels[i],d,i,s,ports,driver,t);
  // Apply a low-frequency wash to the side surfaces, then the beams.
- const beams=Array.from({length:6},(_,i)=>clubBeamPose(t,i,levels[i])),spotGain=clubSpotGain(s);
+ const spotGain=clubSpotGain(s),beams=Array.from({length:6},(_,i)=>clubBeamPose(t,i,clamp(levels[i]+.28*(spotGain-1))));
  g.save();g.globalCompositeOperation='screen';
  for(const [x,y,r] of [[190,344,248],[884,344,248],[340,452,180],[734,452,180]]){
   g.globalAlpha=.26+.19*cue.level;glow(g,x,y,r,clubLightColor(cue.mix)+'80');
