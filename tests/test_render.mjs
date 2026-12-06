@@ -1,3 +1,4 @@
+import {loadMysticAssets} from './mystic_assets.mjs';
 import {STORM_ASSET,loadStormArt} from './storm_asset.mjs';
 import {ALPINE_ASSET,loadAlpineArt} from './alpine_asset.mjs';
 import {MOONLIT_ASSET,loadMoonlitArt} from './moonlit_asset.mjs';
@@ -46,16 +47,18 @@ try {
  const moonlitArt=await loadMoonlitArt(base,presets.find(p=>p.id==='28-moonlit-resonance'));
  const alpineArt=await loadAlpineArt(base,presets.find(p=>p.id==='29-alpine-resonance'));
  const stormArt=await loadStormArt(base,presets.find(p=>p.id==='30-storm-haze'));
+ const mysticAssets=await loadMysticAssets(base,presets.find(p=>p.id==='31-mystic-candle'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='31-mystic-candle'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated candle layers missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet flame/cloud motion missing');for(const key of Object.keys(sceneMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing independent contribution');}}
     if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Alpine atmosphere motion in silence missing');}
     if(p.id==='28-moonlit-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moonlit sea missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Moonlit sea motion in silence missing');}
     if(p.id==='26-moon-drift'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moon drift art missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet drift motion missing');}
@@ -1769,11 +1772,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {mysticCandleLayout,mysticCandleDrive}=await import('../web/engine.js');
+ const {mysticCandleLayout,mysticCandleDrive,mysticBoltRect,mysticStormState}=await import('../web/engine.js');
+ const variants=new Set();for(let j=0;j<12;j++){const d=mysticCandleDrive({...emptySignal(),onset:1,beat:1,bass:1},j*.34+.17),s=mysticStormState(j*.34+.17,d);variants.add(s.strikes[0].bolt);const r=mysticBoltRect(j);assert(r.sx>=0&&r.sy>=112&&r.sx+r.sw<=384&&r.sy+r.sh<=256);}assert.equal(variants.size,12);
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.onset=.95;a.beat=1;a.bass=.9;
  for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(mysticCandleDrive(x,2).avg>0);assert(mysticCandleDrive(x,2).flame>mysticCandleDrive(q,2).flame);}
  const redSignal={...a,bands:Float32Array.from({length:64},(_,i)=>i<32?.94:.24)},blueSignal={...a,onset:.49,beat:.7,bands:Float32Array.from({length:64},(_,i)=>i<32?.3:.95)},held={...a,onset:0,beat:0};
- for(let i=0;i<462;i++){const t=i/30,d=mysticCandleDrive(redSignal,t),blue=mysticCandleDrive(blueSignal,t),quiet=mysticCandleDrive(q,t),steady=mysticCandleDrive(held,t);assert(quiet.apparition===0&&quiet.lightning===0&&quiet.flare===0);assert(steady.apparition===0&&steady.lightning===0);assert(d.apparition>.5&&d.lightning===0&&d.flare>.5);assert(blue.lightning>.2&&blue.apparition===0);assert([d.flame,d.lightning,d.apparition,d.hit,d.flare].every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.deepEqual(d,mysticCandleDrive(redSignal,t));}
+ for(let i=0;i<462;i++){const t=i/30,d=mysticCandleDrive(redSignal,t),blue=mysticCandleDrive(blueSignal,t),quiet=mysticCandleDrive(q,t),steady=mysticCandleDrive(held,t);assert(!('apparition' in d)&&!('apparition' in quiet));assert(quiet.lightning===0&&quiet.flare===0);assert(steady.lightning===0);assert(d.lightning>.5&&d.flare>.5);assert(blue.lightning>.2);assert([d.flame,d.lightning,d.hit,d.flare].every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert(mysticStormState(t,quiet).strikes.every(v=>v.flash===0));assert(mysticStormState(t,d).strikes.every(v=>v.flash>=0&&v.flash<=1));assert.deepEqual(d,mysticCandleDrive(redSignal,t));}
  for(const [w,h] of [[1078,602],[720,1280],[720,720],[720,900]]){const l=mysticCandleLayout(w,h);for(const b of [l.window,l.wax,l.base,l.title])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'mysticCandle'},m={title:'Әуен / MUSIC'};
  render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
