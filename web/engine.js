@@ -8732,8 +8732,17 @@ export function cyanCrowdDetailAtlas(c,art,detail=null){
  for(let tone=0;tone<3;tone++)for(let kind=0;kind<5;kind++){
   g.save();g.beginPath();g.rect(kind*n,tone*n,n,n);g.clip();
   if(generated){
-   g.drawImage(detail,(kind%3)*n,Math.floor(kind/3)*n,n,n,kind*n,tone*n,n,n);
-   if(tone!==1){g.globalCompositeOperation='source-atop';g.fillStyle=tone===0?'rgba(0,0,0,.19)':'rgba(235,235,238,.16)';g.fillRect(kind*n,tone*n,n,n);}
+   // Measured source attachment centers at y=31/225: align elbow and wrist
+   // axes; soften the overlapping cut ends once, never per live frame.
+   g.translate(kind*n,tone*n);g.save();
+   const shift=[-26.5,-17.2,-12.5,6.5,12.5][kind],shear=[.126,.085,0,0,0][kind];
+   g.transform(1,0,shear,1,shift,0);
+   g.drawImage(detail,(kind%3)*n,Math.floor(kind/3)*n,n,n,0,0,n,n);g.restore();
+   g.globalCompositeOperation='destination-in';
+   const fade=g.createLinearGradient(0,0,0,n),stops=kind<2?[[0,0],[.035,0],[.115,1],[.86,1],[.95,0],[1,0]]:[[0,1],[.86,1],[.95,0],[1,0]];
+   for(const [p,a] of stops)fade.addColorStop(p,'rgba(255,255,255,'+a+')');g.fillStyle=fade;g.fillRect(0,0,n,n);
+   if(kind===1){g.beginPath();g.moveTo(0,0);g.lineTo(n,0);g.lineTo(n,n*.72);g.bezierCurveTo(n*.74,n*.81,n*.68,n*.91,n*.62,n);g.lineTo(n*.38,n);g.bezierCurveTo(n*.32,n*.91,n*.26,n*.81,0,n*.72);g.closePath();g.fillStyle='#fff';g.fill();}
+   if(tone!==1){g.globalCompositeOperation='source-atop';g.fillStyle=tone===0?'rgba(0,0,0,.19)':'rgba(235,235,238,.16)';g.fillRect(0,0,n,n);}
   }else{
    g.translate((kind+.5)*n,(tone+1)*n-n*.16/1.32);
    g.scale(n,n/1.32);cyanCrowdPaintDetail(g,kind,tone);
