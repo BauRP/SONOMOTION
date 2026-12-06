@@ -1133,6 +1133,19 @@ for(const [w,h] of [[640,360],[360,640]]){
  render(g,p,m,emptySignal(),1,w,h);assert(a.equals(c.toBufferSync('png')));
  m.title='';render(g,p,m,s,1,w,h);assert(!b.equals(c.toBufferSync('png')));
 }
+{
+ const {glitchCloudPose}=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const q=emptySignal(),s=emptySignal();s.bass=.9;s.energy=.8;s.beat=1;s.bands.fill(.7);
+  for(let i=0;i<7;i++)for(const side of [-1,1])for(const detail of [false,true])for(let j=0;j<60;j++){
+   const t=j/30,a=glitchCloudPose(w,h,q,t,side,i,detail),b=glitchCloudPose(w,h,s,t,side,i,detail),next=glitchCloudPose(w,h,s,t+1/60,side,i,detail);
+   assert(b.alpha>=a.alpha&&b.alpha<=1&&b.width>a.width&&b.height>a.height&&b.power>a.power);
+   assert(Math.abs(next.x-b.x)<w*.005&&Math.abs(next.y-b.y)<h*.005);
+   assert.deepEqual(b,glitchCloudPose(w,h,s,t,side,i,detail));
+  }
+  for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(Array.from({length:7},(_,i)=>glitchCloudPose(w,h,s,1,-1,i)).some(p=>p.power>0),'Cloud band '+k);}
+ }
+}
 console.log('Scene 10: granular title breakup, multi-scale nebula, reference-calibrated wave and quiet restoration PASS');
 
 import {cassetteProjectionPlan} from '../web/engine.js';

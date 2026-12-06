@@ -2948,7 +2948,7 @@ export function glitchRippleY(w,h,sign,j,i,t,level){
 }
 export function glitchTitleLayout(w,h){
  const u=Math.min(w,h);
- return {x:w/2,y:h*.475,w:w*.82,h:h*(socialShape(w,h)?.12:.105),size:Math.min(u*(socialShape(w,h)?.076:.071),w*(socialShape(w,h)?.081:.074))};
+ return {x:w/2,y:h*.455,w:w*.82,h:h*(socialShape(w,h)?.12:.105),size:Math.min(u*(socialShape(w,h)?.076:.071),w*(socialShape(w,h)?.081:.074))};
 }
 export function glitchPulse(s,t){
  const a=clamp(Math.max(Number(s.beat)||0,(Number(s.onset)||0)*.85,(Number(s.rhythm)||0)*.70)),energy=clamp(Number(s.energy)||0),bass=clamp(Number(s.bass)||0);
@@ -2958,14 +2958,14 @@ export function glitchPulse(s,t){
 }
 export function glitchPerspectivePoint(w,h,side,row,col,t,level=0){
  const u=Math.min(w,h),f=row/26,z=.04+.96*Math.pow(f,1.36),q=(col-40)/40,phase=t*.72;
- const wave=(Math.sin(q*7+phase+f*5)*.016+Math.sin(q*15-phase*.83+f*7)*.009)*(1+.65*level);
- const focus=w*(.5+.045*Math.sin(t*.36+side*.65));
- return {x:focus+q*w*.82*z+u*.021*Math.sin(f*8+phase)*z,y:h*.5+side*(h*(.253+.29*Math.pow(f,1.43))+u*wave),size:u*(.00065+.0044*z),depth:z,alpha:clamp(.12+.64*z+.24*level)};
+ const wave=(Math.sin(q*7+phase+f*5)*.012+Math.sin(q*15-phase*.83+f*7)*.007)*(1+.85*level);
+ const focus=w*(.5+.028*Math.sin(t*.36+side*.65));
+ return {x:focus+q*w*.82*z+u*.021*Math.sin(f*8+phase)*z,y:h*.5+side*(h*(.253+.29*Math.pow(f,1.43))+u*wave),size:u*(.00075+.0046*z),depth:z,alpha:clamp(.12+.64*z+.24*level)};
 }
 export function glitchNebulaPoint(w,h,side,row,col,t,level=0){
  const u=Math.min(w,h),f=col/95,q=row/25-.5,x=f*w,phase=t*.86;
  const wave=Math.sin(f*13+phase+q*4)*.032+Math.sin(f*25-phase*.7+q*6)*.018+Math.sin(f*43+phase*.38)*.009;
- const dist=h*(.245+q*.19)+u*(wave*(1+.42*level)+q*.021*Math.sin(f*8-phase));
+ const dist=h*(.245+q*.19)+u*(wave*(.72+.60*level)+q*.018*Math.sin(f*8-phase));
  return {x,y:h*.5+side*dist};
 }
 export function glitchTitleSlices(t,hit,count=28){
@@ -3095,33 +3095,50 @@ export function glitchWaveDeflection(s,i){
  .18*Math.abs(visualWaveSample(s,Math.min(63,index+1)));
 }
 let glitchFieldSurface=null,glitchCloudSurface=null;
-function glitchCloudTexture(c){
- return stageTexture(c,'glitch-cloud-v3',512,160,(d,i,x,y)=>{
-  const n=stageNoise(x*6,y*5,1301)*.50+stageNoise(x*23,y*13,1302)*.31+stageNoise(x*89,y*34,1303)*.14+stageNoise(x*190,y*91,1304)*.05;
-  const edge=Math.pow(Math.max(0,Math.sin(Math.PI*x)*Math.sin(Math.PI*y)),.58);
-  const density=Math.pow(clamp((n-.29)/.62),1.7)*edge;
+// Two independently advected, softly bounded density layers.
+function glitchCloudTexture(c,detail=false){
+ return stageTexture(c,detail?'glitch-cloud-filaments-v4':'glitch-cloud-body-v4',512,160,(d,i,x,y)=>{
+  const bend=.12*(stageNoise(x*5,y*3,1308)-.5)+.055*Math.sin(x*16+y*3),v=y+bend;
+  const n=stageNoise(x*5.5,v*4,1301)*.40+stageNoise(x*21,v*9,1302)*.30+stageNoise(x*79,v*23,1303)*.21+stageNoise(x*161,v*63,1304)*.09;
+  const edge=Math.pow(Math.max(0,Math.sin(Math.PI*x)*Math.sin(Math.PI*y)),.70);
+  const lane=.48+.14*Math.sin(x*10+stageNoise(x*7,y*3,1310)*3),core=Math.exp(-Math.pow((y-lane)/.28,2));
+  const density=detail?Math.pow(clamp((n-.39)/.48),1.25)*edge*(.45+.55*core):Math.pow(clamp((n-.17)/.70),1.15)*edge*(.48+.52*core);
   d[i]=255;d[i+1]=255;d[i+2]=255;d[i+3]=Math.round(density*255);
  });
 }
+export function glitchCloudPose(w,h,s,t,side,i,detail=false){
+ const p=glitchPulse(s,t),finite=v=>Number.isFinite(v)?clamp(v):0,bass=finite(s.bass),high=finite(s.high),mid=finite(s.mid);
+ const attack=Math.max(finite(s.onset),finite(s.beat)*.8,finite(s.rhythm)*.65),f=i/6;
+ // Contiguous groups cover every one of the 64 input bands.
+ const lo=Math.floor(i*64/7),hi=Math.ceil((i+1)*64/7);let sum=0,peak=0;
+ for(let j=lo;j<hi;j++){const v=finite(s.bands?.[j]);sum+=v;peak=Math.max(peak,v);}
+ const local=.55*sum/(hi-lo)+.45*peak;
+ const power=clamp(.36*p.field+.25*bass+.23*attack+.16*local),boost=side===-1?1.10:1,edge=.84+.16*f;
+ const phase=t*(detail?.59:.31)+i*1.71+side*.46+(detail?1.8:0);
+ const x=w*(-.055+i*.185+(.029+.024*power)*Math.sin(phase)+.016*power*Math.sin(phase*1.7));
+ const distance=h*(.244+.021*Math.sin(phase*.91)+(.018+.023*power)*Math.sin(phase*1.49+i*.57));
+ return {x,y:h*.5+side*distance,width:w*((detail?.40:.51)+.055*power),height:h*((detail?.108:.198)+.045*power+.012*Math.sin(phase)),angle:side*(.014+.027*power)*Math.sin(phase*.78),
+  alpha:clamp((detail?.35+.38*power:.73+.23*power)*boost*edge),
+  hue:((p.palette+side*8+i*22+17*Math.sin(phase*.52)+9*mid-8*high+(detail?38:0))%360+360)%360,power};
+}
 function glitchClouds(g,w,h,s,t,p){
- const texture=glitchCloudTexture(g),cw=512,ch=160,u=Math.min(w,h);
+ const body=glitchCloudTexture(g),filaments=glitchCloudTexture(g,true),cw=512,ch=160,u=Math.min(w,h);
  glitchCloudSurface=glitchSurface(g,glitchCloudSurface,cw,ch);
  const a=glitchCloudSurface.getContext('2d');
  for(const side of [-1,1]){
-  for(let i=0;i<6;i++){
-   const phase=t*.27+i*1.68+side*.4,x=w*(-.10+i*.20+.045*Math.sin(phase)),y=h*.5+side*h*(.245+.025*Math.sin(phase*1.1));
-   const hue=(p.palette+i*41+side*9+360)%360;
-   a.save();try{a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,cw,ch);a.drawImage(texture,0,0);a.globalCompositeOperation='source-in';
-    rect(a,0,0,cw,ch,grad(a,0,0,cw,ch,[[0,'hsl('+((hue+55)%360)+',100%,52%)'],[.45,'hsl('+hue+',100%,61%)'],[1,'hsl('+((hue+305)%360)+',100%,50%)']]));
+  for(const detail of [false,true])for(let i=0;i<7;i++){
+   const q=glitchCloudPose(w,h,s,t,side,i,detail),hue=q.hue;
+   a.save();try{a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,cw,ch);a.drawImage(detail?filaments:body,0,0);a.globalCompositeOperation='source-in';
+    rect(a,0,0,cw,ch,grad(a,0,0,cw,ch,[[0,'hsl('+((hue+34)%360)+',100%,55%)'],[.46,'hsl('+hue+',100%,64%)'],[1,'hsl('+((hue+318)%360)+',100%,54%)']]));
    }finally{a.restore();}
-   g.save();try{g.globalAlpha=.62+.32*p.field;g.globalCompositeOperation='screen';g.drawImage(glitchCloudSurface,x-w*.18,y-h*.077,w*.48,h*.154);}finally{g.restore();}
+   g.save();try{g.globalAlpha=q.alpha;g.globalCompositeOperation='screen';g.translate(q.x,q.y);g.rotate(q.angle);
+    g.drawImage(glitchCloudSurface,-q.width/2,-q.height/2,q.width,q.height);
+   }finally{g.restore();}
   }
-  // Flecks and streaks in the nebula have finite soft edges and a fixed
-  // phase; they add fine-scale structure, not frame-random noise.
-  for(let i=0;i<105;i++){
-   const x=w*rnd(i+942+side*251),y=h*.5+side*h*(.19+.13*rnd(i+1071+side*211)),len=w*(.003+.035*rnd(i+1123)),v=.5+.5*Math.sin(t*1.8+i*.77);
-   g.globalAlpha=(.06+.17*v)*(.7+.3*p.field);g.fillStyle='hsl('+((p.palette+180*rnd(i+885))%360)+',100%,63%)';
-   g.fillRect(x+u*.015*Math.sin(t*.4+i),y,len,Math.max(.7,u*.0018));
+  for(let i=0;i<115;i++){
+   const f=rnd(i+942+side*251),x=w*f,y=h*.5+side*h*(.17+.16*rnd(i+1071+side*211)),len=w*(.0015+.016*rnd(i+1123)),v=.5+.5*Math.sin(t*2.1+i*.77);
+   g.globalAlpha=(.035+.14*v)*(.65+.35*p.field);g.fillStyle='hsl('+((p.palette+f*150+36*rnd(i+885))%360)+',100%,63%)';
+   g.fillRect(x+u*(.014+.012*p.field)*Math.sin(t*.68+i),y+u*.009*Math.sin(t*.85+i*.7),len,Math.max(.6,u*.0015));
   }
   g.globalAlpha=1;
  }
@@ -3147,15 +3164,15 @@ function glitchField(c,w,h,s,t,p){
       pts.push([q.x,q.y]);
      }
      const hue=(base+group*24+20*Math.sin(t*.9+group*.7)+360)%360;
-     const a=(.085+.14*p.field)*(.65+.35*Math.sin(f*Math.PI));
-     line(g,pts,'hsla('+hue+',100%,57%,'+a+')',u*(.003+.004*Math.sin(f*Math.PI)));
+     const a=(.035+.075*p.field)*(.65+.35*Math.sin(f*Math.PI));
+     line(g,pts,'hsla('+hue+',100%,57%,'+a+')',u*(.0018+.0026*Math.sin(f*Math.PI)));
     }
    }
    // Dense projected points: spacing and apparent size increase with
    // depth. Group by row and colour, not hundreds of shadow operations.
    for(let row=0;row<=26;row++){
     for(let group=0;group<9;group++){
-     const hue=(p.palette+group*37+row*7+side*22+360)%360;
+     const hue=(p.palette+group*19+row*3.7+side*12+360)%360;
      g.beginPath();
      for(let i=group*9;i<Math.min(81,(group+1)*9);i++){
       const v=bands[Math.min(95,Math.round(i*95/80))],q=glitchPerspectivePoint(w,h,side,row,i,t,v);
@@ -3163,21 +3180,21 @@ function glitchField(c,w,h,s,t,p){
       const r=q.size*(.6+.55*rnd(i+row*83)+.32*v);
       g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.64+.36*q.depth),0,0,TAU);
      }
-     g.fillStyle='hsla('+hue+',93%,69%,'+(.18+.50*Math.pow(row/26,1.3)+.22*p.field)+')';g.fill();
+     g.fillStyle='hsla('+hue+',93%,69%,'+(.17+.42*Math.pow(row/26,1.3)+.24*p.field)+')';g.fill();
     }
    }
   }
  }finally{g.restore();}
  // One reusable optical layer, two bloom scales plus a sharp point core.
- c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=.94;c.filter='blur('+Math.max(3,u*.023)+'px)';c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='blur('+Math.max(1,u*.004)+'px)';c.globalAlpha=.82;c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='none';c.globalAlpha=.84;c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
+ c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=.96;c.filter='blur('+Math.max(3,u*.027)+'px)';c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='blur('+Math.max(1,u*.0055)+'px)';c.globalAlpha=.88;c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='none';c.globalAlpha=.80;c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
 }
 function glitch(c,w,h,s,t,m,img){
  const u=Math.min(w,h),p=glitchPulse(s,t),cx=w*.5;
  rect(c,0,0,w,h,'#05040b');
  for(const side of [-1,1]){
   for(let i=0;i<5;i++){
-   const x=w*(.06+i*.22),y=h*.5+side*h*(.246+.023*Math.sin(i*1.7+t*.66));
-   atmospheric(c,x,y,w*.31,'hsla('+((p.palette+i*44+side*16+360)%360)+',100%,50%,.38)',.48+.33*p.field,.24);
+   const q=glitchCloudPose(w,h,s,t,side,Math.min(6,i+1));
+   atmospheric(c,q.x,q.y,w*(.28+.045*q.power),'hsla('+q.hue+',100%,51%,.42)',.46+.40*q.power,.25);
   }
  }
  glitchField(c,w,h,s,t,p);
@@ -3192,12 +3209,12 @@ function glitch(c,w,h,s,t,m,img){
   // trace remains white, continuous and much less corrupted than the text.
   for(let j=5;j>=1;j--){
    const pts=glitchWaveCurve(s,w,h,t,j);
-   c.globalAlpha=p.wave*(.14+.09*(6-j));
+   c.globalAlpha=p.wave*(.16+.095*(6-j));
    if(c.globalAlpha>0)line(c,pts,j%2?'#c7dff9':'#f8d4e4',Math.max(.65,u*.0023));
   }
   const pts=glitchWaveCurve(s,w,h,t,0);
-  c.globalAlpha=.78;c.shadowColor='#c9dfff';c.shadowBlur=u*.010;line(c,pts,'#e5edff',u*.010);
-  c.shadowBlur=0;c.globalAlpha=1;line(c,pts,'#fffaff',u*.0062);
+  c.globalAlpha=.74;c.shadowColor='#c9dfff';c.shadowBlur=u*.012;line(c,pts,'#e5edff',u*.0125);
+  c.shadowBlur=0;c.globalAlpha=1;line(c,pts,'#fffaff',u*.0072);
  }finally{c.restore();}
  if(socialShape(w,h))rect(c,0,h*.86,w,h*.14,grad(c,0,h*.86,0,h,[[0,'transparent'],[.62,'#05030ccf'],[1,'#05030cee']]));
  combinedCaption(c,m,['artist','track'],'  —  ',glitchCreditBox(w,h),[{font:'Arial, sans-serif',color:socialShape(w,h)?'#f3f1fa':'#c8c3d3',weight:socialShape(w,h)?'600':'400',alpha:socialShape(w,h)?1:.76}]);
