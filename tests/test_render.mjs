@@ -1,3 +1,4 @@
+import {MIDNIGHT_ASSET,loadMidnightArt} from './midnight_asset.mjs';
 import {MOON_DRIFT_ASSET,loadMoonDriftArt} from './moon_drift_asset.mjs';
 import {NIGHT_DRIVE_ASSET,loadNightDriveArt} from './night_drive_asset.mjs';
 import {TURBINE_ATLAS_ASSET,loadTurbineAtlas} from './turbine_atlas_asset.mjs';
@@ -38,12 +39,13 @@ try {
  const turbineAtlas=await loadTurbineAtlas(base,presets.find(p=>p.id==='24-turbine-corridor'));
  const nightDriveArt=await loadNightDriveArt(base,presets.find(p=>p.id==='25-night-drive'));
  const moonDriftArt=await loadMoonDriftArt(base,presets.find(p=>p.id==='26-moon-drift'));
+ const midnightArt=await loadMidnightArt(base,presets.find(p=>p.id==='27-midnight-lyrics'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
@@ -1616,6 +1618,13 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  console.log('Moonlight drift: generated assets, separate wheels, countersteering, audio lightning and four views PASS');
 }
 
+{
+ const {midnightArtRect,midnightArtPose,midnightArtLayout,midnightLyricsLayout}=await import('../web/engine.js');
+ for(const key of ['side','rear','front','top','wheel','headlight','taillight','cabin','road','shop0','shop1','shop2','pole','lantern','signal','peopleA','peopleB','treeA','treeB','sky']){const [x,y,w,h]=midnightArtRect(key);assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=448&&y+h<=576);}
+ for(let i=0;i<459;i++){const t=i/30,p=midnightArtPose(t),q=midnightArtPose(t+1/60);assert(p.wheels.length===4&&q.travel>p.travel&&p.wheels.every((w,j)=>q.wheels[j].angle>w.angle));}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [1,5,7,9,10,12,14]){const q=midnightArtLayout(midnightLyricsLayout(w,h,t),t);assert([q.cx,q.cy,q.w,q.h,q.angle,q.floor].every(Number.isFinite)&&q.w>0&&q.h>0);if(!q.close)assert(q.wheels.length===2&&q.wheels.every(a=>a.r>0));}
+ console.log('Midnight photographic layers: atlas bounds, road motion, wheel rotation and four aspect ratios PASS');
+}
 {
  const {midnightLyricsCamera,midnightLyricsWave,midnightLyricsLayout,midnightLyricsProject}=await import('../web/engine.js');
  const q=emptySignal();assert(midnightLyricsWave(q).every(p=>p.y===0));
