@@ -23,7 +23,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes} from '../web/engine.js';
+import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt} from '../web/engine.js';
 const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
 assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]:[0,1]).includes(group));
@@ -93,6 +93,7 @@ function sceneSignal(p,t){
  if(p.scene==='sunset')s.sunsetPulse=sunsetPulseAt(data,t);
  if(p.scene==='club')s.clubBassPulse=sunsetPulseAt(data,t);
  if(p.scene==='avatar')s.avatarBassPulse=sunsetPulseAt(data,t);
+ if(p.scene==='nightDrive')s.nightDriveTailLevels=nightDriveTailLevelsAt(data,t);
  return s;
 }
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});

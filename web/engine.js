@@ -5737,14 +5737,55 @@ export function nightDriveSuspension(t){
 export function nightDriveAtlasRect(key){
  return ({car:[0,0,256,155],road:[0,160,128,96],sky:[256,0,256,128],city:[128,160,128,96],lamp:[256,128,128,128],shoulder:[384,128,128,128]})[key]||null;
 }
-export function nightDriveTailSegments(s){
- const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),peak=Math.max(...bands),mean=bands.reduce((a,b)=>a+b,0)/64;
- const level=clamp(.44*peak+.33*mean+.23*clamp(s.bass||0)+.15*clamp(s.beat||0)+.10*clamp(s.onset||0));
+// Real logarithmic FFT bands: approximately 25–250 Hz, 250–2000 Hz, 2000–12000 Hz.
+// Each side weights opposite halves of its own frequency range, not invented stereo channels.
+const nightDriveTailRows=[
+ {lo:45,hi:64,attack:.90,release:.58,gamma:.82,glow:.95},
+ {lo:24,hi:45,attack:.61,release:.30,gamma:.96,glow:1},
+ {lo:0,hi:24,attack:.76,release:.16,gamma:1.10,glow:1.12}
+];
+export const NIGHT_DRIVE_TAIL_HISTORY=32;
+function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0){
  const out=[];
- // Viewing the vehicle from behind: left grows right-to-left, right left-to-right.
- for(const side of [-1,1])for(let i=0;i<12;i++){
-  const fill=clamp(level*12-i),step=8.4,x=side<0?143-i*step:286+i*step;
-  out.push({side,index:i,x,y:120,w:7.3,h:34,fill});
+ const groups=[high,mid,Math.max(sub,bass)];
+ for(const side of [-1,1])for(let row=0;row<3;row++){
+  const d=nightDriveTailRows[row];let peak=0,sum=0,weight=0;
+  for(let i=d.lo;i<d.hi;i++){
+   const v=clamp(Number(bands?.[offset+i])||0),position=(i-d.lo+.5)/(d.hi-d.lo);
+   const w=.55+.45*(side<0?1-position:position);
+   peak=Math.max(peak,v*w);sum+=v*w;weight+=w;
+  }
+  // Group signal comes from the same frequency range; no beat/onset injection into unrelated rows.
+  const group=clamp(Number(groups[row])||0);
+  const raw=clamp(1.16*(.67*peak+.23*sum/weight+.10*group));
+  out.push(raw<.012?0:Math.pow(raw,d.gamma));
+ }
+ return out;
+}
+// Reconstruct a bounded causal envelope from the actual 60 Hz analysis history.
+// Pure function: no render-order dependency, no artificial sine modulation, seek/export stable.
+export function nightDriveTailLevelsAt(data,t,previous=null){
+ const levels=[0,0,0,0,0,0];
+ if(!data?.frames||!data.n||data.stride<68)return levels;
+ const frame=clamp(Math.round(t*60),0,data.n-1);
+ for(let i=frame-NIGHT_DRIVE_TAIL_HISTORY+1;i<=frame;i++){
+  const d=i<0?previous:data,j=i<0?(previous?.n||0)+i:i;
+  if(!d?.frames||j<0||j>=d.n)continue;
+  const off=j*d.stride,a=d.frames;
+  const target=nightDriveTailTargets(a,off,a[off+64],a[off+65],a[off+66],a[off+67]);
+  for(let k=0;k<6;k++){const row=nightDriveTailRows[k%3],rate=target[k]>levels[k]?row.attack:row.release;levels[k]+=(target[k]-levels[k])*rate;}
+ }
+ return levels.map(v=>v<.012?0:clamp(v));
+}
+export function nightDriveTailSegments(s){
+ const levels=s.nightDriveTailLevels?.length===6?s.nightDriveTailLevels:nightDriveTailTargets(s.bands,0,s.sub,s.bass,s.mid,s.high),out=[];
+ // From behind: each of the three left rows grows right-to-left, right rows left-to-right.
+ for(const side of [-1,1])for(let row=0;row<3;row++){
+  const level=clamp(Number(levels[(side<0?0:3)+row])||0);
+  for(let i=0;i<12;i++){
+   const fill=clamp(level*12-i),step=8.4,x=side<0?143-i*step:286+i*step;
+   out.push({side,row,index:i,x,y:120+row*11.6,w:7.3,h:10.2,fill,glow:nightDriveTailRows[row].glow});
+  }
  }
  return out;
 }
@@ -5771,7 +5812,9 @@ export function nightDriveAudio(s){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  const bass=clamp(s.bass||0),sub=clamp(s.sub||0),high=clamp(s.high||0),on=clamp(s.onset||0),beat=clamp(s.beat||0),energy=clamp(s.energy||0);
  const arc=Math.pow(clamp((.47*bass+.24*sub+.26*on+.23*beat+.10*high-.20)/.91),1.35);
- return {bands,arc,tail:nightDriveTailSegments(s).reduce((sum,p)=>sum+p.fill,0)/24,tailSegments:nightDriveTailSegments(s),glitch:Math.pow(clamp(.55*on+.37*beat+.16*high-.20),2),energy,bass,sub,high,on,beat};
+ const tailSegments=nightDriveTailSegments(s),tailSides=[0,0];
+ for(const p of tailSegments)tailSides[p.side<0?0:1]+=p.fill/36;
+ return {bands,arc,tail:(tailSides[0]+tailSides[1])/2,tailSides,tailSegments,glitch:Math.pow(clamp(.55*on+.37*beat+.16*high-.20),2),energy,bass,sub,high,on,beat};
 }
 export function nightDriveWave(s,t){
  const a=nightDriveAudio(s),wave=s.wave||[],points=[];
@@ -5882,27 +5925,41 @@ export function nightDriveBoltPoints(t,side,kind,energy){
  for(let j=0;j<N;j++){const q=j/(N-1),noise=((1-blend)*stageHash(step,j+kind*31,1521+side)+blend*stageHash(step+1,j+kind*31,1521+side)-.5)*Math.sin(Math.PI*q),x=kind===0?220+side*(42+q*128):220+side*(147+q*49),y=kind===0?255+11*Math.sin(q*Math.PI)+noise*(7+8*energy):70+q*147+noise*8;
  pts.push([x+noise*9,y]);}return pts;
 }
+// Each row is rendered exactly once, with a separate fill and a tightly confined halo.
+export function nightDrivePaintTailLights(g,segments,yOffset=0){
+ const y=120+yOffset,colors=[
+  ['#ffdbb0','#ff9253','#ba351b','255,132,72'],
+  ['#ffc993','#ff6534','#ad2417','255,92,38'],
+  ['#ffbc80','#ff4a27','#981a13','255,63,22']
+ ];
+ for(const side of [-1,1]){
+  const x=side<0?43:281;
+  rounded(g,x-3,y-3,112,40,4,'#1b1114','#716168');
+  for(let row=0;row<3;row++){
+   const ry=y+row*11.6,col=colors[row];
+   const fillStyle=grad(g,0,ry,0,ry+10.2,[[0,col[0]],[.35,col[1]],[1,col[2]]]);
+   g.save();g.beginPath();g.rect(x-3,ry-.35,112,10.9);g.clip();
+   for(const p of segments){
+    if(p.side!==side||p.row!==row)continue;
+    g.fillStyle='#422019';g.fillRect(p.x,ry,p.w,p.h);
+    if(p.fill<=0)continue;
+    const ww=p.w*p.fill,xx=p.side<0?p.x+p.w-ww:p.x;
+    g.fillStyle=fillStyle;g.fillRect(xx,ry,ww,p.h);
+    g.fillStyle='#ffdfa78c';g.fillRect(xx,ry+.7,ww,1.4);
+    g.save();g.globalCompositeOperation='screen';
+    nightDriveGlow(g,xx+ww/2,ry+p.h/2,Math.max(2,ww*.85),5.2,col[3],p.fill*.40*p.glow);
+    g.restore();
+   }
+   g.restore();
+  }
+ }
+}
 function nightDriveCar(c,t,a,art,roll=0){
  if(!nightDriveCarFrame)nightDriveCarFrame=stageCanvas(c,880,600);
  const g=nightDriveCarFrame.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,880,600);g.save();g.scale(2,2);
  g.translate(220,268);g.rotate(roll);g.translate(-220,-268);
  if(art)nightDriveArtImage(g,art,'car',0,0,440,300);else g.drawImage(nightDriveCarBase(c),0,0,440,300);
- // Replace original static illuminated pixels with dark housings and directional segments.
- const y=art?120:137;
- for(const side of [-1,1]){
-  const x=side<0?43:281;
-  rounded(g,x-3,y-3,112,40,4,'#1b1114','#716168');
-  for(const p of a.tailSegments.filter(p=>p.side===side)){
-   const xx=p.x,yy=y,fill=p.fill;
-   for(let row=0;row<3;row++){
-    const ry=yy+row*11.6;
-    g.fillStyle='#422019';g.fillRect(xx,ry,p.w,10.2);
-    if(fill>0){const ww=p.w*fill,xx2=side<0?xx+p.w-ww:xx;g.fillStyle=grad(g,0,ry,0,ry+10.2,[[0,'#ffcc80'],[.35,'#ff6637'],[1,'#ba2417']]);g.fillRect(xx2,ry,ww,10.2);
-     g.fillStyle='#ffdfa78c';g.fillRect(xx2,ry+.7,ww,1.6);}
-   }
-   if(fill>0){g.save();g.globalCompositeOperation='screen';nightDriveGlow(g,xx+p.w/2,yy+17,10,22,'255,56,18',fill*.45);g.restore();}
-  }
- }
+ nightDrivePaintTailLights(g,a.tailSegments,art?0:17);
  if(a.arc>.008){g.save();g.globalCompositeOperation='screen';for(const side of [-1,1])for(const kind of [0,1]){const phase=.5+.5*Math.sin(t*(kind?8.2:11.4)+side*1.7+kind*2.1),gate=kind===0?(.35+.65*phase)*(.48+.52*a.bass):(.13+.87*phase)*(.27+.73*Math.max(a.on,a.high));if(a.arc*gate<.07)continue;const pts=nightDriveBoltPoints(t,side,kind,a.arc);g.globalAlpha=a.arc*gate;g.shadowColor='#1978ff';g.shadowBlur=11;line(g,pts,'#1755ff',5.3);g.shadowBlur=4;line(g,pts,'#47aaff',2.5);g.shadowBlur=0;line(g,pts,'#eff7ff',.95);for(let j=3;j<pts.length-2;j+=6){const p=pts[j],q=pts[j+1],dir=side*(j%2?1:-1);line(g,[p,[p[0]+dir*6,p[1]+3],[q[0]+dir*9,q[1]+7]],'#8ac9ff',.65);}}g.restore();}
  g.restore();return nightDriveCarFrame;
 }
@@ -5911,7 +5968,7 @@ function nightDriveReflection(c,l,car,a){
  const {carX,cw,floor,ch}=l,depth=l.h*.219;
  c.save();c.beginPath();c.rect(carX-cw*.10,floor,cw*1.20,depth);c.clip();
  for(let j=0;j<45;j++){const q=j/45,dy=depth/45,srcY=600-(j+1)*600/45,offset=Math.sin(j*.91)*q*2.5;const fade=.23*Math.pow(1-q,1.75)*(.57+.43*stageHash(j,8,1540));c.globalAlpha=fade;c.save();c.translate(carX+offset,floor+j*dy+dy);c.scale(1,-1);c.drawImage(car,0,srcY,880,600/45,cw*0,0,cw,dy+.5);c.restore();}
- c.restore();c.save();c.globalCompositeOperation='screen';for(const side of [-1,1]){const x=l.cx+side*cw*.27;nightDriveGlow(c,x,floor+depth*.44,cw*.036,depth*.74,'255,45,13',a.tail*.57);nightDriveGlow(c,x,floor+depth*.19,cw*.08,depth*.25,'255,90,32',a.tail*.33);nightDriveGlow(c,x,floor+depth*.66,cw*.10,depth*.59,'255,103,45',a.tail*.11);if(a.arc>.01)nightDriveGlow(c,l.cx+side*cw*.22,floor+depth*.14,cw*.16,depth*.28,'28,93,255',a.arc*.38);}c.restore();
+ c.restore();c.save();c.globalCompositeOperation='screen';for(const side of [-1,1]){const x=l.cx+side*cw*.27,tail=a.tailSides[side<0?0:1];nightDriveGlow(c,x,floor+depth*.44,cw*.036,depth*.74,'255,45,13',tail*.57);nightDriveGlow(c,x,floor+depth*.19,cw*.08,depth*.25,'255,90,32',tail*.33);nightDriveGlow(c,x,floor+depth*.66,cw*.10,depth*.59,'255,103,45',tail*.11);if(a.arc>.01)nightDriveGlow(c,l.cx+side*cw*.22,floor+depth*.14,cw*.16,depth*.28,'28,93,255',a.arc*.38);}c.restore();
 }
 function nightDrive(c,w,h,s,t,m,img={}){
  const a=nightDriveAudio(s),l=nightDriveLayout(w,h,t,s),{u,cx,floor,cw,ch}=l;

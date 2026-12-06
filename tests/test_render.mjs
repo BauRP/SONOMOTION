@@ -1528,10 +1528,43 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(let i=0;i<180;i++){const t=i/60;for(const side of [-1,1]){const p=nightDriveTraffic(t,4,side);assert(p.z>=.65&&p.fade>=0&&p.fade<=1);assert.deepEqual(nightDriveBoltPoints(t,side,0,.8),nightDriveBoltPoints(t,side,0,.8));}}
  const {nightDriveTailSegments,nightDriveSuspension,nightDriveAtlasRect}=await import('../web/engine.js');
  assert(nightDriveTailSegments(q).every(p=>p.fill===0));
- for(let j=0;j<=100;j++){const sig=emptySignal();sig.bands.fill(j/100);sig.bass=j/100;const seg=nightDriveTailSegments(sig),left=seg.filter(p=>p.side===-1),right=seg.filter(p=>p.side===1);assert.equal(left.length,12);assert.equal(right.length,12);assert(left.every((p,i)=>!i||p.x<left[i-1].x&&p.fill<=left[i-1].fill));assert(right.every((p,i)=>!i||p.x>right[i-1].x&&p.fill<=right[i-1].fill));assert.deepEqual(left.map(p=>p.fill),right.map(p=>p.fill));}
+ const {nightDriveTailLevelsAt,nightDrivePaintTailLights}=await import('../web/engine.js');
+ for(let j=0;j<=100;j++){
+  const sig=emptySignal();sig.bands.fill(j/100);sig.bass=j/100;const seg=nightDriveTailSegments(sig);assert.equal(seg.length,72);
+  for(const side of [-1,1])for(let row=0;row<3;row++){
+   const a=seg.filter(p=>p.side===side&&p.row===row);assert.equal(a.length,12);
+   assert(a.every((p,i)=>!i||(side<0?p.x<a[i-1].x:p.x>a[i-1].x)&&p.fill<=a[i-1].fill));assert(a.every(p=>p.fill>=0&&p.fill<=1));
+  }
+ }
+ // Every individual FFT band activates only its own row on both sides.
+ for(let i=0;i<64;i++){
+  const s=emptySignal();s.bands[i]=1;const row=i<24?2:i<45?1:0,seg=nightDriveTailSegments(s);
+  for(const side of [-1,1])assert(seg.some(p=>p.side===side&&p.row===row&&p.fill>0));
+  assert(seg.every(p=>p.row===row||p.fill===0));
+ }
+ const isolated=emptySignal();isolated.bands[0]=1;const unequal=nightDriveTailSegments(isolated);
+ assert(unequal.filter(p=>p.side===-1&&p.row===2).reduce((a,b)=>a+b.fill,0)>unequal.filter(p=>p.side===1&&p.row===2).reduce((a,b)=>a+b.fill,0));
+ const accent=emptySignal();accent.beat=1;accent.onset=1;assert(nightDriveTailSegments(accent).every(p=>p.fill===0));
+ const history={n:80,stride:71,frames:new Float32Array(80*71)};
+ for(let i=20;i<40;i++)history.frames.fill(.9,i*71,i*71+64);
+ const peak=nightDriveTailLevelsAt(history,39/60),decay=nightDriveTailLevelsAt(history,43/60);
+ assert(decay[0]/peak[0]<decay[1]/peak[1]&&decay[1]/peak[1]<decay[2]/peak[2]);
+ assert(nightDriveTailLevelsAt(history,79/60).every(v=>v===0));
+ const previous={n:40,stride:71,frames:history.frames.subarray(0,40*71)},next={n:40,stride:71,frames:history.frames.subarray(40*71)};
+ for(let i=0;i<40;i++)assert.deepEqual(nightDriveTailLevelsAt(next,i/60,previous),nightDriveTailLevelsAt(history,(i+40)/60));
+ // Raster proof: one active row must not illuminate the other two rows.
+ const lightCanvas=new Canvas(440,300),lightCtx=lightCanvas.getContext('2d');
+ for(let row=0;row<3;row++){
+  const s=emptySignal();s.bands.fill(1,row===0?45:row===1?24:0,row===0?64:row===1?45:24);
+  lightCtx.clearRect(0,0,440,300);nightDrivePaintTailLights(lightCtx,nightDriveTailSegments(s));
+  for(const x of [146,289])for(let q=0;q<3;q++){
+   const pixel=lightCtx.getImageData(x,Math.floor(125+q*11.6),1,1).data;
+   assert(q===row?pixel[0]>120:pixel[0]<100,'Unexpected lamp pixel '+row+'/'+q);
+  }
+ }
  for(const key of ['car','road','sky','city','lamp','shoulder']){const [x,y,w,h]=nightDriveAtlasRect(key);assert(x>=0&&y>=0&&x+w<=512&&y+h<=256);}
  assert.notDeepEqual(nightDriveSuspension(0),nightDriveSuspension(.3));for(let j=1;j<12;j++){const t=j*1.37,a=nightDriveSuspension(t-1e-7),b=nightDriveSuspension(t+1e-7);assert(Math.abs(a.heave-b.heave)<.00002&&Math.abs(a.roll-b.roll)<.00002);}
- console.log('Night drive: shared road perspective, mirrored tail-lights, suspension, all frequency bands, stable geometry, deterministic electricity PASS');
+ console.log('Night drive: shared road perspective, six independent tail-light rows, suspension, all frequency bands, stable geometry, deterministic electricity PASS');
 }
 
 {
