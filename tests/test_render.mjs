@@ -1,3 +1,4 @@
+import {loadNeonHexAssets} from './neon_hex_assets.mjs';
 import {BLUE_ROCK_ASSET,loadBlueRockArt} from './blue_rock_asset.mjs';
 import {loadMysticAssets} from './mystic_assets.mjs';
 import {STORM_ASSET,loadStormArt} from './storm_asset.mjs';
@@ -50,16 +51,18 @@ try {
  const stormArt=await loadStormArt(base,presets.find(p=>p.id==='30-storm-haze'));
  const mysticAssets=await loadMysticAssets(base,presets.find(p=>p.id==='31-mystic-candle'));
  const rockArt=await loadBlueRockArt(base,presets.find(p=>p.id==='32-blue-rock'));
+ const hexAssets=await loadNeonHexAssets(base,presets.find(p=>p.id==='33-neon-hex'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='33-neon-hex'){for(const key of Object.keys(hexAssets)){const partial={...hexAssets};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' must affect raster');}render(ctx,p,m,loud,1,w,h,{...hexAssets,cover});assert(!b.equals(canvas.toBufferSync('png')),'Personal cover ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet stars not moving');}
     if(p.id==='32-blue-rock'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated rock photograph missing');render(ctx,p,m,loud,1,w,h,{cover});const userPhoto=canvas.toBufferSync('png');assert(!b.equals(userPhoto),'User avatar ignored');render(ctx,p,m,loud,1,w,h,{...sceneMedia,cover});assert(userPhoto.equals(canvas.toBufferSync('png')),'User avatar must override generated image');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Atmospheric motion missing');}
     if(p.id==='31-mystic-candle'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated candle layers missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet flame/cloud motion missing');for(const key of Object.keys(sceneMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing independent contribution');}}
     if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Alpine atmosphere motion in silence missing');}
@@ -1805,7 +1808,10 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {neonHexLayout,neonHexSpectrum}=await import('../web/engine.js');
+ const {neonHexLayout,neonHexSpectrum,neonHexPulseHistory,neonHexCover}=await import('../web/engine.js');
+ const data={n:120,stride:71,frames:new Float32Array(120*71)};data.frames[20*71+69]=1;data.frames[20*71+70]=1;data.frames[20*71+65]=1;
+ for(let j=0;j<11;j++){const history=neonHexPulseHistory(data,(20+j*3)/60);assert(history[j]>.8);assert.equal(history.indexOf(Math.max(...history)),j);const d=neonHexSpectrum({...emptySignal(),neonHexHistory:history},(20+j*3)/60);assert.equal(d.ribs[j].wave,history[j]);}
+ assert(neonHexPulseHistory(data,19/60).every(x=>x===0));assert(neonHexPulseHistory(data,70/60).every(x=>x===0));const own={},stock={};assert.equal(neonHexCover({cover:own,'neon-hex-dj.webp':stock}),own);
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.bass=.85;a.sub=.7;a.onset=.9;a.beat=.8;a.energy=.8;
  for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;const d=neonHexSpectrum(x,2);for(const rib of d.ribs){assert(rib.rows.some(v=>v.v>0));for(let i=0;i<16;i++){assert.equal(rib.rows[i].v,rib.rows[31-i].v);assert(Math.abs(rib.rows[i].dy+rib.rows[31-i].dy)<1e-9);}}}
  const depth=neonHexSpectrum(a,2).ribs;assert(depth[0].x<160&&depth.at(-1).x>540);for(let i=1;i<depth.length;i++){assert(depth[i].x>depth[i-1].x);assert(depth[i].spread>depth[i-1].spread);}
