@@ -7618,6 +7618,7 @@ export function blueRockMotion(s,t){
  const time=Number.isFinite(t)?t:0,attack=clamp(.58*(s.onset||0)+.42*(s.beat||0)),bass=clamp(.65*(s.bass||0)+.35*(s.sub||0));
  // Only a genuine hit excites the camera; sustained bass cannot create a free-running shake.
  const hit=Math.pow(clamp((attack-.14)/.86),1.2),power=hit*(.68+.32*bass);
+ if(!hit)return {hit:0,dx:0,dy:0,zoom:1};
  return {hit,dx:3.0*power*Math.sin(time*27.1),dy:2.2*power*Math.cos(time*23.3),zoom:1+.013*power};
 }
 export function blueRockTrace(s,t,n=320){
@@ -7784,14 +7785,21 @@ function blueRockCaption(c,m,key,b,bright,weight){
 export function blueRockCover(img={}){
  return img.cover||img['blue-rock-art.webp']||null;
 }
-function blueRockPhoto(c,img,t,d,motion){
+function blueRockPhoto(c,img,t,d,motion,stock=false){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const x=199,y=82,w=656,h=344;
  // Aspect-preserving crop, with a tiny optical push on the same real musical accent.
  const scale=Math.max(w/iw,h/ih)*(1.018+.009*motion.hit),sw=w/scale,sh=h/scale;
  const sx=(iw-sw)*.5,sy=(ih-sh)*.47;
  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
- drawPhoto(c,img,sx,sy,sw,sh,x,y,w,h);
+ // The generated portrait has extra photographic headroom and dissolves into
+ // the dark interface; personal covers retain the standard aspect-safe crop.
+ if(stock){
+  const fit=Math.min(w/iw,h/ih)*(.94+.012*motion.hit),dw=iw*fit,dh=ih*fit,dx=x+(w-dw)*.5+16,dy=y+(h-dh)*.52;
+  c.fillStyle='#07131d';c.fillRect(x,y,w,h);drawPhoto(c,img,0,0,iw,ih,dx,dy,dw,dh);
+  const shade='rgba(7,19,29,';c.fillStyle=grad(c,dx,0,dx+dw,0,[[0,shade+'1)'],[.075,shade+'0)'],[.90,shade+'0)'],[1,shade+'1)']]);c.fillRect(dx,dy,dw,dh);
+  c.fillStyle=grad(c,0,dy,0,dy+dh,[[0,shade+'1)'],[.045,shade+'0)'],[.92,shade+'0)'],[1,shade+'1)']]);c.fillRect(dx,dy,dw,dh);
+ }else drawPhoto(c,img,sx,sy,sw,sh,x,y,w,h);
  // A restrained cold grade and the stage lights respond without warping the face.
  c.fillStyle=grad(c,x,y,x,y+h,[[0,'rgba(5,19,30,.10)'],[.43,'rgba(5,19,30,.03)'],[1,'rgba(3,12,21,.32)']]);c.fillRect(x,y,w,h);
  c.save();c.globalCompositeOperation='screen';
@@ -7807,7 +7815,7 @@ function blueRock(c,w,h,s,t,m,img={}){
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-537,-302);
  c.fillStyle=grad(c,0,0,1074,604,[[0,'#050e16'],[.47,'#0b2333'],[1,'#07121c']]);c.fillRect(0,0,1074,604);
  for(const [x,y,rx,ry] of [[108,419,115,160],[916,348,164,225],[563,30,320,80]])nightDriveGlow(c,x,y,rx,ry,'44,101,140',.20+.08*d.light);
- const portrait=blueRockCover(img)||blueRockPortrait(c);blueRockPhoto(c,portrait,t,d,motion);
+ const portrait=blueRockCover(img)||blueRockPortrait(c);blueRockPhoto(c,portrait,t,d,motion,!img.cover&&img['blue-rock-art.webp']===portrait);
  blueRockData(c,t,d);
  c.strokeStyle='rgba(174,205,219,.17)';c.lineWidth=.7;c.strokeRect(199,70,680,355);
  c.setLineDash([3,3]);c.beginPath();c.moveTo(198,75);c.lineTo(198,425);c.moveTo(879,75);c.lineTo(879,425);c.stroke();c.setLineDash([]);
