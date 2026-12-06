@@ -1250,7 +1250,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
  {
- const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout,lakeBirdLayout}=await import('../web/engine.js');
+ const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout,lakeBirdLayout,lakePersonPose,lakeSunLight,lakeFogDensity}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=lakeLayout(w,h),q=emptySignal(),s=emptySignal();s.bass=.8;s.onset=.9;s.bands.fill(.7);s.wave.fill(.4);
   for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
@@ -1261,7 +1261,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const testSignal=emptySignal();testSignal.onset=.9;const pts=lakeWave(testSignal,1920,1080),bl=lakeLayout(1920,1080).wave.y;
  assert(Math.max(...pts.slice(60,92).map(v=>v[1]-bl))>Math.max(...pts.slice(0,35).map(v=>v[1]-bl))*10);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const birds=lakeBirdLayout(w,h,8),prior=lakeBirdLayout(w,h,7);assert.equal(birds.length,5);assert(Math.abs((prior[0].x-birds[0].x)/w-.093)<1e-9);assert(birds.every((b,i)=>i===0||b.x>birds[i-1].x));assert(lakeBirdLayout(w,h,0).every(b=>b.x-b.size>w));assert(lakeBirdLayout(w,h,15.99).every(b=>b.x+b.size<0));assert.deepEqual(lakeBirdLayout(w,h,8),birds);const posts=lakePostLayout(w,h);assert.equal(posts.length,17);assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
- console.log('Rainy lake: layout, localized audio waveform, reflection, local post contacts and deterministic time PASS');
+ for(let j=0;j<16;j++){
+  const a=j*Math.PI/8;let prev=lakeSunLight(.866,.633);
+  for(let i=1;i<=80;i++){const r=i/40,v=lakeSunLight(.866+.125*r*Math.cos(a),.633+.145*r*Math.sin(a));assert(v<=prev+1e-10&&v>=0);prev=v;}
+ }
+ const p0=lakePersonPose(0);let min=Infinity,max=-Infinity;
+ for(let i=0;i<=1048;i++){const t=i/60,p=lakePersonPose(t);assert.deepEqual(p.hip,p0.hip);assert.deepEqual(p,lakePersonPose(t));for(const leg of p.legs){assert(Math.abs(Math.hypot(leg.ankle[0]-leg.knee[0],leg.ankle[1]-leg.knee[1])-leg.length)<1e-9);assert(Math.abs(Math.hypot(leg.toe[0]-leg.ankle[0],leg.toe[1]-leg.ankle[1])-.145)<1e-9);}min=Math.min(min,p.legs[0].ankle[0]);max=Math.max(max,p.legs[0].ankle[0]);}
+ assert(max-min>.07,'Seated legs must actually swing');
+ for(let j=0;j<3;j++)for(let i=0;i<=100;i++){const x=i/100,v=lakeFogDensity(x,.79,j),near=lakeFogDensity(x+.0001,.79,j);assert(v>=0&&v<=1&&Math.abs(v-near)<.015);}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(lakeWave(s,w,h).some(v=>v[1]>lakeLayout(w,h).wave.y),'Missing lake frequency '+k);}
+ console.log('Rainy lake: continuous glow, fog, seated joint animation, reflection, post contacts and musical waveform PASS');
  }
 
 {

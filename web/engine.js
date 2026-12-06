@@ -3797,50 +3797,65 @@ function prism(c,w,h,s,t,m,img){
 
  // Scene 14: a rainy, foggy lake, original procedural landscape and dock.
 export function lakeLayout(w,h){const compact=w/h<1.4,u=Math.min(w,h),hy=h*.83;return {hy,deck:h*.879,personX:w*(compact?.30:.287),personY:h*.868,personScale:u*.131,artist:{x:w*.5,y:h*.245,w:w*(compact?.75:.40),h:h*.053,size:u*.027,safeInk:true},track:{x:w*.5,y:h*.278,w:w*(compact?.70:.35),h:h*.031,size:u*.013,safeInk:true},wave:{x:w*.5,y:h*.303,w:w*(compact?.38:.117),amp:u*.065}}}
-export function lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],n=128,bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(let i=0;i<n;i++){const f=i/(n-1),k=f*63,j=Math.floor(k),d=k-j,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[Math.min(j+1,63)])||0)*d,band=clamp(Number(s.bands?.[j])||0),env=Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak=Math.exp(-Math.pow((f-.615)/.044,2)),point=Math.pow(Math.abs(Math.sin(i*2.17)),5),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out}
+export function lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],n=128,bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(let i=0;i<n;i++){const f=i/(n-1),k=f*63,j=Math.floor(k),d=k-j,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[Math.min(j+1,63)])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[Math.min(j+1,63)])||0)*d),env=Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak=Math.exp(-Math.pow((f-.615)/.044,2)),point=Math.pow(Math.abs(Math.sin(i*2.17)),5),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out}
 export function lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,n=60,out=[];for(let i=0;i<n;i++){const f=i/n,g=(i+1)/n,y=hy+d*f,dy=d/n,src=hy-d*g*(.98+.42*g),end=hy-d*f*(.98+.42*f),phase=Math.sin(f*23+t*.94)+.23*Math.sin(f*79-t*1.15);out.push({y,dy,src,sh:end-src,shift:w*(.00005+.0017*f)*phase,alpha:(.94-.18*f)*(.96+.035*Math.sin(f*51+t*.85)**2)});}return out}
 export function lakePostLayout(w,h){const u=Math.min(w,h),coords=[[.009,.180,.033,.952],[.035,.169,.023,.953],[.065,.173,.026,.950],[.090,.200,.037,.951],[.140,.164,.026,.950],[.181,.187,.037,.956],[.250,.185,.030,.952],[.264,.162,.021,.950],[.319,.141,.024,.954],[.345,.119,.023,.955],[.373,.137,.024,.956],[.401,.093,.022,.956],[.428,.137,.021,.955],[.464,.102,.024,.955],[.648,.126,.022,.956],[.686,.164,.022,.954],[.929,.142,.026,.959]];return coords.map(([f,height,width,contact],i)=>({x:w*f,contact:h*contact,height:h*Math.max(.048,height-.052),width:u*width*.83,seed:i+400,ring:i===1||i===5}));}
 const lakeCache=new Map();
 function lakeTree(c,x,y,h,w,col,seed){
- c.fillStyle=col;c.fillRect(x-w*.026,y-h*.94,w*.052,h*.96);
- // Jagged, asymmetric, tapered branch whorls. Fine needles break up the silhouette.
- c.beginPath();c.moveTo(x,y-h);
- for(let k=0;k<22;k++){const f=(k+1)/22,yy=y-h+h*f*.93,ww=w*(.025+.46*Math.pow(f,.83))*(.66+.68*rnd(seed+k*7));c.lineTo(x+ww,yy);c.lineTo(x+ww*.43,yy+h*.018);}
- c.lineTo(x+w*.11,y);c.lineTo(x-w*.10,y);
- for(let k=21;k>=0;k--){const f=(k+1)/22,yy=y-h+h*f*.93,ww=w*(.025+.46*Math.pow(f,.83))*(.66+.68*rnd(seed+k*11+99));c.lineTo(x-ww*.42,yy+h*.018);c.lineTo(x-ww,yy);}
- c.closePath();c.fill();
- for(let k=0;k<16;k++){const f=.15+.80*rnd(seed*31+k),yy=y-h+h*f,side=k%2?1:-1,xx=x+side*w*f*(.30+.18*rnd(seed+k*13));c.fillRect(xx,yy,Math.max(.45,w*.035),Math.max(.55,h*.025));}
+ const lean=w*(stageHash(seed,0,963)-.5)*.24,at=f=>x+lean*(1-f);
+ c.fillStyle=col;paperPoly(c,[[x-w*.035,y],[x+w*.035,y],[at(0)+w*.012,y-h],[at(0)-w*.012,y-h]]);c.fill();
+ c.beginPath();
+ for(let k=0;k<28;k++){const f=(k+.65)/28,cy=y-h+h*f,cx=at(f),span=w*(.032+.49*Math.pow(f,.77))*(.66+.60*stageHash(seed,k,964));
+  for(const side of [-1,1]){const wing=span*(.68+.45*stageHash(seed,k+side*31,965)),drop=h*(.014+.034*stageHash(seed,k,966));
+   c.moveTo(cx,cy-h*.026);c.quadraticCurveTo(cx+side*wing*.50,cy-drop*.24,cx+side*wing,cy+drop);
+   c.lineTo(cx+side*wing*.68,cy+drop*.88);c.lineTo(cx+side*wing*.83,cy+drop*1.28);c.lineTo(cx+side*wing*.42,cy+drop*.94);
+   c.quadraticCurveTo(cx+side*wing*.22,cy+drop*1.05,cx,cy+h*.035);c.closePath();
+  }
+ }c.fill();
+ for(let k=0;k<20;k++){const z=.12+.83*stageHash(seed,k,969),side=k%2?1:-1,xx=at(z)+side*w*z*(.29+.20*stageHash(seed,k,970)),yy=y-h+h*z;c.fillRect(xx,yy,Math.max(.35,w*.025),Math.max(.45,h*.018));}
 }
-function lakeFog(c,x,y,rx,ry,color,alpha){
- c.save();c.translate(x,y);c.scale(rx,ry);c.globalAlpha*=alpha;const q=c.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,color);q.addColorStop(.42,color);q.addColorStop(1,'transparent');c.fillStyle=q;c.fillRect(-1,-1,2,2);c.restore();
+export function lakeSunLight(x,y){
+ const dx=(x-.866)/.125,dy=(y-.633)/.145,r2=dx*dx+dy*dy;
+ return .56*Math.exp(-r2*.56)+.44*Math.exp(-r2*2.6);
+}
+export function lakeFogDensity(x,y,layer=0){
+ const warp=(stageNoise(x*4.2,y*5.1,1170+layer)-.5)*.08;
+ const n=clamp(.52*stageNoise(x*4.6,(y+warp)*21,1173+layer*13)+.32*stageNoise(x*10.5,(y+warp)*37,1174+layer*13)+.16*stageNoise(x*27,(y+warp)*71,1175+layer*13));
+ const cy=[.75,.825,.62][layer]+.022*(stageNoise(x*5,layer,1185)-.5),width=[.115,.045,.18][layer];
+ return clamp(Math.exp(-Math.pow((y-cy)/width,2))*Math.pow(n,1.45)*1.46*(.70+.30*stageNoise(x*3.5,layer*.8,1183)));
+}
+function lakeFogTexture(c,key,layer,bw,bh){
+ return stageTexture(c,'lake:fog:v6:'+key+':'+layer,bw,bh,(d,i,x,y)=>{
+  const v=lakeFogDensity(x,y,layer),sun=lakeSunLight(x,y);
+  d[i]=157+47*sun;d[i+1]=181+33*sun;d[i+2]=194+22*sun;d[i+3]=255*v*[.56,.68,.23][layer];
+ });
 }
 function lakeBackground(c,w,h){
  const key=(w/h).toFixed(4);if(lakeCache.has(key))return lakeCache.get(key);
  const bw=Math.max(480,Math.min(1200,Math.round(w))),bh=Math.max(300,Math.round(bw*h/w)),l=lakeLayout(bw,bh),hy=l.hy,im=stageCanvas(c,bw,bh),g=im.getContext('2d');
- const tex=stageTexture(c,'lake:sky:v4:'+key,bw,bh,(d,i,x,y)=>{
+ const tex=stageTexture(c,'lake:sky:v6:'+key,bw,bh,(d,i,x,y)=>{
   const yy=y+.025*Math.sin(x*8)+.035*stageNoise(x*8,y*5,286),n=.48*stageNoise(x*4.8,yy*6.8,271)+.26*stageNoise(x*9,yy*13,272)+.15*stageNoise(x*22,yy*29,273)+.065*stageNoise(x*51,yy*65,275)+.045*stageHash(Math.floor(x*bw),Math.floor(y*bh),274);
-  const light=Math.exp(-Math.pow((x-.865)/.21,2)-Math.pow((y-.63)/.22,2)),dark=Math.exp(-Math.pow((x-.34)/.49,2)-Math.pow((y-.30)/.30,2));
-  const v=clamp(.28+.48*n+.46*light-.075*dark);
-  d[i]=Math.round(47+124*v);d[i+1]=Math.round(67+122*v);d[i+2]=Math.round(87+116*v);d[i+3]=255;
+  const ambient=clamp(.31+.49*n+.11*y),light=lakeSunLight(x,y)*(.76+.24*stageNoise(x*10,y*13,1190));
+  const exposure=clamp(light*1.19+lakeFogDensity(x,y,2)*.18);
+  const base=[43+111*ambient,64+110*ambient,85+106*ambient],white=[251,253,246];
+  for(let k=0;k<3;k++)d[i+k]=base[k]+(white[k]-base[k])*exposure;d[i+3]=255;
  });g.drawImage(tex,0,0);
- lakeFog(g,bw*.866,bh*.633,bw*.27,bh*.27,'#dbe6e8',.61);
- lakeFog(g,bw*.868,bh*.633,bw*.139,bh*.181,'#fafff5',1);
- lakeFog(g,bw*.868,bh*.635,bw*.072,bh*.094,'#fffff4',.96);
- for(let i=0;i<6;i++)lakeFog(g,bw*(.13+i*.145),bh*(.21+.05*Math.sin(i*2.1)),bw*.23,bh*(.035+.025*rnd(i+87)),'#849aa7',.10);
+ const fogs=[0,1,2].map(i=>lakeFogTexture(c,key,i,Math.min(bw,640),Math.min(bh,420)));
+ g.drawImage(fogs[2],0,0,bw,bh);
  // Several spatial layers of conifers; each has its own ground height,
  // luminance, irregular silhouette and distance haze.
  for(let layer=0;layer<3;layer++){
-  const count=[185,156,112][layer],base=hy-bh*(.054-layer*.018),color=['#8194a2','#708697','#526d80'][layer];
+  const count=[156,132,94][layer],base=hy-bh*(.070-layer*.026),color=['#778c9d','#5e788b','#456274'][layer];
   g.save();g.globalAlpha=[.38,.53,.70][layer];
   g.beginPath();g.moveTo(0,base+bh*.014);
-  for(let i=0;i<=60;i++){const f=i/60,yy=base-bh*(.025+.022*stageNoise(f*14,layer,931));g.lineTo(bw*f,yy);}
+  for(let i=0;i<=160;i++){const f=i/160,yy=base-bh*(.013+.031*stageNoise(f*13,layer,931)+.015*stageNoise(f*30,layer,932));g.lineTo(bw*f,yy);}
   g.lineTo(bw,hy+bh*.005);g.lineTo(0,hy+bh*.005);g.closePath();g.fillStyle=color;g.fill();
   for(let i=0;i<count;i++){
-   const f=(i+.4*rnd(i+layer*200))/count,crest=.52+.48*stageNoise(f*10,layer,474),opening=1-.60*Math.exp(-Math.pow((f-.864)/.074,2)),hh=bh*(.048+.175*Math.pow(rnd(i*11+layer*97),2.8))*crest*(.90+.12*layer)*opening,xx=f*bw,yy=base-bh*.025*stageNoise(f*14,layer,931);
+   const f=(i+.83*stageHash(i,layer,1201))/count,crest=.36+.78*stageNoise(f*12,layer,474),opening=1-.78*Math.exp(-Math.pow((f-.865)/.073,2)),hh=bh*(.025+.193*Math.pow(stageHash(i,layer,1204),2.6))*crest*opening,xx=f*bw,yy=base-bh*(.013+.031*stageNoise(f*13,layer,931)+.015*stageNoise(f*30,layer,932))+bh*.014;
    // Far-right silhouettes stand taller against the bright opening.
    lakeTree(g,xx,yy,hh,hh*(.24+.28*rnd(i+17)),color,i+layer*117);
   }g.restore();
-  lakeFog(g,bw*(.34+.14*layer),hy-bh*.064,bw*.60,bh*.065,'#afc2ca',.17+.06*layer);
+  if(layer<2){g.save();g.globalAlpha=layer===0?.54:.44;g.drawImage(fogs[0],0,0,bw,bh);g.restore();}
  }
  // The near right-hand island has broad-crowned deciduous trees and trunks,
  // irregular clearings with transmitted backlight, and a thin water contact.
@@ -3849,15 +3864,12 @@ function lakeBackground(c,w,h){
  for(let i=0;i<23;i++){const f=.742+i*.0118,x=bw*f,y=hy-bh*.003,hh=bh*(.046+.074*rnd(i+921)),rw=hh*(.27+.38*rnd(i+541));
   g.fillStyle=col;g.fillRect(x-rw*.040,y-hh,rw*.08,hh);
   for(let k=0;k<3;k++){const dx=(rnd(i*37+k)-.5)*rw*.85;line(g,[[x,y-hh*.24],[x+dx,y-hh*.70]],col,Math.max(.5,rw*.055));}
-  for(let k=0;k<22;k++){const dx=(rnd(i*71+k)-.5)*rw*1.8,dy=rnd(i*63+k)*hh*.30;g.beginPath();g.ellipse(x+dx,y-hh+dy,rw*(.08+.15*rnd(i+k*19)),hh*(.04+.085*rnd(i+k*5)),0,0,TAU);g.fill();}
+  for(let k=0;k<65;k++){const a=stageHash(i,k,1213)*TAU,r=Math.sqrt(stageHash(i,k,1214)),dx=Math.cos(a)*rw*r,dy=Math.sin(a)*hh*.24*r,sz=rw*(.055+.115*stageHash(i,k,1215));g.fillStyle=k%7===0?'#577787':col;g.beginPath();g.ellipse(x+dx,y-hh*.85+dy,sz,sz*.80,0,0,TAU);g.fill();}
  }
  for(const [f,hh] of [[.758,.157],[.815,.205],[.904,.224],[.982,.176]])lakeTree(g,bw*f,hy,bh*hh,bh*.052,col,Math.round(f*1000));
  g.fillStyle='#405a65';g.fillRect(bw*.71,hy-bh*.003,bw*.29,bh*.008);g.restore();
- lakeFog(g,bw*.34,hy-bh*.10,bw*.19,bh*.07,'#405a70',.40);
- lakeFog(g,bw*.50,hy-bh*.075,bw*.18,bh*.22,'#c3d3d9',.58);
- lakeFog(g,bw*.11,hy-bh*.020,bw*.32,bh*.062,'#bacdd3',.33);
- lakeFog(g,bw*.57,hy-bh*.008,bw*.30,bh*.058,'#c9d8da',.40);
- lakeCache.set(key,{im,bw,bh});if(lakeCache.size>4)lakeCache.delete(lakeCache.keys().next().value);return {im,bw,bh};
+ g.save();g.globalAlpha=.82;g.drawImage(fogs[0],0,0,bw,bh);g.globalAlpha=.52;g.drawImage(fogs[1],0,0,bw,bh);g.restore();
+ const result={im,bw,bh,fogs};lakeCache.set(key,result);if(lakeCache.size>4)lakeCache.delete(lakeCache.keys().next().value);return result;
 }
 function lakePost(c,x,y,h,w,seed){
  const lean=(rnd(seed)-.5)*w*.56;
@@ -3866,32 +3878,54 @@ function lakePost(c,x,y,h,w,seed){
  for(let i=0;i<12;i++){const xx=x+(rnd(seed+i*9)-.5)*w*.82,yy=y-h*(.27+.68*rnd(seed*7+i));line(c,[[xx,yy],[xx+lean*.45,yy+h*.13],[xx+lean*.62,Math.min(y,yy+h*.34)]],i%3?'#293f4c55':'#b1bfc04c',Math.max(.45,w*.022));}
  paperPoly(c,[[x-w*.46+lean,y-h*.98],[x-w*.27+lean,y-h*1.015],[x+w*.35+lean,y-h*1.02],[x+w*.46+lean,y-h]]);c.fillStyle='#697e8b';c.fill();
 }
+export function lakePersonPose(t){
+ const hip=[-.095,.015],breath=.010*Math.sin(t*1.48),nod=.018*Math.sin(t*.87+.8);
+ const legs=[0,1].map(i=>{const knee=[.245-i*.065,.112+i*.046],swing=.12+.145*Math.sin(t*3.1+i*1.23)+.045*Math.sin(t*5.4+i*.7),length=.34-i*.013,ankle=[knee[0]+length*Math.sin(swing),knee[1]+length*Math.cos(swing)],footAngle=-.13+.23*swing;
+ return {hip:[hip[0]-i*.035,hip[1]+i*.035],knee,ankle,toe:[ankle[0]+.145*Math.cos(footAngle),ankle[1]+.145*Math.sin(footAngle)],length,swing};});
+ return {hip,breath,nod,legs};
+}
 function lakePerson(c,l,t){
- const s=l.personScale,x=l.personX,y=l.personY;c.save();c.translate(x,y);c.scale(s*.85,s);
- // Seated original figure, red hood, bowed head, elbows and hands,
- // bent trousers and boots, with tiny natural breathing only.
- const breath=.009*Math.sin(t*1.7);
- const poly=(p,col)=>{c.beginPath();for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(i===0){const z=p.at(-1);c.moveTo((z[0]+a[0])/2,(z[1]+a[1])/2);}c.quadraticCurveTo(a[0],a[1],mx,my);}c.closePath();c.fillStyle=col;c.fill();};
- poly([[-.20,-.01],[.18,-.02],[.29,.14],[.27,.35],[.35,.44],[.28,.48],[.15,.40],[.10,.20],[-.16,.17],[-.24,.08]],'#243b49');
- poly([[-.12,.10],[.10,.13],[.14,.36],[.21,.45],[.15,.50],[.05,.46],[-.01,.28],[-.19,.24]],'#39525f');
- poly([[.26,.36],[.35,.42],[.39,.46],[.33,.50],[.23,.47]],'#172c39');
- c.save();c.translate(0,breath);
- poly([[-.27,.02],[-.32,-.13],[-.26,-.33],[-.13,-.49],[.06,-.57],[.19,-.48],[.11,-.32],[.03,-.16],[.14,-.05],[-.03,.05]],grad(c,-.30,-.42,.16,.05,[[0,'#853b43'],[.45,'#79333d'],[1,'#412d39']]));
- c.beginPath();c.ellipse(.13,-.49,.14,.19,.46,0,TAU);c.fillStyle=grad(c,.02,-.64,.20,-.34,[[0,'#9d4a51'],[1,'#4a2934']]);c.fill();
- poly([[.18,-.43],[.25,-.39],[.20,-.29],[.11,-.33]],'#6f5b59');
- poly([[-.10,-.34],[.01,-.23],[.19,-.13],[.27,-.06],[.23,0],[.10,-.04],[-.09,-.14],[-.18,-.25]],'#623039');
- poly([[.21,-.08],[.31,-.02],[.33,.04],[.25,.05],[.19,-.01]],'#8d7771');
- line(c,[[-.26,-.21],[-.16,-.12],[-.09,-.04]],'#b365635c',.018);
- line(c,[[-.20,-.38],[-.09,-.43],[.04,-.46]],'#a55e626e',.018);line(c,[[-.19,-.08],[-.05,-.16],[.07,-.17]],'#462a33a0',.022);line(c,[[.11,-.30],[.17,-.20],[.25,-.13]],'#ae77715e',.012);
- line(c,[[.06,-.60],[.16,-.57],[.22,-.48]],'#c47c7455',.022);c.restore();c.restore();
+ const s=l.personScale,p=lakePersonPose(t);
+ c.save();try{c.translate(l.personX,l.personY);c.scale(s*.91,s);
+ const shape=(points,col)=>{c.beginPath();for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(i===0){const z=points.at(-1);c.moveTo((z[0]+a[0])/2,(z[1]+a[1])/2);}c.quadraticCurveTo(a[0],a[1],mx,my);}c.closePath();c.fillStyle=col;c.fill();};
+ const limb=(a,b,wa,wb,col)=>{const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;shape([[a[0]+nx*wa,a[1]+ny*wa],[b[0]+nx*wb,b[1]+ny*wb],[b[0]-nx*wb,b[1]-ny*wb],[a[0]-nx*wa,a[1]-ny*wa]],col);};
+ for(const i of [1,0]){
+  const {hip,knee,ankle,toe}=p.legs[i],near=i===0,cloth=grad(c,hip[0]-.14,hip[1],knee[0]+.12,ankle[1],[[0,near?'#536879':'#344a5c'],[.37,near?'#3d5567':'#2d4354'],[1,'#203545']]);
+  limb(hip,knee,.112,.091,cloth);limb(knee,ankle,.087,.061,cloth);
+  c.beginPath();c.ellipse(knee[0],knee[1],.085,.085,0,0,TAU);c.fillStyle=near?'#3d5364':'#2b4051';c.fill();
+  line(c,[[hip[0]+.01,hip[1]-.065],[knee[0]-.04,knee[1]-.047],[ankle[0]-.026,ankle[1]-.075]],'#9caab042',.013);
+  for(let k=0;k<4;k++){const z=.18+k*.18,xx=knee[0]+(ankle[0]-knee[0])*z,yy=knee[1]+(ankle[1]-knee[1])*z;line(c,[[xx-.045,yy-.025],[xx+.037,yy+.008]],'#1a2f4070',.011);}
+  shape([[ankle[0]-.065,ankle[1]-.035],[ankle[0]+.05,ankle[1]-.025],[toe[0]-.025,toe[1]+.018],[toe[0]+.035,toe[1]+.05],[toe[0]+.017,toe[1]+.077],[ankle[0]-.067,ankle[1]+.068]],grad(c,ankle[0]-.04,ankle[1]-.05,toe[0],toe[1]+.07,[[0,'#384b58'],[.45,'#263744'],[1,'#101d29']]));
+  line(c,[[ankle[0]-.045,ankle[1]+.055],[toe[0],toe[1]+.059]],'#84929a78',.012);
+ }
+ const b=p.breath,n=p.nod;c.save();c.translate(0,b);
+ shape([[-.265,.052],[-.32,-.06],[-.305,-.22],[-.22,-.37],[-.075,-.47],[.095,-.49],[.168,-.39],[.115,-.25],[.04,-.115],[.12,.005],[-.03,.072]],grad(c,-.28,-.44,.17,.07,[[0,'#ad5155'],[.24,'#873943'],[.58,'#643039'],[1,'#382c39']]));
+ shape([[-.25,-.14],[-.16,-.10],[-.06,-.075],[.085,.004],[-.02,.047],[-.20,.022]],'#50313b');
+ c.save();c.translate(.17,-.45+n);c.rotate(.40+n);
+ shape([[-.17,.025],[-.19,-.105],[-.115,-.19],[.015,-.208],[.126,-.16],[.168,-.035],[.119,.105],[.018,.148],[-.12,.111]],grad(c,-.16,-.20,.16,.14,[[0,'#a64b50'],[.40,'#73313c'],[1,'#3c2c37']]));
+ shape([[.074,-.096],[.14,-.052],[.135,.060],[.094,.121],[.034,.071]],'#352831');
+ shape([[.109,-.025],[.16,.024],[.143,.055],[.145,.078],[.095,.109],[.073,.048]],grad(c,.10,-.03,.15,.10,[[0,'#ae8c7f'],[1,'#56484a']]));
+ line(c,[[-.145,-.08],[-.08,-.16],[.034,-.177],[.111,-.123]],'#d07c765e',.015);c.restore();
+ const shoulder=[-.075,-.33],elbow=[.06,-.12],wrist=[.275,-.015-b*.35];
+ limb(shoulder,elbow,.094,.071,grad(c,-.19,-.36,.16,-.05,[[0,'#a14a50'],[.48,'#79343d'],[1,'#4f2c37']]));
+ limb(elbow,wrist,.069,.043,grad(c,.025,-.15,.29,.025,[[0,'#7b363f'],[.53,'#6a303a'],[1,'#462a34']]));
+ shape([[wrist[0]-.03,wrist[1]-.025],[wrist[0]+.065,wrist[1]-.003],[wrist[0]+.090,wrist[1]+.038],[wrist[0]+.056,wrist[1]+.055],[wrist[0]-.007,wrist[1]+.028]],grad(c,.23,-.04,.37,.06,[[0,'#bda094'],[1,'#765b57']]));
+ for(const a of [[[-.27,-.18],[-.18,-.13],[-.10,-.09]],[[-.19,-.34],[-.08,-.41],[.02,-.45]],[[-.22,-.08],[-.09,-.04],[.02,-.04]],[[.03,-.21],[.08,-.16],[.12,-.12]],[[.10,-.11],[.19,-.064],[.26,-.044]]])line(c,a,'#bc6b6a65',.014);
+ c.restore();}finally{c.restore();}
 }
 function lakeRing(c,x,deck,u){const yy=deck+u*.013,rx=u*.026,ry=u*.034;c.beginPath();c.ellipse(x,yy,rx,ry,0,0,TAU);c.strokeStyle='#3e5667';c.lineWidth=u*.010;c.stroke();c.beginPath();c.ellipse(x,yy,rx*.82,ry*.82,0,0,TAU);c.strokeStyle='#768b96';c.lineWidth=u*.0035;c.stroke();for(let k=0;k<4;k++){const a=k*Math.PI/2;line(c,[[x+Math.cos(a)*rx*.80,yy+Math.sin(a)*ry*.80],[x+Math.cos(a)*rx*1.11,yy+Math.sin(a)*ry*1.11]],'#536e7b',u*.0045);}}
 function lakeDock(c,w,h,l,t){
- const u=Math.min(w,h),deck=l.deck;
- // Timber spans the left foreground, post contacts individually anchored.
+ const u=Math.min(w,h),deck=l.deck,end=l.personX+u*.045;
  c.save();
- paperPoly(c,[[-w*.02,deck-u*.010],[w*.31,deck-u*.010],[w*.31,deck+u*.014],[-w*.02,deck+u*.024]]);c.fillStyle='#526b78';c.fill();
- line(c,[[0,deck-u*.009],[w*.31,deck-u*.009]],'#a0afb482',u*.004);
+ const surface=[[-w*.02,deck-u*.022],[end-u*.012,deck-u*.019],[end,deck+u*.001],[-w*.02,deck+u*.011]];
+ paperPoly(c,surface);c.fillStyle=grad(c,0,deck-u*.022,0,deck+u*.011,[[0,'#9babb0'],[.45,'#788b94'],[1,'#455d6c']]);c.fill();
+ c.save();paperPoly(c,surface);c.clip();
+ for(let i=0;i<28;i++){const x=end*i/28;line(c,[[x-u*.009,deck-u*.022],[x+u*.009,deck+u*.011]],'#344c596e',Math.max(.5,u*.0015));for(let k=0;k<3;k++){const xx=x+end/28*stageHash(i,k,1232);line(c,[[xx,deck-u*.018+k*u*.006],[xx+end/32,deck-u*.017+k*u*.006]],'#c3cfcf33',Math.max(.35,u*.0007));}}
+ c.restore();
+ paperPoly(c,[[-w*.02,deck+u*.009],[end,deck+u*.001],[end,deck+u*.021],[-w*.02,deck+u*.030]]);c.fillStyle=grad(c,0,deck,0,deck+u*.030,[[0,'#6e8490'],[.37,'#465e6e'],[1,'#304957']]);c.fill();
+ line(c,[[0,deck+u*.009],[end,deck+u*.001]],'#b2c2c58e',u*.0022);
+ for(let i=0;i<5;i++){const x=w*(.025+i*.061);if(x>end)continue;rect(c,x-u*.015,deck+u*.020,u*.030,u*.029,'#2c4352');line(c,[[x-u*.012,deck+u*.025],[x+u*.010,deck+u*.025]],'#80949d60',u*.001);}
+
  const posts=lakePostLayout(w,h);
  // Each pole is reflected about its own water contact, never about the bottom edge.
  for(const post of posts){const {x,contact,height,width,seed,ring}=post;
@@ -3901,14 +3935,14 @@ function lakeDock(c,w,h,l,t){
  for(const post of posts){const {x,contact,height,width,seed,ring}=post;lakePost(c,x,contact,height,width,seed);
   if(ring)lakeRing(c,x,deck,u);
  }
- const contact=Math.min(h,l.personY+l.personScale*.50);
+ const contact=Math.min(h,l.personY+l.personScale*.58);
  c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);lakePerson(c,l,t);c.restore();
  lakePerson(c,l,t);c.restore();
 }
 export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16,lead=1.30-.093*phase;return [[0,0],[.007,.012],[.022,.057],[.025,.070],[.039,.119]].map(([dx,dy],i)=>({x:w*(lead+dx),y:h*(.420+dy+.006*Math.sin(t*1.8+i)),size:u*(.0065-.0005*i),flap:.32+.55*Math.sin(t*6.4+i*.82)}));}
 let lakeDockSurface=null;
 function lake(c,w,h,s,t,m){
- const l=lakeLayout(w,h),u=Math.min(w,h),{hy}=l,{im,bw,bh}=lakeBackground(c,w,h);
+ const l=lakeLayout(w,h),u=Math.min(w,h),{hy}=l,{im,bw,bh,fogs}=lakeBackground(c,w,h);
  c.drawImage(im,0,0,w,h);
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#a2b6bf'],[.40,'#9eb4bf'],[1,'#839eac']]));
  // Reflect the actual sky and tree raster; depth-dependent ripples preserve
@@ -3916,8 +3950,7 @@ function lake(c,w,h,s,t,m){
  c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
  for(const row of lakeReflectionRows(w,h,t)){c.globalAlpha=row.alpha;c.save();c.translate(row.shift,row.y+row.dy);c.scale(1,-1);c.drawImage(im,0,row.src*bh/h,bw,row.sh*bh/h,-w*.006,0,w*1.012,row.dy+.25);c.restore();}
  c.restore();
- lakeFog(c,w*.50,hy+(h-hy)*.18,w*.28,(h-hy)*.72,'#d5e2e5',.27);
- lakeFog(c,w*.865,hy+(h-hy)*.89,w*.13,(h-hy)*.55,'#f5f8ee',.25);
+ rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'rgba(192,214,222,.27)'],[.45,'rgba(192,214,222,.09)'],[1,'rgba(192,214,222,0)']]));
  // Weather remains independent of music; only the waveform reacts.
  // Fine grazing water texture and expanding rain impact rings.
  for(let i=0;i<130;i++){const f=rnd(i+171),x=w*rnd(i+412),y=hy+(h-hy)*f,ww=w*(.008+.038*rnd(i+642))*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i);
@@ -3926,14 +3959,16 @@ function lake(c,w,h,s,t,m){
  for(let i=0;i<24;i++){const f=rnd(i+233),x=w*rnd(i+609),y=hy+(h-hy)*f,phase=(t*(.52+.32*rnd(i+851))+rnd(i+310))%1,r=u*(.002+.017*phase)*(.25+.75*f);
   c.globalAlpha=(1-phase)*.15;c.beginPath();c.ellipse(x,y,r,r*.24,0,0,TAU);c.strokeStyle='#d6e4e8';c.lineWidth=u*.00065;c.stroke();}
  c.globalAlpha=1;
- // Horizontal low fog drifts independently of camera and music.
- for(let i=0;i<12;i++){const f=rnd(i+370),phase=(rnd(i+129)+t*(.003+.004*f))%1,x=w*(phase*1.5-.25),y=hy-u*(.007+.16*f),fade=Math.min(1,phase*8,(1-phase)*8);lakeFog(c,x,y,w*(.12+.17*f),u*(.018+.048*f),'#d0e0e1',(.025+.085*f)*fade);}
+ // Advect continuous textured layers without radial puffs.
+ c.save();c.beginPath();c.rect(0,0,w,hy+(h-hy)*.30);c.clip();
+ for(let i=0;i<2;i++){const shift=w*.022*Math.sin(t*(.16+i*.065)+i*2.3);c.globalAlpha=i===0?.36:.23;c.drawImage(fogs[i],-w*.055+shift,0,w*1.11,h);}
+ c.restore();
  const pw=Math.ceil(w),ph=Math.ceil(h);lakeDockSurface=glitchSurface(c,lakeDockSurface,pw,ph);
  const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t);}finally{dg.restore();}
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.
- for(let i=0;i<230;i++){const f=rnd(i+279),xx=w*((rnd(i+902)+t*(.003+.004*f))%1),yy=h*((rnd(i+215)+t*(.19+.38*f))%1),len=u*(.012+.044*f);
+ for(let i=0;i<330;i++){const f=rnd(i+279),xx=w*((rnd(i+902)+t*(.003+.004*f))%1),yy=h*((rnd(i+215)+t*(.19+.38*f))%1),len=u*(.018+.054*f);
   c.globalAlpha=(.035+.14*f)*Math.min(1,yy/(u*.04),(h-yy)/(u*.04));line(c,[[xx,yy],[xx+u*.0006*f,yy+len]],'#cedce2',Math.max(.40,u*.00055*f));}
  c.globalAlpha=1;
  // A small flock crosses the bright sky, with phase-shifted wingbeats.

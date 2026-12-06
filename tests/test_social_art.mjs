@@ -44,7 +44,8 @@ try{
  // Full landscape view of the current lake scene, independently of the social format.
  const lake=presets.find(p=>p.id==='14-lake');assert(lake);
  const landscape=new Canvas(1076,604),lg=landscape.getContext('2d'),lm={artist:'artist name',track:'Song Name'};
- for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,lake,lm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-14-lake-'+time+'.png'),landscape.toBufferSync('png'));}
+ for(const [time,sig] of [[0,quiet],[2,quiet],[4,loud],[6,loud],[8,loud],[9,loud],[12,quiet],[14,loud],[17,loud]]){render(lg,lake,lm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-14-lake-'+time+'.png'),landscape.toBufferSync('png'));}
+ for(const [ww,hh] of [[604,1076],[720,720],[720,900]]){const lc=new Canvas(ww,hh),lg2=lc.getContext('2d');render(lg2,lake,lm,quiet,3,ww,hh,{});const a=lc.toBufferSync('png');render(lg2,lake,lm,quiet,3.6,ww,hh,{});assert(!a.equals(lc.toBufferSync('png')));render(lg2,lake,lm,quiet,3,ww,hh,{});assert(a.equals(lc.toBufferSync('png')));}
  const fontCss=readFileSync(new URL('../web/style.css',import.meta.url),'utf8'),embedded=fontCss.match(/@font-face\{font-family:'Bad Script';src:url\(data:font\/ttf;base64,([A-Za-z0-9+/=]+)\)/);assert(embedded);const fontFile=join(home,'BadScript.ttf');writeFileSync(fontFile,Buffer.from(embedded[1],'base64'));FontLibrary.use('Bad Script',[fontFile]);
  // Compare visible neon ink against the same frame without lettering,
  // independently on both sides of both lines, with the production font.
