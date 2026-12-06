@@ -38,7 +38,7 @@ rows=[
 ('29-alpine-resonance','29 · Горный резонанс','alpineResonance',[H,S],[],{},'Горный пейзаж в сине-золотых сумерках, три органических световых контура спектра, локальные музыкальные вспышки, частицы и две тонкие надписи.','19.mp4'),
  ('30-storm-haze','30 · Грозовая дымка','stormHaze',[field('title','Главный текст','SONOMOTION')],[],{},'Тёмно-синяя облачная дымка, локальные голубые вспышки под музыку, объёмный тёмный знак и редактируемая надпись с подсветкой.','20.mp4'),
  ('31-mystic-candle','31 · Мистическая свеча','mysticCandle',[field('title','Главный текст','SONOMOTION - MYSTIC CANDLE')],[],{},'Горящая свеча на металлическом подсвечнике, полутёмная комната, город за окном, движущиеся облака, голубые молнии, пыль и редактируемый текст.','21.mp4'),
- ('32-blue-rock','32 · Синий рок','blueRock',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[],{},'Сине-голубой портрет рок-гитариста, концертные прожекторы, технические сетки и полупрозрачные блоки, тонкая музыкальная волна, имя исполнителя и название песни.','22.mp4'),
+ ('32-blue-rock','32 · Синий рок','blueRock',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[C],{},'Сине-голубой портрет рок-гитариста, концертные прожекторы, технические сетки и полупрозрачные блоки, тонкая музыкальная волна, имя исполнителя и название песни.','22.mp4'),
  ('33-neon-hex','33 · Неоновый резонанс','neonHex',[field('track','Название песни','SONG NAME'),field('artist','Исполнитель','ARTIST NAME')],[C],{},'Неоновый перспективный коридор, зеркальные голубые спектральные панели, розовая шестиугольная рамка с диджеем и две золотистые надписи.','23.mp4'),
  ('34-retro-lights','34 · Ретро-огни','retroLights',[field('track','Название песни','RETRO LIGHTS'),field('artist','Исполнитель','Music Visualizer')],[],{},'Ночная дорога, фактурная луна, ретроавтомобиль, тонкий спектр и голубые вспышки фар.','24.mp4'),
  ('35-sunset-vinyl','35 · Летний винил','sunsetVinyl',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name'),field('tracklist','Список треков','Intro - 1:51\nMusic Track feat Author 02 - 2:31\nMusic Track 03 - 2:12\nMusic Track 04 - 4:05\nMusic Track 05 - 3:35\nMusic Track 06 - 4:15\nMusic Track feat Author 07 - 5:01\nMusic Track 08 - 2:34\nMusic Track 09 - 2:15\nMusic Track (Remix) 10 - 2:57\nMusic Track 11 - 4:16\nOutro - 3:42',maxLength=1500)],[C],{},'Тёплый оранжевый фон, бумажный конверт с пальмами, вращающаяся виниловая пластинка, список треков, время и тонкая музыкальная волна.','25.mp4'),
@@ -93,6 +93,9 @@ def build_presets(destination):
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
+        elif scene == 'blueRock':
+            manifest['assets'] = ['blue-rock-art.webp']
+            manifest['status'] = 'original generated replaceable concert portrait with beat-responsive full scene and bright local musical waveform; no badge'
         elif scene == 'mysticCandle':
             manifest['assets'] = ['mystic-room.webp', 'mystic-objects.webp', 'mystic-weather.webp']
             manifest['status'] = 'generated dim interior, independent candle and holder, flame, window and twelve lightning shapes with moving clouds; no apparition'

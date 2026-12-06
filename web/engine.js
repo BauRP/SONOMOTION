@@ -7599,11 +7599,11 @@ function mysticCandle(c,w,h,s,t,m,img={}){
 }
 
 
-// 32 — Blue rock signal: fixed original portrait, technical overlay and musical trace.
+// 32 — Blue rock signal: generated concert photo, live technical overlay and beat motion; no badge.
 export function blueRockLayout(w,h){
  const k=Math.min(w/1074,h/604),cx=w/2,cy=h/2;
  const box=(x,y,bw,bh)=>({x:cx+(x-537)*k,y:cy+(y-302)*k,w:bw*k,h:bh*k});
- return {w,h,k,cx,cy,photo:box(527,254,656,344),wave:box(537,426,638,48),artist:{...box(537,483,330,25),size:21*k},track:{...box(537,533,490,64),size:64*k}};
+ return {w,h,k,cx,cy,photo:box(527,254,656,344),wave:box(537,426,638,72),artist:{...box(537,483,330,25),size:21*k},track:{...box(537,533,490,64),size:64*k}};
 }
 export function blueRockDrive(s){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
@@ -7614,21 +7614,27 @@ export function blueRockTitleLevels(s){
  const d=blueRockDrive(s);
  return {artist:.26+.43*d.light,track:.22+.78*Math.pow(clamp(d.attack*.90+d.light*.25),2.2)};
 }
+export function blueRockMotion(s,t){
+ const time=Number.isFinite(t)?t:0,attack=clamp(.58*(s.onset||0)+.42*(s.beat||0)),bass=clamp(.65*(s.bass||0)+.35*(s.sub||0));
+ // Only a genuine hit excites the camera; sustained bass cannot create a free-running shake.
+ const hit=Math.pow(clamp((attack-.14)/.86),1.2),power=hit*(.68+.32*bass);
+ return {hit,dx:3.0*power*Math.sin(time*27.1),dy:2.2*power*Math.cos(time*23.3),zoom:1+.013*power};
+}
 export function blueRockTrace(s,t,n=320){
  const d=blueRockDrive(s),out=[];
  const high=d.bands.slice(54).reduce((a,b)=>a+b,0)/10,low=d.bands.slice(0,7).reduce((a,b)=>a+b,0)/7;
+ const lobe=(u,center,width)=>Math.pow(Math.max(0,1-Math.abs(u-center)/width),2);
  for(let i=0;i<n;i++){
   const u=i/(n-1),q=u*63,j=Math.floor(q),v=d.bands[j]*(1-(q-j))+d.bands[Math.min(63,j+1)]*(q-j);
-  // Stationary narrow spectral lobes, with strong low-end and occasional far-right peaks.
   const envelope=Math.max(v,d.bands[Math.max(0,j-1)]*.46,d.bands[Math.min(63,j+1)]*.46);
-  const lobe=(center,width)=>Math.pow(Math.max(0,1-Math.abs(u-center)/width),2);
-  const left=lobe(.035,.035),right=lobe(.95,.044);
-  const secondary=lobe(.115,.028);
-  const fine=.64+.36*Math.abs(Math.sin(i*1.73+t*14)*Math.sin(i*.47-t*8.2));
-  const waveform=Math.abs(Number(s.wave?.[Math.min(63,Math.floor(u*64))])||0);
-  const crest=Math.pow(envelope,3.4)*(.16+.34*left+.17*right);
-  const localAttack=d.attack*((.64*left+.22*secondary)*low+.68*right*high);
-  const amp=clamp(.055*waveform+crest*fine+localAttack);
+  // Keep the fine horizontal line with separately growing lobes, not a solid bar.
+  const left=lobe(u,.045,.046),right=lobe(u,.95,.050),secondary=lobe(u,.16,.044);
+  const middle=lobe(u,.42,.046)+lobe(u,.63,.040)+lobe(u,.85,.046);
+  const fine=.82+.18*Math.abs(Math.sin(i*1.73+t*14)*Math.sin(i*.47-t*8.2));
+  const waveform=clamp(Math.abs(Number(s.wave?.[Math.min(63,Math.floor(u*64))])||0));
+  const crest=Math.pow(envelope,1.85)*(.18+.38*left+.23*right+.15*secondary+.17*middle);
+  const localAttack=d.attack*((.84*left+.35*secondary)*low+.88*right*high+(.15+.28*middle)*envelope);
+  const amp=clamp(.105*waveform+crest*fine+localAttack);
   out.push({u,amp});
  }return out;
 }
@@ -7775,13 +7781,33 @@ function blueRockCaption(c,m,key,b,bright,weight){
   c.fillText(text,0,0);c.restore();
  });
 }
-function blueRock(c,w,h,s,t,m){
- const l=blueRockLayout(w,h),d=blueRockDrive(s);
+export function blueRockCover(img={}){
+ return img.cover||img['blue-rock-art.webp']||null;
+}
+function blueRockPhoto(c,img,t,d,motion){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+ const x=199,y=82,w=656,h=344;
+ // Aspect-preserving crop, with a tiny optical push on the same real musical accent.
+ const scale=Math.max(w/iw,h/ih)*(1.018+.009*motion.hit),sw=w/scale,sh=h/scale;
+ const sx=(iw-sw)*.5,sy=(ih-sh)*.47;
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ drawPhoto(c,img,sx,sy,sw,sh,x,y,w,h);
+ // A restrained cold grade and the stage lights respond without warping the face.
+ c.fillStyle=grad(c,x,y,x,y+h,[[0,'rgba(5,19,30,.10)'],[.43,'rgba(5,19,30,.03)'],[1,'rgba(3,12,21,.32)']]);c.fillRect(x,y,w,h);
+ c.save();c.globalCompositeOperation='screen';
+ nightDriveGlow(c,610+7*Math.sin(t*.48),163,110,76,'104,180,219',.045+.18*d.attack);
+ nightDriveGlow(c,342,191,63,49,'77,157,202',.025+.09*d.light);
+ c.restore();c.restore();
+}
+function blueRock(c,w,h,s,t,m,img={}){
+ const l=blueRockLayout(w,h),d=blueRockDrive(s),motion=blueRockMotion(s,t);
  c.fillStyle='#07131d';c.fillRect(0,0,w,h);
+ // One camera transform covers portrait, interface, waveform and both captions.
+ c.save();c.translate(l.cx+motion.dx*l.k,l.cy+motion.dy*l.k);c.scale(motion.zoom,motion.zoom);c.translate(-l.cx,-l.cy);
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-537,-302);
  c.fillStyle=grad(c,0,0,1074,604,[[0,'#050e16'],[.47,'#0b2333'],[1,'#07121c']]);c.fillRect(0,0,1074,604);
  for(const [x,y,rx,ry] of [[108,419,115,160],[916,348,164,225],[563,30,320,80]])nightDriveGlow(c,x,y,rx,ry,'44,101,140',.20+.08*d.light);
- c.drawImage(blueRockPortrait(c),199,82,656,344);
+ const portrait=blueRockCover(img)||blueRockPortrait(c);blueRockPhoto(c,portrait,t,d,motion);
  blueRockData(c,t,d);
  c.strokeStyle='rgba(174,205,219,.17)';c.lineWidth=.7;c.strokeRect(199,70,680,355);
  c.setLineDash([3,3]);c.beginPath();c.moveTo(198,75);c.lineTo(198,425);c.moveTo(879,75);c.lineTo(879,425);c.stroke();c.setLineDash([]);
@@ -7789,13 +7815,16 @@ function blueRock(c,w,h,s,t,m){
  const duration=Number(s.duration)||0,progress=duration>0?clamp(t/duration):0;c.strokeStyle='rgba(177,205,217,.62)';c.beginPath();c.moveTo(221,59);c.lineTo(856,59);c.stroke();
  for(const x of [221,856,221+635*progress]){c.beginPath();c.arc(x,59,2,0,Math.PI*2);c.fillStyle='#b5d0dc';c.fill();}
  c.font='10px monospace';c.fillStyle='#abc1cd';c.fillText(fmtTime(t)+' · '+fmtTime(duration),399,48);
- const trace=blueRockTrace(s,t);c.strokeStyle='rgba(203,221,226,.34)';c.lineWidth=.7;c.beginPath();c.moveTo(219,426);c.lineTo(857,426);c.stroke();
- c.strokeStyle='rgba(198,216,224,'+(.40+.46*d.light)+')';c.lineWidth=.85;c.beginPath();for(const p of trace){const x=219+p.u*638,a=p.amp*24;c.moveTo(x,426-a);c.lineTo(x,426+a);}c.stroke();
- // Soft dark border behind the two text lines; the photo itself stays fixed.
+ const trace=blueRockTrace(s,t);c.strokeStyle='rgba(203,226,239,.60)';c.lineWidth=.85;c.beginPath();c.moveTo(219,426);c.lineTo(857,426);c.stroke();
+ // Two inexpensive strokes share the exact spectrum geometry: soft cyan edge and sharp pale core.
+ c.beginPath();for(const p of trace){if(p.amp<=0)continue;const x=219+p.u*638,a=p.amp*35;c.moveTo(x,426-a);c.lineTo(x,426+a);}
+ c.strokeStyle='rgba(85,181,230,'+(.16+.20*d.light)+')';c.lineWidth=2.45;c.stroke();
+ c.strokeStyle='rgba(220,240,250,'+(.75+.25*d.light)+')';c.lineWidth=1.08;c.stroke();
+ // Soft dark border behind the two text lines; no top-right emblem or watermark.
  c.fillStyle=grad(c,0,450,0,595,[[0,'rgba(5,13,21,.10)'],[1,'rgba(5,13,21,.38)']]);c.fillRect(0,450,1074,154);c.restore();
  const levels=blueRockTitleLevels(s);
  blueRockCaption(c,m,'artist',l.artist,levels.artist,'400');
- blueRockCaption(c,m,'track',l.track,levels.track,'900');
+ blueRockCaption(c,m,'track',l.track,levels.track,'900');c.restore();
 }
 
 export function neonHexLayout(w,h){

@@ -1,3 +1,4 @@
+import {BLUE_ROCK_ASSET,loadBlueRockArt} from './blue_rock_asset.mjs';
 import {loadMysticAssets} from './mystic_assets.mjs';
 import {STORM_ASSET,loadStormArt} from './storm_asset.mjs';
 import {ALPINE_ASSET,loadAlpineArt} from './alpine_asset.mjs';
@@ -48,16 +49,18 @@ try {
  const alpineArt=await loadAlpineArt(base,presets.find(p=>p.id==='29-alpine-resonance'));
  const stormArt=await loadStormArt(base,presets.find(p=>p.id==='30-storm-haze'));
  const mysticAssets=await loadMysticAssets(base,presets.find(p=>p.id==='31-mystic-candle'));
+ const rockArt=await loadBlueRockArt(base,presets.find(p=>p.id==='32-blue-rock'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='32-blue-rock'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated rock photograph missing');render(ctx,p,m,loud,1,w,h,{cover});const userPhoto=canvas.toBufferSync('png');assert(!b.equals(userPhoto),'User avatar ignored');render(ctx,p,m,loud,1,w,h,{...sceneMedia,cover});assert(userPhoto.equals(canvas.toBufferSync('png')),'User avatar must override generated image');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Atmospheric motion missing');}
     if(p.id==='31-mystic-candle'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated candle layers missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet flame/cloud motion missing');for(const key of Object.keys(sceneMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing independent contribution');}}
     if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Alpine atmosphere motion in silence missing');}
     if(p.id==='28-moonlit-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moonlit sea missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Moonlit sea motion in silence missing');}
@@ -1786,18 +1789,19 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {blueRockLayout,blueRockDrive,blueRockTrace,blueRockTitleLevels}=await import('../web/engine.js');
+ const {blueRockLayout,blueRockDrive,blueRockTrace,blueRockTitleLevels,blueRockMotion,blueRockCover}=await import('../web/engine.js');
+ const defaultPhoto={},customPhoto={};assert.equal(blueRockCover({[BLUE_ROCK_ASSET]:defaultPhoto}),defaultPhoto);assert.equal(blueRockCover({cover:customPhoto,[BLUE_ROCK_ASSET]:defaultPhoto}),customPhoto);
  const q=emptySignal(),a=emptySignal();a.bands.fill(.85);a.wave.fill(.4);a.onset=.9;a.beat=.85;a.energy=.8;
  for(let k=0;k<64;k++){const x=emptySignal();x.bands[k]=1;assert(blueRockDrive(x).mean>0);assert(blueRockTrace(x,2).some(v=>v.amp>0));}
  const steady={...a,onset:0,beat:0};assert(blueRockTitleLevels(q).track>.15);assert(blueRockTitleLevels(steady).track<.35);assert(blueRockTitleLevels(a).track>.65);assert(blueRockTitleLevels(a).artist<blueRockTitleLevels(a).track);
  const low=emptySignal(),high=emptySignal(),even=emptySignal();low.bands.fill(.9,0,7);high.bands.fill(.9,54);even.bands.fill(.5);low.onset=high.onset=.9;low.beat=high.beat=.8;
  const peak=(p,lo,hi)=>Math.max(...p.filter(v=>v.u>=lo&&v.u<=hi).map(v=>v.amp));
- for(let i=0;i<522;i+=3){const t=i/30,L=blueRockTrace(low,t),H=blueRockTrace(high,t),E=blueRockTrace(even,t);assert(peak(L,0,.09)>.2&&peak(L,.9,1)===0);assert(peak(H,.9,1)>.2&&peak(H,0,.09)===0);assert(peak(E,.2,.8)<.08);}
- for(let i=0;i<522;i+=3){const t=i/30,p=blueRockTrace(a,t);assert(p.length===320&&blueRockTrace(q,t).every(v=>v.amp===0));assert(p.every(v=>Number.isFinite(v.amp)&&v.amp>=0&&v.amp<=1));assert.deepEqual(p,blueRockTrace(a,t));}
+ for(let i=0;i<522;i+=3){const t=i/30,L=blueRockTrace(low,t),H=blueRockTrace(high,t),E=blueRockTrace(even,t);assert(peak(L,0,.09)>.2&&peak(L,.9,1)===0);assert(peak(H,.9,1)>.2&&peak(H,0,.09)===0);assert(peak(E,.2,.8)>.04&&peak(E,.2,.8)<.18);}
+ for(let i=0;i<522;i+=3){const t=i/30,p=blueRockTrace(a,t);assert(p.length===320&&blueRockTrace(q,t).every(v=>v.amp===0));assert(p.every(v=>Number.isFinite(v.amp)&&v.amp>=0&&v.amp<=1));assert.deepEqual(p,blueRockTrace(a,t));const silent=blueRockMotion(q,t),motion=blueRockMotion(a,t);assert.deepEqual(silent,{hit:0,dx:0,dy:0,zoom:1});assert.equal(blueRockMotion(steady,t).zoom,1);assert(motion.zoom>1&&motion.zoom<=1.013&&Math.abs(motion.dx)<=3&&Math.abs(motion.dy)<=2.2);assert.deepEqual(motion,blueRockMotion(a,t));}
  for(const [w,h] of [[1074,604],[720,1280],[720,720],[720,900]]){const l=blueRockLayout(w,h);for(const b of [l.photo,l.wave,l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'blueRock'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC'};
  render(g,p,m,q,2,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,2,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,640,360);assert(loud.equals(can.toBufferSync('png')));
- console.log('Blue rock: fixed portrait, 64 bands, 320 trace samples, quiet baseline and four layouts PASS');
+ console.log('Blue rock: replaceable portrait, beat camera, stronger 64-band trace, quiet baseline and four layouts PASS');
 }
 
 {
