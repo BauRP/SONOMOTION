@@ -68,6 +68,14 @@ try{
    if(mw===1076)writeFileSync(join(out,'landscape-07-miami-'+time+'.png'),mc.toBufferSync('png'));
   }
  }
+ const prism=presets.find(p=>p.id==='12-prism');assert(prism);
+ for(const [ww,hh] of [[1074,602],[602,1074],[720,720],[720,900]]){
+  const pc=new Canvas(ww,hh),pg=pc.getContext('2d'),pm={title:'MUSIC',artist:'Author Name',track:'Song Name'};
+  for(const [time,sig] of [[0,quiet],[1,loud],[4,loud],[8,loud],[12,loud],[15,quiet]]){
+   render(pg,prism,pm,sig,time,ww,hh,{});
+   if(ww===1074)writeFileSync(join(out,'landscape-12-prism-'+time+'.png'),pc.toBufferSync('png'));
+  }
+ }
  const cassette=presets.find(p=>p.id==='09-cassette');assert(cassette);
  for(const [mw,mh] of [[1074,604],[604,1074],[720,720],[720,900]]){
   const cc=new Canvas(mw,mh),cg=cc.getContext('2d'),cm={artist:'ARTIST NAME',track:'Song Name'};

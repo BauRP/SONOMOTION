@@ -3693,19 +3693,81 @@ export function prismBeams(bars,w,h){
  }
  return out;
 }
+// A continuous perspective surface refracts the actual reflected light raster.
 export function prismWaterRows(w,h,t,level=0){
  const {hy}=prismLayout(w,h),depth=h-hy,n=76,rows=[];
+ const pos=i=>depth*(.23*i/n+.77*Math.pow(i/n,1.68));
+ const source=y=>hy-Math.min(hy-.5,y*(.79+.32*y/depth));
  for(let i=0;i<n;i++){
-  const f=i/n,g=(i+1)/n,dy=depth*f,dy2=depth*g;
-  const wave=.58*Math.sin(t*2.1+f*64)+.27*Math.sin(f*147-t*3.25)+.15*Math.sin(f*239+t*1.4);
-  const shift=w*(.0015+.045*Math.pow(f,.85))*wave*(.87+.13*level);
-  const source=hy-Math.min(hy-1,dy*(.82+.24*f)),source2=hy-Math.min(hy-1,dy2*(.82+.24*g));
-  const crest=.5+.5*Math.sin(f*112+t*2.2+Math.sin(f*32-t*.82)),atten=Math.exp(-2.05*f);
-  rows.push({y:hy+dy,h:dy2-dy,sy:source2,sh:Math.max(.0001,source-source2),shift,spread:1+.12*f+.045*f*wave,alpha:atten*(.27+.65*Math.pow(crest,1.5)),blur:.1+f*2.8});
+  const y0=pos(i),y1=pos(i+1),f=(y0+y1)*.5/depth,sy=source(y1),sh=source(y0)-sy;
+  const phase=f*62-t*2.15,phase2=f*139+t*3.1,phase3=f*221-t*1.43;
+  const wave=.56*Math.sin(phase)+.29*Math.sin(phase2)+.15*Math.sin(phase3);
+  const crest=.5+.5*Math.cos(phase+.46*Math.sin(phase2));
+  rows.push({y:hy+y0,h:y1-y0,sy,sh,shift:w*(.0004+.024*Math.pow(f,1.12))*wave,spread:1+.08*f,alpha:Math.exp(-1.65*f)*(.37+.61*Math.pow(crest,.82)),blur:.12+f*1.6,f,phase,phase2,phase3});
  }
  return rows;
 }
-let prismLightSurface=null,prismBeamSurface=null;
+export function prismWaterTiles(row,w,t){
+ const count=8,nodes=[];
+ for(let i=0;i<=count;i++){
+  const x=i/count,edge=Math.sin(Math.PI*x);
+  const local=.54*Math.sin(x*13+row.phase)+.29*Math.sin(x*31-row.phase2)+.17*Math.sin(x*53+row.phase3);
+  const warp=edge*(row.shift/w+.035*Math.pow(row.f,1.18)*local);
+  nodes.push({x,src:i===0?0:i===count?1:clamp(x+warp)});
+ }
+ const out=[];
+ for(let i=0;i<count;i++){
+  const a=nodes[i],b=nodes[i+1],x=(a.x+b.x)*.5;
+  const slope=.5+.5*Math.sin(x*21+row.phase+.38*Math.sin(x*11+row.phase2));
+  const crest=.5+.5*Math.cos(x*9-row.phase2);
+  out.push({x:a.x*w,w:(b.x-a.x)*w,sx:a.src*w,sw:(b.src-a.src)*w,alpha:clamp(row.alpha*(.66+.30*slope+.20*crest)),shine:Math.pow(crest,3)});
+ }
+ return out;
+}
+let prismLightSurface=null,prismBeamSurface=null,prismReflectionSource=null,prismWaterSurface=null;
+function prismWater(c,w,h,l,t,energy,light,beam){
+ const hy=l.hy,depth=h-hy;
+ // Bounded resolution, two reusable surfaces, no per-frame pixel readback.
+ const rw=Math.max(1,Math.min(960,Math.ceil(w))),rh=Math.max(1,Math.ceil(rw*hy/w)),wh=Math.max(1,Math.ceil(rw*depth/w));
+ prismReflectionSource=glitchSurface(c,prismReflectionSource,rw,rh);
+ prismWaterSurface=glitchSurface(c,prismWaterSurface,rw,wh);
+ const src=prismReflectionSource.getContext('2d'),dst=prismWaterSurface.getContext('2d');
+ src.save();try{
+  src.setTransform(1,0,0,1,0,0);src.clearRect(0,0,rw,rh);src.translate(0,rh);src.scale(1,-1);
+  src.globalAlpha=.43;src.drawImage(beam,0,0,rw,rh);
+  src.globalAlpha=1;src.globalCompositeOperation='screen';src.drawImage(light,0,0,rw,rh);
+ }finally{src.restore();}
+ dst.save();try{
+  dst.setTransform(1,0,0,1,0,0);dst.clearRect(0,0,rw,wh);
+  rect(dst,0,0,rw,wh,grad(dst,0,0,0,wh,[[0,'#0d111b'],[.26,'#121724'],[.65,'#111723'],[1,'#080c13']]));
+  dst.globalCompositeOperation='screen';
+  for(const row of prismWaterRows(w,h,t,energy)){
+   const y=(row.y-hy)*wh/depth,dy=row.h*wh/depth;
+   const sy=Math.max(0,(hy-row.sy-row.sh)*rh/hy),sh=Math.min(row.sh*rh/hy,rh-sy);
+   // Shared integer destination boundaries prevent gaps and double bright seams.
+   const ya=Math.round(y),yb=Math.min(wh,Math.round(y+dy));if(yb<=ya||sh<=0)continue;
+   for(const tile of prismWaterTiles(row,w,t)){
+    const dx=tile.x*rw/w,dw=tile.w*rw/w,sx=tile.sx*rw/w,sw=tile.sw*rw/w;
+    dst.globalAlpha=tile.alpha;dst.drawImage(prismReflectionSource,sx,sy,sw,sh,dx,ya,dw,yb-ya);
+    // Same-source specular stretch, localized to wave crests.
+    if(row.f>.055&&tile.shine>.45){
+     dst.globalAlpha=tile.alpha*.22*tile.shine;
+     const extra=rw*.013*row.f,lo=Math.max(0,sx-extra),hi=Math.min(rw,sx+sw+extra);
+     dst.drawImage(prismReflectionSource,lo,sy,hi-lo,sh,dx,ya,dw,Math.max(.6,(yb-ya)*.47));
+    }
+   }
+  }
+  dst.globalAlpha=1;dst.globalCompositeOperation='source-over';
+  // Small neutral grazing highlights, never artificial black bands.
+  for(let i=0;i<72;i++){
+   const d=(i+.7)/72,f=d*d,x=rw*(stageHash(i,2,1451)*1.14-.07),yy=wh*f+wh*.008*Math.sin(t*(1.05+.40*f)+i*2.1);
+   const len=rw*(.045+.21*stageHash(i,3,1452))*(.38+.62*f);
+   const ribbon=grad(dst,x,yy,x+len,yy,[[0,'rgba(113,144,170,0)'],[.40,'rgba(113,144,170,'+(.018+.065*f)+')'],[1,'rgba(113,144,170,0)']]);
+   dst.beginPath();dst.moveTo(x,yy);dst.quadraticCurveTo(x+len*.43,yy-wh*.003*(.25+f),x+len,yy+.2);dst.strokeStyle=ribbon;dst.lineWidth=.35+f*.85;dst.stroke();
+  }
+ }finally{dst.restore();}
+ c.drawImage(prismWaterSurface,0,hy,w,depth);
+}
 const prismBackdropCache=new Map();
 function prismBackdrop(c,w,h){
  const key=(w/h).toFixed(4);if(prismBackdropCache.has(key))return prismBackdropCache.get(key);
@@ -3762,32 +3824,10 @@ function prism(c,w,h,s,t,m,img){
    g.strokeStyle=prismColor(b.hue,.7,79);g.lineWidth=Math.max(.35,u*.0005);g.stroke();
   }
  }finally{g.restore();}
- // Project the actual lit raster upward and across the floor, never synthesize
- // unrelated mirrored bars. Horizontal ripple strips use absolute time.
- c.save();try{c.globalCompositeOperation='screen';c.drawImage(prismBeamSurface,0,0,w,hy);c.drawImage(prismLightSurface,0,0,w,hy);
-  c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
-  const rows=prismWaterRows(w,h,t,energy);
-  for(const row of rows){const dw=w*row.spread,dx=(w-dw)/2+row.shift;
-   c.save();c.translate(dx,row.y+row.h);c.scale(1,-1);
-   c.globalAlpha=row.alpha*.38;c.drawImage(prismBeamSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,0,0,dw,row.h+.45);
-   c.globalAlpha=row.alpha;c.drawImage(prismLightSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,0,0,dw,row.h+.45);
-   c.globalAlpha=row.alpha*.34;const sm=u*.004*row.blur;c.drawImage(prismLightSurface,0,row.sy*ph/hy,pw,row.sh*ph/hy,-sm,0,dw+sm*2,row.h+.45);
-   c.restore();}
- }finally{c.restore();}
- // Perspective water crests are irregular tapered ribbons, not black
- // rectangles. Their light is derived from the nearby actual frequency.
- for(let i=0;i<65;i++){
-  const f=(i+.5)/65,y=hy+(h-hy)*f*f,r=u*(.001+f*.0065),x=w*(rnd(i+640)*1.14-.07);
-  const width=w*(.07+.42*rnd(i+1960))*(.4+.6*f),phase=t*(.8+f*.4)+i*1.7,yy=y+Math.sin(phase)*u*.0025;
-  c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+width*.41,yy-r*.65,x+width,yy+r*.18);c.quadraticCurveTo(x+width*.63,yy+r*1.4,x,yy);c.closePath();c.fillStyle='rgba(2,4,9,'+(.20+.23*f)+')';c.fill();
-  if(energy>.015){
-   const ix=Math.min(71,Math.max(0,Math.round((x+width*.5-l.left)/(l.right-l.left)*71))),b=bars[ix];
-   if(b.level>.025){const ribbon=grad(c,x,yy,x+width,yy,[[0,prismColor(b.hue,0,64)],[.38,prismColor(b.hue,(.06+.35*b.level)*(1-.6*f),68)],[1,prismColor(b.hue,0,60)]]);
-    c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+width*.45,yy-r*.7,x+width,yy+r*.1);c.quadraticCurveTo(x+width*.60,yy+r*.55,x,yy);c.closePath();c.fillStyle=ribbon;c.fill();}
-  }
- }
- rect(c,0,hy-u*.0015,w,u*.004,'#05060bdf');
- c.save();c.globalCompositeOperation='screen';for(const b of bars){if(b.level>.035){c.globalAlpha=.09+b.level*.18;glow(c,b.x,hy+u*.009,u*(.012+b.level*.035),prismColor(b.hue,1,56));}}c.restore();
+ // Upper light plane and lower water share the same current sources.
+ c.save();try{c.globalCompositeOperation='screen';c.drawImage(prismBeamSurface,0,0,w,hy);c.drawImage(prismLightSurface,0,0,w,hy);}finally{c.restore();}
+ prismWater(c,w,h,l,t,energy,prismLightSurface,prismBeamSurface);
+ rect(c,0,hy-u*.0012,w,u*.0025,'#060810b8');
  const caption=(k,b,weight,color)=>withTextField(c,m,k,b,font=>sceneCaption(c,m[k],b,[{font:font||'Arial, "Segoe UI", sans-serif',weight,color,glow:'#080a10',blur:2}]));
  caption('title',l.title,'800','#f6f7fc');caption('artist',l.artist,'800','#f6f6f8');caption('track',l.track,'400','#e4e4ed');
  const clock=fmtTime(t)+(Number.isFinite(s.duration)&&s.duration>0?' - '+fmtTime(s.duration):'');
