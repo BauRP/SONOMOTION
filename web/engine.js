@@ -3746,7 +3746,7 @@ export function skullShot(t){
 }
 export function skullCamera(w,h,s,t){
  const u=Math.min(w,h),hit=clamp(.74*(s.onset||0)+.54*(s.beat||0)),bass=clamp(.75*(s.bass||0)+.25*(s.sub||0)),{close,overhead,tilt}=skullShot(t),compact=w/h<1.4;
- return {cx:w*.5,cy:h*(compact?.46:.5)-u*.025*close,scale:u*(.219+.282*close+.018*bass),yaw:t*.43+.16*Math.sin(t*.67),pitch:.08+.20*Math.sin(t*.47)+overhead*.97,roll:tilt+.055*Math.sin(t*.57),hit,bass,close,overhead,focal:5.7};
+ return {cx:w*.5,cy:h*(compact?.46:.5)-u*.025*close,scale:u*(.252+.266*close+.012*bass),yaw:-.85*Math.sin(t*.73-.65)-.20*Math.sin(t*1.23),pitch:.04+.10*Math.sin(t*.47)-overhead*.97,roll:tilt+.055*Math.sin(t*.57),hit,bass,close,overhead,focal:5.7};
 }
 export function skullProject(p,c){const [x,y,z]=p,k=c.focal/Math.max(.6,c.focal-z);return [c.cx+x*c.scale*k,c.cy+y*c.scale*k,z,k]}
 export function skullCage(){const phi=(1+Math.sqrt(5))/2,v=[];for(const a of [-1,1])for(const b of [-1,1])v.push([0,a,b*phi],[a,b*phi,0],[a*phi,0,b]);const n=Math.hypot(1,phi),points=v.map(p=>p.map(x=>x/n)),edges=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)if(Math.abs(Math.hypot(...v[i].map((x,k)=>x-v[j][k]))-2)<1e-6)edges.push([i,j]);return {points,edges}}
@@ -3759,8 +3759,20 @@ export function skullMeshFrom(sample,nu,nv){
   const p=[a.p,b.p,c.p,d.p],center=p[0].map((_,k)=>p.reduce((s,v)=>s+v[k],0)/4);
   const u=b.p.map((v,k)=>v-a.p[k]),v=d.p.map((v,k)=>v-a.p[k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n)||1;
   // Increasing theta goes down and increasing phi goes left at the front; the cross product points outward.
-  faces.push({p,center,n:n.map(x=>x/len),cavity:Math.max((a.eye+b.eye+c.eye+d.eye)/4,(a.nose+b.nose+c.nose+d.nose)/4)});
- }return faces;
+  faces.push({p,center,vertexCavity:[a,b,c,d].map(v=>Math.max(v.eye,v.nose)),n:n.map(x=>x/len),cavity:Math.max((a.eye+b.eye+c.eye+d.eye)/4,(a.nose+b.nose+c.nose+d.nose)/4)});
+ }
+ const normals=new Map();
+ const key=v=>v.map(x=>Math.round(x*1e5)).join(',');
+ for(const face of faces){
+  for(const p of face.p){
+   const k=key(p),sum=normals.get(k)||[0,0,0];
+   for(let i=0;i<3;i++)sum[i]+=face.n[i];
+   normals.set(k,sum);
+  }
+ }
+ for(const [k,n] of normals){const length=Math.hypot(...n)||1;normals.set(k,n.map(x=>x/length));}
+ for(const face of faces)face.smooth=face.p.map(p=>normals.get(key(p)));
+ return faces;
 }
 function skullEllipsoid(cx,cy,cz,rx,ry,rz,nu=7,nv=12){
  return skullMeshFrom((u,v)=>({p:[cx+rx*Math.sin(u)*Math.cos(v),cy-ry*Math.cos(u),cz+rz*Math.sin(u)*Math.sin(v)],eye:0,nose:0}),nu,nv);
@@ -3768,7 +3780,12 @@ function skullEllipsoid(cx,cy,cz,rx,ry,rz,nu=7,nv=12){
 function skullBuildModel(fine){
  const f=skullMeshFrom(skullSurface,fine?56:36,fine?84:56);
  for(const side of [-1,1]){
-  for(let i=0;i<5;i++){const k=i/4;f.push(...skullEllipsoid(side*(.47-.19*k),.40+.32*k,.12+.34*k,.105,.16,.14,6,9));}
+  // Sweep each side of the mandible from its hinge into the chin.
+  f.push(...skullMeshFrom((u,v)=>{
+   if(side>0)v=-v;
+   const k=u/Math.PI,arc=k*Math.PI/2,thickness=.085+.026*Math.cos(2*arc);
+   return {p:[side*(.48*Math.cos(arc)+thickness*Math.cos(v)),.29+.45*Math.sin(arc)+.09*Math.sin(v),.08+.44*k+thickness*Math.cos(v)*k],eye:0,nose:0};
+  },20,16));
   f.push(...skullEllipsoid(side*.48,.21,.38,.18,.135,.20));
   f.push(...skullEllipsoid(side*.32,.32,.47,.20,.12,.13));
  }
@@ -3776,20 +3793,91 @@ function skullBuildModel(fine){
  for(let i=0;i<10;i++){const x=(i-4.5)*.068,z=.62-.20*Math.pow(x/.34,2);f.push(...skullEllipsoid(x,.46,z,.033,.080,.047,5,8),...skullEllipsoid(x,.62,z-.035,.032,.071,.043,5,8));}
  return f;
 }
-const skullModel=skullBuildModel(false),skullModelFine=skullBuildModel(true);
+let skullModel,skullModelFine;
 function skullPose(v,cam){return skullRotate(v,cam.pitch,cam.yaw,cam.roll)}
 export function skullChrome(n,y,cavity,bass){
  const rx=2*n[2]*n[0],ry=2*n[2]*n[1],rz=2*n[2]*n[2]-1,stripe=(v,center,width)=>Math.exp(-Math.pow((v-center)/width,2));
  const soft=clamp(-.34*n[0]-.57*n[1]+.74*n[2]),top=stripe(ry,-.52,.20),strip=stripe(rx+.16*ry,.37,.085),side=stripe(rx,-.70,.16),darkBand=stripe(ry,.12,.20);
  const env=clamp(.13+.34*soft+.68*top+.60*strip+.47*side-.33*darkBand+.10*Math.max(0,rz)),metal=clamp((y+.025)/.34),gloss=clamp(.71*top+.74*strip+.59*side),shadow=1-.94*Math.pow(clamp(cavity*1.20),.68);
- const red=clamp(.58+.88*env+.14*bass),white=clamp((gloss-.25)*1.8);
+ const red=clamp(.16+.94*env+.09*bass),white=clamp((gloss-.25)*1.8);
  const r=(red*(1-metal)+env*metal)*255,g=(env*.12*(1-metal)+env*metal)*255,b=(env*.09*(1-metal)+env*metal)*255;
  return [r,g,b].map(v=>Math.round(clamp((v+(255-v)*white*.82)*shadow,0,255)));
 }
 function skullShade(face,n,cam){const col=skullChrome(n,face.center[1],face.cavity,cam.bass);return 'rgb('+col.join(',')+')';}
+// Smooth chrome needs a normal per pixel: on a close shot even small flat
+// polygons otherwise produce square reflections. Keep the Canvas mesh for
+// machines without WebGL, including context loss during playback.
+let skullGpu;
+function skullGpuMesh() {
+ const vertices=[];
+ for(const face of (skullModelFine??=skullBuildModel(true))){
+  for(const i of [0,1,2,0,2,3]){
+   vertices.push(...face.p[i],...face.smooth[i],face.vertexCavity[i]);
+  }
+ }
+ return new Float32Array(vertices);
+}
+function skullCreateGpu(c){
+ const canvas=stageCanvas(c,1,1);
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+ if(!gl||typeof gl.createShader!=='function')return null;
+ const program=gl.createProgram();
+ const sources=[
+ [gl.VERTEX_SHADER,`attribute vec3 pos,normal; attribute float recess;
+ uniform mat3 rotation; uniform float focal; varying vec3 N,P; varying float Y,C;
+ void main(){vec3 p=rotation*pos;float w=1.-p.z/focal;
+ gl_Position=vec4(vec2(p.x,-p.y)/1.2,-p.z*.35,w);N=rotation*normal;P=pos;Y=pos.y;C=recess;}`],
+ [gl.FRAGMENT_SHADER,`precision mediump float; varying vec3 N,P; varying float Y,C;
+ uniform float bass;
+ float gaussian(float x){return exp(-x*x);}
+ void main(){vec3 n=normalize(N);vec3 r=reflect(vec3(0.,0.,-1.),n);
+ float sky=smoothstep(.13,.65,-r.y);
+ float roof=gaussian((r.y+.54+.11*r.x)/.19);
+ float panel=gaussian((r.x-.4+.22*r.y)/.13);
+ float rim=gaussian((r.x+.76)/.16);
+ float dark=1.-.9*smoothstep(.13,.9,C);
+ float metal=smoothstep(-.08,.30,Y);
+ float light=.07+.25*sky+.13*max(n.z,0.)+.65*roof+.65*panel+.36*rim;
+ float grain=.5+.5*sin(dot(P,vec3(391.,157.,293.)))*sin(dot(P,vec3(-71.,313.,179.)));
+ float mottle=.5+.5*sin(17.*P.x+4.*sin(9.*P.z))*cos(13.*P.y+3.*P.z);
+ vec3 ruby=vec3((.13+.46*sky+.29*max(n.z,0.)+.08*bass)*(.84+.13*mottle+.06*grain),.018,.013);
+ vec3 tint=mix(ruby,vec3(light),metal);
+ tint+=vec3(1.,.89,.84)*(.89*roof+.60*panel+.37*rim)*(1.-.55*metal);
+ gl_FragColor=vec4(tint*dark,1.);}`]];
+ for(const [kind,source] of sources){
+  const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))return null;
+  gl.attachShader(program,shader);gl.deleteShader(shader);
+ }
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+ gl.useProgram(program);
+ const data=skullGpuMesh(),buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ for(const [name,size,offset] of [['pos',3,0],['normal',3,12],['recess',1,24]]){
+  const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,28,offset);
+ }
+ gl.enable(gl.DEPTH_TEST);gl.uniform1f(gl.getUniformLocation(program,'focal'),5.7);
+ return {canvas,gl,count:data.length/7,rotation:gl.getUniformLocation(program,'rotation'),bass:gl.getUniformLocation(program,'bass')};
+}
+function skullDrawSmooth(c,cam){
+ if(typeof OffscreenCanvas==='undefined'&&typeof document==='undefined')return false;
+ if(skullGpu===undefined)skullGpu=skullCreateGpu(c);
+ if(!skullGpu)return false;
+ const {gl,canvas,count,rotation,bass}=skullGpu;if(gl.isContextLost()){skullGpu=undefined;return false;}
+ const size=cam.close>.55?896:448;
+ if(canvas.width!==size){canvas.width=size;canvas.height=size;}
+ gl.viewport(0,0,size,size);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const axes=[[1,0,0],[0,1,0],[0,0,1]].flatMap(v=>skullPose(v,cam));
+ gl.uniformMatrix3fv(rotation,false,axes);gl.uniform1f(bass,cam.bass);
+ gl.drawArrays(gl.TRIANGLES,0,count);
+ const radius=cam.scale*1.2;
+ c.drawImage(canvas,cam.cx-radius,cam.cy-radius,radius*2,radius*2);
+ return true;
+}
 function skullDrawMesh(c,cam){
+ if(skullDrawSmooth(c,cam))return;
  const list=[];
- const model=cam.close>.58?skullModelFine:skullModel;
+ const model=cam.close>.58?(skullModelFine??=skullBuildModel(true)):(skullModel??=skullBuildModel(false));
  const ca=Math.cos(cam.pitch),sa=Math.sin(cam.pitch),cb=Math.cos(cam.yaw),sb=Math.sin(cam.yaw),cc=Math.cos(cam.roll),sc=Math.sin(cam.roll);
  const rotate=([x,y,z])=>{const y1=y*ca-z*sa,z1=y*sa+z*ca,x2=x*cb+z1*sb,z2=z1*cb-x*sb;return [x2*cc-y1*sc,x2*sc+y1*cc,z2];};
  for(const face of model){const n=rotate(face.n);if(n[2]<-.10)continue;const q=face.p.map(p=>skullProject(rotate(p),cam)),z=q.reduce((s,v)=>s+v[2],0)/q.length;list.push({q,z,col:skullShade(face,n,cam)});}
@@ -3805,10 +3893,20 @@ function skullCages(cam,t){
  }return list.sort((a,b)=>a.z-b.z);
 }
 function skullDrawCages(c,edges,cam,front,u){
- c.save();try{c.globalCompositeOperation='screen';
-  for(const e of edges){if((e.z>=0)!==front)continue;const alpha=(front?.99:.88)*(1-e.k*.075),width=u*(.0031+.0052*cam.close+.0007*cam.hit)*((e.a[3]+e.b[3])/2),p=[e.a.slice(0,2),e.b.slice(0,2)];
-   c.shadowColor='#ff7766';c.shadowBlur=u*(.004+.008*cam.hit);line(c,p,'rgba(255,132,112,'+(alpha*.26)+')',width*2.6);
-   c.shadowBlur=0;line(c,p,'rgba(255,252,248,'+alpha+')',width);
+ c.save();try{
+  c.globalCompositeOperation='screen';
+  // One bloom pass per shell instead of blurring each edge separately.
+  for(let k=2;k>=0;k--){
+   const alpha=(front?.98:.77)*(1-k*.095);
+   const width=u*(.0031+.0052*cam.close+.0007*cam.hit)*(front?1.09:.91);
+   c.beginPath();
+   for(const e of edges){
+    if(e.k!==k||(e.z>=0)!==front)continue;
+    c.moveTo(e.a[0],e.a[1]);c.lineTo(e.b[0],e.b[1]);
+   }
+   c.shadowColor='#ff7766';c.shadowBlur=u*(.004+.008*cam.hit);
+   c.strokeStyle='rgba(255,132,112,'+alpha*.26+')';c.lineWidth=width*2.6;c.stroke();
+   c.shadowBlur=0;c.strokeStyle='rgba(255,252,248,'+alpha+')';c.lineWidth=width;c.stroke();
   }
  }finally{c.restore();}
 }
@@ -3819,11 +3917,12 @@ function skullField(c,w,h,s,t,cam){
   const f=row/18,depth=.40+.60*f;
   for(let i=0;i<86;i++){
    const x=i/85,q=(x-.5)*2,band=clamp(s.bands?.[Math.min(63,Math.floor(x*64))]||0),wave=Math.sin(x*24-t*.78+row*.22)*.045+Math.sin(x*43+t*.63+row*.18)*.019;
-   const px=w*.5+q*w*.74*depth,py=cy+side*h*(.24+.25*f+wave+band*.04);
+   const fold=Math.sin(q*6.5+side*.55+t*.32);
+   const px=w*.5+q*w*(.52+.20*depth),py=cy+side*h*(.19+.31*f+wave*.65+.068*fold+band*.04);
    const angle=(x-.5)*Math.PI+(side===1?Math.PI:0)+t*.13,r=u*(.26+.39*f+band*.045);
    const tx=w*.5+Math.cos(angle)*r,ty=cy+Math.sin(angle)*r,xx=px+(tx-px)*over,yy=py+(ty-py)*over;
-   const mask=.45+.55*rnd(row*137+i*19+71),red=over>.55||Math.sin(x*22+row*.39+t*.54)>-.10,sz=u*(.0022+.0058*f)*(1+.32*band);
-   c.globalAlpha=clamp(mask*(.30+.60*f)*(.62+.44*band+.17*energy));rect(c,xx,yy,sz*(1.6+f),sz*.72,red?'#ff352b':'#f0edeb');
+   const crest=clamp(.5+wave*8),mask=.28+.72*rnd(row*137+i*19+71),red=over>.55||Math.sin(x*16+row*.25+t*.54)>.36,sz=u*(.0017+.0085*f)*(1+.32*band);
+   c.globalAlpha=clamp(mask*(.26+.70*crest)*(.82+.44*band+.17*energy));rect(c,xx,yy,sz*(1.5+1.2*f),sz*(.68+crest*.68),red?'#ff352b':'#f0edeb');
   }
  }c.globalAlpha=1;
  if(over<.995){c.save();c.globalAlpha=1-over;for(let i=-1;i<=1;i++){const pts=[];for(let j=0;j<=64;j++){const f=j/64;pts.push([w*f,cy+i*u*.021+u*.022*Math.sin(f*6+t*.42)*cam.roll+w*(f-.5)*cam.roll*.20]);}line(c,pts,'#f3f1ee',u*(.003+.002*cam.close));}c.restore();}
