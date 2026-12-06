@@ -87,6 +87,9 @@ def build_presets(destination):
         elif scene == 'sunset':
             manifest['assets'] = ['sunset-water.jpg']
             manifest['status'] = 'three separate animated water pools with original generated diffuse texture'
+        elif scene == 'hud':
+            manifest['assets'] = ['hud-generated.jpg']
+            manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'

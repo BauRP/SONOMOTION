@@ -1854,17 +1854,18 @@ export function hudTitleLines(value){
 }
 // Scene 06: editorial techno typography and a vertical wireframe spectral relief.
 export function hudTextTerrainLayout(w,h,two){
- const social=socialShape(w,h),p=w<h||!!social,sz=h*(social?.09:p?.105:.174),ty=h*(social?.49:p?.455:.369),trackY=h*(social?.635:p?.69:.78),trackSize=h*(social?.049:p?.043:.079),base=h*(social?.92:.90);
+ const social=socialShape(w,h),p=w<h||!!social,sz=h*(social?.09:p?.105:.174),ty=h*(social?.479:p?.455:.31),trackY=h*(social?.615:p?.665:.704),trackSize=h*(social?.049:p?.043:.079),base=h*(social?.92:.90);
  const top=h*(social?.68:p?.39:.165),depth=h*.009,amplitude=base-top-depth;
  return {ty,sz,trackY,trackSize,base,top,depth,amplitude};
 }
 export function hudCoverLayout(w,h){
  const p=w<h||!!socialShape(w,h),iw=socialShape(w,h)?Math.min(w*.34,h*.205):p?w*.38:h*.297;
- return {px:p?w*.5:w*.872,py:h*(socialShape(w,h)?.18:p?.185:.432),iw};
+ // Anchor the complete photo + live instrument panel to the upper frame.
+ return {px:p?w*.5:w*.955-iw/2,py:h*(p?.058:.075)+iw/2,iw};
 }
 export function hudCaptionBoxes(w,h,two){
  const p=w<h||!!socialShape(w,h),l=hudTextTerrainLayout(w,h,two),left=w*.051,width=w*(p?.898:.716);
- const social=socialShape(w,h),top=p?h*.39:h*.282,bottom=social?h*.595:p?h*.635:h*.722;
+ const social=socialShape(w,h),top=p?h*.382:h*.215,bottom=social?h*.575:p?h*.61:h*.65;
  return {title:{x:left+width/2,y:(top+bottom)/2,w:width,h:bottom-top,size:l.sz},
  track:{x:left+(p?w*.898:w*.70)/2,y:l.trackY,w:p?w*.898:w*.70,h:l.trackSize,size:l.trackSize},
  extra:{x:w*.20,y:h*.111,w:w*.30,h:h*.05,size:h*.015}};
@@ -2070,8 +2071,8 @@ function hud(c,w,h,s,t,m,img){
  const p=w<h||!!socialShape(w,h),u=Math.min(w,h),l=hudTextTerrainLayout(w,h,true),cover=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true),left=w*.051,right=w*.947,cw=right-left;
  const bass=clamp(Math.max(s.bass||0,s.sub||0)),hit=clamp(Math.max(s.beat||0,s.onset||0)),energy=clamp(s.energy||0);
  c.drawImage(hudAtmosphere(c,w,h),0,0,w,h);
- const photo=img.background||img.cover;
- if(photo){c.save();c.filter='grayscale(1)';c.globalAlpha=.88;hudPhoto(c,photo,0,0,w,h,1.045+.012*bass+.008*hit);c.restore();}
+ const generated=img['hud-generated.jpg'],photo=img.background||generated||img.cover;
+ if(photo){c.save();c.filter='grayscale(1)';c.globalAlpha=photo===generated?1:.88;const drift=photo===generated?.012*(1+Math.sin(t*.23)):0;hudPhoto(c,photo,0,0,w,h,1.045+drift+.012*bass+.008*hit);c.restore();}
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#070d0c55'],[.42,'#080b0b62'],[1,'#151b1e26']]));
  // Slowly travelling broad shadows and haze, independent of the text and cover.
  for(let j=0;j<3;j++){const f=.5+.5*Math.sin(t*(.31+j*.073)+j*2.1),xx=w*(.12+.39*j+.18*(f-.5)),yy=h*(.26+.22*j);c.save();c.translate(xx,yy);c.rotate(-.30+j*.19);c.scale(1.25,.70);c.globalAlpha=.30+.09*bass;glow(c,0,0,h*(.42+.12*j),'#02070bc4');c.restore();}
@@ -2087,7 +2088,7 @@ function hud(c,w,h,s,t,m,img){
  c.strokeStyle='#3ab68e';c.lineWidth=Math.max(.8,h*.0017);c.strokeRect(w*.0245,h*.05,w*.951,h*.902);
  const microY=h*.103,microX=left,green='#39caa1';
  withTextField(c,m,'extra',{x:microX,y:microY,w:w*.3,h:h*.05},font=>label(c,m.extra||'AUDIO SYSTEM',microX,microY,h*.016,{align:'left',color:green,weight:'700',max:w*.30,font:font||'Arial'}));
- for(let i=0;i<5;i++){const yy=h*(.194+i*.010);for(let k=0;k<22-i*2;k++){const x=microX+k*w*.0051;line(c,[[x,yy],[x+w*(.002+.002*rnd(i*31+k)),yy]],'#31bc928e',Math.max(.45,h*.0013));}}
+ for(let i=0;i<5;i++){const yy=h*(.132+i*.010);for(let k=0;k<22-i*2;k++){const x=microX+k*w*.0051;line(c,[[x,yy],[x+w*(.002+.002*rnd(i*31+k)),yy]],'#31bc928e',Math.max(.45,h*.0013));}}
  const {px,py,iw}=cover;
  hudPhoto(c,img.cover,px-iw/2,py-iw/2,iw,iw);
  c.strokeStyle='#4bb49b50';c.lineWidth=1;c.strokeRect(px-iw/2,py-iw/2,iw,iw);

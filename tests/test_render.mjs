@@ -1,3 +1,4 @@
+import {HUD_BACKGROUND_ASSET,loadHudBackground} from './hud_background_asset.mjs';
 import {CLUB_DRIVER_ASSET,loadClubDriver} from './club_driver_asset.mjs';
 import {SUNSET_WATER_ASSET,loadSunsetWater} from './sunset_water_asset.mjs';
 import {CHROME_DJ_ASSET,loadChromeDjArt} from './chrome_dj_asset.mjs';
@@ -28,16 +29,18 @@ try {
   const chromeDjArt=await loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj'));
   const sunsetWaterImage=await loadSunsetWater(base,presets.find(p=>p.id==='02-sunset'));
   const clubDriverImage=await loadClubDriver(base,presets.find(p=>p.id==='04-club'));
+ const hudBackgroundImage=await loadHudBackground(base,presets.find(p=>p.id==='06-hud'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='06-hud'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated HUD background missing');render(ctx,p,m,loud,2,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'HUD atmospheric animation missing');const custom={cover,background:cover};render(ctx,p,m,loud,1,w,h,custom);const override=canvas.toBufferSync('png');render(ctx,p,m,loud,1,w,h,{...custom,[HUD_BACKGROUND_ASSET]:hudBackgroundImage});assert(override.equals(canvas.toBufferSync('png')),'HUD custom background must take precedence');}
     if(p.id==='14-lake'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated lake figure was not drawn');render(ctx,p,m,loud,1.3,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'Lake figure motion absent');}
     if(p.id==='09-cassette'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated cassette props were not drawn');}
     if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated background was not drawn');}
@@ -1817,3 +1820,14 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  console.log('Digital Resonance: 100 strokes, all 64 bands, quiet, floor reflections, four formats and deterministic raster PASS');
 }
+
+// HUD: entire photo + visible live panel moves together, with safe space for text.
+for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){
+ const p=w<=h,cover=hudCoverLayout(w,h),caps=hudCaptionBoxes(w,h,true);
+ const x=cover.px-cover.iw/2,y=cover.py-cover.iw/2,bottom=cover.py+cover.iw/2+cover.iw*.91*.51;
+ assert(y>=h*.05&&y<h*.08);assert(x>=w*.0245&&x+cover.iw<=w*.9755);
+ assert(bottom<h*.952);assert(caps.title.y+caps.title.h/2<caps.track.y-caps.track.h/2);
+ if(p)assert(bottom<caps.title.y-caps.title.h/2);
+ else {assert(x>=caps.title.x+caps.title.w/2);assert(Math.abs((x+cover.iw)/w-.955)<1e-9);assert(caps.title.y-caps.title.h/2<h*.23);assert(caps.track.y<h*.72);}
+}
+console.log('HUD upper photo panel and raised text in all four aspect ratios: PASS');
