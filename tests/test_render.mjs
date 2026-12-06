@@ -1290,9 +1290,19 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestTrunks}=await import('../web/engine.js');
+ const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestTrunks,snowForestMistDensity}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const q=emptySignal(),l=snowForestLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w);assert(snowForestSpectrum(w,h,q).every(b=>b.height===0));for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const bars=snowForestSpectrum(w,h,s);assert.equal(bars.length,64);assert(bars[i].height>0);assert(bars.every((b,j)=>j===i||b.height===0));}const flakes=snowForestFlakes(w,h,8);assert.equal(flakes.length,420);assert.deepEqual(flakes,snowForestFlakes(w,h,8));assert.notDeepEqual(flakes,snowForestFlakes(w,h,8+1/60));assert(flakes.every(p=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.alpha>=0&&p.alpha<=1&&p.slope>=.28&&p.slope<=.79));const trunks=snowForestTrunks(w,h);assert.equal(trunks.length,194);assert(trunks.every(p=>p.width>0&&p.base>h*.6&&p.base<h));const next=snowForestFlakes(w,h,8+1/60);const moving=flakes.filter((p,i)=>p.x>w*.1&&p.x<w*.9&&p.y>h*.1&&p.y<h*.9&&next[i].x>p.x&&next[i].y<p.y);assert(moving.length>flakes.length*.35);}
- console.log('Snow forest: real 64-band spectrum, layered deterministic wind and geometry PASS');
+ for(let layer=0;layer<3;layer++)for(let i=0;i<=100;i++)for(let j=0;j<=30;j++){const x=i/100,y=j/30,a=snowForestMistDensity(x,y,layer);assert(a>=0&&a<=1);assert(Math.abs(a-snowForestMistDensity(x+.0001,y,layer))<.015);}
+ assert(snowForestMistDensity(.5,.82)>snowForestMistDensity(.5,.25)*10);
+ for(const [w,h] of [[640,360],[360,640],[640,640],[640,800]]){
+  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'snowForest'},s=emptySignal(),m={title:'Әуен / Снежный лес'};
+  const flakes=snowForestFlakes(w,h,8);assert(flakes.some(p=>p.point&&p.tail===0));assert(flakes.some(p=>!p.point&&p.soft===2&&p.tail>0));
+  render(ctx,p,m,s,1,w,h);const before=canvas.toBufferSync('png');
+  render(ctx,p,m,s,1.5,w,h);assert(!before.equals(canvas.toBufferSync('png')),'Snow and mist must animate in silence');
+  render(ctx,p,m,s,1,w,h);assert(before.equals(canvas.toBufferSync('png')),'Snow must be deterministic after seek');
+  s.bands[3]=1;render(ctx,p,m,s,1,w,h);assert(!before.equals(canvas.toBufferSync('png')),'Spectrum must react to audio');
+ }
+ console.log('Snow forest: independent 64-band spectrum, depth mist, varied flakes, full raster and deterministic seek PASS');
 }
 
 {
