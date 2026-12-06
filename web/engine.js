@@ -8613,6 +8613,21 @@ function cyanCrowdCell(c,art,index,x,y,w,h,crop=[0,0,1,1]){
  const cw=(art.naturalWidth||art.width)/4,ch=(art.naturalHeight||art.height)/3;
  const [u,v,sw,sh]=crop;c.drawImage(art,(index%4+u)*cw,(Math.floor(index/4)+v)*ch,sw*cw,sh*ch,x,y,w,h);
 }
+// Use the actual high-resolution generated figures for full-size rendering.
+// Only tiny preview sprites use one cached half-resolution atlas, never a per-person surface.
+const cyanCrowdPeopleMipCache=new WeakMap();
+export function cyanCrowdPeopleResolution(projectedSize,preview=true){
+ return preview&&Number.isFinite(projectedSize)&&projectedSize<88?'half':'full';
+}
+export function cyanCrowdPeopleMip(c,art){
+ const w=art.naturalWidth||art.width,h=art.naturalHeight||art.height;
+ if(!(w>=800&&h>=640))return art;
+ let mip=cyanCrowdPeopleMipCache.get(art);if(mip)return mip;
+ mip=stageCanvas(c,w/2,h/2);
+ const g=mip.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.drawImage(art,0,0,mip.width,mip.height);
+ cyanCrowdPeopleMipCache.set(art,mip);return mip;
+}
 function cyanCrowdBody(c,art,body,x,y,w,h){
  const cw=(art.naturalWidth||art.width)/5,ch=(art.naturalHeight||art.height)/4;
  c.drawImage(art,(body%5)*cw,Math.floor(body/5)*ch,cw,ch,x,y,w,h);
@@ -8719,7 +8734,7 @@ export function cyanCrowdVisible(p,v,view,hasPeople=true){
  const pad=4;
  return !(maxX+pad<view.left||minX-pad>view.right||maxY+pad<view.top||minY-pad>view.bottom);
 }
-function cyanCrowdLive(c,art,people,t,s,cache,view){
+function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1){
  const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78));
  if(cache)c.drawImage(cache.stage,0,0,1078,604);else cyanCrowdPaintStage(c,art);
  for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94,y=116+Math.sin(t*.47+i)*27;
@@ -8734,7 +8749,7 @@ function cyanCrowdLive(c,art,people,t,s,cache,view){
   // Measured shoulder anchors and independent elbow/wrist axes; all twenty remain live.
   cyanCrowdArm(c,art,-z*leftAnchor,shoulder,armSize,-1,v.left);
   cyanCrowdArm(c,art,z*rightAnchor,shoulder,armSize,1,v.right);
-  if(people)cyanCrowdBody(c,people,p.body,-z*.5,-z,z,z);
+  if(people){const bodyArt=cyanCrowdPeopleResolution(z*pixelScale,!!cache)==='half'?cyanCrowdPeopleMip(c,people):people;cyanCrowdBody(c,bodyArt,p.body,-z*.5,-z,z,z);}
   else cyanCrowdCell(c,art,p.body%4,-z*.5,-z,z,z);
   c.restore();
  }
@@ -8747,7 +8762,7 @@ function cyanCrowd(c,w,h,s,t,m,images){
  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
  const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z,art=images?.['cyan-crowd-art.webp'],preview=s.previewPerformance===true;
  const cache=preview&&art&&!images?.background?cyanCrowdPreviewResources(c,art):null;
- if(art&&!images?.background){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,preview?cyanCrowdStageView(w,h,cx,cy,zoom,z):null);c.restore();}else if(!images?.background)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
+ if(art&&!images?.background){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,preview?cyanCrowdStageView(w,h,cx,cy,zoom,z):null,Math.min(c.canvas.width/w,c.canvas.height/h)*z*zoom);c.restore();}else if(!images?.background)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
  if(images?.background){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,images.background,w,h);c.restore();}c.restore();
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
  c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#2de0f0');c.globalCompositeOperation='source-over';rect(c,cx-r,cy-r,2*r,2*r,'rgba(0,166,192,.16)');

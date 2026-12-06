@@ -7,7 +7,7 @@ export async function loadCyanCrowdArt(base,preset){
  const assets={};
  for(const [name,sha,width,height] of [
   ['cyan-crowd-art.webp','c205058364778dd37e6bc65cb1cb4c891431bfe1cf7c210a46c2f095df5b7f49',512,384],
-  ['cyan-crowd-people.webp','230ce3b9f8c6f88a63ebe1066ea703ad05668848d3375ad3b73d512da3138530',400,320]
+  ['cyan-crowd-people.webp','e7ec022207cd8f98098db3be9ea5e9097da90a712fa2436e5c20e365ef25db62',800,640]
  ]){
   const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision));
   assert(res.ok);assert.equal(res.headers.get('content-type'),'image/webp');
