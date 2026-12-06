@@ -31,7 +31,7 @@ rows=[
 ('22-silver-orbit','22 · Серебряная орбита','silverOrbit',[A,T],[C,BG],{},'Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.','12.mp4'),
 ('23-chrome-dj','23 · Ночной диджей','chromeDj',[],[],{},'Анимированная девушка-диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы и светящийся пульт.','13.mp4'),
 ('24-turbine-corridor','24 · Турбинный коридор','turbineCorridor',[A,T],[],{},'Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.','14.mp4'),
-('25-night-drive','25 · Ночной разгон','nightDrive',[A,T,field('extra','Дополнительная подпись','SONOMOTION')],[],{},'Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.','15.mp4'),
+('25-night-drive','25 · Ночной разгон','nightDrive',[A,T],[],{},'Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.','15.mp4'),
 ('26-moon-drift','26 · Лунный дрифт','moonDrift',[A,T],[],{},'Синий классический автомобиль на ночном повороте, луна, дым шин, объёмная геометрия, смена ракурсов, свет фар и тонкий музыкальный спектр.','16.mp4'),
 ('27-midnight-lyrics','27 · Ночные строки','midnightLyrics',[A,T,H,field('lyrics','Строки по времени (LRC)','',type='lyrics')],[],{},'Чёрный автомобиль в ночном городе, мокрый асфальт, отражения фар и вывесок, смена ракурсов, редактируемые строки LRC, тонкая музыкальная волна.','17.mp4'),
 ('28-moonlit-resonance','28 · Лунный резонанс','moonlitResonance',[H],[],{},'Тёмное лунное море, живое отражение луны, перспективное голубое кольцо спектра, расходящиеся волны, тонкая надпись и время.','18.mp4'),
@@ -90,6 +90,9 @@ def build_presets(destination):
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
+        elif scene == 'nightDrive':
+            manifest['assets'] = ['night-drive-art.webp']
+            manifest['status'] = 'six original generated night driving layers and directional tail-light spectrum'
         elif scene == 'turbineCorridor':
             manifest['assets'] = ['turbine-atlas.webp']
             manifest['status'] = 'six original generated industrial materials, rotating fans and transient-only light'

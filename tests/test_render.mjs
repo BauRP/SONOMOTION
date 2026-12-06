@@ -1,3 +1,4 @@
+import {NIGHT_DRIVE_ASSET,loadNightDriveArt} from './night_drive_asset.mjs';
 import {TURBINE_ATLAS_ASSET,loadTurbineAtlas} from './turbine_atlas_asset.mjs';
 import {SILVER_ORBIT_ASSET,loadSilverOrbitAsset} from './silver_orbit_asset.mjs';
 import {HUD_BACKGROUND_ASSET,loadHudBackground} from './hud_background_asset.mjs';
@@ -34,16 +35,18 @@ try {
  const hudBackgroundImage=await loadHudBackground(base,presets.find(p=>p.id==='06-hud'));
  const silverOrbitImage=await loadSilverOrbitAsset(base,presets.find(p=>p.id==='22-silver-orbit'));
  const turbineAtlas=await loadTurbineAtlas(base,presets.find(p=>p.id==='24-turbine-corridor'));
+ const nightDriveArt=await loadNightDriveArt(base,presets.find(p=>p.id==='25-night-drive'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='25-night-drive'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated night drive art missing');render(ctx,p,{...m,extra:'REMOVED'},loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Removed credit still rendered');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Road motion in silence missing');}
     if(p.id==='24-turbine-corridor'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated turbine textures missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet turbine motion missing');}
     if(p.id==='22-silver-orbit'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated silver orbit cover missing');render(ctx,p,m,loud,1,w,h,{cover});const custom=canvas.toBufferSync('png');assert(!b.equals(custom),'Custom silver orbit cover ignored');render(ctx,p,m,loud,1,w,h,{cover,[SILVER_ORBIT_ASSET]:silverOrbitImage});assert(custom.equals(canvas.toBufferSync('png')),'User cover must take precedence');}
     if(p.id==='06-hud'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated HUD background missing');render(ctx,p,m,loud,2,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'HUD atmospheric animation missing');const custom={cover,background:cover};render(ctx,p,m,loud,1,w,h,custom);const override=canvas.toBufferSync('png');render(ctx,p,m,loud,1,w,h,{...custom,[HUD_BACKGROUND_ASSET]:hudBackgroundImage});assert(override.equals(canvas.toBufferSync('png')),'HUD custom background must take precedence');}
@@ -1523,7 +1526,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  assert(nightDriveWave(q,0).every(p=>p.y===0));for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(nightDriveWave(s,2).some(p=>p.y!==0));}
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=nightDriveLayout(w,h,3,a);assert(l.carX>=0&&l.carX+l.cw<=w&&l.carY>=0&&l.floor<h);assert.equal(nightDriveProject(l,0,0),null);assert(nightDriveProject(l,2,5)[0]>nightDriveProject(l,2,25)[0]);assert.deepEqual(l,nightDriveLayout(w,h,3,a));}
  for(let i=0;i<180;i++){const t=i/60;for(const side of [-1,1]){const p=nightDriveTraffic(t,4,side);assert(p.z>=.65&&p.fade>=0&&p.fade<=1);assert.deepEqual(nightDriveBoltPoints(t,side,0,.8),nightDriveBoltPoints(t,side,0,.8));}}
- console.log('Night drive: shared road perspective, all frequency bands, stable geometry, deterministic electricity PASS');
+ const {nightDriveTailSegments,nightDriveSuspension,nightDriveAtlasRect}=await import('../web/engine.js');
+ assert(nightDriveTailSegments(q).every(p=>p.fill===0));
+ for(let j=0;j<=100;j++){const sig=emptySignal();sig.bands.fill(j/100);sig.bass=j/100;const seg=nightDriveTailSegments(sig),left=seg.filter(p=>p.side===-1),right=seg.filter(p=>p.side===1);assert.equal(left.length,12);assert.equal(right.length,12);assert(left.every((p,i)=>!i||p.x<left[i-1].x&&p.fill<=left[i-1].fill));assert(right.every((p,i)=>!i||p.x>right[i-1].x&&p.fill<=right[i-1].fill));assert.deepEqual(left.map(p=>p.fill),right.map(p=>p.fill));}
+ for(const key of ['car','road','sky','city','lamp','shoulder']){const [x,y,w,h]=nightDriveAtlasRect(key);assert(x>=0&&y>=0&&x+w<=512&&y+h<=256);}
+ assert.notDeepEqual(nightDriveSuspension(0),nightDriveSuspension(.3));for(let j=1;j<12;j++){const t=j*1.37,a=nightDriveSuspension(t-1e-7),b=nightDriveSuspension(t+1e-7);assert(Math.abs(a.heave-b.heave)<.00002&&Math.abs(a.roll-b.roll)<.00002);}
+ console.log('Night drive: shared road perspective, mirrored tail-lights, suspension, all frequency bands, stable geometry, deterministic electricity PASS');
 }
 
 {
