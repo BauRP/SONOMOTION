@@ -6715,7 +6715,7 @@ function midnightLyrics(c,w,h,s,t,m,img={}){
 export function moonlitResonanceLayout(w,h){
  const u=Math.min(w,h),compact=w/h<1.3,cx=w*.5,hy=h*.347;
  const rx=Math.min(w*(compact?.405:.244),h*.445),ry=rx*.181;
- return {w,h,u,cx,hy,moonY:h*.218,moonR:u*.0215,rx,ry,cy:h*.606,
+ return {w,h,u,cx,hy,moonY:h*.218,moonR:u*.0255,rx,ry,cy:h*.606,
  title:{x:cx,y:h*.803,w:w*.83,h:h*.039,size:Math.min(u*.023,w*.034),safeInk:true},
  timerY:h*.841,barY:h*.868,barW:Math.min(w*.54,u*.396)};
 }
@@ -6727,7 +6727,7 @@ export function moonlitResonanceBands(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  return b.map((v,i)=>{
   const prev=b[Math.max(0,i-1)],next=b[Math.min(63,i+1)],local=(v*2+prev+next)/4,peak=Math.max(0,v-(prev+next)*.5);
-  return clamp(Math.pow(.69*local+.31*peak,.91)*(.16+.84*Math.exp(-i/21)));
+  return clamp(Math.pow(.69*local+.31*peak,.91)*(.40+.60*Math.exp(-i/29))*1.06);
  });
 }
 // Fold the frequency order around each lobe, keeping every input exactly once
@@ -6748,8 +6748,10 @@ export function moonlitResonanceBars(w,h,s,t){
   const x=l.cx+l.rx*Math.cos(angle),y=l.cy+l.ry*Math.sin(angle);
   const water=moonlitResonanceHeight((x-l.cx)/l.rx*2.5,3.5-depth*1.5,t),v=values[band];
   const secondary=arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15;
-  const level=clamp(v*(arc===1?frontGain:rearGain)+secondary*values[band]*mid);
-  const height=level*l.u*(arc===1?.158:.143)*(.78+.22*depth),baseline=y+water*l.u*.0020;
+  const high=clamp(Number(s.high)||0),range=band<24?0:band<45?mid:high;
+  const gain=arc===1?frontGain:rearGain;
+  const level=clamp(v*(gain+(1-gain)*range*.30)+secondary*values[band]*mid);
+  const height=level*l.u*(arc===1?.169:.153)*(.78+.22*depth),baseline=y+water*l.u*.0020;
   out.push({arc,band,x,y:baseline,height,width:Math.max(.64,l.u*(.00105+.0019*depth)),depth,level});
  }return out.sort((a,b)=>a.depth-b.depth);
 }
@@ -6873,8 +6875,53 @@ function moonlitResonanceRing(c,l,s,t){
   c.fillStyle='rgba(191,230,240,'+(glow*.80)+')';c.fillRect(x-bw*.15,top,Math.max(.35,bw*.30),a.height*.82);
  }c.restore();
 }
-function moonlitResonance(c,w,h,s,t,m){
- const l=moonlitResonanceLayout(w,h);moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);moonlitResonanceRing(c,l,s,t);
+
+const moonlitPhotoCache=new WeakMap();
+function moonlitReflectionTile(c,art){
+ let tile=moonlitPhotoCache.get(art);if(tile)return tile;
+ tile=stageCanvas(c,160,160);const g=tile.getContext('2d');
+ g.drawImage(art,160,160,160,160,0,0,160,160);
+ g.globalCompositeOperation='destination-in';
+ g.fillStyle=grad(g,0,0,160,0,[[0,'#00000000'],[.19,'#00000000'],[.38,'#000000b0'],[.5,'#000000ff'],[.62,'#000000b0'],[.81,'#00000000'],[1,'#00000000']]);
+ g.fillRect(0,0,160,160);g.globalCompositeOperation='source-over';
+ moonlitPhotoCache.set(art,tile);return tile;
+}
+export function moonlitPhotoRows(l,t){
+ const n=112,span=l.h-l.hy,rows=[];
+ for(let i=0;i<n;i++){
+  const f=(i+.5)/n,phase=t*1.15-f*11.6,env=Math.sin(Math.PI*f);
+  const sy=clamp(2+152*f+env*(2.4*Math.sin(phase)+1.0*Math.sin(phase*1.7+t*.3)),1,155);
+  const sx=clamp(3+2.1*Math.sin(t*.38+f*5.6)+.8*Math.sin(phase),.1,6);
+  const y=l.hy+span*i/n,dy=span/n+.55;
+  const shift=l.u*(.002+.009*f)*Math.sin(phase*.8+t*.2);
+  const width=Math.min(l.w*.64,l.u*(.40+.24*f));
+  rows.push({f,sx,sy,y,dy,shift,width,alpha:.58+.19*Math.sin(phase)*env});
+ }return rows;
+}
+function moonlitPhotoSky(c,l,t,art){
+ const sway=1.5*Math.sin(t*.065),u=l.u,r=l.moonR;
+ c.drawImage(art,163+sway,2,154,156,0,0,l.w,l.hy+1);
+ const glow=c.createRadialGradient(l.cx,l.moonY,r*.42,l.cx,l.moonY,u*.34);
+ glow.addColorStop(0,'rgba(111,162,235,.38)');glow.addColorStop(.10,'rgba(63,116,205,.27)');glow.addColorStop(.35,'rgba(39,79,151,.18)');glow.addColorStop(1,'rgba(23,51,106,0)');
+ c.fillStyle=glow;c.fillRect(0,0,l.w,l.hy+1);
+ c.save();c.beginPath();c.arc(l.cx,l.moonY,r,0,Math.PI*2);c.clip();
+ c.drawImage(art,0,160,160,160,l.cx-r,l.moonY-r,r*2,r*2);c.restore();
+}
+function moonlitPhotoWater(c,l,t,art){
+ const rows=moonlitPhotoRows(l,t),tile=moonlitReflectionTile(c,art);
+ c.save();c.beginPath();c.rect(0,l.hy,l.w,l.h-l.hy);c.clip();
+ c.fillStyle='#081321';c.fillRect(0,l.hy,l.w,l.h-l.hy);
+ for(const a of rows)c.drawImage(art,a.sx,a.sy,152,1.8,0,a.y,l.w,a.dy);
+ c.globalCompositeOperation='screen';
+ for(const a of rows){c.globalAlpha=a.alpha;c.drawImage(tile,0,a.sy,160,1.8,l.cx+a.shift-a.width*.5,a.y,a.width,a.dy);}
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';
+ c.fillStyle=grad(c,0,l.hy,0,l.h,[[0,'rgba(13,25,44,.15)'],[.23,'rgba(5,9,19,.02)'],[1,'rgba(4,8,16,.24)']]);c.fillRect(0,l.hy,l.w,l.h-l.hy);
+ c.restore();
+ c.fillStyle=grad(c,0,l.hy-l.h*.012,0,l.hy+l.h*.035,[[0,'#101b2c00'],[.28,'#15243a30'],[1,'#101b2c00']]);c.fillRect(0,l.hy-l.h*.012,l.w,l.h*.047);
+}
+function moonlitResonance(c,w,h,s,t,m,img={}){
+ const l=moonlitResonanceLayout(w,h),art=img['moonlit-art.webp'];
+ if(art?.width===320&&art?.height===320){moonlitPhotoSky(c,l,t,art);moonlitPhotoWater(c,l,t,art);}else{moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);}moonlitResonanceRing(c,l,s,t);
  // Vignette preserves the central moonlight path and the dark outer water.
  const v=c.createRadialGradient(l.cx,h*.45,l.u*.16,l.cx,h*.45,Math.max(w,h)*.69);
  v.addColorStop(0,'#00000000');v.addColorStop(.58,'#00000000');v.addColorStop(1,'#00000045');c.fillStyle=v;c.fillRect(0,0,w,h);
