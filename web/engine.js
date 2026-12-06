@@ -7242,20 +7242,30 @@ export function stormHazeDrive(s){
  const groups=Array.from({length:5},(_,j)=>{const a=bands.slice(Math.floor(j*64/5),Math.floor((j+1)*64/5));return .72*Math.max(...a)+.28*a.reduce((n,v)=>n+v,0)/a.length;});
  return {groups,attack:clamp(.50*(s.onset||0)+.32*(s.beat||0)+.18*(s.bass||0)),energy:clamp(s.energy||0)};
 }
+// Five cloud regions; twenty independent original discharge images.
+// Time chooses geometry, never creates musical energy.
+const stormAnchors=[[.18,.20],[.79,.19],[.12,.72],[.83,.79],[.56,.12]];
+export function stormHazeBoltRect(i){
+ const j=((Math.floor(i)%20)+20)%20,row=Math.floor(j/5),edges=[109,146,182,220,264];
+ return {sx:(j%5)*80+1,sy:edges[row]+1,sw:78,sh:edges[row+1]-edges[row]-2};
+}
 export function stormHazePackets(s,t){
- const a=stormHazeDrive(s),out=[];
- // Select spatially separate cloud cavities; keep brightness gated by the
- // actual signal, not by a periodic timer masquerading as musical attacks.
+ const a=stormHazeDrive(s),out=[],time=Math.max(0,Number(t)||0),slot=Math.floor(time/.32),phase=time/.32-slot;
  const pulse=clamp((a.attack-.30)/.52);
- const scores=a.groups.map((v,j)=>v*(.58+.42*Math.sin(t*.67+j*2.399)**2));
+ const scores=a.groups.map((v,j)=>v*(.58+.42*Math.sin(time*.67+j*2.399)**2));
  const strongest=Math.max(...scores);
  for(let j=0;j<5;j++){
-  const phase=t*(.34+j*.063)+j*2.399,turn=t*(.24+j*.031)+j*1.71;
-  const x=.50+.49*Math.sin(phase),y=.50+.52*Math.cos(turn);
+  const turn=time*(.20+j*.027)+j*1.71,angle=time*(.27+j*.043)+j*2.399,anchor=stormAnchors[j];
+  const x=clamp(anchor[0]+.10*Math.sin(angle)),y=clamp(anchor[1]+.09*Math.cos(turn));
   const preference=strongest>0?Math.pow(scores[j]/strongest,5):0;
   const level=clamp(a.groups[j]*(.26+.33*preference)+.18*a.attack*preference);
   const flash=Math.pow(pulse,1.25)*preference*clamp(a.groups[j]*1.4);
-  out.push({x,y:clamp(y),angle:.28*Math.sin(phase*.73+j),size:.33+.14*Math.sin(turn*.82+j),level,flash});
+  const bolt=(slot*7+j*3)%20,seed=stageHash(slot,j,3301);
+  // Hold shape during each discharge; reduce brightness near the transition.
+  const envelope=.56+.44*Math.sin(Math.PI*phase)**.65;
+  const flicker=envelope*(.76+.24*Math.sin(phase*13+seed*6.28)**2);
+  const strikeX=clamp(x+.15*(stageHash(slot,j,3302)-.5)),strikeY=clamp(y+.12*(stageHash(slot,j,3303)-.5));
+  out.push({x,y,angle:.20*Math.sin(angle*.73+j),size:.32+.09*Math.sin(turn*.82+j),level,flash,bolt,strikeX,strikeY,flicker,flip:seed<.5?-1:1,rotation:(seed-.5)*.42});
  }return out;
 }
 function stormHazeTexture(c,j){
@@ -7271,31 +7281,51 @@ function stormHazeTexture(c,j){
   d[i]=Math.round(3+rim*9);d[i+1]=Math.round(48+rim*116+body*22);d[i+2]=Math.round(97+rim*126+body*23);d[i+3]=Math.round(clamp(a)*255);
  });
 }
-function stormHazeClouds(c,l,s,t){
+// Cache decoded cloud tiles, not individual frame images.
+const stormCloudCache=new WeakMap();
+function stormHazePhotoTiles(c,art){
+ let tiles=stormCloudCache.get(art);if(tiles)return tiles;
+ tiles=Array.from({length:5},(_,j)=>alpinePhotoPatch(c,art,j*72,2,112,104));
+ stormCloudCache.set(art,tiles);return tiles;
+}
+function stormHazeFallbackBolt(c,p,r,f){
+ // Legacy imported presets still get a real branching channel.
+ const points=[[0,-.54*r]];
+ for(let i=1;i<=12;i++)points.push([(stageHash(p.bolt,i,3312)-.5)*r*.72,(-.54+i*.09)*r]);
+ c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+ for(const k of [3,6,9]){const [x,y]=points[k],direction=stageHash(p.bolt,k,3313)<.5?-1:1;c.moveTo(x,y);for(let j=1;j<=4;j++)c.lineTo(x+direction*r*(.08*j+.055*stageHash(p.bolt,k+j,3314)),y+r*j*.065);}
+ c.lineJoin='round';c.lineCap='round';c.strokeStyle='rgba(10,104,235,'+(.24*f)+')';c.lineWidth=r*.037;c.stroke();c.strokeStyle='rgba(165,232,255,'+(.86*f)+')';c.lineWidth=Math.max(.75,r*.007);c.stroke();
+}
+function stormHazeClouds(c,l,s,t,art){
  const {w,h,u}=l,packets=stormHazePackets(s,t);
  c.fillStyle='#081b32';c.fillRect(0,0,w,h);
  const v=c.createRadialGradient(w*.50,h*.48,u*.04,w*.50,h*.48,Math.max(w,h)*.63);
  v.addColorStop(0,'#0a223b');v.addColorStop(.57,'#0a1c32');v.addColorStop(1,'#08182d');c.fillStyle=v;c.fillRect(0,0,w,h);
+ const generated=art?.width===400&&art?.height===264,tiles=generated?stormHazePhotoTiles(c,art):null;
+ const cloud=(p,j,opacity,front=false)=>{
+  const r=u*p.size,tex=tiles?tiles[j]:stormHazeTexture(c,j);
+  c.save();c.translate(p.x*w,p.y*h);c.rotate(p.angle);c.globalAlpha=clamp(opacity);
+  c.drawImage(tex,-r*1.55+(front?r*.10*Math.sin(t*.34+j):0),-r*.98,r*3.10,r*1.96);c.restore();
+ };
+ // Distant clouds, lightning and foreground clouds are independent layers.
  c.save();c.globalCompositeOperation='screen';
+ for(let j=0;j<packets.length;j++)cloud(packets[j],j,.045+.48*packets[j].level);
  for(let j=0;j<packets.length;j++){
-  const p=packets[j],x=p.x*w,y=p.y*h,r=u*p.size,tex=stormHazeTexture(c,j);
-  c.save();c.translate(x,y);c.rotate(p.angle);
-  c.globalAlpha=.055+.59*p.level;c.drawImage(tex,-r*1.40,-r,r*2.80,r*2);
-  c.save();c.rotate(-p.angle*.7+.13*Math.sin(t*.41+j));
-  const drift=r*.12*Math.sin(t*.55+j);
-  c.globalAlpha=.024+.21*p.level;c.drawImage(tex,-r*1.52+drift,-r*.96,r*2.95,r*2.04);c.restore();c.globalAlpha=1;
-  if(p.flash>0){
-   // Backlight, irregular illuminated cloud and a very small white hot core
-   // have the same center and envelope. The broad glow is intentionally
-   // cyan, with white reserved for the strongest accents.
-   const hx=r*.12*Math.sin(t*.66+j),hy=r*.11*Math.cos(t*.53+j),f=p.flash;
-   nightDriveGlow(c,hx,hy,r*1.55,r*1.16,'0,98,170',f*.86);
-   nightDriveGlow(c,hx,hy,r*.78,r*.60,'0,177,238',f*.92);
-   c.globalAlpha=.88*f;c.drawImage(tex,-r*1.36+hx,-r*.99+hy,r*2.72,r*1.98);c.globalAlpha=1;
-   nightDriveGlow(c,hx,hy,r*.32,r*.24,'64,219,255',f*.95);
-   nightDriveGlow(c,hx,hy,r*.12,r*.09,'234,253,255',Math.pow(f,1.65));
-  }c.restore();
+  const p=packets[j],r=u*p.size,f=p.flash*p.flicker;if(f<=0)continue;
+  c.save();c.translate(p.strikeX*w,p.strikeY*h);c.rotate(p.rotation);c.scale(p.flip,1);
+  if(generated){
+   const {sx,sy,sw,sh}=stormHazeBoltRect(p.bolt);
+   const bw=r*2.65,bh=bw*sh/sw;c.globalAlpha=clamp(f*1.12);c.drawImage(art,sx,sy,sw,sh,-bw/2,-bh/2,bw,bh);
+  }else stormHazeFallbackBolt(c,p,r,f);
+  c.restore();
+  // The same irregular cloud surface is illuminated, without a white disk.
+  cloud(p,j,.65*f);
  }
+ c.restore();
+ c.save();
+ for(let j=0;j<packets.length;j++){const p=packets[j];cloud(p,j,.09+.17*p.level+.26*p.flash*p.flicker,true);}
+ c.globalCompositeOperation='screen';
+ for(let j=0;j<packets.length;j++){const p=packets[j];cloud(p,j,.025+.12*p.level+.37*p.flash*p.flicker,true);}
  nightDriveGlow(c,l.cx,l.cy,l.title.w*.98,l.mark.h*1.04,'0,79,145',.21+.13*stormHazeDrive(s).energy);c.restore();
 }
 function stormHazeMark(c,b,a){
@@ -7327,7 +7357,7 @@ function stormHazeTitle(c,l,m,a){
   c.strokeStyle=rim;c.lineWidth=l.u*.0012;c.strokeText(text,0,0);c.restore();
  });
 }
-function stormHaze(c,w,h,s,t,m){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,s,t);stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
+function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,s,t,img['storm-art.webp']);stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
 
 
 // 31 — Mystic candle. Original procedural candle, storm window and fleeting apparition.
