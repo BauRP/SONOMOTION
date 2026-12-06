@@ -8551,7 +8551,7 @@ export function cyanCrowdCast(){
    x:(i+.5+(rand(5)-.5)*.47+(row===1?.24:0))*1078/count,
    y:[508,602,720][row]+(rand(6)-.5)*37,
    size:[137,193,259][row]*(.88+rand(7)*.24),
-   armScale:.88+rand(8)*.18,pausePhase:rand(9)*TAU,lean:.65+rand(10)*.7});
+   armScale:[1.04,1.24,1.48][row]*(.94+rand(8)*.14),pausePhase:rand(9)*TAU,lean:.65+rand(10)*.7});
  }return out;
 }
 const cyanLiveCast=cyanCrowdCast();
@@ -8563,19 +8563,19 @@ export function cyanCrowdPose(p,t,s={}){
   energy=clamp(Number(s.energy)||0),pulse=Math.max(bass*.72,attack*.85,band*.42),
   vigorous=p.role===4?1.38:p.role===5?.44:1,
   breath=.5+.5*Math.sin(phase*.19+p.pausePhase),
-  active=.50+.50*cyanSmooth((breath-.10)/.60),
+  active=.76+.24*cyanSmooth((breath-.10)/.60),
   sway=(Math.sin(phase*.51)*.055+Math.sin(phase*.23+.9)*.022)*p.strength*vigorous*p.lean,
   bob=(Math.sin(phase)*.021+Math.cos(phase*.5)*.013)*vigorous*active-pulse*.025*p.strength,
   raise=.5+.5*Math.sin(phase*.31+p.pausePhase);
  const wantsL=[0,1,1,0,1,0,1][p.role],wantsR=[1,0,1,1,1,0,1][p.role];
  const arm=(side,wants)=>{
   const alternating=p.role===6?(side<0?raise:1-raise):1;
-  const reach=wants?cyanSmooth(alternating)*active*(.70+.30*Math.max(energy,pulse)):0;
+  const reach=wants?cyanSmooth(alternating)*active*(.90+.10*Math.max(energy,pulse)):0;
   const wave=Math.sin(phase*(p.role===3?.58:1)+side*.6)*.30*p.strength*vigorous;
   // Continuous shoulder rotation and elbow bend; no teleporting hands or changing limb lengths.
   return {angle:2.65*(1-reach)+reach*(.21+wave+.09*side),
    lift:1,gesture:p.role===3?2:p.role===4?1:0,
-   bend:.18+.34*(1-reach)+Math.sin(phase+.65+side)*.13*active,
+   bend:clamp(.13+.34*(1-reach)+Math.sin(phase+.65+side)*.11*active,.025,.65),
    wrist:Math.sin(phase*1.31+side)*.09*reach,reach};
  };
  return {sway,bob,tilt:sway*.85,left:arm(-1,wantsL),right:arm(1,wantsR),pulse};
@@ -8587,8 +8587,8 @@ export function cyanCrowdDjPose(t,s={}){
   stride=Math.sin(stepPhase)*Math.abs(velocity);
  const request=.5+.5*Math.sin(time*TAU/3.7);
  return {x:538+95*Math.sin(phase),step:stride,bob:Math.abs(stride)*3+pulse*2,
-  left:.22+1.65*(1-cyanSmooth(request))+.15*Math.sin(time*2.2)-pulse*.16,
-  right:.22+1.65*(1-cyanSmooth(1-request))+.17*Math.sin(time*1.9+1)-pulse*.16,
+  left:.15+1.23*(1-cyanSmooth(request))+.12*Math.sin(time*2.2)-pulse*.12,
+  right:.15+1.23*(1-cyanSmooth(1-request))+.14*Math.sin(time*1.9+1)-pulse*.12,
   direction:velocity,request};
 }
 function cyanCrowdCell(c,art,index,x,y,w,h,crop=[0,0,1,1]){
@@ -8599,17 +8599,38 @@ function cyanCrowdBody(c,art,body,x,y,w,h){
  const cw=(art.naturalWidth||art.width)/5,ch=(art.naturalHeight||art.height)/4;
  c.drawImage(art,(body%5)*cw,Math.floor(body/5)*ch,cw,ch,x,y,w,h);
 }
+// Joint positions measured in the generated 128x128 atlas cells, from proximal to distal.
+const cyanCrowdArmArt=[
+ [{cell:9,box:[36,78,48,46],a:[49,120],b:[67,84]},{cell:9,box:[52,38,29,52],a:[67,84],b:[65,43]},{cell:9,box:[37,4,47,45],a:[65,43],b:[64,8]}],
+ [{cell:10,box:[28,70,69,54],a:[47,120],b:[82,77]},{cell:10,box:[61,32,35,51],a:[82,77],b:[74,38]},{cell:10,box:[49,12,40,32],a:[74,38],b:[65,16]}],
+ [{cell:9,box:[36,78,48,46],a:[49,120],b:[67,84]},{cell:9,box:[52,38,29,52],a:[67,84],b:[65,43]},{cell:7,box:[81,3,23,34],a:[91,32],b:[91,6]}]
+];
+// Precompute source transforms once; no hypot/atan2 for every visible joint.
+const cyanCrowdArmParts=cyanCrowdArmArt.map(parts=>parts.map(({cell,box:[x,y,w,h],a:[ax,ay],b:[bx,by]})=>({
+ cell,x,y,w,h,offsetX:x-ax,offsetY:y-ay,srcLen:Math.hypot(bx-ax,by-ay),rotation:-Math.PI/2-Math.atan2(by-ay,bx-ax)
+})));
+const cyanCrowdShoulderArt=[[.28,.30,.61],[.24,.24,.64],[.31,.30,.60],[.26,.28,.65],[.28,.27,.61],[.30,.30,.61],[.24,.24,.65],[.30,.30,.61],[.23,.24,.62],[.32,.31,.60],[.28,.30,.62],[.30,.29,.61],[.25,.28,.61],[.30,.31,.61],[.26,.25,.62],[.29,.28,.62],[.24,.24,.64],[.32,.32,.61],[.28,.29,.62],[.31,.30,.61]];
+export function cyanCrowdArmGeometry(size,side,pose){
+ const upper=size*.43,fore=size*.39,hand=size*.18,angle=pose.angle,bend=pose.bend||0,wrist=pose.wrist||0;
+ const angles=[angle,angle-bend,angle-bend+wrist],lengths=[upper,fore,hand],points=[[0,0]];
+ for(let i=0;i<3;i++){const p=points[i];points.push([p[0]+side*Math.sin(angles[i])*lengths[i],p[1]-Math.cos(angles[i])*lengths[i]]);}
+ return {points,lengths,angles};
+}
+function cyanCrowdArmPart(c,art,part,len,width){
+ const {cell,x,y,w,h,offsetX,offsetY,srcLen,rotation}=part,
+  cw=(art.naturalWidth||art.width)/4,ch=(art.naturalHeight||art.height)/3;
+ c.save();c.scale(width,len/srcLen);c.rotate(rotation);
+ c.drawImage(art,(cell%4+x/128)*cw,(Math.floor(cell/4)+y/128)*ch,w/128*cw,h/128*ch,offsetX,offsetY,w,h);c.restore();
+}
 function cyanCrowdArm(c,art,x,y,size,side,pose){
- if(!pose)return;c.save();c.translate(x,y);c.scale(side,1);c.rotate(pose.angle);
- const L=size,W=L*.46,index=pose.gesture===2?7:pose.gesture===1?10:9;
- // Pointer is cropped from the generated raised index finger. All gestures share a shoulder anchor.
- const u=pose.gesture===2?.58:0,sw=pose.gesture===2?.37:1,sh=pose.gesture===2?.72:1;
- cyanCrowdCell(c,art,index,-W*.51,-L*.46,W,L*.46,[u,sh*.55,sw,sh*.45]);
- c.save();c.translate(0,-L*.44);c.rotate(-(pose.bend||0));
- cyanCrowdCell(c,art,index,-W*.51,-L*.40,W,L*.42,[u,sh*.18,sw,sh*.38]);
- c.translate(0,-L*.38);c.rotate(pose.wrist||0);
- cyanCrowdCell(c,art,index,-W*.51,-L*.18,W,L*.20,[u,0,sw,sh*.20]);
- c.restore();c.restore();
+ if(!pose)return;
+ const parts=cyanCrowdArmParts[pose.gesture]||cyanCrowdArmParts[0],upper=size*.43,fore=size*.39,hand=size*.18,width=size*.0074;
+ c.save();c.translate(x,y);c.scale(side,1);c.rotate(pose.angle);
+ cyanCrowdArmPart(c,art,parts[0],upper,width);
+ c.translate(0,-upper);c.rotate(-(pose.bend||0));
+ cyanCrowdArmPart(c,art,parts[1],fore,width);
+ c.translate(0,-fore);c.rotate(pose.wrist||0);
+ cyanCrowdArmPart(c,art,parts[2],hand,width);c.restore();
 }
 // A bounded preview cache keyed by decoded art; no growing per-frame or per-size maps.
 const cyanCrowdPreviewCache=new WeakMap();
@@ -8619,7 +8640,7 @@ export function cyanCrowdPreviewBudget(preview=false){
 }
 function cyanCrowdPaintStage(c,art){
  rect(c,0,0,1078,604,grad(c,0,0,0,604,[[0,'#73747a'],[.48,'#bcbcc0'],[1,'#25252a']]));
- cyanCrowdCell(c,art,11,0,-34,1078,612,[.03,.12,.94,.76]);
+ cyanCrowdCell(c,art,11,0,-34,1078,638,[4/128,24/128,118/128,79/128]);
 }
 function cyanCrowdPreviewResources(c,art){
  let a=cyanCrowdPreviewCache.get(art);if(a)return a;
@@ -8645,7 +8666,7 @@ function cyanCrowdPreviewDj(c,art,d,cache){
  const im=cache.dj,soft=cache.softDj,n=im.width,x=n/2,y=150;
  const g=im.getContext('2d');g.save();try{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.translate(x,y);cyanCrowdDrawDj(g,art,d);}finally{g.restore();}
  const q=soft.getContext('2d');q.save();try{q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,n,n);q.filter='blur(2px)';q.drawImage(im,0,0);}finally{q.restore();}
- c.save();c.globalAlpha*=.82;c.drawImage(soft,d.x-x,254-d.bob-y);c.restore();
+ c.save();c.globalAlpha*=.82;c.drawImage(soft,d.x-x*1.55,254-d.bob-y*1.55,n*1.55,n*1.55);c.restore();
 }
 function cyanCrowdLive(c,art,people,t,s,cache){
  const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78));
@@ -8654,14 +8675,14 @@ function cyanCrowdLive(c,art,people,t,s,cache){
   if(cache)cyanCrowdStamp(c,cache.white,x,y,210,215,.20+hit*.20);
   else nightDriveGlow(c,x,y,210,215,'255,255,255',.20+hit*.20);}
  if(cache)cyanCrowdPreviewDj(c,art,d,cache);
- else {c.save();c.globalAlpha=.82;c.filter='blur(2px)';c.translate(d.x,254-d.bob);cyanCrowdDrawDj(c,art,d);c.restore();}
+ else {c.save();c.globalAlpha=.82;c.filter='blur(2px)';c.translate(d.x,254-d.bob);c.scale(1.55,1.55);cyanCrowdDrawDj(c,art,d);c.restore();}
  for(const p of cyanLiveCast){
   const v=cyanCrowdPose(p,t,s),z=p.size;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
   c.rotate(v.tilt);
-  const shoulder=-z*.53,armSize=z*p.armScale;
-  // Lowered arms remain behind the corresponding torso; raised wrists are never detached.
-  cyanCrowdArm(c,art,-z*.29,shoulder,armSize,-1,v.left);
-  cyanCrowdArm(c,art,z*.29,shoulder,armSize,1,v.right);
+  const [leftAnchor,rightAnchor,shoulderY]=people?cyanCrowdShoulderArt[p.body]:[.27,.27,.61],shoulder=-z*(1-shoulderY),armSize=z*p.armScale;
+  // Measured shoulder anchors and independent elbow/wrist axes; all twenty remain live.
+  cyanCrowdArm(c,art,-z*leftAnchor,shoulder,armSize,-1,v.left);
+  cyanCrowdArm(c,art,z*rightAnchor,shoulder,armSize,1,v.right);
   if(people)cyanCrowdBody(c,people,p.body,-z*.5,-z,z,z);
   else cyanCrowdCell(c,art,p.body%4,-z*.5,-z,z,z);
   c.restore();
