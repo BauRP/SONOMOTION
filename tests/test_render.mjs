@@ -1261,7 +1261,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  assert.equal(christmasPulse(silent),0);assert(christmasPulse(active)>.8);const dark=christmasLighting(silent),lit=christmasLighting(active);for(const k of Object.keys(dark)){assert(lit[k]>dark[k]);assert(lit[k]<=1&&dark[k]>=0);}
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=christmasLayout(w,h);for(const b of [l.title,l.subtitle])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
-  const q=christmasBars(w,h,silent),a=christmasBars(w,h,active);assert.equal(q.length,a.length);assert(a.some((b,i)=>b.height>q[i].height));assert(q.every(b=>Math.abs(b.height-l.u*.004)<1e-8));assert(a.every(b=>b.height>=0&&b.height<l.u*.13&&b.x>0&&b.x<w));
+  const q=christmasBars(w,h,silent),a=christmasBars(w,h,active);assert.equal(q.length,a.length);assert(a.some((b,i)=>b.height>q[i].height));assert(q.every(b=>Math.abs(b.height-l.u*.004)<1e-8));assert(a.every(b=>b.height>=0&&b.height<=l.u*.323&&b.x>0&&b.x<w&&b.y-b.height>h*.50));const max=emptySignal();max.bands.fill(1);max.bass=max.beat=max.onset=1;assert(christmasBars(w,h,max).some(b=>b.height>=l.u*.30),'Spectrum must reach mid-tree at full peak');
   for(let bin=0;bin<64;bin++){const single=emptySignal();single.bands[bin]=1;const bars=christmasBars(w,h,single);assert(bars.some((b,i)=>b.height>q[i].height),'Christmas lost frequency '+bin);}
   const flakes=christmasSnow(w,h,8);assert.equal(flakes.length,450);assert.deepEqual(flakes,christmasSnow(w,h,8));assert.notDeepEqual(flakes,christmasSnow(w,h,8+1/60));assert(flakes.every(f=>f.x>=0&&f.x<=w&&f.y>=-h*.061&&f.y<=h*1.061&&f.alpha>=0&&f.alpha<=1));
  }
