@@ -942,7 +942,7 @@ const catalogEntries=new Map();let catalogFontVersion=0;
 // Revision-specific decoded stock thumbnail assets.
 const stockThumbnails=new Map();
 function stockThumbnail(p,asset){
- const allowed=p.id==='17-backstage'&&p.scene==='backstage'&&asset==='backstage-generated.jpg'||p.id==='19-dark-waters'&&p.scene==='darkWaters'&&['dark-sky.jpg','dark-boat.webp'].includes(asset)||p.id==='09-cassette'&&p.scene==='cassette'&&asset==='cassette-art.webp'||p.id==='14-lake'&&p.scene==='lake'&&asset==='lake-person.webp'||p.id==='15-christmas'&&p.scene==='christmas'&&asset==='christmas-art.webp'||p.id==='23-chrome-dj'&&p.scene==='chromeDj'&&asset==='chrome-dj-art.webp';
+ const allowed=p.id==='17-backstage'&&p.scene==='backstage'&&asset==='backstage-generated.jpg'||p.id==='19-dark-waters'&&p.scene==='darkWaters'&&['dark-sky.jpg','dark-boat.webp'].includes(asset)||p.id==='09-cassette'&&p.scene==='cassette'&&asset==='cassette-art.webp'||p.id==='14-lake'&&p.scene==='lake'&&asset==='lake-person.webp'||p.id==='15-christmas'&&p.scene==='christmas'&&asset==='christmas-art.webp'||p.id==='23-chrome-dj'&&p.scene==='chromeDj'&&asset==='chrome-dj-art.webp'||p.id==='02-sunset'&&p.scene==='sunset'&&asset==='sunset-water.jpg';
  if(!allowed||!p.assets?.includes(asset))return null;
  const key=p.id+'/'+asset,old=stockThumbnails.get(key);
  if(old?.revision===p._revision)return old.ready?old.image:null;
@@ -966,7 +966,7 @@ function buildCatalog(){
   const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==(exporting||resettingProject))button.disabled=exporting||resettingProject;const localizedName=presetText(p,p.name);if(label.textContent!==localizedName)label.textContent=localizedName;syncPresetAccess(button,p);button.onclick=async()=>{if(exporting||resettingProject||fontPending>0)return;if(isPremiumPreset(p)){requestPremiumPreset(p);return;}if(readyAssets&&selected?.id===p.id&&selected?._revision===p._revision)return;const before=selected?{id:selected.id,revision:selected._revision}:null;await select(p);if(before&&before.id!==p.id&&selected?.id===p.id)recordHistory({action:'selection',before,after:{id:p.id,revision:p._revision}});};
   const grid=catalogMode==='all'?$('catalogFlat'):categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
   const m=model(p),im=sceneImages(p);
-  for(const asset of ['backstage-generated.jpg','dark-sky.jpg','dark-boat.webp','cassette-art.webp','lake-person.webp','christmas-art.webp','chrome-dj-art.webp'])if(!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
+  for(const asset of ['backstage-generated.jpg','dark-sky.jpg','dark-boat.webp','cassette-art.webp','lake-person.webp','christmas-art.webp','chrome-dj-art.webp','sunset-water.jpg'])if(!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
   const refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,m[APPEARANCE],catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;

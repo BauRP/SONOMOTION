@@ -84,6 +84,9 @@ def build_presets(destination):
         elif scene == 'chromeDj':
             manifest['assets'] = ['chrome-dj-art.webp']
             manifest['status'] = 'original generated articulated DJ and controller with procedural audio effects'
+        elif scene == 'sunset':
+            manifest['assets'] = ['sunset-water.jpg']
+            manifest['status'] = 'three separate animated water pools with original generated diffuse texture'
         # Fixed metadata keeps unchanged stock packages byte-identical.
         info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3

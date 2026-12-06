@@ -1,3 +1,4 @@
+import {SUNSET_WATER_ASSET,loadSunsetWater} from './sunset_water_asset.mjs';
 import {CHROME_DJ_ASSET,loadChromeDjArt} from './chrome_dj_asset.mjs';
 import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
 import {CHRISTMAS_ART_ASSET,loadChristmasArt} from './christmas_art_asset.mjs';
@@ -9,7 +10,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
+import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
@@ -24,12 +25,13 @@ try {
   const lakePersonImage=await loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake'));
   const christmasArtImage=await loadChristmasArt(base,presets.find(p=>p.id==='15-christmas'));
   const chromeDjArt=await loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj'));
+  const sunsetWaterImage=await loadSunsetWater(base,presets.find(p=>p.id==='02-sunset'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
@@ -163,30 +165,22 @@ console.log('Scene 02 proportions, deterministic painting, bounded motion, flash
 }
 console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationary highs and rendered displacement PASS');
 {
- // Check the actual cubic shoreline: one closed non-self-intersecting
- // water body, with gently changing displacement at 60 FPS.
  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
- for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
-  const p=sunsetPuddleGeometry(w,h),layout=sunsetDeckLayout(w,h),pts=[p.start];let from=p.start;
-  for(const [a,b,d] of p.curves){
-   for(let i=1;i<=32;i++){const t=i/32,u=1-t;pts.push([0,1].map(k=>u**3*from[k]+3*u*u*t*a[k]+3*u*t*t*b[k]+t**3*d[k]));}
-   from=d;
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[720,900]]){
+  const pools=sunsetPools(w,h),l=sunsetDeckLayout(w,h),bounds=[];
+  assert.equal(pools.length,3);assert.deepEqual(pools[0],sunsetPuddleGeometry(w,h));
+  for(const p of pools){
+   const pts=[p.start];let from=p.start;
+   for(const [a,b,d] of p.curves){for(let i=1;i<=20;i++){const t=i/20,u=1-t;pts.push([0,1].map(k=>u**3*from[k]+3*u*u*t*a[k]+3*u*t*t*b[k]+t**3*d[k]));}from=d;}
+   assert.deepEqual(pts.at(-1),pts[0]);assert(p.top>l.reflectionStart&&p.top<h&&p.bottom>p.top);assert.equal(p.curves.length,9);
+   bounds.push([Math.min(...pts.map(v=>v[0])),Math.max(...pts.map(v=>v[0]))]);
+   for(let i=0;i<pts.length-1;i++){assert(pts[i][1]>=l.reflectionStart&&pts[i].every(Number.isFinite));for(let j=i+2;j<pts.length-1;j++){if(i===0&&j===pts.length-2)continue;assert(!(cross(pts[i],pts[i+1],pts[j])*cross(pts[i],pts[i+1],pts[j+1])<0&&cross(pts[j],pts[j+1],pts[i])*cross(pts[j],pts[j+1],pts[i+1])<0));}}
   }
-  assert.deepEqual(pts.at(-1),pts[0]);assert(p.top>layout.reflectionStart&&p.top<h&&p.bottom>h);
-  assert.equal(p.curves.length,9,'One continuous shoreline rather than separate shards');
-  assert(p.rx>w*.35&&p.rx<w*.49,'Water width remains appropriate to the frame');
-  for(let i=0;i<pts.length-1;i++){
-   assert(pts[i][0]>0&&pts[i][0]<w&&pts[i][1]>=layout.reflectionStart);
-   for(let j=i+2;j<pts.length-1;j++){
-    if(i===0&&j===pts.length-2)continue;
-    assert(!(cross(pts[i],pts[i+1],pts[j])*cross(pts[i],pts[i+1],pts[j+1])<0&&cross(pts[j],pts[j+1],pts[i])*cross(pts[j],pts[j+1],pts[i+1])<0));
-   }
-  }
-  for(let f=0;f<=100;f++)for(let i=0;i<60;i++){
-   const v=sunsetWaterShift(f/100,i/60);assert(Math.abs(v)<=5.02);
-   assert(Math.abs(v-sunsetWaterShift(f/100,(i+1)/60))<.13);
-   assert(Math.abs(v-sunsetWaterShift(Math.min(1,f/100+3/406),i/60))<.8);
-  }
+  assert(bounds[1][1]<bounds[0][0]&&bounds[0][1]<bounds[2][0],'Dry pavement separates three pools');
+  const q=emptySignal();assert.deepEqual(sunsetWaterRings(w,h,q,1),[]);assert.deepEqual(sunsetWaterRings(w,h,{...q,high:1,mid:1,onset:1},1),[]);
+  for(let i=1;i<13;i++){const sig={...q,bass:.7,sunsetPulse:{amount:.9*(1-i/13)**2,age:i,frame:0}},rings=sunsetWaterRings(w,h,sig,i/60);assert(rings.length<=3);assert(rings.every(r=>r.x===w*.5&&r.y>l.reflectionStart&&r.rx>r.ry&&r.alpha>0&&r.alpha<=.14&&r.width>0));assert.deepEqual(rings,sunsetWaterRings(w,h,sig,i/60));}
+  assert(sunsetWaterRings(w,h,{...q,sunsetPulse:{amount:.4,age:6}},0)[0].rx>sunsetWaterRings(w,h,{...q,sunsetPulse:{amount:.8,age:2}},0)[0].rx);
+  for(let f=0;f<=100;f++)for(let i=0;i<60;i++){const v=sunsetWaterShift(f/100,i/60);assert(Math.abs(v)<=5.02);assert(Math.abs(v-sunsetWaterShift(f/100,(i+1)/60))<.13);assert(Math.abs(v-sunsetWaterShift(Math.min(1,f/100+3/406),i/60))<.8);}
  }
  // Actual Canvas: reflection ripples remain below the deck; fixed audio
  // and text leave the upper artwork pixel-identical between times.
@@ -200,7 +194,7 @@ console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationar
   render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(g.getImageData(0,top,w,h-top).data)),'Water must be deterministic');
  }
 }
-console.log('Scene 02 organic shoreline, continuous water ripple, two orientations and isolated deterministic Canvas: PASS');
+console.log('Scene 02 three separate pools, subtle bass ripples and deterministic Canvas: PASS');
 
 
 

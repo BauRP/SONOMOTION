@@ -680,10 +680,12 @@ function sunsetPalm(c,bx,by,tx,ty,spread,seed,col,detail=true){
 const sunsetTrees=[[15,369,14,155,68,18],[37,394,119,205,65,23],[212,402,308,68,158,33],[309,402,344,248,49,41],[374,402,416,184,77,44],[798,400,715,218,66,52],[847,405,702,-7,165,63],[938,402,870,94,110,75],[1034,403,975,199,74,80],[1076,382,1041,239,39,82],[57,344,60,270,29,93]];
 // Scene 02 foreground: a single shallow, irregular, perspective-flattened
 // puddle. Cubic shore segments join tangentially; no polygon shards.
-export function sunsetPuddleGeometry(w,h){
+export function sunsetPuddleGeometry(w,h,index=0){
  const {reflectionStart}=sunsetDeckLayout(w,h),portrait=w<h;
- const cx=w*.5,rx=w*(socialShape(w,h)?.46:portrait?.47:.365),top=reflectionStart+h*.025,bottom=h*1.035,depth=bottom-top;
- const map=([x,y])=>[cx+x*rx,top+y*depth];
+ const k=Math.max(0,Math.min(2,Math.floor(index))),compact=w/h<1.4;
+ const cx=w*[.50,.085,.915][k],rx=w*(k===0?(compact?.225:.235):(compact?.125:.135)),
+ top=reflectionStart+h*(k===0?.027:k===1?.052:.041),bottom=h*(k===0?1.035:k===1?.993:.980),depth=bottom-top;
+ const map=([x,y])=>[cx+x*rx*(k===2?-1:1),top+y*depth];
  const start=map([-.22,.025]);
  const curves=[
   [[.08,-.015],[.24,.055],[.47,.075]],
@@ -696,8 +698,9 @@ export function sunsetPuddleGeometry(w,h){
   [[-.91,.39],[-1.02,.31],[-.91,.20]],
   [[-.80,.09],[-.52,.065],[-.22,.025]]
  ].map(seg=>seg.map(map));
- return {start,curves,cx,rx,top,bottom,depth};
+ return {start,curves,cx,rx,top,bottom,depth,index:k};
 }
+export function sunsetPools(w,h){return [0,1,2].map(i=>sunsetPuddleGeometry(w,h,i));}
 function sunsetPuddlePath(c,p){
  c.beginPath();c.moveTo(...p.start);
  for(const [a,b,d] of p.curves)c.bezierCurveTo(...a,...b,...d);
@@ -828,71 +831,71 @@ function sunsetTitle(c,value,t,w,h,customFont=null){
   }
  }finally{c.restore();}
 }
-let sunsetReflectSurface=null,sunsetWaterSurface=null;
+// No inverted cabinet or reflected spectrum buffer.
 // Continuous low-amplitude displacement, in source pixels. Independent
 // of beat/onset: the previously approved bass-only camera is untouched.
 export function sunsetWaterShift(depth,t){
  const f=clamp(depth);
  return (1.4+2.4*f)*(Math.sin(f*TAU*2.3-t*1.7)+.32*Math.sin(f*TAU*5.1+t*.9));
 }
-function sunsetReflection(c,cx,bw,bh,s,t,start){
- if(!sunsetReflectSurface)sunsetReflectSurface=stageCanvas(c,820,440);
- if(!sunsetWaterSurface)sunsetWaterSurface=stageCanvas(c,820,406);
- const g=sunsetReflectSurface.getContext('2d'),r=sunsetWaterSurface.getContext('2d');
- g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,820,440);
- // Render the very same cabinet and music spectrum, including the handle.
- sunsetDeck(g,410,215,780,380,s);
- r.setTransform(1,0,0,1,0,0);r.clearRect(0,0,820,406);
- r.save();try{
-  r.translate(0,406);r.scale(1,-1);
-  // The source bottom is the reflection origin. Dense, overlapping
-  // strips keep the reflection connected, with no randomly broken bands.
-  for(let y=0;y<406;y+=3){
-   const n=Math.min(3,406-y),f=(406-y-n*.5)/406;
-   r.drawImage(sunsetReflectSurface,0,y,820,n,sunsetWaterShift(f,t),y,820,n+.15);
-  }
- }finally{r.restore();}
- // Fade ONLY the isolated reflection, never the scene underneath.
- r.save();try{
-  r.globalCompositeOperation='destination-in';
-  rect(r,0,0,820,406,grad(r,0,0,0,406,[[0,'#ffffffc7'],[.30,'#ffffffa8'],[.72,'#ffffff58'],[1,'#ffffff15']]));
- }finally{r.restore();}
- c.save();try{
-  c.globalAlpha*=.72;c.filter='blur('+Math.max(.6,bw*.0022)+'px)';
-  c.drawImage(sunsetWaterSurface,cx-bw*410/780,start,bw*820/780,bh*406/380*.88);
- }finally{c.restore();}
+// Small, perspective-correct waves start at the cabinet, then spread and fade.
+export function sunsetWaterRings(w,h,s,t){
+ const l=sunsetDeckLayout(w,h),u=Math.min(w,h),bass=clamp(Number(s.bass)||0),sub=clamp(Number(s.sub)||0),beat=clamp(Number(s.beat)||0),pulse=s.sunsetPulse;
+ const drive=clamp(.67*bass+.20*sub+.13*beat),measured=clamp(Number(pulse?.amount)||0),age=clamp((Number(pulse?.age)||0)/13),out=[];
+ for(let i=0;i<3;i++){
+  const phase=measured?age-i*.13:((Math.max(0,t)*1.45-i/3)%1+1)%1;
+  if(phase<=0||phase>=1)continue;
+  const alpha=(measured?Math.max(drive*.35,measured):drive)*Math.pow(Math.sin(Math.PI*phase),.78)*(.14-.025*i);
+  if(alpha<.001)continue;
+  const rx=u*(.017+.29*phase),ry=rx*(.13+.075*phase);
+  out.push({x:w*.5,y:l.reflectionStart+h*.033,rx,ry,alpha,phase,width:u*(.0008+.0007*phase)});
+ }
+ return out;
 }
-function sunsetWater(c,w,h,s,t,layout){
- const p=sunsetPuddleGeometry(w,h),{cx,top,bottom,depth,rx}=p;
- c.save();try{
-  // Dark, softly feathered damp pavement, not a white glass outline.
-  c.save();c.translate(cx,top+depth*.54);c.scale(1.027,1.045);c.translate(-cx,-(top+depth*.54));
-  sunsetPuddlePath(c,p);c.fillStyle='#101c2a95';c.filter='blur('+Math.max(.7,h*.0025)+'px)';c.fill();c.restore();
-  sunsetPuddlePath(c,p);c.clip();
-  rect(c,0,top-depth*.05,w,depth*1.15,grad(c,0,top,0,bottom,[[0,'#ad6e75'],[.23,'#a77488'],[.53,'#6b7997'],[.82,'#436882'],[1,'#30475f']]));
-  // Broad low-contrast reflected sky: warm horizon, cooler foreground.
-  c.save();c.translate(cx,top+depth*.16);c.scale(1,.20);glow(c,0,0,rx*.83,'#ffc1a044');c.restore();
-  sunsetReflection(c,cx,layout.bw,layout.bh,s,t,layout.reflectionStart);
-  // Subtle elongated ripple highlights, softly tapered and kept in water.
-  for(let j=0;j<17;j++){
-   const f=(j+1)/18,y=top+depth*f,span=rx*(.06+.20*f)*(.6+.4*rnd(177+j));
-   const x=cx+rx*(rnd(601+j*17)-.5)*1.45+rx*.016*Math.sin(t*1.3+j);
-   const dy=depth*(.003+.003*f),alpha=.035+.035*(.5+.5*Math.sin(t*1.5+j*.9));
-   const tint='rgba(255,214,195,'+alpha+')';
-   const g=grad(c,x-span,y,x+span,y,[[0,'transparent'],[.5,tint],[1,'transparent']]);
-   c.beginPath();c.moveTo(x-span,y);c.quadraticCurveTo(x,y-dy,x+span,y+dy*.2);
-   c.strokeStyle=g;c.lineWidth=Math.max(.55,h*.0011*(.5+f));c.lineCap='round';c.stroke();
-  }
- }finally{c.restore();}
- // A dim contact line defines the shallow shoreline without a glass rim.
- c.save();sunsetPuddlePath(c,p);c.strokeStyle='#58445480';c.lineWidth=Math.max(.7,h*.0016);c.lineJoin='round';c.stroke();c.restore();
+function sunsetWater(c,w,h,s,t,layout,texture){
+ const u=Math.min(w,h),rings=sunsetWaterRings(w,h,s,t);
+ for(const p of sunsetPools(w,h)){
+  const {cx,top,bottom,depth,rx,index}=p;
+  c.save();try{
+   c.save();c.translate(cx,top+depth*.54);c.scale(1.018,1.035);c.translate(-cx,-(top+depth*.54));
+   sunsetPuddlePath(c,p);c.fillStyle='#111b2975';c.fill();c.restore();
+   sunsetPuddlePath(c,p);c.clip();
+   rect(c,cx-rx*1.1,top-depth*.05,rx*2.2,depth*1.15,grad(c,0,top,0,bottom,[[0,'#986a79'],[.24,'#9a7488'],[.55,'#626d8c'],[.84,'#3f5871'],[1,'#34485d']]));
+   // Three independent generated textures, reduced to indistinct colour.
+   if(texture?.width===192&&texture?.height===96){
+    c.save();c.globalAlpha*=.24;
+    for(let j=0;j<16;j++){const f=(j+.5)/16,shift=h*.00060*sunsetWaterShift(f,t);
+     c.drawImage(texture,0,index*32+j*2,192,2,cx-rx*1.10+shift,top+depth*j/16,rx*2.20,depth/16+.4);}
+    c.restore();
+   }
+   c.save();c.translate(cx,top+depth*.22);c.scale(1,.24);glow(c,0,0,rx*.82,'#f3aa8250');c.restore();
+   // Only very soft, low contrast luminance from the cabinet, no mirror image.
+   if(index===0){
+    c.save();c.translate(w*.50,top+depth*.22);c.scale(1,.38);glow(c,0,0,Math.min(layout.bw*.47,rx*.68),'#292d4b38');c.restore();
+    for(const side of [-1,1]){c.save();c.translate(w*.5+side*layout.bw*.23,top+depth*.35);c.scale(1,.40);glow(c,0,0,Math.min(rx*.28,layout.bw*.19),'#b5a0b528');c.restore();}
+   }
+   for(let j=0;j<22;j++){
+    const f=(j+.5)/22,seed=j+index*83,y=top+depth*f+depth*.012*Math.sin(t*1.4+seed),
+     span=rx*(.035+.22*f)*(.50+.50*rnd(177+seed)),x=cx+rx*(rnd(601+seed*17)-.5)*1.73+rx*.023*Math.sin(t*1.25+seed),
+     dy=depth*(.006+.006*f),alpha=.025+.055*(.5+.5*Math.sin(t*1.45+seed*.9));
+    c.beginPath();c.moveTo(x-span,y);c.quadraticCurveTo(x,y-dy,x+span,y+dy*.2);
+    c.strokeStyle=grad(c,x-span,y,x+span,y,[[0,'transparent'],[.5,'rgba(248,205,197,'+alpha+')'],[1,'transparent']]);c.lineWidth=Math.max(.45,u*.0010*(.5+f));c.lineCap='round';c.stroke();
+   }
+   for(const r of rings){
+    c.save();c.globalAlpha*=r.alpha;c.beginPath();c.ellipse(r.x,r.y,r.rx,r.ry,0,.08,Math.PI-.08);c.strokeStyle='#ffe2cb';c.lineWidth=Math.max(.55,r.width);c.stroke();
+    c.globalAlpha*=.60;c.beginPath();c.ellipse(r.x,r.y+u*.0016,r.rx,r.ry,0,.13,Math.PI-.13);c.strokeStyle='#27394e';c.stroke();c.restore();
+   }
+  }finally{c.restore();}
+  c.save();sunsetPuddlePath(c,p);c.strokeStyle='#53465045';c.lineWidth=Math.max(.6,h*.0009);c.lineJoin='round';c.stroke();c.restore();
+ }
 }
+
 function sunset(c,w,h,s,t,m,img){
  const cx=w/2,portrait=w<h,art=sunsetBackground(c,portrait||!!socialShape(w,h)),srcW=portrait||socialShape(w,h)?art.height*w/h:art.width;
  const motion=sunsetMotion(s,t,w,h);c.save();c.translate(cx+motion.dx,h*.5+motion.dy);c.scale(motion.z,motion.z);c.translate(-cx,-h*.5);
  c.drawImage(art,(art.width-srcW)/2,0,srcW,art.height,0,0,w,h);
  const layout=sunsetDeckLayout(w,h),{bw,bh,cy,reflectionStart}=layout;
- sunsetWater(c,w,h,s,t,layout);
+ sunsetWater(c,w,h,s,t,layout,img?.['sunset-water.jpg']);
  c.save();c.translate(cx,reflectionStart);c.scale(1,.12);glow(c,0,0,bw*.66,'#060914c0');c.restore();
  sunsetDeck(c,cx,cy,bw,bh,s);c.restore();
  const flash=sunsetFlash(s);if(flash>0){c.save();c.globalCompositeOperation='screen';rect(c,0,0,w,h,'rgba(255,210,172,'+flash+')');c.restore();}
