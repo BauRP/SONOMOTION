@@ -904,27 +904,39 @@ function sunset(c,w,h,s,t,m,img){
 function person(c,x,y,k,t,col,front=false,accent=0){c.save();c.translate(x,y);c.scale(k,k);const hit=clamp(accent);if(hit>0)c.translate(0,-3*hit);let a=Math.sin(t*4.6)*(1+.12*hit),b=Math.sin(t*4.6+Math.PI)*(1+.12*hit);c.lineCap='round';circle(c,0,-137,17,front?'#b97d5b':col);c.beginPath();c.ellipse(-3,-146,17,10,-.35,0,TAU);c.fillStyle=front?'#2b2426':col;c.fill();rounded(c,-24,-117,44,70,14,col);line(c,[[-12,-55],[-13+a*24,-28],[-13+a*42,0]],front?'#202329':col,17);line(c,[[10,-55],[10+b*24,-28],[10+b*42,0]],front?'#292c34':col,17);line(c,[[-12,-1],[-4+a*42,2]],front?'#aeb1b9':col,10);line(c,[[11+b*42,-1],[20+b*42,2]],front?'#aeb1b9':col,10);line(c,[[-17,-101],[-26+a*9,-60]],col,12);c.restore()}
 // Scene 03 only. All joints and traffic are evaluated from absolute audio time.
 // Stance moves at exactly the opposite speed of the figure's root.
-const walkPeriod=1.12,walkTravel=49,walkStance=.62;
+const walkPeriod=1.12,walkTravel=61,walkStance=.62;
 const walkUnitSpeed=walkTravel/(walkPeriod*walkStance);
 function walkFrac(x){return x-Math.floor(x);}
 function walkSmooth(x){x=clamp(x);return x*x*(3-2*x);}
-export function walkStep(t,side){
+function walkFoot(t,side){
  const phase=walkFrac(t/walkPeriod+(side===1?.5:0)),stance=phase<walkStance;
  let x,lift,angle;
  if(stance){const q=phase/walkStance;x=walkTravel*(.5-q);lift=0;
-  angle=-.19*(1-walkSmooth(q/.20))+.258*walkSmooth((q-.74)/.26);
+  angle=-0.28*(1-walkSmooth(q/.23))+.30*walkSmooth((q-0.74)/0.26);
  }else{const q=(phase-walkStance)/(1-walkStance),v=walkTravel*(1-walkStance)/walkStance;
   x=-walkTravel/2+walkTravel*walkSmooth(q)-v*q*(1-q)*(1-2*q);
-  lift=12.4*Math.sin(Math.PI*q)**2*(1+.09*Math.sin(TAU*q));
-  angle=.258*(1-walkSmooth(q/.43))-.19*walkSmooth((q-.62)/.38);
+  lift=15*Math.sin(Math.PI*q)**2*(1+.27*Math.sin(TAU*q));
+  angle=.30*(1-walkSmooth(q/.52))-0.28*walkSmooth((q-.57)/.43);
  }
  // Keep the heel or toe contact anchored while the shoe rotates.
  const pivot=angle<0?-8:18,cs=Math.cos(angle),sn=Math.sin(angle);
  const ankleX=x+pivot-pivot*cs+4*sn;
  const sole=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([u,v])=>u*sn+v*cs));
- // Highest pelvis at mid-stance; lower during double support. A raised
- // hip removes the old permanent crouch without changing bone lengths.
- const bob=1.06*Math.cos(TAU*2*t/walkPeriod),hip=[side*1.8+.85*Math.sin(TAU*2*t/walkPeriod),-87.22+bob],ankle=[ankleX,-sole-lift];
+ return {phase,stance,lift,angle,x,pivot,ankle:[ankleX,-sole-lift]};
+}
+export function walkStep(t,side){
+ const foot=walkFoot(t,side),other=walkFoot(t,-side);
+ const {phase,stance,lift,angle,x,pivot,ankle}=foot;
+ const shift=.85*Math.sin(TAU*2*t/walkPeriod);
+ // At double support both feet constrain one pelvis. Ease the transfer
+ // between the two support heights so the shoulders never snap on contact.
+ const height=(f,leg)=>{
+  const dx=f.ankle[0]-(leg*.5+shift);
+  return f.ankle[1]-Math.sqrt(Math.max(1,84.56**2-dx*dx));
+ };
+ const a=height(foot,side),b=height(other,-side);
+ const hipY=(a+b+Math.hypot(a-b,1.1))*.5;
+ const bob=hipY+87.22,hip=[side*.5+shift,hipY];
  const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],len=Math.hypot(dx,dy),upper=42,lower=43,d=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,len));
  const proj=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-proj*proj)),ux=dx/len,uy=dy/len;
  const knee=[hip[0]+ux*proj+uy*bend,hip[1]+uy*proj-ux*bend];
@@ -952,11 +964,11 @@ const walkLanes=[
  {depth:2,scale:1.62,y:1.13,dir:-1,offset:.08,kind:5,rate:1.06}
 ];
 export function walkTraffic(w,h,t,i){
- const lane=walkLanes[i],{leadScale}=walkLayout(w,h),scale=leadScale*lane.scale,pad=scale*57,gap=w*(lane.depth===2?.51:lane.depth===0?.25:.32),span=w+2*pad+gap,rate=lane.rate;
+ const lane=walkLanes[i],{leadScale}=walkLayout(w,h),scale=leadScale*lane.scale,pad=scale*57,gap=w*(lane.depth===2?.51:lane.depth===0?.25:.32),span=w+2*pad+gap,rate=lane.rate*.83;
  const phase=walkFrac(lane.offset+t*walkUnitSpeed*scale*rate/span),x=lane.dir===1?-pad+phase*span:w+pad-phase*span;
  // Smooth fade from zero outside the frame to a stable interior visibility.
  const edge=Math.min(x,w-x),fade=walkSmooth((edge+pad*.72)/(pad*.72+w*.21));
- return {...lane,index:i,x,ground:h*lane.y,scale,alpha:fade*[.32,.87,.85][lane.depth],blur:lane.depth===2?Math.min(8,h*.0085):lane.depth===0?.65:0,phaseTime:t*rate+i*.237};
+ return {...lane,index:i,x,ground:h*lane.y,scale,alpha:fade*[.37,.94,.97][lane.depth],blur:lane.depth===2?Math.min(8,h*.0085):lane.depth===0?.65:0,phaseTime:t*rate+i*.237};
 }
 // Smooth filled paths with thin hand-drawn outlines, not stick joints.
 function walkShape(c,fill,ink,draw,width=1){
@@ -1020,7 +1032,7 @@ export function walkBodyPose(t){
 }
 function walkShoe(c,pose,hero,ink,far){
  const [x,y]=pose.ankle;c.save();c.translate(x,y);c.rotate(pose.footAngle);
- const upper=hero?(far?'#545459':'#85817e'):'#294b69',sole=hero?'#a29f99':'#547493';
+ const upper=hero?(far?'#545459':'#85817e'):'#494f57',sole=hero?'#a29f99':'#717981';
  walkShape(c,upper,ink,c=>{c.moveTo(-8,2);c.quadraticCurveTo(-8,-2,-7,-7);c.lineTo(-5,-9);c.quadraticCurveTo(-2,-10,0,-7);c.lineTo(4,-6);c.quadraticCurveTo(8,-4,11,-3.5);c.quadraticCurveTo(17,-3.5,18,.2);c.lineTo(18,4);c.lineTo(-8,4);},.72);
  walkShape(c,sole,ink,c=>{c.moveTo(-8,.6);c.quadraticCurveTo(-1,1.4,4,1);c.quadraticCurveTo(11,2,18,.7);c.lineTo(18,4);c.lineTo(-8,4);},.55);
  if(hero){
@@ -1058,11 +1070,11 @@ function walkHeroUpper(c,t,ink){
  F('#eb7524',c=>{c.moveTo(0,-89);c.lineTo(5,-87);c.quadraticCurveTo(3,-82,10,-78);c.lineTo(-4,-79);});
  P(grad(c,-17,-125,13,-81,[[0,'#ef7b22'],[.65,'#dc5b13'],[1,'#b74510']]),c=>{
   c.moveTo(-12,-126);c.bezierCurveTo(-2,-130,6,-122,6,-114);
-  c.quadraticCurveTo(5,-105,-.5+d*.85,-99);
+  c.quadraticCurveTo(3,-103,-3+d*.85,-96);
   c.quadraticCurveTo(1+d*.8,-94,10,-89);
   c.quadraticCurveTo(13,-85,8,-82);
   c.quadraticCurveTo(2,-79,-4,-85);
-  c.quadraticCurveTo(-15,-92-d,-16,-101);
+  c.quadraticCurveTo(-20,-89-d,-18,-100);
   c.quadraticCurveTo(-17,-114,-12,-126);
  });
  F('#b84b11',c=>{c.moveTo(-15,-114);c.quadraticCurveTo(-12,-103,-9,-99);c.quadraticCurveTo(-9,-93,1,-87);c.lineTo(7,-83);c.quadraticCurveTo(0,-81,-8,-89);c.quadraticCurveTo(-15,-96,-15,-114);});
@@ -1072,6 +1084,10 @@ function walkHeroUpper(c,t,ink){
  line(c,[[-5,-92],[1,-88],[5,-87]],'#f27d2b',.7);
  P('#b84912',c=>{c.moveTo(4,-87);c.quadraticCurveTo(8,-89,11,-86);c.lineTo(13,-82);c.quadraticCurveTo(9,-79,5,-81);},.56);
  for(let i=0;i<3;i++)line(c,[[6+i*1.7,-86],[8+i*1.7,-82]],'#973a11',.42);
+ // Fold shadows follow the bend of the sleeve into the pocket.
+ F('#a94314',c=>{c.moveTo(-16,-102);c.quadraticCurveTo(-13,-98,-6,-98+d*.35);c.lineTo(-11,-96);c.lineTo(-5,-92);c.quadraticCurveTo(-14,-95,-16,-102);});
+ F('#ed7824',c=>{c.moveTo(-12,-91);c.quadraticCurveTo(-7,-90,-2,-84);c.lineTo(-6,-85);c.closePath();});
+ F('#ad4615',c=>{c.moveTo(14,-80);c.quadraticCurveTo(6,-75,-1,-75);c.quadraticCurveTo(9,-73,16,-77);});
  // Ribbing, hood opening, drawstrings and irregular compression folds.
  P('#c14c13',c=>{c.moveTo(-19,-73);c.quadraticCurveTo(-2,-69+d*.3,18,-73);c.lineTo(17,-67);c.quadraticCurveTo(2,-64,-17,-67);},.68);
  for(let i=0;i<9;i++)line(c,[[-15+i*3.6,-70.8],[-15+i*3.6,-67.8]],'#91360e',.47);
@@ -1108,6 +1124,8 @@ function walkHeroUpper(c,t,ink){
  ['#4d3429',c=>{c.moveTo(16,-173);c.quadraticCurveTo(22,-170,17,-164);c.lineTo(14,-159);c.lineTo(13,-166);}]
  ])F(fill,draw);
  for(const p of [[[-14,-172],[-10,-176],[-6,-176]],[[-5,-175],[-1,-177],[3,-176]],[[5,-176],[9,-175],[12,-172]],[[-3,-172],[-2,-166],[-4,-161]],[[12,-174],[16,-171],[16,-167]]])line(c,p,'#987052',.62);
+ F('#493128',c=>{c.moveTo(2,-170);c.quadraticCurveTo(8,-166,10,-159);c.lineTo(12,-157+v.hair*.45);c.lineTo(11,-163);c.quadraticCurveTo(16,-159,18,-159);c.quadraticCurveTo(16,-167,12,-171);});
+ F('#392923',c=>{c.moveTo(-14,-160);c.lineTo(-19,-154+v.hair*.55);c.lineTo(-16,-155);c.lineTo(-17,-151+v.hair*.5);c.quadraticCurveTo(-12,-153,-11,-158);});
  // Hair tips have a small delayed displacement, never moving the whole face.
  line(c,[[-14,-158],[-15+v.hair*.65,-154],[-13,-151]],'#563a2d',.7);
  // Over-ear headphones: curved headband, padded earpiece and matte rim.
@@ -1119,9 +1137,9 @@ function walkHeroUpper(c,t,ink){
  c.restore();
 }
 export function walkProfile(c,t,hero,kind,accent){
- const ink=hero?'#382b29':'#24425f',hair=hero?'#49332b':kind%2?'#213d59':'#2a4a69',skin=hero?'#e8ae80':'#73a8d3';
- const coat=hero?'#dd611b':['#466e96','#365a7e','#416f98','#2d5277','#315b84','#294969'][kind%6];
- const pants=hero?'#29292e':'#264760',skirt=!hero&&(kind===2||kind===4),longHair=!hero&&(kind===4||kind===5);
+ const ink=hero?'#382b29':'#383f45',hair=hero?'#49332b':kind%2?'#343a40':'#3f464e',skin=hero?'#e8ae80':'#96a2ac';
+ const coat=hero?'#dd611b':['#606a73','#4e565e','#5f6a73','#454e57','#4d5660','#3e464d'][kind%6];
+ const pants=hero?'#29292e':'#3b4349',skirt=!hero&&(kind===2||kind===4),longHair=!hero&&(kind===4||kind===5);
  const far=walkStep(t,-1),near=walkStep(t,1),bob=near.bob;
  const legWidth=hero?1.10:kind===3?1.07:kind===1?.86:kind===5?.93:.94;
  // Foot, ankle, trousers and pelvis share one rig. The leg begins INSIDE
@@ -1131,13 +1149,13 @@ export function walkProfile(c,t,hero,kind,accent){
   const cuff=[p.ankle[0]-dx/len*6.5,p.ankle[1]-dy/len*6.5];
   // Back of the shoe and sock are overlapped by the trouser cuff.
   walkShoe(c,p,hero,ink,isFar);
-  if(skirt){walkLimb(c,root,p.knee,p.ankle,4.8,3.9,3.0,isFar?'#5686b1':skin,ink);}
+  if(skirt){walkLimb(c,root,p.knee,p.ankle,4.8,3.9,3.0,isFar?'#75818a':skin,ink);}
   else{
    c.save();c.translate(...p.ankle);c.rotate(p.footAngle);
-   walkShape(c,hero?(isFar?'#898891':'#c4c3c1'):'#456783',ink,c=>{c.moveTo(-4.5,-12);c.lineTo(4,-12);c.quadraticCurveTo(4,-7,3,-4);c.lineTo(-4,-4);c.quadraticCurveTo(-5,-7,-4.5,-12);},.55);c.restore();
-   const color=isFar?(hero?'#202126':'#203d58'):pants;
+   walkShape(c,hero?(isFar?'#898891':'#c4c3c1'):'#5b6369',ink,c=>{c.moveTo(-4.5,-12);c.lineTo(4,-12);c.quadraticCurveTo(4,-7,3,-4);c.lineTo(-4,-4);c.quadraticCurveTo(-5,-7,-4.5,-12);},.55);c.restore();
+   const color=isFar?(hero?'#202126':'#333a40'):pants;
    walkLimb(c,root,p.knee,cuff,11.8*legWidth,9.6*legWidth,6.2*legWidth,color,ink,
-    {shade:hero?(isFar?'#17191e':'#202127'):'#1c3853',seam:hero?'#45444b':'#446584',fold:hero?'#191a20':'#1b3954'});
+    {shade:hero?(isFar?'#17191e':'#202127'):'#2e353b',seam:hero?'#45444b':'#5a6168',fold:hero?'#191a20':'#2f363c'});
    if(hero){
     const sx=p.knee[0],sy=p.knee[1],flex=clamp(p.lift/12.5),o=walkLimbOutline(root,p.knee,cuff,11.8*legWidth,9.6*legWidth,6.2*legWidth);
     c.save();walkContour(c,o);c.clip();
@@ -1149,7 +1167,7 @@ export function walkProfile(c,t,hero,kind,accent){
   }
  };
  leg(far,true);
- if(!skirt)walkShape(c,hero?'#29292c':'#264760',ink,c=>{
+ if(!skirt)walkShape(c,hero?'#29292c':'#3b4349',ink,c=>{
   c.moveTo(-15,-97+bob);c.quadraticCurveTo(0,-100+bob,14,-96+bob);
   c.quadraticCurveTo(17,-85+bob,11,-76+bob);c.quadraticCurveTo(0,-71+bob,-11,-76+bob);
   c.quadraticCurveTo(-16,-84+bob,-15,-97+bob);
@@ -1159,54 +1177,65 @@ export function walkProfile(c,t,hero,kind,accent){
  c.save();c.translate(body.sway,bob-18.5);c.translate(0,-94);c.rotate(body.lean);c.translate(0,94);c.scale(hero?1.04:kind===3?1.06:kind===1?.91:1,.90);
  if(hero){walkHeroUpper(c,t,ink);c.restore();return;}
  const arm=walkerArmPose(t,-1,accent);
- if(!hero){walkLimb(c,[arm.shoulder[0],arm.shoulder[1]-5],arm.elbow,arm.hand,7,5.4,3.8,'#294b6c',ink);circle(c,arm.hand[0],arm.hand[1]+1.5,3.6,skin,ink,.65);}
+ if(!hero){walkLimb(c,[arm.shoulder[0],arm.shoulder[1]-5],arm.elbow,arm.hand,7,5.4,3.8,'#3f474f',ink);circle(c,arm.hand[0],arm.hand[1]+1.5,3.6,skin,ink,.65);}
  // Neck connects the face to shoulders; the silhouette has a real nose,
  // jaw, ear, hairline, shoulder slope, cuffs and clothing folds.
  walkShape(c,skin,ink,c=>{c.moveTo(-5,-146);c.lineTo(6,-143);c.lineTo(7,-132);c.quadraticCurveTo(1,-126,-8,-133);c.lineTo(-7,-141);});
  if(longHair)walkShape(c,hair,ink,c=>{c.moveTo(-17,-165);c.quadraticCurveTo(-22,-143,-16,-124);c.quadraticCurveTo(-7,-109,2,-125);c.quadraticCurveTo(1,-143,7,-151);c.lineTo(6,-168);});
  if(skirt){const sway=(near.ankle[0]-far.ankle[0])*.10+body.cloth*.7;
-  walkShape(c,kind===4?'#3a6086':'#294d71',ink,c=>{c.moveTo(-13,-94);c.quadraticCurveTo(-15,-77,-19+sway,-34);c.quadraticCurveTo(-10+sway,-30,-2+sway,-32);c.quadraticCurveTo(8+sway,-29,18+sway,-35);c.quadraticCurveTo(13,-63,11,-95);});
-  c.save();c.beginPath();c.moveTo(-8,-88);c.quadraticCurveTo(-9,-64,-12+sway,-37);c.strokeStyle='#4d7194';c.lineWidth=.9;c.stroke();c.beginPath();c.moveTo(7,-87);c.quadraticCurveTo(8,-62,10+sway,-38);c.strokeStyle='#203e5a';c.lineWidth=.8;c.stroke();c.restore();
+  walkShape(c,kind===4?'#535c65':'#414951',ink,c=>{c.moveTo(-13,-94);c.quadraticCurveTo(-15,-77,-19+sway,-34);c.quadraticCurveTo(-10+sway,-30,-2+sway,-32);c.quadraticCurveTo(8+sway,-29,18+sway,-35);c.quadraticCurveTo(13,-63,11,-95);});
+  c.save();c.beginPath();c.moveTo(-8,-88);c.quadraticCurveTo(-9,-64,-12+sway,-37);c.strokeStyle='#656d75';c.lineWidth=.9;c.stroke();c.beginPath();c.moveTo(7,-87);c.quadraticCurveTo(8,-62,10+sway,-38);c.strokeStyle='#343b41';c.lineWidth=.8;c.stroke();c.restore();
  }
- const torso=grad(c,-18,-130,18,-67,[[0,coat],[.60,coat],[1,kind===3?'#28476a':'#315579']]);
+ const torso=grad(c,-18,-130,18,-67,[[0,coat],[.60,coat],[1,kind===3?'#3d444c':'#495159']]);
  walkShape(c,torso,ink,c=>{c.moveTo(-9,-134);c.bezierCurveTo(-17,-134,-23,-127,-22,-116);c.quadraticCurveTo(-21,-96,-18,-82);c.quadraticCurveTo(-21,-72,-14,-67);c.quadraticCurveTo(1,-63,16,-67);c.quadraticCurveTo(21,-71,17,-83);c.quadraticCurveTo(18,-104,14,-120);c.quadraticCurveTo(9,-132,-2,-134);});
  {
   const p=walkerArmPose(t,1,accent);
   if(skirt){if(kind===4){walkLimb(c,[-5,-124],[4,-105],[7,-91],6.4,4.3,2.8,coat,ink);circle(c,7,-90,3,skin,ink,.7);}else{walkLimb(c,[p.shoulder[0],p.shoulder[1]-5],p.elbow,p.hand,6.5,4.8,3.3,coat,ink);circle(c,p.hand[0],p.hand[1]+1.5,3.5,skin,ink,.65);}}
   else if(kind===3){walkLimb(c,[-8,-122],[-7,-97],[10,-82],7.1,5.5,3.6,coat,ink);line(c,[[8,-91],[13,-83]],ink,.9);}
   else{walkLimb(c,[p.shoulder[0],p.shoulder[1]-5],p.elbow,p.hand,7.5,5.6,3.8,coat,ink);circle(c,p.hand[0],p.hand[1]+1.5,4,skin,ink,.65);}
-  line(c,[[-14,-116],[-11,-96],[-12,-73]],'#233f5f',.9);
-  walkShape(c,'#244563',null,c=>{c.moveTo(-19,-117);c.quadraticCurveTo(-15,-101,-14,-88);c.lineTo(-10,-74);c.quadraticCurveTo(-19,-72,-19,-84);});
-  line(c,[[11,-114],[10+body.cloth*.4,-100],[14,-91]],'#50789c',.65);
-  if(kind===1||kind===3){walkShape(c,'#6e9bc1',ink,c=>{c.moveTo(-8,-133);c.lineTo(2,-127);c.lineTo(7,-132);c.lineTo(9,-119);c.lineTo(0,-123);c.lineTo(-7,-118);},.75);line(c,[[5,-121],[8,-109],[8,-85]],'#274765',.8);for(let z=0;z<4;z++)circle(c,8,-114+z*8,.7,'#274765');}
-  else{line(c,[[-13,-129],[-2,-123],[8,-126]],'#567fa5',1.1);}
-  if(kind===5){line(c,[[-16,-81],[-10,-86],[-4,-86]],'#163854',1.2);line(c,[[8,-116],[11,-109]],'#618eb3',.85);}
-  if(kind===4||kind===5){line(c,[[-2,-130],[12,-102]],ink,1.9);walkShape(c,'#254460',ink,c=>{c.moveTo(4,-102);c.lineTo(15,-101);c.quadraticCurveTo(22,-82,18,-77);c.lineTo(1,-78);c.quadraticCurveTo(-1,-87,4,-102);});}
+  line(c,[[-14,-116],[-11,-96],[-12,-73]],'#363c44',.9);
+  walkShape(c,'#3a4148',null,c=>{c.moveTo(-19,-117);c.quadraticCurveTo(-15,-101,-14,-88);c.lineTo(-10,-74);c.quadraticCurveTo(-19,-72,-19,-84);});
+  line(c,[[11,-114],[10+body.cloth*.4,-100],[14,-91]],'#6a737c',.65);
+  if(kind===1){walkShape(c,'#8b969e',ink,c=>{c.moveTo(-8,-133);c.lineTo(2,-127);c.lineTo(7,-132);c.lineTo(9,-119);c.lineTo(0,-123);c.lineTo(-7,-118);},.75);line(c,[[5,-121],[8,-109],[8,-85]],'#3c434a',.8);for(let z=0;z<4;z++)circle(c,8,-114+z*8,.7,'#3c434a');}
+  else{line(c,[[-13,-129],[-2,-123],[8,-126]],'#717a83',1.1);}
+  if(kind===5){line(c,[[-16,-81],[-10,-86],[-4,-86]],'#2c343a',1.2);line(c,[[8,-116],[11,-109]],'#7e8991',.85);}
+  if(kind===4||kind===5){line(c,[[-2,-130],[12,-102]],ink,1.9);walkShape(c,'#394047',ink,c=>{c.moveTo(4,-102);c.lineTo(15,-101);c.quadraticCurveTo(22,-82,18,-77);c.lineTo(1,-78);c.quadraticCurveTo(-1,-87,4,-102);});}
  }
  // Compact, distinct anime profiles: forehead, bridge of nose, lips,
  // jaw and ear are not a single round mannequin head.
  const headShift=kind===2?1:kind===4?-1:0;
  c.save();c.translate(headShift+body.head*.35,-139);c.rotate(body.headTilt*.7);c.translate(0,139+body.head*.22);
- const face=hero?grad(c,-12,-173,14,-138,[[0,'#f4c39b'],[.6,'#edb88b'],[1,'#d48b62']]):skin;
+ const face=skin;
  walkShape(c,face,ink,c=>{c.moveTo(-10,-164);c.bezierCurveTo(-9,-173,1,-176,9,-171);c.quadraticCurveTo(14,-167,13,-160);c.lineTo(14,-156);c.quadraticCurveTo(15,-154,18,-151);c.lineTo(14,-149);c.lineTo(15,-147);c.lineTo(13,-145);c.quadraticCurveTo(13,-140,8,-139);c.quadraticCurveTo(1,-139,-5,-145);c.quadraticCurveTo(-12,-150,-10,-164);},.88);
- walkShape(c,hero?'#c58d6a':'#5d8db7',null,c=>{c.moveTo(-9,-162);c.quadraticCurveTo(-6,-153,-2,-149);c.lineTo(1,-141);c.quadraticCurveTo(-6,-143,-9,-148);c.lineTo(-11,-159);});
+ walkShape(c,hero?'#c58d6a':'#7c8791',null,c=>{c.moveTo(-9,-162);c.quadraticCurveTo(-6,-153,-2,-149);c.lineTo(1,-141);c.quadraticCurveTo(-6,-143,-9,-148);c.lineTo(-11,-159);});
  if(kind===2){
   walkShape(c,hair,ink,c=>{c.moveTo(-17,-149);c.quadraticCurveTo(-20,-162,-14,-171);c.quadraticCurveTo(-4,-180,8,-172);c.quadraticCurveTo(16,-169,14,-159);c.quadraticCurveTo(9,-160,6,-166);c.lineTo(5,-159);c.quadraticCurveTo(1,-158,-2,-152);c.lineTo(1,-144);c.quadraticCurveTo(-9,-140,-17,-149);},.9);
  }else if(longHair){
   walkShape(c,hair,ink,c=>{c.moveTo(-13,-146);c.quadraticCurveTo(-20,-159,-13,-172);c.quadraticCurveTo(-3,-180,10,-172);c.quadraticCurveTo(17,-165,13,-158);c.quadraticCurveTo(8,-160,7,-166);c.quadraticCurveTo(5,-157,0,-154);c.quadraticCurveTo(-3,-150,-1,-139);c.quadraticCurveTo(-9,-136,-13,-146);},.9);
-  line(c,[[-13,-167],[-15,-155],[-12,-144]],'#537695',.8);
+  line(c,[[-13,-167],[-15,-155],[-12,-144]],'#6a7279',.8);
  }else{
   walkShape(c,hair,ink,c=>{c.moveTo(-14,-149);c.quadraticCurveTo(-19,-158,-13,-168);c.quadraticCurveTo(-15,-174,-4,-176);c.quadraticCurveTo(5,-179,12,-173);c.quadraticCurveTo(19,-170,15,-162);c.lineTo(11,-159);c.lineTo(9,-166);c.quadraticCurveTo(4,-169,-2,-165);c.lineTo(-5,-155);c.lineTo(-10,-153);},.9);
-  line(c,[[-11,-169],[-3,-174],[8,-173]],'#547b9d',.8);
+  line(c,[[-11,-169],[-3,-174],[8,-173]],'#6e777e',.8);
+ }
+ // Taper the near fringe across the temple; vary the cut between walkers.
+ if(kind===1||kind===3){
+  walkShape(c,hair,null,c=>{c.moveTo(-11,-168);c.quadraticCurveTo(-4,-177,8,-170);
+   c.lineTo(14,-164);c.quadraticCurveTo(9,-165,6,-161);c.lineTo(4,-164);
+   c.quadraticCurveTo(1,-157,-4,-155);c.lineTo(-3,-161);c.lineTo(-8,-157);});
+ }else if(kind===5){
+  const trail=body.hair;
+  walkShape(c,hair,ink,c=>{c.moveTo(-14,-160);c.quadraticCurveTo(-24,-161,-23,-148);
+   c.quadraticCurveTo(-22,-136,-27+trail,-129);c.quadraticCurveTo(-18,-131,-15,-143);
+   c.quadraticCurveTo(-12,-149,-12,-156);},.65);
  }
  // Narrow anime eye with upper lash, iris and brow, no cartoon dot.
- walkShape(c,hero?'#f9e8d8':'#8bb5d8',null,c=>{c.moveTo(8,-156);c.quadraticCurveTo(11,-158,14,-156);c.quadraticCurveTo(12,-153,9,-154);});
- circle(c,12,-155.5,.85,'#254666');
+ walkShape(c,hero?'#f9e8d8':'#a6b0b8',null,c=>{c.moveTo(8,-156);c.quadraticCurveTo(11,-158,14,-156);c.quadraticCurveTo(12,-153,9,-154);});
+ circle(c,12,-155.5,.85,'#3b424a');
  line(c,[[8,-156],[11,-157],[14,-156]],ink,.8);
  line(c,[[9,-159.5],[12,-160],[14,-159]],ink,.65);
  line(c,[[12,-146],[14,-146]],hero?'#9e5c4b':ink,.65);
  c.beginPath();c.ellipse(-3,-153,3.1,4.2,-.18,0,TAU);c.fillStyle=face;c.fill();c.strokeStyle=ink;c.lineWidth=.7;c.stroke();
- line(c,[[-3,-155],[-1,-153],[-3,-151]],hero?'#b97757':'#456c91',.7);
+ line(c,[[-3,-155],[-1,-153],[-3,-151]],hero?'#b97757':'#5f6870',.7);
 
  c.restore();
  c.restore();
@@ -1280,7 +1309,7 @@ export function walkCreditBoxes(w,h){
   track:{x:w/2,y:h*.945,shortY:h*(social?.94:.91),w:w*.9,h:h*.06,size:u*(social?.021:.018)}};
 }
 function walk(c,w,h,s,t,m,img,p){
- const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2;
+ const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#4d8dcc'],[.36,'#509ce5'],[.72,'#4485c7'],[1,'#224b76']]));
  const sky=c.createRadialGradient(cx,h*.27,u*.05,cx,h*.33,Math.max(w,h)*.68);
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
@@ -1298,8 +1327,8 @@ function walk(c,w,h,s,t,m,img,p){
  c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);glow(c,0,0,leadScale*(35+2*hit),'#193b657f');c.restore();
  // Lead faces left and walks in place in the image; the imaginary moving
  // ground preserves the same stance as translating passers-by.
- for(const side of [-1,1]){const p=walkStep(t,side);if(p.stance){c.save();c.translate(cx-p.ankle[0]*leadScale,ground);c.scale(1,.12);glow(c,0,0,leadScale*14,'#123b697f');c.restore();}}
- streetWalker(c,cx,ground,leadScale,t,true,-1,0,hit);
+ for(const side of [-1,1]){const p=walkStep(leadTime,side);if(p.stance){c.save();c.translate(cx-p.ankle[0]*leadScale,ground);c.scale(1,.12);glow(c,0,0,leadScale*14,'#123b697f');c.restore();}}
+ streetWalker(c,cx,ground,leadScale,leadTime,true,-1,0,hit);
  for(const a of ahead)draw(a,a.i);
  for(const a of people.filter(p=>p.depth===2).sort((a,b)=>a.ground-b.ground)){
   streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*(social?.12+.88*walkSmooth((Math.abs(a.x-cx)-u*.055)/(u*.25)):1),a.blur);
