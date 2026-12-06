@@ -90,6 +90,9 @@ def build_presets(destination):
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
+        elif scene == 'moonDrift':
+            manifest['assets'] = ['moon-drift-art.webp']
+            manifest['status'] = 'original generated coupe and separate moving wheels, optics, road, fog and lightning'
         elif scene == 'nightDrive':
             manifest['assets'] = ['night-drive-art.webp']
             manifest['status'] = 'six original generated night driving layers and directional tail-light spectrum'

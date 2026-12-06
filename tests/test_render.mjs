@@ -1,3 +1,4 @@
+import {MOON_DRIFT_ASSET,loadMoonDriftArt} from './moon_drift_asset.mjs';
 import {NIGHT_DRIVE_ASSET,loadNightDriveArt} from './night_drive_asset.mjs';
 import {TURBINE_ATLAS_ASSET,loadTurbineAtlas} from './turbine_atlas_asset.mjs';
 import {SILVER_ORBIT_ASSET,loadSilverOrbitAsset} from './silver_orbit_asset.mjs';
@@ -36,16 +37,18 @@ try {
  const silverOrbitImage=await loadSilverOrbitAsset(base,presets.find(p=>p.id==='22-silver-orbit'));
  const turbineAtlas=await loadTurbineAtlas(base,presets.find(p=>p.id==='24-turbine-corridor'));
  const nightDriveArt=await loadNightDriveArt(base,presets.find(p=>p.id==='25-night-drive'));
+ const moonDriftArt=await loadMoonDriftArt(base,presets.find(p=>p.id==='26-moon-drift'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='26-moon-drift'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moon drift art missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet drift motion missing');}
     if(p.id==='25-night-drive'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated night drive art missing');render(ctx,p,{...m,extra:'REMOVED'},loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Removed credit still rendered');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Road motion in silence missing');}
     if(p.id==='24-turbine-corridor'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated turbine textures missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet turbine motion missing');}
     if(p.id==='22-silver-orbit'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated silver orbit cover missing');render(ctx,p,m,loud,1,w,h,{cover});const custom=canvas.toBufferSync('png');assert(!b.equals(custom),'Custom silver orbit cover ignored');render(ctx,p,m,loud,1,w,h,{cover,[SILVER_ORBIT_ASSET]:silverOrbitImage});assert(custom.equals(canvas.toBufferSync('png')),'User cover must take precedence');}
@@ -1595,7 +1598,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [t,mode] of [[.96,'wide'],[4.50,'front'],[5.23,'top'],[6.47,'side'],[8.60,'top'],[9.93,'front'],[11.37,'wide'],[13.30,'front'],[14.80,'top'],[15.50,'side']])assert.equal(moonDriftCamera(t).mode,mode);
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [2,5,6,8,14]){const l=moonDriftLayout(w,h,t),p=moonDriftLightPool(l);assert(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.rx>0&&p.ry>0);if(l.cam.mode==='front')assert(p.y>l.bottom&&p.rx>=w*.4);assert(Math.abs(l.artist.x-l.artist.w/2-(l.track.x-l.track.w/2))<1e-8);}
  const even=emptySignal();even.bands.fill(.7);const peak=emptySignal();peak.bands[1]=1;assert(Math.max(...moonDriftSpectrum(peak).map(p=>p.y))>12*Math.max(...moonDriftSpectrum(even).map(p=>p.y)));
- console.log('Moonlight drift: observed shot cuts, on-frame headlight pools, aligned captions and sparse spectrum PASS');
+ const {moonDriftAtlasRect,moonDriftPose,moonDriftSpriteLayout,moonDriftFlash}=await import('../web/engine.js');
+ for(const key of ['side','front','top','wide','wheel','tread','lights','moon','fog','road','pole','sign','lightning']){const [x,y,w,h]=moonDriftAtlasRect(key);assert(x>=0&&y>=0&&x+w<=512&&y+h<=336);}
+ const quiet=emptySignal();assert.equal(moonDriftFlash(quiet),0);const hit={...quiet,bass:1,beat:1};assert(moonDriftFlash(hit)>.9);
+ for(let i=0;i<600;i++){const t=i/60,a=moonDriftPose(t),b=moonDriftPose(t+1/60);assert(a.speed>0&&a.steer<0&&a.slip>0);assert(a.wheels.length===4);assert(a.wheels.every((w,j)=>b.wheels[j].angle>w.angle&&(!w.front?w.steer===0:w.steer<0)));assert(a.wheels[0].angle!==a.wheels[1].angle||i===0);}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [2,5,6,8,14]){const q=moonDriftSpriteLayout(moonDriftLayout(w,h,t),t);assert([q.cx,q.cy,q.w,q.h,q.angle].every(Number.isFinite));assert(q.w>0&&q.h>0);assert.equal(q.wheels.length,q.mode==='top'?4:2);if(q.mode==='front'){assert.notEqual(q.wheels[0].side,q.wheels[1].side);assert.notEqual(q.wheels[0].angle,q.wheels[1].angle);}}
+ console.log('Moonlight drift: generated assets, separate wheels, countersteering, audio lightning and four views PASS');
 }
 
 {
