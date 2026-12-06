@@ -1134,19 +1134,21 @@ for(const [w,h] of [[640,360],[360,640]]){
  m.title='';render(g,p,m,s,1,w,h);assert(!b.equals(c.toBufferSync('png')));
 }
 {
- const {glitchCloudPose}=await import('../web/engine.js');
+ const {glitchParticlePoint}=await import('../web/engine.js');
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
-  const q=emptySignal(),s=emptySignal();s.bass=.9;s.energy=.8;s.beat=1;s.bands.fill(.7);
-  for(let i=0;i<7;i++)for(const side of [-1,1])for(const detail of [false,true])for(let j=0;j<60;j++){
-   const t=j/30,a=glitchCloudPose(w,h,q,t,side,i,detail),b=glitchCloudPose(w,h,s,t,side,i,detail),next=glitchCloudPose(w,h,s,t+1/60,side,i,detail);
-   assert(b.alpha>=a.alpha&&b.alpha<=1&&b.width>a.width&&b.height>a.height&&b.power>a.power);
-   assert(Math.abs(next.x-b.x)<w*.005&&Math.abs(next.y-b.y)<h*.005);
-   assert.deepEqual(b,glitchCloudPose(w,h,s,t,side,i,detail));
+  const u=Math.min(w,h);
+  for(const side of [-1,1])for(const layer of [0,1])for(let row=0;row<(layer?27:39);row+=3)for(let col=0;col<(layer?99:127);col+=4)for(const t of [0,.5,5,14.8,21600]){
+   const a=glitchParticlePoint(w,h,side,row,col,t,0,layer),b=glitchParticlePoint(w,h,side,row,col,t,1,layer),next=glitchParticlePoint(w,h,side,row,col,t+1/60,1,layer);
+   assert(Object.values(b).every(Number.isFinite)&&b.size>a.size&&b.size<u*.009&&b.alpha>=0&&b.alpha<=1);
+   assert(Math.abs(next.x-b.x)<w*.006&&Math.abs(next.y-b.y)<h*.006);
+   assert.deepEqual(b,glitchParticlePoint(w,h,side,row,col,t,1,layer));
+   assert(Math.abs(b.y-h*.5)>=h*.10&&Math.abs(b.y-h*.5)<=h*.65);
   }
-  for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(Array.from({length:7},(_,i)=>glitchCloudPose(w,h,s,1,-1,i)).some(p=>p.power>0),'Cloud band '+k);}
+  const far=glitchParticlePoint(w,h,-1,0,63,1,0,0),near=glitchParticlePoint(w,h,-1,26,49,1,0,1);
+  assert(near.size>far.size&&near.depth>far.depth&&near.softness<far.softness);
  }
 }
-console.log('Scene 10: granular title breakup, multi-scale nebula, reference-calibrated wave and quiet restoration PASS');
+console.log('Scene 10: granular title breakup, separate projected points, reference-calibrated wave and quiet restoration PASS');
 
 import {cassetteProjectionPlan} from '../web/engine.js';
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(const density of [.65,1,1.5,2]){

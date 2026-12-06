@@ -3094,113 +3094,77 @@ export function glitchWaveDeflection(s,i){
  .64*Math.abs(visualWaveSample(s,index))+
  .18*Math.abs(visualWaveSample(s,Math.min(63,index+1)));
 }
-let glitchFieldSurface=null,glitchCloudSurface=null;
-// Two independently advected, softly bounded density layers.
-function glitchCloudTexture(c,detail=false){
- return stageTexture(c,detail?'glitch-cloud-filaments-v4':'glitch-cloud-body-v4',512,160,(d,i,x,y)=>{
-  const bend=.12*(stageNoise(x*5,y*3,1308)-.5)+.055*Math.sin(x*16+y*3),v=y+bend;
-  const n=stageNoise(x*5.5,v*4,1301)*.40+stageNoise(x*21,v*9,1302)*.30+stageNoise(x*79,v*23,1303)*.21+stageNoise(x*161,v*63,1304)*.09;
-  const edge=Math.pow(Math.max(0,Math.sin(Math.PI*x)*Math.sin(Math.PI*y)),.70);
-  const lane=.48+.14*Math.sin(x*10+stageNoise(x*7,y*3,1310)*3),core=Math.exp(-Math.pow((y-lane)/.28,2));
-  const density=detail?Math.pow(clamp((n-.39)/.48),1.25)*edge*(.45+.55*core):Math.pow(clamp((n-.17)/.70),1.15)*edge*(.48+.52*core);
-  d[i]=255;d[i+1]=255;d[i+2]=255;d[i+3]=Math.round(density*255);
- });
-}
-export function glitchCloudPose(w,h,s,t,side,i,detail=false){
- const p=glitchPulse(s,t),finite=v=>Number.isFinite(v)?clamp(v):0,bass=finite(s.bass),high=finite(s.high),mid=finite(s.mid);
- const attack=Math.max(finite(s.onset),finite(s.beat)*.8,finite(s.rhythm)*.65),f=i/6;
- // Contiguous groups cover every one of the 64 input bands.
- const lo=Math.floor(i*64/7),hi=Math.ceil((i+1)*64/7);let sum=0,peak=0;
- for(let j=lo;j<hi;j++){const v=finite(s.bands?.[j]);sum+=v;peak=Math.max(peak,v);}
- const local=.55*sum/(hi-lo)+.45*peak;
- const power=clamp(.36*p.field+.25*bass+.23*attack+.16*local),boost=side===-1?1.10:1,edge=.84+.16*f;
- const phase=t*(detail?.59:.31)+i*1.71+side*.46+(detail?1.8:0);
- const x=w*(-.055+i*.185+(.029+.024*power)*Math.sin(phase)+.016*power*Math.sin(phase*1.7));
- const distance=h*(.244+.021*Math.sin(phase*.91)+(.018+.023*power)*Math.sin(phase*1.49+i*.57));
- return {x,y:h*.5+side*distance,width:w*((detail?.40:.51)+.055*power),height:h*((detail?.108:.198)+.045*power+.012*Math.sin(phase)),angle:side*(.014+.027*power)*Math.sin(phase*.78),
-  alpha:clamp((detail?.35+.38*power:.73+.23*power)*boost*edge),
-  hue:((p.palette+side*8+i*22+17*Math.sin(phase*.52)+9*mid-8*high+(detail?38:0))%360+360)%360,power};
-}
-function glitchClouds(g,w,h,s,t,p){
- const body=glitchCloudTexture(g),filaments=glitchCloudTexture(g,true),cw=512,ch=160,u=Math.min(w,h);
- glitchCloudSurface=glitchSurface(g,glitchCloudSurface,cw,ch);
- const a=glitchCloudSurface.getContext('2d');
- for(const side of [-1,1]){
-  for(const detail of [false,true])for(let i=0;i<7;i++){
-   const q=glitchCloudPose(w,h,s,t,side,i,detail),hue=q.hue;
-   a.save();try{a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,cw,ch);a.drawImage(detail?filaments:body,0,0);a.globalCompositeOperation='source-in';
-    rect(a,0,0,cw,ch,grad(a,0,0,cw,ch,[[0,'hsl('+((hue+34)%360)+',100%,55%)'],[.46,'hsl('+hue+',100%,64%)'],[1,'hsl('+((hue+318)%360)+',100%,54%)']]));
-   }finally{a.restore();}
-   g.save();try{g.globalAlpha=q.alpha;g.globalCompositeOperation='screen';g.translate(q.x,q.y);g.rotate(q.angle);
-    g.drawImage(glitchCloudSurface,-q.width/2,-q.height/2,q.width,q.height);
-   }finally{g.restore();}
-  }
-  for(let i=0;i<115;i++){
-   const f=rnd(i+942+side*251),x=w*f,y=h*.5+side*h*(.17+.16*rnd(i+1071+side*211)),len=w*(.0015+.016*rnd(i+1123)),v=.5+.5*Math.sin(t*2.1+i*.77);
-   g.globalAlpha=(.035+.14*v)*(.65+.35*p.field);g.fillStyle='hsl('+((p.palette+f*150+36*rnd(i+885))%360)+',100%,63%)';
-   g.fillRect(x+u*(.014+.012*p.field)*Math.sin(t*.68+i),y+u*.009*Math.sin(t*.85+i*.7),len,Math.max(.6,u*.0015));
-  }
-  g.globalAlpha=1;
+// Two independently projected point sheets; no clouds, atmospheric fill,
+// connecting strokes or full-field bloom. A small halo belongs to each dot.
+let glitchFieldSurface=null;
+export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
+ const u=Math.min(w,h),far=layer===0,rows=far?39:27,cols=far?127:99;
+ const f=row/(rows-1),q=col/(cols-1),z=far?.12+.38*f:.40+.60*f;
+ const r=stageHash(col,row,far?1810:1811),j=stageHash(row,col,far?1812:1813);
+ const phase=t*(far?.69:.53)+side*.31,amp=.65+.75*clamp(level);
+ let x,y;
+ if(far){
+  // The distant granular surface fills the space between the projected
+  // grid and the thin central channel. Its contours are never painted solid.
+  const bend=.026*Math.sin(q*15+f*6+phase)+.018*Math.sin(q*29-f*9-phase*.81);
+  x=w*(q+(.004+.003*amp)*Math.sin(f*8+phase+q*12)+(r-.5)*.010);
+  const edge=.127+.214*Math.pow(f,.88)+amp*bend+(j-.5)*.012;
+  y=h*(.5+side*clamp(edge,.103,.385));
+ }else{
+  // A shallow three-dimensional grid converges near the inner field,
+  // spreading to the full width and continuing past the outer frame.
+  const k=2*q-1,span=.40+.39*Math.pow(f,1.12),focus=.5+.038*Math.sin(phase*.56+side*.72);
+  const warp=(.022*Math.sin(k*7+f*8-phase)+.012*Math.sin(k*17-f*11+phase*.84))*amp;
+  x=w*(focus+k*span+.023*Math.sin(f*9+phase)*z);
+  y=h*(.5+side*(.192+.343*Math.pow(f,1.33)+warp));
  }
+ const taper=far?Math.min(1,(f+.045)*5.5):1;
+ const twinkle=.78+.22*Math.sin(t*(1.1+1.6*j)+row*.31+col*.77);
+ const size=u*(far?(.00115+.00135*z):(.00105+.0049*z*z))*(.70+.62*r)*(1+.16*level);
+ const alpha=clamp((far?.19+.34*z:.22+.53*z)*(.75+.35*r)*taper*twinkle*(.84+.28*level));
+ return {x,y,size,alpha,depth:z,softness:far?1.6-.45*f:.78-.51*f};
 }
 function glitchField(c,w,h,s,t,p){
- // Both half-spaces are the same perspective construction. The broad
- // interference band and foreground radial point grid are separate depths.
- const fw=Math.min(896,Math.ceil(w)),fh=Math.max(1,Math.round(fw*h/w)),sx=fw/w,sy=fh/h;
+ const fw=Math.min(1280,Math.ceil(w)),fh=Math.max(1,Math.round(fw*h/w)),sx=fw/w,sy=fh/h,u=Math.min(w,h);
  glitchFieldSurface=glitchSurface(c,glitchFieldSurface,fw,fh);
- const g=glitchFieldSurface.getContext('2d'),u=Math.min(w,h),bands=spectrumLevels(s,{},96);
- g.save();try{
-  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(sx,0,0,sy,0,0);
-  g.globalCompositeOperation='screen';
-  glitchClouds(g,w,h,s,t,p);
-  for(const side of [-1,1]){
-   for(let row=0;row<=25;row++){
-    const f=row/25,base=p.palette+side*14+f*98;
-    // Short joined segments use a coherent spatial hue gradient.
-    for(let group=0;group<8;group++){
-     const pts=[];
-     for(let i=group*12;i<=Math.min(95,(group+1)*12);i++){
-      const v=bands[i],q=glitchNebulaPoint(w,h,side,row,i,t,.65*v+.35*p.field);
-      pts.push([q.x,q.y]);
-     }
-     const hue=(base+group*24+20*Math.sin(t*.9+group*.7)+360)%360;
-     const a=(.035+.075*p.field)*(.65+.35*Math.sin(f*Math.PI));
-     line(g,pts,'hsla('+hue+',100%,57%,'+a+')',u*(.0018+.0026*Math.sin(f*Math.PI)));
+ const g=glitchFieldSurface.getContext('2d'),bands=spectrumLevels(s,{},128);
+ for(const layer of [0,1]){
+  const rows=layer===0?39:27,cols=layer===0?127:99,groups=9;
+  g.save();try{
+   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(sx,0,0,sy,0,0);
+   g.globalCompositeOperation='source-over';
+   for(const side of [-1,1])for(let row=0;row<rows;row++)for(let group=0;group<groups;group++){
+    const lo=Math.floor(group*cols/groups),hi=Math.floor((group+1)*cols/groups),f=row/(rows-1);
+    const hue=((p.palette+group*25+row*(layer===0?4.1:2.8)+side*10+36*Math.sin(t*.81+group*.68+f*4))%360+360)%360;
+    const pts=[];
+    for(let i=lo;i<hi;i++){
+     const v=bands[Math.min(127,Math.round(i*127/(cols-1)))],level=clamp(.72*v+.28*p.field);
+     const q=glitchParticlePoint(w,h,side,row,i,t,level,layer);
+     if(q.x<-q.size*3||q.x>w+q.size*3||q.y<-q.size*3||q.y>h+q.size*3)continue;
+     pts.push(q);
     }
-   }
-   // Dense projected points: spacing and apparent size increase with
-   // depth. Group by row and colour, not hundreds of shadow operations.
-   for(let row=0;row<=26;row++){
-    for(let group=0;group<9;group++){
-     const hue=(p.palette+group*19+row*3.7+side*12+360)%360;
+    if(!pts.length)continue;
+    // A dim, finite halo followed by the smaller luminous core. Both use
+    // the same projected point and depth; no blur creates a connecting band.
+    for(const halo of [true,false]){
      g.beginPath();
-     for(let i=group*9;i<Math.min(81,(group+1)*9);i++){
-      const v=bands[Math.min(95,Math.round(i*95/80))],q=glitchPerspectivePoint(w,h,side,row,i,t,v);
-      if(q.x<0||q.x>w||q.y<0||q.y>h)continue;
-      const r=q.size*(.6+.55*rnd(i+row*83)+.32*v);
-      g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.64+.36*q.depth),0,0,TAU);
-     }
-     g.fillStyle='hsla('+hue+',93%,69%,'+(.17+.42*Math.pow(row/26,1.3)+.24*p.field)+')';g.fill();
+     for(const q of pts){const r=q.size*(halo?(1.55+.35*q.softness):.80);g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.83+.17*q.depth),0,0,TAU);}
+     const alpha=pts.reduce((sum,q)=>sum+q.alpha,0)/pts.length;
+     g.fillStyle='hsla('+hue+',97%,'+(halo?53:70)+'%,'+(alpha*(halo?.24:1))+')';g.fill();
     }
    }
-  }
- }finally{g.restore();}
- // One reusable optical layer, two bloom scales plus a sharp point core.
- c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=.96;c.filter='blur('+Math.max(3,u*.027)+'px)';c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='blur('+Math.max(1,u*.0055)+'px)';c.globalAlpha=.88;c.drawImage(glitchFieldSurface,0,0,w,h);c.filter='none';c.globalAlpha=.80;c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
+  }finally{g.restore();}
+  // Depth of field: the distant layer alone receives a sub-pixel softening.
+  // Near points remain individually visible and sharply separated.
+  c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=1;c.filter=layer===0?'blur('+Math.max(.45,u*.00085)+'px)':'none';c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
+ }
 }
 function glitch(c,w,h,s,t,m,img){
- const u=Math.min(w,h),p=glitchPulse(s,t),cx=w*.5;
+ const u=Math.min(w,h),p=glitchPulse(s,t);
  rect(c,0,0,w,h,'#05040b');
- for(const side of [-1,1]){
-  for(let i=0;i<5;i++){
-   const q=glitchCloudPose(w,h,s,t,side,Math.min(6,i+1));
-   atmospheric(c,q.x,q.y,w*(.28+.045*q.power),'hsla('+q.hue+',100%,51%,.42)',.46+.40*q.power,.25);
-  }
- }
  glitchField(c,w,h,s,t,p);
- // Reference has a black central channel; fade only the surrounding
- // field so the title and white signal keep separate optical identities.
- rect(c,0,h*.31,w,h*.39,grad(c,0,h*.31,0,h*.70,[[0,'transparent'],[.25,'#040309c7'],[.43,'#030207f8'],[.68,'#030207f8'],[.86,'#040309c7'],[1,'transparent']]));
+ // The narrow dark channel is produced by the point geometry, not a wide
+ // opaque gradient. Preserve the editable title and separate white trace.
  withTextField(c,m,'title',glitchTitleLayout(w,h),(font,opacity)=>drawGlitchTitle(c,m.title,w,h,t,p.title,p.palette,font,opacity),false);
  const l=glitchWaveLayout(w,h);
  c.save();try{
