@@ -5510,7 +5510,12 @@ export function turbineLights(s){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),out=[];
  for(let k=0;k<3;k++){
   const lo=[0,12,32][k],hi=[12,32,64][k],a=bands.slice(lo,hi),mean=a.reduce((x,y)=>x+y,0)/a.length,peak=Math.max(...a),on=clamp(s.onset||0),beat=clamp(s.beat||0);
-  const level=Math.pow(clamp((.72*peak+.28*mean-.19)/.81),1.18),gate=clamp(.77*level+.36*on*level+.34*beat*level);
+  // A sustained frequency bed alone must not leave a lamp permanently on.
+  const attack=Math.max(on,beat),transient=clamp((attack-.22)/.78);
+  const isolated=clamp((peak-.91)/.09)*clamp((peak-mean-.55)/.35);
+  const level=Math.pow(clamp((.78*peak+.22*mean-.21)/.79),1.12);
+  const drive=Math.max(Math.pow(transient,1.55),isolated);
+  const raw=clamp(level*drive*1.65),gate=raw<.045?0:raw;
   out.push({lo,hi,level:gate,color:['#d22bfa','#1477ff','#f5a847'][k],rgb:['211,34,250','23,109,255','255,166,55'][k]});
  }return out;
 }
@@ -5529,7 +5534,73 @@ function turbineBox(c,cam,x,y,z,dx,dy,dz,colors){
  const a=[x,y,z],b=[x+dx,y,z],d=[x,y+dy,z],e=[x+dx,y+dy,z],f=[x,y,z+dz],g=[x+dx,y,z+dz],h=[x,y+dy,z+dz],i=[x+dx,y+dy,z+dz];
  turbineFace(c,cam,[f,g,i,h],colors[2]);turbineFace(c,cam,[a,f,h,d],colors[1]);turbineFace(c,cam,[b,g,i,e],colors[1]);turbineFace(c,cam,[d,e,i,h],colors[2]);turbineFace(c,cam,[a,b,e,d],colors[0]);
 }
-function turbinePipe(c,cam,x,z,r,top,bottom){
+// Six independent generated source tiles in one compact local atlas.
+export function turbineAtlasRect(index){
+ if(!Number.isInteger(index)||index<0||index>5)return null;
+ return index===4?[128,205,128,150]:[128*(index%3),192*Math.floor(index/3),128,192];
+}
+function turbineImageTriangle(c,img,src,p,q,r,reverse=false){
+ c.save();c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineTo(...r);c.closePath();c.clip();
+ if(reverse){c.transform(p[0]-q[0],p[1]-q[1],p[0]-r[0],p[1]-r[1],q[0]+r[0]-p[0],q[1]+r[1]-p[1]);}
+ else c.transform(q[0]-p[0],q[1]-p[1],r[0]-p[0],r[1]-p[1],p[0],p[1]);
+ c.drawImage(img,...src,0,0,1,1);c.restore();
+}
+function turbineTextureQuad(c,cam,img,index,points,alpha=1){
+ if(!img||alpha<=0)return;
+ const src=turbineAtlasRect(index),p=points.map(x=>turbineProject(cam,...x));
+ if(!src||p.some(x=>!x))return;
+ if(p.every(x=>x[0]<0)||p.every(x=>x[0]>cam.w)||p.every(x=>x[1]<0)||p.every(x=>x[1]>cam.h))return;
+ c.save();c.globalAlpha*=alpha;
+ turbineImageTriangle(c,img,src,p[0],p[1],p[3]);
+ turbineImageTriangle(c,img,src,p[2],p[3],p[1],true);
+ c.restore();
+}
+function turbineRoomMaterials(c,cam,img,L,R,H,Z){
+ if(!img)return;
+ // Geometry is anchored in world space, not a stationary screen overlay.
+ // Fixed strip boundaries keep the surface still while the camera travels.
+ for(let end=Z;end>cam.z+cam.near;end-=2.4){
+  const start=Math.max(end-2.4,cam.z+cam.near+.001);
+  if(end<=start)continue;
+  const shade=.82/(1+Math.max(0,(start-cam.z)-5)*.085);
+  for(let x=L;x<R-.001;x+=2.47){
+   const x2=Math.min(R,x+2.47);
+   turbineTextureQuad(c,cam,img,1,[[x,0,start],[x2,0,start],[x2,0,end],[x,0,end]],shade*.86);
+   turbineTextureQuad(c,cam,img,2,[[x,H,start],[x2,H,start],[x2,H,end],[x,H,end]],shade*.63);
+  }
+  turbineTextureQuad(c,cam,img,0,[[L,H,start],[L,H,end],[L,0,end],[L,0,start]],shade*.78);
+  turbineTextureQuad(c,cam,img,0,[[R,H,end],[R,H,start],[R,0,start],[R,0,end]],shade*.72);
+ }
+}
+const turbineFogCache=new WeakMap();
+function turbineFogTile(c,img,rgb){
+ if(!img)return null;let cache=turbineFogCache.get(img);if(!cache){cache=new Map();turbineFogCache.set(img,cache);}
+ if(cache.has(rgb))return cache.get(rgb);
+ const a=stageCanvas(c,128,192),g=a.getContext('2d');
+ g.drawImage(img,...turbineAtlasRect(5),0,0,128,192);
+ g.globalCompositeOperation='multiply';g.fillStyle='rgb('+rgb+')';g.fillRect(0,0,128,192);
+ g.globalCompositeOperation='destination-in';
+ const mask=g.createRadialGradient(64,96,15,64,96,64);mask.addColorStop(0,'#fff');mask.addColorStop(.68,'#ffffffdc');mask.addColorStop(1,'#ffffff00');
+ g.save();g.translate(64,96);g.scale(1,1.5);g.translate(-64,-96);
+ // Mask the full rectangular raster with transparent outer edges.
+ g.fillStyle=mask;g.fillRect(0,32,128,128);g.restore();
+ g.globalCompositeOperation='source-over';cache.set(rgb,a);return a;
+}
+function turbineGeneratedFog(c,cam,img,z,y,r,g,rgb,t,idx){
+ if(g<=0||!img)return;
+ const tile=turbineFogTile(c,img,rgb);if(!tile)return;
+ for(let k=0;k<7;k++){
+  const phase=((t*.24+k/7+idx*.173)%1+1)%1;
+  const x=-3.45+phase*6.55,wy=.12+(y-.12)*(1-phase),wz=z+.25+phase*1.05;
+  const p=turbineProject(cam,x,wy,wz);if(!p)continue;
+  const scale=Math.min(cam.u*.42,cam.f/(wz-cam.z)*(.39+.86*phase)*r);
+  if(scale<1)continue;
+  c.save();c.translate(...p);c.rotate(.13+.07*Math.sin(t*.8+k));c.scale(1,.50+.21*phase);
+  c.globalAlpha=g*Math.sin(Math.PI*phase)*.85;
+  c.drawImage(tile,-scale,-scale,scale*2,scale*2);c.restore();
+ }
+}
+function turbinePipe(c,cam,x,z,r,top,bottom,art){
  const p=turbineProject(cam,x,top,z),q=turbineProject(cam,x,bottom,z);if(!p||!q)return;const rw=r*cam.f/(z-cam.z),hh=q[1]-p[1],left=p[0]-rw;
  if(rw<.6)return;
  const metal=grad(c,left,0,left+2*rw,0,[[0,'#070a0e'],[.15,'#171c22'],[.30,'#444b51'],[.40,'#333b43'],[.59,'#1a2028'],[.84,'#10141b'],[1,'#05070a']]);
@@ -5539,51 +5610,61 @@ function turbinePipe(c,cam,x,z,r,top,bottom){
  c.beginPath();c.ellipse(p[0],p[1],rw,rw*.21,0,0,TAU);c.fillStyle='#252b31';c.fill();
  // Lower curved junction into the transverse floor pipe.
  c.beginPath();c.moveTo(p[0],q[1]-rw);c.quadraticCurveTo(p[0],q[1]+rw,p[0]+rw*2.4,q[1]+rw*.55);c.strokeStyle='#080a0d';c.lineWidth=rw*1.86;c.stroke();c.beginPath();c.moveTo(p[0]-rw*.12,q[1]-rw);c.quadraticCurveTo(p[0]-rw*.12,q[1]+rw*.65,p[0]+rw*2.4,q[1]+rw*.55);c.strokeStyle='#222930';c.lineWidth=rw*1.40;c.stroke();c.beginPath();c.moveTo(p[0]-rw*.26,q[1]-rw);c.quadraticCurveTo(p[0]-rw*.16,q[1]+rw*.35,p[0]+rw*2.3,q[1]+rw*.12);c.strokeStyle='#59636b88';c.lineWidth=Math.max(1,rw*.17);c.stroke();
+ if(art){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.85/(1+Math.max(0,z-cam.z-5)*.08);c.drawImage(art,...turbineAtlasRect(3),left-rw*.4,p[1]-rw*.30,rw*3.7,hh+rw*1.25);c.restore();}
 }
-function turbineFanRing(c,cam,z,y,r,light,t,idx){
+function turbineFanRing(c,cam,z,y,r,light,t,idx,art){
  const X=-3.65,P=(a,rr,offset=0)=>[X+offset,y+Math.sin(a)*rr,z+Math.cos(a)*rr];
  if(z+1.12*r<=cam.z+cam.near)return;
  const ring=(rr,fill,stroke,lw)=>{const pts=Array.from({length:64},(_,i)=>P(i/64*TAU,rr));turbineFace(c,cam,pts,fill,stroke,lw);};
  const rad=cam.f*r/Math.max(cam.near,z-cam.z),g=light.level;
- ring(r*1.12,'#080a0c','#20262c',Math.max(.7,rad*.025));ring(r*1.04,'#1d242a','#080a0d',Math.max(.7,rad*.029));ring(r*.94,'#070a0e','#38424c',Math.max(.6,rad*.011));
+ ring(r*1.12,'#15191d','#454c53',Math.max(.7,rad*.025));ring(r*1.04,'#343b41','#11161c',Math.max(.7,rad*.029));
+ if(art&&z-r*1.1>cam.z+cam.near){
+  const pts=Array.from({length:64},(_,i)=>turbineProject(cam,...P(i/64*TAU,r*1.10,.012)));
+  if(pts.every(Boolean)){c.save();c.beginPath();c.moveTo(...pts[0]);for(const p of pts.slice(1))c.lineTo(...p);c.closePath();c.clip();
+   turbineTextureQuad(c,cam,art,4,[[X+.012,y+r*1.10,z-r*1.10],[X+.012,y+r*1.10,z+r*1.10],[X+.012,y-r*1.10,z+r*1.10],[X+.012,y-r*1.10,z-r*1.10]],.93);c.restore();}
+ }
+ ring(r*.88,'#151b20','#4c5660',Math.max(.6,rad*.011));
  const bright=light.rgb==='23,109,255'?'50,180,255':light.rgb;
- ring(r*.88,g>.006?'rgba('+bright+','+(.12+.82*g)+')':'#080c11',null,0);
+ if(g>0)ring(r*.875,'rgba('+bright+','+(.90*g)+')',null,0);
  const angle=t*(1.45+idx*.11)+idx*1.8;
  for(let k=0;k<12;k++){
   const a=angle+k*TAU/12;
   const pts=[P(a,.13*r),P(a+.08,.44*r),P(a-.10,.83*r),P(a+.18,.88*r),P(a+.32,.45*r),P(a+.24,.14*r)];
-  turbineFace(c,cam,pts,g>.006?'rgba(20,27,33,'+(.57+.21*g)+')':'#20272e','#8594a029',Math.max(.4,rad*.004));
+  turbineFace(c,cam,pts,g>0?'rgba(27,33,38,'+(.68+.18*g)+')':'#343b42','#8594a04a',Math.max(.4,rad*.004));
+  if(art){const pr=pts.map(p=>turbineProject(cam,...p));if(pr.every(Boolean)){const x=Math.min(...pr.map(p=>p[0])),y0=Math.min(...pr.map(p=>p[1])),ww=Math.max(...pr.map(p=>p[0]))-x,hh=Math.max(...pr.map(p=>p[1]))-y0;
+   if(ww>.2&&hh>.2){c.save();c.beginPath();c.moveTo(...pr[0]);for(const p of pr.slice(1))c.lineTo(...p);c.closePath();c.clip();c.globalAlpha=.34;c.drawImage(art,150,252,23,32,x,y0,ww,hh);c.restore();}}}
   turbineLine(c,cam,pts[1],pts[2],g>.05?'rgba(199,225,239,'+(.27+.43*g)+')':'#83939d28',Math.max(.4,rad*.007));
  }
  ring(r*.18,'#20282f','#6d788044',Math.max(.5,rad*.011));ring(r*.10,g>.05?'rgba('+bright+','+(.18+.36*g)+')':'#303840',null,0);
  for(let k=-9;k<=9;k++){const a=k/10*r*.88,b=Math.sqrt(Math.max(0,r*r*.80-a*a));turbineLine(c,cam,[X+.055,y+a,z-b],[X+.055,y+a,z+b],'#141b2388',Math.max(.45,rad*.0045));turbineLine(c,cam,[X+.056,y-b,z+a],[X+.056,y+b,z+a],'#141b2388',Math.max(.45,rad*.0045));}
  for(let k=0;k<12;k++){const p=turbineProject(cam,...P(k*TAU/12,r*1.035,.06));if(p)circle(c,p[0],p[1],Math.max(.5,rad*.013),'#5a6268','#080a0b',.7);}
 }
-function turbineBeam(c,cam,z,y,r,light,t,idx){
- if(light.level<.006||z+r<=cam.z+cam.near)return;
+function turbineBeam(c,cam,z,y,r,light,t,idx,art){
+ if(light.level<=0||z+r<=cam.z+cam.near)return;
  const g=light.level,rad=cam.f*r/Math.max(cam.near,z-cam.z),reach=6.7+g*.65,src=turbineProject(cam,-3.56,y,z);
  const blue=light.rgb==='23,109,255',rgb=blue?'25,111,255':light.rgb,core=blue?'78,228,255':light.rgb;
  c.save();c.globalCompositeOperation='screen';
  if(src){
-  const R=Math.min(cam.u*1.3,Math.max(5,rad*2.65)),bloom=c.createRadialGradient(src[0],src[1],0,src[0],src[1],R);
-  bloom.addColorStop(0,'rgba('+core+','+(.92*g)+')');bloom.addColorStop(.12,'rgba('+rgb+','+(.69*g)+')');bloom.addColorStop(.40,'rgba('+rgb+','+(.26*g)+')');bloom.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=bloom;c.fillRect(src[0]-R,src[1]-R,R*2,R*2);
+  const R=Math.min(cam.u*.90,Math.max(5,rad*1.85)),bloom=c.createRadialGradient(src[0],src[1],0,src[0],src[1],R);
+  bloom.addColorStop(0,'rgba('+core+','+(.92*g)+')');bloom.addColorStop(.12,'rgba('+rgb+','+(.69*g)+')');bloom.addColorStop(.40,'rgba('+rgb+','+(.13*g)+')');bloom.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=bloom;c.fillRect(src[0]-R,src[1]-R,R*2,R*2);
  }
  // The shaft envelope is projected from the circular aperture to the floor/right wall.
  // Soft broad fog and individual blade gaps share the same world-space endpoints.
- for(let k=0;k<24;k++){
-  const a=t*(1.45+idx*.11)+idx*1.8+k*TAU/24,rr=r*(.43+.46*stageHash(k,idx,1401)),sy=y+Math.sin(a)*rr,sz=z+Math.cos(a)*rr;
+ for(let k=0;k<16;k++){
+  const a=t*(1.45+idx*.11)+idx*1.8+k*TAU/16,rr=r*(.43+.46*stageHash(k,idx,1401)),sy=y+Math.sin(a)*rr,sz=z+Math.cos(a)*rr;
   const A=[-3.56,sy,sz],B=[-3.56,sy+.14,sz+.18],E=[-3.56+reach,.04+Math.max(0,Math.sin(a)*.36),sz+.70],F=[-3.56+reach,.64+Math.max(0,Math.sin(a)*.74),sz+1.65];
   const p=turbineProject(cam,...A),e=turbineProject(cam,...E);if(!e)continue;
   const q=p||turbineProject(cam,A[0],A[1],cam.z+cam.near+.001);
   if(!q)continue;
-  const b=grad(c,q[0],q[1],e[0],e[1],[[0,'rgba('+core+','+(.32*g)+')'],[.14,'rgba('+rgb+','+(.33*g)+')'],[.48,'rgba('+rgb+','+(.19*g)+')'],[.84,'rgba('+rgb+','+(.075*g)+')'],[1,'rgba('+rgb+',0)']]);
+  const b=grad(c,q[0],q[1],e[0],e[1],[[0,'rgba('+core+','+(.32*g)+')'],[.14,'rgba('+rgb+','+(.23*g)+')'],[.48,'rgba('+rgb+','+(.12*g)+')'],[.84,'rgba('+rgb+','+(.038*g)+')'],[1,'rgba('+rgb+',0)']]);
   turbineFace(c,cam,[A,B,F,E],b);
  }
- for(let j=0;j<32;j++){
-  const x=-3.15+j*.21,zp=z+.12+j*.047+(stageHash(j,idx,1402)-.5)*1.05;
+ turbineGeneratedFog(c,cam,art,z,y,r,g,rgb,t,idx);
+ for(let j=0;j<16;j++){
+  const x=-3.15+j*.42,zp=z+.12+j*.047+(stageHash(j,idx,1402)-.5)*1.05;
   const p=turbineProject(cam,x,.019,zp);if(!p)continue;
   const ww=Math.min(cam.u*.28,cam.f/(zp-cam.z)*(.22+.49*stageHash(j,idx,1403)));
-  c.save();c.translate(...p);c.rotate(-.13);c.scale(1,.28+.18*stageHash(j,idx,1404));const rgrad=c.createRadialGradient(0,0,0,0,0,ww);rgrad.addColorStop(0,'rgba('+rgb+','+(.49*g*(1-j/38))+')');rgrad.addColorStop(.34,'rgba('+rgb+','+(.19*g)+')');rgrad.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=rgrad;c.fillRect(-ww,-ww,ww*2,ww*2);c.restore();
+  c.save();c.translate(...p);c.rotate(-.13);c.scale(1,.28+.18*stageHash(j,idx,1404));const rgrad=c.createRadialGradient(0,0,0,0,0,ww);rgrad.addColorStop(0,'rgba('+rgb+','+(.37*g*(1-j/19))+')');rgrad.addColorStop(.34,'rgba('+rgb+','+(.19*g)+')');rgrad.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=rgrad;c.fillRect(-ww,-ww,ww*2,ww*2);c.restore();
  }
  c.restore();
 }
@@ -5602,34 +5683,35 @@ function turbineGround(c,cam,L,R,Z){
   const d=z-cam.z,ww=Math.min(cam.u*.25,cam.f/d*(.10+.7*stageHash(k,13,1452))),hh=ww*(.06+.13*stageHash(k,14,1453));c.save();c.translate(...p);c.scale(1,hh/ww);const a=c.createRadialGradient(0,0,0,0,0,ww);a.addColorStop(0,k%3?'#72849b1c':'#02040790');a.addColorStop(1,'#00000000');c.fillStyle=a;c.fillRect(-ww,-ww,ww*2,ww*2);c.restore();
  }
 }
-function turbineCorridor(c,w,h,s,t,m){
- const cam=turbineCamera(w,h,t),lights=turbineLights(s),u=cam.u,z0=cam.z+cam.near+.001,Z=34,L=-3.7,R=3.7,H=4.35;
+function turbineCorridor(c,w,h,s,t,m,img={}){
+ const cam=turbineCamera(w,h,t),lights=turbineLights(s),u=cam.u,z0=cam.z+cam.near+.001,Z=34,L=-3.7,R=3.7,H=4.35,art=img['turbine-atlas.webp'];
  c.fillStyle='#080b10';c.fillRect(0,0,w,h);
  // All surfaces meet at the shared vanishing point.
  turbineFace(c,cam,[[L,0,z0],[R,0,z0],[R,0,Z],[L,0,Z]],grad(c,0,h*.45,0,h,[[0,'#080e14'],[.38,'#1a232c'],[.78,'#151a21'],[1,'#090e15']]));
  turbineFace(c,cam,[[L,0,z0],[L,H,z0],[L,H,Z],[L,0,Z]],grad(c,0,0,w*.65,h*.5,[[0,'#181a1e'],[.30,'#181c21'],[.75,'#0a1016'],[1,'#070b10']]));
  turbineFace(c,cam,[[R,0,z0],[R,H,z0],[R,H,Z],[R,0,Z]],'#10151b');
  turbineFace(c,cam,[[L,H,z0],[R,H,z0],[R,H,Z],[L,H,Z]],grad(c,0,0,0,h*.47,[[0,'#11161d'],[1,'#090d13']]));
- turbineGround(c,cam,L,R,Z);
+ turbineRoomMaterials(c,cam,art,L,R,H,Z);
+ if(!art)turbineGround(c,cam,L,R,Z);
  // Wall material marks, streaks and seams are anchored to the same perspective.
- for(let k=0;k<2200;k++){const y=H*stageHash(k,4,1413),z=.6+(Z-.6)*stageHash(k,5,1414),p=turbineProject(cam,L+.005,y,z);if(!p||p[0]<-30||p[0]>w+30||p[1]<-30||p[1]>h+30)continue;const a=Math.min(13,cam.f/(z-cam.z)*(.018+.09*stageHash(k,6,1415)));c.fillStyle=k%4===0?'#89939c16':k%3===0?'#02040755':'#555c6215';c.fillRect(p[0],p[1],Math.max(.5,a*.45),Math.max(.5,a));}
+ for(let k=0;k<(art?500:2200);k++){const y=H*stageHash(k,4,1413),z=.6+(Z-.6)*stageHash(k,5,1414),p=turbineProject(cam,L+.005,y,z);if(!p||p[0]<-30||p[0]>w+30||p[1]<-30||p[1]>h+30)continue;const a=Math.min(13,cam.f/(z-cam.z)*(.018+.09*stageHash(k,6,1415)));c.fillStyle=k%4===0?'#89939c16':k%3===0?'#02040755':'#555c6215';c.fillRect(p[0],p[1],Math.max(.5,a*.45),Math.max(.5,a));}
  for(let z=2.5;z<Z;z+=3.7){turbineLine(c,cam,[L+.006,0,z],[L+.006,H,z],'#06090c99',1);for(let k=0;k<3;k++){const zz=z+.15+k*.045;turbineLine(c,cam,[L+.008,H*.86,zz],[L+.008,H*(.35+.1*k),zz+.025],'#737d8516',1.2);}}
  // Concrete expansion joints, crossbeams and wall pillars; far to near.
  for(let z=32.1;z>=2;z-=3.7){if(z<cam.z+.7)continue;
-  turbineBox(c,cam,L,0,z,.27,H,.46,['#282b2e','#181d22','#1a1f24']);
-  turbineBox(c,cam,L,H-.30,z,7.4,.30,.46,['#292e33','#171c24','#191f25']);
+  turbineBox(c,cam,L,0,z,.27,H,.46,['#343a3e','#20272d','#252c32']);
+  turbineBox(c,cam,L,H-.30,z,7.4,.30,.46,['#383f45','#20272e','#272e35']);
   turbineLine(c,cam,[L,0,z],[R,0,z],'#090d13aa',1);
  }
  for(const y of [.43,3.10,3.18])turbineLine(c,cam,[L+.04,y,z0],[L+.04,y,Z],'#5b646d60',Math.max(1,u*.0018));
  // Drooping cable loops follow the left wall depth.
  for(let z=2.8;z<Z;z+=3.7){let last=null;for(let k=0;k<=18;k++){const q=k/18,p=[L+.055,3.15-.75*Math.sin(q*Math.PI),z+q*1.55];if(last)turbineLine(c,cam,last,p,'#48505977',Math.max(.7,u*.0012));last=p;}}
  const fans=[];for(let i=0;i<7;i++)fans.push({z:3.55+i*3.7,y:2.00,r:1.00,idx:i});
- for(let i=6;i>=0;i--){const z=3.05+i*3.7;if(z>cam.z+.85)turbinePipe(c,cam,3.10,z,.43,3.72,.47);}
+ for(let i=6;i>=0;i--){const z=3.05+i*3.7;if(z>cam.z+.85)turbinePipe(c,cam,3.10,z,.43,3.72,.47,art);}
  const active=fans.map(fan=>{const l=lights[[1,0,2][fan.idx%3]],fall=1/(1+Math.max(0,fan.z-cam.z-6)*.17);return {...fan,light:{...l,level:l.level*fall}};}).reverse();
- for(const f of active)turbineFanRing(c,cam,f.z,f.y,f.r,f.light,t,f.idx);
- for(const f of active)turbineBeam(c,cam,f.z,f.y,f.r,f.light,t,f.idx);
+ for(const f of active)turbineFanRing(c,cam,f.z,f.y,f.r,f.light,t,f.idx,art);
+ for(const f of active)turbineBeam(c,cam,f.z,f.y,f.r,f.light,t,f.idx,art);
  // Deep atmospheric darkness and a soft vignette, then sparse moving dust.
- const dark=c.createRadialGradient(w*.58,h*.53,u*.10,w*.58,h*.53,Math.max(w,h)*.73);dark.addColorStop(0,'#00000000');dark.addColorStop(.65,'#00000022');dark.addColorStop(1,'#000000ac');c.fillStyle=dark;c.fillRect(0,0,w,h);
+ const dark=c.createRadialGradient(w*.58,h*.53,u*.10,w*.58,h*.53,Math.max(w,h)*.73);dark.addColorStop(0,'#00000000');dark.addColorStop(.65,'#00000012');dark.addColorStop(1,'#00000070');c.fillStyle=dark;c.fillRect(0,0,w,h);
  c.beginPath();for(let k=0;k<150;k++){const z=2+34*stageHash(k,8,1415),x=L+7.4*stageHash(k,9,1416)+.10*Math.sin(t*.3+k),y=.12+3.7*stageHash(k,10,1417)+.06*Math.sin(t*.8+k),p=turbineProject(cam,x,y,z);if(!p)continue;const d=Math.max(.5,cam.f/(z-cam.z)*.008);c.rect(p[0],p[1],d,d);}c.fillStyle='#b9cddd46';c.fill();
  // Original editable lower-centre typography and actual track timing.
  const compact=w/h<1.4,boxW=w*(compact?.72:.254),cx=w*.5,font='"Segoe UI", "DejaVu Sans", Arial, sans-serif';
