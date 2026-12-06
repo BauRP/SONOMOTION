@@ -90,6 +90,9 @@ def build_presets(destination):
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
+        elif scene == 'silverOrbit':
+            manifest['assets'] = ['silver-orbit-cover.webp']
+            manifest['status'] = 'original generated replaceable photographic cover with live silver spectrum'
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'
