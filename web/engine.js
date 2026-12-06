@@ -5260,8 +5260,52 @@ function silverOrbit(c,w,h,s,t,m,img){
 
 /* Original articulated 2.5D DJ, separate optical and spectral layers. */
 export function chromeDjLayout(w,h){
- const compact=w/h<1.4,u=Math.min(w,h),scale=Math.min(h/608,w/(compact?700:1080)),cx=w*(compact?.55:.51),floor=h*(compact?.86:.905),side=Math.min(w*.149,h*.263);
- return {w,h,u,scale,cx,floor,cover:{x:w*(compact?.035:.093),y:h*(compact?.64:.537),w:side,h:side},artist:{x:w*(compact?.035:.093)+side/2,y:h*(compact?.601:.491),w:side,h:h*.022,size:u*.017,safeInk:true},track:{x:w*(compact?.035:.093)+side/2,y:h*(compact?.622:.515),w:side,h:h*.020,size:u*.014,safeInk:true},clock:{x:w*.5,y:h*.888,w:w*.34,h:h*.022,size:u*.010,safeInk:true}};
+ const compact=w/h<1.4,u=Math.min(w,h),scale=Math.min(h/608,w/(compact?940:1080)),cx=w*.5,floor=h*(compact?.88:.905);
+ return {w,h,u,scale,cx,floor};
+}
+// Original generated transparent atlas. Coordinates are pixel-verified after
+// compression. The shoulder, elbow and wrist artwork follows the existing IK.
+export const CHROME_DJ_ART={body:[41,2,310,537],upper:[422,52,118,279],fore:[619,67,86,259],glove:[783,105,106,228],deck:[364,376,591,153]};
+function chromeDjSprite(c,img,key,x,y,w,h){
+ c.drawImage(img,...CHROME_DJ_ART[key],x,y,w,h);
+}
+function chromeDjSpriteArm(c,img,side,a,front=false){
+ c.save();c.translate(side*147,220);c.scale(side,1);c.rotate(-a.upper*side);
+ if(!front){chromeDjSprite(c,img,'upper',-40,-21,80,188);c.restore();return;}
+ c.translate(0,155);c.rotate(-a.lower*side);chromeDjSprite(c,img,'fore',-33,-14,66,160);
+ c.translate(0,135);c.rotate(-a.hand*side);chromeDjSprite(c,img,'glove',-23,-10,46,77);c.restore();
+}
+function chromeDjSpriteBody(c,img,pose){
+ c.save();c.translate(pose.sway,pose.nod);c.rotate(pose.turn*.19);
+ chromeDjSpriteArm(c,img,-1,pose.left);chromeDjSpriteArm(c,img,1,pose.right);
+ chromeDjSprite(c,img,'body',-170,-20,340,568);
+ chromeDjSpriteArm(c,img,-1,pose.left,true);chromeDjSpriteArm(c,img,1,pose.right,true);
+ c.restore();
+}
+// Same transform as the rendered arms: moving light is attached to actual joints.
+export function chromeDjHandAnchor(l,pose,side){
+ const a=side<0?pose.left:pose.right,q=chromeDjArmPoints(side*147,220,a).wrist,
+  angle=pose.turn*.19,cs=Math.cos(angle),sn=Math.sin(angle);
+ return {x:l.cx+l.scale*1.13*(pose.sway+q.x*cs-q.y*sn),y:l.floor-548*l.scale+l.scale*(pose.nod+q.x*sn+q.y*cs)};
+}
+export function chromeDjHandSpark(l,pose,side,i,t,s){
+ const a=chromeDjHandAnchor(l,pose,side),f=((stageHash(i,side,1901)+t*(.68+.42*stageHash(i,side,1902)))%1+1)%1,
+  noise=stageHash(i,side,1903)-.5,band=clamp(Number(s.bands?.[i%64])||0),
+  hit=clamp(.48*(s.bass||0)+.58*(s.onset||0)+.31*(s.beat||0)),fade=Math.sin(Math.PI*f)**1.4;
+ return {x:a.x+side*l.u*(.32*f+.10*f*f)+noise*l.u*.21*f,y:a.y-l.u*(.18*f+.20*f*f)+noise*l.u*.13*f,
+  r:l.u*(.00065+.0022*stageHash(i,side,1904))*(.6+.65*band),alpha:fade*(.04+.62*hit+.34*band)};
+}
+function chromeDjHandLight(c,l,pose,s,t){
+ c.save();c.globalCompositeOperation='screen';
+ for(const side of [-1,1]){
+  const a=chromeDjHandAnchor(l,pose,side),hit=clamp(.70*(s.onset||0)+.36*(s.bass||0)+.18*(s.beat||0)),r=l.u*(.055+.07*hit);
+  c.globalAlpha=.10+.68*hit;circle(c,a.x,a.y,r,radial(c,a.x,a.y,r,'#a5c9ff'));
+  for(let k=0;k<3;k++){
+   c.beginPath();for(let i=k;i<210;i+=3){const p=chromeDjHandSpark(l,pose,side,i,t,s);if(p.alpha<.08)continue;c.moveTo(p.x,p.y);c.rect(p.x,p.y,p.r,p.r);}
+   c.globalAlpha=(.20+.65*hit)*[.52,.74,1][k];c.fillStyle=['#5a85ff','#b0caff','#f8f4ff'][k];c.fill();
+  }
+ }
+ c.restore();
 }
 // Analytic two-bone IK; elbow stays on the outside of the body.
 export function chromeDjReach(side,x,y,hand=0){
@@ -5360,9 +5404,9 @@ function chromeDjBody(c,pose){
 }
 export function chromeDjParticlePoint(r,j,t,l){
  const n=r.i*79+j,rand=stageHash(n,7,1321),depth=(j+.2+stageHash(n,8,1322)*.6)/64,x=clamp(r.x+(rand-.5)*.017),z=clamp(depth);
- const ridge=.5+.5*Math.sin(x*TAU*2.2+z*9-t*.82),crest=Math.pow(ridge,3),wave=.034+.145*crest+.12*r.v*(.3+.7*crest);
+ const ridge=.5+.5*Math.sin(x*TAU*2.2+z*9-t*.82),crest=Math.pow(ridge,3),wave=.034+.175*crest+.23*r.v*(.3+.7*crest);
  const y=l.floor-l.h*(.018+.235*z+wave*(.45+.55*z))+(stageHash(n,9,1323)-.5)*l.h*.016;
- return {x:x*l.w,y,z,crest,size:l.u*(.00065+.0018*rand)*(1.18-.48*z),color:crest>.76?(j%3===0?3:2):j%3===0?1:0};
+ return {x:x*l.w,y,z,crest,size:l.u*(.0010+.0025*rand)*(1.18-.48*z),color:crest>.65?(j%3===0?3:2):j%3===0?1:0};
 }
 export function chromeDjSprayPoint(i,layer,t,l,band){
  const q=stageHash(i,layer,1330),r=stageHash(i,layer,1331),phase=(q+t*(.083+layer*.012))%1,side=layer===1?1:-1;
@@ -5375,13 +5419,20 @@ function chromeDjParticles(c,l,s,t){
  const rows=chromeDjSpectrum(s,t),colors=['#2140ee','#286cff','#94b5ff','#fff6ff'],pts=[[],[],[],[]];
  // Dense coherent wave surface, grouped paths rather than thousands of draw calls.
  for(const r of rows)for(let j=0;j<64;j++){const p=chromeDjParticlePoint(r,j,t,l);pts[p.color].push(p);}
- for(let k=0;k<4;k++){c.beginPath();for(const p of pts[k])c.rect(p.x,p.y,p.size,p.size*.78);c.fillStyle=colors[k];c.globalAlpha=[.80,.88,.82,.93][k];c.fill();}
+ for(let k=0;k<4;k++){c.beginPath();for(const p of pts[k])c.rect(p.x,p.y,p.size,p.size*.78);c.fillStyle=colors[k];c.globalAlpha=[.89,.94,.94,1][k];c.fill();}
  // Bright moving sprays with opacity/size fading to zero on wrap.
  for(let layer=0;layer<3;layer++){c.beginPath();for(let i=0;i<780;i++){const p=chromeDjSprayPoint(i,layer,t,l,rows[i%64].v);if(p.size>.05)c.rect(p.x,p.y,p.size,p.size);}
  c.globalAlpha=.43+clamp(s.high||0)*.40;c.fillStyle=layer===2?'#b28af5':'#f7efff';c.fill();}c.globalAlpha=1;
 }
-function chromeDjDeck(c,l,s,t){
+function chromeDjDeck(c,l,s,t,img){
  const {w,h,floor}=l,top=floor-h*.008,hh=h-top;
+ if(img){
+  chromeDjSprite(c,img,'deck',-w*.015,top,w*1.03,hh*1.12);
+  c.save();c.globalCompositeOperation='screen';
+  for(const side of [-1,1]){const x=w*(.5+side*.28),y=top+hh*.37,rx=w*.115,ry=hh*.24,hit=clamp(.72*(s.bass||0)+.40*(s.onset||0));c.globalAlpha=.17+.67*hit;c.beginPath();c.ellipse(x,y,rx,ry,0,t*1.8+side,t*1.8+side+Math.PI*1.2);c.strokeStyle='#72d6ff';c.lineWidth=Math.max(1,l.u*.003);c.stroke();}
+  for(let i=0;i<64;i++){const v=clamp(Number(s.bands?.[i])||0);if(v<=0)continue;const x=w*(.374+i*.004);c.globalAlpha=.45+.55*v;c.fillStyle=v>.8?'#ffc577':'#62d8ff';c.fillRect(x,top+hh*.58-hh*.29*v,w*.0022,hh*.29*v);}
+  c.restore();return;
+ }
  c.save();c.beginPath();c.moveTo(w*.12,top);c.lineTo(w*.88,top);c.lineTo(w*1.04,h);c.lineTo(-w*.04,h);c.closePath();c.clip();
  c.fillStyle=grad(c,0,top,0,h,[[0,'#24272c'],[.38,'#101419'],[1,'#03070d']]);c.fillRect(0,top,w,hh);
  for(const side of [-1,1]){const x=w*(.5+side*.32),y=top+hh*.37,rx=w*.12,ry=hh*.28;
@@ -5397,24 +5448,17 @@ function chromeDjDeck(c,l,s,t){
  for(let i=0;i<64;i++){const v=clamp(s.bands?.[i]||0),x=w*(.36+i*.0043);c.fillStyle=v>.8?'#ffb452':'#36b5eb';c.fillRect(x,top+hh*.07,w*.002,hh*.28*v);}
  c.restore();
 }
-function chromeDj(c,w,h,s,t,m,img){
- const l=chromeDjLayout(w,h),pose=chromeDjPose(t,s),{u,cx,floor,scale}=l;
+function chromeDj(c,w,h,s,t,m,img={}){
+ const l=chromeDjLayout(w,h),pose=chromeDjPose(t,s),{u,cx,floor,scale}=l,photo=img['chrome-dj-art.webp'],asset=photo?.width===959&&photo?.height===540?photo:null;
  c.fillStyle=grad(c,0,0,0,h,[[0,'#45202b'],[.18,'#502347'],[.34,'#56205d'],[.49,'#73216a'],[.66,'#4d2395'],[.83,'#3214bd'],[1,'#1420d0']]);c.fillRect(0,0,w,h);
  const horizon=h*.49;c.fillStyle=grad(c,0,horizon-h*.11,0,horizon+h*.105,[[0,'#f5153300'],[.31,'rgba(240,0,54,'+(.08+.40*pose.light)+')'],[.49,'rgba(255,19,57,'+(.39+.50*pose.light)+')'],[.53,'rgba(255,44,65,'+(.50+.40*pose.light)+')'],[.69,'#f6175d42'],[1,'#d1154300']]);c.fillRect(0,horizon-h*.12,w,h*.215);
- c.save();c.globalCompositeOperation='screen';const flare=c.createRadialGradient(cx,h*.31,0,cx,h*.31,h*.61);flare.addColorStop(0,'rgba(255,25,22,'+(.04+.62*pose.light)+')');flare.addColorStop(.28,'rgba(255,9,42,'+(.02+.36*pose.light)+')');flare.addColorStop(1,'#ff124300');c.fillStyle=flare;c.fillRect(0,0,w,h);c.restore();
+ c.save();c.globalCompositeOperation='screen';const flare=c.createRadialGradient(cx,h*.31,0,cx,h*.31,h*.61);flare.addColorStop(0,'rgba(255,25,22,'+(.045+.82*pose.light)+')');flare.addColorStop(.28,'rgba(255,9,42,'+(.025+.53*pose.light)+')');flare.addColorStop(1,'#ff124300');c.fillStyle=flare;c.fillRect(0,0,w,h);c.restore();
  chromeDjParticles(c,l,s,t);
- const b=l.cover;
- if(img.cover)silverOrbitPhoto(c,img.cover,b.x,b.y,b.w,b.h);else{
-  c.save();c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();c.fillStyle=grad(c,b.x,b.y,b.x+b.w,b.y+b.h,[[0,'#ba8591'],[.6,'#75525d'],[1,'#241a27']]);c.fillRect(b.x,b.y,b.w,b.h);c.translate(b.x+b.w*.52,b.y+b.h*.09);c.scale(b.w/460,b.w/460);chromeDjBody(c,chromeDjPose(1.7,{}));c.restore();
- }
- c.save();c.translate(cx,floor-548*scale);c.scale(scale*1.13,scale);chromeDjBody(c,pose);c.restore();
+ chromeDjHandLight(c,l,pose,s,t);
+ c.save();c.translate(cx,floor-548*scale);c.scale(scale*1.13,scale);if(asset)chromeDjSpriteBody(c,asset,pose);else chromeDjBody(c,pose);c.restore();
  // Local shoulder rim and narrow lens flare, not a full-screen opacity jump.
- c.save();c.globalCompositeOperation='screen';for(const x of [cx-scale*74,cx+scale*62]){const y=floor-scale*378,r=u*.115,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,32,8,'+pose.light*.7+')');g.addColorStop(1,'#ff321000');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}c.restore();
- chromeDjDeck(c,l,s,t);
- const font='"Segoe UI", Arial, sans-serif';styledCaption(c,m,'artist',l.artist,[{font,weight:'700',color:'#eee6ef'}]);styledCaption(c,m,'track',l.track,[{font,weight:'400',color:'#ddc9e4'}]);
- // Original angular SONOMOTION emblem, not the source publisher mark.
- c.save();c.translate(w*.895,h*.13);c.scale(u*.066,u*.066);line(c,[[-.75,.55],[-.34,-.59],[.10,.36],[.56,-.58]],'#b9ad31',.22);line(c,[[.1,.55],[.70,-.38]],'#b9ad31',.20);c.restore();
- const clock=silverOrbitClock(t,s.duration),px=w*.41,py=h*.872,pw=w*.18;c.fillStyle='#b9c5cb66';c.fillRect(px,py,pw,Math.max(1,u*.0013));c.fillStyle='#e4f2f5';c.fillRect(px,py,pw*clock.fraction,Math.max(1,u*.0013));sceneCaption(c,clock.text,l.clock,[{font,weight:'400',color:'#e2e6ed'}]);
+ c.save();c.globalCompositeOperation='screen';for(const x of [cx-scale*74,cx+scale*62]){const y=floor-scale*378,r=u*.115,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,32,8,'+pose.light*.93+')');g.addColorStop(1,'#ff321000');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}c.restore();
+ chromeDjDeck(c,l,s,t,asset);
 }
 
 

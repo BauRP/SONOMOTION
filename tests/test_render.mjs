@@ -1,3 +1,4 @@
+import {CHROME_DJ_ASSET,loadChromeDjArt} from './chrome_dj_asset.mjs';
 import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
 import {CHRISTMAS_ART_ASSET,loadChristmasArt} from './christmas_art_asset.mjs';
 import {CASSETTE_ASSET,loadCassetteAsset} from './cassette_asset.mjs';
@@ -22,12 +23,13 @@ try {
   const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
   const lakePersonImage=await loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake'));
   const christmasArtImage=await loadChristmasArt(base,presets.find(p=>p.id==='15-christmas'));
+  const chromeDjArt=await loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
@@ -35,7 +37,8 @@ try {
     if(p.id==='14-lake'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated lake figure was not drawn');render(ctx,p,m,loud,1.3,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'Lake figure motion absent');}
     if(p.id==='09-cassette'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated cassette props were not drawn');}
     if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated background was not drawn');}
-    if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
+    if(p.id==='23-chrome-dj'){render(ctx,p,{artist:'IGNORED',track:'IGNORED'},loud,1,w,h,{...sceneMedia,cover});assert(b.equals(canvas.toBufferSync('png')),'Removed DJ fields rendered');render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated DJ not drawn');}
+    if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
   assert.equal(total,160); console.log('160 layouts: audio response and deterministic frame PASS');
@@ -1462,13 +1465,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {chromeDjLayout,chromeDjPose,chromeDjSpectrum,chromeDjArmPoints,chromeDjReach,chromeDjParticlePoint,chromeDjSprayPoint}=await import('../web/engine.js');
- for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=chromeDjLayout(w,h);assert(l.cover.x>=0&&l.cover.x+l.cover.w<=w&&l.cover.y+l.cover.h<h);assert(l.scale>0);}
+ const {chromeDjLayout,chromeDjPose,chromeDjSpectrum,chromeDjArmPoints,chromeDjReach,chromeDjParticlePoint,chromeDjSprayPoint,chromeDjHandAnchor,chromeDjHandSpark,CHROME_DJ_ART}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=chromeDjLayout(w,h);assert.equal(l.cx,w/2);assert(l.scale>0);assert(l.floor<h);}
  const q=emptySignal(),p=chromeDjPose(1.25,q),a=emptySignal();a.bass=1;a.onset=1;a.beat=1;assert(chromeDjPose(1.25,a).light>p.light);assert.deepEqual(chromeDjPose(1.25,q),p);assert.notDeepEqual(chromeDjPose(3,q),p);
  const raised=chromeDjPose(.228,q),left=chromeDjArmPoints(-147,220,raised.left);assert(left.wrist.x< -300&&left.wrist.y<80);const both=chromeDjPose(3.496,q);assert(chromeDjArmPoints(-147,220,both.left).wrist.x< -350&&chromeDjArmPoints(147,220,both.right).wrist.x>350);
  const rest=chromeDjPose(2,q);for(const side of [-1,1]){const arm=side<0?rest.left:rest.right,pts=chromeDjArmPoints(side*147,220,arm);assert(pts.wrist.y>480&&pts.wrist.y<500);assert(Math.abs(Math.hypot(pts.elbow.x-side*147,pts.elbow.y-220)-155)<1e-8);assert(Math.abs(Math.hypot(pts.wrist.x-pts.elbow.x,pts.wrist.y-pts.elbow.y)-135)<1e-8);}
  const l=chromeDjLayout(1080,608);for(let i=0;i<64;i++){const b={i,x:(i+.5)/64,v:0};const quiet=chromeDjParticlePoint(b,20,1,l),loud=chromeDjParticlePoint({...b,v:1},20,1,l);assert(loud.y<quiet.y);assert(quiet.x>=0&&quiet.x<=l.w);}
  assert.deepEqual(chromeDjSprayPoint(10,2,2,l,.5),chromeDjSprayPoint(10,2,2,l,.5));
+ for(const [x,y,w,h] of Object.values(CHROME_DJ_ART))assert(x>=0&&y>=0&&x+w<=959&&y+h<=540);
+ for(const side of [-1,1]){const anchor=chromeDjHandAnchor(l,p,side);assert(Number.isFinite(anchor.x)&&Number.isFinite(anchor.y));const spark=chromeDjHandSpark(l,p,side,8,1,q);assert(spark.alpha>=0&&spark.alpha<=1);assert.deepEqual(spark,chromeDjHandSpark(l,p,side,8,1,q));assert(chromeDjHandSpark(l,p,side,8,1,a).alpha>spark.alpha);}
  for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;const r=chromeDjSpectrum(a,2);assert.equal(r.length,64);assert.equal(r.filter(x=>x.v>0).length,1);assert.equal(r[i].v,1);assert(r[i].height>r[(i+1)%64].height);}
  console.log('Night DJ: 64 bands, deterministic pose, audio lighting and safe cover PASS');
 }

@@ -29,7 +29,7 @@ rows=[
 ('20-white-relief','20 · Белый рельеф','whiteRelief',[field('title','Название песни','SONG NAME'),field('artist','Исполнитель','ARTIST NAME')],[],{},'Белый рельефный спектр, мягкий направленный свет, длинные тени, две надписи и таймер.','10(7).mp4'),
 ('21-amber-tunnel','21 · Янтарный туннель','amberTunnel',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[],{},'Янтарный перспективный спектр, размытый диджейский пульт, пульсирующий знак, золотое свечение и две подписи.','11.mp4'),
 ('22-silver-orbit','22 · Серебряная орбита','silverOrbit',[A,T],[C,BG],{},'Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.','12.mp4'),
-('23-chrome-dj','23 · Ночной диджей','chromeDj',[A,T],[C],{},'Анимированный диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы, пульт и обложка.','13.mp4'),
+('23-chrome-dj','23 · Ночной диджей','chromeDj',[],[],{},'Анимированная девушка-диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы и светящийся пульт.','13.mp4'),
 ('24-turbine-corridor','24 · Турбинный коридор','turbineCorridor',[A,T],[],{},'Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.','14.mp4'),
 ('25-night-drive','25 · Ночной разгон','nightDrive',[A,T,field('extra','Дополнительная подпись','SONOMOTION')],[],{},'Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.','15.mp4'),
 ('26-moon-drift','26 · Лунный дрифт','moonDrift',[A,T],[],{},'Синий классический автомобиль на ночном повороте, луна, дым шин, объёмная геометрия, смена ракурсов, свет фар и тонкий музыкальный спектр.','16.mp4'),
@@ -81,6 +81,9 @@ def build_presets(destination):
         elif scene == 'christmas':
             manifest['assets'] = ['christmas-art.webp']
             manifest['status'] = 'original generated winter sprites with procedural animation'
+        elif scene == 'chromeDj':
+            manifest['assets'] = ['chrome-dj-art.webp']
+            manifest['status'] = 'original generated articulated DJ and controller with procedural audio effects'
         # Fixed metadata keeps unchanged stock packages byte-identical.
         info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3
