@@ -3198,8 +3198,12 @@ export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
  const alpha=clamp((far?.34+.52*z:.29+.56*z)*(.75+.35*r)*taper*twinkle*(.84+.28*level));
  return {x,y,size,alpha,depth:z,softness:far?1.6-.45*f:.78-.51*f};
 }
+export function glitchFieldBudget(w,h,preview=false){
+ const scale=Math.min(1,preview?720/Math.max(w,h):1280/w);
+ return {width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale)),step:preview?2:1};
+}
 function glitchField(c,w,h,s,t,p){
- const fw=Math.min(1280,Math.ceil(w)),fh=Math.max(1,Math.round(fw*h/w)),sx=fw/w,sy=fh/h,u=Math.min(w,h);
+ const budget=glitchFieldBudget(w,h,s.previewPerformance===true),fw=budget.width,fh=budget.height,sx=fw/w,sy=fh/h,u=Math.min(w,h),stride=budget.step;
  glitchFieldSurface=glitchSurface(c,glitchFieldSurface,fw,fh);
  const g=glitchFieldSurface.getContext('2d'),bands=spectrumLevels(s,{},128);
  for(const layer of [0,1]){
@@ -3207,11 +3211,11 @@ function glitchField(c,w,h,s,t,p){
   g.save();try{
    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(sx,0,0,sy,0,0);
    g.globalCompositeOperation='source-over';
-   for(const side of [-1,1])for(let row=0;row<rows;row++)for(let group=0;group<groups;group++){
+   for(const side of [-1,1])for(let row=0;row<rows;row+=stride)for(let group=0;group<groups;group++){
     const lo=Math.floor(group*cols/groups),hi=Math.floor((group+1)*cols/groups),f=row/(rows-1);
     const hue=((p.palette+group*25+row*(layer===0?4.1:2.8)+side*10+36*Math.sin(t*.81+group*.68+f*4))%360+360)%360;
     const pts=[];
-    for(let i=lo;i<hi;i++){
+    for(let i=lo+((stride===2&&(row/stride+group)%2)?1:0);i<hi;i+=stride){
      const v=bands[Math.min(127,Math.round(i*127/(cols-1)))],level=clamp(.72*v+.28*p.field);
      const q=glitchParticlePoint(w,h,side,row,i,t,level,layer);
      if(q.x<-q.size*3||q.x>w+q.size*3||q.y<-q.size*3||q.y>h+q.size*3)continue;
@@ -3224,7 +3228,7 @@ function glitchField(c,w,h,s,t,p){
     for(const mode of [0,1,2]){
      const halo=mode===0,selected=halo?pts:pts.filter(q=>(q.alpha>=mean)===(mode===2));if(!selected.length)continue;
      g.beginPath();
-     for(const q of selected){const r=q.size*(halo?(1.42+.26*q.softness):.86);g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.83+.17*q.depth),0,0,TAU);}
+     for(const q of selected){const r=q.size*(stride===2?1.17:1)*(halo?(1.42+.26*q.softness):.86);g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.83+.17*q.depth),0,0,TAU);}
      const alpha=selected.reduce((sum,q)=>sum+q.alpha,0)/selected.length;
      g.fillStyle='hsla('+hue+',97%,'+(halo?53:70)+'%,'+(alpha*(halo?.29:1))+')';g.fill();
     }
@@ -3247,10 +3251,10 @@ function glitch(c,w,h,s,t,m,img){
   c.lineCap='round';c.lineJoin='round';
   // Slightly offset trails separate only during musical peaks. The main
   // trace remains white, continuous and much less corrupted than the text.
-  for(let j=5;j>=1;j--){
+  if(p.wave>0)for(let j=5;j>=1;j--){
    const pts=glitchWaveCurve(s,w,h,t,j);
    c.globalAlpha=p.wave*(.16+.095*(6-j));
-   if(c.globalAlpha>0)line(c,pts,j%2?'#c7dff9':'#f8d4e4',Math.max(.65,u*.0023));
+   line(c,pts,j%2?'#c7dff9':'#f8d4e4',Math.max(.65,u*.0023));
   }
   const pts=glitchWaveCurve(s,w,h,t,0);
   c.globalAlpha=.74;c.shadowColor='#c9dfff';c.shadowBlur=u*.012;line(c,pts,'#e5edff',u*.0125);
@@ -4221,14 +4225,14 @@ function snowForestMist(c,key,bw,bh,layer){
 }
 function snowForestBackground(c,w,h){
  const key=(w/h).toFixed(5);if(snowForestCache.has(key))return snowForestCache.get(key);
- const bw=Math.round(Math.min(1200,Math.max(640,w))),bh=Math.round(bw*h/w),im=stageCanvas(c,bw,bh),g=im.getContext('2d');
- const tex=stageTexture(c,'snowforest:ground:v3:'+key,bw,bh,(d,i,x,y)=>{
+ const scale=Math.min(1,1200/Math.max(w,h)),bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale)),im=stageCanvas(c,bw,bh),g=im.getContext('2d');
+ const tex=stageTexture(c,'snowforest:ground:v4:'+key,Math.min(bw,640),Math.min(bh,640),(d,i,x,y)=>{
   const broad=stageNoise(x*7.3,y*5.2,550),fine=stageNoise(x*44,y*37,551),grain=stageHash(Math.floor(x*bw),Math.floor(y*bh),552);
   const vertical=stageNoise(x*83,y*3.3,554),mass=stageNoise(x*16,y*9,559),fog=Math.exp(-Math.pow((y-.835)/.18,2));
   const v=clamp(.16+.17*broad+.045*fine+.025*grain+.10*vertical+.055*mass+.36*fog);
   d[i]=10+74*v;d[i+1]=13+77*v;d[i+2]=14+80*v;d[i+3]=255;
- });g.drawImage(tex,0,0);
- const mist=[0,1,2].map(i=>snowForestMist(c,key,Math.min(bw,640),Math.min(bh,480),i));
+ });g.drawImage(tex,0,0,bw,bh);
+ const mist=[0,1,2].map(i=>snowForestMist(c,key,Math.min(bw,480),Math.min(bh,320),i));
  const trunks=snowForestTrunks(bw,bh);
  // Snow-covered uneven forest floor, fading into the distant trunks.
  const terrain=stageTexture(c,'snowforest:terrain:v3:'+key,Math.min(768,bw),Math.max(1,Math.round(bh*.32)),(d,i,x,y)=>{
@@ -4249,7 +4253,7 @@ function snowForestBackground(c,w,h){
     line(q,[[stem(f)+extent(f)*off,top+span*f],[stem((f+z)*.5)+extent((f+z)*.5)*(off+.035),top+span*(f+z)*.5],[stem(z)+extent(z)*off,top+span*z]],j%4?'#8a959347':'#0b141980',Math.max(.34,width*(.025+.045*stageHash(seed,j,606))));
    }
    // Staggered drooping boughs with tapered forks, fine needles and sparse snow.
-   const branches=[8,11,16,21][layer];
+   const branches=[8,11,16,21][layer],needleBatches=[[],[],[]];
    for(let j=0;j<branches;j++){
     const f=.035+.57*Math.pow(stageHash(seed,j,611),1.7),yy=top+span*f,side=stageHash(seed,j,612)>.5?1:-1;
     const reach=bh*(.018+.080*stageHash(seed,j,613))*(.55+layer*.19),xx=stem(f),drop=bh*(.010+.047*stageHash(seed,j,614));
@@ -4260,11 +4264,17 @@ function snowForestBackground(c,w,h){
      line(q,[[px,py],[px+side*dx*.5,py+dy*.24],tip],col,Math.max(.36,width*.044*(1-z*.5)));
      for(let n=0;n<4;n++){
       const a=(n+.6)/4,tx=px+(tip[0]-px)*a,ty=py+(tip[1]-py)*a,needle=bh*(.002+.005*stageHash(seed+j*31,k*9+n,617))*(1-a*.48);
-      line(q,[[tx,ty],[tx+side*needle*.72,ty-needle]],n%3?'#222b2da8':'#6a777439',Math.max(.29,width*.022));
-      line(q,[[tx,ty],[tx-side*needle*.28,ty+needle*.76]],'#182225a0',Math.max(.29,width*.018));
+      needleBatches[n%3?0:1].push(tx,ty,tx+side*needle*.72,ty-needle);
+      needleBatches[2].push(tx,ty,tx-side*needle*.28,ty+needle*.76);
      }
      if(layer>=2&&stageHash(seed+j,k,618)>.77)line(q,[[px,py-bh*.0009],[px+side*dx*.40,py+dy*.12]],'#b1c0be36',Math.max(.4,width*.037));
     }
+   }
+   // One stroke per needle material per tree, not thousands of tiny strokes.
+   for(let k=0;k<3;k++){
+    const batch=needleBatches[k];if(!batch.length)continue;
+    q.beginPath();for(let z=0;z<batch.length;z+=4){q.moveTo(batch[z],batch[z+1]);q.lineTo(batch[z+2],batch[z+3]);}
+    q.strokeStyle=['#222b2da8','#6a777439','#182225a0'][k];q.lineWidth=Math.max(.29,width*(k===2?.018:.022));q.lineCap='round';q.stroke();
    }
   }
   // Atmosphere obscures lower trunks gradually, different for each distance.
@@ -4280,26 +4290,46 @@ function snowForestBackground(c,w,h){
 function snowForestMark(c,l){const {x,y,r}=l.mark;c.save();c.translate(x,y);c.fillStyle='#eef0ef';
  // Keep the application's own mountain mark, not the reference watermark.
  c.beginPath();c.moveTo(-r*.86,r*.67);c.quadraticCurveTo(-r*.90,r*.56,-r*.79,r*.37);c.lineTo(-r*.20,-r*.80);c.quadraticCurveTo(-r*.12,-r*.93,-r*.04,-r*.76);c.lineTo(r*.13,-r*.30);c.lineTo(r*.39,-r*.66);c.quadraticCurveTo(r*.46,-r*.76,r*.52,-r*.59);c.lineTo(r*.87,r*.48);c.quadraticCurveTo(r*.94,r*.68,r*.75,r*.68);c.lineTo(r*.40,r*.68);c.lineTo(r*.16,r*.07);c.lineTo(-r*.11,r*.42);c.lineTo(-r*.30,-r*.05);c.lineTo(-r*.56,r*.68);c.closePath();c.fill();c.restore();}
+let snowForestFlakeAtlas=null;
+export function snowForestAtlasGeometry(){
+ return {cellW:80,cellH:64,cols:21,rows:20,anchorX:54,anchorY:18,scale:2};
+}
+function snowForestSpriteAtlas(c){
+ if(snowForestFlakeAtlas)return snowForestFlakeAtlas;
+ const a=snowForestAtlasGeometry(),{cellW,cellH,cols,rows,anchorX,anchorY,scale}=a;
+ const atlas=stageCanvas(c,cellW*cols,cellH*rows),g=atlas.getContext('2d'),scratch=stageCanvas(c,cellW,cellH),q=scratch.getContext('2d');
+ const flakes=snowForestFlakes(720,720,0);
+ for(let i=0;i<flakes.length;i++){
+  const p=flakes[i],color=p.depth>.76?'#e2e5e3':'#b8c3c2';
+  q.save();try{
+   q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,cellW,cellH);
+   q.translate(anchorX,anchorY);q.scale(scale,scale);
+   if(p.point){
+    q.filter=p.soft?'blur('+Math.max(.25,p.r*(p.soft===2?.72:.48))*scale+'px)':'none';
+    circle(q,0,0,p.r,color);
+   }else{
+    const x=-p.tail,y=p.tail*p.slope;
+    q.filter='blur('+Math.max(.22,p.r*(p.soft===2?.86:.32))*scale+'px)';
+    const streak=grad(q,x,y,0,0,[[0,'rgba(184,195,194,0)'],[.28,'rgba(184,195,194,.29)'],[.78,color],[1,'rgba(220,229,226,.65)']]);
+    q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(x+p.tail*.52,y-p.tail*p.slope*.42,0,0);q.strokeStyle=streak;q.lineWidth=p.r*(p.soft===2?1.85:1.40);q.lineCap='round';q.stroke();
+   }
+  }finally{q.restore();}
+  g.drawImage(scratch,(i%cols)*cellW,Math.floor(i/cols)*cellH);
+ }
+ snowForestFlakeAtlas={im:atlas,...a};return snowForestFlakeAtlas;
+}
 function snowForest(c,w,h,s,t,m){
  const l=snowForestLayout(w,h),u=l.u,bg=snowForestBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);
- const flakes=snowForestFlakes(w,h,t);
- function drawFlake(p){
+ const flakes=snowForestFlakes(w,h,t),atlas=snowForestSpriteAtlas(c),factor=u/720/atlas.scale;
+ function drawFlake(p,i){
   if(p.alpha<.002)return;
-  c.save();c.globalAlpha=p.alpha;const color=p.depth>.76?'#e2e5e3':'#b8c3c2';
-  if(p.point){
-   c.filter=p.soft?'blur('+Math.max(.25,p.r*(p.soft===2?.72:.48))+'px)':'none';
-   circle(c,p.x,p.y,p.r,color);
-  }else{
-   const x=p.x-p.tail,y=p.y+p.tail*p.slope;
-   c.filter='blur('+Math.max(.22,p.r*(p.soft===2?.86:.32))+'px)';
-   const streak=grad(c,x,y,p.x,p.y,[[0,'rgba(184,195,194,0)'],[.28,'rgba(184,195,194,.29)'],[.78,color],[1,'rgba(220,229,226,.65)']]);
-   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+p.tail*.52,y-p.tail*p.slope*.42,p.x,p.y);c.strokeStyle=streak;c.lineWidth=p.r*(p.soft===2?1.85:1.40);c.lineCap='round';c.stroke();
-  }c.restore();
+  c.globalAlpha=p.alpha;
+  c.drawImage(atlas.im,(i%atlas.cols)*atlas.cellW,Math.floor(i/atlas.cols)*atlas.cellH,atlas.cellW,atlas.cellH,p.x-atlas.anchorX*factor,p.y-atlas.anchorY*factor,atlas.cellW*factor,atlas.cellH*factor);
  }
- for(const p of flakes)if(p.depth<.62)drawFlake(p);
+ c.save();for(let i=0;i<flakes.length;i++)if(flakes[i].depth<.62)drawFlake(flakes[i],i);c.restore();
  // Two gently drifting noise textures retain coherent mist over time, in silence too.
  c.save();for(let i=0;i<2;i++){const shift=w*.036*Math.sin(t*(.105+.047*i)+i*1.8);c.globalAlpha=i===0?.44:.29;c.drawImage(bg.mist[i+1],-w*.06+shift,0,w*1.12,h);}c.restore();
- for(const p of flakes)if(p.depth>=.62)drawFlake(p);
+ c.save();for(let i=0;i<flakes.length;i++)if(flakes[i].depth>=.62)drawFlake(flakes[i],i);c.restore();
  snowForestMark(c,l);
  const bars=snowForestSpectrum(w,h,s);c.save();c.globalAlpha=.81;for(const b of bars){line(c,[[b.x,b.y],[b.x,b.y-Math.max(u*.0013,b.height)]],'#d5dcda',Math.max(.42,b.width*.87));}c.restore();
  styledCaption(c,m,'title',l.title,[{font:'"Segoe UI Light", "Segoe UI", "DejaVu Sans", sans-serif',weight:'300',color:'#d9dfdd'}]);
@@ -7707,4 +7737,4 @@ function digitalFloor(c,w,h,s,t,m){
 }
 
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,layers};
-export function render(ctx,preset,model,signal,t,width,height,images={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
+export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

@@ -1302,7 +1302,30 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   render(ctx,p,m,s,1,w,h);assert(before.equals(canvas.toBufferSync('png')),'Snow must be deterministic after seek');
   s.bands[3]=1;render(ctx,p,m,s,1,w,h);assert(!before.equals(canvas.toBufferSync('png')),'Spectrum must react to audio');
  }
- console.log('Snow forest: independent 64-band spectrum, depth mist, varied flakes, full raster and deterministic seek PASS');
+ const {snowForestAtlasGeometry,glitchFieldBudget}=await import('../web/engine.js');
+ const atlas=snowForestAtlasGeometry();
+ assert.equal(atlas.cols*atlas.rows,420);
+ for(const p of snowForestFlakes(720,720,0)){
+  const margin=4*p.r+4;
+  assert(atlas.anchorX-p.tail*atlas.scale-margin>=0);
+  assert(atlas.anchorX+margin<=atlas.cellW);
+  assert(atlas.anchorY-margin>=0);
+  assert(atlas.anchorY+p.tail*p.slope*atlas.scale+margin<=atlas.cellH);
+ }
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const fast=glitchFieldBudget(w,h,true),full=glitchFieldBudget(w,h,false);
+  assert(Math.max(fast.width,fast.height)<=720);assert.equal(fast.step,2);assert.equal(full.step,1);
+  assert.equal(full.width,Math.min(1280,w));
+  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'glitch'},s=emptySignal(),m={title:'Әуен / MUSIC',artist:'Artist',track:'Song'};
+  s.bands.fill(.65);s.wave.fill(.5);s.bass=.8;s.beat=.7;s.energy=.7;
+  render(ctx,p,m,s,1,w,h,{}, {preview:true});const fastFrame=canvas.toBufferSync('png');
+  render(ctx,p,m,s,1.1,w,h,{}, {preview:true});assert(!fastFrame.equals(canvas.toBufferSync('png')));
+  render(ctx,p,m,s,1,w,h,{}, {preview:true});assert(fastFrame.equals(canvas.toBufferSync('png')));
+  render(ctx,p,m,s,1,w,h);const fullFrame=canvas.toBufferSync('png');assert(!fullFrame.equals(fastFrame));
+  render(ctx,p,m,s,1,w,h,{}, {preview:true});assert(fastFrame.equals(canvas.toBufferSync('png')));
+  render(ctx,p,m,s,1,w,h);assert(fullFrame.equals(canvas.toBufferSync('png')),'Preview cannot contaminate export');
+ }
+ console.log('Snow forest / color wave: atlas bounds, preview budget, independent export and deterministic seek PASS');
 }
 
 {
