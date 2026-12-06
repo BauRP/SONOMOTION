@@ -1,3 +1,4 @@
+import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
 // Render the actual production scenes in the two new formats at quiet and loud moments.
 import assert from 'node:assert/strict';
@@ -18,6 +19,7 @@ try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
  const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,40);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
+ const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -32,7 +34,7 @@ try{
  for(const [name,w,h] of [['square',320,320],['social',320,400]]){
   for(let i=0;i<presets.length;i++){
    const p=presets[i],m=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка':f.default||'Әуен / Music']));
-   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;
+   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);
    const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
    render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
    render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);
@@ -92,7 +94,7 @@ try{
  const snow=presets.find(p=>p.id==='16-snow-forest');assert(snow);for(const [time,sig] of [[0,quiet],[1,loud],[3,loud],[5,loud],[8,loud],[10,quiet],[12,loud],[14,loud],[15,quiet]]){render(lg,snow,{title:'Snow - Lofi Chill Viz'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-16-snow-forest-'+time+'.png'),landscape.toBufferSync('png'));}
  const back=presets.find(p=>p.id==='17-backstage');assert(back);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,back,{artist:'AUTHOR NAME',title:'SONG NAME',extra:'REMIX'},{...sig,duration:63},time,1076,604,{[BACKSTAGE_ASSET]:backstageImage});writeFileSync(join(out,'landscape-17-backstage-'+time+'.png'),landscape.toBufferSync('png'));}
  const elec=presets.find(p=>p.id==='18-electric');assert(elec);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,elec,{title:'SONOMOTION',subtitle:'VISUALIZER'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-18-electric-'+time+'.png'),landscape.toBufferSync('png'));}
- const dark=presets.find(p=>p.id==='19-dark-waters');assert(dark);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,dark,{title:'DARK WATERS',subtitle:'MUSIC VISUALIZER'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-19-dark-waters-'+time+'.png'),landscape.toBufferSync('png'));}
+ const dark=presets.find(p=>p.id==='19-dark-waters');assert(dark);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,dark,{title:'DARK WATERS',subtitle:'MUSIC VISUALIZER'},sig,time,1076,604,darkWatersImages);writeFileSync(join(out,'landscape-19-dark-waters-'+time+'.png'),landscape.toBufferSync('png'));}
  const white=presets.find(p=>p.id==='20-white-relief');assert(white);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,white,{title:'SONG NAME',artist:'ARTIST NAME'},{...sig,duration:166},time,1076,604,{});writeFileSync(join(out,'landscape-20-white-relief-'+time+'.png'),landscape.toBufferSync('png'));}
  const amber=presets.find(p=>p.id==='21-amber-tunnel');assert(amber);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,amber,{artist:'Author Name',track:'Song Name'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-21-amber-tunnel-'+time+'.png'),landscape.toBufferSync('png'));}
  const silver=presets.find(p=>p.id==='22-silver-orbit');assert(silver);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,silver,{artist:'Author Name',track:'Song Name'},{...sig,duration:216},time,1076,604,{});writeFileSync(join(out,'landscape-22-silver-orbit-'+time+'.png'),landscape.toBufferSync('png'));}

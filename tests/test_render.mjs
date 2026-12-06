@@ -1,3 +1,4 @@
+import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -14,12 +15,13 @@ try {
   const response=await fetch(base+'/api/presets'); assert(response.ok);
   const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,40);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
+  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
@@ -1371,7 +1373,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {darkWatersLayout,darkWatersSpectrum,darkWatersBoatPose,darkWatersRows,darkWatersHeight,darkWatersReflectionRows,darkWatersRope}=await import('../web/engine.js');
+ const {darkWatersLayout,darkWatersSpectrum,darkWatersBoatPose,darkWatersRows,darkWatersHeight,darkWatersReflectionRows,darkWatersRope,darkWatersFogDensity,darkWatersFogPose,darkWatersSkyCrop}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=darkWatersLayout(w,h),q=emptySignal();assert(darkWatersSpectrum(w,h,q).every(b=>b.height===0));
   for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const a=darkWatersSpectrum(w,h,s);assert(a[i].height>0&&a.every((b,j)=>j===i||b.height===0));}
@@ -1380,7 +1382,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const b=darkWatersBoatPose(w,h,8),r=darkWatersRows(w,h,8),m=darkWatersReflectionRows(b,8),[p]=darkWatersRope(b);assert(r[0].footprint>r.at(-1).footprint&&r[0].span<r.at(-1).span);assert.equal(m.length,28);assert(Math.abs(m.at(-1).sy+m.at(-1).sh-238)<1e-7);assert(m.every((a,i)=>i===0||a.alpha<m[i-1].alpha));assert(Math.abs((p[0]-b.x)*Math.cos(b.angle)+(p[1]-b.y)*Math.sin(b.angle)-b.w*.485)<1e-7);}
  for(let i=0;i<200;i++){const x=i/200,z=i*.013;assert(Math.abs(darkWatersHeight(x,z)-darkWatersHeight(x+1,z))<1e-10);assert(Math.abs(darkWatersHeight(x,z)-darkWatersHeight(x,z+1))<1e-10);}
- console.log('Dark waters: 64 independent bands, perspective water, boat geometry and absolute-time motion PASS');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const l=darkWatersLayout(w,h),r=darkWatersSkyCrop(w,l.hy,1152,404);
+  assert(r.sx>=0&&r.sy>=0&&r.sx+r.sw<=1152+1e-8&&r.sy+r.sh<=404+1e-8);assert(Math.abs(r.sw/r.sh-w/l.hy)<1e-8);
+  for(const layer of [0,1]){const a=darkWatersFogPose(w,h,0,layer),b=darkWatersFogPose(w,h,1,layer);assert.notDeepEqual(a,b);assert(a.y<l.hy&&a.y+a.height>l.hy);}
+  const s=emptySignal();s.bands[12]=.5;assert(darkWatersSpectrum(w,h,s)[12].height>h*.005);
+ }
+ for(const layer of [0,1])for(let j=0;j<=60;j++)for(let i=0;i<=100;i++){
+  const x=i/100,y=j/60,d=darkWatersFogDensity(x,y,layer);assert(d>=0&&d<=1);assert(Math.abs(d-darkWatersFogDensity(x+1,y,layer))<1e-9);if(j===0||j===60)assert.equal(d,0);
+ }
+ console.log('Dark waters: generated landscape and hull, continuous moving fog, 64 bands and perspective water PASS');
 }
 
 {

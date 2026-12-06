@@ -939,18 +939,17 @@ function requestPremiumPreset(p){
  if(!handled)status('Покупка пока недоступна.');
 }
 const catalogEntries=new Map();let catalogFontVersion=0;
-// The only generated stock background needs a decoded thumbnail even when
-// this preset is not selected. One bounded, revision-specific image.
-let backstageThumb=null;
-function backstageThumbnail(p){
- const asset='backstage-generated.jpg';
- if(p.id!=='17-backstage'||p.scene!=='backstage'||!p.assets?.includes(asset))return null;
- if(backstageThumb?.revision===p._revision)return backstageThumb.ready?backstageThumb.image:null;
- const image=new Image(),entry={revision:p._revision,image,ready:false};
- backstageThumb=entry;
- image.src='/asset/'+encodeURIComponent(p.id)+'/'+asset+'?rev='+encodeURIComponent(p._revision);
+// Revision-specific decoded stock thumbnail assets.
+const stockThumbnails=new Map();
+function stockThumbnail(p,asset){
+ const allowed=p.id==='17-backstage'&&p.scene==='backstage'&&asset==='backstage-generated.jpg'||p.id==='19-dark-waters'&&p.scene==='darkWaters'&&['dark-sky.jpg','dark-boat.webp'].includes(asset);
+ if(!allowed||!p.assets?.includes(asset))return null;
+ const key=p.id+'/'+asset,old=stockThumbnails.get(key);
+ if(old?.revision===p._revision)return old.ready?old.image:null;
+ const image=new Image(),entry={revision:p._revision,image,ready:false};stockThumbnails.set(key,entry);
+ image.src='/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(asset)+'?rev='+encodeURIComponent(p._revision);
  image.decode().then(()=>{
-  if(backstageThumb!==entry||!all.some(x=>x.id===p.id&&x._revision===entry.revision))return;
+  if(stockThumbnails.get(key)!==entry||!all.some(x=>x.id===p.id&&x._revision===entry.revision))return;
   entry.ready=true;buildCatalog();
  }).catch(()=>{});
  return null;
@@ -967,7 +966,7 @@ function buildCatalog(){
   const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==(exporting||resettingProject))button.disabled=exporting||resettingProject;const localizedName=presetText(p,p.name);if(label.textContent!==localizedName)label.textContent=localizedName;syncPresetAccess(button,p);button.onclick=async()=>{if(exporting||resettingProject||fontPending>0)return;if(isPremiumPreset(p)){requestPremiumPreset(p);return;}if(readyAssets&&selected?.id===p.id&&selected?._revision===p._revision)return;const before=selected?{id:selected.id,revision:selected._revision}:null;await select(p);if(before&&before.id!==p.id&&selected?.id===p.id)recordHistory({action:'selection',before,after:{id:p.id,revision:p._revision}});};
   const grid=catalogMode==='all'?$('catalogFlat'):categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
   const m=model(p),im=sceneImages(p);
-  if(!im['backstage-generated.jpg']){const photo=backstageThumbnail(p);if(photo)im['backstage-generated.jpg']=photo;}
+  for(const asset of ['backstage-generated.jpg','dark-sky.jpg','dark-boat.webp'])if(!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
   const refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,m[APPEARANCE],catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;

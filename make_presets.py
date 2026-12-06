@@ -69,6 +69,9 @@ def build_presets(destination):
         if scene == 'backstage':
             manifest['assets'] = ['backstage-generated.jpg']
             manifest['status'] = 'original generated background with procedural animation'
+        elif scene == 'darkWaters':
+            manifest['assets'] = ['dark-sky.jpg', 'dark-boat.webp']
+            manifest['status'] = 'original generated landscape and boat with procedural animation'
         # Fixed metadata keeps unchanged stock packages byte-identical.
         info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3
@@ -76,8 +79,8 @@ def build_presets(destination):
         info.compress_type = zipfile.ZIP_STORED
         with zipfile.ZipFile(destination / (preset_id + '.mvpreset'), 'w') as archive:
             archive.writestr(info, json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8'))
-            if scene == 'backstage':
-                picture = zipfile.ZipInfo('backstage-generated.jpg', date_time=(2026, 1, 1, 0, 0, 0))
+            for asset in manifest['assets']:
+                picture = zipfile.ZipInfo(asset, date_time=(2026, 1, 1, 0, 0, 0))
                 picture.create_system = 3
                 picture.external_attr = 0o100644 << 16
                 picture.compress_type = zipfile.ZIP_STORED
