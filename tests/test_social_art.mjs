@@ -1,3 +1,4 @@
+import {CASSETTE_ASSET,loadCassetteAsset} from './cassette_asset.mjs';
 import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
 // Render the actual production scenes in the two new formats at quiet and loud moments.
@@ -20,6 +21,7 @@ try{
  const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,40);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
+ const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -34,7 +36,7 @@ try{
  for(const [name,w,h] of [['square',320,320],['social',320,400]]){
   for(let i=0;i<presets.length;i++){
    const p=presets[i],m=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка':f.default||'Әуен / Music']));
-   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);
+   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;
    const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
    render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
    render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);

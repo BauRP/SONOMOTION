@@ -3001,13 +3001,97 @@ function cassetteGlasses(c,q){
  c.beginPath();c.moveTo(-r*.18,-r*.12);c.quadraticCurveTo(0,-r*.33,r*.18,-r*.12);c.strokeStyle='#d8bfa1';c.lineWidth=r*.045;c.stroke();
  line(c,[[r*2,-r*.35],[r*2.8,-r*.63]],'#9c8d86',r*.045);c.restore();
 }
+// Independently generated transparent props, packed offline in one local WebP.
+// Animated text, tape reels, lava, spectrum and cable are still rendered live.
+export const CASSETTE_ART='cassette-art.webp';
+export const CASSETTE_SPRITES=Object.freeze({
+ headphones:[0,0,420,397],lamp:[430,0,180,282],poster:[620,0,338,180],
+ window:[620,190,430,181],cube:[430,300,175,180],books:[620,385,253,190],
+ glasses:[0,410,410,128],player:[0,555,620,513]
+});
+export function cassetteSpriteLayout(w,h){
+ const q=cassetteDeskLayout(w,h),g=q.shell,z=q.headphones,l=q.lamp,v=q.glasses,k=q.cube,win=cassetteWindowLayout(w,h);
+ const box=(x,y,w,h)=>({x,y,w,h});
+ const book=b=>box(b.x,b.y,b.w*1.18,b.h*3.14);
+ const player=box(g.x,g.y-g.bh*.075,g.bw+g.dx,g.bh*(1.075)+g.tilt+g.taper);
+ return {window:box(win.x,win.y,win.width,win.height),poster:box(w*.215,h*.009,w*.194,h*.20),
+ lamp:box(l.x-l.w*.61,l.y-l.h,l.w*1.22,l.h*1.07),left:book(q.left),right:book(q.right),
+ cube:box(k.x-k.size*.5,k.y-k.size*.50,k.size,k.size),
+ headphones:box(z.x-z.r*2.02,z.y-z.r*1.74,z.r*4.02,z.r*2.90),
+ glasses:box(v.x-v.r*2.26,v.y-v.r*.66,v.r*4.52,v.r*1.45),player};
+}
+function cassetteSprite(c,atlas,key,b){
+ const r=CASSETTE_SPRITES[key];c.drawImage(atlas,...r,b.x,b.y,b.w,b.h);
+}
+function cassetteArtWindow(c,w,h,s,t,atlas,b){
+ cassetteSprite(c,atlas,'window',b);
+ c.save();c.beginPath();c.rect(b.x+b.w*.025,b.y+b.h*.07,b.w*.95,b.h*.85);c.clip();
+ // Keep the actual 64-band spectrum on the lower window strip only.
+ for(const bar of cassetteWindowSpectrum(s,w,h))if(bar.height>0){c.shadowColor='#ffca64';c.shadowBlur=Math.min(w,h)*.004;rect(c,bar.x,bar.y,bar.width,bar.height,'#ffbc54');c.shadowBlur=0;rect(c,bar.x,bar.y,bar.width,Math.min(1.25,bar.height),'#fff5d2');}
+ c.restore();
+}
+function cassetteArtLamp(c,b,s,t,atlas){
+ const {x,y,w,h}=b,light=.62+.38*clamp(Math.max(s.energy||0,s.bass||0));
+ atmospheric(c,x+w*.5,y+h*.52,h*.77,'#ff534a9c',light,.95);
+ cassetteSprite(c,atlas,'lamp',b);
+ // Replace the baked wax with a live translucent liquid surface; preserve
+ // generated cap, base, glass rim and side highlights.
+ c.save();c.beginPath();c.moveTo(x+w*.32,y+h*.12);c.lineTo(x+w*.68,y+h*.12);c.lineTo(x+w*.88,y+h*.83);c.lineTo(x+w*.12,y+h*.83);c.closePath();c.clip();
+ rect(c,x,y,w,h,grad(c,x,y,x+w,y+h,[[0,'#c52258'],[.43,'#e73865'],[.72,'#a51e46'],[1,'#f96354']]));
+ glow(c,x+w*.5,y+h*.81,w*.65,'#ffbb59');
+ for(let i=0;i<3;i++){const phase=((t*.095+i*.32)%1+1)%1,fade=Math.pow(Math.sin(Math.PI*phase),.65),xx=x+w*(.5+.065*Math.sin(t*.42+i*2)),yy=y+h*(.79-.62*phase);c.save();c.globalAlpha=fade*light;c.translate(xx,yy);c.scale(.83,1.25);glow(c,0,0,w*.19,'#ffcf85');circle(c,0,0,w*.085,'#ffd079d6');c.restore();}
+ c.restore();
+}
+let cassetteArtSurface=null;
+function cassetteArtPlayer(c,g,s,t,m,atlas,b){
+ const tr=c.getTransform(),density=Math.max(1,Math.min(2,Math.max(Math.abs(tr.a),Math.abs(tr.d))));
+ const rw=Math.max(1,Math.ceil(b.w*density)),rh=Math.max(1,Math.ceil(b.h*density));
+ if(!cassetteArtSurface||cassetteArtSurface.width!==rw||cassetteArtSurface.height!==rh)cassetteArtSurface=stageCanvas(c,rw,rh);
+ const fg=cassetteArtSurface.getContext('2d');fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,rw,rh);
+ fg.save();try{
+ fg.scale(rw,rh);cassetteSprite(fg,atlas,'player',{x:0,y:0,w:1,h:1});
+ // The illustration has sample text. Cover it with matching panel material
+ // before drawing the user's live labels, including when a field is hidden.
+ rect(fg,.065,.158,.765,.168,grad(fg,.065,.158,.83,.326,[[0,'#efd1a4'],[.5,'#e0be91'],[1,'#c5a27d']]));
+ for(let i=0;i<15;i++)line(fg,[[.065+i*.051,.158],[.065+i*.051,.326]],'#a17f5735',.001);
+ for(let i=0;i<4;i++)line(fg,[[.065,.158+i*.042],[.83,.158+i*.042]],'#a17f5735',.001);
+ rect(fg,.157,.435,.585,.096,grad(fg,.157,.435,.742,.531,[[0,'#f3d09d'],[1,'#cfa77a']]));
+ fg.restore();
+ fg.save();fg.setTransform(rw/b.w,0,0,rh/b.h,0,0);
+ const title={x:b.w*.4475,y:b.h*.242,w:b.w*.733,h:b.h*.140,size:b.w*.087,safeInk:true};
+ const track={x:b.w*.4495,y:b.h*.483,w:b.w*.55,h:b.h*.079,size:b.w*.049,safeInk:true};
+ styledCaption(fg,m,'artist',title,[{font:'Arial, sans-serif',italic:true,weight:'500',color:'#fff0d5',dy:1},{font:'Arial, sans-serif',italic:true,weight:'500',color:'#72503b'}]);
+ styledCaption(fg,m,'track',track,[{font:'Bad Script, Segoe Script, Georgia, serif',italic:true,weight:'400',color:'#553725'}]);
+ // Actual rotating tape reels occlude the still illustration's hubs.
+ for(const [j,x] of [[-1,.282],[1,.618]]){const y=j<0?.612:.636,r=Math.min(b.w*.061,b.h*.076);circle(fg,b.w*x,b.h*y,r*1.06,'#18161b','#d2b68d',Math.max(.7,r*.09));tapeReel(fg,b.w*x,b.h*y,r*.91,t,j,s);}
+ }finally{fg.restore();}
+ cassetteShadow(c,b.x+b.w*.52,b.y+b.h,b.w*.64,b.h*.095,.9);
+ // Mirror the composed (including moving reels and editable text) image,
+ // with a bounded opacity falloff via the existing desktop shadow.
+ c.save();c.translate(b.x,b.y+b.h);c.scale(1,-.23);c.globalAlpha=.16;c.drawImage(cassetteArtSurface,0,-b.h,b.w,b.h);c.restore();
+ c.drawImage(cassetteArtSurface,b.x,b.y,b.w,b.h);
+ // Match the original physically connected cable socket.
+ const end=cassetteCablePose(g,s,t,1,1).end,px=b.x+b.w*.91,py=end[1],u=g.bh;
+ rounded(c,px,py-u*.027,Math.max(u*.05,end[0]-px),u*.054,u*.01,grad(c,px,py-u*.027,px,py+u*.027,[[0,'#aa9c8b'],[.4,'#24212b'],[1,'#10121b']]),'#11121b');
+}
+function cassetteArtHeadphones(c,q,s,atlas,b){
+ const levels=cassetteHeadphoneLevels(s);
+ cassetteShadow(c,b.x+b.w*.5,b.y+b.h*.95,b.w*.51,b.h*.105,.87);
+ cassetteSprite(c,atlas,'headphones',b);
+ // Independent localized rim illumination; no movement of the solid shell.
+ c.save();c.globalCompositeOperation='screen';
+ for(let i=0;i<2;i++){const x=b.x+b.w*(i?.76:.20),y=b.y+b.h*.72;c.globalAlpha=.09*levels[i];glow(c,x,y,b.w*.21,i?'#fbb353':'#f4b588');}
+ c.restore();
+ // Strain relief is placed at the actual lower edge of the left housing.
+ return {cable:[b.x+b.w*.24,b.y+b.h*.94]};
+}
 function cassetteRoom(c,w,h,s,t,m,img){
- const q=cassetteDeskLayout(w,h),u=Math.min(w,h),g=q.shell;g.social=!!socialShape(w,h);
+ const q=cassetteDeskLayout(w,h),u=Math.min(w,h),g=q.shell,atlas=img?.[CASSETTE_ART],sprites=atlas?cassetteSpriteLayout(w,h):null;g.social=!!socialShape(w,h);
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#462332'],[.43,'#261925'],[.70,'#12111d'],[1,'#0a1022']]));
  atmospheric(c,w*.12,h*.19,h*.52,'#ff5b6a54',.60,.86);
- cassetteWindow(c,w,h,s,t);cassettePoster(c,w,h);
+ if(atlas){cassetteArtWindow(c,w,h,s,t,atlas,sprites.window);cassetteSprite(c,atlas,'poster',sprites.poster);}else{cassetteWindow(c,w,h,s,t);cassettePoster(c,w,h);}
  rect(c,0,h*.295,w*.29,h*.04,grad(c,0,h*.295,0,h*.335,[[0,'#794048'],[1,'#171321']]));
- cassetteLamp(c,q.lamp,s,t);
+ if(atlas)cassetteArtLamp(c,sprites.lamp,s,t,atlas);else cassetteLamp(c,q.lamp,s,t);
  // Back of the desk and anisotropic varnished wood grain. Texture is fixed
  // in material coordinates; only the illumination and foreground move.
  const desk=q.desk;rect(c,0,desk,w,h-desk,'#523329');c.drawImage(cassetteMaterial(c,'wood'),0,desk,w,h-desk);
@@ -3019,18 +3103,18 @@ function cassetteRoom(c,w,h,s,t,m,img){
  atmospheric(c,w*.73,desk+h*.30,w*.095,'#5093ffda',.86,3.2);
  atmospheric(c,w*.10,desk+h*.22,w*.22,'#f26160a0',.74,.85);
  c.restore();
- cassetteBooks(c,q.left);cassetteCube(c,q.cube);cassetteBooks(c,q.right);cassetteGlobe(c,q.globe,s,t);
+ if(atlas){for(const k of ['left','right']){const v=sprites[k];cassetteShadow(c,v.x+v.w*.5,v.y+v.h,v.w*.5,v.h*.09,.7);}cassetteSprite(c,atlas,'books',sprites.left);cassetteSprite(c,atlas,'cube',sprites.cube);cassetteSprite(c,atlas,'books',sprites.right);}else{cassetteBooks(c,q.left);cassetteCube(c,q.cube);cassetteBooks(c,q.right);}cassetteGlobe(c,q.globe,s,t);
  // Additional upper stack beneath the mirrored globe.
- cassetteBook(c,q.right.x+q.right.w*.30,q.right.y-q.right.h*1.12,q.right.w*.74,q.right.h*.74,q.right.w*.12,'#4c3646');
- cassettePlayer(c,g,s,t,m);
- const headset=cassetteHeadphones(c,q.headphones,s);
+ if(!atlas)cassetteBook(c,q.right.x+q.right.w*.30,q.right.y-q.right.h*1.12,q.right.w*.74,q.right.h*.74,q.right.w*.12,'#4c3646');
+ if(atlas)cassetteArtPlayer(c,g,s,t,m,atlas,sprites.player);else cassettePlayer(c,g,s,t,m);
+ const headset=atlas?cassetteArtHeadphones(c,q.headphones,s,atlas,sprites.headphones):cassetteHeadphones(c,q.headphones,s);
  // Cable connects both actual strain relief and the projected player socket.
  const cable=cassetteCablePose(g,s,t,w,h),[sx,sy]=cable.end;
  c.save();c.beginPath();c.moveTo(...headset.cable);
  c.bezierCurveTo(...cable.points[0],...cable.points[1],...cable.points[2]);c.bezierCurveTo(...cable.points[3],...cable.points[4],...cable.points[5]);c.quadraticCurveTo(sx+w*.024,sy,sx,sy);
  c.lineCap='round';c.shadowColor='#030309';c.shadowBlur=u*.005;c.shadowOffsetY=u*.004;c.strokeStyle='#080810';c.lineWidth=u*.009;c.stroke();
  c.shadowBlur=0;c.shadowOffsetY=0;c.strokeStyle=grad(c,0,0,w,h,[[0,'#edb9a7'],[.40,'#7a5264'],[.68,'#384164'],[1,'#8192ab']]);c.lineWidth=u*.0019;c.stroke();c.restore();
- cassetteGlasses(c,q.glasses);
+ if(atlas){const v=sprites.glasses;cassetteShadow(c,v.x+v.w*.5,v.y+v.h,v.w*.50,v.h*.17,.68);cassetteSprite(c,atlas,'glasses',v);}else cassetteGlasses(c,q.glasses);
  // Local soft vignette, no global colour wash over the artist text.
  const edge=c.createRadialGradient(w*.49,h*.47,h*.24,w*.49,h*.47,Math.max(w,h)*.72);edge.addColorStop(0,'transparent');edge.addColorStop(1,'#09061077');rect(c,0,0,w,h,edge);
 }
