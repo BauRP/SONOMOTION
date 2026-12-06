@@ -20,7 +20,6 @@ rows=[
 ('10-glitch','10 · Цветовая волна','glitch',[H,A,T],[],{'glitch':bind('beat',.8)},'Многослойный цветовой фон, реакция названия на удары, центральная форма сигнала.','10.mp4'),
 ('11-paper','11 · Бумажный глитч','paper',[A,T],[C],{},'Фиолетовый бумажный коллаж, рваная светящаяся рамка фото, цветовые вспышки и музыкальная волна.','1(20261204-182438).mp4'),
 ('12-prism','12 · Радужный спектр','prism',[field('title','Главный текст','MUSIC'),A,T],[BG],{},'Цветные частотные столбцы, объёмные световые лучи, отражение на волнующейся воде и редактируемый фон.','2(7).mp4'),
-('13-skull','13 · Красный череп','skull',[A,T],[],{},'Объёмный красно-серебристый череп, вращающиеся световые каркасы, красные лучи и пространственное музыкальное поле.','3(7).mp4'),
 ('14-lake','14 · Дождливое озеро','lake',[A,T],[],{},'Туманное озеро, лес, дождь, отражения, человек на деревянном причале и тонкая музыкальная волна.','4(6).mp4'),
 ('15-christmas','15 · Рождественская ночь','christmas',[field('title','Главный текст','Christmas'),field('subtitle','Дополнительный текст','Wish')],[],{},'Заснеженный ночной лес, праздничная ель, светящиеся рукописные надписи, снег и музыкальные огни.','5(6).mp4'),
 ('16-snow-forest','16 · Снежный лес','snowForest',[field('title','Главный текст','Snow - Lofi Chill Viz')],[],{},'Тёмный зимний лес, многоплановый снег, низкий туман, тонкий частотный спектр и редактируемая подпись.','6(7).mp4'),
@@ -52,6 +51,13 @@ rows=[
 
 def build_presets(destination):
     destination.mkdir(exist_ok=True)
+    retired = destination / '13-skull.mvpreset'
+    # The generator's output directory contains generated stock packages.
+    if retired.is_file() and not retired.is_symlink():
+        with zipfile.ZipFile(retired) as archive:
+            manifest = json.loads(archive.read('manifest.json'))
+        if manifest.get('id') == '13-skull' and manifest.get('scene') == 'skull':
+            retired.unlink()
     for preset_id, name, scene, texts, images, bindings, description, reference in rows:
         manifest = {
             'version': 1, 'id': preset_id, 'name': name, 'scene': scene,

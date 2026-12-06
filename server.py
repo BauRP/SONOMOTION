@@ -322,7 +322,19 @@ def sync_stock_presets(built,library,ledger):
         if not isinstance(saved,dict): saved={}
     except (OSError,ValueError): saved={}
     managed={}; warnings=[]
+    # Retire only a verified unchanged installed stock package; do not
+    # destroy user-edited bytes. Scan excludes the retired scene regardless.
+    retired=library/'13-skull.mvpreset'
+    old=saved.get(retired.name)
+    if isinstance(old,str) and re.fullmatch(r'[0-9a-f]{64}',old):
+        try:
+            if not retired.is_symlink() and retired.is_file() and preset_digest(retired)==old:
+                retired.unlink()
+        except OSError:
+            managed[retired.name]=old
+            warnings.append({'file':retired.name,'error':'Не удалось удалить устаревший встроенный пакет; повтор при следующем запуске'})
     for source in sorted(built.glob('*.mvpreset')):
+        if source.name == '13-skull.mvpreset': continue
         target=library/source.name
         try:
             new_hash=preset_digest(source)
@@ -544,6 +556,9 @@ def unique_manifest_object(pairs):
         result[key]=value
     return result
 
+class RetiredPresetError(ValueError):
+    """Owner-retired stock scene: do not advertise or import."""
+
 def read_preset(p,*,check_resources=False):
     with zipfile.ZipFile(p) as z:
         info=z.infolist(); names=[i.filename for i in info if not i.is_dir()]
@@ -552,8 +567,9 @@ def read_preset(p,*,check_resources=False):
         m=json.loads(z.read('manifest.json'),object_pairs_hook=unique_manifest_object,parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
         if not isinstance(m,dict): raise ValueError('Неверный манифест')
         if type(m.get('version')) is not int or m['version']!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
+        if m.get('id') == '13-skull' or m.get('scene') == 'skull': raise RetiredPresetError('Визуализатор удалён из SONOMOTION')
         if len(m['name'])>160: raise ValueError('Слишком длинное название')
-        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','skull','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','retroLights','sunsetVinyl','crimsonVinyl','cyanCrowd','violetOrbit','santaBeat','digitalFloor','layers'): raise ValueError('Неизвестная сцена')
+        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','retroLights','sunsetVinyl','crimsonVinyl','cyanCrowd','violetOrbit','santaBeat','digitalFloor','layers'): raise ValueError('Неизвестная сцена')
         for key in ['texts','images']:
             fields=m.get(key,[])
             if not isinstance(fields,list) or len(fields)>12 or any(not isinstance(f,dict) or not isinstance(f.get('id'),str) or not SAFE_ID.fullmatch(f['id']) or f['id'] in RESERVED_IDS or not isinstance(f.get('label'),str) for f in fields): raise ValueError('Некорректные поля')
@@ -772,6 +788,9 @@ def scan():
                     m['_revision']=':'.join(map(str,identity))
                 fresh[p]=(identity,m,handle_identity)
                 candidates.append((p,m))
+            except RetiredPresetError:
+                # Old or user-modified retired files remain on disk but not in the catalog.
+                continue
             except Exception as exc:
                 message=str(exc); errors.append({'file':p.name,'error':message})
                 # Cache deterministic archive/contract failures only, not transient

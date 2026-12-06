@@ -15,7 +15,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,41);
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,40);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -46,6 +46,27 @@ try{
  const landscape=new Canvas(1076,604),lg=landscape.getContext('2d'),lm={artist:'artist name',track:'Song Name'};
  for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,lake,lm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-14-lake-'+time+'.png'),landscape.toBufferSync('png'));}
  const fontCss=readFileSync(new URL('../web/style.css',import.meta.url),'utf8'),embedded=fontCss.match(/@font-face\{font-family:'Bad Script';src:url\(data:font\/ttf;base64,([A-Za-z0-9+/=]+)\)/);assert(embedded);const fontFile=join(home,'BadScript.ttf');writeFileSync(fontFile,Buffer.from(embedded[1],'base64'));FontLibrary.use('Bad Script',[fontFile]);
+ // Compare visible neon ink against the same frame without lettering,
+ // independently on both sides of both lines, with the production font.
+ const miami=presets.find(p=>p.id==='07-miami');assert(miami);
+ for(const [mw,mh] of [[1076,604],[604,1076],[720,720],[720,900]]){
+  const mc=new Canvas(mw,mh),mg=mc.getContext('2d');
+  for(const [time,sig] of [[0,quiet],[4,loud],[8,loud],[14,loud]]){
+   render(mg,miami,{artist:'',track:''},sig,time,mw,mh,{});
+   const blank=mg.getImageData(0,0,mw,mh).data;
+   render(mg,miami,{artist:'Artist Name',track:'Song Name'},sig,time,mw,mh,{});
+   const ink=mg.getImageData(0,0,mw,mh).data;
+   const boxes=miamiCaptionBoxes(mw,mh,1+.012*(sig.bass||0));
+   for(const box of Object.values(boxes))for(const side of [-1,1]){
+    let n=0;
+    const xa=Math.max(0,Math.floor(side<0?box.x-box.w/2:box.x)),xb=Math.min(mw,Math.ceil(side<0?box.x:box.x+box.w/2));
+    const ya=Math.max(0,Math.floor(box.y-box.h/2)),yb=Math.min(mh,Math.ceil(box.y+box.h/2));
+    for(let yy=ya;yy<yb;yy++)for(let xx=xa;xx<xb;xx++){const k=(yy*mw+xx)*4;if(ink[k]+ink[k+1]+ink[k+2]>blank[k]+blank[k+1]+blank[k+2]+75&&ink[k]+ink[k+1]+ink[k+2]>590)n++;}
+    assert(n>15,'Miami missing visible caption ink '+mw+'x'+mh+' '+time+' '+side);
+   }
+   if(mw===1076)writeFileSync(join(out,'landscape-07-miami-'+time+'.png'),mc.toBufferSync('png'));
+  }
+ }
  const winter=presets.find(p=>p.id==='15-christmas');assert(winter);const wm={title:'Christmas',subtitle:'Wish'};
  for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,winter,wm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-15-christmas-'+time+'.png'),landscape.toBufferSync('png'));}
  const snow=presets.find(p=>p.id==='16-snow-forest');assert(snow);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,snow,{title:'Snow - Lofi Chill Viz'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-16-snow-forest-'+time+'.png'),landscape.toBufferSync('png'));}
