@@ -8539,22 +8539,94 @@ function cyanCrowdPhoto(c,img,w,h){
  const iw=img?.naturalWidth||img?.width,ih=img?.naturalHeight||img?.height;if(!iw||!ih)return;
  const z=Math.max(w/iw,h/ih),sw=w/z,sh=h/z;drawPhoto(c,img,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,w,h);
 }
+
+export function cyanCrowdCast(){
+ const out=[];for(const [row,count] of [24,20,16,10].entries())for(let i=0;i<count;i++){
+  const id=out.length,rand=n=>stageHash(id,n,2871),role=id%7;
+  out.push({id,row,role,body:id%4,phase:rand(1)*TAU,rate:.56+rand(2)*1.24+id*.0007,
+   strength:.42+rand(3)*.56,flip:rand(4)>.5?-1:1,
+   x:(i+.5+(rand(5)-.5)*.65)*1078/count,
+   y:[444,500,570,682][row]+(rand(6)-.5)*37,
+   size:[72,100,140,205][row]*(.84+rand(7)*.32)});
+ }return out;
+}
+const cyanLiveCast=cyanCrowdCast();
+export function cyanCrowdPose(p,t,s={}){
+ const time=Number.isFinite(t)?Math.max(0,t):0,phase=time*p.rate*TAU+p.phase,
+  bass=clamp(Number(s.bass)||0),attack=clamp(Number(s.onset)||0),
+  band=clamp(Number(s.bands?.[(p.id*11)%64])||0),
+  energy=clamp(Number(s.energy)||0),pulse=Math.max(bass*.72,attack*.85,band*.42),
+  vigorous=p.role===4?1.45:p.role===5?.48:1,
+  sway=Math.sin(phase*.51)*.065*p.strength*vigorous,
+  bob=(Math.sin(phase)*.025+Math.cos(phase*.5)*.014)*vigorous-pulse*.026*p.strength,
+  wave=Math.sin(phase+.65)*.32*p.strength,
+  raise=.5+.5*Math.sin(phase*.46+p.phase),lift=.68+.25*raise+.07*energy;
+ const left=p.role===1||p.role===2||p.role===4||p.role===6&&raise>.54,
+       right=p.role===0||p.role===2||p.role===3||p.role===4||p.role===6&&raise<=.54;
+ return {sway,bob,tilt:sway*.82,left:left?{angle:-.24+wave,lift,gesture:p.role===4?1:0,bend:.10*Math.sin(phase+.8)}:null,
+  right:right?{angle:.27+wave*.84,lift,gesture:p.role===3?2:p.role===4?1:0,bend:.10*Math.cos(phase+1.1)}:null,pulse};
+}
+export function cyanCrowdDjPose(t,s={}){
+ const time=Number.isFinite(t)?Math.max(0,t):0,step=time*TAU*.86,phase=time*TAU/6.8,
+  pulse=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.8));
+ return {x:538+95*Math.sin(phase),step:Math.sin(step),bob:Math.abs(Math.sin(step))*4+pulse*3,
+  left:-.58+.36*Math.sin(time*2.2)-pulse*.36,right:.58+.42*Math.sin(time*1.9+1)+pulse*.36};
+}
+function cyanCrowdCell(c,art,index,x,y,w,h,crop=[0,0,1,1]){
+ const cw=(art.naturalWidth||art.width)/4,ch=(art.naturalHeight||art.height)/3;
+ const [u,v,sw,sh]=crop;c.drawImage(art,(index%4+u)*cw,(Math.floor(index/4)+v)*ch,sw*cw,sh*ch,x,y,w,h);
+}
+function cyanCrowdArm(c,art,x,y,size,side,pose){
+ if(!pose)return;c.save();c.translate(x,y);c.scale(side,1);c.rotate(pose.angle*side);
+ const L=size*pose.lift,W=L*.49;
+ if(pose.gesture===2)cyanCrowdCell(c,art,7,-W*.53,-L,W,L,[.58,0,.37,.72]);
+ else {
+  const index=pose.gesture===1?10:9;
+  cyanCrowdCell(c,art,index,-W*.51,-L*.48,W,L*.48,[0,.52,1,.48]);
+  c.save();c.translate(0,-L*.46);c.rotate((pose.bend||0)*side);
+  cyanCrowdCell(c,art,index,-W*.51,-L*.54,W,L*.56,[0,0,1,.56]);c.restore();
+ }c.restore();
+}
+function cyanCrowdLive(c,art,t,s){
+ const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78));
+ rect(c,0,0,1078,604,grad(c,0,0,0,604,[[0,'#73747a'],[.48,'#bcbcc0'],[1,'#25252a']]));
+ cyanCrowdCell(c,art,11,0,-34,1078,612,[.03,.12,.94,.76]);
+ for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94;
+  nightDriveGlow(c,x,116+Math.sin(t*.47+i)*27,210,215,'255,255,255',.20+hit*.20);}
+ c.save();c.globalAlpha=.82;c.filter='blur(2px)';c.translate(d.x,254-d.bob);
+ for(const side of [-1,1]){c.save();c.translate(side*12,-1);c.rotate(side*d.step*.13);
+  cyanCrowdCell(c,art,8,side<0?-13:-1,0,25,64,side<0?[.36,.59,.15,.40]:[.51,.59,.15,.40]);c.restore();}
+ cyanCrowdCell(c,art,8,-35,-83,70,92,[.34,0,.33,.65]);
+ cyanCrowdArm(c,art,-24,-53,77,-1,{angle:d.left,lift:1,gesture:0,bend:d.step*.1});
+ cyanCrowdArm(c,art,24,-53,77,1,{angle:d.right,lift:1,gesture:0,bend:-d.step*.1});c.restore();
+ for(const p of cyanLiveCast){
+  const v=cyanCrowdPose(p,t,s),z=p.size;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
+  c.rotate(v.tilt);c.scale(p.flip,1);
+  const shoulder=-z*.57;
+  cyanCrowdArm(c,art,-z*.27,shoulder,z*.91,-1,v.left);
+  cyanCrowdArm(c,art,z*.27,shoulder,z*.91,1,v.right);
+  cyanCrowdCell(c,art,p.body,-z*.5,-z,z,z);c.restore();
+ }
+}
+
 function cyanCrowd(c,w,h,s,t,m,images){
  const l=cyanCrowdLayout(w,h),{cx,cy,k}=l,drive=cyanCrowdSpectrum(s),zoom=cyanCrowdZoom(s),r=l.disc*zoom,inner=l.inner;
  // Source background landmarks move with the large cyan disc on strong hits.
  // Keep the text and small spectrum centered; only background/disc share the zoom.
  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
- const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z;c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
+ const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z,art=images?.['cyan-crowd-art.webp'];
+ if(art&&!images?.background){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,t,s);c.restore();}else if(!images?.background)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
  if(images?.background){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,images.background,w,h);c.restore();}c.restore();
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
  c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#2de0f0');c.globalCompositeOperation='source-over';rect(c,cx-r,cy-r,2*r,2*r,'rgba(0,166,192,.16)');
  const edge=c.createRadialGradient(cx,cy,r*.83,cx,cy,r);edge.addColorStop(0,'rgba(0,44,61,0)');edge.addColorStop(.96,'rgba(0,44,61,.035)');edge.addColorStop(1,'rgba(0,44,61,.24)');circle(c,cx,cy,r,edge);c.restore();
  circle(c,cx,cy,r,null,'rgba(12,73,85,.42)',1.15*k);
+ if(drive.pulse>0){c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,cx,cy,r*.95,r*.95,'20,215,238',drive.pulse*.16);c.restore();}
  const outer=l.outer,pt=(a,rad)=>[cx+Math.cos(a)*rad,cy+Math.sin(a)*rad];
  circle(c,cx,cy,outer,null,'rgba(53,60,68,.32)',1.4*k);
  // Near-static gray boundary around radius 414, with occasional small irregular teeth.
  const rim=drive.samples.map((q,i)=>pt(q.angle,(414+(stageHash(i,4,2852)>.91?7:0)+q.level*5)*k));rim.push(rim[0]);line(c,rim,'rgba(68,65,75,.43)',1.15*k);
- for(const q of drive.samples)line(c,[pt(q.angle,outer-2*k),pt(q.angle,outer-q.outer*k)],'rgba(18,193,208,.76)',2.7*k);
+ c.save();c.beginPath();for(const q of drive.samples){const a=pt(q.angle,outer-2*k),b=pt(q.angle,outer-q.outer*k);c.moveTo(...a);c.lineTo(...b);}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;c.shadowColor='rgba(28,220,240,.72)';c.shadowBlur=drive.pulse*5*k;c.stroke();c.restore();
  circle(c,cx,cy,inner,'rgba(0,35,47,.47)','rgba(223,252,255,.91)',1.75*k);
  for(const [a0,a1,offset,width] of [[-.93,.15,-8,2.1],[1.95,3.35,-8,1.4]]){c.beginPath();c.arc(cx,cy,inner+offset*k,a0,a1);c.strokeStyle='rgba(240,255,255,.93)';c.lineWidth=width*k;c.stroke();}
  // Polygonal trace has a lower angular resolution than the needle spectrum.
