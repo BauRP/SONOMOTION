@@ -1,3 +1,4 @@
+import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
 import {CASSETTE_ASSET,loadCassetteAsset} from './cassette_asset.mjs';
 import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
@@ -22,6 +23,7 @@ try{
  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
  const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
+ const lakePersonImage=await loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake'));
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -36,7 +38,7 @@ try{
  for(const [name,w,h] of [['square',320,320],['social',320,400]]){
   for(let i=0;i<presets.length;i++){
    const p=presets[i],m=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка':f.default||'Әуен / Music']));
-   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;
+   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;if(p.id==='14-lake')im[LAKE_PERSON_ASSET]=lakePersonImage;
    const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
    render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
    render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);
@@ -50,7 +52,7 @@ try{
  // Full landscape view of the current lake scene, independently of the social format.
  const lake=presets.find(p=>p.id==='14-lake');assert(lake);
  const landscape=new Canvas(1076,604),lg=landscape.getContext('2d'),lm={artist:'artist name',track:'Song Name'};
- for(const [time,sig] of [[0,quiet],[2,quiet],[4,loud],[6,loud],[8,loud],[9,loud],[12,quiet],[14,loud],[17,loud]]){render(lg,lake,lm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-14-lake-'+time+'.png'),landscape.toBufferSync('png'));}
+ for(const [time,sig] of [[0,quiet],[2,quiet],[4,loud],[6,loud],[8,loud],[9,loud],[12,quiet],[14,loud],[17,loud]]){render(lg,lake,lm,sig,time,1076,604,{[LAKE_PERSON_ASSET]:lakePersonImage});writeFileSync(join(out,'landscape-14-lake-'+time+'.png'),landscape.toBufferSync('png'));}
  for(const [ww,hh] of [[604,1076],[720,720],[720,900]]){const lc=new Canvas(ww,hh),lg2=lc.getContext('2d');render(lg2,lake,lm,quiet,3,ww,hh,{});const a=lc.toBufferSync('png');render(lg2,lake,lm,quiet,3.6,ww,hh,{});assert(!a.equals(lc.toBufferSync('png')));render(lg2,lake,lm,quiet,3,ww,hh,{});assert(a.equals(lc.toBufferSync('png')));}
  const fontCss=readFileSync(new URL('../web/style.css',import.meta.url),'utf8'),embedded=fontCss.match(/@font-face\{font-family:'Bad Script';src:url\(data:font\/ttf;base64,([A-Za-z0-9+/=]+)\)/);assert(embedded);const fontFile=join(home,'BadScript.ttf');writeFileSync(fontFile,Buffer.from(embedded[1],'base64'));FontLibrary.use('Bad Script',[fontFile]);
  // Compare visible neon ink against the same frame without lettering,

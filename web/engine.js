@@ -3956,7 +3956,7 @@ function prism(c,w,h,s,t,m,img){
 export function lakeLayout(w,h){const compact=w/h<1.4,u=Math.min(w,h),hy=h*.83;return {hy,deck:h*.879,personX:w*(compact?.30:.287),personY:h*.868,personScale:u*.131,artist:{x:w*.5,y:h*.245,w:w*(compact?.75:.40),h:h*.053,size:u*.027,safeInk:true},track:{x:w*.5,y:h*.278,w:w*(compact?.70:.35),h:h*.031,size:u*.013,safeInk:true},wave:{x:w*.5,y:h*.303,w:w*(compact?.38:.117),amp:u*.065}}}
 export function lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],n=128,bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(let i=0;i<n;i++){const f=i/(n-1),k=f*63,j=Math.floor(k),d=k-j,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[Math.min(j+1,63)])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[Math.min(j+1,63)])||0)*d),env=Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak=Math.exp(-Math.pow((f-.615)/.044,2)),point=Math.pow(Math.abs(Math.sin(i*2.17)),5),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out}
 export function lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,n=60,out=[];for(let i=0;i<n;i++){const f=i/n,g=(i+1)/n,y=hy+d*f,dy=d/n,src=hy-d*g*(.98+.42*g),end=hy-d*f*(.98+.42*f),phase=Math.sin(f*23+t*.94)+.23*Math.sin(f*79-t*1.15);out.push({y,dy,src,sh:end-src,shift:w*(.00005+.0017*f)*phase,alpha:(.94-.18*f)*(.96+.035*Math.sin(f*51+t*.85)**2)});}return out}
-export function lakePostLayout(w,h){const u=Math.min(w,h),coords=[[.009,.180,.033,.952],[.035,.169,.023,.953],[.065,.173,.026,.950],[.090,.200,.037,.951],[.140,.164,.026,.950],[.181,.187,.037,.956],[.250,.185,.030,.952],[.264,.162,.021,.950],[.319,.141,.024,.954],[.345,.119,.023,.955],[.373,.137,.024,.956],[.401,.093,.022,.956],[.428,.137,.021,.955],[.464,.102,.024,.955],[.648,.126,.022,.956],[.686,.164,.022,.954],[.929,.142,.026,.959]];return coords.map(([f,height,width,contact],i)=>({x:w*f,contact:h*contact,height:h*Math.max(.048,height-.052),width:u*width*.83,seed:i+400,ring:i===1||i===5}));}
+export function lakePostLayout(w,h){const u=Math.min(w,h),coords=[[.009,.180,.033,.952],[.035,.169,.023,.953],[.065,.173,.026,.950],[.090,.200,.037,.951],[.140,.164,.026,.950],[.181,.187,.037,.956],[.250,.185,.030,.952],[.264,.162,.021,.950],[.319,.141,.024,.954],[.345,.119,.023,.955],[.373,.137,.024,.956],[.401,.093,.022,.956],[.428,.137,.021,.955],[.464,.102,.024,.955],[.648,.126,.022,.956],[.686,.164,.022,.954],[.929,.142,.026,.959]];return coords.slice(0,8).map(([f,height,width,contact],i)=>({x:w*f,contact:h*contact,height:h*Math.max(.048,height-.052),width:u*width*.83,seed:i+400,ring:i===1||i===5})).filter(p=>p.x+p.width*.8<lakeLayout(w,h).personX);}
 const lakeCache=new Map();
 function lakeTree(c,x,y,h,w,col,seed){
  const lean=w*(stageHash(seed,0,963)-.5)*.24,at=f=>x+lean*(1-f);
@@ -4036,12 +4036,12 @@ function lakePost(c,x,y,h,w,seed){
  paperPoly(c,[[x-w*.46+lean,y-h*.98],[x-w*.27+lean,y-h*1.015],[x+w*.35+lean,y-h*1.02],[x+w*.46+lean,y-h]]);c.fillStyle='#697e8b';c.fill();
 }
 export function lakePersonPose(t){
- const hip=[-.095,.015],breath=.010*Math.sin(t*1.48),nod=.018*Math.sin(t*.87+.8);
- const legs=[0,1].map(i=>{const knee=[.245-i*.065,.112+i*.046],swing=.12+.145*Math.sin(t*3.1+i*1.23)+.045*Math.sin(t*5.4+i*.7),length=.34-i*.013,ankle=[knee[0]+length*Math.sin(swing),knee[1]+length*Math.cos(swing)],footAngle=-.13+.23*swing;
+ const hip=[-.095,.015],breath=.021*Math.sin(t*1.48),nod=.032*Math.sin(t*.87+.8),lean=.025*Math.sin(t*1.12+.3)+.012*Math.sin(t*1.48);
+ const legs=[0,1].map(i=>{const knee=[.245-i*.065,.112+i*.046],swing=.16+.32*Math.sin(t*2.65+i*1.48)+.07*Math.sin(t*4.9+i*.8),length=.34-i*.013,ankle=[knee[0]+length*Math.sin(swing),knee[1]+length*Math.cos(swing)],footAngle=-.13+.23*swing;
  return {hip:[hip[0]-i*.035,hip[1]+i*.035],knee,ankle,toe:[ankle[0]+.145*Math.cos(footAngle),ankle[1]+.145*Math.sin(footAngle)],length,swing};});
- return {hip,breath,nod,legs};
+ return {hip,breath,nod,lean,legs};
 }
-function lakePerson(c,l,t){
+function lakePersonFallback(c,l,t){
  const s=l.personScale,p=lakePersonPose(t);
  c.save();try{c.translate(l.personX,l.personY);c.scale(s*.91,s);
  const shape=(points,col)=>{c.beginPath();for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(i===0){const z=points.at(-1);c.moveTo((z[0]+a[0])/2,(z[1]+a[1])/2);}c.quadraticCurveTo(a[0],a[1],mx,my);}c.closePath();c.fillStyle=col;c.fill();};
@@ -4070,8 +4070,35 @@ function lakePerson(c,l,t){
  for(const a of [[[-.27,-.18],[-.18,-.13],[-.10,-.09]],[[-.19,-.34],[-.08,-.41],[.02,-.45]],[[-.22,-.08],[-.09,-.04],[.02,-.04]],[[.03,-.21],[.08,-.16],[.12,-.12]],[[.10,-.11],[.19,-.064],[.26,-.044]]])line(c,a,'#bc6b6a65',.014);
  c.restore();}finally{c.restore();}
 }
+// Original generated art: separately cut upper silhouette and articulated shin/boot.
+export const LAKE_PERSON_ASSET='lake-person.webp';
+export function lakePersonArtPose(t){
+ const p=lakePersonPose(t);
+ // Seat stays fixed at the dock. The thighs remain fixed; upper torso moves
+ // above the hip, and each shin rotates independently about its own knee.
+ return {hip:p.hip,lean:p.lean,breath:p.breath,legs:p.legs.map((leg,i)=>({knee:[.235-i*.075,.105+i*.018],rotation:-leg.swing,scale:i===0?1:.94}))};
+}
+function lakePerson(c,l,t,photo){
+ if(!photo||photo.width!==160||photo.height!==140){lakePersonFallback(c,l,t);return;}
+ const p=lakePersonArtPose(t),s=l.personScale;
+ c.save();try{
+  c.translate(l.personX,l.personY);c.scale(s*.91,s);
+  // Draw the rear leg first; use the same painted fabric with a cooler shadow.
+  for(const i of [1,0]){const leg=p.legs[i];c.save();c.translate(...leg.knee);c.rotate(leg.rotation);c.scale(leg.scale,leg.scale);
+   if(i===1)c.filter='brightness(0.76)';
+   c.drawImage(photo,105,0,52,100,-.092,-.068,.263,.507);c.restore();}
+  // The raster includes the thighs. A smooth upper-body-only deformation,
+  // tapering to zero at the seated pelvis, leaves the knees and seat anchored.
+  const sx=0,sy=0,sw=101,sh=137,x=-.43,y=-.755,dw=.794,dh=.933,n=24;
+  for(let i=0;i<n;i++){
+   const f=i/n,g=(i+1)/n,upper=Math.pow(1-(f+g)*.5,2);
+   const shift=p.lean*upper,dy=p.breath*upper;
+   c.drawImage(photo,sx,sy+f*sh,sw,(g-f)*sh,x+shift,y+f*dh+dy,dw,(g-f)*dh+.002);
+  }
+ }finally{c.restore();}
+}
 function lakeRing(c,x,deck,u){const yy=deck+u*.013,rx=u*.026,ry=u*.034;c.beginPath();c.ellipse(x,yy,rx,ry,0,0,TAU);c.strokeStyle='#3e5667';c.lineWidth=u*.010;c.stroke();c.beginPath();c.ellipse(x,yy,rx*.82,ry*.82,0,0,TAU);c.strokeStyle='#768b96';c.lineWidth=u*.0035;c.stroke();for(let k=0;k<4;k++){const a=k*Math.PI/2;line(c,[[x+Math.cos(a)*rx*.80,yy+Math.sin(a)*ry*.80],[x+Math.cos(a)*rx*1.11,yy+Math.sin(a)*ry*1.11]],'#536e7b',u*.0045);}}
-function lakeDock(c,w,h,l,t){
+function lakeDock(c,w,h,l,t,photo){
  const u=Math.min(w,h),deck=l.deck,end=l.personX+u*.045;
  c.save();
  const surface=[[-w*.02,deck-u*.022],[end-u*.012,deck-u*.019],[end,deck+u*.001],[-w*.02,deck+u*.011]];
@@ -4093,12 +4120,12 @@ function lakeDock(c,w,h,l,t){
   if(ring)lakeRing(c,x,deck,u);
  }
  const contact=Math.min(h,l.personY+l.personScale*.58);
- c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);lakePerson(c,l,t);c.restore();
- lakePerson(c,l,t);c.restore();
+ c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);lakePerson(c,l,t,photo);c.restore();
+ lakePerson(c,l,t,photo);c.restore();
 }
 export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16,lead=1.30-.093*phase;return [[0,0],[.007,.012],[.022,.057],[.025,.070],[.039,.119]].map(([dx,dy],i)=>({x:w*(lead+dx),y:h*(.420+dy+.006*Math.sin(t*1.8+i)),size:u*(.0065-.0005*i),flap:.32+.55*Math.sin(t*6.4+i*.82)}));}
 let lakeDockSurface=null;
-function lake(c,w,h,s,t,m){
+function lake(c,w,h,s,t,m,images){
  const l=lakeLayout(w,h),u=Math.min(w,h),{hy}=l,{im,bw,bh,fogs}=lakeBackground(c,w,h);
  c.drawImage(im,0,0,w,h);
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'#a2b6bf'],[.40,'#9eb4bf'],[1,'#839eac']]));
@@ -4121,7 +4148,7 @@ function lake(c,w,h,s,t,m){
  for(let i=0;i<2;i++){const shift=w*.022*Math.sin(t*(.16+i*.065)+i*2.3);c.globalAlpha=i===0?.36:.23;c.drawImage(fogs[i],-w*.055+shift,0,w*1.11,h);}
  c.restore();
  const pw=Math.ceil(w),ph=Math.ceil(h);lakeDockSurface=glitchSurface(c,lakeDockSurface,pw,ph);
- const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t);}finally{dg.restore();}
+ const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t,images?.[LAKE_PERSON_ASSET]);}finally{dg.restore();}
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.

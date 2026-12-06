@@ -75,6 +75,9 @@ def build_presets(destination):
         elif scene == 'cassette':
             manifest['assets'] = ['cassette-art.webp']
             manifest['status'] = 'original generated cartoon props with procedural animation'
+        elif scene == 'lake':
+            manifest['assets'] = ['lake-person.webp']
+            manifest['status'] = 'original generated articulated seated figure with procedural environment'
         # Fixed metadata keeps unchanged stock packages byte-identical.
         info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3

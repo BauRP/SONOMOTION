@@ -1,3 +1,4 @@
+import {LAKE_PERSON_ASSET,loadLakePersonAsset} from './lake_person_asset.mjs';
 import {CASSETTE_ASSET,loadCassetteAsset} from './cassette_asset.mjs';
 import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
@@ -18,16 +19,18 @@ try {
   const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
   const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
   const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
+  const lakePersonImage=await loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:{cover};
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:{cover};
     render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
     render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
     render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='14-lake'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated lake figure was not drawn');render(ctx,p,m,loud,1.3,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'Lake figure motion absent');}
     if(p.id==='09-cassette'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated cassette props were not drawn');}
     if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated background was not drawn');}
     if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
@@ -1269,7 +1272,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
 
  {
- const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout,lakeBirdLayout,lakePersonPose,lakeSunLight,lakeFogDensity}=await import('../web/engine.js');
+ const {lakeLayout,lakeWave,lakeReflectionRows,lakePostLayout,lakeBirdLayout,lakePersonPose,lakePersonArtPose,lakeSunLight,lakeFogDensity}=await import('../web/engine.js');
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
   const l=lakeLayout(w,h),q=emptySignal(),s=emptySignal();s.bass=.8;s.onset=.9;s.bands.fill(.7);s.wave.fill(.4);
   for(const b of [l.artist,l.track])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
@@ -1279,14 +1282,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  }
  const testSignal=emptySignal();testSignal.onset=.9;const pts=lakeWave(testSignal,1920,1080),bl=lakeLayout(1920,1080).wave.y;
  assert(Math.max(...pts.slice(60,92).map(v=>v[1]-bl))>Math.max(...pts.slice(0,35).map(v=>v[1]-bl))*10);
- for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const birds=lakeBirdLayout(w,h,8),prior=lakeBirdLayout(w,h,7);assert.equal(birds.length,5);assert(Math.abs((prior[0].x-birds[0].x)/w-.093)<1e-9);assert(birds.every((b,i)=>i===0||b.x>birds[i-1].x));assert(lakeBirdLayout(w,h,0).every(b=>b.x-b.size>w));assert(lakeBirdLayout(w,h,15.99).every(b=>b.x+b.size<0));assert.deepEqual(lakeBirdLayout(w,h,8),birds);const posts=lakePostLayout(w,h);assert.equal(posts.length,17);assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const birds=lakeBirdLayout(w,h,8),prior=lakeBirdLayout(w,h,7);assert.equal(birds.length,5);assert(Math.abs((prior[0].x-birds[0].x)/w-.093)<1e-9);assert(birds.every((b,i)=>i===0||b.x>birds[i-1].x));assert(lakeBirdLayout(w,h,0).every(b=>b.x-b.size>w));assert(lakeBirdLayout(w,h,15.99).every(b=>b.x+b.size<0));assert.deepEqual(lakeBirdLayout(w,h,8),birds);const posts=lakePostLayout(w,h);assert.equal(posts.length,8);assert(posts.every(p=>p.x+p.width*.8<lakeLayout(w,h).personX));assert.equal(posts.filter(p=>p.ring).length,2);assert(posts.every(p=>p.contact>p.height&&p.contact<h&&p.width>0&&p.x>=0&&p.x<=w));}
  for(let j=0;j<16;j++){
   const a=j*Math.PI/8;let prev=lakeSunLight(.866,.633);
   for(let i=1;i<=80;i++){const r=i/40,v=lakeSunLight(.866+.125*r*Math.cos(a),.633+.145*r*Math.sin(a));assert(v<=prev+1e-10&&v>=0);prev=v;}
  }
  const p0=lakePersonPose(0);let min=Infinity,max=-Infinity;
  for(let i=0;i<=1048;i++){const t=i/60,p=lakePersonPose(t);assert.deepEqual(p.hip,p0.hip);assert.deepEqual(p,lakePersonPose(t));for(const leg of p.legs){assert(Math.abs(Math.hypot(leg.ankle[0]-leg.knee[0],leg.ankle[1]-leg.knee[1])-leg.length)<1e-9);assert(Math.abs(Math.hypot(leg.toe[0]-leg.ankle[0],leg.toe[1]-leg.ankle[1])-.145)<1e-9);}min=Math.min(min,p.legs[0].ankle[0]);max=Math.max(max,p.legs[0].ankle[0]);}
- assert(max-min>.07,'Seated legs must actually swing');
+ assert(max-min>.19,'Seated legs must have clearly visible swing');
+ const art0=lakePersonArtPose(0);for(let i=0;i<600;i++){const a=lakePersonArtPose(i/60);assert.deepEqual(a.hip,art0.hip);assert.deepEqual(a.legs.map(l=>l.knee),art0.legs.map(l=>l.knee));assert(a.legs.every(l=>Number.isFinite(l.rotation)&&Math.abs(l.rotation)<.56));}assert.notDeepEqual(lakePersonArtPose(0),lakePersonArtPose(.5));
  for(let j=0;j<3;j++)for(let i=0;i<=100;i++){const x=i/100,v=lakeFogDensity(x,.79,j),near=lakeFogDensity(x+.0001,.79,j);assert(v>=0&&v<=1&&Math.abs(v-near)<.015);}
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;assert(lakeWave(s,w,h).some(v=>v[1]>lakeLayout(w,h).wave.y),'Missing lake frequency '+k);}
  console.log('Rainy lake: continuous glow, fog, seated joint animation, reflection, post contacts and musical waveform PASS');
