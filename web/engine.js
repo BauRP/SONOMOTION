@@ -8556,6 +8556,21 @@ export function cyanCrowdCast(){
 }
 const cyanLiveCast=cyanCrowdCast();
 const cyanSmooth=x=>{const v=clamp(x);return v*v*(3-2*v);};
+// Delayed audience response to the performer's alternating call, not an invented audio beat.
+export function cyanCrowdCall(p,t){
+ const delay=.22+(p.id%7)*.11+p.row*.12,dt=Math.max(0,t-delay);
+ const request=.5+.5*Math.sin(dt*TAU/3.7),side=p.x<539?request:1-request;
+ return cyanSmooth((side-.22)/.78)*cyanSmooth(t/.65);
+}
+const cyanCrowdRoles=[
+ {rate:1,amp:.32,bend:.11,wrist:.15}, // right-hand wave
+ {rate:.78,amp:.38,bend:.16,wrist:.12}, // left-hand wave
+ {rate:.64,amp:.20,bend:.09,wrist:.07}, // both raised
+ {rate:.46,amp:.13,bend:.06,wrist:.045}, // pointing
+ {rate:1.18,amp:.17,bend:.20,wrist:.045}, // fist pump
+ {rate:.39,amp:.045,bend:.035,wrist:.02}, // quiet dancer
+ {rate:.82,amp:.27,bend:.13,wrist:.12} // alternating
+];
 export function cyanCrowdPose(p,t,s={}){
  const time=Number.isFinite(t)?Math.max(0,t):0,phase=time*p.rate*TAU+p.phase,
   bass=clamp(Number(s.bass)||0),attack=clamp(Number(s.onset)||0),
@@ -8567,18 +8582,21 @@ export function cyanCrowdPose(p,t,s={}){
   sway=(Math.sin(phase*.51)*.055+Math.sin(phase*.23+.9)*.022)*p.strength*vigorous*p.lean,
   bob=(Math.sin(phase)*.021+Math.cos(phase*.5)*.013)*vigorous*active-pulse*.025*p.strength,
   raise=.5+.5*Math.sin(phase*.31+p.pausePhase);
- const wantsL=[0,1,1,0,1,0,1][p.role],wantsR=[1,0,1,1,1,0,1][p.role];
+ const wantsL=[0,1,1,0,1,0,1][p.role],wantsR=[1,0,1,1,1,0,1][p.role],
+  role=cyanCrowdRoles[p.role],call=cyanCrowdCall(p,time);
  const arm=(side,wants)=>{
   const alternating=p.role===6?(side<0?raise:1-raise):1;
-  const reach=wants?cyanSmooth(alternating)*active*(.90+.10*Math.max(energy,pulse)):0;
-  const wave=Math.sin(phase*(p.role===3?.58:1)+side*.6)*.30*p.strength*vigorous;
+  const emphasis=p.role===4?.90+.10*Math.sin(phase*.82+side*.25):1;
+  const reach=wants?clamp(cyanSmooth(alternating)*active*(.86+.08*Math.max(energy,pulse)+.06*call)*emphasis):0;
+  const swing=phase*role.rate+side*(p.role===2?.18:.6);
+  const wave=Math.sin(swing)*role.amp*p.strength*vigorous;
   // Continuous shoulder rotation and elbow bend; no teleporting hands or changing limb lengths.
   return {angle:2.65*(1-reach)+reach*(.21+wave+.09*side),
    lift:1,gesture:p.role===3?2:p.role===4?1:0,
-   bend:clamp(.13+.34*(1-reach)+Math.sin(phase+.65+side)*.11*active,.025,.65),
-   wrist:Math.sin(phase*1.31+side)*.09*reach,reach};
+   bend:clamp(.13+.34*(1-reach)+Math.sin(swing+.65)*role.bend*active,.025,.65),
+   wrist:Math.sin(swing*1.31+.9)*role.wrist*reach,reach};
  };
- return {sway,bob,tilt:sway*.85,left:arm(-1,wantsL),right:arm(1,wantsR),pulse};
+ return {sway,bob,tilt:sway*.85,left:arm(-1,wantsL),right:arm(1,wantsR),pulse,call};
 }
 export function cyanCrowdDjPose(t,s={}){
  const time=Number.isFinite(t)?Math.max(0,t):0,phase=time*TAU/6.8,
@@ -8607,8 +8625,9 @@ const cyanCrowdArmArt=[
 ];
 // Precompute source transforms once; no hypot/atan2 for every visible joint.
 const cyanCrowdArmParts=cyanCrowdArmArt.map(parts=>parts.map(({cell,box:[x,y,w,h],a:[ax,ay],b:[bx,by]})=>({
- cell,x,y,w,h,offsetX:x-ax,offsetY:y-ay,srcLen:Math.hypot(bx-ax,by-ay),rotation:-Math.PI/2-Math.atan2(by-ay,bx-ax)
-})));
+ cell,x,y,w,h,offsetX:x-ax,offsetY:y-ay,srcLen:Math.hypot(bx-ax,by-ay),
+ rotation:-Math.PI/2-Math.atan2(by-ay,bx-ax)
+}))).map(parts=>parts.map(p=>({...p,cos:Math.cos(p.rotation),sin:Math.sin(p.rotation)})));
 const cyanCrowdShoulderArt=[[.28,.30,.61],[.24,.24,.64],[.31,.30,.60],[.26,.28,.65],[.28,.27,.61],[.30,.30,.61],[.24,.24,.65],[.30,.30,.61],[.23,.24,.62],[.32,.31,.60],[.28,.30,.62],[.30,.29,.61],[.25,.28,.61],[.30,.31,.61],[.26,.25,.62],[.29,.28,.62],[.24,.24,.64],[.32,.32,.61],[.28,.29,.62],[.31,.30,.61]];
 export function cyanCrowdArmGeometry(size,side,pose){
  const upper=size*.43,fore=size*.39,hand=size*.18,angle=pose.angle,bend=pose.bend||0,wrist=pose.wrist||0;
@@ -8617,9 +8636,9 @@ export function cyanCrowdArmGeometry(size,side,pose){
  return {points,lengths,angles};
 }
 function cyanCrowdArmPart(c,art,part,len,width){
- const {cell,x,y,w,h,offsetX,offsetY,srcLen,rotation}=part,
-  cw=(art.naturalWidth||art.width)/4,ch=(art.naturalHeight||art.height)/3;
- c.save();c.scale(width,len/srcLen);c.rotate(rotation);
+ const {cell,x,y,w,h,offsetX,offsetY,srcLen,cos,sin}=part,
+  cw=(art.naturalWidth||art.width)/4,ch=(art.naturalHeight||art.height)/3,sy=len/srcLen;
+ c.save();c.transform(width*cos,sy*sin,-width*sin,sy*cos,0,0);
  c.drawImage(art,(cell%4+x/128)*cw,(Math.floor(cell/4)+y/128)*ch,w/128*cw,h/128*ch,offsetX,offsetY,w,h);c.restore();
 }
 function cyanCrowdArm(c,art,x,y,size,side,pose){
@@ -8668,7 +8687,39 @@ function cyanCrowdPreviewDj(c,art,d,cache){
  const q=soft.getContext('2d');q.save();try{q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,n,n);q.filter='blur(2px)';q.drawImage(im,0,0);}finally{q.restore();}
  c.save();c.globalAlpha*=.82;c.drawImage(soft,d.x-x*1.55,254-d.bob-y*1.55,n*1.55,n*1.55);c.restore();
 }
-function cyanCrowdLive(c,art,people,t,s,cache){
+// Conservative bounds of the actual transformed sprite corners, computed only for edge figures.
+// This never changes the cast or pose, only avoids painting entirely invisible people.
+export function cyanCrowdStageView(w,h,cx,cy,zoom,z){
+ const ox=(w-1078*z)/2,oy=(h-604*z)/2;
+ return {left:(cx-cx/zoom-ox)/z,right:(cx+(w-cx)/zoom-ox)/z,
+  top:(cy-cy/zoom-oy)/z,bottom:(cy+(h-cy)/zoom-oy)/z};
+}
+export function cyanCrowdVisible(p,v,view,hasPeople=true){
+ if(!view)return true;
+ const z=p.size,x=p.x+v.sway*z,y=p.y+v.bob*z,armSize=z*p.armScale;
+ // Whole-body sphere includes shoulder displacement, all limb lengths and crop padding.
+ const bound=z+armSize*1.7+8;
+ if(x-bound>view.right||x+bound<view.left||y-bound>view.bottom||y+bound<view.top)return false;
+ if(x>=view.left&&x<=view.right&&y>=view.top&&y<=view.bottom)return true;
+ const cos=Math.cos(v.tilt),sin=Math.sin(v.tilt);
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ function point(px,py){const a=x+cos*px-sin*py,b=y+sin*px+cos*py;minX=Math.min(minX,a);maxX=Math.max(maxX,a);minY=Math.min(minY,b);maxY=Math.max(maxY,b);}
+ for(const a of [-z*.5,z*.5])for(const b of [-z,0])point(a,b);
+ const [la,ra,sy]=hasPeople?cyanCrowdShoulderArt[p.body]:[.27,.27,.61];
+ for(const [side,pose,anchor] of [[-1,v.left,la],[1,v.right,ra]]){
+  const g=cyanCrowdArmGeometry(armSize,side,pose),parts=cyanCrowdArmParts[pose.gesture]||cyanCrowdArmParts[0];
+  for(let i=0;i<3;i++){
+   const part=parts[i],a=g.angles[i],co=Math.cos(a),si=Math.sin(a),sx=armSize*.0074,scaleY=g.lengths[i]/part.srcLen;
+   for(const xx of [part.offsetX,part.offsetX+part.w])for(const yy of [part.offsetY,part.offsetY+part.h]){
+    const u=sx*(part.cos*xx-part.sin*yy),v0=scaleY*(part.sin*xx+part.cos*yy);
+    point(side*z*anchor+g.points[i][0]+side*(co*u-si*v0),-z*(1-sy)+g.points[i][1]+si*u+co*v0);
+   }
+  }
+ }
+ const pad=4;
+ return !(maxX+pad<view.left||minX-pad>view.right||maxY+pad<view.top||minY-pad>view.bottom);
+}
+function cyanCrowdLive(c,art,people,t,s,cache,view){
  const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78));
  if(cache)c.drawImage(cache.stage,0,0,1078,604);else cyanCrowdPaintStage(c,art);
  for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94,y=116+Math.sin(t*.47+i)*27;
@@ -8677,7 +8728,7 @@ function cyanCrowdLive(c,art,people,t,s,cache){
  if(cache)cyanCrowdPreviewDj(c,art,d,cache);
  else {c.save();c.globalAlpha=.82;c.filter='blur(2px)';c.translate(d.x,254-d.bob);c.scale(1.55,1.55);cyanCrowdDrawDj(c,art,d);c.restore();}
  for(const p of cyanLiveCast){
-  const v=cyanCrowdPose(p,t,s),z=p.size;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
+  const v=cyanCrowdPose(p,t,s),z=p.size;if(!cyanCrowdVisible(p,v,view,!!people))continue;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
   c.rotate(v.tilt);
   const [leftAnchor,rightAnchor,shoulderY]=people?cyanCrowdShoulderArt[p.body]:[.27,.27,.61],shoulder=-z*(1-shoulderY),armSize=z*p.armScale;
   // Measured shoulder anchors and independent elbow/wrist axes; all twenty remain live.
@@ -8696,7 +8747,7 @@ function cyanCrowd(c,w,h,s,t,m,images){
  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
  const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z,art=images?.['cyan-crowd-art.webp'],preview=s.previewPerformance===true;
  const cache=preview&&art&&!images?.background?cyanCrowdPreviewResources(c,art):null;
- if(art&&!images?.background){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache);c.restore();}else if(!images?.background)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
+ if(art&&!images?.background){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,preview?cyanCrowdStageView(w,h,cx,cy,zoom,z):null);c.restore();}else if(!images?.background)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
  if(images?.background){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,images.background,w,h);c.restore();}c.restore();
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
  c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#2de0f0');c.globalCompositeOperation='source-over';rect(c,cx-r,cy-r,2*r,2*r,'rgba(0,166,192,.16)');
