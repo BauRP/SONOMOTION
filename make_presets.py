@@ -93,6 +93,9 @@ def build_presets(destination):
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
+        elif scene == 'retroLights':
+            manifest['assets'] = ['retro-art.webp']
+            manifest['status'] = 'original generated retro coupe, sky, moon, road and traffic light with live musical optics'
         elif scene == 'neonHex':
             manifest['assets'] = ['neon-hex-dj.webp', 'neon-hex-effects.webp']
             manifest['status'] = 'generated replaceable DJ portrait, optical textures and delayed musical pulses'

@@ -8044,7 +8044,9 @@ export function retroLightsDrive(s){
  const flare=Math.pow(clamp((Math.max(attack,.78*sustain)-.12)/.53),.86);
  // Sparse tall peaks flank the centre; the low field remains discontinuous.
  const bars=bands.map((v,i)=>{const x=i/63,edge=Math.max(Math.exp(-Math.pow((x-.14)/.037,2)),Math.exp(-Math.pow((x-.86)/.041,2))),shoulder=Math.max(Math.exp(-Math.pow((x-.22)/.13,2)),Math.exp(-Math.pow((x-.78)/.13,2))),ir=.58+.42*stageHash(i,0,3966);return {x:282+516*x,h:10+ir*(20+29*shoulder+152*edge)*Math.pow(v,.88)+edge*24*attack,tail:13+16*v,a:.055+.16*Math.pow(v,.85)+.065*attack};});
- return {bars,flare,attack};
+ const clearBars=bars.map(b=>({...b,h:10+(b.h-10)*1.21,tail:b.tail+2,a:Math.min(.64,b.a*1.65)}));
+ const avg=(a,b)=>bands.slice(a,b).reduce((sum,v)=>sum+v,0)/(b-a);
+ return {bars:clearBars,flare,attack,lamps:[clamp(.55*avg(0,16)+.45*attack),clamp(.72*avg(16,40)+.28*attack),clamp(.83*avg(40,64)+.17*attack)]};
 }
 let retroLightsSkyCache=null,retroLightsCarCache=null;
 function retroLightsSky(c){
@@ -8110,19 +8112,38 @@ function retroLightsCar(c){
  line(g,[[18,59],[64,56],[113,55]],'rgba(186,116,98,.18)',.7);
  retroLightsCarCache=a;return a;
 }
-function retroLightsSignal(c,t){
+const retroGeneratedCache=new WeakMap();
+function retroLightsGenerated(c,art){
+ let cached=retroGeneratedCache.get(art);if(cached)return cached;
+ const sky=stageCanvas(c,1076,604),g=sky.getContext('2d');
+ g.fillStyle='#080a10';g.fillRect(0,0,1076,604);
+ g.drawImage(art,192,0,192,96,0,0,1076,329);
+ g.fillStyle='rgba(14,11,21,.24)';g.fillRect(0,0,1076,299);
+ nightDriveGlow(g,662,144,140,130,'171,155,221',.38);
+ g.drawImage(art,0,96,96,96,585,69,154,154);
+ g.fillStyle=grad(g,0,310,0,382,[[0,'rgba(5,7,9,0)'],[.65,'#08090d'],[1,'#08090d']]);g.fillRect(0,310,1076,294);
+ g.drawImage(art,192,96,192,96,0,378,1076,226);
+ g.fillStyle=grad(g,0,378,0,604,[[0,'rgba(0,0,0,.39)'],[.6,'rgba(0,0,0,.45)'],[1,'rgba(0,0,0,.72)']]);g.fillRect(0,378,1076,226);
+ for(const [pts,col,width] of [[[[0,400],[420,401]],'#5e52504f',1],[[[0,411],[376,412]],'#8e74643d',1],[[[132,438],[824,437]],'#b6b4aa6b',1.1],[[[677,386],[790,394],[1076,430]],'#b5a29565',1.6],[[[678,391],[795,401],[1076,426]],'#8f827756',.9],[[[0,498],[1076,498]],'#6b655036',2.2]])line(g,pts,col,width);
+ g.fillStyle=grad(g,0,0,1076,0,[[0,'rgba(0,0,0,.22)'],[.12,'rgba(0,0,0,0)'],[.86,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.18)']]);g.fillRect(0,0,1076,604);
+ cached=sky;retroGeneratedCache.set(art,cached);return cached;
+}
+function retroLightsSignal(c,t,d,art){
  c.fillStyle=grad(c,523,0,535,0,[[0,'#111116'],[.45,'#1b1b20'],[1,'#090b11']]);c.fillRect(525,183,8,174);
  c.fillStyle='#1c2024';c.fillRect(505,248,22,45);c.fillStyle='#12171d';c.fillRect(509,251,14,38);
- const phase=((t%8)+8)%8,active=phase<2.4?2:phase<5.5?0:1,fade=clamp(Math.min(phase,Math.abs(phase-2.4),Math.abs(phase-5.5),8-phase)*5);
+ if(art){c.save();c.globalAlpha=.8;c.drawImage(art,125,105,19,79,505,248,22,45);c.restore();}
+// Cover baked lamp colours; all light is composed from live signal.
+ c.fillStyle='#16191e';c.fillRect(508,251,16,39);
+ const phase=((t%8)+8)%8,active=phase<2.4?2:phase<5.5?0:1;
  const lamps=[['255,71,62','#ff8b70'],['255,211,96','#fff0b5'],['82,255,138','#b3ffca']];
- for(let i=0;i<3;i++){const y=259+i*11;circle(c,516,y,3.7,'#a2a5ab','#242831',.6);if(i===active){nightDriveGlow(c,516,y,13,16,lamps[i][0],fade*.82);circle(c,516,y,3.5,lamps[i][1]);}}
+ for(let i=0;i<3;i++){const y=259+i*11,power=clamp((i===active?.24:.025)+.79*(d?.lamps?.[i]||0));circle(c,516,y,4.6,'#14171c','#5a5557',.7);if(power>.03){nightDriveGlow(c,516,y,13+power*8,16+power*8,lamps[i][0],power*.88);c.save();c.globalAlpha=power;circle(c,516,y,3.7,lamps[i][1]);c.restore();}}
  c.fillStyle='#17171c';c.fillRect(539,256,13,31);for(let i=0;i<3;i++)line(c,[[539,258+i*10],[554,259+i*10]],'#414047',1);
- c.fillStyle='#302b28';c.fillRect(534,299,14,17);nightDriveGlow(c,541,308,13,16,'255,185,81',.63);circle(c,541,308,4,'#ffe5ac');
+ c.fillStyle='#302b28';c.fillRect(534,299,14,17);nightDriveGlow(c,541,308,13,16,'255,185,81',.32+.48*(d?.attack||0));circle(c,541,308,4,'#ffe5ac');
 }
 function retroLightsTitle(c,m,b,d){
  if(!m.track)return;withTextField(c,m,'track',b,font=>{
   c.save();c.translate(b.x,b.y);c.rotate(-.145);c.transform(1,0,-.31,1,0,0);
-  const txt=String(m.track).replace(/[\r\n]+/g,' ').toUpperCase();c.font='italic 900 '+b.size+'px '+(font||'"Segoe UI", "DejaVu Sans", sans-serif');c.textAlign='center';c.textBaseline='middle';
+  const txt=String(m.track).replace(/[\r\n]+/g,' ').toUpperCase();c.font='italic 700 '+b.size+'px '+(font||'"Bad Script", "Segoe UI", sans-serif');c.textAlign='center';c.textBaseline='middle';
   if(!font&&txt==='RETRO LIGHTS'){
    // Original hand-built brush lettering for the stock title; other strings
    // retain the multilingual editable font path.
@@ -8132,7 +8153,7 @@ function retroLightsTitle(c,m,b,d){
    for(let gi=0;gi<txt.length;gi++){const ch=txt[gi];if(ch===' '){px+=advance*.5;continue;}
     for(const stroke of glyphs[ch]){const pts=stroke.map(([x,y])=>[px+x*advance,-ht/2+y*ht]);
      c.lineJoin='round';c.lineCap='round';c.shadowColor='#ad2eea';c.shadowBlur=9+d.attack*3;line(c,pts,'rgba(188,35,139,.70)',b.size*.15);c.shadowBlur=0;
-     line(c,pts,'#fb492c',b.size*.097);line(c,pts.map(([x,y])=>[x-.6,y-1.1]),'#ff6b4a',b.size*.032);
+     line(c,pts,'#f32722',b.size*.145);line(c,pts.map(([x,y])=>[x-.9,y-1.5]),'#ff795b',b.size*.044);
      for(const i of [0,pts.length-1]){const p=pts[i],q=pts[i===0?1:i-1],dx=p[0]-q[0],dy=p[1]-q[1],ll=Math.hypot(dx,dy)||1,ex=p[0]+dx/ll*b.size*.14,ey=p[1]+dy/ll*b.size*.14;poly(c,[[p[0]-dy/ll*b.size*.038,p[1]+dx/ll*b.size*.038],[ex,ey],[p[0]+dy/ll*b.size*.038,p[1]-dx/ll*b.size*.038]],'#f83022');}
     }px+=advance;
    }c.restore();return;
@@ -8142,11 +8163,13 @@ function retroLightsTitle(c,m,b,d){
   c.strokeStyle='#ff7f64';c.lineWidth=1.7;c.strokeText(txt,0,0);c.fillStyle=grad(c,0,-b.size/2,0,b.size/2,[[0,'#ff754d'],[.28,'#ff3424'],[.72,'#f2100b'],[1,'#970b19']]);c.fillText(txt,0,0);c.restore();
  });
 }
-function retroLights(c,w,h,s,t,m){
- const l=retroLightsLayout(w,h),d=retroLightsDrive(s);c.fillStyle='#080a10';c.fillRect(0,0,w,h);
- c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-538,-302);c.drawImage(retroLightsSky(c),0,0,1076,604);
- for(const b of d.bars){const y=316-b.h,bt=316+b.tail;c.strokeStyle=grad(c,0,y,0,bt,[[0,'rgba(181,201,229,0)'],[.28,'rgba(181,201,229,'+b.a*.68+')'],[.76,'rgba(223,212,190,'+b.a+')'],[1,'rgba(207,179,141,0)']]);c.lineWidth=.72;c.beginPath();c.moveTo(b.x,bt);c.lineTo(b.x,y);c.stroke();}
- retroLightsSignal(c,t);c.drawImage(retroLightsCar(c),369,350,368,137.5);
+function retroLights(c,w,h,s,t,m,images){
+ const l=retroLightsLayout(w,h),d=retroLightsDrive(s),art=images?.['retro-art.webp'];c.fillStyle='#080a10';c.fillRect(0,0,w,h);
+ c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-538,-302);c.drawImage(art?retroLightsGenerated(c,art):retroLightsSky(c),0,0,1076,604);
+ for(let i=0;i<36;i++){const x=stageHash(i,0,4490)*1076,y=stageHash(i,1,4491)*280;const a=.05+.20*(.5+.5*Math.sin(t*(.7+stageHash(i,2,4492))+i));circle(c,x,y,.4+stageHash(i,3,4493)*.6,'rgba(220,225,255,'+a+')');}
+ for(const b of d.bars){const y=316-b.h,bt=316+b.tail;c.strokeStyle=grad(c,0,y,0,bt,[[0,'rgba(181,201,229,0)'],[.28,'rgba(181,201,229,'+b.a*.68+')'],[.76,'rgba(223,212,190,'+b.a+')'],[1,'rgba(207,179,141,0)']]);c.lineWidth=1.05;c.beginPath();c.moveTo(b.x,bt);c.lineTo(b.x,y);c.stroke();if(b.a>.13){c.strokeStyle='rgba(230,225,210,'+b.a*.24+')';c.lineWidth=.45;c.beginPath();c.moveTo(b.x,316+b.tail*.4);c.lineTo(b.x,316-b.h*.74);c.stroke();}}
+ retroLightsSignal(c,t,d,art);
+ if(art){nightDriveGlow(c,550,474,186,20,'0,0,0',.8);c.drawImage(art,0,0,192,96,375,350,355,132);}else c.drawImage(retroLightsCar(c),369,350,368,137.5);
  const f=d.flare;
  if(f>0){
   // Broad optical spill on the sky/hood and asphalt, distinct from the small cores.
@@ -8154,7 +8177,7 @@ function retroLights(c,w,h,s,t,m){
   nightDriveGlow(c,646,409,216,78,'0,91,236',f*.61);
   nightDriveGlow(c,698,486,241,98,'0,103,247',f*.73);
   nightDriveGlow(c,640,464,120,39,'5,153,255',f*.70);
-  for(const [x,y,r] of [[608,428,1],[710,417,.86]]){
+  for(const [x,y,r] of (art?[[613,425,1],[704,424,.86]]:[[608,428,1],[710,417,.86]])){
    nightDriveGlow(c,x,y,132*r,52*r,'0,108,255',f*.92);nightDriveGlow(c,x,y,51*r,27*r,'0,165,255',f);
    nightDriveGlow(c,x,y,18*r,13*r,'41,224,255',f);nightDriveGlow(c,x,y,7*r,5*r,'221,255,255',f);
    const streak=grad(c,x-137*r,y,x+137*r,y,[[0,'rgba(21,130,255,0)'],[.34,'rgba(21,130,255,'+f*.35+')'],[.5,'rgba(155,247,255,'+f*.85+')'],[.66,'rgba(21,130,255,'+f*.35+')'],[1,'rgba(21,130,255,0)']]);
