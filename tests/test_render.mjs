@@ -699,7 +699,14 @@ import {sunsetDisplayBars,walkerLegPose,walkStep,walkTraffic,avatarWingProfile,w
   for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const bars=sunsetDisplayBars(s,x,y,bw,bh);assert(bars.some(b=>b.height>0));for(const b of bars)assert(b.x>=x&&b.x+b.width<=x+bw+1e-7&&b.y>=y-bh-1e-7&&b.y<=y);}
   assert.equal(new Set(sunsetDisplayBars(a,x,y,bw,bh).map(b=>b.color)).size,4);
  }
- for(let i=0;i<=1000;i++){const t=i*.037,a=walkerLegPose(t,-1),b=walkerLegPose(t,1);assert(a.fy>=-13-1e-9&&a.fy<=0&&b.fy>=-13-1e-9&&b.fy<=0);assert(a.fy===0||b.fy===0);assert(avatarWingProfile(i/1000)>=.28&&avatarWingProfile(i/1000)<=1);}
+ let peakLift=0;
+ for(let i=0;i<=1000;i++){
+  const t=i*.037,a=walkerLegPose(t,-1),b=walkerLegPose(t,1);
+  peakLift=Math.max(peakLift,-a.fy,-b.fy);
+  assert(a.fy<=0&&b.fy<=0);assert(a.fy===0||b.fy===0);
+  assert(avatarWingProfile(i/1000)>=.28&&avatarWingProfile(i/1000)<=1);
+ }
+ assert(peakLift>15 && peakLift<16.5,'Trailing shoe clears the ground during the longer stride');
  assert(avatarWingProfile(.46)>avatarWingProfile(0));assert(avatarWingProfile(.46)>avatarWingProfile(1));
 }
 console.log('Fifth art package: multicolour display, gait contact and spectrum clusters PASS');
