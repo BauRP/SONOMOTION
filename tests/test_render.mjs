@@ -1,3 +1,4 @@
+import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -12,16 +13,19 @@ try {
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
   const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,40);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    render(ctx,p,m,quiet,1,w,h,{cover}); const a=canvas.toBufferSync('png');
-    render(ctx,p,m,loud,1,w,h,{cover}); const b=canvas.toBufferSync('png');
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:{cover};
+    render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
+    render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
-    render(ctx,p,m,loud,1,w,h,{cover}); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
-    if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
+    render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated background was not drawn');}
+    if(w===h||w*5===h*4){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
   assert.equal(total,160); console.log('160 layouts: audio response and deterministic frame PASS');
@@ -1336,10 +1340,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {backstageLayout,backstagePulse,backstageGlyph,backstageGlyphs,backstageScale,backstageProgress,backstageTruss}=await import('../web/engine.js');
- const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.onset=1;loud.bands.fill(.8);assert.equal(backstagePulse(quiet),0);assert.equal(backstageGlyph(quiet,0,8),0);assert(backstageGlyph(loud,0,8)>0);assert(backstageGlyphs(loud,8).filter(v=>v>0).length<=3);assert(backstageGlyphs(loud,8).filter(v=>v===0).length>=5);assert(backstageScale(quiet)<backstageScale(loud));for(let i=0;i<64;i++){const one=emptySignal();one.bands[i]=1;one.onset=1;assert(backstageGlyphs(one,8).some(v=>v>0),'Lost band '+i);}assert.equal(backstageProgress(56.9,63).text,'00:56');assert.equal(backstageProgress(70,63).fraction,1);assert.equal(backstageProgress(10,0).fraction,0);
+ const {backstageLayout,backstagePulse,backstageGlyph,backstageGlyphs,backstageScale,backstageProgress,backstageTruss,backstagePhotoCrop}=await import('../web/engine.js');
+ const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.onset=1;loud.bands.fill(.8);assert.equal(backstagePulse(quiet),0);assert.equal(backstageGlyph(quiet,0,8),0);assert(backstageGlyph(loud,0,8)>0);assert(backstageGlyphs(loud,8).filter(v=>v>0).length<=4);assert(backstageGlyphs(loud,8).filter(v=>v===0).length>=4);assert(backstageScale(quiet)<backstageScale(loud));for(let i=0;i<64;i++){const one=emptySignal();one.bands[i]=1;one.onset=1;assert(backstageGlyphs(one,8).some(v=>v>0),'Lost band '+i);}assert.equal(backstageProgress(56.9,63).text,'00:56');assert.equal(backstageProgress(70,63).fraction,1);assert.equal(backstageProgress(10,0).fraction,0);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=backstageLayout(w,h);for(const b of [l.artist,l.title,l.extra,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);for(let i=0;i<10;i++){const a=backstageTruss(w,h,-1,i),b=backstageTruss(w,h,1,i);assert(Math.abs(a.x+b.x-w)<1e-8&&a.width>0&&a.bottom>a.top);}}
- console.log('Backstage: text regions, reactive glyphs, timer and symmetric perspective PASS');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+  const {sx,sy,sw,sh}=backstagePhotoCrop(w,h,1440,810);
+  assert(sx>=0&&sy>=0&&sw>0&&sh>0&&sx+sw<=1440+1e-8&&sy+sh<=810+1e-8);
+  assert(Math.abs(sw/sh-w/h)<1e-9,'Photo must not be stretched');
+ }
+ console.log('Backstage: generated image, text regions, reactive glyphs, timer and aspect-preserving crop PASS');
 }
 
 {

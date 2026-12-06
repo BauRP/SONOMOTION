@@ -4367,11 +4367,30 @@ function snowForest(c,w,h,s,t,m){
 // Scene 17: original backstage truss corridor, bold reactive typography.
 export function backstageLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,mark:{x:w*.5,y:h*.114,r:u*.037},artist:{x:w*.5,y:h*.226,w:w*(compact?.82:.39),h:h*.048,size:u*.035,safeInk:true},title:{x:w*.5,y:h*.500,w:w*(compact?.87:.54),h:h*.48,size:u*.283,safeInk:true},extra:{x:w*.5,y:h*.779,w:w*.45,h:h*.041,size:u*.026,safeInk:true},bar:{x:w*.5,y:h*.838,w:w*(compact?.82:.49)},clock:{x:w*.5,y:h*.887,w:w*.32,h:h*.039,size:u*.023,safeInk:true}};}
 export function backstagePulse(s){return clamp(.50*(s.bass||0)+.24*(s.sub||0)+.48*(s.onset||0)+.28*(s.beat||0));}
-export function backstageGlyphs(s,total){const n=Math.max(1,Math.floor(total)),pulse=backstagePulse(s),out=Array(n).fill(0),scores=[];for(let i=0;i<n;i++){const lo=Math.min(63,Math.floor(i*64/n)),hi=Math.min(64,Math.max(lo+1,Math.floor((i+1)*64/n)));let peak=0,sum=0;for(let j=lo;j<hi;j++){const v=clamp(Number(s.bands?.[j])||0);peak=Math.max(peak,v);sum+=v;}const score=(.64*peak+.36*sum/(hi-lo))*(.85+.15*Math.exp(-i/Math.max(1,n*.36)));scores.push({i,score});}scores.sort((a,b)=>b.score-a.score||a.i-b.i);const count=Math.min(Math.max(1,Math.ceil(n*.34)),Math.max(1,Math.round(1+2*pulse)));for(const {i,score} of scores.slice(0,count))out[i]=clamp((score*(.62+.70*pulse)-.37)*2.3);return out;}
+export function backstageGlyphs(s,total){const n=Math.max(1,Math.floor(total)),pulse=backstagePulse(s),out=Array(n).fill(0),scores=[];for(let i=0;i<n;i++){const lo=Math.min(63,Math.floor(i*64/n)),hi=Math.min(64,Math.max(lo+1,Math.floor((i+1)*64/n)));let peak=0,sum=0;for(let j=lo;j<hi;j++){const v=clamp(Number(s.bands?.[j])||0);peak=Math.max(peak,v);sum+=v;}const score=(.64*peak+.36*sum/(hi-lo))*(.85+.15*Math.exp(-i/Math.max(1,n*.36)));scores.push({i,score});}scores.sort((a,b)=>b.score-a.score||a.i-b.i);const count=Math.min(Math.max(1,Math.ceil(n*.50)),Math.max(1,Math.round(1+3*pulse)));for(const {i,score} of scores.slice(0,count))out[i]=clamp((score*(.62+.70*pulse)-.37)*2.3);return out;}
 export function backstageGlyph(s,index,total){return backstageGlyphs(s,total)[index]||0;}
 export function backstageScale(s){return .82+.18*backstagePulse(s);}
 export function backstageProgress(t,duration){const time=Math.max(0,Number.isFinite(t)?t:0),seconds=Math.floor(time+1e-7),minutes=Math.floor(seconds/60);return {fraction:Number.isFinite(duration)&&duration>0?clamp(time/duration):0,text:String(minutes).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')};}
 export function backstageTruss(w,h,side,index){const f=index/9,depth=Math.pow(f,1.37),u=Math.min(w,h),x=w*(.5+side*(.58-.44*depth)),top=h*(-.30+.52*depth),bottom=h*(1.24-.43*depth),width=u*(.092-.066*depth);return {x,top,bottom,width,depth};}
+// Original generated photograph; preserve its aspect ratio in every format.
+export function backstagePhotoCrop(w,h,iw,ih){
+ const sw=Math.min(iw,ih*w/h),sh=Math.min(ih,iw*h/w);
+ return {sx:(iw-sw)*.5,sy:(ih-sh)*.36,sw,sh};
+}
+const backstagePhotoCache=new WeakMap();
+function backstagePhoto(c,w,h,photo){
+ const iw=photo?.naturalWidth||photo?.width,ih=photo?.naturalHeight||photo?.height;
+ if(!(iw>0&&ih>0&&Number.isFinite(iw)&&Number.isFinite(ih)))return null;
+ let variants=backstagePhotoCache.get(photo);
+ if(!variants){variants=new Map();backstagePhotoCache.set(photo,variants);}
+ const key=(w/h).toFixed(5);if(variants.has(key))return variants.get(key);
+ const bw=Math.max(1,Math.round(1440*Math.min(1,w/h))),bh=Math.max(1,Math.round(1440*Math.min(1,h/w)));
+ const im=stageCanvas(c,bw,bh),g=im.getContext('2d'),{sx,sy,sw,sh}=backstagePhotoCrop(bw,bh,iw,ih);
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(photo,sx,sy,sw,sh,0,0,bw,bh);
+ // Cool, dark tonal grading like the reference; metal retains its detail.
+ g.fillStyle=grad(g,0,0,0,bh,[[0,'#0b12228a'],[.35,'#050b1457'],[.70,'#03070e55'],[1,'#020407a6']]);g.fillRect(0,0,bw,bh);
+ const result={im,bw,bh};variants.set(key,result);while(variants.size>4)variants.delete(variants.keys().next().value);return result;
+}
 const backstageCache=new Map();
 function backstageBackground(c,w,h){
  const key=(w/h).toFixed(5);if(backstageCache.has(key))return backstageCache.get(key);const bw=Math.round(Math.min(1440,Math.max(720,w))),bh=Math.round(bw*h/w),im=stageCanvas(c,bw,bh),g=im.getContext('2d'),u=Math.min(bw,bh);
@@ -4398,13 +4417,13 @@ function backstageTitle(c,l,m,s){const b=l.title,lines=backstageLines(m.title);i
  let size=Math.min(b.size,b.h/(lines.length===2?1.98:1.1)),gap=size*.063,measured;for(let pass=0;pass<5;pass++){c.font=weight+' '+size+'px '+family;gap=size*.063;measured=clusters.map(a=>a.map(ch=>c.measureText(ch)));const max=Math.max(...measured.map(row=>row.reduce((v,m)=>v+m.width,0)+gap*Math.max(0,row.length-1)));if(max<=b.w*.94)break;size*=b.w*.94/max;}
  c.font=weight+' '+size+'px '+family;gap=size*.063;measured=clusters.map(a=>a.map(ch=>c.measureText(ch)));let index=0;const step=size*1.04;
  for(let row=0;row<clusters.length;row++){const arr=clusters[row],ms=measured[row],width=ms.reduce((v,m)=>v+m.width,0)+gap*Math.max(0,arr.length-1),asc=Math.max(...ms.map(m=>Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size*.72)),desc=Math.max(...ms.map(m=>Number.isFinite(m.actualBoundingBoxDescent)?m.actualBoundingBoxDescent:0));let x=-width/2;const y=(row-(clusters.length-1)/2)*step+(asc-desc)/2;
-  for(let i=0;i<arr.length;i++){const glyph=arr[i],m=ms[i],v=reactions[index++];c.fillStyle='rgba(255,255,255,'+(1-.49*v)+')';c.fillText(glyph,x,y);if(v>.015){c.strokeStyle='rgba(255,255,255,'+(.18+.72*v)+')';c.lineWidth=Math.max(.65,size*.012);c.strokeText(glyph,x,y);}x+=m.width+gap;}
+  for(let i=0;i<arr.length;i++){const glyph=arr[i],m=ms[i],v=reactions[index++];c.fillStyle='rgba(255,255,255,'+(1-.86*v)+')';c.fillText(glyph,x,y);if(v>.015){c.strokeStyle='rgba(255,255,255,'+(.18+.80*v)+')';c.lineWidth=Math.max(.65,size*.011);c.lineJoin='round';c.strokeText(glyph,x,y);}x+=m.width+gap;}
  }
  }finally{c.restore();}});}
 function backstageMark(c,l){const {x,y,r}=l.mark;c.save();c.translate(x,y);c.fillStyle='#f3f5f5';// original split hexagon, not a copied source logo
  paperPoly(c,[[-r*.74,-r*.48],[0,-r*.91],[r*.15,-r*.45],[-r*.32,-r*.14],[-r*.05,r*.13],[-r*.28,r*.79],[-r*.74,r*.44]]);c.fill();
  paperPoly(c,[[r*.17,-r*.80],[r*.78,-r*.39],[r*.78,r*.38],[r*.06,r*.80],[r*.22,r*.18],[-r*.03,-r*.04],[r*.42,-r*.33]]);c.fill();c.restore();}
-function backstage(c,w,h,s,t,m){const l=backstageLayout(w,h),bg=backstageBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);backstageMark(c,l);styledCaption(c,m,'artist',l.artist,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'600',color:'#e8eaed'}]);backstageTitle(c,l,m,s);styledCaption(c,m,'extra',l.extra,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'400',color:'#d9dce0'}]);const p=backstageProgress(t,s.duration),x=l.bar.x-l.bar.w/2,y=l.bar.y;line(c,[[x,y],[x+l.bar.w,y]],'#d3d8df',Math.max(.8,l.u*.002));if(p.fraction>0)line(c,[[x,y],[x+l.bar.w*p.fraction,y]],'#969ca4',l.u*.0028);sceneCaption(c,p.text,l.clock,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'400',color:'#e2e5e7'}]);}
+function backstage(c,w,h,s,t,m,images){const l=backstageLayout(w,h),bg=backstagePhoto(c,w,h,images?.['backstage-generated.jpg'])||backstageBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);backstageMark(c,l);styledCaption(c,m,'artist',l.artist,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'600',color:'#e8eaed'}]);backstageTitle(c,l,m,s);styledCaption(c,m,'extra',l.extra,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'400',color:'#d9dce0'}]);const p=backstageProgress(t,s.duration),x=l.bar.x-l.bar.w/2,y=l.bar.y;line(c,[[x,y],[x+l.bar.w,y]],'#d3d8df',Math.max(.8,l.u*.002));if(p.fraction>0)line(c,[[x,y],[x+l.bar.w*p.fraction,y]],'#969ca4',l.u*.0028);sceneCaption(c,p.text,l.clock,[{font:'"Segoe UI", "DejaVu Sans", sans-serif',weight:'400',color:'#e2e5e7'}]);}
 
 // Scene 18: original electric loudspeaker on a rough dark wall.
 export function electricLayout(w,h){const u=Math.min(w,h),r=u*.241;return {u,x:w*.502,y:h*.505,r,title:{x:w*.5,y:h*.182,w:Math.min(w*.86,u*.49),h:u*.125,size:u*.112,safeInk:true},subtitle:{x:w*.5,y:h*.829,w:Math.min(w*.88,u*.51),h:u*.125,size:u*.112,safeInk:true}};}

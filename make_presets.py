@@ -1,4 +1,4 @@
-"""Build original procedural preset manifests. No assets copied from reference videos."""
+"""Build original stock presets and assets. No media copied from reference videos."""
 from pathlib import Path
 import json, zipfile
 ROOT=Path(__file__).resolve().parent
@@ -66,6 +66,9 @@ def build_presets(destination):
             'description': description, 'reference': reference,
             'status': 'original procedural prototype', 'assets': [],
         }
+        if scene == 'backstage':
+            manifest['assets'] = ['backstage-generated.jpg']
+            manifest['status'] = 'original generated background with procedural animation'
         # Fixed metadata keeps unchanged stock packages byte-identical.
         info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
         info.create_system = 3
@@ -73,6 +76,12 @@ def build_presets(destination):
         info.compress_type = zipfile.ZIP_STORED
         with zipfile.ZipFile(destination / (preset_id + '.mvpreset'), 'w') as archive:
             archive.writestr(info, json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8'))
+            if scene == 'backstage':
+                picture = zipfile.ZipInfo('backstage-generated.jpg', date_time=(2026, 1, 1, 0, 0, 0))
+                picture.create_system = 3
+                picture.external_attr = 0o100644 << 16
+                picture.compress_type = zipfile.ZIP_STORED
+                archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
 
 
 if __name__ == '__main__':

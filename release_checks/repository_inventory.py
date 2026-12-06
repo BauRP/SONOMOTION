@@ -9,7 +9,7 @@ for name in filter(None,files):
     p=pathlib.Path(name)
     b=p.read_bytes()
     suffix=p.suffix.lower()
-    if suffix in ('.webp','.png','.ico'):
+    if suffix in ('.webp','.png','.ico','.jpg','.jpeg'):
         assert b, name
         kind='binary'
     else:
