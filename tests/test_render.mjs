@@ -717,6 +717,10 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]])for(let lane=
  else assert.equal(Math.sign(b.x-a.x),a.dir);
 }
 for(let i=0;i<1200;i++){const t=i*.0031;for(const side of [-1,1]){const a=walkStep(t,side),b=walkStep(t+.00001,side);assert(Math.hypot(a.ankle[0]-b.ankle[0],a.ankle[1]-b.ankle[1])<.004);if(a.stance){const y=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([x,y])=>a.ankle[1]+x*Math.sin(a.footAngle)+y*Math.cos(a.footAngle)));assert(Math.abs(y)<1e-7);}}}
+{
+ const {walkBodyPose}=await import('../web/engine.js');
+ for(let i=0;i<240;i++){const t=i/240,p=walkBodyPose(t),q=walkBodyPose(t+1.12);assert(Object.values(p).every(Number.isFinite));for(const k of Object.keys(p))assert(Math.abs(p[k]-q[k])<1e-7);assert(Math.abs(p.lean)<.05&&Math.abs(p.headTilt)<.04);}
+}
 console.log('Scene 03 refined proportions, articulated gait, heel-toe contact and invisible bidirectional wraps: PASS');
 {
  // Check the real garment outline, not just the invisible skeletal joints.
