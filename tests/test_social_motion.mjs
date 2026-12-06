@@ -24,11 +24,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt} from '../web/engine.js';
+import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE} from '../web/engine.js';
 const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
 const shape=process.argv[2],group=Number(process.argv[3]);
 assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]:[0,1]).includes(group));
-const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===29?15.3:group===28?16:group===27?14.9:group===26?14.866666666666667:group===25?15.2:group===24?16.67:group===23?14.87:group===22?15.3:group===21?17.4:group===20?15.4:group===19?15.8:group===18?15.6:group===17?15.37:group===16?15.27:group===15?17.4:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.3:group===1?16.5:15.3):3,sr=24000;
+const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===29?15.3:group===28?16:group===27?14.9:group===26?14.866666666666667:group===25?15.2:group===24?16.67:group===23?14.87:group===22?15.3:group===21?17.4:group===20?15.4:group===19?15.8:group===18?15.6:group===17?15.37:group===16?15.27:group===15?MOON_DRIFT_CAMERA_CYCLE:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.3:group===1?16.5:15.3):3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
 const css=readFileSync(new URL('../web/style.css',import.meta.url),'utf8');
@@ -67,7 +67,7 @@ const analysisFrames=Math.ceil(samples.length/(sr/60));
 const frameCount=rate=>Math.ceil(analysisFrames*rate/60);
 const audioPad=rate=>'apad=whole_len='+Math.round(frameCount(rate)*sr/rate);
 
-const accents=landscape?Array.from({length:28},(_,i)=>.5+i*.5):[.5,1,1.5,2];
+const accents=landscape?Array.from({length:group===15?Math.floor((seconds-.8)/.5):28},(_,i)=>.5+i*.5):[.5,1,1.5,2];
 for(let i=0;i<samples.length;i++){
  const t=i/sr;
  const end=landscape?seconds-.65:2.35;

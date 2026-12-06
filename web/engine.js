@@ -6112,12 +6112,25 @@ function moonDriftGeneratedCar(c,l,t,art){
  }
 }
 
+// Preserve shot order; extend each hold by 1.5 seconds without slowing the music or car.
+const MOON_DRIFT_SHOT_EXTENSION_MS=1500;
+const moonDriftOriginalEnds=[933,4467,5200,6433,8567,9900,11333,13267,14767,15467,17400];
+const moonDriftShotModes=['side','wide','front','top','side','top','front','wide','front','top','side'];
+const moonDriftShots=moonDriftOriginalEnds.map((end,i)=>({
+ start:i===0?0:moonDriftOriginalEnds[i-1]+i*MOON_DRIFT_SHOT_EXTENSION_MS,
+ end:end+(i+1)*MOON_DRIFT_SHOT_EXTENSION_MS,mode:moonDriftShotModes[i]
+}));
+const moonDriftCycleMs=moonDriftShots.at(-1).end;
+export const MOON_DRIFT_CAMERA_CYCLE=moonDriftCycleMs/1000;
 export function moonDriftCamera(t){
- const q=((Number.isFinite(t)?t:0)%17.4+17.4)%17.4;
- const shots=[[0,.933,'side'],[.933,4.467,'wide'],[4.467,5.2,'front'],[5.2,6.433,'top'],[6.433,8.567,'side'],[8.567,9.9,'top'],[9.9,11.333,'front'],[11.333,13.267,'wide'],[13.267,14.767,'front'],[14.767,15.467,'top'],[15.467,17.4,'side']];
- const shot=shots.find(x=>q>=x[0]&&q<x[1])||shots[0],phase=q-shot[0],mode=shot[2],v=Math.sin(phase*.85);
+ const ms=(Number.isFinite(t)?t:0)*1000;
+ let q=Number.isFinite(ms)?ms%moonDriftCycleMs:0;if(q<0)q+=moonDriftCycleMs;
+ const shot=moonDriftShots.find(x=>q>=x.start&&q<x.end)||moonDriftShots[0],mode=shot.mode;
+ // The final and initial side views are one continuous camera hold across the loop.
+ const last=moonDriftShots.at(-1);
+ const phase=(q-shot.start+(shot===moonDriftShots[0]?last.end-last.start:0))/1000,v=Math.sin(phase*.85);
  const values={side:[1.23,.045,.85,.535],wide:[.88,.085,.44,.58],front:[.005,.025,.415,.50],top:[1.42,1.48,.55,.48]}[mode];
- return {mode,phase,yaw:values[0]+.027*v,pitch:values[1]+.015*Math.sin(phase*.7),width:values[2],center:values[3],t:q};
+ return {mode,phase,yaw:values[0]+.027*v,pitch:values[1]+.015*Math.sin(phase*.7),width:values[2],center:values[3],t:q/1000};
 }
 export function moonDriftSpectrum(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));

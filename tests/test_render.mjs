@@ -1582,27 +1582,37 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {moonDriftCamera,moonDriftProjection,moonDriftLayout,moonDriftSpectrum}=await import('../web/engine.js');
+ const {moonDriftCamera,moonDriftProjection,moonDriftLayout,moonDriftSpectrum,MOON_DRIFT_CAMERA_CYCLE}=await import('../web/engine.js');
  const q=emptySignal();assert(moonDriftSpectrum(q).every(p=>p.y===0));
  for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;assert(moonDriftSpectrum(a).some(p=>p.y>0),'lost frequency '+i);}
- assert.equal(moonDriftCamera(0).mode,'side');assert.equal(moonDriftCamera(3).mode,'wide');assert.equal(moonDriftCamera(5).mode,'front');assert.equal(moonDriftCamera(6).mode,'top');
- for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(let i=0;i<522;i+=3){const t=i/30,l=moonDriftLayout(w,h,t);for(const x of [-1,1])for(const y of [0,1.53])for(const z of [-2.43,2.43])assert(l.project([x,y,z]).every(Number.isFinite));assert(l.left>=0&&l.right<=w&&l.bottom<h);assert.deepEqual(l.project([0,0,0]),moonDriftLayout(w,h,t).project([0,0,0]));}
+ assert.equal(moonDriftCamera(0).mode,'side');assert.equal(moonDriftCamera(4).mode,'wide');assert.equal(moonDriftCamera(8).mode,'front');assert.equal(moonDriftCamera(11).mode,'top');
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(let i=0;i<MOON_DRIFT_CAMERA_CYCLE*30;i+=3){const t=i/30,l=moonDriftLayout(w,h,t);for(const x of [-1,1])for(const y of [0,1.53])for(const z of [-2.43,2.43])assert(l.project([x,y,z]).every(Number.isFinite));assert(l.left>=0&&l.right<=w&&l.bottom<h);assert.deepEqual(l.project([0,0,0]),moonDriftLayout(w,h,t).project([0,0,0]));}
  const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),preset={scene:'moonDrift'},m={artist:'Әнші',track:'Название песни'},imgs=[];
- for(const t of [2,5,6,8]){render(ctx,preset,m,q,t,640,360);const b=canvas.toBufferSync('png');assert(b.length>1000);render(ctx,preset,m,q,t,640,360);assert(b.equals(canvas.toBufferSync('png')));imgs.push(b);}
+ for(const t of [4,8,11,14]){render(ctx,preset,m,q,t,640,360);const b=canvas.toBufferSync('png');assert(b.length>1000);render(ctx,preset,m,q,t,640,360);assert(b.equals(canvas.toBufferSync('png')));imgs.push(b);}
  assert(imgs.every((a,i)=>imgs.slice(i+1).every(b=>!a.equals(b))),'camera views identical');
  console.log('Moonlight drift: all 64 bands, camera views, deterministic mesh projection and four layouts PASS');
 }
 
 {
- const {moonDriftCamera,moonDriftLayout,moonDriftLightPool,moonDriftSpectrum}=await import('../web/engine.js');
- for(const [t,mode] of [[.96,'wide'],[4.50,'front'],[5.23,'top'],[6.47,'side'],[8.60,'top'],[9.93,'front'],[11.37,'wide'],[13.30,'front'],[14.80,'top'],[15.50,'side']])assert.equal(moonDriftCamera(t).mode,mode);
- for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [2,5,6,8,14]){const l=moonDriftLayout(w,h,t),p=moonDriftLightPool(l);assert(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.rx>0&&p.ry>0);if(l.cam.mode==='front')assert(p.y>l.bottom&&p.rx>=w*.4);assert(Math.abs(l.artist.x-l.artist.w/2-(l.track.x-l.track.w/2))<1e-8);}
+ const {moonDriftCamera,moonDriftLayout,moonDriftLightPool,moonDriftSpectrum,MOON_DRIFT_CAMERA_CYCLE}=await import('../web/engine.js');
+ const ends=[2433,7467,9700,12433,16067,18900,21833,25267,28267,30467,33900],oldEnds=[933,4467,5200,6433,8567,9900,11333,13267,14767,15467,17400],modes=['side','wide','front','top','side','top','front','wide','front','top','side'];
+ assert.equal(MOON_DRIFT_CAMERA_CYCLE,33.9);
+ for(let i=0;i<ends.length;i++){
+  const start=i?ends[i-1]:0,end=ends[i],oldStart=i?oldEnds[i-1]:0;
+  assert.equal(end-start-(oldEnds[i]-oldStart),1500);
+  for(const t of [start/1000,(start+end)/2000,(end-.001)/1000])assert.equal(moonDriftCamera(t).mode,modes[i]);
+  assert.equal(moonDriftCamera(end/1000).mode,modes[(i+1)%modes.length]);
+ }
+ const a=moonDriftCamera(MOON_DRIFT_CAMERA_CYCLE-1e-6),b=moonDriftCamera(MOON_DRIFT_CAMERA_CYCLE+1e-6);
+ assert.equal(a.mode,b.mode);assert(Math.abs(a.phase-b.phase)<3e-6&&Math.abs(a.yaw-b.yaw)<1e-6&&Math.abs(a.pitch-b.pitch)<1e-6);
+ for(let i=0;i<1017;i++){const t=i/30;assert.deepEqual(moonDriftCamera(t),moonDriftCamera((i*2)/60));}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [1,4,8,11,14]){const l=moonDriftLayout(w,h,t),p=moonDriftLightPool(l);assert(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.rx>0&&p.ry>0);if(l.cam.mode==='front')assert(p.y>l.bottom&&p.rx>=w*.4);assert(Math.abs(l.artist.x-l.artist.w/2-(l.track.x-l.track.w/2))<1e-8);}
  const even=emptySignal();even.bands.fill(.7);const peak=emptySignal();peak.bands[1]=1;assert(Math.max(...moonDriftSpectrum(peak).map(p=>p.y))>12*Math.max(...moonDriftSpectrum(even).map(p=>p.y)));
  const {moonDriftAtlasRect,moonDriftPose,moonDriftSpriteLayout,moonDriftFlash}=await import('../web/engine.js');
  for(const key of ['side','front','top','wide','wheel','tread','lights','moon','fog','road','pole','sign','lightning']){const [x,y,w,h]=moonDriftAtlasRect(key);assert(x>=0&&y>=0&&x+w<=512&&y+h<=336);}
  const quiet=emptySignal();assert.equal(moonDriftFlash(quiet),0);const hit={...quiet,bass:1,beat:1};assert(moonDriftFlash(hit)>.9);
  for(let i=0;i<600;i++){const t=i/60,a=moonDriftPose(t),b=moonDriftPose(t+1/60);assert(a.speed>0&&a.steer<0&&a.slip>0);assert(a.wheels.length===4);assert(a.wheels.every((w,j)=>b.wheels[j].angle>w.angle&&(!w.front?w.steer===0:w.steer<0)));assert(a.wheels[0].angle!==a.wheels[1].angle||i===0);}
- for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [2,5,6,8,14]){const q=moonDriftSpriteLayout(moonDriftLayout(w,h,t),t);assert([q.cx,q.cy,q.w,q.h,q.angle].every(Number.isFinite));assert(q.w>0&&q.h>0);assert.equal(q.wheels.length,q.mode==='top'?4:2);if(q.mode==='front'){assert.notEqual(q.wheels[0].side,q.wheels[1].side);assert.notEqual(q.wheels[0].angle,q.wheels[1].angle);}}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const t of [1,4,8,11,14]){const q=moonDriftSpriteLayout(moonDriftLayout(w,h,t),t);assert([q.cx,q.cy,q.w,q.h,q.angle].every(Number.isFinite));assert(q.w>0&&q.h>0);assert.equal(q.wheels.length,q.mode==='top'?4:2);if(q.mode==='front'){assert.notEqual(q.wheels[0].side,q.wheels[1].side);assert.notEqual(q.wheels[0].angle,q.wheels[1].angle);}}
  console.log('Moonlight drift: generated assets, separate wheels, countersteering, audio lightning and four views PASS');
 }
 
