@@ -3098,7 +3098,7 @@ export function glitchWaveDeflection(s,i){
 // connecting strokes or full-field bloom. A small halo belongs to each dot.
 let glitchFieldSurface=null;
 export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
- const u=Math.min(w,h),far=layer===0,rows=far?39:27,cols=far?127:99;
+ const u=Math.min(w,h),far=layer===0,rows=far?45:27,cols=far?127:99;
  const f=row/(rows-1),q=col/(cols-1),z=far?.12+.38*f:.40+.60*f;
  const r=stageHash(col,row,far?1810:1811),j=stageHash(row,col,far?1812:1813);
  const phase=t*(far?.69:.53)+side*.31,amp=.65+.75*clamp(level);
@@ -3108,8 +3108,9 @@ export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
   // grid and the thin central channel. Its contours are never painted solid.
   const bend=.026*Math.sin(q*15+f*6+phase)+.018*Math.sin(q*29-f*9-phase*.81);
   x=w*(q+(.004+.003*amp)*Math.sin(f*8+phase+q*12)+(r-.5)*.010);
-  const edge=.127+.214*Math.pow(f,.88)+amp*bend+(j-.5)*.012;
-  y=h*(.5+side*clamp(edge,.103,.385));
+  const raw=.105+.236*Math.pow(f,.88)+amp*bend*(.32+.68*Math.sin(Math.PI*f*.85))+(j-.5)*.012;
+  const d=raw-.101,edge=.101+.5*(d+Math.sqrt(d*d+.00038));
+  y=h*(.5+side*Math.min(edge,.395));
  }else{
   // A shallow three-dimensional grid converges near the inner field,
   // spreading to the full width and continuing past the outer frame.
@@ -3118,10 +3119,10 @@ export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
   x=w*(focus+k*span+.023*Math.sin(f*9+phase)*z);
   y=h*(.5+side*(.192+.343*Math.pow(f,1.33)+warp));
  }
- const taper=far?Math.min(1,(f+.045)*5.5):1;
+ const taper=far?clamp((Math.abs(y/h-.5)-.10)/.065+.06):1;
  const twinkle=.78+.22*Math.sin(t*(1.1+1.6*j)+row*.31+col*.77);
- const size=u*(far?(.00115+.00135*z):(.00105+.0049*z*z))*(.70+.62*r)*(1+.16*level);
- const alpha=clamp((far?.19+.34*z:.22+.53*z)*(.75+.35*r)*taper*twinkle*(.84+.28*level));
+ const size=u*(far?(.00165+.00175*z):(.00105+.0049*z*z))*(.70+.62*r)*(1+.16*level);
+ const alpha=clamp((far?.34+.52*z:.29+.56*z)*(.75+.35*r)*taper*twinkle*(.84+.28*level));
  return {x,y,size,alpha,depth:z,softness:far?1.6-.45*f:.78-.51*f};
 }
 function glitchField(c,w,h,s,t,p){
@@ -3129,7 +3130,7 @@ function glitchField(c,w,h,s,t,p){
  glitchFieldSurface=glitchSurface(c,glitchFieldSurface,fw,fh);
  const g=glitchFieldSurface.getContext('2d'),bands=spectrumLevels(s,{},128);
  for(const layer of [0,1]){
-  const rows=layer===0?39:27,cols=layer===0?127:99,groups=9;
+  const rows=layer===0?45:27,cols=layer===0?127:99,groups=9;
   g.save();try{
    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(sx,0,0,sy,0,0);
    g.globalCompositeOperation='source-over';
@@ -3146,17 +3147,19 @@ function glitchField(c,w,h,s,t,p){
     if(!pts.length)continue;
     // A dim, finite halo followed by the smaller luminous core. Both use
     // the same projected point and depth; no blur creates a connecting band.
-    for(const halo of [true,false]){
+    const mean=pts.reduce((sum,q)=>sum+q.alpha,0)/pts.length;
+    for(const mode of [0,1,2]){
+     const halo=mode===0,selected=halo?pts:pts.filter(q=>(q.alpha>=mean)===(mode===2));if(!selected.length)continue;
      g.beginPath();
-     for(const q of pts){const r=q.size*(halo?(1.55+.35*q.softness):.80);g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.83+.17*q.depth),0,0,TAU);}
-     const alpha=pts.reduce((sum,q)=>sum+q.alpha,0)/pts.length;
-     g.fillStyle='hsla('+hue+',97%,'+(halo?53:70)+'%,'+(alpha*(halo?.24:1))+')';g.fill();
+     for(const q of selected){const r=q.size*(halo?(1.42+.26*q.softness):.86);g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.83+.17*q.depth),0,0,TAU);}
+     const alpha=selected.reduce((sum,q)=>sum+q.alpha,0)/selected.length;
+     g.fillStyle='hsla('+hue+',97%,'+(halo?53:70)+'%,'+(alpha*(halo?.29:1))+')';g.fill();
     }
    }
   }finally{g.restore();}
   // Depth of field: the distant layer alone receives a sub-pixel softening.
   // Near points remain individually visible and sharply separated.
-  c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=1;c.filter=layer===0?'blur('+Math.max(.45,u*.00085)+'px)':'none';c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
+  c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=1;c.filter=layer===0?'blur('+Math.max(.45,u*.00125)+'px)':'none';c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
  }
 }
 function glitch(c,w,h,s,t,m,img){

@@ -1137,7 +1137,7 @@ for(const [w,h] of [[640,360],[360,640]]){
  const {glitchParticlePoint}=await import('../web/engine.js');
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
   const u=Math.min(w,h);
-  for(const side of [-1,1])for(const layer of [0,1])for(let row=0;row<(layer?27:39);row+=3)for(let col=0;col<(layer?99:127);col+=4)for(const t of [0,.5,5,14.8,21600]){
+  for(const side of [-1,1])for(const layer of [0,1])for(let row=0;row<(layer?27:45);row+=3)for(let col=0;col<(layer?99:127);col+=4)for(const t of [0,.5,5,14.8,21600]){
    const a=glitchParticlePoint(w,h,side,row,col,t,0,layer),b=glitchParticlePoint(w,h,side,row,col,t,1,layer),next=glitchParticlePoint(w,h,side,row,col,t+1/60,1,layer);
    assert(Object.values(b).every(Number.isFinite)&&b.size>a.size&&b.size<u*.009&&b.alpha>=0&&b.alpha<=1);
    assert(Math.abs(next.x-b.x)<w*.006&&Math.abs(next.y-b.y)<h*.006);
@@ -1146,6 +1146,21 @@ for(const [w,h] of [[640,360],[360,640]]){
   }
   const far=glitchParticlePoint(w,h,-1,0,63,1,0,0),near=glitchParticlePoint(w,h,-1,26,49,1,0,1);
   assert(near.size>far.size&&near.depth>far.depth&&near.softness<far.softness);
+ }
+}
+{
+ // The field must remain visible near the upper right, not collapse to a
+ // uniform dark border; the unlabelled title/trace channel remains dark.
+ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
+  const c=new Canvas(w,h),g=c.getContext('2d'),s=emptySignal();s.bands.fill(.65);s.bass=.6;s.energy=.7;s.beat=.8;
+  render(g,{scene:'glitch'},{},s,1.2,w,h);
+  const a=g.getImageData(0,0,w,h).data;let lit=0,total=0,center=0,central=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=4*(y*w+x),v=Math.max(a[i],a[i+1],a[i+2]);
+   if(y<h*.30&&x>w*.55){total++;if(v>45)lit++;}
+   if(y>h*.42&&y<h*.54){central++;if(v>45)center++;}
+  }
+  assert(lit/total>.07,'Glitch upper-right particle coverage');assert(center/central<.005,'Glitch narrow channel remains clear');
  }
 }
 console.log('Scene 10: granular title breakup, separate projected points, reference-calibrated wave and quiet restoration PASS');
