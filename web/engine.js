@@ -8219,10 +8219,10 @@ export function santaBeatDrive(s,t){
   const [j0,h0]=anchors[a],[j1,h1]=anchors[a+1],cap=h0+(h1-h0)*(i-j0)/(j1-j0);
   return {x:i/103,height:2+(cap-2)*Math.pow(v,.72),level:v};
  });
- const phase=n*TAU/1.48,groove=(.23+.77*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.22+.78*pulse)*Math.sin(phase*2-.5);
+ const phase=n*TAU/1.48,groove=(.56+.44*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.45+.55*pulse)*Math.sin(phase*2-.5);
  const accent=clamp(Math.max((Number(s.onset)||0),(Number(s.bass)||0)*.76));
  const leftPose=Math.pow(.5+.5*Math.sin(phase+.8),2),rightPose=Math.pow(.5+.5*Math.sin(phase+3.6),2);
- return {bars,pulse,energy,zoom:1+.20*accent*accent,rise:62*accent,tilt:.20*groove,headX:21*groove,headY:9*nod,bodyX:12*groove,bodyTilt:.052*groove,left:clamp(.05+.66*leftPose*(.25+.75*pulse)+.22*pulse),right:clamp(.05+.66*rightPose*(.25+.75*pulse)+.22*pulse),phase};
+ return {bars,pulse,energy,zoom:1+.20*accent*accent,rise:62*accent,tilt:.20*groove,headX:21*groove,headY:9*nod,bodyX:12*groove,bodyTilt:.052*groove,left:clamp(.05+.66*leftPose*(.48+.52*pulse)+.22*pulse),right:clamp(.05+.66*rightPose*(.48+.52*pulse)+.22*pulse),phase};
 }
 export function santaBeatOverlay(l,d){
  const lift=(l.wide?1:.58)*d.rise*l.k,stretch=1+.025*d.pulse,w=l.spectrum.w*stretch,cy=l.spectrum.y-lift;
@@ -8316,7 +8316,39 @@ function santaBeatArm(c,side,lift,t){
  for(let i=0;i<3;i++)P([['M',-3+i*8,-23],['Q',-6+i*8,-11,-1+i*8,-6]],null,'rgba(30,21,27,.43)',1.3);
  P([['M',-14,3],['Q',-22,-8,-14,-13],['Q',-5,-16,-2,-5],['L',-4,7]],grad(c,-19,-9,-1,7,[[0,'#ab8a89'],[1,'#49343c']]));c.restore();c.restore();
 }
-function santaBeat(c,w,h,s,t,m){
+function santaPerformer(c,d,t,atlas){
+ const santaRects=[[0,0,400,482],[420,0,390,500],[0,510,390,348],[420,510,390,343]];
+ const breathe=Math.sin(t*2.1),turn=Math.sin(t*1.02+.4);
+ c.translate(d.bodyX+19*turn,1.6*breathe+3*turn*turn);
+ c.rotate(d.bodyTilt+.064*turn);
+ c.drawImage(atlas,...santaRects[1],-181,-41,362,475);
+ for(const side of [-1,1]){
+  const lift=side<0?d.left:d.right;
+  c.save();c.translate(side*123,34+side*3*turn);
+  // Rotate around the shoulder seam. The forearm foreshortens as the fist rises.
+  c.rotate(side*(-.20-.20*lift));
+  const width=176+15*lift,height=286-65*lift;
+  const [sx,sy,sw,sh]=santaRects[side<0?2:3];
+  const origin=side<0?-width*.40:-width*.60;
+  // Continuous shear bends the forearm down while the sleeve remains anchored.
+  const drop=(u)=>{const f=clamp(((side<0?u:1-u)-.32)/.57);return (1-lift)*(f*f*(3-2*f))*158;};
+  for(let j=0;j<12;j++){
+   const u=j/12,end=(j+1)/12,y=drop(u);
+   c.save();c.translate(origin+u*width,y);
+   c.transform(1,(drop(end)-y)*12/width,0,1,0,0);
+   c.drawImage(atlas,sx+sw*u,sy,sw/12,sh,0,-12,width/12+.25,height);c.restore();
+  }
+  c.restore();
+ }
+ c.save();c.translate(d.headX*.67+9*turn,-26+d.headY*.76);
+ c.rotate(d.tilt+.095*turn);
+ c.transform(1-.028*Math.abs(turn),0,.048*turn,1,0,0);
+ // The neck pivot is inside the beard, which stays in front of the coat.
+ c.drawImage(atlas,...santaRects[0],-92,-188,213,249);
+ c.restore();
+}
+function santaBeat(c,w,h,s,t,m,img){
+ const atlas=img?.['santa-art.webp'];
  const l=santaBeatLayout(w,h),d=santaBeatDrive(s,t),k=l.k,{cx,cy}=l,overlay=santaBeatOverlay(l,d),motion=l.wide?1:.58;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#170e14'],[.30,'#3c1117'],[.63,'#4b1518'],[1,'#1a1018']]));
  c.save();c.translate(cx,cy-d.rise*k*motion);c.scale(l.wide?d.zoom:1+(d.zoom-1)*.45,l.wide?d.zoom:1+(d.zoom-1)*.45);c.translate(-cx,-cy);
@@ -8326,30 +8358,35 @@ function santaBeat(c,w,h,s,t,m){
  rect(c,cx-550*k,cy-390*k,1100*k,780*k,wash);
  for(let side of [-1,1])for(let i=0;i<4;i++){
   const x=cx+side*(275+i*130)*k,y=cy-21*k+(i%2?1:-4)*k,p=d.bars[(i*9+2)%104].level,amp=clamp(p*.65+d.pulse*.48);
-  const rx=(48+16*amp+(i%2?10:0))*k,ry=(72+22*amp+(i%2?24:0))*k;
-  c.save();c.translate(x,y);c.scale(rx,ry);
+  const sway=Math.sin(d.phase*.54+i*.8+side*.4);
+  const rx=(46+19*amp+4*sway)*k,ry=(57+i*20+33*amp+6*sway)*k;
+  c.save();c.translate(x+side*sway*7*k,y);c.scale(rx,ry);
+  if(atlas){c.drawImage(atlas,0,892,104,188,-1.8,-1.8,3.6,3.6);c.restore();continue;}
   const glow=c.createRadialGradient(0,0,0,0,0,1.8);
   for(const [p,col] of [[0,'rgba(255,255,103,1)'],[.30,'rgba(255,249,65,.98)'],[.51,'rgba(255,218,38,.92)'],[.73,'rgba(255,107,15,.52)'],[1,'rgba(255,45,8,0)']])glow.addColorStop(p,col);
   rect(c,-1.8,-1.8,3.6,3.6,glow);c.restore();
  }
  // Slow, low contrast haze below the light bank.
  for(let i=0;i<13;i++){const xx=cx+(stageHash(i,1,2940)-.5)*1160*k+Math.sin(t*.27+i)*29*k,yy=cy+(95+stageHash(i,2,2940)*210)*k;nightDriveGlow(c,xx,yy,(95+stageHash(i,3,2940)*130)*k,64*k,'133,49,51',.08);}
- c.save();c.translate(cx+d.bodyX*k,cy+46*k);c.scale(k*1.15,k);c.rotate(d.bodyTilt);
- // Shoulders and head attach to the torso. The head has a separate neck pivot.
- c.drawImage(santaBeatBody(c),-215,-56);
- santaBeatArm(c,-1,d.left,t);santaBeatArm(c,1,d.right,t);
- c.save();c.translate(d.headX,-96+d.headY);c.rotate(d.tilt);c.scale(.98,1.035);c.drawImage(santaBeatHead(c),-130,-135);c.restore();c.restore();
+ c.save();c.translate(cx,cy+10*k);c.scale(k,k);if(atlas)santaPerformer(c,d,t,atlas);
+ else {
+  c.translate(d.bodyX,36);c.rotate(d.bodyTilt);
+  c.drawImage(santaBeatBody(c),-215,-56);santaBeatArm(c,-1,d.left,t);santaBeatArm(c,1,d.right,t);
+  c.translate(d.headX,-96+d.headY);c.rotate(d.tilt);c.drawImage(santaBeatHead(c),-130,-135);
+ }
+ c.restore();
  // Snow/dust travels independently with fixed seeds and smooth wrapping.
  for(let i=0;i<78;i++){
   const a=stageHash(i,1,2942),b=stageHash(i,2,2942),v=stageHash(i,3,2942),life=((b+t*(.019+.028*v))%1+1)%1;
   const x=cx+(a-.5)*Math.max(w,1082*k)+Math.sin(t*.59+i)*22*k,y=cy-320*k+life*680*k;
-  const radius=(.8+Math.pow(v,4)*10)*k,alpha=(.12+v*.29)*Math.min(1,life*9,(1-life)*9);
-  if(radius>4*k)nightDriveGlow(c,x,y,radius*1.5,radius*1.5,'255,165,143',alpha);else circle(c,x,y,radius,'rgba(255,205,184,'+alpha+')');
+  const radius=(1.1+Math.pow(v,5)*14)*k,alpha=(.19+v*.43)*Math.min(1,life*9,(1-life)*9);
+  if(atlas&&radius>4*k){c.save();c.globalAlpha*=alpha;c.drawImage(atlas,120,892,96,96,x-radius,y-radius,2*radius,2*radius);c.restore();}
+  else if(radius>4*k)nightDriveGlow(c,x,y,radius*1.5,radius*1.5,'255,165,143',alpha);else circle(c,x,y,radius,'rgba(255,205,184,'+alpha+')');
  }
  c.restore(); // Background and figure zoom; the spectrum retains nearly constant width.
  const b=overlay;c.save();c.shadowColor='#ffb31d';c.shadowBlur=8*k;line(c,[[b.x,b.y],[b.x+b.w,b.y]],'rgba(255,181,37,.95)',1.4*k);
  const ink=grad(c,0,b.y,0,b.y-116*k,[[0,'#ffeb5a'],[.36,'#ffcf39'],[1,'#ff7620']]);for(const p of d.bars){const x=b.x+p.x*b.w;line(c,[[x,b.y],[x,b.y-p.height*k]],ink,Math.max(.8,1.7*k));}c.restore();
- const title={...l.title,y:l.wide?l.title.y-d.rise*k*.88:Math.max(l.title.h/2+6*k,l.title.y-d.rise*k*.22)};
+ const title={...l.title,y:l.wide?Math.max(l.title.h*.52,l.title.y-d.rise*k*.88):Math.max(l.title.h/2+6*k,l.title.y-d.rise*k*.22)};
  withTextField(c,m,'title',title,font=>{c.save();c.shadowColor='rgba(255,201,177,.55)';c.shadowBlur=6*k;sceneCaption(c,m.title,title,[{font:font||'Georgia, Times New Roman, serif',weight:'400',color:'#f6e8e0'}]);c.restore();});
  const mark={x:cx,y:overlay.brandY,w:220*k,h:28*k,size:18*k};sceneCaption(c,'SONOMOTION',mark,[{font:'Arial, sans-serif',weight:'700',color:'#a6b8bd'}]);
  // Soft vignette on the entire frame, never on the external player controls.

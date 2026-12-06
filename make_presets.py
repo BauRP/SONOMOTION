@@ -81,6 +81,9 @@ def build_presets(destination):
         elif scene == 'christmas':
             manifest['assets'] = ['christmas-art.webp']
             manifest['status'] = 'original generated winter sprites with procedural animation'
+        elif scene == 'santaBeat':
+            manifest['assets'] = ['santa-art.webp']
+            manifest['status'] = 'original articulated Santa, animated stage lights and optical particles'
         elif scene == 'chromeDj':
             manifest['assets'] = ['chrome-dj-art.webp']
             manifest['status'] = 'original generated articulated DJ and controller with procedural audio effects'
