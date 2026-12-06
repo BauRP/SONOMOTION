@@ -4430,7 +4430,92 @@ export function electricLayout(w,h){const u=Math.min(w,h),r=u*.241;return {u,x:w
 export function electricPulse(s){const bass=clamp(.68*(s.bass||0)+.32*(s.sub||0)),hit=clamp(.67*(s.onset||0)+.43*(s.beat||0)),power=clamp(.52*bass+.59*hit+.12*(s.energy||0));return {bass,hit,power,cone:1+.021*bass+.026*hit,cap:.234+.089*power,arc:Math.pow(clamp((.76*hit+.38*bass+.08*(s.energy||0)-.30)*2.05),1.15),ring:.25+.75*clamp(.54*bass+.46*hit)};}
 export function electricCable(w,h,side,vertical,f){const l=electricLayout(w,h),p=clamp(f),sign=side<0?-1:1,up=vertical<0?-1:1,edge=sign<0?0:w,x0=l.x+sign*l.r*.88,y0=l.y+up*l.r*.51,xm=l.x+sign*w*.29,ym=l.y+up*h*.200,xe=edge,ye=up<0?0:h;if(p===1)return [xe,ye];const a=p<.58,tt=a?p/.58:(p-.58)/(1-.58),z=1-tt,pts=a?[[x0,y0],[x0+sign*w*.065,y0+up*h*.078],[xm-sign*w*.075,ym],[xm,ym]]:[[xm,ym],[xm+sign*w*.075*(1-.58)/.58,ym],[xe-sign*w*.038,l.y+up*h*.36],[xe,ye]];return [z*z*z*pts[0][0]+3*z*z*tt*pts[1][0]+3*z*tt*tt*pts[2][0]+tt*tt*tt*pts[3][0],z*z*z*pts[0][1]+3*z*z*tt*pts[1][1]+3*z*tt*tt*pts[2][1]+tt*tt*tt*pts[3][1]];}
 export function electricSpectrum(w,h,s){const l=electricLayout(w,h),p=electricPulse(s),points=[];for(let i=0;i<128;i++){const a=i/128*TAU-Math.PI/2,j=i%64,v=clamp(Number(s.bands?.[j])||0),top=Math.pow(Math.max(0,-Math.sin(a)),5),spike=Math.pow(v,1.15)*(.32+.68*Math.pow(Math.abs(Math.sin(i*2.79+1)),5)),r=l.r*(1.025+(.17+.45*top)*spike*(.55+.45*p.ring));points.push([l.x+Math.cos(a)*r,l.y+Math.sin(a)*r]);}return points;}
-export function electricDischarge(w,h,s,t,side,vertical){const l=electricLayout(w,h),q=electricPulse(s),out=[];const arm=(side<0?0:2)+(vertical<0?0:1);for(let i=0;i<=96;i++){const f=i/96,[x,y]=electricCable(w,h,side,vertical,f),a=electricCable(w,h,side,vertical,Math.max(0,f-.004)),b=electricCable(w,h,side,vertical,Math.min(1,f+.004)),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,en=Math.sin(Math.PI*f)*.65+.35,phase=t*10.3-f*12.8+arm*.81,packet=Math.pow(Math.max(0,Math.cos(phase)),6),knot=Math.pow(Math.max(0,Math.cos(f*27+t*5.1+arm*2.2)),10),v=Math.sin(f*207+t*31+arm)+.44*Math.sin(f*483-t*39+arm*7)+.16*Math.sin(f*857+t*56),j=l.u*.0065*en*v*(.25+.75*q.arc),band=clamp(Number(s.bands?.[(arm*16+Math.floor(f*15))%64])||0),near=Math.exp(-Math.pow((f-.18)/.22,2)),brightness=clamp(q.arc*(.055+.60*packet+.29*knot+.14*band+.15*near));out.push({x:x-dy/len*j,y:y+dx/len*j,brightness,f});}return out;}
+// The cable parameter runs from the speaker (0) to the corner (1).
+// Increasing time moves every luminous packet towards smaller f, i.e. into the speaker.
+export function electricPacket(f,t,arm){
+ const phase=((f+t*1.85+arm*.047)%1+1)%1;
+ const distance=(center)=>Math.min(Math.abs(phase-center),1-Math.abs(phase-center));
+ const head=Math.exp(-Math.pow(distance(.31)/.105,2));
+ const tail=Math.exp(-Math.pow(distance(.44)/.205,2));
+ const second=Math.exp(-Math.pow(distance(.81)/.14,2));
+ return clamp(.90*head+.48*tail+.62*second);
+}
+export function electricDischarge(w,h,s,t,side,vertical){
+ const {u}=electricLayout(w,h),q=electricPulse(s),out=[],arm=(side<0?0:2)+(vertical<0?0:1),n=144;
+ for(let i=0;i<=n;i++){
+  const f=i/n,[x,y]=electricCable(w,h,side,vertical,f),a=electricCable(w,h,side,vertical,Math.max(0,f-.004)),b=electricCable(w,h,side,vertical,Math.min(1,f+.004)),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+  const packet=electricPacket(f,t,arm),band=clamp(Number(s.bands?.[arm*16+Math.min(15,Math.floor(f*16))])||0);
+  const flicker=.73+.27*stageNoise(f*18,t*28,2940+arm),edge=Math.min(1,f*22,(1-f)*22);
+  // Irregular multi-scale ionization channel, without a sine-wave-shaped outline.
+  const rough=(stageNoise(f*37,t*18,2950+arm)-.5)*1.25+(stageNoise(i,t*34,2960+arm)-.5)*.85+(stageNoise(f*11,t*8,2970+arm)-.5)*.65;
+  const brightness=clamp(q.arc*(.045+.86*packet+.12*band)*flicker);
+  const jitter=u*(.004+.019*q.arc)*rough*edge*(.28+.72*packet);
+  out.push({x:x+nx*jitter,y:y+ny*jitter,brightness,f,nx,ny,tx:dx/len,ty:dy/len,packet});
+ }
+ return out;
+}
+// At most three short, irregular filaments per active cable. Roots are exact
+// channel points, their tips fade as the travelling packet passes.
+export function electricBranches(w,h,s,t,side,vertical,channel=electricDischarge(w,h,s,t,side,vertical)){
+ const {u}=electricLayout(w,h),q=electricPulse(s),arm=(side<0?0:2)+(vertical<0?0:1);
+ if(q.arc<.20)return [];
+ const candidates=[];
+ for(let i=12;i<channel.length-12;i++){
+  const p=channel[i],v=p.packet;
+  if(v>.35&&v>=channel[i-1].packet&&v>=channel[i+1].packet)candidates.push(i);
+ }
+ // A third filament can peel away just behind a sufficiently intense packet.
+ const peaks=candidates.slice();for(const i of peaks){const j=i+10;if(j<channel.length-10&&channel[j].packet>.40)candidates.push(j);}
+ candidates.sort((a,b)=>channel[b].brightness-channel[a].brightness||a-b);
+ const selected=[],out=[];
+ for(const i of candidates){
+  if(selected.some(j=>Math.abs(j-i)<8))continue;
+  const p=channel[i],strength=clamp((p.brightness-.12)*1.5);if(strength<.08)continue;
+  const slot=out.length,seed=3020+arm*23+slot*7,life=stageNoise(t*3.8,slot,seed);
+  const sign=slot%2===0?1:-1,extent=u*(.022+.050*life)*(.65+.35*strength),run=u*(.018+.045*stageNoise(t*3.1,slot,seed+1));
+  const points=[{x:p.x,y:p.y,alpha:strength}];
+  for(let k=1;k<=7;k++){
+   const z=k/7,zig=(stageNoise(k,t*17,seed+2)-.5)*u*.013*Math.sin(Math.PI*z),
+     outward=sign*(extent*Math.pow(z,.83)+zig),inward=-run*z+(stageNoise(k,t*13,seed+3)-.5)*u*.010*Math.sin(Math.PI*z);
+   points.push({x:p.x+p.nx*outward+p.tx*inward,y:p.y+p.ny*outward+p.ty*inward,alpha:strength*Math.pow(1-z,1.25)});
+  }
+  selected.push(i);out.push({index:i,points,strength});
+  if(out.length>=(q.arc>.72?3:2))break;
+ }
+ return out;
+}
+// Batch by intensity and cable position: a thick colored envelope, hot
+// conducting body, and sharp white-blue core. No full-screen filter per segment.
+function electricPlasma(c,w,h,s,t){
+ const {u}=electricLayout(w,h),q=electricPulse(s);if(q.arc<=.001)return;
+ c.save();c.globalCompositeOperation='screen';c.lineCap='round';c.lineJoin='round';
+ for(const side of [-1,1])for(const v of [-1,1]){
+  const a=electricDischarge(w,h,s,t,side,v),groups=Array.from({length:12},()=>[]);
+  for(let i=0;i<a.length-1;i++){
+   const p=a[i],z=a[i+1],alpha=(p.brightness+z.brightness)/2;if(alpha<.035)continue;
+   const k=Math.min(5,Math.floor(alpha*6)),color=p.f<.61?0:1;groups[color*6+k].push([p,z]);
+  }
+  // Local wall illumination follows the travelling charge, not the whole cable.
+  for(let i=4;i<a.length;i+=12){const p=a[i];if(p.brightness<.17)continue;
+   const radius=u*(.038+.078*p.brightness);c.globalAlpha=p.brightness*.57;
+   circle(c,p.x,p.y,radius,radial(c,p.x,p.y,radius,p.f<.61?'#36cffa':'#3c50fc'));
+  }
+  const stroke=(segments,color,width,alpha)=>{c.beginPath();let prev=null;for(const [p,z] of segments){if(prev!==p)c.moveTo(p.x,p.y);c.lineTo(z.x,z.y);prev=z;}c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=alpha;c.stroke();};
+  for(let pass=0;pass<3;pass++)for(let g=0;g<groups.length;g++){
+   const segments=groups[g];if(!segments.length)continue;const f=(g%6+.5)/6,blue=g>=6;
+   if(pass===0)stroke(segments,blue?'#283fec':'#159bdf',u*(.015+.033*f),f*.33);
+   if(pass===1)stroke(segments,blue?'#7291ff':'#39cfff',u*(.005+.013*f),f*.82);
+   if(pass===2)stroke(segments,blue?'#d6dcff':'#ddffff',u*(.0018+.0065*f),Math.min(1,f*1.22));
+  }
+  for(const branch of electricBranches(w,h,s,t,side,v,a)){
+   const points=branch.points,root=points[0];c.globalAlpha=branch.strength*.28;
+   line(c,points.map(p=>[p.x,p.y]),'#559bff',u*.008);
+   for(let i=0;i<points.length-1;i++){const p=points[i],z=points[i+1],f=1-i/(points.length-1);c.globalAlpha=(p.alpha+z.alpha)*.5;line(c,[[p.x,p.y],[z.x,z.y]],'#d7f9ff',u*(.0008+.0026*f));}
+   c.globalAlpha=branch.strength*.78;circle(c,root.x,root.y,u*.003,'#e7ffff');
+  }
+ }
+ c.restore();
+}
 const electricCache=new Map();
 function electricWall(c,w,h){const key=(w/h).toFixed(5);if(electricCache.has(key))return electricCache.get(key);const bw=Math.round(Math.min(1440,Math.max(720,w))),bh=Math.round(bw*h/w),im=stageCanvas(c,bw,bh),g=im.getContext('2d'),l=electricLayout(bw,bh),u=l.u;
  const tex=stageTexture(c,'electric:wall:v3:'+key,bw,bh,(d,i,x,y)=>{const X=x*bw,Y=y*bh,n=stageNoise(X*.32,Y*.32,1542),n2=stageNoise(X*.093,Y*.093,1543),n3=stageNoise(X*.009,Y*.009,1544),grain=stageHash(Math.floor(X),Math.floor(Y),1547),nx=stageNoise((X+1.0)*.32,(Y-.9)*.32,1542),ny=stageNoise((X-.6)*.32,(Y+1.3)*.32,1542),relief=(n-nx)*28+(n-ny)*17,lit=Math.exp(-Math.pow((x-.50)/.32,2)-Math.pow((y-.20)/.53,2)),pore=grain<.055?-11:0,v=clamp(11+48*lit+13*n+8*n2+8*n3+17*grain+relief+pore,4,115);d[i]=Math.round(v*.985);d[i+1]=Math.round(v);d[i+2]=Math.round(v*1.012);d[i+3]=255;});g.drawImage(tex,0,0);
@@ -4456,8 +4541,7 @@ function electricTextSurface(c,value,b,font){const text=String(value||''),key=JS
 function electricText(c,m,key,b,l,s){if(!m[key])return;const q=electricPulse(s),dy=l.u*.005;withTextField(c,m,key,b,font=>{const im=electricTextSurface(c,m[key],b,font),x=b.x-im.width/2,y=b.y-im.height/2;c.save();c.shadowColor='#03070b';c.shadowBlur=l.u*.004;c.shadowOffsetY=dy*1.4;c.drawImage(im,x,y+dy*.65);c.restore();c.save();c.shadowColor='#5ed8ff';c.shadowBlur=l.u*(.006+.024*q.arc);c.globalAlpha*=.20+.80*q.arc;c.drawImage(im,x,y);c.restore();c.drawImage(im,x,y);if(q.arc>.02){c.save();c.globalCompositeOperation='screen';c.globalAlpha*=q.arc*.46;c.shadowColor='#6ce4ff';c.shadowBlur=l.u*.013;c.drawImage(im,x,y);c.restore();}});}
 function electric(c,w,h,s,t,m){const l=electricLayout(w,h),{x,y,r,u}=l,q=electricPulse(s),bg=electricWall(c,w,h);c.drawImage(bg.im,0,0,w,h);
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.16+.68*q.arc;circle(c,x,y,r*2.45,radial(c,x,y,r*2.45,'#2698d0'));c.globalAlpha=.15+.52*q.ring;circle(c,x,y,r*1.45,radial(c,x,y,r*1.45,'#71d8ff'));c.restore();
- // Wide wall illumination, localized hot nodes and fine plasma channels.
- if(q.arc>.001){c.save();c.globalCompositeOperation='screen';for(const side of [-1,1])for(const v of [-1,1]){const a=electricDischarge(w,h,s,t,side,v);const pts=a.map(p=>[p.x,p.y]);c.globalAlpha=q.arc*.20;c.shadowColor='#2265ff';c.shadowBlur=u*.044;line(c,pts,'#1834a7',u*.022);c.shadowBlur=0;for(let i=0;i<a.length-1;i++){const p=a[i],z=a[i+1],alpha=(p.brightness+z.brightness)/2;if(alpha<.012)continue;if(i%4===0){const size=u*(.037+.091*alpha);c.globalAlpha=alpha*.51;circle(c,p.x,p.y,size*1.35,radial(c,p.x,p.y,size*1.35,i<57?'#29c9f4':'#3046d9'));}c.globalAlpha=alpha*.30;line(c,[[p.x,p.y],[z.x,z.y]],'#294af1',u*.033);c.globalAlpha=alpha*.60;line(c,[[p.x,p.y],[z.x,z.y]],'#3e9dff',u*.009);c.globalAlpha=alpha*.91;line(c,[[p.x,p.y],[z.x,z.y]],'#d1faff',u*.0019);if(i%3===0&&alpha>.49&&(i===0||p.brightness>=a[i-1].brightness)&&z.brightness<=p.brightness){const size=u*(.020+.046*alpha);c.globalAlpha=alpha*.89;circle(c,p.x,p.y,size,radial(c,p.x,p.y,size,'#85efff'));c.globalAlpha=alpha;circle(c,p.x,p.y,u*.0035,'#e8fcff');const k=i%2?1:-1,angle=Math.atan2(z.y-p.y,z.x-p.x),nx=-Math.sin(angle)*k,ny=Math.cos(angle)*k,tx=Math.cos(angle),ty=Math.sin(angle);line(c,[[p.x,p.y],[p.x+u*(nx*.012+tx*.008),p.y+u*(ny*.012+ty*.008)],[p.x+u*(nx*.019+tx*.017),p.y+u*(ny*.019+ty*.017)]],'#c4efff',u*.0011);}}}c.restore();}
+ electricPlasma(c,w,h,s,t);
  const points=electricSpectrum(w,h,s),closed=[...points,points[0]];c.save();c.globalCompositeOperation='screen';c.globalAlpha=q.ring*.36;c.shadowColor='#21bcff';c.shadowBlur=u*.022;line(c,closed,'#129de9',u*.009);c.shadowBlur=0;for(let i=0;i<points.length;i++){const [px,py]=points[i],dx=px-x,dy=py-y,len=Math.hypot(dx,dy);if(len-r*1.025<u*.001)continue;const a=[x+dx/len*r*1.025,y+dy/len*r*1.025];c.globalAlpha=q.ring*.23;line(c,[a,[px,py]],'#2aaaff',u*.009);c.globalAlpha=q.ring*.83;line(c,[a,[px,py]],'#8beaff',u*.0015);}c.globalAlpha=q.ring*.66;line(c,closed,'#61ddff',u*.0011);c.restore();
  electricSpeaker(c,l,s);electricText(c,m,'title',l.title,l,s);electricText(c,m,'subtitle',l.subtitle,l,s);
  // Brief, depth-varied radial sparks. Absolute time gives the same frame at 30/60 FPS.

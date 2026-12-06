@@ -1352,12 +1352,22 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {electricLayout,electricPulse,electricCable,electricSpectrum,electricDischarge}=await import('../web/engine.js');
+ const {electricLayout,electricPulse,electricCable,electricSpectrum,electricDischarge,electricPacket,electricBranches}=await import('../web/engine.js');
  const q=emptySignal(),s=emptySignal();Object.assign(s,{bass:1,sub:1,beat:1,onset:1,energy:1});s.bands.fill(.8);assert.equal(electricPulse(q).arc,0);assert(electricPulse(s).cap>electricPulse(q).cap);assert(electricPulse(s).cap<=.32300001);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=electricLayout(w,h);assert(l.x-l.r>0&&l.x+l.r<w);for(const b of [l.title,l.subtitle])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);for(const side of [-1,1])for(const v of [-1,1]){assert.deepEqual(electricCable(w,h,side,v,1),[side<0?0:w,v<0?0:h]);const before=electricCable(w,h,side,v,.58-1e-6),after=electricCable(w,h,side,v,.58+1e-6);assert(Math.hypot(before[0]-after[0],before[1]-after[1])<w*.00001);const a=electricDischarge(w,h,s,2,side,v);assert.deepEqual(a,electricDischarge(w,h,s,2,side,v));assert.notDeepEqual(a,electricDischarge(w,h,s,2+1/60,side,v));assert(electricDischarge(w,h,q,2,side,v).every(p=>p.brightness===0));}const silent=electricSpectrum(w,h,q);for(let j=0;j<64;j++){const z=emptySignal();z.bands[j]=1;const active=electricSpectrum(w,h,z);assert.notDeepEqual(active,silent,'Lost band '+j);}}
  const sustained=emptySignal();Object.assign(sustained,{bass:.8,sub:.8,energy:.8});assert(electricPulse(sustained).arc<.2);assert(electricPulse(s).arc>.9);
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=electricLayout(w,h),p=electricSpectrum(w,h,s),dist=([x,y])=>Math.hypot(x-l.x,y-l.y);assert(Math.max(...p.slice(0,16).map(dist))>Math.max(...p.slice(48,80).map(dist)));}
- console.log('Electric speaker: audio envelope, cable anchors, spectrum coverage and deterministic discharges PASS');
+ // Discharge packets travel from the corner to the speaker, not vice versa.
+ for(let arm=0;arm<4;arm++)for(let i=1;i<90;i++){const f=i/100,dt=.005;assert(Math.abs(electricPacket(f,2,arm)-electricPacket(f-1.85*dt,2+dt,arm))<1e-10);}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const side of [-1,1])for(const v of [-1,1])for(const time of [0,.13,.37,1,2,5.4,15.7]){
+  const a=electricDischarge(w,h,s,time,side,v),branches=electricBranches(w,h,s,time,side,v,a);
+  assert.equal(a.length,145);assert(a.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.brightness>=0&&p.brightness<=1));
+  assert(Math.max(...a.map(p=>p.brightness))>.55);assert(Math.min(...a.map(p=>p.brightness))<.25);
+  assert(branches.length>=1&&branches.length<=3);assert.deepEqual(branches,electricBranches(w,h,s,time,side,v,a));
+  assert.deepEqual(electricBranches(w,h,q,time,side,v),[]);
+  for(const branch of branches){const root=branch.points[0],anchor=a[branch.index];assert.equal(root.x,anchor.x);assert.equal(root.y,anchor.y);assert.equal(branch.points.at(-1).alpha,0);assert(branch.points.every((p,i)=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&(i===0||p.alpha<=branch.points[i-1].alpha)));assert(Math.hypot(branch.points.at(-1).x-root.x,branch.points.at(-1).y-root.y)>Math.min(w,h)*.015);}
+ }
+ console.log('Electric speaker: inward charge packets, branching plasma, cable anchors and deterministic discharges PASS');
 }
 
 {
