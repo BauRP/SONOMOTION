@@ -94,7 +94,7 @@ def build_presets(destination):
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
         elif scene == 'cyanCrowd':
-            manifest['assets'] = ['cyan-crowd-art.webp','cyan-crowd-people.webp']
+            manifest['assets'] = ['cyan-crowd-art.webp','cyan-crowd-people.webp','cyan-crowd-detail.webp']
             manifest['status'] = 'twenty unique generated spectators with continuous articulated gestures, moving DJ and live cyan optics'
         elif scene == 'retroLights':
             manifest['assets'] = ['retro-art.webp']
