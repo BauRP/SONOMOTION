@@ -67,6 +67,15 @@ try{
    if(mw===1076)writeFileSync(join(out,'landscape-07-miami-'+time+'.png'),mc.toBufferSync('png'));
   }
  }
+ const cassette=presets.find(p=>p.id==='09-cassette');assert(cassette);
+ for(const [mw,mh] of [[1074,604],[604,1074],[720,720],[720,900]]){
+  const cc=new Canvas(mw,mh),cg=cc.getContext('2d'),cm={artist:'ARTIST NAME',track:'Song Name'};
+  for(const [time,sig] of [[1,quiet],[5,loud],[10,loud],[13,quiet]]){
+   render(cg,cassette,cm,sig,time,mw,mh,{});
+   const png=cc.toBufferSync('png');assert(png.length>5000);
+   if(mw===1074)writeFileSync(join(out,'landscape-09-cassette-'+time+'.png'),png);
+  }
+ }
  const winter=presets.find(p=>p.id==='15-christmas');assert(winter);const wm={title:'Christmas',subtitle:'Wish'};
  for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,winter,wm,sig,time,1076,604,{});writeFileSync(join(out,'landscape-15-christmas-'+time+'.png'),landscape.toBufferSync('png'));}
  const snow=presets.find(p=>p.id==='16-snow-forest');assert(snow);for(const [time,sig] of [[2,quiet],[8,loud],[14,loud]]){render(lg,snow,{title:'Snow - Lofi Chill Viz'},sig,time,1076,604,{});writeFileSync(join(out,'landscape-16-snow-forest-'+time+'.png'),landscape.toBufferSync('png'));}

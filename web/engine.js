@@ -2606,7 +2606,7 @@ export function cassetteDeskLayout(w,h){
  return {desk:h*(p?.39:.34),lamp:{x:w*.105,y:h*(p?.29:.318),h:h*(p?.22:.31),w:u*.163},
  left:{x:w*(p?-.035:-.032),y:h*(p?.47:.43),w:w*(p?.31:.225),h:u*.062},
  right:{x:w*(p?.71:.775),y:h*(p?.66:.51),w:w*(p?.34:.24),h:u*.081},
- headphones:{x:w*(p?.12:.133),y:h*(p?.68:.624),r:u*(p?.078:.142)},
+ headphones:{x:w*(p?.14:.146),y:h*(p?.68:.624),r:u*(p?.073:.133)},
  cube:{x:w*(p?.79:.74),y:h*(p?.49:.385),size:u*(p?.11:.166)},
  globe:{x:w*.98,y:h*(p?.36:.21),r:u*.15},
  glasses:{x:w*(p?.72:.89),y:h*(p?.87:.88),r:u*.128},shell:g};
@@ -2768,7 +2768,7 @@ function cassettePlayerArt(c,g,s,t,m){
  poly(c,[[w,0],[w+dx,-dy],[w+dx,h-dy],[w,h]],grad(c,w,0,w+dx,h,[[0,'#7b4832'],[.35,'#322a2e'],[.85,'#1d283b'],[1,'#597ba3']]));
  rounded(c,-1,0,w+2,h,Math.max(3,h*.018),'#382a26','#30222a');
  c.save();c.beginPath();c.roundRect(0,0,w,h,h*.017);c.clip();c.drawImage(cassetteMaterial(c,'metal'),0,0,w,h);
- rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#fff6d9d9'],[.23,'#f3bd7e4b'],[.56,'#482c201f'],[1,'#271e2d9d']]));
+ rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#fff6d9ed'],[.23,'#f3bd7e59'],[.56,'#482c202b'],[1,'#271e2db0']]));
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#fff2da42'],[.22,'transparent'],[.61,'#281a1824'],[1,'#16121b88']]));
  rect(c,w*.98,0,w*.02,h,grad(c,w*.98,0,w,0,[[0,'#ad6038'],[1,'#341c22']]));
  rect(c,0,h*.72,w,h*.28,grad(c,0,h*.72,0,h,[[0,'transparent'],[1,'#251a1c90']]));
@@ -2778,7 +2778,7 @@ function cassettePlayerArt(c,g,s,t,m){
  line(c,[[w*.015,h*.985],[w*.985,h*.985]],'#2e2029',Math.max(1,h*.009));
  for(let k=0;k<6;k++){let bx=w*(.21+k*.113),by=-h*.065,ww=w*(k===5?.077:.098),hh=h*(k===5?.039:.063);rounded(c,bx,by,ww,hh,2,grad(c,bx,by,bx,by+hh,[[0,k===0?'#b48965':'#ded0b5'],[.4,'#897a6e'],[1,'#352b2d']]),'#34272d');line(c,[[bx+1,by+1],[bx+ww-1,by+1]],'#eee1ca9c',.8);}
  // Engraved artist name, physically bounded to the metal fascia.
- styledCaption(c,m,'artist',{x:w*.50,y:h*.17,w:w*.91,h:h*.22,size:w*.112},[{font:'Arial, sans-serif',weight:'500',italic:true,dx:1.2,dy:1.4,color:'#6c493d'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:-1,color:'#fff3dc'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:.25,color:g.social?'#674b3c':'#bca087'}]);
+ styledCaption(c,m,'artist',{x:w*.50,y:h*.17,w:w*.91,h:h*.22,size:w*.112},[{font:'Arial, sans-serif',weight:'500',italic:true,dx:1.2,dy:1.4,color:'#6c493d'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:-1,color:'#fff3dc'},{font:'Arial, sans-serif',weight:'500',italic:true,dy:.25,color:g.social?'#674b3c':'#785347'}]);
  const tx=w*.09,ty=h*.35,tw=w*.84,th=h*.60;
  rounded(c,tx-2,ty-2,tw+4,th+4,h*.017,'#4d3b32','#bda58a');
  rounded(c,tx,ty,tw,th,h*.015,'#141219','#3a2c27');
@@ -2882,23 +2882,87 @@ function cassettePlayer(c,g,s,t,m){
  c.drawImage(projected,x-pad,y+top,rw/density,rh/density);
 }
 
+// A single projected headset: both acoustic faces point toward each other.
+export function cassetteHeadphoneGeometry(q){
+ const {x,y,r}=q,centers=[[-1.14,.36],[1.13,-.08]],dx=centers[1][0]-centers[0][0],dy=centers[1][1]-centers[0][1],len=Math.hypot(dx,dy);
+ const ux=dx/len,uy=dy/len;
+ const cups=centers.map(([cx,cy],i)=>{
+  const sign=i===0?1:-1,n=[ux*sign,uy*sign],at=d=>[cx+n[0]*d,cy+n[1]*d];
+  const outer=at(-.27),inner=at(.30),hinge=[outer[0],outer[1]-.61];
+  // Camera sees the left outer cover and the right inward-facing earpad.
+  return {center:[cx,cy],normal:n,outer,inner,hinge,visible:i===0?'outer':'inner',rx:i===0?.43:.49,ry:.72,angle:.13};
+ });
+ const a=cups[0],port=[a.outer[0]+.14,a.outer[1]+.62];
+ return {cups,port,cable:[x+port[0]*r,y+port[1]*r],band:[cups[0].hinge,[-1.52,-1.66],[.67,-2.02],cups[1].hinge]};
+}
 function cassetteHeadphones(c,q,s){
- const {x,y,r}=q,levels=cassetteHeadphoneLevels(s);
- cassetteShadow(c,x,y+r*.72,r*2.15,r*.52,.84);
- c.save();c.translate(x,y);c.rotate(-.13);
- c.beginPath();c.moveTo(-r*1.55,r*.18);c.bezierCurveTo(-r*1.55,-r*2.0,r*.77,-r*2.16,r*1.54,r*.12);
- c.strokeStyle='#15151d';c.lineWidth=r*.23;c.lineCap='round';c.stroke();
- c.strokeStyle=grad(c,-r*1.4,-r,r*1.5,r*.2,[[0,'#bb8c78'],[.35,'#fee0b6'],[.58,'#7c655c'],[1,'#33303d']]);c.lineWidth=r*.112;c.stroke();
- for(const j of [-1,1]){
-  const xx=j*r*1.18,yy=j<0?r*.48:0,v=levels[j<0?0:1];c.save();c.translate(xx,yy);c.rotate(j*.18);
-  c.beginPath();c.ellipse(-j*r*.12,0,r*.58,r*.83,0,0,TAU);c.fillStyle='#12131a';c.fill();c.strokeStyle='#62534d';c.lineWidth=r*.065;c.stroke();
-  c.save();c.beginPath();c.ellipse(j*r*.13,0,r*.54,r*.80,0,0,TAU);c.clip();c.drawImage(cassetteMaterial(c,'foam'),-r*.65,-r*.8,r*1.3,r*1.6);
-  rect(c,-r*.8,-r*.85,r*1.6,r*1.7,grad(c,-r*.8,-r*.8,r*.8,r*.8,[[0,'#ffca804d'],[.35,'transparent'],[1,'#3c190c99']]));c.restore();
-  if(j<0){c.beginPath();c.ellipse(-r*.37,0,r*.38,r*.62,0,0,TAU);c.fillStyle=grad(c,-r*.7,-r*.6,r*.1,r*.6,[[0,'#6e655c'],[.38,'#25242b'],[1,'#0b0d16']]);c.fill();c.strokeStyle='#d5b993';c.lineWidth=r*.045;c.stroke();}
-  c.save();c.globalAlpha=.15+.42*v;c.beginPath();c.ellipse(j*r*.13,0,r*.55,r*.80,0,-2.5,-.7);c.strokeStyle='#ffd08d';c.lineWidth=r*.032;c.stroke();c.restore();
-  c.restore();
+ const {x,y,r}=q,levels=cassetteHeadphoneLevels(s),pose=cassetteHeadphoneGeometry(q);
+ // Independent soft contact shadows below the cups, on the same desktop.
+ for(const cup of pose.cups)cassetteShadow(c,x+cup.center[0]*r,y+(cup.center[1]+.73)*r,r*.77,r*.22,.90);
+ cassetteShadow(c,x,y+r*.78,r*1.74,r*.38,.42);
+ c.save();try{
+ c.translate(x,y);c.scale(r,r);
+ const [a,b,d,z]=pose.band;
+ const bandPath=()=>{c.beginPath();c.moveTo(...a);c.bezierCurveTo(...b,...d,...z);};
+ c.lineCap='round';c.lineJoin='round';
+ // Layered spring-steel arch, dark padded underside, warm edge highlight.
+ bandPath();c.strokeStyle='#10111b';c.lineWidth=.224;c.stroke();
+ bandPath();c.strokeStyle=grad(c,-1.45,-1.6,1.45,-.35,[[0,'#573941'],[.23,'#be8e77'],[.40,'#ffe2b7'],[.57,'#9d7567'],[.77,'#4d4957'],[1,'#27364d']]);c.lineWidth=.127;c.stroke();
+ bandPath();c.strokeStyle='#30242c';c.lineWidth=.057;c.stroke();
+ c.beginPath();c.moveTo(a[0]+.055,a[1]-.05);c.bezierCurveTo(-1.43,-1.71,.69,-1.99,z[0]+.04,z[1]-.055);c.strokeStyle='#f8d2a9b8';c.lineWidth=.021;c.stroke();
+ const oval=(p,rx,ry,angle,fill,stroke=null,lw=.018)=>{
+  c.beginPath();c.ellipse(p[0],p[1],rx,ry,angle,0,TAU);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}
+ };
+ for(let i=0;i<2;i++){
+  const cup=pose.cups[i],{center,normal,outer,inner,hinge,rx,ry,angle}=cup,at=d=>[center[0]+normal[0]*d,center[1]+normal[1]*d],v=levels[i];
+  const metal=grad(c,center[0]-.6,center[1]-.8,center[0]+.6,center[1]+.8,[[0,'#b6a396'],[.16,'#55444a'],[.40,'#141721'],[.76,'#272a38'],[1,'#090e19']]);
+  // Hinged extension joins the outer shell rather than the foam.
+  c.beginPath();c.moveTo(...hinge);c.quadraticCurveTo(hinge[0]-normal[0]*.12,hinge[1]+.19,outer[0]-normal[0]*.11,outer[1]-.19);c.strokeStyle='#11131b';c.lineWidth=.155;c.stroke();
+  c.strokeStyle=grad(c,hinge[0]-.1,hinge[1],outer[0]+.1,outer[1],[[0,'#d6a783'],[.35,'#80716e'],[1,'#252a36']]);c.lineWidth=.079;c.stroke();
+  // Draw the actual cylindrical housing and cushion in camera-depth order.
+  for(let j=0;j<=24;j++){
+   const u=j/24,d=i===0?.36-u*.70:-.34+u*.70,p=at(d),pad=d>.035;
+   const taper=pad?1-.045*Math.abs(d-.19)/.17:1-.065*Math.abs(d+.14)/.20;
+   const col=pad?grad(c,p[0]-.5,p[1]-.7,p[0]+.5,p[1]+.7,[[0,'#ffc27d'],[.25,'#d88735'],[.60,'#a44f1c'],[1,'#4e2418']]):metal;
+   oval(p,rx*taper,ry*taper,angle,col);
+  }
+  // A narrow seam where the replaceable earpad meets the rigid shell.
+  oval(at(.043),rx*.99,ry*.99,angle,null,'#2b2228b0',.021);
+  if(cup.visible==='outer'){
+   const face=at(-.34);
+   oval(face,rx*.91,ry*.94,angle,metal,'#c4a88b',.026);
+   oval(face,rx*.76,ry*.80,angle,grad(c,face[0]-.35,face[1]-.55,face[0]+.32,face[1]+.6,[[0,'#54515a'],[.28,'#272631'],[.69,'#171a24'],[1,'#0b101b']]),'#10131c',.018);
+   // Fine concentric stamped rings and a small pivot disk, not a fake speaker.
+   for(let j=1;j<=4;j++)oval(face,rx*(.29+j*.085),ry*(.29+j*.088),angle,null,'#d2ad8c21',.009);
+   oval(face,rx*.20,ry*.20,angle,'#32303a','#807569',.017);
+   const pivot=[outer[0]-.015,outer[1]-.34];oval(pivot,.080,.091,angle,'#1b1e29','#938177',.018);
+  }else{
+   const face=at(.36);
+   // Real annular cushion, textured only on its visible upholstered surface.
+   c.save();c.beginPath();c.ellipse(face[0],face[1],rx*.98,ry*.99,angle,0,TAU);c.clip();
+   c.drawImage(cassetteMaterial(c,'foam'),face[0]-rx*1.20,face[1]-ry*1.10,rx*2.4,ry*2.2);
+   rect(c,face[0]-rx*1.25,face[1]-ry*1.15,rx*2.5,ry*2.3,grad(c,face[0]-.5,face[1]-.7,face[0]+.5,face[1]+.8,[[0,'#ffe0a86a'],[.30,'transparent'],[.68,'#54291d30'],[1,'#251422bf']]));
+   c.restore();
+   const recess=[face[0]+.037,face[1]-.008];
+   oval(recess,rx*.65,ry*.69,angle,'#572a1b','#f6a95899',.019);
+   oval(recess,rx*.51,ry*.57,angle,grad(c,recess[0]-.3,recess[1]-.38,recess[0]+.3,recess[1]+.38,[[0,'#12101a'],[.38,'#2b2630'],[.78,'#17131c'],[1,'#080b13']]),'#2e1718',.026);
+   // Recessed acoustic mesh, restrained and physically inside the pad.
+   c.save();c.beginPath();c.ellipse(recess[0],recess[1],rx*.48,ry*.54,angle,0,TAU);c.clip();
+   for(let row=-6;row<=6;row++)for(let col=-4;col<=4;col++){const xx=recess[0]+col*.043,yy=recess[1]+row*.055;oval([xx,yy],.006,.007,0,'#a69b9b35');}c.restore();
+   c.beginPath();c.ellipse(face[0],face[1],rx*.94,ry*.95,angle,Math.PI*1.02,Math.PI*1.55);c.strokeStyle='rgba(255,201,135,'+(.32+.26*v)+')';c.lineWidth=.024;c.stroke();
+  }
+  // Local warm/cool rim lights respond to the same two spectral groups;
+  // they never rotate, deform or flip the physical earcup.
+  const face=i===0?at(-.34):at(.36);
+  c.beginPath();c.ellipse(face[0],face[1],rx*.97,ry*.96,angle,-2.65,-1.15);c.strokeStyle='rgba(255,220,174,'+(.44+.32*v)+')';c.lineWidth=.019;c.stroke();
+  c.beginPath();c.ellipse(face[0],face[1],rx*.98,ry*.95,angle,.15,1.25);c.strokeStyle='rgba(111,156,235,'+(.27+.25*v)+')';c.lineWidth=.015;c.stroke();
  }
- c.restore();
+ // Molded strain relief follows the physical cable exit, not an arbitrary point.
+ const p=pose.port;
+ c.beginPath();c.moveTo(p[0]-.035,p[1]-.13);c.quadraticCurveTo(p[0]-.02,p[1]-.045,p[0],p[1]);c.strokeStyle='#11131e';c.lineWidth=.088;c.stroke();
+ c.strokeStyle='#9a8b82';c.lineWidth=.019;c.stroke();
+ }finally{c.restore();}
+ return pose;
 }
 function cassetteGlasses(c,q){
  const {x,y,r}=q;cassetteShadow(c,x,y+r*.3,r*2.6,r*.43,.68);
@@ -2921,19 +2985,19 @@ function cassetteRoom(c,w,h,s,t,m,img){
  rect(c,0,desk,w,h-desk,grad(c,0,desk,0,h,[[0,'#150f17a0'],[.28,'transparent'],[.74,'#100d1670'],[1,'#110b1699']]));
  c.save();c.beginPath();c.rect(0,desk,w,h-desk);c.clip();
  atmospheric(c,w*.12,desk+h*.17,w*.38,'#e94d6b90',.54+.23*clamp(s.bass||0),.62);
- atmospheric(c,w*.74,desk+h*.25,w*.21,'#3a77ffad',.58+.23*clamp(s.high||0),1.25);
+ atmospheric(c,w*.74,desk+h*.25,w*.21,'#3a77ffca',.64+.23*clamp(s.high||0),1.25);
  atmospheric(c,w*.49,h*.82,w*.24,'#e6c294a0',.80,.28);
  atmospheric(c,w*.73,desk+h*.30,w*.095,'#5093ffda',.86,3.2);
- atmospheric(c,w*.10,desk+h*.22,w*.22,'#f2616080',.68,.85);
+ atmospheric(c,w*.10,desk+h*.22,w*.22,'#f26160a0',.74,.85);
  c.restore();
  cassetteBooks(c,q.left);cassetteCube(c,q.cube);cassetteBooks(c,q.right);cassetteGlobe(c,q.globe,s,t);
  // Additional upper stack beneath the mirrored globe.
  cassetteBook(c,q.right.x+q.right.w*.30,q.right.y-q.right.h*1.12,q.right.w*.74,q.right.h*.74,q.right.w*.12,'#4c3646');
  cassettePlayer(c,g,s,t,m);
- cassetteHeadphones(c,q.headphones,s);
- // The cable's plug is exactly at the side socket of the tilted player.
- const hp=q.headphones,cable=cassetteCablePose(g,s,t,w,h),[sx,sy]=cable.end;
- c.save();c.beginPath();c.moveTo(hp.x-hp.r*.73,hp.y+hp.r*.88);
+ const headset=cassetteHeadphones(c,q.headphones,s);
+ // Cable connects both actual strain relief and the projected player socket.
+ const cable=cassetteCablePose(g,s,t,w,h),[sx,sy]=cable.end;
+ c.save();c.beginPath();c.moveTo(...headset.cable);
  c.bezierCurveTo(...cable.points[0],...cable.points[1],...cable.points[2]);c.bezierCurveTo(...cable.points[3],...cable.points[4],...cable.points[5]);c.quadraticCurveTo(sx+w*.024,sy,sx,sy);
  c.lineCap='round';c.shadowColor='#030309';c.shadowBlur=u*.005;c.shadowOffsetY=u*.004;c.strokeStyle='#080810';c.lineWidth=u*.009;c.stroke();
  c.shadowBlur=0;c.shadowOffsetY=0;c.strokeStyle=grad(c,0,0,w,h,[[0,'#edb9a7'],[.40,'#7a5264'],[.68,'#384164'],[1,'#8192ab']]);c.lineWidth=u*.0019;c.stroke();c.restore();

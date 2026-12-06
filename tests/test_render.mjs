@@ -1070,9 +1070,20 @@ for(const [w,h] of [[640,360],[360,640]]){
 console.log('Scene 09: perspective room, textured materials, window-only full spectral range and repeatable frame PASS');
 
 
-import {cassetteProject,cassetteCablePose,cassetteMirrorFacets} from '../web/engine.js';
+import {cassetteProject,cassetteCablePose,cassetteMirrorFacets,cassetteHeadphoneGeometry} from '../web/engine.js';
 for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[960,540],[540,960]]){
  const g=cassetteShellGeometry(w,h),q=cassetteWindowLayout(w,h);
+ const hp=cassetteDeskLayout(w,h).headphones,p=cassetteHeadphoneGeometry(hp),[left,right]=p.cups;
+ assert.equal(left.visible,'outer');assert.equal(right.visible,'inner');
+ for(const [cup,other] of [[left,right],[right,left]]){
+  const delta=other.center.map((v,k)=>v-cup.center[k]);
+  assert(delta.reduce((sum,v,k)=>sum+v*cup.normal[k],0)>0);
+  assert(cup.inner.every((v,k)=>Math.abs(v-cup.outer[k]-.57*cup.normal[k])<1e-9));
+  assert(cup.rx>0&&cup.ry>cup.rx);
+ }
+ assert.deepEqual(p.band[0],left.hinge);assert.deepEqual(p.band.at(-1),right.hinge);
+ assert.deepEqual(p.cable,[hp.x+p.port[0]*hp.r,hp.y+p.port[1]*hp.r]);
+ assert(p.cable.every(Number.isFinite));
  assert(Math.abs(cassetteProject(g,g.bw,g.bh)[1]-g.side[3][1])<1e-8);
  assert(g.taper>0);
  for(let k=0;k<64;k++){const s=emptySignal();s.bands[k]=1;const bars=cassetteWindowSpectrum(s,w,h);assert(bars.some(b=>b.height>q.height*.08));assert(bars.every(b=>b.x+b.width<=q.x+q.width*.47||b.x>=q.x+q.width*.505));}
