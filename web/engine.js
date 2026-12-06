@@ -7362,9 +7362,9 @@ function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeD
 
 // 31 — Mystic candle. Independent generated room, wax, metal, flame and storm layers.
 export function mysticCandleLayout(w,h){
- const k=Math.min(h/602,w/700),cx=w*.5,cy=h*.5;
+ const k=Math.min(h/602,w/420),cx=w*.5,cy=h*.5;
  const box=(x,y,bw,bh)=>({x:cx+(x-539)*k,y:cy+(y-301)*k,w:bw*k,h:bh*k});
- return {w,h,k,cx,cy,window:box(535,192,180,256),wax:box(539,295,33,112),base:box(539,499,149,40),title:{...box(539,447,330,48),size:48*k}};
+ return {w,h,k,cx,cy,window:box(535,192,180,256),wax:box(539,300,40,125),holder:box(539,436,150,176),base:box(539,499,149,40),title:{...box(539,447,330,48),size:48*k}};
 }
 export function mysticCandleDrive(s,t){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
@@ -7391,7 +7391,7 @@ export function mysticStormState(t,d){
  if(d.lightning>.7)strikes.push({bolt:(j*5+7)%12,x:605-130*stageHash(slot,3,3293),y:120+58*stageHash(slot,4,3294),scale:.62+.19*seed,flip:seed<.5?1:-1,flash:flash*.44});
  const clouds=Array.from({length:6},(_,i)=>{
   const q=time*(.027+i*.003)+i/6,phase=q-Math.floor(q);
-  return {tile:i,x:414+phase*205,y:79+i%3*40+8*Math.sin(time*.29+i),w:115+16*(i%3),h:74+8*(i%2),alpha:.10+.22*Math.sin(Math.PI*phase)**2};
+  return {tile:i,x:414+phase*205,y:79+i%3*40+8*Math.sin(time*.29+i),w:115+16*(i%3),h:74+8*(i%2),alpha:.32*Math.sin(Math.PI*phase)**2};
  });
  return {strikes,clouds};
 }
@@ -7426,23 +7426,35 @@ function mysticCloudTiles(c,art){
  tiles=Array.from({length:6},(_,i)=>alpinePhotoPatch(c,art,112+(i%3)*90+1,Math.floor(i/3)*56+1,88,54));
  mysticCloudCache.set(art,tiles);return tiles;
 }
+const mysticBoltCache=new WeakMap();
+function mysticBoltTiles(c,art){
+ let tiles=mysticBoltCache.get(art);if(tiles)return tiles;
+ tiles=Array.from({length:12},(_,i)=>{
+  const r=mysticBoltRect(i),tile=stageCanvas(c,64,72),g=tile.getContext('2d');
+  g.drawImage(art,r.sx,r.sy,r.sw,r.sh,0,0,64,72);
+  g.globalCompositeOperation='destination-in';
+  g.fillStyle=grad(g,0,0,64,0,[[0,'#0000'],[.14,'#000f'],[.86,'#000f'],[1,'#0000']]);g.fillRect(0,0,64,72);
+  g.fillStyle=grad(g,0,0,0,72,[[0,'#0000'],[.12,'#000f'],[.88,'#000f'],[1,'#0000']]);g.fillRect(0,0,64,72);
+  g.globalCompositeOperation='source-over';return tile;
+ });mysticBoltCache.set(art,tiles);return tiles;
+}
 function mysticPaneClip(c,skyOnly=false){
  const bottom=skyOnly?278:313;c.beginPath();
  for(const [x,w] of [[446,89],[543,81]]){c.rect(x,79,w,116);c.rect(x,202,w,bottom-202);}c.clip();
 }
 function mysticPhotoWindow(c,t,d,art){
- const state=mysticStormState(t,d),tiles=mysticCloudTiles(c,art);
+ const state=mysticStormState(t,d),tiles=mysticCloudTiles(c,art),bolts=mysticBoltTiles(c,art);
  c.drawImage(art,0,0,112,112,431,58,208,274);
  // Preserve the wood frame and distant town; animate only the window glass.
  c.save();mysticPaneClip(c,true);
- c.fillStyle='rgba(5,12,20,.31)';c.fillRect(445,77,180,203);
+ c.fillStyle='rgba(5,12,20,.39)';c.fillRect(445,77,180,203);
  c.save();c.globalCompositeOperation='screen';
  for(const q of state.clouds.slice(0,3)){c.globalAlpha=q.alpha*.53;c.drawImage(tiles[q.tile],q.x,q.y,q.w,q.h);}
  for(const s of state.strikes){
   if(s.flash<=0)continue;
-  const r=mysticBoltRect(s.bolt),bw=124*s.scale,bh=140*s.scale;
+  const bw=124*s.scale,bh=140*s.scale;
   c.save();c.translate(s.x,s.y);c.scale(s.flip,1);c.globalAlpha=clamp(s.flash*1.12);
-  c.drawImage(art,r.sx,r.sy,r.sw,r.sh,-bw/2,-bh/2,bw,bh);c.restore();
+  c.drawImage(bolts[s.bolt],-bw/2,-bh/2,bw,bh);c.restore();
   nightDriveGlow(c,s.x,s.y,77,62,'57,130,219',s.flash*.26);
  }c.restore();
  // Dense, independently drifting foreground clouds obscure the channels.
@@ -7543,12 +7555,13 @@ function mysticCandleTitle(c,l,m){
 }
 function mysticPhotoObjects(c,t,d,art){
  // Real photographed-style pieces stay anchored to their physical contact points.
+ nightDriveGlow(c,539,519,92,15,'0,0,0',.52);
  c.drawImage(art,0,0,144,160,464,348,150,176);
- c.drawImage(art,145,1,46,158,519,237,40,114);
+ c.drawImage(art,145,1,46,158,519,237,40,125);
  c.save();c.globalCompositeOperation='screen';
  c.globalAlpha=.11+d.flame*.20+d.flare*.16;
  c.drawImage(art,0,0,144,160,464,348,150,176);
- c.globalAlpha=.07+d.flame*.15;c.drawImage(art,145,1,46,158,519,237,40,114);
+ c.globalAlpha=.07+d.flame*.15;c.drawImage(art,145,1,46,158,519,237,40,125);
  c.globalAlpha=1;
  const fx=540+d.lean*.24,fy=237;
  nightDriveGlow(c,fx,fy-25,119+48*d.flame+34*d.flare,130+55*d.flame+46*d.flare,'139,66,21',.25+.30*d.flame+.24*d.flare);
@@ -7560,10 +7573,18 @@ function mysticPhotoObjects(c,t,d,art){
  c.globalAlpha=1;nightDriveGlow(c,fx,fy-fh*.43,17+10*d.flare,32+15*d.flare,'255,231,149',.22+.38*d.flare);
  c.restore();
 }
+function mysticPhotoRoom(c,l,room){
+ const {w,h,k,cx,cy}=l,rw=Math.max(w,1078*k),rh=602*k,x=cx-rw/2,y=cy-rh/2;
+ const top=y+rh*42/252,bottom=y+rh*220/252;
+ // Keep the tabletop aligned to the candle in every aspect. Extend only the dark edges.
+ c.drawImage(room,0,0,448,42,x,0,rw,top);
+ c.drawImage(room,0,42,448,178,x,top,rw,bottom-top);
+ c.drawImage(room,0,220,448,32,x,bottom,rw,h-bottom);
+}
 function mysticCandle(c,w,h,s,t,m,img={}){
  const l=mysticCandleLayout(w,h),d=mysticCandleDrive(s,t),room=img['mystic-room.webp'],objects=img['mystic-objects.webp'],weather=img['mystic-weather.webp'];
  c.fillStyle='#080808';c.fillRect(0,0,w,h);
- if(room?.width===448&&room?.height===252)c.drawImage(room,0,0,w,h);
+ if(room?.width===448&&room?.height===252)mysticPhotoRoom(c,l,room);
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-539,-301);
  // Low ambient warm light and subtle cold spill reveal, not flatten, the room.
  c.save();c.globalCompositeOperation='screen';
