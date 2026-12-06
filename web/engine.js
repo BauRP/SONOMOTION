@@ -6715,7 +6715,7 @@ function midnightLyrics(c,w,h,s,t,m,img={}){
 export function moonlitResonanceLayout(w,h){
  const u=Math.min(w,h),compact=w/h<1.3,cx=w*.5,hy=h*.347;
  const rx=Math.min(w*(compact?.405:.244),h*.445),ry=rx*.181;
- return {w,h,u,cx,hy,moonY:h*.218,moonR:u*.0255,rx,ry,cy:h*.606,
+ return {w,h,u,cx,hy,moonY:h*.218,moonR:u*.0275,rx,ry,cy:h*.606,
  title:{x:cx,y:h*.803,w:w*.83,h:h*.039,size:Math.min(u*.023,w*.034),safeInk:true},
  timerY:h*.841,barY:h*.868,barW:Math.min(w*.54,u*.396)};
 }
@@ -6727,7 +6727,7 @@ export function moonlitResonanceBands(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  return b.map((v,i)=>{
   const prev=b[Math.max(0,i-1)],next=b[Math.min(63,i+1)],local=(v*2+prev+next)/4,peak=Math.max(0,v-(prev+next)*.5);
-  return clamp(Math.pow(.69*local+.31*peak,.91)*(.40+.60*Math.exp(-i/29))*1.06);
+  return clamp(Math.pow(.69*local+.31*peak,.91)*(.46+.54*Math.exp(-i/32))*1.08);
  });
 }
 // Fold the frequency order around each lobe, keeping every input exactly once
@@ -6740,8 +6740,8 @@ export function moonlitResonanceBars(w,h,s,t){
  const l=moonlitResonanceLayout(w,h),values=moonlitResonanceBands(s),out=[];
  const bass=clamp(Number(s.bass)||0),sub=clamp(Number(s.sub)||0),mid=clamp(Number(s.mid)||0),onset=clamp(Number(s.onset)||0),beat=clamp(Number(s.beat)||0);
  // Competing frequency lobes, not a fixed brightest bar or a scripted beat.
- const frontGain=.30+.70*clamp(.60*bass+.35*sub+.27*beat);
- const rearGain=.37+.63*clamp(.60*mid+.44*onset+.25*bass);
+ const frontGain=.31+.69*clamp(.60*bass+.35*sub+.27*beat);
+ const rearGain=.38+.62*clamp(.60*mid+.44*onset+.25*bass);
  for(let arc=0;arc<2;arc++)for(let i=0;i<64;i++){
   const angle=(arc===0?Math.PI:0)+(i+.5)/64*Math.PI+.080*Math.sin(t*.43+(arc?1.8:.2));
   const band=moonlitResonanceBandAt(i,arc===0?17:44),depth=(Math.sin(angle)+1)/2;
@@ -6750,8 +6750,9 @@ export function moonlitResonanceBars(w,h,s,t){
   const secondary=arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15;
   const high=clamp(Number(s.high)||0),range=band<24?0:band<45?mid:high;
   const gain=arc===1?frontGain:rearGain;
-  const level=clamp(v*(gain+(1-gain)*range*.30)+secondary*values[band]*mid);
-  const height=level*l.u*(arc===1?.169:.153)*(.78+.22*depth),baseline=y+water*l.u*.0020;
+  const support=band<24?0:.055+.28*range;
+  const level=clamp(v*(gain+(1-gain)*support)+secondary*values[band]*mid);
+  const height=level*l.u*(arc===1?.172:.156)*(.78+.22*depth),baseline=y+water*l.u*.0020;
   out.push({arc,band,x,y:baseline,height,width:Math.max(.64,l.u*(.00105+.0019*depth)),depth,level});
  }return out.sort((a,b)=>a.depth-b.depth);
 }
@@ -6879,49 +6880,69 @@ function moonlitResonanceRing(c,l,s,t){
 const moonlitPhotoCache=new WeakMap();
 function moonlitReflectionTile(c,art){
  let tile=moonlitPhotoCache.get(art);if(tile)return tile;
- tile=stageCanvas(c,160,160);const g=tile.getContext('2d');
- g.drawImage(art,160,160,160,160,0,0,160,160);
+ const a=art.width/2;
+ tile=stageCanvas(c,a,a);const g=tile.getContext('2d');
+ g.drawImage(art,a,a,a,a,0,0,a,a);
  g.globalCompositeOperation='destination-in';
- g.fillStyle=grad(g,0,0,160,0,[[0,'#00000000'],[.19,'#00000000'],[.38,'#000000b0'],[.5,'#000000ff'],[.62,'#000000b0'],[.81,'#00000000'],[1,'#00000000']]);
- g.fillRect(0,0,160,160);g.globalCompositeOperation='source-over';
+ g.fillStyle=grad(g,0,0,a,0,[[0,'#00000000'],[.12,'#00000000'],[.31,'#00000080'],[.44,'#000000ef'],[.5,'#000000ff'],[.56,'#000000ef'],[.69,'#00000080'],[.88,'#00000000'],[1,'#00000000']]);
+ g.fillRect(0,0,a,a);g.globalCompositeOperation='source-over';
  moonlitPhotoCache.set(art,tile);return tile;
 }
-export function moonlitPhotoRows(l,t){
- const n=112,span=l.h-l.hy,rows=[];
+// A bounded, continuous depth-to-texture mapping. Both water and reflected
+// light sample the SAME moving vertical interval, not unrelated random strips.
+export function moonlitPhotoRows(l,t,tile=256){
+ const n=160,span=l.h-l.hy,rows=[];
+ const curve=f=>.06+.88*Math.pow(f,.62)+Math.sin(Math.PI*f)*(.018*Math.sin(t*.9-f*8.5)+.008*Math.sin(t*1.6+f*13));
  for(let i=0;i<n;i++){
   const f=(i+.5)/n,phase=t*1.15-f*11.6,env=Math.sin(Math.PI*f);
-  const sy=clamp(2+152*f+env*(2.4*Math.sin(phase)+1.0*Math.sin(phase*1.7+t*.3)),1,155);
-  const sx=clamp(3+2.1*Math.sin(t*.38+f*5.6)+.8*Math.sin(phase),.1,6);
-  const y=l.hy+span*i/n,dy=span/n+.55;
-  const shift=l.u*(.002+.009*f)*Math.sin(phase*.8+t*.2);
-  const width=Math.min(l.w*.64,l.u*(.40+.24*f));
-  rows.push({f,sx,sy,y,dy,shift,width,alpha:.58+.19*Math.sin(phase)*env});
+  const sy=tile*curve(i/n),sh=tile*(curve((i+1)/n)-curve(i/n))+.35;
+  const sw=tile*(.94-.29*Math.pow(f,.70));
+  const sx=(tile-sw)*.5+tile*(.005+.022*f)*Math.sin(t*.38+f*5.6)+tile*.003*Math.sin(phase);
+  const y=l.hy+span*i/n,dy=span/n+.45;
+  const shift=l.u*(.002+.013*f)*Math.sin(phase*.8+t*.2);
+  const width=Math.min(l.w*.64,l.u*(.28+.25*f));
+  rows.push({f,sx,sw,sy,sh,y,dy,shift,width,alpha:.72+.14*Math.sin(phase)*env});
  }return rows;
 }
 function moonlitPhotoSky(c,l,t,art){
- const sway=1.5*Math.sin(t*.065),u=l.u,r=l.moonR;
- c.drawImage(art,163+sway,2,154,156,0,0,l.w,l.hy+1);
- const glow=c.createRadialGradient(l.cx,l.moonY,r*.42,l.cx,l.moonY,u*.34);
- glow.addColorStop(0,'rgba(111,162,235,.38)');glow.addColorStop(.10,'rgba(63,116,205,.27)');glow.addColorStop(.35,'rgba(39,79,151,.18)');glow.addColorStop(1,'rgba(23,51,106,0)');
+ const a=art.width/2,u=l.u,r=l.moonR,sway=a*.009*Math.sin(t*.065);
+ // The celestial disc stays fixed. Only the surrounding atmosphere drifts.
+ c.fillStyle='#101520';c.fillRect(0,0,l.w,l.hy+1);c.save();c.globalAlpha=.58;c.drawImage(art,a+a*.018+sway,a*.012,a*.955,a*.965,0,0,l.w,l.hy+1);c.restore();
+ const pulse=.97+.03*Math.sin(t*.42);
+ const glow=c.createRadialGradient(l.cx,l.moonY,r*.35,l.cx,l.moonY,u*.36);
+ glow.addColorStop(0,'rgba(125,170,255,'+(.48*pulse)+')');glow.addColorStop(.10,'rgba(78,119,229,'+(.34*pulse)+')');glow.addColorStop(.30,'rgba(46,81,169,.21)');glow.addColorStop(.67,'rgba(31,57,120,.065)');glow.addColorStop(1,'rgba(23,51,106,0)');
  c.fillStyle=glow;c.fillRect(0,0,l.w,l.hy+1);
+ const inner=c.createRadialGradient(l.cx,l.moonY,r*.55,l.cx,l.moonY,u*.093);
+ inner.addColorStop(0,'rgba(218,234,255,.54)');inner.addColorStop(.26,'rgba(141,189,255,.26)');inner.addColorStop(1,'rgba(94,149,244,0)');
+ c.fillStyle=inner;c.fillRect(l.cx-u*.10,l.moonY-u*.10,u*.20,u*.20);
+ // The newer atlas has a photographed-style disc inset from its tile border.
+ const crop=art.width===512?a*.79:a, mx=(a-crop)*.5,my=a+(a-crop)*.5;
  c.save();c.beginPath();c.arc(l.cx,l.moonY,r,0,Math.PI*2);c.clip();
- c.drawImage(art,0,160,160,160,l.cx-r,l.moonY-r,r*2,r*2);c.restore();
+ c.fillStyle='#dbe6f6';c.fillRect(l.cx-r,l.moonY-r,r*2,r*2);
+ c.drawImage(art,mx,my,crop,crop,l.cx-r,l.moonY-r,r*2,r*2);c.fillStyle='rgba(228,239,255,.22)';c.fillRect(l.cx-r,l.moonY-r,r*2,r*2);
+ c.restore();
 }
 function moonlitPhotoWater(c,l,t,art){
- const rows=moonlitPhotoRows(l,t),tile=moonlitReflectionTile(c,art);
+ const tile=moonlitReflectionTile(c,art),a=art.width/2,rows=moonlitPhotoRows(l,t,a);
  c.save();c.beginPath();c.rect(0,l.hy,l.w,l.h-l.hy);c.clip();
  c.fillStyle='#081321';c.fillRect(0,l.hy,l.w,l.h-l.hy);
- for(const a of rows)c.drawImage(art,a.sx,a.sy,152,1.8,0,a.y,l.w,a.dy);
+ for(const row of rows)c.drawImage(art,row.sx,row.sy,row.sw,row.sh,0,row.y,l.w,row.dy);
+ // A subdued blue atmospheric reflection near the horizon, behind the bright
+ // broken moonlight. The light texture is masked and deformed by the water.
+ const ambient=c.createRadialGradient(l.cx,l.hy,0,l.cx,l.hy,l.u*.53);
+ ambient.addColorStop(0,'rgba(37,71,133,.20)');ambient.addColorStop(.35,'rgba(23,46,88,.11)');ambient.addColorStop(1,'rgba(12,24,43,0)');
+ c.fillStyle=ambient;c.fillRect(0,l.hy,l.w,l.h-l.hy);
+ c.fillStyle=grad(c,0,l.hy,0,l.hy+l.h*.13,[[0,'rgba(16,24,39,.51)'],[.45,'rgba(12,20,34,.23)'],[1,'rgba(12,20,34,0)']]);c.fillRect(0,l.hy,l.w,l.h*.13);
  c.globalCompositeOperation='screen';
- for(const a of rows){c.globalAlpha=a.alpha;c.drawImage(tile,0,a.sy,160,1.8,l.cx+a.shift-a.width*.5,a.y,a.width,a.dy);}
+ for(const row of rows){c.globalAlpha=row.alpha;c.drawImage(tile,0,row.sy,a,row.sh,l.cx+row.shift-row.width*.5,row.y,row.width,row.dy);}
  c.globalAlpha=1;c.globalCompositeOperation='source-over';
- c.fillStyle=grad(c,0,l.hy,0,l.h,[[0,'rgba(13,25,44,.15)'],[.23,'rgba(5,9,19,.02)'],[1,'rgba(4,8,16,.24)']]);c.fillRect(0,l.hy,l.w,l.h-l.hy);
+ c.fillStyle=grad(c,0,l.hy,0,l.h,[[0,'rgba(13,25,44,.10)'],[.20,'rgba(5,9,19,.02)'],[.68,'rgba(4,8,16,.12)'],[1,'rgba(4,8,16,.25)']]);c.fillRect(0,l.hy,l.w,l.h-l.hy);
  c.restore();
- c.fillStyle=grad(c,0,l.hy-l.h*.012,0,l.hy+l.h*.035,[[0,'#101b2c00'],[.28,'#15243a30'],[1,'#101b2c00']]);c.fillRect(0,l.hy-l.h*.012,l.w,l.h*.047);
+ c.fillStyle=grad(c,0,l.hy-l.h*.012,0,l.hy+l.h*.035,[[0,'#101b2c00'],[.28,'#15243a24'],[1,'#101b2c00']]);c.fillRect(0,l.hy-l.h*.012,l.w,l.h*.047);
 }
 function moonlitResonance(c,w,h,s,t,m,img={}){
  const l=moonlitResonanceLayout(w,h),art=img['moonlit-art.webp'];
- if(art?.width===320&&art?.height===320){moonlitPhotoSky(c,l,t,art);moonlitPhotoWater(c,l,t,art);}else{moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);}moonlitResonanceRing(c,l,s,t);
+ if((art?.width===512||art?.width===320)&&art.height===art.width){moonlitPhotoSky(c,l,t,art);moonlitPhotoWater(c,l,t,art);}else{moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);}moonlitResonanceRing(c,l,s,t);
  // Vignette preserves the central moonlight path and the dark outer water.
  const v=c.createRadialGradient(l.cx,h*.45,l.u*.16,l.cx,h*.45,Math.max(w,h)*.69);
  v.addColorStop(0,'#00000000');v.addColorStop(.58,'#00000000');v.addColorStop(1,'#00000045');c.fillStyle=v;c.fillRect(0,0,w,h);

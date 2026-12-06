@@ -1914,8 +1914,8 @@ console.log('HUD upper photo panel and raised text in all four aspect ratios: PA
 {
  const {moonlitResonanceLayout,moonlitResonanceBars,moonlitPhotoRows}=await import('../web/engine.js');
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
-  const l=moonlitResonanceLayout(w,h);assert(l.moonR>l.u*.0215);
-  for(const t of [0,1.2,7.6,15.3]){const rows=moonlitPhotoRows(l,t);assert.equal(rows.length,112);assert.deepEqual(rows,moonlitPhotoRows(l,t));assert(rows.every(a=>a.sx>=0&&a.sx+152<=160&&a.sy>=0&&a.sy+1.8<=160&&a.width>0&&a.alpha>=0&&a.alpha<=1));assert.notDeepEqual(rows,moonlitPhotoRows(l,t+.1));}
-  for(const band of [2,24,40,49,63]){const s=emptySignal();s.bands[band]=.4;const bars=moonlitResonanceBars(w,h,s,2);assert.equal(bars.filter(b=>b.band===band&&b.height>0).length,2);}
+  const l=moonlitResonanceLayout(w,h);assert(Math.abs(l.moonR/l.u-.0275)<1e-10);
+  for(const t of [0,1.2,7.6,15.3]){const rows=moonlitPhotoRows(l,t);assert.equal(rows.length,160);assert.deepEqual(rows,moonlitPhotoRows(l,t));assert(rows.every((a,i)=>a.sx>=0&&a.sx+a.sw<=256&&a.sy>=0&&a.sy+a.sh<=256&&a.sh>0&&a.width>0&&a.alpha>=0&&a.alpha<=1&&(i===0||a.sy>rows[i-1].sy)));assert(rows[0].sw>rows[159].sw&&rows[0].width<rows[159].width);assert.notDeepEqual(rows,moonlitPhotoRows(l,t+.1));}
+  for(let band=0;band<64;band++){const s=emptySignal();s.bands[band]=.4;const bars=moonlitResonanceBars(w,h,s,2);assert.equal(bars.filter(b=>b.band===band&&b.height>0).length,2);assert(bars.filter(b=>b.band===band).every(b=>b.height<l.u*.18));}
  }
 }
