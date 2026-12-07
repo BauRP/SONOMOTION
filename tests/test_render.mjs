@@ -3234,3 +3234,25 @@ for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const mesh=M.hudTerra
 return n;})();
  console.log('Selected scene material refinements: '+count+' assertions PASS');
 }
+
+// Scene motion details: phase continuity, frequency localization and bounded optics.
+{
+ const M=await import('../web/engine.js');
+ const count=(()=>{let n=0;const ok=(a,msg)=>{n++;if(!a)throw Error(msg||'scene motion '+n);};
+for(const v of [0,.001,.03,.1,.25,.5,.9,1]){
+const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=v;s.mid=v;s.high=v;s.energy=v;
+for(const time of [0,.27,1.4,8.2]){const p=M.sunsetRippleCrests({alpha:v*.14,phase:.5},time);ok(p.length===5&&p.every(q=>q.start>=0&&q.end<=Math.PI&&q.alpha<=v*.14));
+const beam={x:20,y:30,tx:160,ty:90,spread:40,level:v},dust=M.clubBeamDust(beam,{level:v},1,time);ok(dust.length===(v?12:0)&&dust.every(q=>q.x>20&&q.x<160&&q.y>20&&q.y<100&&q.alpha<=.23));const motion=M.miamiPalmMotion(time,3,v);ok(motion.tip>=5.3-1e-8&&motion.tip<=12.7+1e-8&&Math.abs(motion.angle)<=.032+1e-8&&motion.stretch>=.989-1e-9&&motion.stretch<=1.011+1e-9);}
+for(const p of M.walkDrawstringPose(v*2-1))ok(p.ey>=-109&&p.ey<=-107&&p.ex>=8&&p.ex<=13);
+const r=M.retroHeadlightLensRays(613,425,1,v);ok(r.length===4&&r.every(p=>Math.hypot(p.ex-613,p.ey-425)<=18+1e-9&&p.alpha<=.27));if(!v)ok(r.every(p=>p.alpha===0));
+const wax=M.cassetteWaxCore(v,.5);ok(wax.alpha<=.45&&wax.radius<=.035);
+for(const p of M.haloCoverRays(s,100)){const q=M.haloRayBead(p);ok(q.r===p.outer&&q.alpha<=p.alpha&&q.size>0);}
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const u=Math.min(w,h),stage=M.stageWaveAccents(M.stageWavePoints(s,w,h),s);ok(stage.length===126&&stage.every(q=>q.alpha<=.48));if(!v)ok(stage.every(q=>q.alpha===0));const mesh=M.hudTerrainRows(w,w*.9,s,h*.8,h*.12,h*.3),j=M.hudRibJunctionTails(mesh,s);ok(j.length===(v?64:0)&&j.every(q=>Number.isFinite(q.ey)&&q.alpha<=.2592+1e-7));
+const fog=M.radioFogStreaks(w,h*.65,s,1);ok(fog.length===10&&fog.every(q=>q.x>0&&q.x<w&&q.y>0&&q.y<h*.65&&q.alpha<=.14));
+const nodes=M.avatarPcmNodes([{x:1,a:2},{x:4,a:5}],[v,-v],u);ok(nodes.length===(v>=.45?2:0)&&nodes.every(q=>q.alpha<=.55));
+const pts=M.glitchWaveCurve(s,w,h,1),local=M.glitchPeakLocalTrace(pts,s);ok(local.length===159&&local.every(q=>q.alpha<=.37));if(!v)ok(local.every(q=>q.alpha===0));}}
+const beam={x:20,y:30,tx:160,ty:90,spread:40,level:1};ok(JSON.stringify(M.clubBeamDust(beam,{level:1},1,0))!==JSON.stringify(M.clubBeamDust(beam,{level:1},1,1)));
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;s.wave[i]=1;const j=M.hudRibJunctionTails(M.hudTerrainRows(1280,1100,s,550,90,200),s);ok(j.length===1);const a=M.stageWaveAccents(M.stageWavePoints(s,1280,720),s);ok(a.filter(p=>p.alpha>0).length<=4);const g=M.glitchPeakLocalTrace(M.glitchWaveCurve(s,1280,720,1),s);ok(g.filter(p=>p.alpha>0).length<=3);}
+return n;})();
+ console.log('Selected scene motion details: '+count+' assertions PASS');
+}
