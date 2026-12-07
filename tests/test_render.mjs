@@ -1,3 +1,4 @@
+import {sunsetWater} from '../web/engine.js';
 import {haloLightBufferSize} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster} from './raster_snapshot.mjs';
@@ -280,8 +281,8 @@ console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationar
   assert(sunsetWaterRings(w,h,{...q,sunsetPulse:{amount:.4,age:6}},0)[0].rx>sunsetWaterRings(w,h,{...q,sunsetPulse:{amount:.8,age:2}},0)[0].rx);
   for(let f=0;f<=100;f++)for(let i=0;i<60;i++){const v=sunsetWaterShift(f/100,i/60);assert(Math.abs(v)<=5.02);assert(Math.abs(v-sunsetWaterShift(f/100,(i+1)/60))<.13);assert(Math.abs(v-sunsetWaterShift(Math.min(1,f/100+3/406),i/60))<.8);}
  }
- // Actual Canvas: reflection ripples remain below the deck; fixed audio
- // and text leave upper artwork unchanged except for the two rotating reels.
+ // Actual Canvas: isolate the water pass from independently animated sky and sea.
+ // Upper region must be unchanged by water alone; reels and full scene must seek deterministically.
  for(const [w,h] of [[640,360],[360,640]]){
   const can=new Canvas(w,h),g=can.getContext('2d'),sig=emptySignal(),p={scene:'sunset'},m={title:'STATIC',artist:'Artist',track:'Song'};
   sig.bands.fill(.65);
@@ -291,7 +292,11 @@ console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationar
   const reelBoxes=[151,246].map(px=>({x:w/2-layout.bw/2+px*layout.bw/390,y:layout.cy-layout.bh/2+142*layout.bh/190,rx:8*layout.bw/390+2,ry:8*layout.bh/190+2}));
   const changed=[0,0];let outside=0;
   for(let y=0;y<top-2;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(upper[i]===later[i]&&upper[i+1]===later[i+1]&&upper[i+2]===later[i+2]&&upper[i+3]===later[i+3])continue;const j=reelBoxes.findIndex(b=>Math.abs(x-b.x)<=b.rx&&Math.abs(y-b.y)<=b.ry);if(j<0)outside++;else changed[j]++;}
-  assert.equal(outside,0,'Water animation must not alter the sky or stationary radio parts');
+  assert(outside>0,'Independently animated clouds and sea must visibly move');
+  const water=new Canvas(w,h),wg=water.getContext('2d'),waterOnly=(time)=>{wg.clearRect(0,0,w,h);sunsetWater(wg,w,h,sig,time,layout);};
+  waterOnly(0);const staticUpper=Buffer.from(readRaster(wg,0,0,w,top-2).data),waterLower=Buffer.from(readRaster(wg,0,top,w,h-top).data);
+  waterOnly(.7);assert(staticUpper.equals(Buffer.from(readRaster(wg,0,0,w,top-2).data)),'Water-only pass must not reach sky or radio');assert(!waterLower.equals(Buffer.from(readRaster(wg,0,top,w,h-top).data)),'Isolated water must animate');
+  waterOnly(0);assert(waterLower.equals(Buffer.from(readRaster(wg,0,top,w,h-top).data)),'Isolated water must seek deterministically');
   assert(changed.every(n=>n>0),'Both tape reels must visibly rotate');
   assert(!lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water ripples must animate');
   render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water must be deterministic');assert(upper.equals(Buffer.from(readRaster(g,0,0,w,top-2).data)),'Radio and sky must be deterministic on seek');
@@ -3551,3 +3556,21 @@ return n;
  }
  return n;
 })(M);console.log('Active scene shared geometry and material refinement: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');let count=0;const ok=(v,m)=>{if(!v)throw Error(m);count++;};const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const time of [0,.17,.7,3,60,3600])for(const v of [0,.01,.25,.65,1]){
+ const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.high=s.mid=s.bass=s.energy=v;
+ for(const side of [-1,1])for(const q of M.stageBeamFilaments(M.stageIndependentLamp(1280,720,time,s,side),s,time,side)){const p=M.stageFilamentCore(q);ok(p.alpha===q.alpha&&p.a.every((x,i)=>Math.abs(x-q.a[i]-(q.b[i]-q.a[i])*.16)<1e-9),'stage core');}
+ for(const p of M.sunsetPools(1280,720))for(const q of M.sunsetWaterFacets(p,s,time)){const a=M.sunsetFacetHighlight(q);ok(a.span<=q.span&&a.alpha<=q.alpha&&a.y<=q.y+q.thickness,'water highlight');}
+ for(const q of M.walkHoodCords(time)){const f=M.walkCordFiber(q);ok(f.a[1]>q.a[1]&&f.a[1]<f.b[1]&&f.b[1]<f.c[1]&&f.c[1]<q.end[1],'cord fiber');}
+ const club=M.clubDisplaySpectrum(s,0,200,50,40),radio=M.radioDisplayBars(s,0,0,200,80);for(const [bars,base,max] of [[club,50,40],[radio,radio[0].base,24]]){const p=M.localGlassColumns(bars,base,max,.16);ok(p.length===bars.filter(b=>b.height>0).length&&p.every(q=>q.y>=base-max-1e-9&&q.y+q.height<=base+1e-9&&q.alpha<=.16),'glass');}
+ for(let i=0;i<12;i++){const a=Array(12).fill(0);a[i]=v;for(const p of M.haloIsolatedRibs({body:v,flash:v},1,a)){const z=M.haloRibCapGeometry(p,0,1);ok(z.inner<=z.r&&z.r<=z.outer&&z.alpha===p.alpha,'cap');}}
+ const mesh=Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i,100-j*2]));for(let i=0;i<64;i++){const b=Array(64).fill(0);b[i]=v;const a=M.hudIsolatedCrestPlan(mesh,b,720);ok(a.length===(v>.008?1:0)&&a.every(q=>q.end>=q.y&&q.end<=mesh[8][i][1]),'hud isolated');}
+ for(const b of M.miamiNeonBars(1280,720,s)){const p=M.miamiSpectrumCore(b,720),q=M.miamiCoreFacet(p);ok(q.x>=p.x&&q.x+q.width<=p.x+p.width+1e-9&&q.height<=p.height&&q.alpha<=p.alpha,'miami facet');}
+ const segments=M.avatarRingSegments(s,100);ok(equal(M.avatarRingSurfaceBatches(s,100),M.avatarRingSurfaceBatches(s,100,segments)),'avatar shared geometry');
+ for(const p of M.cassetteWindowColorCells(M.cassetteWindowSpectrum(s,1280,720)).map(M.cassetteCoreTaper)){const q=M.cassetteCoreGlint(p);ok(q.x>=p.x&&q.x+q.width<=p.x+p.w+1e-9&&q.y+q.height<=p.y+p.h+1e-9&&q.alpha<=p.alpha,'cassette glint');}
+ const points=[[0,0],[0,0],[0,0],[4,3],[4,3]];const normals=M.glitchWaveNormals(points);ok([...normals.values()].every(n=>Math.abs(n[0]+.6)<1e-9&&Math.abs(n[1]-.8)<1e-9),'continuous coincident normals');
+ for(const q of M.retroHeadlightRoadPlan([v,0],time,true))ok(M.retroHeadlightRoadSplit(q).every(z=>Math.abs(z.x-q.x)+z.width<=q.width*(1-.30*.68)+1e-9),'road glints within taper');
+}
+for(let i=0;i<96;i++){const bars=Array.from({length:96},(_,j)=>({x:j*2,width:1,height:j===i?12:0,v:j===i?.5:0}));const p=M.localGlassColumns(bars,30,20,.16);ok(p.length===1&&p[0].x>=bars[i].x&&p[0].x+p[0].width<=bars[i].x+1,'no glass light across silence');}
+console.log('Active scene localized optical geometry: '+count+' assertions PASS');}
