@@ -3127,3 +3127,16 @@ for(let j=0;j<3;j++)for(let i=0;i<22;i++){const p=M.sunsetWaterStrokePlan[j][i];
 for(const p of M.miamiShoreReedPlan){ok(p.x>0&&p.x<270);ok(p.height>=.006&&p.height<=.029+1e-12);ok(Math.abs(p.lean)<=.5+1e-12);}
 console.log('Selected scene optics and geometry: '+count+' assertions PASS');
 }
+
+// Selected scene optical details, segmented display and blocking vinyl intro geometry.
+{
+ const M=await import('../web/engine.js');
+
+let count=0;const ok=(v,msg)=>{count++;if(!v)throw Error(msg||'scene regression');};
+for(let i=0;i<=1500;i++){const h=i/100,{whole,part}=M.sunsetSegmentFill(h);ok(whole===Math.floor(h)&&part>=0&&part<1);ok(whole+part===h);}
+for(let i=0;i<=100;i++){const v=i/100;ok(M.stageIgnitionLight(v,v)>=.64&&M.stageIgnitionLight(v,v)<=.82+1e-12);ok(M.clubConeEdgeLight(v)>=0&&M.clubConeEdgeLight(v)<=.22+1e-12);ok(M.hudPanelTip(v,40)>=0&&M.hudPanelTip(v,40)<=3.6+1e-12);const a=M.avatarLocalRim({mid:v,high:0});ok(a[0]>=0&&a[0]<=.34&&a[1]===0);ok(M.cassetteWaxHighlight(v,v)>=0&&M.cassetteWaxHighlight(v,v)<=.30);}
+ok(M.stageIgnitionLight(0,1)===.64);ok(M.clubConeEdgeLight(0)===0);ok(M.hudPanelTip(0,40)===0);
+for(const [w,h] of [[1072,604],[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[720,900]]){const l=M.sunsetVinylLayout(w,h),start=M.sunsetVinylPose(l,0),end=M.sunsetVinylPose(l,4.1);ok(start.size>=end.size);ok(Math.abs(end.x-l.coverX)<1e-8&&Math.abs(end.recordX-l.recordX)<1e-8);let previous=start.size;
+for(let i=0;i<=246;i++){const p=M.sunsetVinylPose(l,i/60);ok(p.size<=previous+1e-8,'size must not grow');previous=p.size;ok(p.x>=-1e-8&&p.y>=-1e-8&&p.x+p.size<=w+1e-8&&p.y+p.size<=h+1e-8,'cover bounds');ok(p.recordX-p.size/2>=-1e-8&&p.recordX+p.size/2<=w+1e-8&&p.recordY-p.size/2>=-1e-8&&p.recordY+p.size/2<=h+1e-8,'record bounds');ok(Math.abs((p.x+p.recordX+p.size/2)/2-w/2)<1e-8,'center');}}
+console.log('Selected scene detail and vinyl intro geometry: '+count+' assertions PASS');
+}
