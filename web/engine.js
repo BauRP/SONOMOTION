@@ -10415,24 +10415,24 @@ export function digitalFireTongue(b,d,l,t){
  const v=b.flame;if(v<=0)return null;
  const h=b.height,top=d.base-h,phase=t*(7.1+1.7*stageHash(b.i,1,4190))+b.i*1.67;
  const sway=(Math.sin(phase)*.55+Math.sin(phase*.59+1.2)*.45)*d.step*(.18+.58*v);
- const rise=Math.min(h*.26,l.amp*.10)*v*(.70+.30*Math.sin(phase*1.37+.4));
+ const rise=Math.min(h*.42,l.amp*.19)*v*(.70+.30*Math.sin(phase*1.37+.4));
  const tip=Math.max(l.base-l.amp*1.12,top-rise);
  return {x:b.x,top,tip,sway,width:d.step*(.39+.27*v),power:v};
 }
 export function digitalFireReflectionPlan(l,d,t,n=48){
- if(!d.active)return [];
+ if(!d.bars.some(b=>b.flame))return [];
  const floor=l.h-l.base,depth=Math.min(floor*.94,l.amp*1.25),vanish=d.start+d.span*.48;
  return Array.from({length:n},(_,i)=>{
   const z0=i/n,z1=(i+1)/n,z=(z0+z1)/2;
   const sy0=l.amp*1.14*z0,sy1=l.amp*1.14*z1;
   const y0=l.base+depth*z0,y1=l.base+depth*z1,stretch=1+.21*z;
   const grain=stageNoise(z*36,4.1,4195),ripple=(Math.sin(z*96+t*2.1)+.45*Math.sin(z*181-t*1.6))*d.step*(.09+.62*z);
-  return {sy0,sy1,y0,y1,x:vanish*(1-stretch)+ripple,width:l.w*stretch,alpha:(.76*Math.pow(1-z,1.75)+.015)*(.34+.66*grain)};
+  return {sy0,sy1,y0,y1,x:vanish*(1-stretch)+ripple,width:l.w*stretch,alpha:(.94*Math.pow(1-z,1.22)+.025)*(.55+.45*grain)};
  });
 }
 const digitalFireBuffers=new WeakMap();
 function digitalFireBuffer(c,l){
- const scale=Math.min(1,900/l.w),W=Math.max(1,Math.round(l.w*scale)),H=Math.max(1,Math.ceil(l.base*scale));
+ const scale=Math.min(1,900/l.w),W=Math.max(1,Math.round(l.w*scale)),H=Math.max(1,Math.ceil((l.base+3*l.k)*scale));
  let a=digitalFireBuffers.get(c);
  if(!a||a.width!==W||a.height!==H){a=stageCanvas(c,W,H);digitalFireBuffers.set(c,a);}
  return a;
@@ -10446,28 +10446,38 @@ function digitalFloorMask(c,art){
  try{
   g.drawImage(art,0,cut,iw,ih-cut,0,0,W,H);
   const im=g.getImageData(0,0,W,H),d=im.data;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255,rough=stageNoise(x*.21,y*.46,4198);d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(255*clamp(.18+v*2.7+rough*.37));}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255,rough=stageNoise(x*.21,y*.46,4198);d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(255*clamp(.32+v*3.5+rough*.33));}
   g.putImageData(im,0,0);digitalFloorMasks.set(art,mask);return mask;
  }catch{return null;}
+}
+// Flame body and fine, continuous turbulent filaments share the measured bar.
+export function digitalFireShape(b,d,l,t){
+ const p=digitalFireTongue(b,d,l,t);if(!p)return null;
+ const h=b.height,v=b.flame,step=d.step,phase=b.i*2.399+t*(5.2+stageHash(b.i,0,4201)*3.4),rise=Math.max(0,p.top-p.tip);
+ const bend=z=>step*v*(Math.sin(phase-z*6.4)*.75+Math.sin(phase*.63-z*11.1+1.7)*.36)*z*z;
+ const width=z=>step*(.30+.20*v)*(1-z)**.7*(.82+.18*Math.sin(phase+z*8.7));
+ const points=Array.from({length:9},(_,i)=>{const z=i/8;return {x:b.x+bend(z),y:p.top+h*.37-(h*.37+rise)*z,r:width(z)};});
+ return {points,phase,power:v,tip:p.tip};
 }
 function digitalFireInk(g,d,l,t){
  const base=l.base,thickness=Math.max(1.15*l.k,d.step*.57);
  for(const b of d.bars){
   if(!b.flame)continue;
-  const top=base-b.height,v=b.flame,tip=digitalFireTongue(b,d,l,t),width=thickness;
-  const fire=grad(g,0,base,0,top,[[0,'#fffef4'],[.17,'#fff9dd'],[.35,'#ffd767'],[.57,'#ff8a18'],[.79,'#f23b0d'],[1,'#ba1009']]);
-  // Soft red exterior follows the same individual bar, never a separate blob.
-  g.save();g.globalAlpha=.13+.16*v;
-  line(g,[[b.x,base],[b.x,top]],'#ff4c0a',width*(2.5+v));g.restore();
-  if(tip&&tip.tip<top){
-   const q=tip,flame=grad(g,0,base,0,q.tip,[[0,'#fffce8'],[.30,'#ffbd36'],[.63,'#fb4c0d'],[1,'rgba(157,12,6,0)']]);
-   g.save();g.globalAlpha=.45+.42*v;g.beginPath();g.moveTo(q.x-q.width,base-Math.min(b.height*.37,18*l.k));
-   g.bezierCurveTo(q.x-q.width*1.1,top+b.height*.35,q.x+q.sway-q.width*.62,top+q.width,q.x+q.sway*.92,q.tip);
-   g.bezierCurveTo(q.x+q.sway+q.width*.54,top+q.width,q.x+q.width*1.06,top+b.height*.26,q.x+q.width,base-Math.min(b.height*.37,18*l.k));g.closePath();g.fillStyle=flame;g.fill();g.restore();
+  const top=base-b.height,v=b.flame,shape=digitalFireShape(b,d,l,t),width=thickness;
+  const heat=clamp((b.height-3*l.k)/(l.amp*.35));
+  const fire=grad(g,0,base,0,top,[[0,'#fffffa'],[.19,'#fff9e1'],[.36,'#ffd470'],[.60,'#ff871d'],[.82,'#f43b13'],[1,heat>.55?'#c51b0b':'#ff6e24']]);
+  g.save();g.globalAlpha=.12+.16*v;line(g,[[b.x,base],[b.x,top]],'#ff430c',width*(2.7+v));g.restore();
+  if(shape){
+   const pts=shape.points,flame=grad(g,0,pts[0].y,0,shape.tip,[[0,'rgba(255,184,64,.08)'],[.25,'rgba(255,111,14,.58)'],[.62,'rgba(235,47,9,.75)'],[1,'rgba(166,11,3,.06)']]);
+   g.save();g.globalAlpha=.35+.62*v;g.fillStyle=flame;g.beginPath();g.moveTo(pts[0].x-pts[0].r,pts[0].y);
+   for(const p of pts.slice(1))g.lineTo(p.x-p.r,p.y);for(const p of pts.slice().reverse())g.lineTo(p.x+p.r,p.y);g.closePath();g.fill();
+   if(v>.27){
+    g.globalAlpha=v*.48;g.strokeStyle=grad(g,0,top+b.height*.23,0,shape.tip,[[0,'rgba(255,212,107,.12)'],[.42,'rgba(255,113,24,.76)'],[1,'rgba(255,38,6,0)']]);g.lineWidth=Math.max(.45*l.k,width*.17);g.lineCap='round';g.beginPath();
+    for(let j=0;j<pts.length;j++){const p=pts[j],x=p.x+p.r*.60*Math.sin(shape.phase+j*1.17);if(j)g.lineTo(x,p.y);else g.moveTo(x,p.y);}g.stroke();
+   }g.restore();
   }
   line(g,[[b.x,base],[b.x,top]],fire,width);
-  const root=Math.min(b.height*.30,Math.max(2*l.k,b.height*.18));
-  line(g,[[b.x,base],[b.x,base-root]],'#fffef7',width*.58);
+  const root=Math.min(b.height*.29,Math.max(2*l.k,b.height*.16));line(g,[[b.x,base],[b.x,base-root]],'#fffffa',width*.64);
  }
 }
 const digitalReflectionBuffers=new WeakMap();
@@ -10477,19 +10487,19 @@ function digitalFireReflection(c,flame,d,l,t,art,crop){
  let a=digitalReflectionBuffers.get(c);if(!a||a.width!==W||a.height!==H){a=stageCanvas(c,W,H);digitalReflectionBuffers.set(c,a);}
  const g=a.getContext('2d');g.save();try{
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
-  const fy=flame.height/l.base;
+  const fy=flame.height/(l.base+3*l.k),root=l.base*fy;
   // Reflect the actual rendered flames, strip by strip, with depth fade,
   // horizontal distortion and perspective; no independent light circles.
   for(const q of rows){
-   const y1=Math.min(flame.height,q.sy1*fy),y0=Math.min(flame.height,q.sy0*fy),sh=y1-y0;
+   const y1=Math.min(root,q.sy1*fy),y0=Math.min(root,q.sy0*fy),sh=y1-y0;
    if(sh<=0)continue;
    g.save();g.globalAlpha=q.alpha;g.translate(q.x*sx,(q.y1-l.base)*sy);g.scale(1,-1);
-   g.drawImage(flame,0,flame.height-y1,W,sh,0,0,q.width*sx,(q.y1-q.y0)*sy+.65);g.restore();
+   g.drawImage(flame,0,root-y1,W,sh,0,0,q.width*sx,(q.y1-q.y0)*sy+.65);g.restore();
   }
   const mask=digitalFloorMask(c,art);
   if(mask){g.globalCompositeOperation='destination-in';g.drawImage(mask,crop*mask.width,0,(1-2*crop)*mask.width,mask.height,0,0,W,H);}
  }finally{g.restore();}
- c.save();c.beginPath();c.rect(0,l.base,l.w,floor);c.clip();c.globalCompositeOperation='screen';c.globalAlpha=.91;c.drawImage(a,0,l.base,l.w,floor);c.restore();
+ c.save();c.beginPath();c.rect(0,l.base,l.w,floor);c.clip();c.globalCompositeOperation='screen';c.globalAlpha=.58;c.filter='blur('+Math.max(1,2.3*l.k)+'px)';c.drawImage(a,0,l.base,l.w,floor);c.filter='none';c.globalAlpha=.58;c.drawImage(a,0,l.base,l.w,floor);c.restore();
 }
 function digitalFloor(c,w,h,s,t,m,images){
  const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,t,l),{k,base}=l,floor=h-base,art=images?.['digital-floor-art.webp'];
@@ -10509,11 +10519,11 @@ function digitalFloor(c,w,h,s,t,m,images){
   const vanish=w*.48;for(let j=-4;j<=4;j++){const end=vanish+j*w*.34;line(c,[[vanish+(end-vanish)*.09,base],[end,h]],'#03070b',Math.max(1,2*k));}
   for(const z of [.10,.21,.39,.64,.91])line(c,[[0,base+floor*z],[w,base+floor*z]],'rgba(2,5,9,.7)',1+2*z*k);
  }
- if(d.active>0){
-  const fire=digitalFireBuffer(c,l),g=fire.getContext('2d');g.save();try{g.setTransform(fire.width/w,0,0,fire.height/base,0,0);g.clearRect(0,0,w,base);digitalFireInk(g,d,l,t);}finally{g.restore();}
+ if(d.bars.some(b=>b.flame)){
+  const fire=digitalFireBuffer(c,l),g=fire.getContext('2d');g.save();try{g.setTransform(fire.width/w,0,0,fire.height/(base+3*k),0,0);g.clearRect(0,0,w,base+3*k);digitalFireInk(g,d,l,t);}finally{g.restore();}
   digitalFireReflection(c,fire,d,l,t,art,crop);
-  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.20;c.drawImage(fire,-1.5*k,-2*k,w+3*k,base+2*k);c.restore();
-  c.drawImage(fire,0,0,w,base);
+  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.20;c.drawImage(fire,-1.5*k,-2*k,w+3*k,base+5*k);c.restore();
+  c.drawImage(fire,0,0,w,base+3*k);
  }
  const thickness=Math.max(1.15*k,d.step*.57);
  for(const b of d.bars)if(!b.flame)line(c,[[b.x,base-b.height],[b.x,base]],'#fffdf5',thickness);

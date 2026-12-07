@@ -3624,3 +3624,14 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  let min=255,max=0;for(let y=500;y<700;y+=3)for(let x=900;x<1400;x+=3){const i=(y*1536+x)*4;min=Math.min(min,raw[i]);max=Math.max(max,raw[i]);}ok(max>min,'native asphalt detail');
  console.log('Final two directions: '+n+' native brush / HD atlas assertions PASS');
 }
+
+
+{const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=M.digitalFloorLayout(w,h),s=M.emptySignal();s.bands[47]=1;
+  const d=M.digitalFloorDrive(s,2,l),b=d.bars.find(q=>q.flame>.5),a=M.digitalFireShape(b,d,l,2),z=M.digitalFireShape(b,d,l,2.1);
+  assert(a.points.every((p,i)=>!i||p.y<=a.points[i-1].y));assert.equal(a.points.at(-1).r,0);assert.notDeepEqual(a,z);
+  s.bands.fill(.000001);assert.equal(M.digitalFireReflectionPlan(l,M.digitalFloorDrive(s,2,l),2).length,0);
+ }
+ console.log('Digital fire continuous filaments, taper and silent reflection gate PASS');
+}
