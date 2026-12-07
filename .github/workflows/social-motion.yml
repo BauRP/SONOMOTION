@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/social-motion.yml'
       - 'tests/test_social_motion.mjs'
+      - 'tests/raster_snapshot.mjs'
       - 'web/engine.js'
       - 'web/audio-worker.js'
       - 'make_presets.py'

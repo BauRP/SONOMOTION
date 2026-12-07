@@ -1,3 +1,4 @@
+import {readRaster} from './raster_snapshot.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
@@ -131,13 +132,13 @@ try{
   try{
    for(let i=0;i<frameCount(fps);i++){
     const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
-    const bytes=Buffer.from(ctx.getImageData(0,0,w,h).data);
+    const bytes=Buffer.from(readRaster(ctx,0,0,w,h).data);
     if(previous){const delta=difference(previous,bytes);deltas.push(delta);if(previous.equals(bytes))identical++;}
     if(i%2===0||i===frameCount(fps)-1)reference.set(i,hash(bytes));
     if(i%120===0)console.log(p.id+' 60fps '+i+'/'+frameCount(60));
     if([30,60,90,120].includes(i)){
      const quiet=emptySignal();quiet.duration=seconds;render(ctx,p,model,quiet,t,w,h,images);
-     samplesAt[i]=difference(bytes,ctx.getImageData(0,0,w,h).data);
+     samplesAt[i]=difference(bytes,readRaster(ctx,0,0,w,h).data);
     }
     previous=bytes;
     await new Promise((resolve,reject)=>encoder.stdin.write(bytes,e=>e?reject(e):resolve()));
@@ -148,7 +149,7 @@ try{
   assert(Object.values(samplesAt).some(x=>x>0),p.id+' no measured audio response');
   for(const [i,expected] of [...reference].filter(([i])=>[0,30,60,90,120,frameCount(fps)-1].includes(i)).reverse()){
    const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
-   assert.equal(hash(ctx.getImageData(0,0,w,h).data),expected,p.id+' seek frame '+i);
+   assert.equal(hash(readRaster(ctx,0,0,w,h).data),expected,p.id+' seek frame '+i);
   }
   // Render 30 FPS independently at the same absolute timestamps; verify
   // every even frame against the original 60 FPS sequence before encoding.
@@ -157,7 +158,7 @@ try{
   try{
    for(let i=0;i<frameCount(30);i++){
     const t=i/30;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
-    const bytes=Buffer.from(ctx.getImageData(0,0,w,h).data);
+    const bytes=Buffer.from(readRaster(ctx,0,0,w,h).data);
     assert.equal(hash(bytes),reference.get(i*2),p.id+' 30/60 FPS mismatch '+i);
     if(i%120===0)console.log(p.id+' 30fps '+i+'/'+frameCount(30));
     await new Promise((resolve,reject)=>half.stdin.write(bytes,e=>e?reject(e):resolve()));

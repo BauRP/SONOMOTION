@@ -1,5 +1,8 @@
 # Архитектура 0.1
 
+## 07.12.2026 — стабилизация: исправление растровой проверки Skia 3.0.8
+readRaster(ctx,x,y,w,h) в tests/raster_snapshot.mjs извлекает полный raw RGBA из Skia Canvas, проверяет длину и копирует прямоугольник по строкам, вне холста оставляет нулевые пиксели. test_render проверяет все 655360 альфа-пар №50 по координатам полного снимка, а не повторными чтениями; остальные растровые assert в test_render/test_layers/test_social_art/test_social_motion используют тот же источник. Регрессия проверяет сохранение альфы и PNG при повторных измерениях. Production web/engine.js, assets и контракты экспорта не изменены этим коммитом.
+
 ## 07.12.2026 — стабилизация: быстрая отмена экспорта, сетевые таймауты и загрузка графики
 В job state добавляется временный upload_socket под глобальным LOCK. Handler.read_export_upload устанавливает прежний 180с deadline и возвращает socket timeout, interrupt_export_upload выполняет shutdown(SHUT_RD) до per-job lock, без удаления рабочих данных пока lock занят. Handler.timeout=15 применяется к неактивным сетевым операциям; в анализе восстанавливается предыдущее значение, отмена не блокируется на передаче. app artworkRefreshPending/flushArtworkRefresh сохраняют dirty flag без таймерного опроса на playback/export, повторное использование decode ограничено совпадающей ревизией. libraryRequest ограничивает startup 30с и touch 10с, waitAsset ограничивает stock decode и первоначальную загрузку шрифта. Windows workflow concurrency coalesces pending push runs, manual uses run_id; social-motion ограничивает параллелизм, матрица не сокращена. Регрессионный тест реального сокета дополняет существующие проверки отмены.
 

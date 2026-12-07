@@ -1,3 +1,4 @@
+import {readRaster} from './raster_snapshot.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {render,emptySignal,drawGlitchTitle,drawGlitchTitleMask,glitchTitleLayout,layerMotion,rhythmEnvelope,signalAt,invalidateTextMetrics,reactionValue,spectrumLevels,layoutText,reactionColor,waveformPoints,layerSize,particlePositions,tempoAtFrame,localRhythm,musicalParticleLevels,textClusters,sceneCaption,layerMedia,visualWaveSample,interpolatedWave} from '../web/engine.js';
@@ -194,9 +195,9 @@ console.log('Caption height and fractional layout preserve all explicit lines: P
   for(const [w,h] of [[320,180],[180,320]]){
    const can=new Canvas(w,h),ctx=can.getContext('2d');
    render(ctx,p,{},quiet,0,w,h,images);
-   const first=ctx.getImageData(w/2,h/2,1,1).data;assert(first[0]>240&&first[2]<20);
+   const first=readRaster(ctx,w/2,h/2,1,1).data;assert(first[0]>240&&first[2]<20);
    render(ctx,p,{},quiet,0,w,h,{...images,[key]:replacement});
-   const second=ctx.getImageData(w/2,h/2,1,1).data;assert(second[0]<20&&second[2]>240);
+   const second=readRaster(ctx,w/2,h/2,1,1).data;assert(second[0]<20&&second[2]>240);
   }
  }
  assert.equal(layerMedia({asset:'fallback.png'},{'undefined':replacement,'fallback.png':fallback}),fallback);
@@ -410,7 +411,7 @@ for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const can=new Canvas(w,h),ctx=can.getContext('2d'),title='j\u0301 Қазақша\nҒажап English\nРусский текст',b=glitchTitleLayout(w,h);
  function paint(hit,value=title){
   ctx.clearRect(0,0,w,h);drawGlitchTitle(ctx,value,w,h,Math.PI/58,hit);
-  const pixels=ctx.getImageData(0,0,w,h).data;
+  const pixels=readRaster(ctx,0,0,w,h).data;
   let ink=0,minX=w,maxX=-1,minY=h,maxY=-1;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    if(pixels[(y*w+x)*4+3]<16)continue;

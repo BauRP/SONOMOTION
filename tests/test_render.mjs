@@ -1,3 +1,4 @@
+import {readRaster} from './raster_snapshot.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
 import {loadNeonHexAssets} from './neon_hex_assets.mjs';
@@ -27,6 +28,27 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+// Real native raster regression: exporting PNG and reading multiple regions
+// must not change semitransparent pixels or compare different composited frames.
+{
+ const c=new Canvas(32,24),g=c.getContext('2d'),im=g.createImageData(32,24);
+ for(let y=0;y<24;y++)for(let x=0;x<32;x++){
+  const i=(y*32+x)*4,a=((y%8)*32+x)*73%256;
+  im.data.set([100+Math.floor(y/8)*50,120,140,a],i);
+ }
+ g.putImageData(im,0,0);
+ const png=c.toBufferSync('png'),whole=readRaster(g,0,0,32,24).data;
+ for(let repeat=0;repeat<3;repeat++)for(let tone=0;tone<3;tone++){
+  const region=readRaster(g,0,tone*8,32,8).data;
+  for(let i=3;i<region.length;i+=4){
+   assert.equal(region[i],im.data[i+tone*8*32*4]);
+   assert.equal(region[i],whole[i+tone*8*32*4]);
+  }
+ }
+ assert(c.toBufferSync('png').equals(png),'Raster reads must not alter encoded frame');
+ const edge=readRaster(g,-1,-1,2,2).data;assert.deepEqual([...edge.slice(0,12)],Array(12).fill(0));assert.deepEqual([...edge.slice(12)],[...whole.slice(0,4)]);
+ console.log('Native RGBA snapshot preserves all translucent pixels across PNG export and repeated reads: PASS');
+}
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
 try {
   const [chunk]=await once(child.stdout,'data');
@@ -63,10 +85,10 @@ try {
  const shadowTone=cyanCrowdDetailTone(toneFixture,0),neutralTone=cyanCrowdDetailTone(toneFixture,1),lightTone=cyanCrowdDetailTone(toneFixture,2);
  assert.deepEqual(neutralTone,toneFixture);
  for(let a=0;a<256;a++){const i=a*4;assert.equal(shadowTone[i+3],a);assert.equal(lightTone[i+3],a);if(a){assert(shadowTone[i]<toneFixture[i]);assert(lightTone[i]>toneFixture[i]);}}
- jointProbe.drawImage(jointSource,0,0);const jointRaw=jointProbe.getImageData(0,0,768,512).data,jointClean=cleanJointSource(jointProbe,jointSource);
- assert.equal(jointClean,cleanJointSource(jointProbe,jointSource));const jointPixels=jointClean.getContext('2d').getImageData(0,0,768,512).data;
+ jointProbe.drawImage(jointSource,0,0);const jointRaw=readRaster(jointProbe,0,0,768,512).data,jointClean=cleanJointSource(jointProbe,jointSource);
+ assert.equal(jointClean,cleanJointSource(jointProbe,jointSource));const jointPixels=readRaster(jointClean.getContext('2d'),0,0,768,512).data;
  for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;assert(jointPixels[i]<=jointRaw[i]);if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}
- const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d');for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=rawCtx.getImageData(col*160,row*160,160,160).data,b=cleanCtx.getImageData(col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=detailCtx.getImageData(col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const gg=generated.getContext('2d');for(let k=0;k<5;k++){const mid=gg.getImageData(k*256,256,256,256).data;for(let tone of [0,2]){const other=gg.getImageData(k*256,tone*256,256,256).data;for(let i=3;i<mid.length;i+=4)assert.equal(other[i],mid[i],'detail alpha cell '+k+' tone '+tone+' pixel '+((i-3)/4));}}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
+ const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d');for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=readRaster(rawCtx,col*160,row*160,160,160).data,b=readRaster(cleanCtx,col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=readRaster(detailCtx,col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
@@ -241,11 +263,11 @@ console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationar
  for(const [w,h] of [[640,360],[360,640]]){
   const can=new Canvas(w,h),g=can.getContext('2d'),sig=emptySignal(),p={scene:'sunset'},m={title:'STATIC',artist:'Artist',track:'Song'};
   sig.bands.fill(.65);
-  render(g,p,m,sig,0,w,h,{});const top=Math.floor(sunsetDeckLayout(w,h).reflectionStart),upper=Buffer.from(g.getImageData(0,0,w,top-2).data),lower=Buffer.from(g.getImageData(0,top,w,h-top).data);
+  render(g,p,m,sig,0,w,h,{});const top=Math.floor(sunsetDeckLayout(w,h).reflectionStart),upper=Buffer.from(readRaster(g,0,0,w,top-2).data),lower=Buffer.from(readRaster(g,0,top,w,h-top).data);
   render(g,p,m,sig,.7,w,h,{});
-  assert(upper.equals(Buffer.from(g.getImageData(0,0,w,top-2).data)),'Water animation must not alter the sky or radio');
-  assert(!lower.equals(Buffer.from(g.getImageData(0,top,w,h-top).data)),'Water ripples must animate');
-  render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(g.getImageData(0,top,w,h-top).data)),'Water must be deterministic');
+  assert(upper.equals(Buffer.from(readRaster(g,0,0,w,top-2).data)),'Water animation must not alter the sky or radio');
+  assert(!lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water ripples must animate');
+  render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water must be deterministic');
  }
 }
 console.log('Scene 02 three separate pools, subtle bass ripples and deterministic Canvas: PASS');
@@ -670,8 +692,8 @@ assert(clubLightCue(5.3,emptySignal()).hot);
  // not recolor the independent display or brighten the entire room.
  for(const [w,h] of [[640,360],[360,640]]){
   const can=new Canvas(w,h),g=can.getContext('2d'),sig=emptySignal(),p={scene:'club'},m={artist:'Artist',track:'Song'};
-  render(g,p,m,sig,1,w,h,{});const before=Buffer.from(g.getImageData(0,0,w,h).data);
-  render(g,p,m,{...sig,clubBassPulse:{amount:1}},1,w,h,{});const after=Buffer.from(g.getImageData(0,0,w,h).data);
+  render(g,p,m,sig,1,w,h,{});const before=Buffer.from(readRaster(g,0,0,w,h).data);
+  render(g,p,m,{...sig,clubBassPulse:{amount:1}},1,w,h,{});const after=Buffer.from(readRaster(g,0,0,w,h).data);
   let delta=0,changed=0;for(let i=0;i<before.length;i+=4){
    const d=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
    delta+=d;if(d>0)changed++;
@@ -679,7 +701,7 @@ assert(clubLightCue(5.3,emptySignal()).hot);
   assert(changed>0&&delta/(w*h*3)<8,'Restrained local light gain must be visible without global flash');
   const f=clubPhotoLayout(w,h),x=Math.floor(f.x+f.w/2),y=Math.floor(f.y+f.h/2),k=(y*w+x)*4;
   assert.deepEqual(after.subarray(k,k+4),before.subarray(k,k+4),'Independent cover unaffected');
-  render(g,p,m,sig,1,w,h,{});assert(before.equals(Buffer.from(g.getImageData(0,0,w,h).data)));
+  render(g,p,m,sig,1,w,h,{});assert(before.equals(Buffer.from(readRaster(g,0,0,w,h).data)));
  }
 }
 console.log('Scene 04 ceiling spotlights: bass-only gain, bounded decay and both raster orientations PASS');
@@ -817,7 +839,7 @@ console.log('Scene 03 refined proportions, articulated gait, heel-toe contact an
  const w=288,h=640,can=new Canvas(w,h),g=can.getContext('2d');
  for(let kind=0;kind<6;kind++)for(let f=0;f<24;f++){
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.save();g.translate(144,608);g.scale(3.2,3.2);walkProfile(g,f*1.12/24,kind===0,kind,0);g.restore();
-  const rgba=g.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
+  const rgba=readRaster(g,0,0,w,h).data,mask=new Uint8Array(w*h),queue=new Int32Array(w*h);
   let total=0,biggest=0;
   for(let i=0;i<mask.length;i++)if(rgba[i*4+3]>=128){mask[i]=1;total++;}
   for(let i=0;i<mask.length;i++)if(mask[i]){
@@ -858,9 +880,9 @@ clubCoverB.getContext('2d').fillStyle='#ff0000';clubCoverB.getContext('2d').fill
 for(const [w,h] of [[640,360],[360,640]]){
  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),signal=emptySignal(),p={scene:'club'},m={artist:'Artist Әнші',track:'Песня'};
  signal.duration=160;const b=clubPhotoLayout(w,h),x=Math.round(b.x+b.w/2),y=Math.round(b.y+b.h/2);
- render(ctx,p,m,signal,40,w,h,{cover:clubCoverA});const green=Array.from(ctx.getImageData(x,y,1,1).data),first=canvas.toBufferSync('png');
+ render(ctx,p,m,signal,40,w,h,{cover:clubCoverA});const green=Array.from(readRaster(ctx,x,y,1,1).data),first=canvas.toBufferSync('png');
  render(ctx,p,m,signal,40,w,h,{cover:clubCoverA});assert(first.equals(canvas.toBufferSync('png')));
- render(ctx,p,m,signal,40,w,h,{cover:clubCoverB});const red=Array.from(ctx.getImageData(x,y,1,1).data);
+ render(ctx,p,m,signal,40,w,h,{cover:clubCoverB});const red=Array.from(readRaster(ctx,x,y,1,1).data);
  assert(green[1]>red[1]+40&&red[0]>green[0]+40,'User cover must be visible in the central frame');
 }
 console.log('Scene 04 projected geometry, floor contact, actual central cover and track progress: PASS');
@@ -891,12 +913,12 @@ for(let x=0;x<=1074;x+=3){
 for(const [w,h] of [[640,360],[360,640]]){
  const can=new Canvas(w,h),ctx=can.getContext('2d'),signal=emptySignal(),preset={scene:'club'},m={artist:'Әнші',track:'Песня'};
  signal.bands.fill(.7);signal.duration=160;const b=clubPhotoLayout(w,h),x=Math.round(b.x+b.w/2),y=Math.round(b.y+b.h/2);
- const readPhoto=()=>Array.from(ctx.getImageData(x,y,1,1).data);
+ const readPhoto=()=>Array.from(readRaster(ctx,x,y,1,1).data);
  render(ctx,preset,m,signal,1,w,h,{cover:clubCoverA});const hot=readPhoto();
  const fy=Math.round(b.oy+555*b.scale),fw=Math.max(1,Math.round(w*.32)),fx=Math.round((w-fw)/2),fh=Math.max(1,Math.min(h-fy,Math.round(30*b.scale)));
- const floorA=Buffer.from(ctx.getImageData(fx,fy,fw,fh).data);
+ const floorA=Buffer.from(readRaster(ctx,fx,fy,fw,fh).data);
  render(ctx,preset,m,signal,4.5,w,h,{cover:clubCoverA});assert.deepEqual(readPhoto(),hot);
- const floorB=Buffer.from(ctx.getImageData(fx,fy,fw,fh).data);assert(!floorA.equals(floorB),'Floor lighting must respond to changed light position and palette');
+ const floorB=Buffer.from(readRaster(ctx,fx,fy,fw,fh).data);assert(!floorA.equals(floorB),'Floor lighting must respond to changed light position and palette');
 }
 console.log('Scene 04 calibrated rings, local floor reflections and photo color isolation: PASS');
 
@@ -943,7 +965,7 @@ for(const [w,h] of [[1280,720],[1920,1080]]){const p=haloLayout(w,h);assert(Math
   render(ctx,p,m,quiet,3,w,h,{cover:clubCoverA,background:clubCoverB});const a=canvas.toBufferSync('png');
   render(ctx,p,m,loud,3,w,h,{cover:clubCoverA,background:clubCoverB});const b=canvas.toBufferSync('png');assert(!a.equals(b));
   render(ctx,p,m,loud,3,w,h,{cover:clubCoverA,background:clubCoverB});assert(b.equals(canvas.toBufferSync('png')));
-  const c=hudCoverLayout(w,h),px=ctx.getImageData(Math.floor(c.px),Math.floor(c.py),1,1).data;assert(px[1]>px[0]+50,'Color cover should not inherit grayscale background');
+  const c=hudCoverLayout(w,h),px=readRaster(ctx,Math.floor(c.px),Math.floor(c.py),1,1).data;assert(px[1]>px[0]+50,'Color cover should not inherit grayscale background');
  }
 }
 console.log('Scene 06 original glyph coverage, quiet/active wireframe and cover separation: PASS');
@@ -995,9 +1017,9 @@ console.log('Scene 06 refined peak balance, original digit glyphs and determinis
   const can=new Canvas(w,h),ctx=can.getContext('2d'),l=hudTextTerrainLayout(w,h,true),s=emptySignal(),p={scene:'hud'};
   const column=Math.floor(w*(.052+.896*20/63)),y=Math.floor(l.base-(l.amplitude+l.depth)*.08);
   s.bands[10]=.8;s.bands[30]=.8;s.bands[50]=.8;
-  render(ctx,p,{},s,1,w,h);const before=Buffer.from(ctx.getImageData(column-5,y-5,10,10).data);
+  render(ctx,p,{},s,1,w,h);const before=Buffer.from(readRaster(ctx,column-5,y-5,10,10).data);
   s.bands[20]=1;render(ctx,p,{},s,1,w,h);
-  assert(!before.equals(Buffer.from(ctx.getImageData(column-5,y-5,10,10).data)),'Valley actually responds in full renderer');
+  assert(!before.equals(Buffer.from(readRaster(ctx,column-5,y-5,10,10).data)),'Valley actually responds in full renderer');
   render(ctx,p,{},quiet,1,w,h);const silent=can.toBufferSync('png');
   render(ctx,p,{},s,1,w,h);render(ctx,p,{},quiet,1,w,h);
   assert(silent.equals(can.toBufferSync('png')),'No residual mesh or history dependence');
@@ -1058,7 +1080,7 @@ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920]]){
 }
 for(const [w,h] of [[640,360],[360,640]]){
  const canvas=new Canvas(w,h),g=canvas.getContext('2d'),p={scene:'avatar'},m={artist:'Әнші',track:'English / Русский'},s=emptySignal();
- const strip=x=>Buffer.from(g.getImageData(x,Math.floor(h*.50)-8,8,5).data);
+ const strip=x=>Buffer.from(readRaster(g,x,Math.floor(h*.50)-8,8,5).data);
  render(g,p,m,s,1,w,h);const quiet=canvas.toBufferSync('png'),left=strip(4),right=strip(w-12);
  s.bands.fill(.65);s.energy=.5;
  render(g,p,m,s,1,w,h);const active=canvas.toBufferSync('png');
@@ -1067,8 +1089,8 @@ for(const [w,h] of [[640,360],[360,640]]){
  const camera={...s,avatarBassPulse:{amount:1,frame:2,age:0}};
  render(g,p,m,camera,1,w,h);assert(!active.equals(canvas.toBufferSync('png')));
  // A full-canvas move also affects the caption/cover, not only the backdrop.
- const moved=Buffer.from(g.getImageData(Math.floor(w*.25),Math.floor(h*.68),Math.floor(w*.5),Math.floor(h*.14)).data);
- render(g,p,m,s,1,w,h);assert(!moved.equals(Buffer.from(g.getImageData(Math.floor(w*.25),Math.floor(h*.68),Math.floor(w*.5),Math.floor(h*.14)).data)));
+ const moved=Buffer.from(readRaster(g,Math.floor(w*.25),Math.floor(h*.68),Math.floor(w*.5),Math.floor(h*.14)).data);
+ render(g,p,m,s,1,w,h);assert(!moved.equals(Buffer.from(readRaster(g,Math.floor(w*.25),Math.floor(h*.68),Math.floor(w*.5),Math.floor(h*.14)).data)));
  render(g,p,m,emptySignal(),1,w,h);assert(quiet.equals(canvas.toBufferSync('png')));
 }
 console.log('Scene 08: full-width 64-band spectrum, actual edge pixels, bounded bass-only whole-frame motion and silence PASS');
@@ -1099,12 +1121,12 @@ for(const [w,h] of [[640,360],[360,640]]){
  const bw=w<h?720:w/h*720,bh=w<h?h/w*720:720,r=radioLayout(bw,bh),scale=w/bw;
  const photo=radioCassetteLayout(bw/2-r.bw*.147,r.cy-r.bh/2+r.bh*.47,r.bw*.294,r.bh*.34);
  const px=Math.round((photo.x+photo.size/2)*scale),py=Math.round((photo.y+photo.size/2)*scale);
- render(g,p,m,q,1,w,h,im);const still=can.toBufferSync('png'),old=Buffer.from(g.getImageData(4,4,12,12).data),a=Array.from(g.getImageData(px,py,1,1).data);
+ render(g,p,m,q,1,w,h,im);const still=can.toBufferSync('png'),old=Buffer.from(readRaster(g,4,4,12,12).data),a=Array.from(readRaster(g,px,py,1,1).data);
  assert(a[1]>a[0]+50&&a[1]>a[2]+50,'Square photo visible');
  s.bands.fill(.7);s.bass=.8;s.energy=.7;s.beat=1;s.mid=.6;s.high=.4;
  render(g,p,m,s,1,w,h,im);const active=can.toBufferSync('png');
- assert(!still.equals(active));assert(!old.equals(Buffer.from(g.getImageData(4,4,12,12).data)),'Background responds');
- const b=Array.from(g.getImageData(px,py,1,1).data);assert.deepEqual(a,b,'Photo remains fixed');
+ assert(!still.equals(active));assert(!old.equals(Buffer.from(readRaster(g,4,4,12,12).data)),'Background responds');
+ const b=Array.from(readRaster(g,px,py,1,1).data);assert.deepEqual(a,b,'Photo remains fixed');
  render(g,p,m,s,1,w,h,im);assert(active.equals(can.toBufferSync('png')));
 }
 console.log('Scene 08.1: 96 display bars, square cover, stable deck and reactive fog PASS');
@@ -1123,9 +1145,9 @@ for(const [w,h] of [[640,360],[360,640]]){
  const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'boombox'},s=emptySignal(),m={artist:'Әнші',track:'English / Русский'},cover=new Canvas(120,80),cg=cover.getContext('2d');
  cg.fillStyle='#f02020';cg.fillRect(0,0,120,80);cg.fillStyle='#0bf080';cg.fillRect(20,0,80,80);
  const bw=w<h?720:w/h*720,bh=w<h?h/w*720:720,l=radioLayout(bw,bh),d=w/bw,q=radioCassetteLayout(bw/2-l.bw*.147,l.cy-l.bh/2+l.bh*.47,l.bw*.294,l.bh*.34),im={cover};
- const photo=()=>Array.from(g.getImageData(Math.floor((q.x+q.size*.25)*d),Math.floor((q.y+q.size*.5)*d),1,1).data);
+ const photo=()=>Array.from(readRaster(g,Math.floor((q.x+q.size*.25)*d),Math.floor((q.y+q.size*.5)*d),1,1).data);
  render(g,p,m,s,1,w,h,im);const quiet=can.toBufferSync('png'),a=photo();assert(a[1]>a[0]+50&&a[1]>a[2]+50);
- const floorY=Math.min(h-2,Math.floor(l.hy*d)+2),floor=()=>Buffer.from(g.getImageData(Math.floor(w*.24),floorY,Math.floor(w*.52),Math.max(1,Math.min(h-floorY,8))).data);
+ const floorY=Math.min(h-2,Math.floor(l.hy*d)+2),floor=()=>Buffer.from(readRaster(g,Math.floor(w*.24),floorY,Math.floor(w*.52),Math.max(1,Math.min(h-floorY,8))).data);
  const before=floor();s.energy=.8;s.bass=.8;s.mid=.7;s.high=.6;s.beat=1;s.bands.fill(.7);
  render(g,p,m,s,1,w,h,im);const active=can.toBufferSync('png');assert(!quiet.equals(active));assert(!before.equals(floor()));assert.deepEqual(photo(),a);
  render(g,p,m,s,1,w,h,im);assert(active.equals(can.toBufferSync('png')));
@@ -1145,7 +1167,7 @@ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[960,540],[540
 for(const [w,h] of [[640,360],[360,640]]){
  const can=new Canvas(w,h),g=can.getContext('2d'),p={scene:'cassette'},s=emptySignal(),m={artist:'Әнші / Artist',track:'Русский / Әуен'};
  const baseW=w<h?720:w/h*720,baseH=w<h?h/w*720:720,scale=w/baseW,q=cassetteWindowLayout(baseW,baseH);
- const region=()=>Buffer.from(g.getImageData(Math.floor((q.x+q.width*.025)*scale),Math.floor((q.y+q.height*.68)*scale),Math.floor(q.width*.94*scale),Math.max(1,Math.floor(q.height*.22*scale))).data);
+ const region=()=>Buffer.from(readRaster(g,Math.floor((q.x+q.width*.025)*scale),Math.floor((q.y+q.height*.68)*scale),Math.floor(q.width*.94*scale),Math.max(1,Math.floor(q.height*.22*scale))).data);
  render(g,p,m,s,1,w,h);const quiet=can.toBufferSync('png'),a=region();s.bands.fill(.75);
  render(g,p,m,s,1,w,h);const active=can.toBufferSync('png');assert(!a.equals(region()),'Window spectrum must change actual pixels');assert(!quiet.equals(active));render(g,p,m,s,1,w,h);assert(active.equals(can.toBufferSync('png')));
  render(g,p,m,emptySignal(),1,w,h);assert(quiet.equals(can.toBufferSync('png')));
@@ -1251,7 +1273,7 @@ for(const [w,h] of [[640,360],[360,640]]){
  for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   const c=new Canvas(w,h),g=c.getContext('2d'),s=emptySignal();s.bands.fill(.65);s.bass=.6;s.energy=.7;s.beat=.8;
   render(g,{scene:'glitch'},{},s,1.2,w,h);
-  const a=g.getImageData(0,0,w,h).data;let lit=0,total=0,center=0,central=0;
+  const a=readRaster(g,0,0,w,h).data;let lit=0,total=0,center=0,central=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const i=4*(y*w+x),v=Math.max(a[i],a[i+1],a[i+2]);
    if(y<h*.30&&x>w*.55){total++;if(v>45)lit++;}
@@ -1325,11 +1347,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   for(const b of [l.title,l.artist,l.track,l.clock])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);
  }
  const w=640,h=360,l=prismLayout(w,h),canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene:'prism'},m={title:'ӘУЕН',artist:'Имя исполнителя',track:'Song Name'},q=emptySignal(),s=emptySignal();s.bands[2]=1;s.bands[33]=.9;s.energy=.7;s.bass=.9;
- render(ctx,p,m,q,1,w,h);const a=ctx.getImageData(0,Math.ceil(l.hy+8),w,35).data;
- render(ctx,p,m,s,1,w,h);const b=ctx.getImageData(0,Math.ceil(l.hy+8),w,35).data;
+ render(ctx,p,m,q,1,w,h);const a=readRaster(ctx,0,Math.ceil(l.hy+8),w,35).data;
+ render(ctx,p,m,s,1,w,h);const b=readRaster(ctx,0,Math.ceil(l.hy+8),w,35).data;
  assert(a.some((v,i)=>v!==b[i]),'Actual reflection did not respond to sound');
  const png=canvas.toBufferSync('png');render(ctx,p,m,s,1,w,h);assert(png.equals(canvas.toBufferSync('png')));
- const water=()=>Buffer.from(ctx.getImageData(0,Math.ceil(l.hy+8),w,35).data);
+ const water=()=>Buffer.from(readRaster(ctx,0,Math.ceil(l.hy+8),w,35).data);
  const first=water();render(ctx,p,m,s,1.37,w,h);assert(!first.equals(water()),'Water must move with unchanged audio');
  render(ctx,p,m,s,1,w,h);assert(first.equals(water()),'Water seek must be deterministic');
  console.log('Rainbow spectrum: true bands, continuous perspective water, reflected pixels and deterministic time PASS');
@@ -1485,7 +1507,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const high=whiteReliefBars(w,h,stronger);assert(low.every((v,i)=>v.value===0?high[i].height===v.height:high[i].height>v.height));
   assert.deepEqual(whiteReliefBars(w,h,{...q,beat:1,onset:1}),quiet);
   const cv=new Canvas(w,h),g=cv.getContext('2d'),preset={scene:'whiteRelief'},m={title:'SONG NAME',artist:'ARTIST NAME'};
-  render(g,preset,m,q,0,w,h);const pix=g.getImageData(0,0,w,h).data;
+  render(g,preset,m,q,0,w,h);const pix=readRaster(g,0,0,w,h).data;
   const sample=(x,y)=>pix[(Math.floor(y*h)*w+Math.floor(x*w))*4];
   const corners=[sample(.06,.06),sample(.24,.12),sample(.91,.06),sample(.06,.90),sample(.94,.90)];
   assert(Math.max(...corners)-Math.min(...corners)<=2,'white relief unwanted spotlight');
@@ -1598,7 +1620,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   const s=emptySignal();s.bands.fill(1,row===0?45:row===1?24:0,row===0?64:row===1?45:24);
   lightCtx.clearRect(0,0,440,300);nightDrivePaintTailLights(lightCtx,nightDriveTailSegments(s));
   for(const x of [146,289])for(let q=0;q<3;q++){
-   const pixel=lightCtx.getImageData(x,Math.floor(125+q*11.6),1,1).data;
+   const pixel=readRaster(lightCtx,x,Math.floor(125+q*11.6),1,1).data;
    assert(q===row?pixel[0]>120:pixel[0]<100,'Unexpected lamp pixel '+row+'/'+q);
   }
  }
@@ -1614,7 +1636,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const side of [-1,1])for(const kind of [0,1]){const a=nightDriveBoltPoints(3/29-1e-7,side,kind,.8),b=nightDriveBoltPoints(3/29+1e-7,side,kind,.8);assert(a.every((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])<.001));}
  const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),preset={scene:'nightDrive'};
  render(ctx,preset,{artist:'СӘУЛЕ',track:'NIGHT DRIVE',extra:'SONOMOTION'},full,2,640,360,{});
- const d=ctx.getImageData(0,0,640,360).data;let orange=0;for(let y=35;y<115;y++)for(let x=160;x<480;x++){const i=(y*640+x)*4;if(d[i]>130&&d[i]>d[i+1]*1.25&&d[i]>d[i+2]*1.7)orange++;}assert(orange>350,'filled warm title and wave');
+ const d=readRaster(ctx,0,0,640,360).data;let orange=0;for(let y=35;y<115;y++)for(let x=160;x<480;x++){const i=(y*640+x)*4;if(d[i]>130&&d[i]>d[i+1]*1.25&&d[i]>d[i+2]*1.7)orange++;}assert(orange>350,'filled warm title and wave');
  console.log('Night drive: filled title, low-frequency wave profile and continuous bolt morph PASS');
 }
 
@@ -1937,7 +1959,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
  const detailProbe=new Canvas(320,240).getContext('2d'),detailSource=new Canvas(512,384);
  for(const [fn,w,h] of [[cyanCrowdDetailAtlas,1280,768],[cyanCrowdFullStage,1920,1080],[cyanCrowdDjArt,280,368]]){const surface=fn(detailProbe,detailSource);assert.equal(surface.width,w);assert.equal(surface.height,h);assert.equal(fn(detailProbe,detailSource),surface);assert(surface.toBufferSync('png').length>1000);}
- const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d');for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=dg.getImageData(col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
+ const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d');for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=readRaster(dg,col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
  for(let i=1;i<600;i++){const a=cyanCrowdDjPose((i-1)/60),b=cyanCrowdDjPose(i/60);for(let j=0;j<2;j++){assert(Number.isFinite(b.feet[j].x));if(a.feet[j].planted&&b.feet[j].planted)assert(Math.abs(a.feet[j].worldX-b.feet[j].worldX)<1e-8);}}
  const {cyanCrowdStageBlur,cyanCrowdSpectrumBlur}=await import('../web/engine.js');
  for(const [width,height] of [[648,364],[1920,1080]]){

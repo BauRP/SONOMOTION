@@ -1,3 +1,4 @@
+import {readRaster} from './raster_snapshot.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
@@ -98,9 +99,9 @@ try{
   const mc=new Canvas(mw,mh),mg=mc.getContext('2d');
   for(const [time,sig] of [[0,quiet],[4,loud],[8,loud],[14,loud]]){
    render(mg,miami,{artist:'',track:''},sig,time,mw,mh,{});
-   const blank=mg.getImageData(0,0,mw,mh).data;
+   const blank=readRaster(mg,0,0,mw,mh).data;
    render(mg,miami,{artist:'Artist Name',track:'Song Name'},sig,time,mw,mh,{});
-   const ink=mg.getImageData(0,0,mw,mh).data;
+   const ink=readRaster(mg,0,0,mw,mh).data;
    const boxes=miamiCaptionBoxes(mw,mh,1+.012*(sig.bass||0));
    for(const box of Object.values(boxes))for(const side of [-1,1]){
     let n=0;
