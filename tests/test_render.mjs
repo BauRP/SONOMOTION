@@ -2340,3 +2340,130 @@ function oldsantaBeatDrive(s,t){
  }
  console.log('Electric exact spectrum and four-arm geometry regression PASS');
 }
+
+// Exact regressions for shared water boundaries and independent musical scenes.
+{
+ const {clamp,moonlitPhotoRows,moonlitResonanceLayout,moonlitResonanceBands,moonlitResonanceBars,moonlitResonanceBandAt,moonlitResonanceHeight,alpineResonanceLayout,alpineResonanceBands,alpineResonancePoint,alpineResonanceSpectrum,digitalFloorLayout,digitalFloorDrive,silverOrbitLayout,silverOrbitBars,darkWatersLayout,darkWatersSpectrum}=await import('../web/engine.js');
+ function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ function oldmoonlitPhotoRows(l,t,tile=256){
+ const n=160,span=l.h-l.hy,rows=[];
+ const curve=f=>.06+.88*Math.pow(f,.62)+Math.sin(Math.PI*f)*(.018*Math.sin(t*.9-f*8.5)+.008*Math.sin(t*1.6+f*13));
+ for(let i=0;i<n;i++){
+  const f=(i+.5)/n,phase=t*1.15-f*11.6,env=Math.sin(Math.PI*f);
+  const sy=tile*curve(i/n),sh=tile*(curve((i+1)/n)-curve(i/n))+.35;
+  const sw=tile*(.94-.29*Math.pow(f,.70));
+  const sx=(tile-sw)*.5+tile*(.005+.022*f)*Math.sin(t*.38+f*5.6)+tile*.003*Math.sin(phase);
+  const y=l.hy+span*i/n,dy=span/n+.45;
+  const shift=l.u*(.002+.013*f)*Math.sin(phase*.8+t*.2);
+  const width=Math.min(l.w*.64,l.u*(.28+.25*f));
+  rows.push({f,sx,sw,sy,sh,y,dy,shift,width,alpha:.72+.14*Math.sin(phase)*env});
+ }return rows;
+}
+function oldmoonlitResonanceBands(s){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ return b.map((v,i)=>{
+  const prev=b[Math.max(0,i-1)],next=b[Math.min(63,i+1)],local=(v*2+prev+next)/4,peak=Math.max(0,v-(prev+next)*.5);
+  return clamp(Math.pow(.69*local+.31*peak,.91)*(.46+.54*Math.exp(-i/32))*1.08);
+ });
+}
+function oldmoonlitResonanceBars(w,h,s,t){
+ const l=moonlitResonanceLayout(w,h),values=oldmoonlitResonanceBands(s),out=[];
+ const bass=clamp(Number(s.bass)||0),sub=clamp(Number(s.sub)||0),mid=clamp(Number(s.mid)||0),onset=clamp(Number(s.onset)||0),beat=clamp(Number(s.beat)||0);
+ // Competing frequency lobes, not a fixed brightest bar or a scripted beat.
+ const frontGain=.31+.69*clamp(.60*bass+.35*sub+.27*beat);
+ const rearGain=.38+.62*clamp(.60*mid+.44*onset+.25*bass);
+ for(let arc=0;arc<2;arc++)for(let i=0;i<64;i++){
+  const angle=(arc===0?Math.PI:0)+(i+.5)/64*Math.PI+.080*Math.sin(t*.43+(arc?1.8:.2));
+  const band=moonlitResonanceBandAt(i,arc===0?17:44),depth=(Math.sin(angle)+1)/2;
+  const x=l.cx+l.rx*Math.cos(angle),y=l.cy+l.ry*Math.sin(angle);
+  const water=moonlitResonanceHeight((x-l.cx)/l.rx*2.5,3.5-depth*1.5,t),v=values[band];
+  const secondary=arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15;
+  const high=clamp(Number(s.high)||0),range=band<24?0:band<45?mid:high;
+  const gain=arc===1?frontGain:rearGain;
+  const support=band<24?0:.055+.28*range;
+  const level=clamp(v*(gain+(1-gain)*support)+secondary*values[band]*mid);
+  const height=level*l.u*(arc===1?.172:.156)*(.78+.22*depth),baseline=y+water*l.u*.0020;
+  out.push({arc,band,x,y:baseline,height,width:Math.max(.64,l.u*(.00105+.0019*depth)),depth,level});
+ }return out.sort((a,b)=>a.depth-b.depth);
+}
+function oldalpineResonanceSpectrum(l,s,t,ring){
+ const a=alpineResonanceBands(s),n=[356,256,180][ring],out=[];
+ // Bright sectors stay mainly upper-right, upper-left, bottom and left.
+ // Their strength follows separate frequency groups; the deformation evolves
+ // independently and only drifts the light along the contour locally.
+ const centers=[[5.30,4.05,1.39,2.93,5.91],[.85,4.38,1.55,2.90,5.60],[5.15,4.52,2.28,3.06,.92]][ring],gains=[1,.92,.74,.70,.88];
+ for(let i=0;i<n;i++){
+  const q=i/n*Math.PI*2,p=alpineResonancePoint(l,s,t,ring,q,a),prev=alpineResonancePoint(l,s,t,ring,q-.003,a),next=alpineResonancePoint(l,s,t,ring,q+.003,a);
+  const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=dy/len,ny=-dx/len;
+  let local=0;
+  for(let k=0;k<5;k++){
+   const center=centers[k]+.17*Math.sin(t*.76+k*1.9+ring*.65)+ring*.13;
+   const dist=Math.atan2(Math.sin(q-center),Math.cos(q-center));
+   const strength=a.groups[k]*gains[k]*(.64+.36*a.bass+.35*a.attack);
+   // A broad shoulder and a narrow bright crest follow the same frequency
+   // group; the glow cannot travel independently of the actual bars.
+   const width=.017+.010*(k%2),crest=Math.exp(-dist*dist/width),shoulder=Math.exp(-dist*dist/(width*3.2));
+   local=Math.max(local,(.77*crest+.23*shoulder)*strength);
+  }
+  // Shared envelope comes only from measured bands, preserving silence and local accents.
+  const level=clamp(.30*p.v+.16*a.bed+.54*local),peak=Math.pow(level,.92),base=l.u*[.0054,.0025,.0019][ring];
+  const height=base+l.u*[.120,.059,.041][ring]*peak*(.76+.16*a.bass+.13*a.attack);
+  out.push({x:p.x,y:p.y,nx,ny,height,level,base,ring,angle:q});
+ }return out;
+}
+function olddigitalFloorDrive(s,t,l){
+ const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
+ const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
+ const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
+ const bars=Array.from({length:n},(_,i)=>{
+  const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
+  const envelope=.045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));
+  const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
+  return {x:start+i*step,height,level:v};
+ });
+ const phase=Math.floor(t*13),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.87,active*.94);
+ const packets=[];
+ if(flash)for(const [g,a,b] of [[0,0,35],[1,35,69],[2,69,n]]){
+  let peak=a;for(let i=a+1;i<b;i++)if(bars[i].height>bars[peak].height)peak=i;
+  const strength=bars[peak].height/l.amp;
+  if(strength<.09||stageHash(phase,g,4109)>(g===0?.93:.48))continue;
+  const radius=5+Math.floor(stageHash(phase,g,4110)*8),low=Math.min(strength*.32,.08+.10*stageHash(phase,g,4115));
+  packets.push({peak,radius,low,high:Math.min(strength,low+.14+.19*stageHash(phase,g,4116)),dx:(stageHash(phase,g,4108)-.5)*step*5.4,strength});
+ }
+ const blueAt=(i,y)=>packets.find(p=>Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high);
+ return {start,span,step,base,bars,active,flash,packets,blueAt};
+}
+function oldsilverOrbitBars(w,h,s){
+ const l=silverOrbitLayout(w,h),a=[],levels=[];
+ for(let i=0;i<32;i++){
+  const a0=clamp(Number(s.bands?.[i*2])||0),a1=clamp(Number(s.bands?.[i*2+1])||0);
+  levels.push(.91*Math.max(a0,a1)+.09*(a0+a1)/2);
+ }
+ for(const near of [false,true])for(let i=0;i<32;i++){
+  const angle=Math.PI*(i+.5)/32,depth=Math.sin(angle),theta=near?Math.PI-angle:Math.PI+angle,v=levels[i];
+  let bed=0,n=0;for(let j=Math.max(0,i-4);j<=Math.min(31,i+4);j++)if(Math.abs(j-i)>=2){bed+=levels[j];n++;}
+  bed/=Math.max(1,n);
+  const focus=.065+.935*Math.pow(clamp((v-bed)/Math.max(.12,v)),.86),power=Math.pow(v,1.45)*focus;
+  const scale=near?.27+.73*depth:.26+.43*depth,base=l.barCy+l.barRy*Math.sin(theta);
+  const width=l.u*.020*scale,height=Math.min(base-h*.23,Math.max(width*.58,l.u*(.010+.75*power)*scale));
+  a.push({index:(near?32:0)+i,lo:i*2,hi:i*2+2,x:l.cx+l.rx*.846*Math.cos(theta),y:base,height,width,depth:near?depth:-depth,near,power,v});
+ }
+ return a;
+}
+function olddarkWatersSpectrum(w,h,s){
+ const l=darkWatersLayout(w,h);
+ return Array.from({length:64},(_,i)=>{const f=i/63,v=clamp(Number(s.bands?.[i])||0),env=.22+.78*Math.pow(Math.abs(Math.cos(i*1.73)),5),peak=Math.pow(v,1.62);
+ return {x:w*(.135+.73*f),y:l.hy-h*.010,height:h*.126*peak*env,width:Math.max(.85,l.u*.0021)};});
+}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=moonlitResonanceLayout(w,h);for(const t of [0,.016,1.2,7.6,21600,-1])for(const tile of [128,256,512,1024])assert.deepEqual(moonlitPhotoRows(l,t,tile),oldmoonlitPhotoRows(l,t,tile));
+  for(let i=0;i<66;i++){
+   const s=emptySignal(),t=[0,.016,1.2,7.6,21600,-1][i%6];for(let j=0;j<64;j++)s.bands[j]=i===0?0:i===1?1:+(j===i-2);s.bass=i%11/10;s.onset=i%7/6;s.beat=i%5/4;s.mid=i%13/12;s.high=i%17/16;
+   assert.deepEqual(moonlitResonanceBands(s),oldmoonlitResonanceBands(s));assert.deepEqual(moonlitResonanceBars(w,h,s,t),oldmoonlitResonanceBars(w,h,s,t));
+   for(let ring=0;ring<3;ring++){const a=alpineResonanceLayout(w,h);assert.deepEqual(alpineResonanceSpectrum(a,s,t,ring),oldalpineResonanceSpectrum(a,s,t,ring));}
+   assert.deepEqual(silverOrbitBars(w,h,s),oldsilverOrbitBars(w,h,s));assert.deepEqual(darkWatersSpectrum(w,h,s),olddarkWatersSpectrum(w,h,s));
+   const d=digitalFloorLayout(w,h),{blueAt:ab,...a}=digitalFloorDrive(s,t,d),{blueAt:bb,...b}=olddigitalFloorDrive(s,t,d);assert.deepEqual(a,b);for(let j=0;j<100;j++)for(const y of [0,.1,.25,.5,1])assert.deepEqual(ab(j,y),bb(j,y));
+  }
+ }
+ console.log('Water, alpine, digital floor, silver orbit and dark waters exact regression PASS');
+}

@@ -4778,9 +4778,10 @@ export function darkWatersLayout(w,h){
   title:{x:w*.5,y:h*.53,w:w*.83,h:h*.083,size:u*.049,safeInk:true},
   subtitle:{x:w*.5,y:h*.325,w:w*.86,h:h*.058,size:u*.022,safeInk:true}};
 }
+const darkWatersEnvelope=Array.from({length:64},(_,i)=>.22+.78*Math.pow(Math.abs(Math.cos(i*1.73)),5));
 export function darkWatersSpectrum(w,h,s){
  const l=darkWatersLayout(w,h);
- return Array.from({length:64},(_,i)=>{const f=i/63,v=clamp(Number(s.bands?.[i])||0),env=.22+.78*Math.pow(Math.abs(Math.cos(i*1.73)),5),peak=Math.pow(v,1.62);
+ return Array.from({length:64},(_,i)=>{const f=i/63,v=clamp(Number(s.bands?.[i])||0),env=darkWatersEnvelope[i],peak=Math.pow(v,1.62);
  return {x:w*(.135+.73*f),y:l.hy-h*.010,height:h*.126*peak*env,width:Math.max(.85,l.u*.0021)};});
 }
 export function darkWatersBoatPose(w,h,t){
@@ -5223,11 +5224,13 @@ export function silverOrbitBars(w,h,s){
   const a0=clamp(Number(s.bands?.[i*2])||0),a1=clamp(Number(s.bands?.[i*2+1])||0);
   levels.push(.91*Math.max(a0,a1)+.09*(a0+a1)/2);
  }
- for(const near of [false,true])for(let i=0;i<32;i++){
-  const angle=Math.PI*(i+.5)/32,depth=Math.sin(angle),theta=near?Math.PI-angle:Math.PI+angle,v=levels[i];
+ const powers=levels.map((v,i)=>{
   let bed=0,n=0;for(let j=Math.max(0,i-4);j<=Math.min(31,i+4);j++)if(Math.abs(j-i)>=2){bed+=levels[j];n++;}
   bed/=Math.max(1,n);
-  const focus=.065+.935*Math.pow(clamp((v-bed)/Math.max(.12,v)),.86),power=Math.pow(v,1.45)*focus;
+  const focus=.065+.935*Math.pow(clamp((v-bed)/Math.max(.12,v)),.86);return Math.pow(v,1.45)*focus;
+ });
+ for(const near of [false,true])for(let i=0;i<32;i++){
+  const angle=Math.PI*(i+.5)/32,depth=Math.sin(angle),theta=near?Math.PI-angle:Math.PI+angle,v=levels[i],power=powers[i];
   const scale=near?.27+.73*depth:.26+.43*depth,base=l.barCy+l.barRy*Math.sin(theta);
   const width=l.u*.020*scale,height=Math.min(base-h*.23,Math.max(width*.58,l.u*(.010+.75*power)*scale));
   a.push({index:(near?32:0)+i,lo:i*2,hi:i*2+2,x:l.cx+l.rx*.846*Math.cos(theta),y:base,height,width,depth:near?depth:-depth,near,power,v});
@@ -6810,11 +6813,13 @@ export function moonlitResonanceLayout(w,h){
 export function moonlitResonanceHeight(x,z,t){
  return .52*Math.sin(z*2.5+x*.18-t*1.26)+.26*Math.sin(z*5.8-x*.68+t*1.92)+.15*Math.sin(z*10.1+x*1.7-t*2.24)+.07*Math.sin(z*18.8-x*3.9+t*2.85);
 }
+const moonlitBandEnvelope=Array.from({length:64},(_,i)=>.46+.54*Math.exp(-i/32));
+const moonlitBarPlan=Array.from({length:2},(_,arc)=>Array.from({length:64},(_,i)=>({band:moonlitResonanceBandAt(i,arc===0?17:44),secondary:arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15})));
 export function moonlitResonanceBands(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  return b.map((v,i)=>{
   const prev=b[Math.max(0,i-1)],next=b[Math.min(63,i+1)],local=(v*2+prev+next)/4,peak=Math.max(0,v-(prev+next)*.5);
-  return clamp(Math.pow(.69*local+.31*peak,.91)*(.46+.54*Math.exp(-i/32))*1.08);
+  return clamp(Math.pow(.69*local+.31*peak,.91)*moonlitBandEnvelope[i]*1.08);
  });
 }
 // Fold the frequency order around each lobe, keeping every input exactly once
@@ -6828,20 +6833,21 @@ export function moonlitResonanceBars(w,h,s,t){
  const bass=clamp(Number(s.bass)||0),sub=clamp(Number(s.sub)||0),mid=clamp(Number(s.mid)||0),onset=clamp(Number(s.onset)||0),beat=clamp(Number(s.beat)||0);
  // Competing frequency lobes, not a fixed brightest bar or a scripted beat.
  const frontGain=.31+.69*clamp(.60*bass+.35*sub+.27*beat);
- const rearGain=.38+.62*clamp(.60*mid+.44*onset+.25*bass);
- for(let arc=0;arc<2;arc++)for(let i=0;i<64;i++){
-  const angle=(arc===0?Math.PI:0)+(i+.5)/64*Math.PI+.080*Math.sin(t*.43+(arc?1.8:.2));
-  const band=moonlitResonanceBandAt(i,arc===0?17:44),depth=(Math.sin(angle)+1)/2;
-  const x=l.cx+l.rx*Math.cos(angle),y=l.cy+l.ry*Math.sin(angle);
+ const rearGain=.38+.62*clamp(.60*mid+.44*onset+.25*bass),high=clamp(Number(s.high)||0);
+ for(let arc=0;arc<2;arc++){
+  const sway=.080*Math.sin(t*.43+(arc?1.8:.2));
+  for(let i=0;i<64;i++){
+  const angle=(arc===0?Math.PI:0)+(i+.5)/64*Math.PI+sway,sa=Math.sin(angle);
+  const {band,secondary}=moonlitBarPlan[arc][i],depth=(sa+1)/2;
+  const x=l.cx+l.rx*Math.cos(angle),y=l.cy+l.ry*sa;
   const water=moonlitResonanceHeight((x-l.cx)/l.rx*2.5,3.5-depth*1.5,t),v=values[band];
-  const secondary=arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15;
-  const high=clamp(Number(s.high)||0),range=band<24?0:band<45?mid:high;
+  const range=band<24?0:band<45?mid:high;
   const gain=arc===1?frontGain:rearGain;
   const support=band<24?0:.055+.28*range;
   const level=clamp(v*(gain+(1-gain)*support)+secondary*values[band]*mid);
   const height=level*l.u*(arc===1?.172:.156)*(.78+.22*depth),baseline=y+water*l.u*.0020;
   out.push({arc,band,x,y:baseline,height,width:Math.max(.64,l.u*(.00105+.0019*depth)),depth,level});
- }return out.sort((a,b)=>a.depth-b.depth);
+ }}return out.sort((a,b)=>a.depth-b.depth);
 }
 export function moonlitResonanceRipple(l,s,t,index){
  const energy=clamp(.45*(s.energy||0)+.38*(s.bass||0)+.17*(s.onset||0));
@@ -6977,13 +6983,16 @@ function moonlitReflectionTile(c,art){
 }
 // A bounded, continuous depth-to-texture mapping. Both water and reflected
 // light sample the SAME moving vertical interval, not unrelated random strips.
+// Each adjacent row shares its exact texture boundary with the next row.
+const moonlitPhotoBoundaries=Array.from({length:161},(_,i)=>{const f=i/160;return {f,base:.06+.88*Math.pow(f,.62),env:Math.sin(Math.PI*f)};});
+const moonlitPhotoRowPlan=Array.from({length:160},(_,i)=>{const f=(i+.5)/160;return {f,env:Math.sin(Math.PI*f),width:.94-.29*Math.pow(f,.70)};});
 export function moonlitPhotoRows(l,t,tile=256){
  const n=160,span=l.h-l.hy,rows=[];
- const curve=f=>.06+.88*Math.pow(f,.62)+Math.sin(Math.PI*f)*(.018*Math.sin(t*.9-f*8.5)+.008*Math.sin(t*1.6+f*13));
+ const boundaries=moonlitPhotoBoundaries.map(({f,base,env})=>base+env*(.018*Math.sin(t*.9-f*8.5)+.008*Math.sin(t*1.6+f*13)));
  for(let i=0;i<n;i++){
-  const f=(i+.5)/n,phase=t*1.15-f*11.6,env=Math.sin(Math.PI*f);
-  const sy=tile*curve(i/n),sh=tile*(curve((i+1)/n)-curve(i/n))+.35;
-  const sw=tile*(.94-.29*Math.pow(f,.70));
+  const {f,env,width:sourceWidth}=moonlitPhotoRowPlan[i],phase=t*1.15-f*11.6;
+  const sy=tile*boundaries[i],sh=tile*(boundaries[i+1]-boundaries[i])+.35;
+  const sw=tile*sourceWidth;
   const sx=(tile-sw)*.5+tile*(.005+.022*f)*Math.sin(t*.38+f*5.6)+tile*.003*Math.sin(phase);
   const y=l.hy+span*i/n,dy=span/n+.45;
   const shift=l.u*(.002+.013*f)*Math.sin(phase*.8+t*.2);
@@ -7188,17 +7197,17 @@ export function alpineResonanceSpectrum(l,s,t,ring){
  // Their strength follows separate frequency groups; the deformation evolves
  // independently and only drifts the light along the contour locally.
  const centers=[[5.30,4.05,1.39,2.93,5.91],[.85,4.38,1.55,2.90,5.60],[5.15,4.52,2.28,3.06,.92]][ring],gains=[1,.92,.74,.70,.88];
+ const sectors=centers.map((value,k)=>({center:value+.17*Math.sin(t*.76+k*1.9+ring*.65)+ring*.13,strength:a.groups[k]*gains[k]*(.64+.36*a.bass+.35*a.attack),width:.017+.010*(k%2)}));
  for(let i=0;i<n;i++){
   const q=i/n*Math.PI*2,p=alpineResonancePoint(l,s,t,ring,q,a),prev=alpineResonancePoint(l,s,t,ring,q-.003,a),next=alpineResonancePoint(l,s,t,ring,q+.003,a);
   const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=dy/len,ny=-dx/len;
   let local=0;
   for(let k=0;k<5;k++){
-   const center=centers[k]+.17*Math.sin(t*.76+k*1.9+ring*.65)+ring*.13;
+   const {center,strength,width}=sectors[k];
    const dist=Math.atan2(Math.sin(q-center),Math.cos(q-center));
-   const strength=a.groups[k]*gains[k]*(.64+.36*a.bass+.35*a.attack);
    // A broad shoulder and a narrow bright crest follow the same frequency
    // group; the glow cannot travel independently of the actual bars.
-   const width=.017+.010*(k%2),crest=Math.exp(-dist*dist/width),shoulder=Math.exp(-dist*dist/(width*3.2));
+   const crest=Math.exp(-dist*dist/width),shoulder=Math.exp(-dist*dist/(width*3.2));
    local=Math.max(local,(.77*crest+.23*shoulder)*strength);
   }
   // Shared envelope comes only from measured bands, preserving silence and local accents.
@@ -9668,13 +9677,14 @@ export function digitalFloorLayout(w,h){
  const wide=w/h>1.3,k=Math.min(w/1078,h/453),span=wide?w*.645:w*.86,base=h*(wide?.55:.51),x=wide?w*.145:w*.07;
  return {w,h,wide,k,span,base,x,amp:Math.min(h*.365,span*.238),font:Math.max(11,14*k)};
 }
+const digitalFloorEnvelope=Array.from({length:100},(_,i)=>{const u=i/99;return .045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));});
 export function digitalFloorDrive(s,t,l){
  const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
  const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
  const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
  const bars=Array.from({length:n},(_,i)=>{
   const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
-  const envelope=.045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));
+  const envelope=digitalFloorEnvelope[i];
   const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
   return {x:start+i*step,height,level:v};
  });
