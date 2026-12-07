@@ -1894,6 +1894,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [fn,w,h] of [[cyanCrowdDetailAtlas,1280,768],[cyanCrowdFullStage,1920,1080],[cyanCrowdDjArt,280,368]]){const surface=fn(detailProbe,detailSource);assert.equal(surface.width,w);assert.equal(surface.height,h);assert.equal(fn(detailProbe,detailSource),surface);assert(surface.toBufferSync('png').length>1000);}
  const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d');for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=dg.getImageData(col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
  for(let i=1;i<600;i++){const a=cyanCrowdDjPose((i-1)/60),b=cyanCrowdDjPose(i/60);for(let j=0;j<2;j++){assert(Number.isFinite(b.feet[j].x));if(a.feet[j].planted&&b.feet[j].planted)assert(Math.abs(a.feet[j].worldX-b.feet[j].worldX)<1e-8);}}
+ const {cyanCrowdDepthOrder,cyanCrowdLightLevel,cyanCrowdTrace}=await import('../web/engine.js');
+ const depthInput=cyanCrowdCast(),depthOrder=cyanCrowdDepthOrder(depthInput);
+ assert.equal(new Set(depthOrder.map(p=>p.id)).size,20);assert.equal(depthInput[0].id,0);
+ for(let i=1;i<depthOrder.length;i++)assert(depthOrder[i-1].row<depthOrder[i].row||depthOrder[i-1].y<=depthOrder[i].y);
+ for(let i=0;i<3;i++){assert.equal(cyanCrowdLightLevel(emptySignal(),i),.20);const hit=emptySignal();hit[['bass','mid','high'][i]]=1;assert.equal(cyanCrowdLightLevel(hit,i),.40);for(let j=0;j<3;j++)if(j!==i)assert(cyanCrowdLightLevel(hit,j)<.40);}
+ const traceLayout=cyanCrowdLayout(1078,604),traceSamples=cyanCrowdSpectrum({bands:Array(64).fill(.7)}).samples,traceCurves=[];
+ let firstTrace,closedTrace=0;
+ cyanCrowdTrace({beginPath(){},moveTo(...p){firstTrace=p;},bezierCurveTo(...p){traceCurves.push(p);},closePath(){closedTrace++;}},traceLayout,traceSamples);
+ assert.equal(traceCurves.length,64);assert.equal(closedTrace,1);assert.deepEqual(traceCurves.at(-1).slice(4),firstTrace);
+ assert(traceCurves.every(p=>p.every(Number.isFinite)));
  const {cyanCrowdDetailMask,cyanCrowdDetailClean,cyanCrowdDjBuffers}=await import('../web/engine.js');
  const maskW=128,maskH=128,handMask=new Uint8ClampedArray(maskW*maskH);
  for(let y=48;y<112;y++)for(let x=40;x<88;x++)handMask[y*maskW+x]=255;

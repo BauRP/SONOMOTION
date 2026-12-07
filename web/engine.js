@@ -8556,6 +8556,11 @@ export function cyanCrowdCast(){
  }return out;
 }
 const cyanLiveCast=cyanCrowdCast();
+// Stable back-to-front order within the three depth rows.
+export function cyanCrowdDepthOrder(cast){
+ return [...cast].sort((a,b)=>a.row-b.row||a.y-b.y||a.id-b.id);
+}
+const cyanCrowdPaintOrder=cyanCrowdDepthOrder(cyanLiveCast);
 // Depth-specific skin exposure and individual limb thickness. The foreground
 // anchor hands keep their full silhouette; the rest vary without changing bones.
 export function cyanCrowdArmStyle(p,side){
@@ -9037,11 +9042,17 @@ export async function prepareCyanCrowdTextures(c,images,signal,yieldFrame=()=>ne
  for(const job of jobs){check();job();await yieldFrame();}
  check();
 }
+// Constant ambient light plus an independent measured audio channel.
+export function cyanCrowdLightLevel(s,index){
+ const band=clamp(Number(s[['bass','mid','high'][index]])||0);
+ const hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78));
+ return .20+.20*Math.max(hit*.65,band);
+}
 function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78)),fullPeople=people?cyanCrowdPeopleClean(c,people):null;
  c.drawImage(cache?cache.stage:cyanCrowdFullStage(c,art),0,0,1078,604);
  for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94,y=116+Math.sin(t*.47+i)*27;
-  const alpha=.20+hit*.20;
+  const alpha=cyanCrowdLightLevel(s,i);
   if(cache)cyanCrowdStamp(c,cache.white,x,y,210,215,alpha);
   else nightDriveGlow(c,x,y,210,215,'255,255,255',alpha);}
  // Subtle edge backlight behind the two large foreground silhouettes,
@@ -9054,7 +9065,7 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  const fog=cyanCrowdFogTexture(c,art);
  for(const q of cyanCrowdFogPose(t,s))cyanCrowdStamp(c,fog,q.x,q.y,q.w/2,q.h/2,q.alpha);
  cyanCrowdCompositeDj(c,art,d,cache||cyanCrowdDjBuffers(c,art),detail);
- for(const p of cyanLiveCast){
+ for(const p of cyanCrowdPaintOrder){
   const v=cyanCrowdPose(p,t,s),z=p.size;if(!cyanCrowdVisible(p,v,view,!!people))continue;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
   c.rotate(v.tilt);
   const [leftAnchor,rightAnchor,shoulderY]=people?cyanCrowdShoulderArt[p.body]:[.27,.27,.61],shoulder=-z*(1-shoulderY),armSize=z*p.armScale;
@@ -9068,6 +9079,22 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  }
 }
 
+// Periodic cubic contour through the original 64 measured trace samples.
+// All 128 independent needles remain unchanged.
+const cyanCrowdContourTangent=4/3*Math.tan(TAU/64/4);
+export function cyanCrowdTrace(c,l,samples){
+ const {cx,cy,k,inner}=l;
+ const radius=i=>inner+(samples[i].edge+8+cyanCrowdSpectrumGeometry[i].edgeNoise)*k;
+ let g=cyanCrowdSpectrumGeometry[0],r=radius(0),x=cx+g.cos*r,y=cy+g.sin*r;
+ c.beginPath();c.moveTo(x,y);
+ for(let step=1;step<=64;step++){
+  const i=(step*2)%128,h=cyanCrowdSpectrumGeometry[i],rr=radius(i);
+  const xx=cx+h.cos*rr,yy=cy+h.sin*rr,a=r*cyanCrowdContourTangent,b=rr*cyanCrowdContourTangent;
+  c.bezierCurveTo(x-g.sin*a,y+g.cos*a,xx+h.sin*b,yy-h.cos*b,xx,yy);
+  g=h;r=rr;x=xx;y=yy;
+ }
+ c.closePath();
+}
 function cyanCrowd(c,w,h,s,t,m,images){
  const l=cyanCrowdLayout(w,h),{cx,cy,k}=l,drive=cyanCrowdSpectrum(s),zoom=cyanCrowdZoom(s),r=l.disc*zoom,inner=l.inner;
  // Source background landmarks move with the large cyan disc on strong hits.
@@ -9089,10 +9116,12 @@ function cyanCrowd(c,w,h,s,t,m,images){
  // Near-static gray boundary around radius 414, with occasional small irregular teeth.
  const rim=drive.samples.map((q,i)=>pt(q.angle,(414+cyanCrowdSpectrumGeometry[i].rim+q.level*5)*k));rim.push(rim[0]);line(c,rim,'rgba(68,65,75,.43)',1.15*k);
  c.save();c.beginPath();for(const q of drive.samples){const a=pt(q.angle,outer-2*k),b=pt(q.angle,outer-q.outer*k);c.moveTo(...a);c.lineTo(...b);}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;if(preview){if(drive.pulse>0){c.strokeStyle='rgba(28,220,240,'+(drive.pulse*.22)+')';c.lineWidth=(2.7+drive.pulse*5)*k;c.stroke();}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;}else{c.shadowColor='rgba(28,220,240,.72)';c.shadowBlur=drive.pulse*5*k;}c.stroke();c.restore();
- circle(c,cx,cy,inner,'rgba(0,35,47,.47)','rgba(223,252,255,.91)',1.75*k);
+ // Transparent inner glass retains the DJ silhouette behind the emblem.
+ const glass=c.createRadialGradient(cx,cy,0,cx,cy,inner);
+ glass.addColorStop(0,'rgba(0,30,42,.40)');glass.addColorStop(.56,'rgba(0,35,47,.32)');glass.addColorStop(1,'rgba(0,35,47,.26)');
+ circle(c,cx,cy,inner,glass,'rgba(223,252,255,.91)',1.75*k);
  for(const [a0,a1,offset,width] of [[-.93,.15,-8,2.1],[1.95,3.35,-8,1.4]]){c.beginPath();c.arc(cx,cy,inner+offset*k,a0,a1);c.strokeStyle='rgba(240,255,255,.93)';c.lineWidth=width*k;c.stroke();}
- // Polygonal trace has a lower angular resolution than the needle spectrum.
- const outline=drive.samples.filter((_,i)=>i%2===0).map((q,i)=>pt(q.angle,inner+(q.edge+8+cyanCrowdSpectrumGeometry[i*2].edgeNoise)*k));outline.push(outline[0]);line(c,outline,'rgba(235,255,255,.76)',1.1*k);
+ c.save();cyanCrowdTrace(c,l,drive.samples);c.strokeStyle='rgba(235,255,255,.76)';c.lineWidth=1.1*k;c.lineJoin='round';c.stroke();c.restore();
  // Both modes keep every sample and round ends. Export no longer submits
  // 128 separate strokes and 128 separate fills for the inner spectrum.
  {

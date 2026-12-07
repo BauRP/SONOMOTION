@@ -7,6 +7,7 @@ import {mkdtempSync,rmSync,readdirSync,mkdirSync,writeFileSync,readFileSync,real
 import {tmpdir} from 'node:os';
 import {join,isAbsolute} from 'node:path';
 import {render,emptySignal} from '../web/engine.js';
+import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 // Python Path.resolve() returns the actual Windows long path even when
 // Node's TEMP contains an 8.3 alias. Compare physical directories, not
@@ -72,6 +73,36 @@ try {
     assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'30/1');assert.equal(+v.nb_frames,count);assert.equal(v.codec_name,'h264');assert.equal(probe.streams.find(x=>x.codec_type==='audio').codec_name,'aac');assert(Math.abs(+probe.format.duration-count/fps)<.07);
     console.log('Social format',w,h,quality,'30 FPS MP4 PASS');
   }
+  // Exercise the actual shipped cyan concert through the HTTP export route.
+  const cyanPreset=presets.find(x=>x.id==='37-cyan-crowd'),cyanMedia=await loadCyanCrowdArt(base,cyanPreset);
+  const cyanModel={artist:'Әнші / ARTIST',track:'Музыка'};
+  for(const [w,h,fps] of [[1280,720,60],[1080,1920,30]]){
+    const count=Math.round(n/sr*fps),c=new Canvas(w,h),ctx=c.getContext('2d');
+    const signal=emptySignal();signal.bass=.75;signal.energy=.65;signal.mid=.45;signal.high=.30;signal.bands.fill(.45);
+    const filesBefore=readdirSync(info.output),job=await post('/api/export/start?w='+w+'&h='+h+'&frames='+count+'&fps='+fps+'&title=cyan-concert-'+fps,wav);
+    let first,last;
+    for(let start=0;start<count;start+=6){
+      const batch=[],size=Math.min(6,count-start);
+      for(let i=start;i<start+size;i++){
+        signal.onset=i%Math.max(1,Math.round(fps/10))===0?.85:0;
+        render(ctx,cyanPreset,cyanModel,signal,i/fps,w,h,cyanMedia);
+        const jpg=c.toBufferSync('jpg',{quality:.92});if(i===0)first=jpg;last=jpg;batch.push(jpg);
+      }
+      const ack=await post('/api/export/frames?id='+job.id+'&start='+start+'&count='+size,Buffer.concat(batch));assert.equal(ack.written,start+size);
+    }
+    assert(!first.equals(last),'live concert must change during actual export');
+    const done=await post('/api/export/finish?id='+job.id),movie=join(info.output,done.file);
+    assert.deepEqual(readdirSync(info.output).filter(x=>!filesBefore.includes(x)),[done.file],'one final MP4 per export');
+    const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',movie]));
+    const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');
+    assert.equal(probe.streams.length,2);assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,fps+'/1');assert.equal(+v.nb_read_frames,count);assert(Math.abs(+probe.format.duration-count/fps)<.07);
+    execFileSync('ffmpeg',['-v','error','-xerror','-i',movie,'-f','null','-']);
+    const pcm=execFileSync('ffmpeg',['-v','error','-i',movie,'-map','0:a:0','-ac','1','-ar',String(sr),'-f','s16le','pipe:1']);
+    assert(pcm.length>=n*2*.95&&pcm.length<=n*2*1.25,'complete decoded audio duration');
+    let maxSample=0;for(let i=0;i+1<pcm.length;i+=2)maxSample=Math.max(maxSample,Math.abs(pcm.readInt16LE(i)));
+    assert(maxSample>1000,'decoded audio is not silent');
+    console.log('Cyan concert: actual assets, moving frames, one MP4, decoded audio/video',w,h,fps,'FPS PASS');
+  }
   const longFrames=1201,longSamples=longFrames*400,longWav=Buffer.alloc(44+longSamples*2);
   wav.copy(longWav,0,0,44);longWav.writeUInt32LE(longWav.length-8,4);longWav.writeUInt32LE(longWav.length-44,40);
   for(let i=0;i<longSamples;i++)longWav.writeInt16LE(Math.round(4000*Math.sin(i*2*Math.PI*440/sr)),44+i*2);
@@ -87,11 +118,11 @@ try {
   const lv=longProbe.streams.find(x=>x.codec_type==='video'),la=longProbe.streams.find(x=>x.codec_type==='audio');
   assert.equal(lv.codec_name,'h264');assert.equal(la.codec_name,'aac');assert.equal(lv.r_frame_rate,'60/1');assert.equal(+lv.nb_frames,longFrames);assert(Math.abs(+longProbe.format.duration-longFrames/60)<.08);
   assert.equal(readFileSync(sentinel,'utf8'),'original');
-  assert.equal(readdirSync(info.output).length,before.length+7);
+  assert.equal(readdirSync(info.output).length,before.length+9);
   assert(readdirSync(info.output).every(x=>x.endsWith('.mp4')));
   assert.deepEqual(readdirSync(defaultOutput),[]);
   assert.deepEqual(readdirSync(join(home,'.export-work')),[]);
   const storedOutput=JSON.parse(readFileSync(join(home,'.output-folder.json'),'utf8')).path;
   assertSameFolder(storedOutput,chosen);assert.equal(storedOutput,setOutput.output);
-  console.log('Extended 1201-frame HTTP export: chosen destination contains only 7 new MP4 files, original intact, private workspace cleaned PASS');
+  console.log('Extended 1201-frame HTTP export: chosen destination contains only 9 new MP4 files, original intact, private workspace cleaned PASS');
 } finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}
