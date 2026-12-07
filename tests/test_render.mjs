@@ -3656,3 +3656,15 @@ for(let i=0;i<=800;i++){const time=i/100,s=M.emptySignal(),d=M.retroLightsDrive(
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const d=M.retroLightsDrive(s),p=M.retroHeadlightPair(s,d.flare),q=M.retroRoadReflectivePatches(d,1,p);ok(d.flare===0&&p.some(x=>x>0)&&q.some(x=>x.alpha>0),'weak isolated frequency reaches road');ok(q.every(x=>x.alpha>=0&&x.alpha<=.15),'reflection bounds');}
 const silent=M.emptySignal(),drive=M.retroLightsDrive(silent);ok(M.retroRoadReflectivePatches(drive,0,M.retroHeadlightPair(silent,drive.flare)).length===0,'no artificial headlights');
 console.log('Remaining two scenes source and optical contracts: '+n+' assertions PASS');}
+
+
+{const M=await import('../web/engine.js');let n=0;const ok=(x,m)=>{assert(x,m);n++;};
+ for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮҺІabcdefghijklmnopqrstuvwxyzабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүһі0123456789'){const p=M.sunsetBrushLayout(ch);ok(p?.words.length===1&&p.words[0].glyphs.length===1&&p.width>0,'brush '+ch);}
+ const p=M.sunsetBrushLayout("IT'S  SUNSET\tҚАЗАҚША РУССКИЙ");ok(p.words.length===4&&p.words.every((w,i)=>!i||w.x>p.words[i-1].x+p.words[i-1].width),'brush spacing');
+ for(const v of ['','   ','A\nB','🎵','a'.repeat(121)])ok(M.sunsetBrushLayout(v)===null,'brush fallback');
+ const compact=new Canvas(384,192),ctx=compact.getContext('2d');ctx.fillStyle='#485b75';ctx.fillRect(10,10,170,75);ctx.fillStyle='#525b65';ctx.fillRect(192,0,192,192);ctx.fillStyle='#a7a4aa';ctx.beginPath();ctx.arc(48,144,43,0,Math.PI*2);ctx.fill();
+ const hd=M.retroReconstructAtlas(ctx,compact),g=hd.getContext('2d');ok(hd.width===1536&&hd.height===768,'native HD dimensions');ok(M.retroReconstructAtlas(ctx,compact)===hd,'atlas cached');ok(M.retroReconstructAtlas(ctx,hd)===hd,'HD passthrough');
+ const raw=g.getImageData(0,0,1536,768).data;ok(raw[3]===0,'transparent corner preserved');ok(raw[(500*1536+1000)*4+3]===255,'road opaque');
+ let min=255,max=0;for(let y=500;y<700;y+=3)for(let x=900;x<1400;x+=3){const i=(y*1536+x)*4;min=Math.min(min,raw[i]);max=Math.max(max,raw[i]);}ok(max>min,'native asphalt detail');
+ console.log('Final two directions: '+n+' native brush / HD atlas assertions PASS');
+}
