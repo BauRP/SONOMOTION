@@ -3608,3 +3608,23 @@ const panes=M.cassetteSplitReflection({x:0,width:100,y:0,height:20,alpha:v},{x:0
 const pts=[[0,0],[0,0],[4,0],[4,0],[8,0]],limits=M.glitchWaveOffsetLimits(pts);ok([...limits.values()].every(x=>x===3),'repeated point limits');ok(M.glitchWaveFacetPlan(pts,s,720).every(q=>Math.hypot(q.a[0]-q.b[0],q.a[1]-q.b[1])>0),'no zero facet');
 ok(M.retroSpectrumCoreSegments({alpha:v,h:-1,tail:0}).length===0,'invalid light segments');
 }console.log('Active scenes continuity and geometry: '+n+' assertions PASS');}
+
+{const M=await import('../web/engine.js');let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const t of [0,.13,.7,3,60,3600])for(const v of [0,.01,.2,.65,1]){
+const s=M.emptySignal();s.bands.fill(v);s.bass=s.mid=s.high=s.energy=v;
+const fragments=[{x:-100,y:0,r:10,alpha:.5},{x:-99,y:0,r:10,alpha:.5},{x:0,y:0,r:10,alpha:.5}];const p=M.stageFragmentReflectionPlan({}, {x:100,y:80,angle:0},200,200,100,fragments);ok(p.length===2&&p[0].alpha<p[1].alpha&&p[0].x===1,'stage edge fade');
+for(const q of M.sunsetPools(1280,720)){ok(eq(M.sunsetSpectralWater(q,s,t,M.spectrumLevels(s,{curve:'soft'},12)),M.sunsetSpectralWater(q,s,t)),'shared water');ok(eq(M.sunsetReflectiveWaveEdges(q,s,t,M.spectrumLevels(s,{curve:'soft'},16)),M.sunsetReflectiveWaveEdges(q,s,t)),'shared crests');}
+const steps=M.walkStepPair(t),contacts=M.walkFootContacts(steps,200,400,2,-1,v);ok(contacts.every((q,i)=>{const p=steps.filter(x=>x.stance)[i],a=200-2*p.ankle[0],b=200-2*M.walkSupportCenter(p);return q.x>=Math.min(a,b)-1e-9&&q.x<=Math.max(a,b)+1e-9;}),'contact follows sole');
+const club=M.clubDisplaySpectrum(s,0,200,50,40),radio=M.radioDisplayBars(s,0,0,200,80),cc=M.clubDisplayPlan(club,40),rc=M.radioSharedDisplayCells(radio,24);ok(eq(M.glassFromDisplayCells(cc,.16),M.segmentedGlassCells(club,40,.16,'club')),'shared club');ok(eq(M.glassFromDisplayCells(rc,.15),M.segmentedGlassCells(radio,24,.15,'radio')),'shared radio');ok(eq(M.radioCellBatches(radio,24,rc),M.radioCellBatches(radio,24)),'shared radio batches');ok(v>0?rc.length>0:rc.length===0,'radio actual cells');
+const drive={body:v,flash:v};const a=Array(12).fill(0);a[4]=a[5]=v;for(const q of M.haloIsolatedRibs(drive,1,a)){const z=M.haloRibCapGeometry(q,0,1);ok((q.left?z.inner<z.r:z.inner===z.r)&&(q.right?z.outer>z.r:z.outer===z.r),'halo free edge');}
+const measured=M.spectrumLevels(s,{curve:'soft'},64);ok(eq(M.hudAnimatedTerrain(1280,1100,s,550,90,200,t,measured),M.hudAnimatedTerrain(1280,1100,s,550,90,200,t)),'shared hud');
+const b=[{x:30,width:2,base:100,y:50,v,f:0}];for(const q of M.miamiBarWaterMirror(b,1280,720,400,t))ok(Math.abs(q.x-31)<=3+1e-9,'local water drift');
+const r=M.avatarRingSegments(s,100);ok(M.avatarRingEdgePlan(r).every(q=>q.alpha<=.208+1e-9),'ring');
+const pane=M.cassetteSplitReflection({x:0,y:-10,width:100,height:40,alpha:v},{x:0,y:0,width:100,height:20});ok(pane.length===2&&pane.every(q=>q.y===0&&q.height===20),'glass vertical clip');
+const pts=[[0,0],[5,0],[5,0],[10,0]],sig=M.emptySignal();sig.bands.fill(v);const edges=M.glitchWaveFacetBatches(pts,sig,720).flatMap(q=>q.items);if(edges.length===2)ok(edges[0].db===edges[1].da,'duplicate seam');
+ok(eq(M.retroHeadlightPair(s,v),[M.retroHeadlightLocal(s,0,v),M.retroHeadlightLocal(s,1,v)]),'shared headlights');
+}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const b=M.spectrumLevels(s,{curve:'soft'},64),m=M.hudOrderedTerrain(M.hudAnimatedTerrain(1280,1100,s,550,90,200,.4,b));const p=M.hudCrestSurfacePlan(m,b,720);ok(p.length<=1,'isolated measured crest');}
+for(let i=0;i<180;i++){const a=-.09+i*.001,b=a+.001,p={ankle:[0,-4],footAngle:a},q={...p,footAngle:b};ok(Math.abs(M.walkSupportCenter(q)-M.walkSupportCenter(p))<.25,'smooth support transfer');}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const p=M.avatarRingEdgePlan(M.avatarRingSegments(s,100));ok(p.length===1&&p[0].edgeLeft&&p[0].edgeRight&&p[0].r>=p[0].inner,'ring open edges');}
+console.log('Active scene shared geometry and boundary continuity: '+n+' assertions PASS');}
