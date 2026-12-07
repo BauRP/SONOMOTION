@@ -3650,3 +3650,24 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  }
  console.log('Digital fire continuous filaments, taper and silent reflection gate PASS');
 }
+
+
+// The owner's S emblem: preserve its proportions at all preview/export sizes.
+{
+ const {drawSonoMark,sonoMarkScenes,violetOrbitCleanPuck}=await import('../web/engine.js');
+ assert.equal(sonoMarkScenes.length,8);
+ for(const theme of ['snow','backstage','relief','amber','storm','crimson','cyan','violet']){
+  for(const [w,h] of [[180,220],[38,42],[220,90]]){
+   const cv=new Canvas(260,260),g=cv.getContext('2d');drawSonoMark(g,130,130,w,h,theme);
+   const im=g.getImageData(0,0,260,260).data;let n=0,left=260,right=0,top=260,bottom=0;
+   for(let y=0;y<260;y++)for(let x=0;x<260;x++)if(im[(y*260+x)*4+3]>100){n++;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+   assert(n>100&&right-left<=w+2&&bottom-top<=h+2,theme+' fitted mark');
+   assert(Math.abs((right-left)/(bottom-top)-.847)<.10,theme+' original aspect');
+  }
+ }
+ const old=new Canvas(600,480),g=old.getContext('2d');g.fillStyle='#282130';g.fillRect(0,0,600,480);g.fillStyle='#00c9ff';g.fillRect(260,145,32,32);
+ const cleaned=violetOrbitCleanPuck(g,old);assert(cleaned&&cleaned!==old);assert.equal(violetOrbitCleanPuck(g,old),cleaned);
+ const a=cleaned.getContext('2d').getImageData(275,160,1,1).data;assert(a[1]<100&&a[2]<100&&a[3]===255,'old cyan symbol removed');
+ assert.deepEqual(Array.from(cleaned.getContext('2d').getImageData(0,0,1,1).data),Array.from(g.getImageData(0,0,1,1).data),'outer material unchanged');
+ console.log('Official SONOMOTION emblem: eight scene palettes, 24 raster size checks, violet cleanup/cache PASS');
+}
