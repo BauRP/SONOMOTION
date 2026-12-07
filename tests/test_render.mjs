@@ -3466,3 +3466,24 @@ for(const t of [0,.13,.73,2.4,45,21600])for(const v of [0,.02,.23,.52,1]){
 }
 return n;
 })(M);console.log('Active scene surface refinement: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=(function check(M){
+ let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+ for(const t of [0,.27,1.4,8,600,21600])for(const v of [0,.03,.3,.7,1]){
+ const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=s.mid=s.high=s.energy=v;
+ const p=M.stageFragmentReflectionPlan({seed:7,high:v,strength:v},{q:.5,fade:.8,r:20,expand:1,angle:t,x:250,y:150},1280,720,400);ok(p.every(q=>q.y>=400&&q.y<=720&&q.x>=0&&q.x<=1280&&q.rx>0&&q.ry>0&&q.alpha<=.19),'stage reflection');
+ ok(M.sunsetRefractionDrive(v,s,.8)>=v&&M.sunsetRefractionDrive(v,s,.8)<=1,'sunset bass refraction');
+ for(let i=0;i<6;i++)for(const q of M.walkClothingFolds(t,i)){const z=M.walkFoldSurface(q);ok(z.x>q.x&&z.cx>q.cx&&z.alpha<=q.alpha,'cloth');}
+ const bars=M.clubDisplaySpectrum(s,0,200,50,40),cells=M.clubDisplayPlan(bars,40);ok(cells.length<=960&&cells.every(q=>q.coreAlpha<=.25&&q.alpha<=1&&q.y+q.h<=50+1e-8)&&(!v?cells.length===0:true),'club');
+ for(const sign of [-1,1])for(const p of M.haloConnectedRibs({body:v,flash:v},sign,Array(12).fill(v))){const a=M.haloRibFacet(p,sign*Math.PI/2,sign);ok(a.length===4&&a.every(q=>q.every(Number.isFinite))&&a[0][0]===a[3][0]&&a[1][0]===a[2][0],'halo');}
+ const mesh=Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i,40-j]));
+ const ribs=M.hudFullRibPlan(mesh,s);ok(ribs.length===(v?64:0)&&ribs.every(q=>q.points.length===8&&q.alpha<=.20),'hud');
+ const z=M.miamiReflectionCrest({x:20,y:50,width:5,height:20,shear:2,alpha:v*.22},t);ok(z.y>=50&&z.y<=70&&z.span<=2.5&&z.alpha<=.15,'miami');
+ const b=M.radioDisplayBars(s,0,0,200,80),batch=M.radioCellBatches(b,24);ok(batch.length<=6&&batch.reduce((n,z)=>n+z.items.length,0)===b.reduce((n,z)=>n+M.radioFixedDisplayCells(z,24).length,0)&&batch.every(z=>z.alpha<=.36),'radio batches');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])ok(M.cassetteWindowReflections(s,w,h).every(q=>q.alpha<=.13&&q.width>0&&q.height>0),'window glass');
+ const pts=Array.from({length:64},(_,i)=>[i,100+Math.sin(i)*10]);const f=M.glitchWaveFacetBatches(pts,s,720),edges=new Map();for(const q of f.flatMap(b=>b.items)){for(const [k,d] of [[q.a,q.da],[q.b,q.db]]){ok(!edges.has(k)||edges.get(k)===d,'connected wave');edges.set(k,d);}}ok(f.length<=4&&(!v?f.length===0:true),'wave bins');
+ const road=M.retroSignalReflectionPatches([0,v,0]);ok(road.length===(v?6:0)&&road.every(q=>q.i===1&&q.alpha<=.17&&q.depth>0),'traffic reflection');
+ }
+ for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const a=M.avatarRingIsolatedFacets(s,100);ok(a.length>0&&a.every(q=>q.outer>q.inner&&q.b>q.a&&q.alpha>0),'ring single band');}
+ return n;
+})(M);console.log('Active scene reflected and connected surfaces: '+count+' assertions PASS');}
