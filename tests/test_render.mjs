@@ -2818,7 +2818,7 @@ function old_digitalFloorDrive(s,t,l){
 const sizes=[[1920,1080],[1080,1920],[1080,1080],[1080,1350],[640,360],[321,719]],times=[0,.01,.77,3.2,59.99,600,21600];
 const signals=Array.from({length:68},(_,m)=>({...emptySignal(),bands:Float32Array.from({length:64},(_,i)=>m===0?0:m===1?1:m===2?.5+.5*Math.sin(i*.7):m===3?Math.cos(i*.8):+(i===m-4)),wave:Float32Array.from({length:64},(_,i)=>m===0?0:Math.sin(i*.31+m)),bass:m===0?0:(m%7)/6,sub:(m%3)/2,onset:(m%5)/4,beat:(m%4)/3,energy:(m%9)/8}));
 signals.push(emptySignal(),{...emptySignal(),bands:[NaN,Infinity,-Infinity,-1,2,undefined],wave:[NaN,-1,1]});
-for(const s of signals){assert.deepEqual(retroLightsDrive(s),old_retroLightsDrive(s));for(const t of times){for(const n of [0,1,2,127,320,321])assert.deepEqual(blueRockTrace(s,t,n),old_blueRockTrace(s,t,n));for(const [w,h] of sizes){const l=digitalFloorLayout(w,h),{blueAt:a,...actual}=digitalFloorDrive(s,t,l),{blueAt:b,...expected}=old_digitalFloorDrive(s,t,l);assert.deepEqual(actual,expected);for(let i=0;i<100;i++)for(const y of [0,.08,.2,.4,1])assert.deepEqual(a(i,y),b(i,y));}}}
+for(const s of signals){{const actual=retroLightsDrive(s),expected=old_retroLightsDrive(s);assert.deepEqual({...actual,lamps:expected.lamps},expected);assert(actual.lamps.every((v,i)=>v>=expected.lamps[i]-1e-12&&v<=1));}for(const t of times){for(const n of [0,1,2,127,320,321])assert.deepEqual(blueRockTrace(s,t,n),old_blueRockTrace(s,t,n));for(const [w,h] of sizes){const l=digitalFloorLayout(w,h),{blueAt:a,...actual}=digitalFloorDrive(s,t,l),{blueAt:b,...expected}=old_digitalFloorDrive(s,t,l);assert.deepEqual(actual,expected);for(let i=0;i<100;i++)for(const y of [0,.08,.2,.4,1])assert.deepEqual(a(i,y),b(i,y));}}}
 
 console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
 }
@@ -2969,5 +2969,32 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  for(const [bw,bh,w,h] of [[512,256,1024,512],[512,336,1024,672],[448,576,896,1152],[512,512,1254,1254],[400,264,1536,1024],[448,252,896,504],[320,160,640,320],[384,256,768,512],[256,128,512,256],[384,192,768,384]]){
   assert(recoveryAtlasSize({width:w,height:h},bw,bh));assert(!recoveryAtlasSize({width:0,height:h},bw,bh));assert(!recoveryAtlasSize({width:9999,height:9999},bw,bh));
   for(let i=0;i<128;i++){const r=[bw*i/256,bh*i/512,bw*(128-i)/256,bh*(128-i)/256];assert.deepEqual(recoveryAtlasRect({width:bw,height:bh},bw,bh,r),r);const v=recoveryAtlasRect({width:w,height:h},bw,bh,r);assert(Math.abs(v[0]/w-r[0]/bw)<1e-12&&Math.abs(v[1]/h-r[1]/bh)<1e-12&&Math.abs(v[2]/w-r[2]/bw)<1e-12&&Math.abs(v[3]/h-r[3]/bh)<1e-12);}
+ }
+}
+
+
+// Selected recovery scenes: weak-signal response, foreground focus and frequency isolation.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const q=M.emptySignal();
+  assert(M.sunsetDisplayBars(q,0,h,w,h).every(b=>b.height===0));
+  assert(M.radioDisplayBars(q,0,0,w,h).every(b=>b.height===0));
+  assert(M.cassetteWindowSpectrum(q,w,h).every(b=>b.height===0));
+  assert(M.miamiShoreline(w,h,q).every(p=>p.v===0));
+  assert.equal(M.walkFocusOpacity(w/2,w/2,Math.min(w,h),.52,.25),.52);
+  assert.equal(M.walkFocusOpacity(w/2+Math.min(w,h),w/2,Math.min(w,h),.52,.25),1);
+  for(let k=0;k<64;k++){
+   const s=M.emptySignal();s.bands[k]=.12;
+   assert(M.sunsetDisplayBars(s,0,h,w,h).some(b=>b.height>h*.20));
+   assert(M.radioDisplayBars(s,0,0,w,h).some(b=>b.height>h*.06));
+   assert(M.cassetteWindowSpectrum(s,w,h).some(b=>b.height>0));
+   assert(M.hudPeakProfile(s)[k]>0);
+   const side=k<32?-1:1;
+   assert(M.haloSpectrum(s,side).lines.some(v=>v>0));
+   assert(M.haloSpectrum(s,-side).lines.every(v=>v===0));
+   const group=k<16?0:k<40?1:2,lamps=M.retroLightsDrive(s).lamps;
+   assert(lamps[group]>.02&&lamps.every((v,j)=>j===group||v===0));
+  }
  }
 }

@@ -280,7 +280,7 @@ export function speakerPulse(s,driver='bass'){
 function speaker(c,x,y,r,s,light='#ec3a91',pulse=speakerPulse(s)){let bounce=1+.065*pulse+.018*s.beat;circle(c,x,y,r,'#070a10','#555763',2);circle(c,x,y,r*.90,grad(c,x-r,y-r,x+r,y+r,[[0,'#49515e'],[.45,'#101118'],[1,'#07080d']]),'#121621',3);circle(c,x,y,r*.72*bounce,grad(c,x-r,y-r,x+r,y+r,[[0,'#55515b'],[.45,'#25252d'],[1,'#121217']]),'#111',2);for(let i=0;i<6;i++)circle(c,x,y,r*(.35+i*.065)*bounce,null,'rgba(255,255,255,.055)',1);circle(c,x,y,r*.30*bounce,grad(c,x-r*.25,y-r*.25,x+r*.25,y+r*.25,[[0,'#5b5d68'],[.35,'#292b36'],[1,'#080910']]),'#53535c',1.5);for(let i=0;i<8;i++){let a=i*TAU/8,xx=x+Math.cos(a)*r*.965,yy=y+Math.sin(a)*r*.965;circle(c,xx,yy,Math.max(1,r*.026),'#90919b','#0a0a11',.8);line(c,[[xx-r*.012,yy],[xx+r*.012,yy]],'#26272f',.8)}if(light){c.save();c.globalAlpha=.15+.50*pulse;c.shadowColor=light;c.shadowBlur=12;circle(c,x,y,r*.93,null,light,2);c.restore();}}
 export function sunsetDisplayBars(s,x,y,w,h){
  const step=w/32;
- return Array.from(spectrumLevels(s,{},32),(v,i)=>({x:x+step*i,y:y-h*v,height:h*v,width:step*.63,color:i<8?'#ffb051':i<16?'#ef6a79':i<24?'#d872fa':'#73c4ff'}));
+ return Array.from(spectrumLevels(s,{curve:'soft'},32),(v,i)=>({x:x+step*i,y:y-h*v,height:h*v,width:step*.63,color:i<8?'#ffb051':i<16?'#ef6a79':i<24?'#d872fa':'#73c4ff'}));
 }
 function sunsetDisplay(c,s,x,y,w,h){
  for(const b of sunsetDisplayBars(s,x,y,w,h)){
@@ -575,7 +575,7 @@ function stagePigment(c,event,pose){
 export function stageCaptionMotion(s,t,u,lower=false){
  const beat=clamp(s.beat||0),onset=clamp(s.onset||0),bass=clamp(s.bass||0),energy=clamp(s.energy||0);
  const a=clamp(.60*beat+.62*onset+.26*bass)*clamp(energy*4),phase=lower?2.13:0;
- return {x:Math.sin(t*71+phase)*u*.0085*a,y:Math.cos(t*89+phase)*u*.0053*a,rotation:Math.sin(t*59+phase)*.015*a,scale:1+.045*a,glow:a};
+ return {x:Math.sin(t*39+phase)*u*.0085*a,y:Math.cos(t*47+phase)*u*.0053*a,rotation:Math.sin(t*33+phase)*.015*a,scale:1+.045*a,glow:a};
 }
 function stageText(c,value,box,s,t,u,lower,customFont=null){
  if(!value)return;
@@ -1323,6 +1323,7 @@ export function walkCreditBoxes(w,h){
  return {artist:{x:w/2,y:h*.875,shortY:h*.88,w:w*.9,h:h*.06,size:u*(social?.025:.022)},
   track:{x:w/2,y:h*.945,shortY:h*(social?.94:.91),w:w*.9,h:h*.06,size:u*(social?.021:.018)}};
 }
+export function walkFocusOpacity(x,cx,u,minOpacity,span){return minOpacity+(1-minOpacity)*walkSmooth((Math.abs(x-cx)-u*.055)/(u*span));}
 function walk(c,w,h,s,t,m,img,p){
  const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#4d8dcc'],[.36,'#509ce5'],[.72,'#4485c7'],[1,'#224b76']]));
@@ -1332,7 +1333,7 @@ function walk(c,w,h,s,t,m,img,p){
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
  const people=walkLanes.map((_,i)=>walkTraffic(w,h,t,i)).filter(a=>a.alpha>0);
  // Occlusion is determined by ground/depth, never by direction or list order.
- const social=socialShape(w,h),focusFade=a=>social&&a.ground>ground?.18+.82*walkSmooth((Math.abs(a.x-cx)-u*.055)/(u*.23)):1;
+ const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29,'#193d6675');c.restore();
   streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur);};
@@ -1346,7 +1347,7 @@ function walk(c,w,h,s,t,m,img,p){
  streetWalker(c,cx,ground,leadScale,leadTime,true,-1,0,hit);
  for(const a of ahead)draw(a,a.i);
  for(const a of people.filter(p=>p.depth===2).sort((a,b)=>a.ground-b.ground)){
-  streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*(social?.12+.88*walkSmooth((Math.abs(a.x-cx)-u*.055)/(u*.25)):1),a.blur);
+  streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,social?.12:.52,.25),a.blur);
  }
  const lyric=walkLyric(m,t),phase=sunsetLyricPhase(m.lyrics,t),fade=phase.timed&&phase.text===lyric?walkSmooth(phase.elapsed/.15)*walkSmooth(phase.remaining/.18):1;
  withTextField(c,m,lyricAt(m.lyrics,t)===null?'title':'lyrics',walkLyricLayout(w,h),font=>drawWalkLyric(c,lyric,w,h,s,lyricLineProgress(m.lyrics,t),fade,font));const credits=walkCreditBoxes(w,h);
@@ -1449,7 +1450,7 @@ export function clubMembrane(s,kind,t=0,band=0){
  const bass=clamp(Number(s.bass)||0),sub=clamp(Number(s.sub)||0),beat=clamp(Number(s.beat)||0);
  const hit=clamp(Number(s.clubBassPulse?.amount)||0);
  const drive=clamp(.58*bass+.22*sub+.20*beat+.30*hit);
- const phase=Number.isFinite(t)?t:0,flex=drive*(.72+.28*Math.sin(phase*TAU*7.2+band*.38));
+ const phase=Number.isFinite(t)?t:0,flex=drive*(1+.25*(1-drive))*(.72+.28*Math.sin(phase*TAU*7.2+band*.38));
  const range=kind==='pink'?.135:.092;
  return {drive,scale:1+range*flex,offset:.018*flex,shade:.19*flex};
 }
@@ -1697,7 +1698,7 @@ export function haloLayout(w,h){
 // Independent low/high spectral halves retain the same geometry in both layouts.
 export function haloSpectrum(s,side){
  const band=side<0?[0,31]:[32,63];
- return {arcs:spectrumLevels(s,{band},12),lines:spectrumLevels(s,{band},34),sparks:spectrumLevels(s,{band},24),edges:spectrumLevels(s,{band,direction:'reverse'},22)};
+ return {arcs:spectrumLevels(s,{band,curve:'soft'},12),lines:spectrumLevels(s,{band,curve:'soft'},34),sparks:spectrumLevels(s,{band,curve:'soft'},24),edges:spectrumLevels(s,{band,curve:'soft',direction:'reverse'},22)};
 }
 // Radial ticks originate on the ring; cap travel before the visible frame edge.
 export function haloRadialTick(w,h,side,j,v,accent){
@@ -1903,7 +1904,7 @@ export function hudPeakProfile(s){
   // Full-width, independently responding secondary relief. No artificial
   // floor: all components are exactly zero during silence.
   const near=smooth[i],wide=(smooth[Math.max(0,i-5)]+2*smooth[Math.max(0,i-3)]+3*near+2*smooth[Math.min(63,i+3)]+smooth[Math.min(63,i+5)])/9;
-  const local=.115*Math.pow(near,.9)+.075*Math.pow(wide,.9)+.068*b;
+  const local=.115*Math.pow(near,.76)+.075*Math.pow(wide,.76)+.068*b;
   let primary=0;
   for(const p of lobes){
    const d=(f-p.center)/p.width;
@@ -2170,7 +2171,8 @@ export function miamiWindowLevels(s){return spectrumLevels(s,{},43);}
 export function miamiShoreline(w,h,s){
  const u=Math.min(w,h),{hy}=miamiLayout(w,h),levels=spectrumLevels(s,{},64);
  return Array.from({length:64},(_,i)=>{
-  const v=.14*levels[Math.max(0,i-2)]+.21*levels[Math.max(0,i-1)]+.30*levels[i]+.21*levels[Math.min(63,i+1)]+.14*levels[Math.min(63,i+2)];
+  const smooth=.14*levels[Math.max(0,i-2)]+.21*levels[Math.max(0,i-1)]+.30*levels[i]+.21*levels[Math.min(63,i+1)]+.14*levels[Math.min(63,i+2)];
+  const v=clamp(smooth*(1+.40*(1-smooth)));
   return {x:w*i/63,y:hy-u*.075*v,base:hy,v};
  });
 }
@@ -2314,7 +2316,7 @@ export function avatarSpectrumAmplitude(s,f,peak){
  const a=clamp(Number(s.bands[i])||0),b=clamp(Number(s.bands[Math.min(63,i+1)])||0);
  const local=a+(b-a)*mix;
  const energy=clamp(Number(s.energy)||0),bass=clamp(Number(s.bass)||0);
- return peak*avatarWingProfile(f)*(.79*Math.sqrt(local)+.15*Math.sqrt(energy)+.06*Math.sqrt(bass));
+ return peak*avatarWingProfile(f)*(.79*Math.pow(local,.44)+.15*Math.sqrt(energy)+.06*Math.sqrt(bass));
 }
 export function avatarSpectrumBars(w,h,r,s,peak){
  const count=w<h?96:144,amplitudes=Array.from({length:count},(_,i)=>avatarSpectrumAmplitude(s,i/(count-1),peak));
@@ -2402,7 +2404,7 @@ export function radioDisplayBars(s,dx,dy,dw,dh){
  return Array.from({length:n},(_,i)=>{
   const p=i*63/(n-1),k=Math.floor(p),f=p-k;
   const a=clamp(Number(s.bands[k])||0),b=clamp(Number(s.bands[Math.min(63,k+1)])||0);
-  const level=Math.sqrt(a+(b-a)*f),height=max*level;
+  const level=Math.pow(a+(b-a)*f,.43),height=max*level;
   return {x:x+i*step,y:base-height,width:step*.72,height,base,level};
  });
 }
@@ -2669,7 +2671,7 @@ export function cassetteWindowSpectrum(s,w,h){
  const q=cassetteWindowLayout(w,h);
  const n=80,base=q.y+q.height*.90,peak=q.height*.15;
  return Array.from({length:n},(_,i)=>{
-  const p=i*63/(n-1),k=Math.floor(p),m=p-k,a=clamp(Number(s.bands[k])||0),b=clamp(Number(s.bands[Math.min(63,k+1)])||0),v=Math.sqrt(a+(b-a)*m);
+  const p=i*63/(n-1),k=Math.floor(p),m=p-k,a=clamp(Number(s.bands[k])||0),b=clamp(Number(s.bands[Math.min(63,k+1)])||0),v=Math.pow(a+(b-a)*m,.43);
   // Split at the central mullion so it cannot hide any frequency band.
   const left=i<40,j=left?i:i-40,start=left?.025:.515,span=left?.43:.46,step=q.width*span/40;
   return {x:q.x+q.width*start+j*step,y:base-peak*v,width:step*.72,height:peak*v,base};
@@ -3231,7 +3233,8 @@ export function glitchWaveCurve(s,w,h,t,trail=0){
   const f=i/(n-1),d=(f-center)/(.049+trail*.004),notch=Math.exp(-d*d);
   const tail=Math.max(0,f-center-.04),ring=tail>0?Math.sin(tail*35)*Math.exp(-tail*8)*group*.15:0;
   const env=Math.pow(Math.max(0,Math.sin(Math.PI*f)),.70),v=(sample(f-.021)+2*sample(f)+sample(f+.021))/4;
-  const body=group*notch*(.94-trail*.055)+ring+v*.11*env;
+  const detail=.11+.035*clamp(Number(s.mid)||0)+.025*clamp(Number(s.high)||0);
+  const body=group*notch*(.94-trail*.055)+ring+v*detail*env;
   const wobble=group*notch*pulse.wave*.025*Math.sin(f*23-t*8+trail*.8);
   const depth=clamp(body+wobble,-l.upward/l.amplitude,1);
   return [l.x+f*l.width,l.y+l.amplitude*depth];
@@ -8223,8 +8226,8 @@ export function retroLightsDrive(s){
  const flare=Math.pow(clamp((Math.max(attack,.78*sustain)-.12)/.53),.86);
  // Sparse tall peaks flank the centre; the low field remains discontinuous.
  const clearBars=bands.map((v,i)=>{const {x,edge,gain}=retroLightsBarPlan[i],h=10+gain*Math.pow(v,.88)+edge*24*attack,tail=13+16*v,a=.055+.16*Math.pow(v,.85)+.065*attack;return {x,h:10+(h-10)*1.21,tail:tail+2,a:Math.min(.64,a*1.65)};});
- const avg=(a,b)=>{let sum=0;for(let i=a;i<b;i++)sum+=bands[i];return sum/(b-a);};
- return {bars:clearBars,flare,attack,lamps:[clamp(.55*avg(0,16)+.45*attack),clamp(.72*avg(16,40)+.28*attack),clamp(.83*avg(40,64)+.17*attack)]};
+ const level=(a,b)=>{let sum=0,peak=0;for(let i=a;i<b;i++){sum+=bands[i];peak=Math.max(peak,bands[i]);}return .68*sum/(b-a)+.32*peak;};
+ return {bars:clearBars,flare,attack,lamps:[clamp(.55*level(0,16)+.45*attack),clamp(.72*level(16,40)+.28*attack),clamp(.83*level(40,64)+.17*attack)]};
 }
 let retroLightsSkyCache=null,retroLightsCarCache=null;
 function retroLightsSky(c){
