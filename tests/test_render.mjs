@@ -94,7 +94,7 @@ try {
  const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d');for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=readRaster(rawCtx,col*160,row*160,160,160).data,b=readRaster(cleanCtx,col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=readRaster(detailCtx,col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
  const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia={};
  assert.deepEqual(violetPreset.assets,['violet-orbit-puck.webp','violet-orbit-atmosphere.webp','violet-orbit-optics.webp']);
- for(const [name,width,height] of [['violet-orbit-puck.webp',512,407],['violet-orbit-atmosphere.webp',512,288],['violet-orbit-optics.webp',256,32]]){
+ for(const [name,width,height] of [['violet-orbit-puck.webp',640,510],['violet-orbit-atmosphere.webp',512,288],['violet-orbit-optics.webp',256,32]]){
   const response=await fetch(base+'/asset/'+violetPreset.id+'/'+name);assert(response.ok,name);
   const data=Buffer.from(await response.arrayBuffer());
   const image=await createRequire(import.meta.url)('skia-canvas').loadImage(data);
@@ -2871,4 +2871,31 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
   for(const [w,h] of [[1080,604],[720,1280],[720,720],[720,900]]){const z=violetOrbitPuckPose(violetOrbitLayout(w,h),d,t);assert(z.x>=0&&z.y>=0&&z.x+z.width<=w&&z.y+z.height<=h);}
  }
  console.log('Violet non-clipping 64-band drive, mirror, real waveform and composition PASS');
+}
+
+
+{
+ const {violetOrbitRibbonProfile,violetOrbitLiveSpectrum,violetOrbitLayout,violetOrbitPuckPose,violetOrbitEmblemPose}=await import('../web/engine.js');
+ const keys=['outer','secondary','innerFill'];
+ for(const time of [0,.016,.5,1.3,3.7,14.9,21600]){
+  for(let bin=-1;bin<64;bin++){
+   const s=emptySignal();if(bin>=0){s.bands[bin]=.65;s.bass=.6;s.high=.5;s.onset=.8;}
+   const d=violetOrbitLiveSpectrum(s,time);
+   for(const key of keys){const p=violetOrbitRibbonProfile(d,key);assert.equal(p.length,192);
+    assert(p.every(x=>Number.isFinite(x)&&x>=0&&x<=1));
+    const sum=d.levels.reduce((a,q)=>a+q[key],0),smoothed=p.reduce((a,v)=>a+v,0);assert(Math.abs(sum-smoothed)<1e-9);
+    assert.deepEqual(p,violetOrbitRibbonProfile(d,key));
+    if(bin<0)assert(p.every(x=>x===0));
+   }
+   const l=violetOrbitLayout(1080,604),p=violetOrbitPuckPose(l,d,time),q=violetOrbitEmblemPose(p,d,s,time);
+   assert(Object.values(q).every(Number.isFinite));
+   assert(q.x-q.rx>=p.x&&q.x+q.rx<=p.x+p.width&&q.y-q.ry>=p.y&&q.y+q.ry<=p.y+p.height);
+   assert(q.light>=0&&q.light<=.18&&q.scan>=0&&q.scan<=.19);
+   if(bin<0)assert(q.light===0&&q.scan===0&&q.shift===0);else assert(q.light>0);
+  }
+ }
+ // A single peak near the seam is smoothed across the same closed ring, not a cut edge.
+ const sample={levels:Array.from({length:192},(_,i)=>({outer:i===0?1:0}))};
+ const smooth=violetOrbitRibbonProfile(sample,'outer');assert.equal(smooth[191],.2);assert.equal(smooth[1],.2);assert.equal(smooth[190],.1);assert.equal(smooth[0],.4);
+ console.log('Violet: continuous closed ribbon, conserved spectral energy and beat-gated emblem PASS');
 }
