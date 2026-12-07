@@ -1755,6 +1755,7 @@ function haloBackground(c,w,h){
  // Soft outer housing remains defocused relative to the sharp spectrum.
  const soft=stageCanvas(c,aw,ah),sg=soft.getContext('2d');sg.filter='blur(2.6px)';sg.drawImage(a,0,0);sg.filter='none';sg.globalAlpha=.36;sg.drawImage(a,0,0);sg.globalAlpha=1;shade(sg,aw,ah);haloArt.set(key,soft);return soft;
 }
+export function haloLightBufferSize(w,h){const social=socialShape(w,h),portrait=w<h;return {width:social||portrait?540:960,height:social?Math.max(1,Math.round(540*h/w)):portrait?960:540};}
 function haloSurface(c,key,w,h){let a=haloLayers.get(key);if(!a||a.width!==w||a.height!==h){a=stageCanvas(c,w,h);haloLayers.set(key,a);}return a;}
 // Distinct physical-looking elements: one main rim, recessed axial ribs,
 // horizontal paired spectral lobes. The center stays unobstructed.
@@ -1833,7 +1834,7 @@ function halo(c,w,h,s,t,m,img){
  const {cx,cy,r,portrait,ir,iy}=haloLayout(w,h),q=haloDrive(s),art=haloBackground(c,w,h);
  rect(c,0,0,w,h,'#07151f');c.save();c.translate(cx,cy);c.rotate(q.tilt*Math.sin(t*7.3));c.scale(q.zoom,q.zoom);c.translate(-cx,-cy);c.drawImage(art,0,0,w,h);
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.48*q.flash;glow(c,cx,cy,r*2.1,'#428cb6a0');c.restore();
- const lw=socialShape(w,h)?540:portrait?540:960,lh=socialShape(w,h)?540*h/w:portrait?960:540,layer=haloSurface(c,socialShape(w,h)|| (portrait?'light-p':'light-l'),lw,lh),g=layer.getContext('2d');
+ const {width:lw,height:lh}=haloLightBufferSize(w,h),layer=haloSurface(c,socialShape(w,h)|| (portrait?'light-p':'light-l'),lw,lh),g=layer.getContext('2d');
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,lw,lh);g.save();g.scale(lw/w,lh/h);haloLight(g,w,h,s,q);g.restore();
  c.save();c.globalCompositeOperation='screen';c.filter='blur('+Math.max(2,r*.061)+'px)';c.globalAlpha=.32+.68*q.flash;c.drawImage(layer,0,0,w,h);
  c.filter='blur('+Math.max(1,r*.018)+'px)';c.globalAlpha=.30+.58*q.flash;c.drawImage(layer,0,0,w,h);c.restore();haloLight(c,w,h,s,q);

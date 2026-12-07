@@ -1,3 +1,4 @@
+import {haloLightBufferSize} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster} from './raster_snapshot.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
@@ -30,6 +31,9 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
+// Near-social preview sizes must reuse integer-sized light buffers.
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,1000],[1080,1350]]){const a=haloLightBufferSize(w,h);assert(Number.isInteger(a.width)&&Number.isInteger(a.height)&&a.width>0&&a.height>0);assert.deepEqual(a,haloLightBufferSize(w,h));}
+
 // Real native raster regression: exporting PNG and reading multiple regions
 // must not change semitransparent pixels or compare different composited frames.
 {
