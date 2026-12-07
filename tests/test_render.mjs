@@ -3187,3 +3187,26 @@ for(const v of [0,.01,.2,.5,1]){const a=M.sunsetIndicatorOptics(v);ok(a.radius>=
 return n;})();
  console.log('Selected scene optical details: '+count+' assertions PASS');
 }
+
+// Local optical layers: measured-band isolation, geometry and silence.
+{
+ const M=await import('../web/engine.js');
+ const count=(()=>{let n=0;const ok=(a,msg)=>{n++;if(!a)throw Error(msg||'scene optics '+n);};
+for(const v of [0,.001,.03,.1,.25,.5,.9,1]){
+const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=v;s.mid=v;s.high=v;s.energy=v;
+const dust=M.stageDustCore({r:2,alpha:v},v);ok(dust.r>0&&dust.r<=2&&dust.alpha<=v);if(!v)ok(dust.alpha===0);
+const glass=M.sunsetDisplayGlass(Array(24).fill(v*15));ok(glass.length===24&&glass.every(p=>p.x>=133&&p.x<267&&p.y>=24&&p.y<=82&&p.alpha>=0&&p.alpha<=.24));if(!v)ok(glass.every(p=>p.alpha===0));
+for(const lift of [0,3,12.5]){const p=M.walkTrouserCreases([1,-35],[4,-7],lift);ok(p.length===3&&p.every(q=>q.y>-35&&q.y<-7&&q.alpha>=.26&&q.alpha<=.53+1e-9));}
+const cap=M.clubCapReflection({drive:v,scale:1+.135*v,offset:.018*v});ok(cap.rx<=.24&&cap.alpha===.31*v);
+const tick=M.haloTickCore({x:2,y:4,ex:8,ey:10,alpha:v});ok(tick.x>=2&&tick.x<=8&&tick.y>=4&&tick.y<=10&&tick.alpha<=v);
+const cells=M.hudMatrixCells(M.hudPanelLevels(s));ok(cells.length===25&&cells.every(p=>p.x>=0&&p.x<5&&p.y>=0&&p.y<5&&p.alpha>=0&&p.alpha<=.72));if(!v)ok(cells.every(p=>p.alpha===0));
+const water=M.miamiWaterCore({x:4,y:70,length:12,alpha:v},72);ok(water.y<=72&&water.length<=12&&water.alpha<=v);
+const ridge=M.radioConeRidgeLight(v,v);ok(ridge.length===7&&ridge.every((p,i)=>p.radius===M.radioGrooveRadius(i,v)&&p.alpha<=.24));if(!v)ok(ridge.every(p=>p.alpha===0));
+const road=M.retroSignalRoadGlints([v,0,0]);for(const p of road){const q=M.retroRoadGlintCore(p);ok(q.y>=435&&q.y<=604&&q.alpha<=p.alpha&&q.length<=p.length);}
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const u=Math.min(w,h),wing=M.avatarSpectrumBars(w,h,u*.15,s,u*.19)[0].bars,tips=M.avatarLocalWingTips(wing,s,u);ok(tips.length===wing.length&&tips.every(p=>p.span>=0&&p.span<=u*.004&&p.alpha<=.58));if(!v)ok(tips.every(p=>p.alpha===0));
+const bars=M.cassetteWindowSpectrum(s,w,h),glass=M.cassetteGlassSpectrum(bars);ok(glass.length===(v?80:0));for(let i=0;i<glass.length;i++){const p=glass[i],b=bars[i];ok(p.x>=b.x&&p.x+p.width<=b.x+b.width&&p.y>=b.y&&p.y+p.height<=b.base&&p.alpha<=.38);}
+const pts=M.glitchWaveCurve(s,w,h,1),p=M.glitchChromaticTrace(pts,s,h,1),q=M.glitchChromaticEdges(p);ok(q.length===p.length-1&&q.every(x=>x.power>=0&&x.power<=h*.007+1e-9));if(!v)ok(q.every(x=>x.power===0));}}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;s.mid=1;s.high=1;const wing=M.avatarSpectrumBars(1280,720,100,s,100)[0].bars,tips=M.avatarLocalWingTips(wing,s,720);ok(tips.some(p=>p.alpha>0)&&tips.filter(p=>p.alpha>0).length<=5);const pts=M.glitchWaveCurve(s,1280,720,1),edges=M.glitchChromaticEdges(M.glitchChromaticTrace(pts,s,720,1));ok(edges.filter(p=>p.power>0).length<=5);}
+return n;})();
+ console.log('Selected scene localized materials: '+count+' assertions PASS');
+}
