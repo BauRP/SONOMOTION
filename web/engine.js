@@ -894,6 +894,7 @@ export function sunsetWordProgress(phase,index,count){
 }
 export function sunsetFlash(s){return Math.pow(clamp(s.onset||0),5)*Math.pow(clamp(s.beat||0),3)*.34;}
 export function sunsetBrushStyle(customFont,size){return {font:customFont||'"Bad Script", Segoe UI, sans-serif',weight:customFont?'900':'400',italic:!!customFont,color:'#fff5ef',glow:'#7b343b',blur:4,brushWidth:customFont?0:Math.max(.65,size*.048)};}
+export function sunsetWordLayout(text,measure){const words=Array.from(String(text).matchAll(/\S+/gu)),total=Math.max(0,measure(String(text)));return words.map(m=>{const start=measure(text.slice(0,m.index)),end=measure(text.slice(0,m.index+m[0].length)),width=Math.max(0,end-start);return {word:m[0],x:start+width/2-total/2,width};});}
 function sunsetTitle(c,value,t,w,h,customFont=null){
  const phase=sunsetLyricPhase(value,t);if(!phase.text)return;
  const {text}=phase,box={x:w/2,y:h*.20,w:w*.83,h:h*.17,size:Math.min(w*.048,h*.064)};
@@ -905,10 +906,10 @@ function sunsetTitle(c,value,t,w,h,customFont=null){
   const prefix=style.italic?'italic ':'',font=style.font;
   const size=fittedSize(c,text,box.size,box.w*.94,prefix,style.weight,font);
   c.font=prefix+style.weight+' '+size+'px '+font;c.textAlign='left';c.textBaseline='middle';
-  const total=c.measureText(text).width;let x=box.x-total/2;
-  for(let j=0;j<words.length;j++){const word=words[j],ww=c.measureText(word).width,q=sunsetWordProgress(phase,j,words.length),v=q*q*(3-2*q);
-   if(v>0){c.save();c.translate(x+ww/2,box.y+size*.09*(1-v));c.scale(.65+.35*v,.65+.35*v);c.globalAlpha*=alpha*v;c.shadowColor=style.glow;c.shadowBlur=style.blur;c.fillStyle=style.color;if(style.brushWidth){c.strokeStyle=style.color;c.lineJoin='round';c.lineWidth=style.brushWidth*size/box.size;c.strokeText(word,-ww/2,0);}c.fillText(word,-ww/2,0);c.restore();}
-   x+=ww+c.measureText(' ').width;
+  const total=c.measureText(text).width;if(total>box.w*.94){sceneCaption(c,text,{...box,safeInk:true},style.brushWidth?[{...style,alpha,outline:true,width:style.brushWidth},{...style,alpha}]:[{...style,alpha}]);return;}
+  const layout=sunsetWordLayout(text,value=>c.measureText(value).width);
+  for(let j=0;j<layout.length;j++){const {word,x,width:ww}=layout[j],q=sunsetWordProgress(phase,j,layout.length),v=q*q*(3-2*q);
+   if(v>0){c.save();c.translate(box.x+x,box.y+size*.09*(1-v));c.scale(.65+.35*v,.65+.35*v);c.globalAlpha*=alpha*v;c.shadowColor=style.glow;c.shadowBlur=style.blur;c.fillStyle=style.color;if(style.brushWidth){c.strokeStyle=style.color;c.lineJoin='round';c.lineWidth=style.brushWidth*size/box.size;c.strokeText(word,-ww/2,0);}c.fillText(word,-ww/2,0);c.restore();}
   }
  }finally{c.restore();}
 }
@@ -940,6 +941,7 @@ export function sunsetWaterSpark(alpha,bass,depth){return clamp(alpha*(1+.30*cla
 export function sunsetRippleCrests(r,t){const a=clamp(r.alpha||0),f=clamp(r.phase||0);return Array.from({length:5},(_,i)=>{const angle=.30+i*.62+.05*Math.sin(t*2+i),span=.09+.13*f;return {start:angle-span,end:angle+span,alpha:a*(.35+.40*Math.sin(Math.PI*f))};});}
 export function sunsetSpectralWater(p,s,t,levels=spectrumLevels(s,{curve:'soft'},12)){return Array.from(levels,(v,i)=>{const z=(i+1)/13,phase=t*(.95+.22*z)+i*.83;return {x:p.cx+p.rx*.35*Math.sin(phase),y:p.top+p.depth*z,span:p.rx*(.08+.35*z)*Math.sqrt(v),bend:p.depth*.015*(1+v)*Math.sin(phase),alpha:.23*v*(.65+.35*Math.cos(phase))};}).filter(q=>q.alpha>0);}
 function sunsetSpectralWaterInk(c,p,s,t,u,levels){c.save();c.lineWidth=Math.max(.55,u*.0012);c.lineCap='round';c.strokeStyle='#ffe2cd';for(const q of sunsetSpectralWater(p,s,t,levels)){c.globalAlpha=q.alpha;c.beginPath();c.moveTo(q.x-q.span,q.y);c.quadraticCurveTo(q.x,q.y+q.bend,q.x+q.span,q.y);c.stroke();}c.restore();}
+export function sunsetWaterSource(texture,index,strip){const w=texture?.width,h=texture?.height;if(!Number.isFinite(w)||!Number.isFinite(h)||w<192||h<96||w!==2*h||!Number.isInteger(index)||index<0||index>2||!Number.isInteger(strip)||strip<0||strip>15)return null;const k=h/96;return [0,(index*32+strip*2)*k,w,2*k];}
 export function sunsetWater(c,w,h,s,t,layout,texture){
  const u=Math.min(w,h),rings=sunsetWaterRings(w,h,s,t),refractionLevels=spectrumLevels(s,{curve:'soft'},16),waterLevels=spectrumLevels(s,{curve:'soft'},12);
  for(const p of sunsetPools(w,h)){
@@ -950,10 +952,10 @@ export function sunsetWater(c,w,h,s,t,layout,texture){
    sunsetPuddlePath(c,p);c.clip();
    rect(c,cx-rx*1.1,top-depth*.05,rx*2.2,depth*1.15,grad(c,0,top,0,bottom,[[0,'#986a79'],[.24,'#9a7488'],[.55,'#626d8c'],[.84,'#3f5871'],[1,'#34485d']]));
    // Three independent generated textures, reduced to indistinct colour.
-   if(texture?.width===192&&texture?.height===96){
+   if(sunsetWaterSource(texture,index,0)){
     c.save();c.globalAlpha*=.24;
     const waves=sunsetWaterRefraction(p,t,s,refractionLevels);for(let j=0;j<16;j++){const f=(j+.5)/16,q=waves[j],shift=h*.00060*sunsetWaterShift(f,t)+q.shift,ww=rx*2.20*q.stretch;
-     c.drawImage(texture,0,index*32+j*2,192,2,cx-ww/2+shift,top+depth*j/16,ww,depth/16+.4);}
+     c.drawImage(texture,...sunsetWaterSource(texture,index,j),cx-ww/2+shift,top+depth*j/16,ww,depth/16+.4);}
     c.restore();
    }
    c.save();c.translate(cx,top+depth*.22);c.scale(1,.24);glow(c,0,0,rx*.82,'#f3aa8250');c.restore();
@@ -8656,14 +8658,15 @@ export function retroLightsLampBase(t){
 export function retroLensSpec(power){const p=clamp(power||0);return .38*p*p;}
 export function retroLensRibs(power){const v=clamp(power||0);return [-1,0,1].map(j=>({y:j*1.35,half:Math.sqrt(3.2*3.2-j*j*1.35*1.35),alpha:.23*v}));}
 export function retroLampLensGrid(power){const v=clamp(power||0);return Array.from({length:7},(_,i)=>{const y=(i-3)*.79;return {y,half:Math.sqrt(Math.max(0,3.18**2-y*y)),alpha:.18*v*(1-Math.abs(i-3)/5)};});}
-function retroLightsSignal(c,t,d,art,base=retroLightsLampBase(t)){
+export function retroLampPowers(d,t,base=retroLightsLampBase(t)){return [0,1,2].map(i=>clamp(base[i]+.79*clamp(d?.lamps?.[i]||0)));}
+function retroLightsSignal(c,t,d,art,powers=retroLampPowers(d,t)){
  c.fillStyle=grad(c,523,0,535,0,[[0,'#111116'],[.45,'#1b1b20'],[1,'#090b11']]);c.fillRect(525,183,8,174);
  c.fillStyle='#1c2024';c.fillRect(505,248,22,45);c.fillStyle='#12171d';c.fillRect(509,251,14,38);
  if(art){c.save();c.globalAlpha=.8;recoveryAtlasDraw(c,art,384,192,125,105,19,79,505,248,22,45);c.restore();}
 // Cover baked lamp colours; all light is composed from live signal.
  c.fillStyle='#16191e';c.fillRect(508,251,16,39);
  const lamps=[['255,71,62','#ff8b70'],['255,211,96','#fff0b5'],['82,255,138','#b3ffca']];
- for(let i=0;i<3;i++){const y=259+i*11,power=clamp(base[i]+.79*(d?.lamps?.[i]||0));circle(c,516,y,4.6,'#14171c','#5a5557',.7);if(power>.03){nightDriveGlow(c,516,y,13+power*8,16+power*8,lamps[i][0],power*.88);c.save();c.globalAlpha=power;circle(c,516,y,3.7,lamps[i][1]);for(const p of retroLampLensGrid(power)){c.globalAlpha=p.alpha;line(c,[[516-p.half,y+p.y],[516+p.half,y+p.y]],'#fff1d9',.35);}for(const p of retroLensCrossGrid(power)){c.globalAlpha=p.alpha;line(c,[[516+p.x,y-p.half],[516+p.x,y+p.half]],'#fff1d9',.3);}c.globalAlpha=retroLensSpec(power);circle(c,515.2,y-1.1,1.25,'#ffffff');c.restore();}}
+ for(let i=0;i<3;i++){const y=259+i*11,power=powers[i];circle(c,516,y,4.6,'#14171c','#5a5557',.7);if(power>.03){nightDriveGlow(c,516,y,13+power*8,16+power*8,lamps[i][0],power*.88);c.save();c.globalAlpha=power;circle(c,516,y,3.7,lamps[i][1]);for(const p of retroLampLensGrid(power)){c.globalAlpha=p.alpha;line(c,[[516-p.half,y+p.y],[516+p.half,y+p.y]],'#fff1d9',.35);}for(const p of retroLensCrossGrid(power)){c.globalAlpha=p.alpha;line(c,[[516+p.x,y-p.half],[516+p.x,y+p.half]],'#fff1d9',.3);}c.globalAlpha=retroLensSpec(power);circle(c,515.2,y-1.1,1.25,'#ffffff');c.restore();}}
  c.fillStyle='#17171c';c.fillRect(539,256,13,31);for(let i=0;i<3;i++)line(c,[[539,258+i*10],[554,259+i*10]],'#414047',1);
  c.fillStyle='#302b28';c.fillRect(534,299,14,17);nightDriveGlow(c,541,308,13,16,'255,185,81',.32+.48*(d?.attack||0));circle(c,541,308,4,'#ffe5ac');
 }
@@ -8708,8 +8711,8 @@ export function retroHeadlightRoadPlan(powers,t,art){const x=art?[613,704]:[608,
 export function retroHeadlightRoadSplit(q){const f=.68,span=q.width*(1-.30*f);return [-1,1].map(side=>({x:q.x+side*span*.66,y:q.y+q.height*f,width:span*.30,alpha:q.alpha*.44}));}
 export function retroHeadlightRoadCore(q){const f=.35;return {x:q.x,y:q.y+q.height*f,width:q.width*(1-.30*f)*.48,alpha:q.alpha*.80};}
 function retroHeadlightRoadInk(c,powers,t,art){c.save();c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';for(const q of retroHeadlightRoadPlan(powers,t,art)){c.globalAlpha=q.alpha;poly(c,[[q.x-q.width,q.y],[q.x+q.width,q.y],[q.x+q.width*.70,q.y+q.height],[q.x-q.width*.70,q.y+q.height]],'#7bd8ff');const p=retroHeadlightRoadCore(q);c.globalAlpha=p.alpha;line(c,[[p.x-p.width,p.y],[p.x+p.width,p.y]],'#e2f8ff',.65);for(const z of retroHeadlightRoadSplit(q)){c.globalAlpha=z.alpha;line(c,[[z.x-z.width,z.y],[z.x+z.width,z.y]],'#8edbff',.45);}}c.restore();}
-export function retroSignalReflectionPatches(lamps){return retroSignalRoadGlints(lamps).filter(q=>q.alpha>0).map(q=>({...q,depth:1.3+(q.y-435)*.023,alpha:q.alpha*.53}));}
-function retroSignalRoadInk(c,lamps){const colors=['#ff705b','#ffdc81','#6bffa9'];c.save();c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';const glints=retroSignalRoadGlints(lamps);for(const q of retroSignalReflectionPatches(lamps)){c.globalAlpha=q.alpha;poly(c,[[q.x-q.length,q.y],[q.x+q.length,q.y],[q.x+q.length*.68,q.y+q.depth],[q.x-q.length*.68,q.y+q.depth]],colors[q.i]);}for(const p of glints){if(p.alpha<=0)continue;c.globalAlpha=p.alpha;line(c,[[p.x-p.length,p.y],[p.x+p.length,p.y]],colors[p.i],.8);}for(const p of glints){if(p.alpha<=0)continue;const q=retroRoadGlintCore(p);c.globalAlpha=q.alpha;line(c,[[q.x-q.length,q.y],[q.x+q.length,q.y]],'#f4e9db',.55);}c.restore();}
+export function retroSignalReflectionPatches(lamps,glints=retroSignalRoadGlints(lamps)){return glints.filter(q=>q.alpha>0).map(q=>({...q,depth:1.3+(q.y-435)*.023,alpha:q.alpha*.53}));}
+function retroSignalRoadInk(c,lamps){const colors=['#ff705b','#ffdc81','#6bffa9'];c.save();c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';const glints=retroSignalRoadGlints(lamps);for(const q of retroSignalReflectionPatches(lamps,glints)){c.globalAlpha=q.alpha;poly(c,[[q.x-q.length,q.y],[q.x+q.length,q.y],[q.x+q.length*.68,q.y+q.depth],[q.x-q.length*.68,q.y+q.depth]],colors[q.i]);}for(const p of glints){if(p.alpha<=0)continue;c.globalAlpha=p.alpha;line(c,[[p.x-p.length,p.y],[p.x+p.length,p.y]],colors[p.i],.8);}for(const p of glints){if(p.alpha<=0)continue;const q=retroRoadGlintCore(p);c.globalAlpha=q.alpha;line(c,[[q.x-q.length,q.y],[q.x+q.length,q.y]],'#f4e9db',.55);}c.restore();}
 export function retroGrainOpacity(i,t){const frame=t*8,j=Math.floor(frame),f=frame-j,a=stageHash(i,j,3990),b=stageHash(i,j+1,3990),q=f*f*(3-2*f);return .018+.037*(a+(b-a)*q);}
 export function retroHeadlightLensRays(x,y,r,f){const a=clamp(f||0);return Array.from({length:4},(_,i)=>{const angle=(i+.5)*Math.PI/2,span=r*(4+14*a);return {x:x+Math.cos(angle)*r*3,y:y+Math.sin(angle)*r*3,ex:x+Math.cos(angle)*span,ey:y+Math.sin(angle)*span,alpha:.27*a};});}
 export function retroMeasuredSpectrum(d,s){const bands=s.bands||[];return d.bars.map((b,i)=>{const v=clamp(Number(bands[i])||0),gain=i<16?.12:i<40?.32:.46;return {...b,h:b.h+(b.h-10)*gain*Math.sqrt(v),tail:b.tail+v*10,alpha:.48*v};});}
@@ -8719,17 +8722,17 @@ function retroLights(c,w,h,s,t,m,images){
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-538,-302);c.drawImage(art?retroLightsGenerated(c,art):retroLightsSky(c),0,0,1076,604);
  for(const p of retroStarPlan){const a=.05+.20*(.5+.5*Math.sin(t*p.speed+p.phase));circle(c,p.x,p.y,p.r,'rgba(220,225,255,'+a+')');}
  for(const b of retroMeasuredSpectrum(d,s)){const y=316-b.h,bt=316+b.tail,a=clamp(b.a+.35*b.alpha);c.strokeStyle=grad(c,0,y,0,bt,[[0,'rgba(181,201,229,0)'],[.28,'rgba(181,201,229,'+a*.68+')'],[.76,'rgba(223,212,190,'+a+')'],[1,'rgba(207,179,141,0)']]);c.lineWidth=1.05;c.beginPath();c.moveTo(b.x,bt);c.lineTo(b.x,y);c.stroke();const core=retroBarCoreAlpha(a);if(core>0){c.strokeStyle='rgba(230,225,210,'+core+')';c.lineWidth=.45;c.beginPath();c.moveTo(b.x,316+b.tail*.4);c.lineTo(b.x,316-b.h*.74);c.stroke();}for(const q of retroSpectrumCoreSegments(b)){c.save();c.globalAlpha=q.alpha;line(c,[[b.x,q.y],[b.x,q.end]],'#edf5ff',.6);c.restore();}}
- const base=retroLightsLampBase(t);for(let i=0;i<3;i++){const p=retroLampRoadGlow(clamp(base[i]+.79*d.lamps[i]),i);nightDriveGlow(c,p.x,p.y,p.rx,p.ry,p.rgb,p.alpha);}
- const headlightPowers=retroHeadlightPair(s,d.flare);retroRoadPatchInk(c,d,t,headlightPowers);retroSignalRoadInk(c,d.lamps);retroLightsSignal(c,t,d,art,base);
+ const lampPowers=retroLampPowers(d,t);for(let i=0;i<3;i++){const p=retroLampRoadGlow(lampPowers[i],i);nightDriveGlow(c,p.x,p.y,p.rx,p.ry,p.rgb,p.alpha);}
+ const headlightPowers=retroHeadlightPair(s,d.flare);retroRoadPatchInk(c,d,t,headlightPowers);retroSignalRoadInk(c,lampPowers);retroLightsSignal(c,t,d,art,lampPowers);
  if(art){nightDriveGlow(c,550,474,186,20,'0,0,0',.8);recoveryAtlasDraw(c,art,384,192,0,0,192,96,375,350,355,132);}else c.drawImage(retroLightsCar(c),369,350,368,137.5);
  retroCarPaintInk(c,d,art);
  const f=d.flare;
- if(f>0){
-  // Broad optical spill on the sky/hood and asphalt, distinct from the small cores.
+ if(f>0||headlightPowers.some(v=>v>0)){
+  // Broad optical spill stays on the bass envelope; local lenses respond even without a global flare.
   c.save();c.globalCompositeOperation='screen';
-  nightDriveGlow(c,646,409,216,78,'0,91,236',f*.61);
+  if(f>0){nightDriveGlow(c,646,409,216,78,'0,91,236',f*.61);
   nightDriveGlow(c,698,486,241,98,'0,103,247',f*.73);
-  nightDriveGlow(c,640,464,120,39,'5,153,255',f*.70);
+  nightDriveGlow(c,640,464,120,39,'5,153,255',f*.70);}
   retroHeadlightRoadInk(c,headlightPowers,t,!!art);
   for(const [i,[x,y,r]] of (art?[[613,425,1],[704,424,.86]]:[[608,428,1],[710,417,.86]]).entries()){const f=headlightPowers[i];if(f<=0)continue;const speckStyles=retroHeadlightSpeckPlan.map(p=>'rgba(40,170,249,'+f*.18*(1-p.q)+')');
    nightDriveGlow(c,x,y,132*r,52*r,'0,108,255',f*.92);nightDriveGlow(c,x,y,51*r,27*r,'0,165,255',f);
@@ -8741,7 +8744,7 @@ function retroLights(c,w,h,s,t,m,images){
    for(let i=0;i<retroHeadlightSpeckPlan.length;i++){const p=retroHeadlightSpeckPlan[i];c.fillStyle=speckStyles[i];c.fillRect(x+p.dx,y+13+p.dy,p.width,.65);}
    for(const p of retroRoadReflection(x,y,r,f))nightDriveGlow(c,p.x,p.y,p.rx,p.ry,'30,156,255',p.alpha);retroRoadScattering(c,x,y,r,f,t);
   }
-  nightDriveGlow(c,698,363,15,7,'14,182,255',f*.42);nightDriveGlow(c,799,353,10,5,'8,178,255',f*.29);
+  if(f>0){nightDriveGlow(c,698,363,15,7,'14,182,255',f*.42);nightDriveGlow(c,799,353,10,5,'8,178,255',f*.29);}
   c.restore();
  }
  c.save();c.fillStyle='#b6b4cf';for(let i=0;i<65;i++){const x=stageHash(i,0,3992)*1076,y=stageHash(i,0,3993)*604;c.globalAlpha=retroGrainOpacity(i,t);c.fillRect(x,y,1,1);}c.restore();
@@ -10437,7 +10440,7 @@ export function glitchWaveFacetBatches(pts,s,u){const p=glitchWaveFacetPlan(pts,
 export function glitchWaveOffsetLimits(pts){const result=new Map(),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);for(let i=0;i<pts.length;){let end=i+1;while(end<pts.length&&d(pts[i],pts[end])<=1e-9)end++;const p=pts[i],a=i?d(p,pts[i-1]):Infinity,b=end<pts.length?d(p,pts[end]):Infinity,v=Math.min(a,b),limit=Number.isFinite(v)?.75*v:0;for(let j=i;j<end;j++)result.set(pts[j],limit);i=end;}return result;}
 export function glitchWaveNormals(pts){const result=new Map(),same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-9;for(let i=0;i<pts.length;){let end=i+1;while(end<pts.length&&same(pts[i],pts[end]))end++;const p=pts[i],a=pts[i-1]||p,b=pts[end]||p;let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);if(d<=1e-9){dx=b[0]-p[0];dy=b[1]-p[1];d=Math.hypot(dx,dy);}const n=d>1e-9?[-dy/d,dx/d]:[0,1];for(let j=i;j<end;j++)result.set(pts[j],n);i=end;}return result;}
 function glitchWaveFacetInk(c,pts,s,u){c.save();c.globalCompositeOperation='screen';const batches=glitchWaveFacetBatches(pts,s,u),norm=glitchWaveNormals(pts),limits=glitchWaveOffsetLimits(pts);for(const side of [-1,1]){c.fillStyle=side===1?'#a2dcff':'#e5a8ff';for(const batch of batches){c.globalAlpha=batch.alpha;c.beginPath();for(const q of batch.items){c.moveTo(...q.a);c.lineTo(...q.b);const a=norm.get(q.a),b=norm.get(q.b),da=Math.min(q.da,limits.get(q.a)),db=Math.min(q.db,limits.get(q.b));c.lineTo(q.b[0]+side*db*b[0],q.b[1]+side*db*b[1]);c.lineTo(q.a[0]+side*da*a[0],q.a[1]+side*da*a[1]);c.closePath();}c.fill();}}c.restore();}
-export function retroRoadReflectivePatches(d,t,powers=null){const v=clamp(d.flare||0);if(!v)return [];return Array.from({length:18},(_,i)=>{const z=(i+1)/19,x=590+z*180+(stageHash(i,3,889)-.5)*z*105,y=439+z*155,span=4+z*26;const f=clamp((x-613)/91),local=powers?clamp((1-f)*powers[0]+f*powers[1]):v;return {x:x+Math.sin(t*1.35+i)*z*4,y,span,depth:1+z*3,alpha:.15*local*(1-z)};});}
+export function retroRoadReflectivePatches(d,t,powers=null){const v=clamp(d.flare||0);if(!v&&!(powers?.some(p=>p>0)))return [];return Array.from({length:18},(_,i)=>{const z=(i+1)/19,x=590+z*180+(stageHash(i,3,889)-.5)*z*105,y=439+z*155,span=4+z*26;const f=clamp((x-613)/91),local=powers?clamp((1-f)*powers[0]+f*powers[1]):v;return {x:x+Math.sin(t*1.35+i)*z*4,y,span,depth:1+z*3,alpha:.15*local*(1-z)};});}
 function retroRoadPatchInk(c,d,t,powers=null){c.save();c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';for(const p of retroRoadReflectivePatches(d,t,powers)){if(p.alpha<=0)continue;c.globalAlpha=p.alpha;poly(c,[[p.x-p.span,p.y],[p.x+p.span,p.y-p.depth],[p.x+p.span*.62,p.y+p.depth],[p.x-p.span*.82,p.y+p.depth]],'#3aabff');}c.restore();}
 
 
