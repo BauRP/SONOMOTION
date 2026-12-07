@@ -8560,7 +8560,7 @@ const cyanSmooth=x=>{const v=clamp(x);return v*v*(3-2*v);};
 export function cyanCrowdCall(p,t){
  const delay=.22+(p.id%7)*.11+p.row*.12,dt=Math.max(0,t-delay);
  const request=.5+.5*Math.sin(dt*TAU/3.7),side=p.x<539?request:1-request;
- return cyanSmooth((side-.22)/.78)*cyanSmooth(t/.65);
+ return cyanSmooth((side-.22)/.78)*cyanSmooth((t-delay)/.48);
 }
 const cyanCrowdRoles=[
  {rate:1,amp:.32,bend:.11,wrist:.15}, // right-hand wave
@@ -8587,11 +8587,14 @@ export function cyanCrowdPose(p,t,s={}){
  const arm=(side,wants)=>{
   const alternating=p.role===6?(side<0?raise:1-raise):1;
   const emphasis=p.role===4?.90+.10*Math.sin(phase*.82+side*.25):1;
-  const reach=wants?clamp(cyanSmooth(alternating)*active*(.86+.08*Math.max(energy,pulse)+.06*call)*emphasis):0;
+  const response=call*(.16+.12*p.strength),music=Math.max(energy,pulse);
+  const reach=wants?clamp(cyanSmooth(alternating)*active*(.79+.13*music+response)*emphasis):0;
   const swing=phase*role.rate+side*(p.role===2?.18:.6);
-  const wave=Math.sin(swing)*role.amp*p.strength*vigorous;
+  const wave=Math.sin(swing)*role.amp*p.strength*vigorous*(1+.15*music+.20*call);
+  // Relaxed arm follows shoulder/body motion rather than locking at a single angle.
+  const rest=2.65+.10*Math.sin(swing*.64+side*.7)*p.strength;
   // Continuous shoulder rotation and elbow bend; no teleporting hands or changing limb lengths.
-  return {angle:2.65*(1-reach)+reach*(.21+wave+.09*side),
+  return {angle:rest*(1-reach)+reach*(.21+wave+.09*side),
    lift:1,gesture:p.role===3?2:p.role===4?1:0,
    bend:clamp(.13+.34*(1-reach)+Math.sin(swing+.65)*role.bend*active,.025,.65),
    wrist:Math.sin(swing*1.31+.9)*role.wrist*reach,reach};
@@ -8771,7 +8774,25 @@ export function cyanCrowdPreviewBudget(preview=false){
  {stageW:1920,stageH:1080,glowSize:0,djSize:0,batchedSpectrum:false};
 }
 // One high-resolution generated stage per art, with a separate smaller preview.
-const cyanCrowdFullStageCache=new WeakMap();
+const cyanCrowdFullStageCache=new WeakMap(),cyanCrowdFogCache=new WeakMap();
+export function cyanCrowdFogPose(t,s={}){
+ const time=Number.isFinite(t)?Math.max(0,t):0,drive=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78));
+ return [{x:360+Math.sin(time*.24+.2)*148,y:200+Math.cos(time*.19)*32,w:920,h:290,alpha:.12+.08*drive},
+  {x:780+Math.sin(time*.17+2.1)*164,y:326+Math.sin(time*.23)*35,w:1020,h:238,alpha:.09+.045*drive}];
+}
+export function cyanCrowdFogTexture(c,art){
+ let a=cyanCrowdFogCache.get(art);if(a)return a;
+ a=stageCanvas(c,384,192);const g=a.getContext('2d');
+ for(let i=0;i<23;i++){
+  const x=30+stageHash(i,1,2890)*324,y=56+stageHash(i,2,2891)*80;
+  nightDriveGlow(g,x,y,32+stageHash(i,3,2892)*80,13+stageHash(i,4,2893)*35,'247,247,250',.18+stageHash(i,5,2894)*.16);
+ }
+ // Fade every edge so movement never exposes a rectangular sprite boundary.
+ g.globalCompositeOperation='destination-in';const gx=g.createLinearGradient(0,0,384,0);
+ for(const [p,v] of [[0,0],[.16,1],[.84,1],[1,0]])gx.addColorStop(p,'rgba(255,255,255,'+v+')');g.fillStyle=gx;g.fillRect(0,0,384,192);
+ const gy=g.createLinearGradient(0,0,0,192);for(const [p,v] of [[0,0],[.18,1],[.82,1],[1,0]])gy.addColorStop(p,'rgba(255,255,255,'+v+')');g.fillStyle=gy;g.fillRect(0,0,384,192);
+ g.globalCompositeOperation='source-over';cyanCrowdFogCache.set(art,a);return a;
+}
 function cyanCrowdPaintStage(c,art){
  const P=(p,f,s=null,w=1)=>blueRockPath(c,p,f,s,w);
  rect(c,0,0,1078,604,grad(c,0,0,0,604,[[0,'#d8d7da'],[.45,'#aaa9ae'],[.72,'#636168'],[1,'#24242a']]));
@@ -8896,12 +8917,23 @@ export function cyanCrowdVisible(p,v,view,hasPeople=true){
  const pad=4;
  return !(maxX+pad<view.left||minX-pad>view.right||maxY+pad<view.top||minY-pad>view.bottom);
 }
+export async function prepareCyanCrowdTextures(c,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ const art=images?.['cyan-crowd-art.webp'],people=images?.['cyan-crowd-people.webp'],detail=images?.['cyan-crowd-detail.webp'];
+ const check=()=>{if(signal?.aborted)throw Error('Подготовка визуализации отменена');};
+ check();if(!art)return;
+ const jobs=[()=>cyanCrowdPreviewResources(c,art),()=>cyanCrowdFogTexture(c,art),()=>cyanCrowdDetailAtlas(c,art,detail),()=>cyanCrowdDjArt(c,art,detail)];
+ if(people)jobs.push(()=>cyanCrowdPeopleClean(c,people),()=>cyanCrowdPeopleMip(c,people));
+ for(const job of jobs){check();job();await yieldFrame();}
+ check();
+}
 function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78)),fullPeople=people?cyanCrowdPeopleClean(c,people):null;
  c.drawImage(cache?cache.stage:cyanCrowdFullStage(c,art),0,0,1078,604);
  for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94,y=116+Math.sin(t*.47+i)*27;
   if(cache)cyanCrowdStamp(c,cache.white,x,y,210,215,.20+hit*.20);
   else nightDriveGlow(c,x,y,210,215,'255,255,255',.20+hit*.20);}
+ const fog=cyanCrowdFogTexture(c,art);
+ for(const q of cyanCrowdFogPose(t,s))cyanCrowdStamp(c,fog,q.x,q.y,q.w/2,q.h/2,q.alpha);
  if(cache)cyanCrowdPreviewDj(c,art,d,cache,detail);
  else {c.save();c.globalAlpha=.82;c.filter='blur(2px)';c.translate(d.x,254-d.bob);c.scale(1.55,1.55);cyanCrowdDrawDj(c,art,d,detail);c.restore();}
  for(const p of cyanLiveCast){

@@ -1875,6 +1875,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 {
  const {cyanCrowdLayout,cyanCrowdSpectrum,cyanCrowdZoom,cyanCrowdClock,cyanCrowdCast,cyanCrowdPose,cyanCrowdDjPose,cyanCrowdPreviewBudget,cyanCrowdArmGeometry,cyanCrowdCall,cyanCrowdStageView,cyanCrowdVisible,cyanCrowdPeopleResolution,cyanCrowdPeopleMip}=await import('../web/engine.js');
  assert.equal(cyanCrowdPeopleResolution(87.9,true),'half');assert.equal(cyanCrowdPeopleResolution(88,true),'full');assert.equal(cyanCrowdPeopleResolution(30,false),'full');assert.equal(cyanCrowdPeopleResolution(NaN,true),'full');
+ const {cyanCrowdFogPose,cyanCrowdFogTexture,prepareCyanCrowdTextures}=await import('../web/engine.js');
+ const fogQ=cyanCrowdFogPose(1,emptySignal()),fogA=cyanCrowdFogPose(1,{bass:1});assert(fogA[0].alpha>fogQ[0].alpha);assert.notDeepEqual(fogQ,cyanCrowdFogPose(2,emptySignal()));
+ const prepCanvas=new Canvas(320,180),prepCtx=prepCanvas.getContext('2d'),prepArt=new Canvas(512,384),prepImages={'cyan-crowd-art.webp':prepArt};let yields=0;
+ await prepareCyanCrowdTextures(prepCtx,prepImages,null,async()=>{yields++});assert.equal(yields,4);
+ const fog=cyanCrowdFogTexture(prepCtx,prepArt);assert.equal(fog,cyanCrowdFogTexture(prepCtx,prepArt));assert(fog.toBufferSync('png').length>1000);
+ const aborted=new AbortController();await assert.rejects(prepareCyanCrowdTextures(prepCtx,prepImages,aborted.signal,async()=>aborted.abort()),/отменена/);
  const budget=cyanCrowdPreviewBudget(true),fullBudget=cyanCrowdPreviewBudget(false);assert(budget.stageW*budget.stageH<fullBudget.stageW*fullBudget.stageH*.4);assert.equal(budget.djSize,256);assert.equal(budget.batchedSpectrum,true);assert.equal(fullBudget.batchedSpectrum,false);
  const {cyanCrowdDetailAtlas,cyanCrowdFullStage,cyanCrowdDjArt,cyanCrowdSilhouette,cyanCrowdDjKnee}=await import('../web/engine.js');
  for(let n of [80,160]){const a=new Uint8ClampedArray(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const head=((x-n*.5)/(n*.16))**2+((y-n*.29)/(n*.22))**2<1,neck=Math.abs(x-n*.5)<n*.075&&y>n*.40&&y<n*.60,body=Math.abs(x-n*.5)<n*(.23+Math.max(0,y/n-.55)*.42)&&y>n*.53;if(head||neck||body)a[y*n+x]=255;}const real=a.slice();for(let y=Math.round(n*.25);y<Math.round(n*.30);y++)a.fill(255,y*n,(y+1)*n);const mask=cyanCrowdSilhouette(a,n,n);let before=0,after=0;for(let i=0;i<a.length;i++){assert(mask[i]<=a[i]);if(real[i]){before++;if(mask[i])after++;}}assert(after/before>.97);assert.equal(mask[Math.round(n*.27)*n+1],0);}

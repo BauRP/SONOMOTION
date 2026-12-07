@@ -1,4 +1,4 @@
-import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory} from './engine.js';
+import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareCyanCrowdTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
@@ -754,10 +754,11 @@ function requiredPresetAssets(p){
  }
  return declared.filter(name=>used.has(name));
 }
+const borrowedCyanStockImages=new WeakSet();
 function releaseMedia(obj){
  for(const v of Object.values(obj)){
   if(v instanceof HTMLVideoElement){cancelVideoRefresh(v);v.onseeked=null;v.pause();v.removeAttribute('src');v.load();}
-  else if(v instanceof HTMLImageElement)v.removeAttribute('src');
+  else if(v instanceof HTMLImageElement&&!borrowedCyanStockImages.has(v))v.removeAttribute('src');
  }
 }
 function disposeAssets(id){const old=assets.get(id);if(old){releaseMedia(old.items);for(const f of old.fonts||[])document.fonts.delete(f);if(old.fonts?.length){invalidateTextMetrics();catalogFontVersion++;}assets.delete(id)}}
@@ -802,7 +803,9 @@ async function loadAssetsOnce(p,signal){
    try{
     const src='/asset/'+encodeURIComponent(p.id)+'/'+name.split('/').map(encodeURIComponent).join('/')+'?rev='+encodeURIComponent(p._revision);
     if(/\.(png|jpg|jpeg|webp)$/i.test(name)){
-     const i=new Image();obj[name]=i;i.src=src;await waitAsset(i.decode(),signal);
+     const cached=p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'?stockThumbnails.get(p.id+'/'+name):null;
+     if(cached?.revision===p._revision&&cached.ready){obj[name]=cached.image;borrowedCyanStockImages.add(cached.image);}
+     else{const i=new Image();obj[name]=i;i.src=src;await waitAsset(i.decode(),signal);}
     }else if(/\.(mp4|webm)$/i.test(name)){
      const v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;obj[name]=v;
      await loadVideoAsset(v,src,signal);
@@ -813,6 +816,7 @@ async function loadAssetsOnce(p,signal){
     }
    }catch(e){throw Error('Не удалось загрузить ресурс '+name+': '+e.message);}
   }
+  if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
   if(!signal.aborted&&selected?.id===p.id&&selected?._revision===p._revision&&all.some(x=>x.id===p.id&&x._revision===p._revision)){
    disposeAssets(p.id);for(const f of fonts)document.fonts.add(f);
    if(fonts.length){invalidateTextMetrics();catalogFontVersion++;}
@@ -956,12 +960,15 @@ function stockThumbnail(p,asset){
  if(!allowed||!p.assets?.includes(asset))return null;
  const key=p.id+'/'+asset,old=stockThumbnails.get(key);
  if(old?.revision===p._revision)return old.ready?old.image:null;
- const image=new Image(),entry={revision:p._revision,image,ready:false};stockThumbnails.set(key,entry);
+ const image=new Image(),entry={revision:p._revision,image,ready:false,settled:false};stockThumbnails.set(key,entry);
  image.src='/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(asset)+'?rev='+encodeURIComponent(p._revision);
- image.decode().then(()=>{
+ const settled=ok=>{
   if(stockThumbnails.get(key)!==entry||!all.some(x=>x.id===p.id&&x._revision===entry.revision))return;
-  entry.ready=true;buildCatalog();
- }).catch(()=>{});
+  entry.ready=ok;entry.settled=true;
+  if(p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^cyan-crowd-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
+  if(ok||p.id==='37-cyan-crowd')buildCatalog();
+ };
+ image.decode().then(()=>settled(true),()=>settled(false));
  return null;
 }
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
@@ -977,6 +984,8 @@ function buildCatalog(){
   const grid=catalogMode==='all'?$('catalogFlat'):categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
   const m=model(p),im=sceneImages(p);
   for(const asset of ['santa-art.webp','backstage-generated.jpg','dark-sky.jpg','dark-boat.webp','cassette-art.webp','lake-person.webp','christmas-art.webp','chrome-dj-art.webp','sunset-water.jpg','club-driver.jpg','hud-generated.jpg','silver-orbit-cover.webp','turbine-atlas.webp','night-drive-art.webp','moon-drift-art.webp','midnight-lyrics-art.webp','moonlit-art.webp','alpine-art.webp','storm-art.webp','mystic-room.webp','mystic-objects.webp','mystic-weather.webp','blue-rock-art.webp','neon-hex-dj.webp','neon-hex-effects.webp','retro-art.webp','cyan-crowd-art.webp','cyan-crowd-people.webp','cyan-crowd-detail.webp'])if(!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
+  // Avoid expensive incomplete/fallback crowd redraws while its independent artwork decodes.
+  if(p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^cyan-crowd-.*\.webp$/.test(name)&&!im[name]&&x?.revision===p._revision&&!x.settled;}))continue;
   const refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,m[APPEARANCE],catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;
