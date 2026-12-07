@@ -3404,3 +3404,27 @@ for(const side of [0,1]){const a=M.retroHeadlightLocal(s,side,v);ok(a>=0&&a<=1&&
 }
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const a=M.retroHeadlightLocal(s,0,0),b=M.retroHeadlightLocal(s,1,0);ok(a>0||b>0,'headlight spectrum');}
 return n;})(M);console.log('Active scene surface and motion: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=((M)=>{
+let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+for(const t of [0,.13,1.7,9,600,21600])for(const v of [0,.03,.25,.65,1]){
+const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v*.4);s.bass=s.mid=s.high=s.energy=s.beat=v;s.duration=240;
+for(const side of [-1,1]){const l=M.stageIndependentLamp(1280,720,t,s,side);ok(M.stageBeamFilaments(l,s,t,side).every(q=>q.alpha<=.21),'stage');}
+const rings=M.sunsetSuspensionGeometry(v);ok(rings.length===5&&rings.every(q=>q.radius>=.71&&q.radius<=.83+1e-9&&q.alpha<=.3+1e-9),'suspension');
+const tape=M.sunsetTapePath(t,240);ok(tape.r0>=2.925-1e-9&&tape.r1>=2.925-1e-9&&tape.points[0][1]===142+tape.r0,'tape');
+ok(M.walkSleeveFoldPlan(t).length===3&&M.walkSleeveFoldPlan(t).every(q=>[...q.a,...q.b,...q.c].every(Number.isFinite)),'sleeve');
+const c=M.clubDisplayCells({x:10,y:20,width:3,height:40*v});ok(c.length===(v?10:0)&&c.every(q=>q.y>=20&&q.y+q.h<=20+40*v+1e-9),'display');
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+for(const p of M.sunsetPools(w,h)){const a=M.sunsetReflectiveWaveEdges(p,s,t);ok(a.length===(v?16:0)&&a.every(q=>q.y>=p.top&&q.y<=p.bottom&&q.alpha<=.20),'water');}
+const mesh=M.hudAnimatedTerrain(w,w*.9,s,h*.8,h*.12,h*.3,t),rb=M.hudTerrainRibSegments(mesh,s);ok(rb.length===(v?32:0)&&rb.every(q=>q.points.length===8&&q.alpha<=.20),'terrain');
+const bars=M.miamiNeonBars(w,h,s);ok(bars.every(b=>{const q=M.miamiSpectrumCore(b,720);return q.height<=b.base-b.y+1e-8&&q.alpha<=.48;}),'miami');
+const a=M.avatarRenderWings(w,h,100,s,100),b=M.avatarMeasuredWings(w,h,100,s,100);ok(a.every((arm,j)=>arm.bars.every((p,i)=>{const q=b[j].bars[i],x=clampTest(q.a/100);return Math.abs(p.a-Math.min(100,q.a*(1+(.10+.27*q.f)*(1-x))))<1e-8&&p.x===q.x;})),'avatar equivalence');
+}
+for(const [w,h] of [[100,60],[31,39],[250,240]]){const g=M.radioGrilleGeometry(w,h);ok(g.holes.length>0&&g.holes.every(([x,y])=>x>0&&x<w&&y>0&&y<h),'grille');}
+const g={x:100,y:100,bw:300,bh:200,dx:20,dy:20,tilt:10,taper:5};const a=M.cassetteCableLocalPose(g,s,t,1280,720),b=M.cassetteCablePose(g,s,t,1280,720);ok(a.end.every((x,i)=>x===b.end[i])&&a.points.slice(4).every((q,i)=>q.every((x,j)=>x===b.points[i+4][j])),'cable endpoints');
+const batch=M.glitchParticleBatches([{alpha:.1},{alpha:.9}],1);ok(batch.batches[1].length===1&&batch.batches[2].length===1&&batch.sums[1]+batch.sums[2]===1,'batch');
+ok(M.retroHeadlightPair(s,v).every(x=>x>=0&&x<=1),'headlights');
+}
+function clampTest(v){return Math.max(0,Math.min(1,v));}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const a=M.avatarRenderWings(1280,720,100,s,100),b=M.avatarMeasuredWings(1280,720,100,s,100);ok(a.every((arm,j)=>arm.bars.every((p,i)=>{const q=b[j].bars[i];return Math.abs(p.a-Math.min(100,q.a*(1+(.10+.27*q.f)*(1-clampTest(q.a/100)))))<1e-8;})),'isolated band');}
+return n;})(M);console.log('Active scene material and shared geometry: '+count+' assertions PASS');}
