@@ -3210,3 +3210,27 @@ for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;s.mid=1;s.high=1;cons
 return n;})();
  console.log('Selected scene localized materials: '+count+' assertions PASS');
 }
+
+// Local material highlights: scene bounds, real spectral isolation, silence.
+{
+ const M=await import('../web/engine.js');
+ const count=(()=>{let n=0;const ok=(a,msg)=>{n++;if(!a)throw Error(msg||'scene material '+n);};
+for(const v of [0,.001,.03,.1,.25,.5,.9,1]){
+const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=v;s.mid=v;s.high=v;s.energy=v;
+const cap=M.sunsetConeCapLight(v);ok(cap.radius>=.26&&cap.radius<=.295+1e-9&&cap.alpha===.37*v&&cap.offset<=.045);
+const shoe=M.walkShoeMesh({lift:v*12.5});ok(shoe.length===5&&shoe.every(q=>q.x>=5&&q.x<=12&&q.y>=-4&&q.y<0&&q.alpha<=.52));
+const lens=M.clubBeamLens({level:v},{level:v});ok(lens.radius>=2&&lens.radius<=5.5&&lens.alpha<=.56);
+const tip=M.haloLobeTip(v,20,2);ok(tip.length<=4.4+1e-9&&tip.alpha<=.72);if(!v)ok(tip.length===0&&tip.alpha===0);
+const r=M.radioSuspensionLight(v);ok(r.radius>=.875&&r.radius<=.883+1e-9&&r.alpha<=.31);
+const wax=M.cassetteWaxCore(v,v);ok(wax.radius>=.021&&wax.radius<=.035+1e-9&&wax.alpha<=.45);
+const sh=M.glitchPeakShoulder({r:3,alpha:v*.48});ok(sh.rx>3&&sh.ry<3&&sh.alpha<=.48);
+for(const p of M.retroLensRibs(v))ok(p.half>0&&p.half*p.half+p.y*p.y<=3.2*3.2+1e-8&&p.alpha<=.23);
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+const u=Math.min(w,h),hy=.7*h,p=M.stageFloorLightGrain({power:v,footprint:w*.5},w,h,hy);ok(p.length===12&&p.every(q=>q.y>=hy&&q.y<h&&q.alpha<=.15&&q.length>0));if(!v)ok(p.every(q=>q.alpha===0));
+const mesh=M.hudTerrainRows(w,w*.9,s,h*.8,h*.12,h*.3),j=M.hudRibJunctions(mesh,s);ok(j.length===(v?64:0)&&j.every(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.alpha<=.3096+1e-7));
+const bars=M.miamiNeonBars(w,h,s),base=M.miamiBarBaseInk(bars,u);ok(base.every(q=>q.height>=0&&q.height<=u*.004&&q.alpha<=.42));if(!v)ok(base.length===0);
+const pcm=M.avatarPcmLocalInk([{x:1,a:3},{x:3,a:5},{x:6,a:2}],[v,-v,0],u);ok(pcm.length===2&&pcm.every(q=>q.alpha<=.46&&Number.isFinite(q.y)));if(!v)ok(pcm.every(q=>q.alpha===0));}}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const mesh=M.hudTerrainRows(1280,1100,s,550,90,200),j=M.hudRibJunctions(mesh,s);ok(j.length===1&&j[0].x===mesh[6][i][0]&&j[0].y===mesh[6][i][1]);}
+return n;})();
+ console.log('Selected scene material refinements: '+count+' assertions PASS');
+}
