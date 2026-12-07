@@ -2551,3 +2551,94 @@ function oldmiamiNeonBars(w,h,s){
  }
  console.log('Prism water, avatar, Miami, night waves and Neon Hex exact regression PASS');
 }
+
+// Exact regression for bounded reusable particle seeds and peak selection.
+{
+ const {clamp,reactionValue,particlePositions,prismLayout,prismHue,prismBars,prismBeams,snowForestLayout,snowForestSpectrum,whiteReliefLayout,whiteReliefBars}=await import('../web/engine.js');
+ function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+ function oldparticlePositions(s,t,w,h,o,count){
+ const speed=o.speed??.04,angle=o.angle??-Math.PI/2,seed=o.seed??0;
+ const amount=o.response?clamp(reactionValue(o.response,s)*(o.response.gain??1)):0;
+ const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4;
+ const wrap=v=>v-Math.floor(v);
+ const out=[];
+ for(let i=0;i<count;i++){
+  const k=i+seed*181,heading=angle+(rnd(k+101)-.5)*spread;
+  const travel=t*speed*span*(.65+.7*rnd(k+73));
+  // A bounded oscillating offset reacts to sound, without integrating frame history.
+  const pulse=amount*(o.travel??.035)*span;
+  const x=wrap(rnd(k+1)+(travel+pulse)*Math.cos(heading)/w)*w;
+  const y=wrap(rnd(k+2)+(travel+pulse)*Math.sin(heading)/h)*h;
+  const r=Math.max(.25,size*span*(.65+.7*rnd(k+9))*(1+(o.sizeGain??1)*amount));
+  const alpha=clamp((o.opacity??.4)*(.65+.35*rnd(k+31))+(o.opacityGain??.45)*amount);
+  out.push({x,y,r,alpha,heading});
+ }
+ return out;
+}
+function oldprismBars(s,w,h){
+ const l=prismLayout(w,h),step=(l.right-l.left)/(l.count-1),out=[];
+ for(let i=0;i<l.count;i++){
+  const f=i/(l.count-1),p=f*63,j=Math.floor(p),k=p-j;
+  const a=clamp(Number(s.bands?.[j])||0),b=clamp(Number(s.bands?.[Math.min(63,j+1)])||0),v=a+(b-a)*k;
+  const low=clamp(.65*(s.bass||0)+.35*(s.sub||0));
+  const taper=.055+.945*Math.exp(-f*5.9),mid=.57*Math.exp(-Math.pow((f-.615)/.068,2)),gain=clamp(taper+mid,.09,1);
+  const before=clamp(Number(s.bands?.[Math.max(0,j-1)])||0),after=clamp(Number(s.bands?.[Math.min(63,j+2)])||0);
+  const prominence=Math.max(0,v-(before+after)*.5),local=Math.pow(v,1.9)*gain,attack=Math.pow(v,1.25)*Math.exp(-f*22)*low*.22;
+  const level=clamp(local+attack+Math.pow(prominence,1.4)*(.22+.53*Math.exp(-Math.pow((f-.615)/.08,2)))),height=level*l.reach;
+  out.push({x:l.left+i*step,y:l.hy-height,height,level,hue:prismHue(f),width:step*.31});
+ }
+ return out;
+}
+function oldprismBeams(bars,w,h){
+ const zones=[[0,.15,-1],[.15,.43,-1],[.43,.52,-1],[.52,.77,1],[.77,1.001,1]],out=[];
+ for(const [lo,hi,side] of zones){
+  const candidates=bars.map((b,i)=>({b,i,f:i/(bars.length-1)})).filter(x=>x.f>=lo&&x.f<hi&&x.b.level>.025).sort((a,b)=>b.b.level-a.b.level||a.i-b.i);
+  const top=candidates[0];if(!top)continue;
+  const chosen=[top],second=candidates.find(x=>Math.abs(x.i-top.i)>=5&&x.b.level>top.b.level*.72);if(second)chosen.push(second);
+  for(let k=0;k<chosen.length;k++){
+   const {b}=chosen[k],outer=side<0?Math.max(0,b.x-w*(.22+.28*b.level)):Math.min(w,b.x+w*(.22+.28*b.level));
+   const reach=Math.abs(outer-b.x),tipY=Math.max(0,b.y-reach*(.27+.62*b.level));
+   out.push({x:b.x,y:b.y,outer,tipY,base:b.y+b.height,hue:b.hue,level:b.level,alpha:(k?.54:1)*(.07+.29*b.level)});
+  }
+ }
+ return out;
+}
+function oldsnowForestSpectrum(w,h,s){
+ const b=snowForestLayout(w,h).spectrum,out=[];
+ for(let i=0;i<64;i++){
+  const f=i/63,v=clamp(Number(s.bands?.[i])||0);
+  const left=Math.exp(-Math.pow((f-.055)/.069,2)),mid=Math.exp(-Math.pow((f-.30)/.065,2)),mid2=Math.exp(-Math.pow((f-.59)/.064,2)),tail=Math.exp(-Math.pow((f-.86)/.071,2));
+  const weight=.09+.78*left+.36*mid+.26*mid2+.20*tail;
+  out.push({x:b.x-b.w/2+b.w*f,y:b.y,height:b.amp*Math.pow(v,1.45)*weight,width:b.w/64*.40});
+ }return out;
+}
+function oldwhiteReliefBars(w,h,s){
+ const l=whiteReliefLayout(w,h),out=[],n=60,levels=[];
+ for(let i=0;i<n;i++){
+  const lo=Math.floor(i*64/n),hi=Math.floor((i+1)*64/n);let peak=0,sum=0;
+  for(let j=lo;j<hi;j++){const a=clamp(Number(s.bands?.[j])||0);peak=Math.max(peak,a);sum+=a;}
+  levels.push({lo,hi,v:.90*peak+.10*sum/(hi-lo)});
+ }
+ for(let i=0;i<n;i++){
+  const f=i/(n-1),{lo,hi,v}=levels[i];let bed=0,count=0;
+  // Compare with surrounding spectral bed outside the immediate peak.
+  // Keep a positive response for every input; no synthetic audio or timed peaks.
+  for(let j=Math.max(0,i-5);j<=Math.min(n-1,i+5);j++)if(Math.abs(i-j)>=2){bed+=levels[j].v;count++;}
+  bed/=Math.max(1,count);const contrast=clamp((v-bed)/Math.max(.12,v)),focus=.15+.85*Math.pow(contrast,.95);
+  const low=Math.exp(-Math.pow((f-.052)/.062,2)),mid=.76*Math.exp(-Math.pow((f-.355)/.064,2)),upper=.62*Math.exp(-Math.pow((f-.475)/.067,2));
+  const weight=.42+.58*Math.max(low,mid,upper);
+  // Preserve moderate frequencies and accent only energy actually present.
+  const attack=clamp(.62*(Number(s.onset)||0)+.38*(Number(s.beat)||0));
+  const accent=1+.24*attack*(.25+.75*Math.max(low,mid,upper));
+  const height=h*(.006+.754*clamp(Math.pow(v,1.58)*weight*focus*accent));
+  out.push({x:l.left+(l.right-l.left)*f,y:l.baseline,height,width:Math.max(.85,l.u*.0034),lo,hi,value:v,contrast});
+ }return out;
+}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(let i=0;i<66;i++){
+  const s=emptySignal();for(let j=0;j<64;j++)s.bands[j]=i===0?0:i===1?1:+(j===i-2);s.bass=i%11/10;s.onset=i%7/6;s.beat=i%5/4;
+  assert.deepEqual(prismBars(s,w,h),oldprismBars(s,w,h));const b=prismBars(s,w,h);assert.deepEqual(prismBeams(b,w,h),oldprismBeams(b,w,h));assert.deepEqual(snowForestSpectrum(w,h,s),oldsnowForestSpectrum(w,h,s));assert.deepEqual(whiteReliefBars(w,h,s),oldwhiteReliefBars(w,h,s));
+  const o={seed:i%21,angle:-1.4,spread:.6,speed:.08,size:.004,response:{source:'bass',gain:.9},travel:.04,opacity:.6},t=[0,.016,1.2,7.6,21600,-1][i%6];for(const n of [1,40,180,12,181])assert.deepEqual(particlePositions(s,t,w,h,o,n),oldparticlePositions(s,t,w,h,o,n));
+ }
+ const tied=Array.from({length:72},(_,i)=>({x:i*3,y:i%7,height:2,hue:i,level:.5}));assert.deepEqual(prismBeams(tied,1280,720),oldprismBeams(tied,1280,720));
+ console.log('Particle seed cache, Prism peaks, Snow Forest and White Relief exact regression PASS');
+}
