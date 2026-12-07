@@ -48,6 +48,7 @@ rows=[
  ('39-santa-beat','39 · Санта на бите','santaBeat',[field('title','Главный текст','AUTHOR NAME - SONG NAME')],[],{},'Танцующий Санта в наушниках и тёмных очках, красный фон, жёлтые прожекторы, объёмная борода, золотой спектр и частицы.','29(1).mp4'),
  ('40-digital-floor','40 · Цифровой резонанс','digitalFloor',[field('track','Название песни','Song Name')],[],{},'Белые основания, оранжево-красные языки пламени, усиленные средние и высокие частоты, сгенерированный мокрый пол с живым отражением, название и таймер.','30(1).mp4'),
  ('41-alien-chamber','41 · Инопланетная капсула','alienChamber',[],[],{},'Взрослая инопланетянка в позе эмбриона внутри жидкостной капсулы, нисходящий пар и симметричный частотный эквалайзер.','Screenshot_15(2).webp'),
+ ('42-film-dolls','42 · Куклы киноплёнки','filmDolls',[field('track','Название песни','SONG NAME'),field('artist','Исполнитель','Artist')],[],{},'Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.','Screenshot_36.webp'),
 ]
 
 def build_presets(destination):
@@ -148,6 +149,9 @@ def build_presets(destination):
         elif scene == 'alienChamber':
             manifest['assets'] = ["alien-chamber-liquid.webp","alien-chamber-person.webp","alien-chamber-room.webp","alien-chamber-shell.webp","alien-chamber-steam-left.webp","alien-chamber-steam-right.webp"]
             manifest['status'] = 'original generated room, vessel, liquid, adult alien and two steam layers; deterministic mesh and mirrored spectrum'
+        elif scene == 'filmDolls':
+            manifest['assets'] = ["film-doll-bass.webp","film-doll-high.webp","film-doll-mid.webp","film-stage-bass.webp","film-stage-high.webp","film-stage-mid.webp"]
+            manifest['status'] = 'original generated three articulated dolls and three film stages; independent measured frequency cues and 15 stop-motion poses each'
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'

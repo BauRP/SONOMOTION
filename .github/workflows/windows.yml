@@ -146,6 +146,7 @@ jobs:
           node tests/test_lyrics.mjs
           python tests/test_streaming.py
           node tests/test_render.mjs
+          node tests/test_film_dolls.mjs
           node tests/test_stage_pigment.mjs
           node tests/test_layers.mjs
           python tests/test_layer_validation.py

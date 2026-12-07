@@ -10814,5 +10814,130 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const v=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.27,w/2,h/2,Math.hypot(w,h)*.52);v.addColorStop(0,'#00000000');v.addColorStop(1,'#0000007a');c.fillStyle=v;c.fillRect(0,0,w,h);
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,layers};
+const filmDollKeys=['mid','bass','high'];
+const filmDollRigs={"mid":{"waist":[267,217],"neck":[264,139],"arms":[[[228,155],[174,151],[119,126],[79,117]],[[301,148],[359,124],[390,68],[407,30]]],"legs":[[[235,410],[235,461],[237,529]],[[277,410],[277,463],[284,530]]],"parts":{"head":[2,2,81,78,223,72],"torso":[86,2,92,103,220,132],"skirt":[181,2,332,238,99,208],"arm00":[516,2,82,30,162,140],"arm01":[601,2,79,43,109,118],"arm02":[683,2,53,20,79,115],"arm10":[2,243,86,52,286,112],"arm11":[91,243,57,76,345,60],"arm12":[151,243,28,53,385,30],"leg00":[182,243,37,84,217,392],"leg01":[222,243,32,94,219,446],"leg10":[257,243,37,86,259,392],"leg11":[297,243,34,92,265,448]}},"bass":{"waist":[253,219],"neck":[263,147],"arms":[[[228,145],[209,92],[229,36],[258,14]],[[293,165],[350,170],[402,148],[433,161]]],"legs":[[[240,411],[239,462],[246,530]],[[278,411],[274,462],[272,530]]],"parts":{"head":[2,2,60,73,241,83],"torso":[65,2,90,99,220,137],"skirt":[158,2,339,236,85,210],"arm00":[500,2,41,81,203,80],"arm01":[544,2,38,80,203,26],"arm02":[585,2,45,53,220,0],"arm10":[633,2,85,27,278,153],"arm11":[2,241,76,35,337,143],"arm12":[81,241,52,25,386,143],"leg00":[136,241,37,84,222,393],"leg01":[176,241,35,93,226,447],"leg10":[214,241,38,84,259,393],"leg11":[255,241,32,93,258,447]}},"high":{"waist":[251,217],"neck":[272,140],"arms":[[[236,155],[198,208],[146,247],[96,260]],[[302,151],[373,139],[405,86],[444,78]]],"legs":[[[240,411],[230,464],[226,530]],[[288,410],[320,463],[339,518]]],"parts":{"head":[2,2,66,81,245,71],"torso":[71,2,95,101,221,134],"skirt":[169,2,340,237,98,210],"arm00":[512,2,66,78,186,142],"arm01":[581,2,75,62,136,195],"arm02":[659,2,67,35,92,234],"arm10":[2,242,99,40,287,126],"arm11":[104,242,59,71,358,77],"arm12":[166,242,55,28,396,72],"leg00":[224,242,42,86,218,393],"leg01":[269,242,34,91,212,449],"leg10":[306,242,67,86,268,392],"leg11":[376,242,37,70,306,448]}}};
+// Each row is a deliberately authored stop-motion pose: trunk, neck, skirt,
+// left shoulder/elbow/wrist, right shoulder/elbow/wrist, left knee/ankle, right knee/ankle.
+const filmDollPoses=[
+ [[0,0,0,0,0,0,0,0,0,0,0,0,0],[-5,9,-4,22,-12,13,12,-22,-8,-7,3,7,-3],[4,-8,5,-24,17,-10,-20,12,12,8,-4,-4,6],[-2,7,-3,35,-24,7,-7,13,-12,-10,8,3,0],[5,-6,4,13,7,-14,-28,27,12,6,-3,-8,4],[-6,11,-5,-17,-10,10,18,-17,-9,-3,-3,8,3],[3,-12,2,25,9,-5,25,-18,6,4,7,-6,-3],[-4,6,-2,-31,25,14,8,12,-15,-8,4,4,-3],[6,5,6,8,-20,-8,-32,17,8,9,-6,-3,5],[-5,-10,-4,17,-26,11,31,-13,-6,-5,3,11,-7],[2,12,3,-12,28,-14,-13,-11,9,3,2,-11,6],[-3,-5,-5,32,-9,-11,-24,23,-10,-9,6,2,2],[5,-8,2,-28,-4,13,28,12,-14,7,-7,-4,3],[-4,10,-3,6,26,-9,-5,-30,16,-4,4,8,-5],[3,-3,4,-16,12,8,17,26,-12,10,-3,-5,4],[1,8,-6,11,19,-7,-29,-5,14,-6,-2,9,3]],
+ [[0,0,0,0,0,0,0,0,0,0,0,0,0],[6,-10,7,18,18,-14,-26,13,11,10,-7,-5,5],[-5,9,-6,-22,15,10,21,-16,-8,-9,5,5,-4],[3,-6,4,27,-21,-10,30,-17,14,5,3,-10,6],[-7,12,-5,-16,-24,15,-21,24,-13,-11,9,4,-2],[6,-4,6,13,-25,11,8,28,-16,8,-5,-8,3],[-3,-10,-2,30,-11,9,-32,-5,13,-3,1,11,-6],[5,7,4,-28,23,-8,-10,17,-9,9,-5,-4,4],[-6,11,-6,7,19,-12,29,-28,11,-10,7,2,1],[2,-8,3,-24,-14,15,17,13,-12,3,2,-8,6],[-4,5,-3,25,22,-13,-15,-23,8,-8,7,5,-4],[6,-11,5,-12,26,11,26,-12,-10,11,-8,-3,2],[-5,8,-5,17,-22,-15,-28,27,14,-7,4,10,-8],[3,12,4,-25,14,6,12,21,-16,6,-3,-10,5],[-2,-7,-2,9,-18,14,-7,-28,12,-4,1,4,1],[-4,9,5,28,-15,9,11,24,-14,-7,5,9,-3]],
+ [[0,0,0,0,0,0,0,0,0,0,0,0,0],[-3,7,-2,-18,23,14,16,-17,-11,-6,4,5,-3],[5,-9,4,24,-15,-12,-22,15,13,7,-4,-8,4],[-4,10,-4,28,12,10,-12,-22,8,-10,5,2,2],[4,-7,3,-25,17,-14,27,11,-13,4,5,-7,4],[-5,-4,-4,12,-22,16,-29,24,-10,-7,6,8,-5],[3,11,5,-31,26,-7,19,-24,13,8,-3,-4,3],[-3,-10,-3,20,-13,14,30,16,-11,-3,3,9,-6],[6,5,5,-14,-16,-12,-18,27,9,10,-6,-5,4],[-4,9,-3,32,9,9,-25,-14,-14,-8,5,3,2],[4,-11,3,-23,24,-14,11,18,10,7,-3,-9,5],[-6,5,-5,8,25,11,25,-29,-12,-10,6,4,-2],[5,-6,5,-29,-12,12,-14,-20,15,6,-4,-7,5],[-2,12,-2,17,-25,-8,29,12,-10,-4,4,10,-7],[3,-3,4,-9,18,15,-31,21,-13,9,-5,-3,2],[-5,6,3,22,17,-11,-27,-13,14,-8,4,6,-2]]
+];
+export const FILM_DOLL_HISTORY_FRAMES=540;
+const filmDollChannels=[66,65,67],filmDollThreshold=[.035,.065,.026],filmDollStride=3,filmDollSlot=27;
+// Deterministic causal cues, one per slot per frequency; no beat leakage between dolls.
+export function filmDollMotionAt(data,t,previous=null){
+ if(!data||!data.n)return filmDollKeys.map(()=>({index:0,from:0,age:0,strength:0}));
+ const offset=data.frameOffset??0,absolute=Math.floor(clamp(offset+t*60,0,offset+data.n-1)+1e-7);
+ const read=(at,k)=>{if(at<0)return 0;const block=at>=offset?data:previous;if(!block)return 0;const i=at-(block.frameOffset??0);return i>=0&&i<block.n?clamp(Number(block.frames[i*block.stride+k])||0):0;};
+ return filmDollChannels.map((k,side)=>{
+  const min=Math.max(0,absolute-FILM_DOLL_HISTORY_FRAMES+filmDollSlot+9),start=Math.floor(min/filmDollSlot)*filmDollSlot;
+  let last=null,prior=null;
+  for(let slot=start;slot<=absolute;slot+=filmDollSlot){
+   for(let at=Math.max(0,slot);at<=Math.min(absolute,slot+filmDollSlot-1);at+=filmDollStride){
+    const v=read(at,k),before=Math.max(read(at-3,k),read(at-6,k)),floor=filmDollThreshold[side];
+    if(v>=floor&&(before<floor*.72||v-before>=Math.max(.016,v*.13))){
+     const serial=Math.floor(slot/filmDollSlot),index=1+(serial*[7,11,13][side]+[2,5,8][side]+Math.floor(serial/15))%15;
+     prior=last;last={index,at,strength:clamp(.35+v*.65)};break;
+    }
+   }
+  }
+  if(!last)return {index:0,from:0,age:0,strength:0};
+  const age=(absolute-last.at)/60;
+  const from=prior&&last.at-prior.at<420?prior.index:0;
+  // Very long rests settle to the neutral pose before the finite lookback expires.
+  if(age>=7)return {index:0,from:last.index,age:age-7,strength:last.strength};
+  return {index:last.index,from,age,strength:last.strength};
+ });
+}
+export function filmDollFallback(s,t){
+ return ['mid','bass','high'].map((key,i)=>{const v=clamp(s[key]||0);if(v<filmDollThreshold[i])return {index:0,from:0,age:0,strength:0};const slot=Math.floor(Math.max(0,t)*60/filmDollSlot),index=1+(slot*[7,11,13][i]+[2,5,8][i]+Math.floor(slot/15))%15;return {index,from:0,age:Math.max(0,t)-slot*filmDollSlot/60,strength:clamp(.35+v*.65)};});
+}
+export function filmDollPose(side,event){
+ const poses=filmDollPoses[side],a=poses[event.from]||poses[0],b=poses[event.index]||poses[0];
+ // 4 intentionally stepped positions then a held still pose, no dance loop.
+ const age=Math.max(0,event.age||0),duration=[.30,.24,.20][side],step=Math.min(4,Math.floor(age/duration*5+1e-7));
+ const u=[0,.20,.81,1.10,1][step];
+ const twitch=event.strength>0&&event.index>0?[0,3,-1.5,1,0][step]*event.strength:0;
+ return b.map((v,i)=>(a[i]+(v-a[i])*u+twitch*(i===0?1:i===1?-1.5:i===3||i===6?2:0))*Math.PI/180);
+}
+function filmDollTurn(p,o,angle){const x=p[0]-o[0],y=p[1]-o[1],c=Math.cos(angle),s=Math.sin(angle);return [o[0]+x*c-y*s,o[1]+x*s+y*c];}
+function filmDollMove(p,o,at,angle){const r=filmDollTurn(p,o,angle);return [r[0]+at[0]-o[0],r[1]+at[1]-o[1]];}
+export function filmDollSkeleton(side,pose){
+ const r=filmDollRigs[filmDollKeys[side]],waist=r.waist,trunk=pose[0],parts={},add=(key,src,at,angle)=>{parts[key]={src,at,angle};};
+ add('torso',waist,waist,trunk);add('head',r.neck,filmDollTurn(r.neck,waist,trunk),trunk+pose[1]);add('skirt',waist,waist,pose[2]);
+ for(let i=0;i<2;i++){
+  const chain=r.arms[i];let at=filmDollTurn(chain[0],waist,trunk),ang=trunk;
+  for(let j=0;j<3;j++){ang+=pose[3+i*3+j];add('arm'+i+j,chain[j],at,ang);at=filmDollMove(chain[j+1],chain[j],at,ang);}
+ }
+ let bottom=-Infinity;const toes=[];
+ for(let i=0;i<2;i++){
+  const chain=r.legs[i];let at=filmDollTurn(chain[0],waist,pose[2]*.28),ang=pose[2]*.28;
+  for(let j=0;j<2;j++){ang+=pose[9+i*2+j];add('leg'+i+j,chain[j],at,ang);at=filmDollMove(chain[j+1],chain[j],at,ang);}
+  toes.push(at);bottom=Math.max(bottom,at[1]);
+ }
+ return {parts,shift:530-bottom,toes};
+}
+export function filmDollLayout(w,h){
+ const cw=Math.min(w*.968,h*1.59),gap=cw*.013,pw=(cw-4*gap)/3,ph=Math.min(h*.60,pw*1.36),rail=Math.min(cw*.046,ph*.14),footer=Math.min(h*.19,cw*.16),total=ph+2*rail+footer;
+ const x=(w-cw)/2,y=(h-total)/2;
+ const panels=Array.from({length:3},(_,i)=>({x:x+gap+i*(pw+gap),y:y+rail,w:pw,h:ph}));
+ const footY=y+rail+ph+rail,eq={x:x+cw*.035,y:footY+footer*.16,w:cw*.275,h:footer*.68};
+ const text={x:x+cw*.36,y:footY+footer*.18,w:cw*.59,h:footer*.64};
+ return {x,y,cw,gap,pw,ph,rail,footer,total,panels,eq,text,footY};
+}
+const filmDollOrder=['leg00','leg01','leg10','leg11','arm00','arm01','arm02','arm10','arm11','arm12','torso','head','skirt'];
+function filmDollPaint(c,img,side,skeleton){
+ const rig=filmDollRigs[filmDollKeys[side]];
+ for(const key of filmDollOrder){const p=skeleton.parts[key],a=rig.parts[key];c.save();c.translate(p.at[0],p.at[1]+skeleton.shift);c.rotate(p.angle);c.drawImage(img,a[0],a[1],a[2],a[3],a[4]-p.src[0],a[5]-p.src[1],a[2],a[3]);c.restore();}
+}
+function filmDollRand(i){let x=Math.imul(i|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967296;}
+export function filmDollSpectrum(s){return Array.from({length:32},(_,i)=>{const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));return clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));});}
+function filmDolls(c,w,h,s,t,m,images={}){
+ const l=filmDollLayout(w,h),events=s.filmDollMotion||filmDollFallback(s,t),time=Math.floor(Math.max(0,t)*18),u=l.cw/1280;
+ c.fillStyle='#0b0a09';c.fillRect(0,0,w,h);
+ c.fillStyle='#171411';c.fillRect(l.x,l.y,l.cw,l.total-l.footer);
+ for(let side=0;side<3;side++){
+  const p=l.panels[side],key=filmDollKeys[side],bg=images['film-stage-'+key+'.webp'],img=images['film-doll-'+key+'.webp'],skeleton=filmDollSkeleton(side,filmDollPose(side,events[side]));
+  c.save();c.beginPath();c.rect(p.x,p.y,p.w,p.h);c.clip();
+  c.fillStyle=side===1?'#6e4821':'#4a4a4a';c.fillRect(p.x,p.y,p.w,p.h);
+  if(bg)c.drawImage(bg,p.x,p.y,p.w,p.h);
+  const scale=Math.min(p.w/565,p.h*.86/540),ox=p.x+(p.w-scale*512)/2,ground=p.y+p.h*.89;
+  const shadow=c.createRadialGradient(p.x+p.w*.5,ground,0,p.x+p.w*.5,ground,p.w*.34);shadow.addColorStop(0,'#0009');shadow.addColorStop(1,'#0000');c.save();c.translate(0,ground);c.scale(1,.16);c.translate(0,-ground);c.fillStyle=shadow;c.fillRect(p.x,ground-p.w*.35,p.w,p.w*.7);c.restore();
+  if(img){
+   c.save();c.beginPath();c.rect(p.x,ground,p.w,p.y+p.h-ground);c.clip();c.globalAlpha=.24;c.translate(ox,ground+530*scale*.24);c.scale(scale,-scale*.24);filmDollPaint(c,img,side,skeleton);c.restore();
+   c.save();c.translate(ox,ground-530*scale);c.scale(scale,scale);filmDollPaint(c,img,side,skeleton);c.restore();
+  }
+  const vignette=c.createRadialGradient(p.x+p.w*.5,p.y+p.h*.46,p.w*.23,p.x+p.w*.5,p.y+p.h*.46,p.h*.75);vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#0009');c.fillStyle=vignette;c.fillRect(p.x,p.y,p.w,p.h);
+  // Small film abrasion and exposure jitter, no frequency graphics behind the figures.
+  c.fillStyle=side===1?`rgba(255,195,110,${.018+filmDollRand(time+side*31)*.025})`:`rgba(255,255,255,${.01+filmDollRand(time+side*31)*.02})`;c.fillRect(p.x,p.y,p.w,p.h);
+  for(let j=0;j<12;j++){const seed=time*71+side*10007+j*19,xx=p.x+filmDollRand(seed)*p.w,yy=p.y+filmDollRand(seed+1)*p.h;c.fillStyle=j%3?'#fff2':'#0005';c.fillRect(xx,yy,Math.max(.55,u*(.5+filmDollRand(seed+2)*2)),Math.max(.55,u*(.5+filmDollRand(seed+3)*2)));}
+  c.restore();c.strokeStyle='#262321';c.lineWidth=Math.max(1,u*2);c.strokeRect(p.x,p.y,p.w,p.h);
+ }
+ // Exposed film perforations and small frame markings (not the reference catalog number).
+ const holes=21,step=l.cw/holes,hh=l.rail*.61,hw=step*.46;
+ for(const yy of [l.y+l.rail*.18,l.y+l.rail+l.ph+l.rail*.18])for(let i=0;i<holes;i++){
+  const xx=l.x+step*(i+.5)-hw/2;
+  c.fillStyle=i>=7&&i<=13?'#705028':'#3a3834';c.fillRect(xx,yy,hw,hh);c.fillStyle='#ffffff0e';c.fillRect(xx,yy,hw,Math.max(.6,u));
+ }
+ c.fillStyle='#a38251';c.font=`${Math.max(8,l.rail*.38)}px Arial`;c.textAlign='center';c.textBaseline='middle';
+ for(let i=0;i<3;i++)c.fillText(String(29+i),l.panels[i].x+l.panels[i].w*.5,l.y+l.rail+l.ph+l.rail*.82);
+ c.fillStyle='#0b0b0b';c.fillRect(l.x,l.footY,l.cw,l.footer);c.fillStyle='#3c3932';c.fillRect(l.x,l.footY,l.cw,Math.max(1,u));
+ const eq=l.eq,levels=filmDollSpectrum(s),bw=eq.w/levels.length,base=eq.y+eq.h*.80;
+ for(let i=0;i<levels.length;i++){const a=levels[i],height=eq.h*.73*a,steps=9,n=Math.ceil(a*steps);for(let j=0;j<n;j++){const sy=base-(j+1)*eq.h*.73/steps;const alpha=.48+.48*j/steps;c.fillStyle=`rgba(223,221,211,${alpha})`;const segH=Math.min(eq.h*.73/steps*.72,Math.max(0,height-j*eq.h*.73/steps));if(segH>0)c.fillRect(eq.x+i*bw,sy+eq.h*.73/steps*.72-segH,bw*.72,segH);}c.fillStyle='#565451';c.fillRect(eq.x+i*bw,base+1,bw*.72,Math.max(1,u));}
+ const tx=l.text,fs=Math.min(tx.h*.48,tx.w*.10),as=Math.min(tx.h*.32,tx.w*.065);
+ c.fillStyle='#6c665c';c.fillRect(tx.x-l.cw*.022,tx.y,Math.max(1,u),tx.h);
+ // Shared text styling, appearance settings and language fonts from SONOMOTION.
+ filmDollCaption(c,m,'track',{x:tx.x,y:tx.y,w:tx.w,h:fs*1.2},fs,'#f3efe8',false);
+ filmDollCaption(c,m,'artist',{x:tx.x,y:tx.y+tx.h*.57,w:tx.w,h:as*1.2},as,'#c5c2bd',true);
+ c.fillStyle='#3d3a35';c.fillRect(tx.x,tx.y+tx.h*1.02,tx.w*.7,Math.max(1,u));
+ if(s.duration>0){c.fillStyle='#dedbd5';c.fillRect(tx.x,tx.y+tx.h*1.02,tx.w*.7*clamp(t/s.duration),Math.max(1,u));}
+}
+function filmDollCaption(c,m,key,b,size,color,ital){
+ const value=String(m?.[key]??'');if(!value)return;
+ const draw=font=>{c.fillStyle=color;c.textAlign='left';c.textBaseline='top';c.font=`${ital?'italic ':''}${size}px ${font||'Arial'}`;c.fillText(value,b.x,b.y,b.w);};
+ if(typeof withTextField==='function')withTextField(c,m,key,b,draw);else draw(null);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
