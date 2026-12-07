@@ -1268,6 +1268,41 @@ for(const [w,h] of [[640,360],[360,640]]){
 }
 {
  const {glitchParticlePoint}=await import('../web/engine.js');
+ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+ function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ function originalGlitchPoint(w,h,side,row,col,t,level=0,layer=0){
+ const u=Math.min(w,h),far=layer===0,rows=far?45:27,cols=far?127:99;
+ const f=row/(rows-1),q=col/(cols-1),z=far?.12+.38*f:.40+.60*f;
+ const r=stageHash(col,row,far?1810:1811),j=stageHash(row,col,far?1812:1813);
+ const phase=t*(far?.69:.53)+side*.31,amp=.65+.75*clamp(level);
+ let x,y;
+ if(far){
+  // The distant granular surface fills the space between the projected
+  // grid and the thin central channel. Its contours are never painted solid.
+  const bend=.026*Math.sin(q*15+f*6+phase)+.018*Math.sin(q*29-f*9-phase*.81);
+  x=w*(q+(.004+.003*amp)*Math.sin(f*8+phase+q*12)+(r-.5)*.010);
+  const raw=.105+.236*Math.pow(f,.88)+amp*bend*(.32+.68*Math.sin(Math.PI*f*.85))+(j-.5)*.012;
+  const d=raw-.101,edge=.101+.5*(d+Math.sqrt(d*d+.00038));
+  y=h*(.5+side*Math.min(edge,.395));
+ }else{
+  // A shallow three-dimensional grid converges near the inner field,
+  // spreading to the full width and continuing past the outer frame.
+  const k=2*q-1,span=.40+.39*Math.pow(f,1.12),focus=.5+.038*Math.sin(phase*.56+side*.72);
+  const warp=(.022*Math.sin(k*7+f*8-phase)+.012*Math.sin(k*17-f*11+phase*.84))*amp;
+  x=w*(focus+k*span+.023*Math.sin(f*9+phase)*z);
+  y=h*(.5+side*(.192+.343*Math.pow(f,1.33)+warp));
+ }
+ const taper=far?clamp((Math.abs(y/h-.5)-.10)/.065+.06):1;
+ const twinkle=.78+.22*Math.sin(t*(1.1+1.6*j)+row*.31+col*.77);
+ const size=u*(far?(.00165+.00175*z):(.00105+.0049*z*z))*(.70+.62*r)*(1+.16*level);
+ const alpha=clamp((far?.34+.52*z:.29+.56*z)*(.75+.35*r)*taper*twinkle*(.84+.28*level));
+ return {x,y,size,alpha,depth:z,softness:far?1.6-.45*f:.78-.51*f};
+}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const side of [-1,1])for(const layer of [0,1])for(let row=0;row<(layer?27:45);row+=3)for(let col=0;col<(layer?99:127);col+=4)for(const time of [0,1/60,14.8,21600]){
+  const level=(col%11)/10;
+  assert.deepEqual(glitchParticlePoint(w,h,side,row,col,time,level,layer),originalGlitchPoint(w,h,side,row,col,time,level,layer));
+ }
+
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
   const u=Math.min(w,h);
   for(const side of [-1,1])for(const layer of [0,1])for(let row=0;row<(layer?27:45);row+=3)for(let col=0;col<(layer?99:127);col+=4)for(const t of [0,.5,5,14.8,21600]){
@@ -1398,6 +1433,10 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
 {
  const {christmasLayout,christmasPulse,christmasBars,christmasSnow,christmasLighting,christmasArtLayout,christmasArtFrames}=await import('../web/engine.js');
+ function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+ function originalChristmasSnow(w,h,t){const u=Math.min(w,h),out=[];for(let i=0;i<450;i++){const depth=rnd(i+592),speed=.025+.23*depth*depth,phase=((rnd(i+442)+t*speed)%1+1)%1,xphase=((rnd(i+310)+t*.009*(.4+depth)+(.004+.012*depth)*Math.sin(t*(.48+.35*depth)+i))%1+1)%1;out.push({x:w*xphase,y:h*(phase*1.12-.06),r:u*(.00045+.0049*Math.pow(depth,3.5))*(.72+.48*rnd(i+781)),alpha:(.18+.77*depth)*Math.min(1,phase*16,(1-phase)*16),depth,tail:depth>.70?u*(.002+.012*Math.pow(depth,3)):0,angle:.12+.24*Math.sin(t*.9+i),twinkle:.86+.14*Math.sin(t*2.1+i*1.91)});}return out;}
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(const time of [0,1/60,8,3600,21600])assert.deepEqual(christmasSnow(w,h,time),originalChristmasSnow(w,h,time));
+
  const silent=emptySignal(),active=emptySignal();active.bass=.8;active.beat=.9;active.onset=.9;active.bands.fill(.8);
  assert.equal(christmasPulse(silent),0);assert(christmasPulse(active)>.8);const dark=christmasLighting(silent),lit=christmasLighting(active);for(const k of Object.keys(dark)){assert(lit[k]>dark[k]);assert(lit[k]<=1&&dark[k]>=0);}
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){

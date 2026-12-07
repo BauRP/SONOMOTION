@@ -3325,10 +3325,21 @@ export function glitchWaveDeflection(s,i){
 // Two independently projected point sheets; no clouds, atmospheric fill,
 // connecting strokes or full-field bloom. A small halo belongs to each dot.
 let glitchFieldSurface=null;
+// Fixed point identities are shared by both sheets' mirrored sides and all frames.
+// Populate only visited cells: preview need not prepare full-resolution points.
+const glitchPointSeeds=[new Array(45*127),new Array(27*99)];
+const glitchRowShapes=[Array.from({length:45},(_,i)=>{const f=i/44;return {a:Math.pow(f,.88),b:Math.sin(Math.PI*f*.85)};}),Array.from({length:27},(_,i)=>{const f=i/26;return {a:Math.pow(f,1.12),b:Math.pow(f,1.33)};})];
+function glitchPointSeed(row,col,far){
+ const rows=far?45:27,cols=far?127:99;
+ if(!Number.isInteger(row)||!Number.isInteger(col)||row<0||row>=rows||col<0||col>=cols)return null;
+ const cache=glitchPointSeeds[far?0:1],i=row*cols+col;
+ return cache[i]??(cache[i]={r:stageHash(col,row,far?1810:1811),j:stageHash(row,col,far?1812:1813)});
+}
 export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
  const u=Math.min(w,h),far=layer===0,rows=far?45:27,cols=far?127:99;
  const f=row/(rows-1),q=col/(cols-1),z=far?.12+.38*f:.40+.60*f;
- const r=stageHash(col,row,far?1810:1811),j=stageHash(row,col,far?1812:1813);
+ const rowShape=Number.isInteger(row)&&row>=0&&row<rows?glitchRowShapes[far?0:1][row]:null;
+ const seed=glitchPointSeed(row,col,far),r=seed?seed.r:stageHash(col,row,far?1810:1811),j=seed?seed.j:stageHash(row,col,far?1812:1813);
  const phase=t*(far?.69:.53)+side*.31,amp=.65+.75*clamp(level);
  let x,y;
  if(far){
@@ -3336,16 +3347,16 @@ export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
   // grid and the thin central channel. Its contours are never painted solid.
   const bend=.026*Math.sin(q*15+f*6+phase)+.018*Math.sin(q*29-f*9-phase*.81);
   x=w*(q+(.004+.003*amp)*Math.sin(f*8+phase+q*12)+(r-.5)*.010);
-  const raw=.105+.236*Math.pow(f,.88)+amp*bend*(.32+.68*Math.sin(Math.PI*f*.85))+(j-.5)*.012;
+  const raw=.105+.236*(rowShape?rowShape.a:Math.pow(f,.88))+amp*bend*(.32+.68*(rowShape?rowShape.b:Math.sin(Math.PI*f*.85)))+(j-.5)*.012;
   const d=raw-.101,edge=.101+.5*(d+Math.sqrt(d*d+.00038));
   y=h*(.5+side*Math.min(edge,.395));
  }else{
   // A shallow three-dimensional grid converges near the inner field,
   // spreading to the full width and continuing past the outer frame.
-  const k=2*q-1,span=.40+.39*Math.pow(f,1.12),focus=.5+.038*Math.sin(phase*.56+side*.72);
+  const k=2*q-1,span=.40+.39*(rowShape?rowShape.a:Math.pow(f,1.12)),focus=.5+.038*Math.sin(phase*.56+side*.72);
   const warp=(.022*Math.sin(k*7+f*8-phase)+.012*Math.sin(k*17-f*11+phase*.84))*amp;
   x=w*(focus+k*span+.023*Math.sin(f*9+phase)*z);
-  y=h*(.5+side*(.192+.343*Math.pow(f,1.33)+warp));
+  y=h*(.5+side*(.192+.343*(rowShape?rowShape.b:Math.pow(f,1.33))+warp));
  }
  const taper=far?clamp((Math.abs(y/h-.5)-.10)/.065+.06):1;
  const twinkle=.78+.22*Math.sin(t*(1.1+1.6*j)+row*.31+col*.77);
@@ -3379,12 +3390,15 @@ function glitchField(c,w,h,s,t,p){
     if(!pts.length)continue;
     // A dim, finite halo followed by the smaller luminous core. Both use
     // the same projected point and depth; no blur creates a connecting band.
-    const mean=pts.reduce((sum,q)=>sum+q.alpha,0)/pts.length;
-    for(const mode of [0,1,2]){
-     const halo=mode===0,selected=halo?pts:pts.filter(q=>(q.alpha>=mean)===(mode===2));if(!selected.length)continue;
+    const total=pts.reduce((sum,q)=>sum+q.alpha,0),mean=total/pts.length,low=[],high=[];
+    let lowTotal=0,highTotal=0;
+    for(const q of pts){if(q.alpha>=mean){high.push(q);highTotal+=q.alpha;}else{low.push(q);lowTotal+=q.alpha;}}
+    const batches=[pts,low,high],sums=[total,lowTotal,highTotal];
+    for(let mode=0;mode<3;mode++){
+     const halo=mode===0,selected=batches[mode];if(!selected.length)continue;
      g.beginPath();
      for(const q of selected){const r=q.size*(stride===2?1.17:1)*(halo?(1.42+.26*q.softness):.86);g.moveTo(q.x+r,q.y);g.ellipse(q.x,q.y,r,r*(.83+.17*q.depth),0,0,TAU);}
-     const alpha=selected.reduce((sum,q)=>sum+q.alpha,0)/selected.length;
+     const alpha=sums[mode]/selected.length;
      g.fillStyle='hsla('+hue+',97%,'+(halo?53:70)+'%,'+(alpha*(halo?.29:1))+')';g.fill();
     }
    }
@@ -4212,7 +4226,19 @@ function lake(c,w,h,s,t,m,images){
 export function christmasLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,ground:h*.845,treeX:w*.5,treeTop:h*.202,treeBase:h*.965,treeWidth:Math.min(w*.44,h*.84),personX:w*.5,personScale:Math.min(h*.405,w*.55),personBase:h*1.012,topperY:h*.202-u*.039,title:{x:w*.5,y:h*.345,w:w*(compact?.91:.53),h:h*.292,size:u*.245,safeInk:true},subtitle:{x:w*.5,y:h*.650,w:w*(compact?.73:.32),h:h*.292,size:u*.255,safeInk:true}};}
 export function christmasPulse(s){return clamp(.62*(s.onset||0)+.30*(s.beat||0)+.28*(s.bass||0)+.08*(s.sub||0));}
 export function christmasBars(w,h,s){const l=christmasLayout(w,h),out=[];for(let side=0;side<2;side++)for(let i=0;i<11;i++){const f=(i+.5)/11,x=w*(side===0?.045+.265*f:.69+.265*f),bin=side===0?i:10-i,lo=Math.floor(bin*64/11),hi=Math.floor((bin+1)*64/11),bass=clamp(s.bass||0);let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));const focus=Math.exp(-Math.pow((f-.50)/.17,2)),peak=Math.pow(value,1.16)*(.16+.84*focus),attack=clamp(Math.max(s.onset||0,s.beat||0));out.push({x,y:l.ground+l.u*.012+l.u*.004*Math.sin(i*1.7+side),height:l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),lean:l.u*.0035*(side===0?1:-1)});}return out;}
-export function christmasSnow(w,h,t){const u=Math.min(w,h),out=[];for(let i=0;i<450;i++){const depth=rnd(i+592),speed=.025+.23*depth*depth,phase=((rnd(i+442)+t*speed)%1+1)%1,xphase=((rnd(i+310)+t*.009*(.4+depth)+(.004+.012*depth)*Math.sin(t*(.48+.35*depth)+i))%1+1)%1;out.push({x:w*xphase,y:h*(phase*1.12-.06),r:u*(.00045+.0049*Math.pow(depth,3.5))*(.72+.48*rnd(i+781)),alpha:(.18+.77*depth)*Math.min(1,phase*16,(1-phase)*16),depth,tail:depth>.70?u*(.002+.012*Math.pow(depth,3)):0,angle:.12+.24*Math.sin(t*.9+i),twinkle:.86+.14*Math.sin(t*2.1+i*1.91)});}return out;}
+// Keep the original 450 particles and exact arithmetic; random properties do not vary with time.
+const christmasSnowSeeds=Array.from({length:450},(_,i)=>{
+ const depth=rnd(i+592);
+ return {depth,speed:.025+.23*depth*depth,y:rnd(i+442),x:rnd(i+310),radius:.00045+.0049*Math.pow(depth,3.5),size:.72+.48*rnd(i+781),tail:depth>.70?.002+.012*Math.pow(depth,3):0};
+});
+export function christmasSnow(w,h,t){
+ const u=Math.min(w,h),out=[];
+ for(let i=0;i<christmasSnowSeeds.length;i++){
+  const {depth,speed,y,x,radius,size,tail}=christmasSnowSeeds[i];
+  const phase=((y+t*speed)%1+1)%1,xphase=((x+t*.009*(.4+depth)+(.004+.012*depth)*Math.sin(t*(.48+.35*depth)+i))%1+1)%1;
+  out.push({x:w*xphase,y:h*(phase*1.12-.06),r:u*radius*size,alpha:(.18+.77*depth)*Math.min(1,phase*16,(1-phase)*16),depth,tail:depth>.70?u*tail:0,angle:.12+.24*Math.sin(t*.9+i),twinkle:.86+.14*Math.sin(t*2.1+i*1.91)});
+ }return out;
+}
 export const CHRISTMAS_ART_ASSET='christmas-art.webp';
 export const christmasArtFrames=Object.freeze({tree:[0,0,250,311],forest:[260,0,220,313],santa:[0,368,220,192]});
 export function christmasArtLayout(w,h){
