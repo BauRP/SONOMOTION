@@ -1,5 +1,8 @@
 # Архитектура 0.1
 
+## 07.12.2026 — стабилизация: ограничение памяти, фоновые миниатюры и зависшие запросы
+stageTextureMemory публикует номинальный RGBA бюджет только процедурного stageTextureCache, не глобальную память процесса; LRU при set, точная сумма width*height*4. stockThumbnails cache остаётся revision-specific, pruneStockThumbnails удаляет старые записи, scheduleArtworkRefresh объединяет события с интервалом 120ms и не вызывает buildCatalog при playback/export. HTTP get_body читает read1 до объявленного размера с монотонным дедлайном и восстановлением socket timeout; save_body продолжает потоковую запись с действующим таймаутом неактивности. START_LOCK удерживается только после чтения и проверки JSON настройки выходной папки. cyanCrowdDetailAtlas собирает пять столбцов × три тона в единый ImageData 1280×768, затем одна операция putImageData. Независимые тесты синтетического растра и HTTP не заменяют полный CI.
+
 ## 07.12.2026 — аудит и стабилизация репозитория, исправление блокирующего CI
 cyanCrowdDetailTone(data,tone) создаёт независимый RGBA массив, сохраняет каждый alpha, меняет только RGB непрозрачных/полупрозрачных пикселей. cyanCrowdDetailAtlas растеризует пять независимых tiles 256×256 один раз с прежними сдвигами и градиентной маской; putImageData переносит по три варианта в прежний atlas 1280×768. Fallback и live API не изменены. Inventory читает каждый tracked file, проверяет SHA-256 и синтаксис как прежде, а Pillow verify/load проверяет декодируемость 36 изображений. Social concurrency группируется по workflow+branch для push, workflow+run_id для manual; фильтры включают stock assets и загрузчики.
 

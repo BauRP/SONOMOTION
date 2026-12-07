@@ -39,6 +39,19 @@ with tempfile.TemporaryDirectory() as td:
         assert raw_status('GET','http://[invalid')==400
         assert raw_status('POST','/api/playback/touch?id=missing',token)==200
         assert raw_status('GET','/api/info')==200
+        # A partial output-folder request cannot hold the export start lock.
+        # A separate complete request must succeed while the first is stalled.
+        chosen=home/'chosen-output'; chosen.mkdir()
+        body=json.dumps({'path':str(chosen)}).encode()
+        with socket.create_connection((address.hostname,address.port),timeout=5) as slow:
+            slow.sendall((f'POST /api/output-folder HTTP/1.0\r\nHost: {address.netloc}\r\nX-MVS-Token: {token}\r\nContent-Length: {len(body)}\r\n\r\n').encode()+body[:1])
+            request=urllib.request.Request(base+'/api/output-folder',data=body,headers={'X-MVS-Token':token})
+            with urllib.request.urlopen(request,timeout=5) as response:
+                assert pathlib.Path(json.load(response)['output']).resolve()==chosen.resolve()
+            slow.shutdown(socket.SHUT_WR)
+            with slow.makefile('rb') as response:
+                assert response.readline().startswith(b'HTTP/1.0 400')
+        print('Stalled settings upload does not block another request: PASS')
         for invalid_range in ('bytes='+'9'*5000+'-', 'bytes=-0', 'bytes=2-1', 'bytes=0-1,3-4'):
             try: get('/asset/range/clip.mp4',{'Range':invalid_range})
             except urllib.error.HTTPError as e:

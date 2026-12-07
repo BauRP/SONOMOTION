@@ -416,6 +416,9 @@ export function stageLampPose(w,h,t,s,side){
 // Scene 01 procedural material textures; created once and reused across frames.
 // Independent of the audio clock and of all other scene renderers.
 const stageTextureCache=new Map();
+const STAGE_TEXTURE_BYTES=96*1024*1024;
+let stageTextureBytes=0;
+export function stageTextureMemory(){return {bytes:stageTextureBytes,limit:STAGE_TEXTURE_BYTES,entries:stageTextureCache.size};}
 function stageCanvas(c,w,h){
  let a;
  if(typeof OffscreenCanvas!=='undefined')a=new OffscreenCanvas(w,h);
@@ -429,8 +432,15 @@ function stageTexture(c,key,w,h,paint){
  if(stageTextureCache.has(key)){const a=stageTextureCache.get(key);stageTextureCache.delete(key);stageTextureCache.set(key,a);return a;}
  const a=stageCanvas(c,w,h),g=a.getContext('2d'),im=g.createImageData(w,h),d=im.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)paint(d,(y*w+x)*4,(x+.5)/w,(y+.5)/h);
- g.putImageData(im,0,0);stageTextureCache.set(key,a);
- if(stageTextureCache.size>256)stageTextureCache.delete(stageTextureCache.keys().next().value);
+ g.putImageData(im,0,0);
+ const bytes=w*h*4;
+ if(bytes<=STAGE_TEXTURE_BYTES){
+  stageTextureCache.set(key,a);stageTextureBytes+=bytes;
+  while(stageTextureCache.size>256||stageTextureBytes>STAGE_TEXTURE_BYTES){
+   const first=stageTextureCache.keys().next().value,old=stageTextureCache.get(first);
+   stageTextureBytes-=old.width*old.height*4;stageTextureCache.delete(first);
+  }
+ }
  return a;
 }
 // Projected rough wet ground: anisotropic multi-frequency normal/roughness field.
@@ -8965,7 +8975,7 @@ export function cyanCrowdDetailAtlas(c,art,detail=null){
  const n=cyanCrowdDetailCell;
  atlas=stageCanvas(c,n*5,n*3);const g=atlas.getContext('2d'),source=generated?cyanCrowdDetailClean(c,detail):null;
  if(generated){
-  const tile=stageCanvas(c,n,n),tg=tile.getContext('2d');
+  const tile=stageCanvas(c,n,n),tg=tile.getContext('2d'),atlasPixels=g.createImageData(n*5,n*3);
   for(let kind=0;kind<5;kind++){
    tg.clearRect(0,0,n,n);tg.save();
    // Align the original elbow/wrist axes once, before creating the tones.
@@ -8979,10 +8989,15 @@ export function cyanCrowdDetailAtlas(c,art,detail=null){
    tg.restore();
    const original=tg.getImageData(0,0,n,n);
    for(let tone=0;tone<3;tone++){
-    const pixels=g.createImageData(n,n);pixels.data.set(cyanCrowdDetailTone(original.data,tone));
-    g.putImageData(pixels,kind*n,tone*n);
+    const pixels=cyanCrowdDetailTone(original.data,tone);
+    for(let y=0;y<n;y++){
+     const offset=((tone*n+y)*n*5+kind*n)*4;
+     atlasPixels.data.set(pixels.subarray(y*n*4,(y+1)*n*4),offset);
+    }
    }
   }
+  // One complete upload avoids backend-dependent partial canvas writes.
+  g.putImageData(atlasPixels,0,0);
  }else{
   for(let tone=0;tone<3;tone++)for(let kind=0;kind<5;kind++){
    g.save();g.beginPath();g.rect(kind*n,tone*n,n,n);g.clip();

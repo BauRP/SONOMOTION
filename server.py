@@ -1037,7 +1037,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if n<0 or n>limit: raise ValueError('Слишком большой файл')
         return n
     def read_body_chunk(self,n):
-        try: chunk=self.rfile.read(n)
+        # A single buffered read must not wait for an entire megabyte while
+        # the sender is stalled; callers assemble the exact declared length.
+        try: chunk=self.rfile.read1(n)
         except OSError:
             self._body_read_failed=True
             raise
@@ -1064,9 +1066,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
         finally: self.connection.settimeout(old_timeout)
     def get_body(self,limit):
         n=self.body_length(limit)
-        b=self.read_body_chunk(n)
-        if len(b)!=n: raise ValueError('Неполные данные')
-        return b
+        old_timeout=self.connection.gettimeout()
+        deadline=time.monotonic()+(old_timeout if old_timeout is not None else 15)
+        body=bytearray()
+        try:
+            while len(body)<n:
+                require_running()
+                remaining=deadline-time.monotonic()
+                if remaining<=0:
+                    self._body_read_failed=True
+                    raise TimeoutError('Истекло время передачи данных')
+                self.connection.settimeout(remaining)
+                chunk=self.read_body_chunk(min(n-len(body),1024*1024))
+                if not chunk: raise ValueError('Неполные данные')
+                body.extend(chunk)
+            return bytes(body)
+        except TimeoutError as exc:
+            raise ValueError('Передача данных прервана. Повторите запрос.') from exc
+        finally:
+            self.connection.settimeout(old_timeout)
     def save_body(self,path,limit):
         n=self.body_length(limit)
         if not n: raise ValueError('Пустой аудиофайл')
@@ -1208,12 +1226,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200,{'file':name})
             if u.path=='/api/output-folder':
                 if q: raise ValueError('Неверные параметры папки')
+                values=json.loads(self.get_body(128*1024).decode('utf-8'))
+                if not isinstance(values,dict) or set(values)!={'path'}: raise ValueError('Неверные параметры папки')
                 with START_LOCK:
                     with LOCK:
                         if JOBS: raise ValueError('Нельзя менять папку во время экспорта')
-                    values=json.loads(self.get_body(128*1024).decode('utf-8'))
-                    if not isinstance(values,dict) or set(values)!={'path'}: raise ValueError('Неверные параметры папки')
-                    return self.send(200,{'output':str(save_output_folder(values['path']))})
+                    output=str(save_output_folder(values['path']))
+                return self.send(200,{'output':output})
             if u.path=='/api/advanced-preferences':
                 if q: raise ValueError('Неверные параметры настроек')
                 return self.send(200,save_advanced_preferences(json.loads(self.get_body(8192).decode('utf-8'))))
