@@ -2642,3 +2642,23 @@ function oldwhiteReliefBars(w,h,s){
  const tied=Array.from({length:72},(_,i)=>({x:i*3,y:i%7,height:2,hue:i,level:.5}));assert.deepEqual(prismBeams(tied,1280,720),oldprismBeams(tied,1280,720));
  console.log('Particle seed cache, Prism peaks, Snow Forest and White Relief exact regression PASS');
 }
+
+// Exact projection for all camera modes, including frame and clip boundaries.
+{
+ const {moonDriftCamera,moonDriftProjection,moonDriftLayout,midnightLyricsCamera,midnightLyricsProject}=await import('../web/engine.js');
+ function oldmoonDriftProjection(camera,p){
+ const [x,y,z]=p,sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch),yy=y-.68,forward=x*sy+z*cy,depth=8.6-forward*cp-yy*sp;
+ if(depth<.35)return null;
+ const px=(z*sy-x*cy)/depth,py=-(yy*cp-forward*sp)/depth,roll=camera.mode==='top'?-.34:0,cr=Math.cos(roll),sr=Math.sin(roll);return [px*cr-py*sr,px*sr+py*cr,depth];
+}
+ function oldmidnightLyricsProject(cam,p){
+ const [x,y,z]=p,sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch),yy=y-.73,d=x*sy+z*cy,depth=8.8-d*cp-yy*sp;
+ if(depth<=.4)return null;const px=(z*sy-x*cy)/depth,py=-(yy*cp-d*sp)/depth,roll=cam.roll||0,cr=Math.cos(roll),sr=Math.sin(roll);return [px*cr-py*sr,px*sr+py*cr,depth];
+}
+ for(const t of [0,.016,1.2,7.6,15,21,30,42,55,60,90,120,21600,-1]){
+  const a=moonDriftCamera(t),b=midnightLyricsCamera(t);
+  for(let x=-2;x<=2;x+=.5)for(let y=0;y<=2;y+=.5)for(let z=-3;z<=3;z+=.5){const p=[x,y,z];assert.deepEqual(moonDriftProjection(a,p),oldmoonDriftProjection(a,p));assert.deepEqual(midnightLyricsProject(b,p),oldmidnightLyricsProject(b,p));}
+  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=moonDriftLayout(w,h,t),p=l.project([0,.4,1.36]);assert(p.every(Number.isFinite));}
+ }
+ console.log('Exact car camera projection regression PASS');
+}

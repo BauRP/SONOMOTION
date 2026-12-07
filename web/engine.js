@@ -257,7 +257,9 @@ function wave(c,s,x,y,w,h,color,mirror=false){
  c.save();try{c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror)line(c,pts.map(p=>[p[0],2*y-p[1]]),color,1);}finally{c.restore();}
 }
 export function musicalParticleLevels(s,n){return spectrumLevels(s,{},n);}
-function particle(c,s,t,w,h,col,n=50){const alpha=c.globalAlpha,levels=musicalParticleLevels(s,n);try{for(let i=0;i<n;i++){let x=(rnd(i+1)*w+t*(10+25*rnd(i+44)))%w,y=(rnd(i+2)*h-t*(7+15*rnd(i+88)))%h;if(y<0)y+=h;const v=levels[i];c.globalAlpha=alpha*clamp(.15+.55*s.high*rnd(i)+.25*v);circle(c,x,y,(.8+2*rnd(i+9))*(1+.4*v),col)}}finally{c.globalAlpha=alpha;}}
+const legacyParticleSeed=i=>[rnd(i+1),rnd(i+44),rnd(i+2),rnd(i+88),rnd(i),rnd(i+9)];
+const legacyParticleSeeds=Array.from({length:180},(_,i)=>legacyParticleSeed(i));
+function particle(c,s,t,w,h,col,n=50){const alpha=c.globalAlpha,levels=musicalParticleLevels(s,n);try{for(let i=0;i<n;i++){const [rx,vx,ry,vy,a,r]=legacyParticleSeeds[i]||legacyParticleSeed(i);let x=(rx*w+t*(10+25*vx))%w,y=(ry*h-t*(7+15*vy))%h;if(y<0)y+=h;const v=levels[i];c.globalAlpha=alpha*clamp(.15+.55*s.high*a+.25*v);circle(c,x,y,(.8+2*r)*(1+.4*v),col)}}finally{c.globalAlpha=alpha;}}
 export function cassettePalmLevels(s){return spectrumLevels(s,{},9);}
 function palm(c,x,y,s,angle,t,levels=null){c.save();c.translate(x,y);c.rotate(angle);c.scale(s,s);let bend=Math.sin(t*.42+x)*4;c.beginPath();c.moveTo(-8,0);c.quadraticCurveTo(10,-85,bend+22,-170);c.lineTo(bend+28,-170);c.quadraticCurveTo(22,-80,5,0);c.fillStyle='#160e2c';c.fill();c.translate(bend+25,-170);for(let j=0;j<9;j++){c.save();c.rotate(-2.8+j*.59+Math.sin(t*.65+j)*(.035+.035*(levels?.[j]||0)));c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(53,-35,112,5);c.quadraticCurveTo(61,-6,0,0);c.fillStyle='#18102b';c.fill();for(let k=0;k<10;k++){let a=k/10,xx=15+a*80,yy=-13*Math.sin(a*Math.PI);poly(c,[[xx,yy],[xx+12,yy-12-8*Math.sin(a*Math.PI)],[xx+21,yy+3]],'#18102b')}c.restore()}c.restore()}
 function sky(c,w,h,t,pink=false){let horizon=h*.63;rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,pink?'#46317c':'#10254b'],[.26,pink?'#a64f9b':'#9c245d'],[.6,'#ff9872'],[.72,'#ef8c6e'],[1,'#3b3158']]));for(let i=0;i<15;i++){let x=(rnd(i+11)*w+t*(1+i%3))%(w+240)-100,y=h*(.08+rnd(i+77)*.32),r=45+rnd(i+111)*100;c.globalAlpha=.35;glow(c,x,y,r,pink?'#ffa7d5':'#ff6c5b')}c.globalAlpha=1;circle(c,w*.68,horizon-28,h*.11,'#ffcc8a');rect(c,0,horizon,w,h-horizon,grad(c,0,horizon,0,h,[[0,'#bc617e'],[.4,'#403756'],[1,'#18192e']]));for(let i=0;i<55;i++){let y=horizon+rnd(i+49)*(h-horizon),x=rnd(i+100)*w,ww=15+rnd(i+7)*100;line(c,[[x,y],[x+ww,y]],i%3?'rgba(255,143,142,.17)':'rgba(255,203,151,.25)',1.5)}return horizon;}
@@ -6251,11 +6253,13 @@ export function moonDriftSpectrum(s){
  points.push({x:1,y:0});return points;
 }
 // Shared camera projection for every body, wheel, light and ground contact vertex.
-export function moonDriftProjection(camera,p){
- const [x,y,z]=p,sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch),yy=y-.68,forward=x*sy+z*cy,depth=8.6-forward*cp-yy*sp;
+function moonDriftProjector(camera){
+ const sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch),roll=camera.mode==='top'?-.34:0,cr=Math.cos(roll),sr=Math.sin(roll);
+ return p=>{const [x,y,z]=p,yy=y-.68,forward=x*sy+z*cy,depth=8.6-forward*cp-yy*sp;
  if(depth<.35)return null;
- const px=(z*sy-x*cy)/depth,py=-(yy*cp-forward*sp)/depth,roll=camera.mode==='top'?-.34:0,cr=Math.cos(roll),sr=Math.sin(roll);return [px*cr-py*sr,px*sr+py*cr,depth];
+ const px=(z*sy-x*cy)/depth,py=-(yy*cp-forward*sp)/depth;return [px*cr-py*sr,px*sr+py*cr,depth];};
 }
+export function moonDriftProjection(camera,p){return moonDriftProjector(camera)(p);}
 let moonDriftMesh=null;
 function moonDriftBody(){
  if(moonDriftMesh)return moonDriftMesh;
@@ -6304,29 +6308,34 @@ function moonDriftBody(){
  face([[k*.40,.65,back-.016],[k*.75,.65,back-.016],[k*.75,.56,back-.016],[k*.40,.56,back-.016]],'tail',.01);}
  moonDriftMesh=f;return f;
 }
+const moonDriftWheelCache=new Map();
 function moonDriftWheels(t){
  const f=[],put=(v,m,bias=0)=>f.push({v,m,bias}),rot=t*8.7;
  for(const k of [-1,1])for(const z0 of [-1.48,1.36]){
   const steer=z0>0?.31:0,co=Math.cos(steer),si=Math.sin(steer),point=(x,r,a)=>[k*.87+x*co+Math.cos(a)*r*si,.435+Math.sin(a)*r,z0-x*si+Math.cos(a)*r*co];
-  const n=40,outer=k*.18,inner=-k*.12;
+  const n=40,outer=k*.18,inner=-k*.12,key=k+':'+z0;
+  let fixed=moonDriftWheelCache.get(key);
+  if(!fixed){const start=f.length;
   for(let i=0;i<n;i++){
    const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;
    put([point(inner,.435,a),point(outer,.435,a),point(outer,.435,b),point(inner,.435,b)],i%2?'tread':'rubber');
    put([point(outer,.435,a),point(outer,.435,b),point(outer+k*.006,.285,b),point(outer+k*.006,.285,a)],'rubberSide',.001);
    put([point(outer+k*.009,.285,a),point(outer+k*.009,.285,b),point(outer+k*.009,0,b)],'rim',.002);put([point(outer+k*.011,.285,a),point(outer+k*.011,.285,b),point(outer+k*.011,.257,b),point(outer+k*.011,.257,a)],'rimLip',.003);
   }
+  fixed={faces:f.slice(start),hub:{v:Array.from({length:16},(_,i)=>point(outer+k*.016,.075,i*Math.PI/8)),m:'hub',bias:.005}};moonDriftWheelCache.set(key,fixed);
+  }else f.push(...fixed.faces);
   for(let i=0;i<6;i++){const a=rot+i*Math.PI/3;put([point(outer+k*.014,.07,a-.25),point(outer+k*.014,.257,a-.12),point(outer+k*.014,.257,a+.12),point(outer+k*.014,.07,a+.25)],'spoke',.004);}
-  put(Array.from({length:16},(_,i)=>point(outer+k*.016,.075,i*Math.PI/8)),'hub',.005);
+  f.push(fixed.hub);
  }
  return f;
 }
 export function moonDriftLayout(w,h,t){
- const cam=moonDriftCamera(t),u=Math.min(w,h),compact=w/h<1.4;
- const points=moonDriftBody().flatMap(f=>f.v).concat([[-1.1,0,-1.48],[1.1,0,-1.48],[-1.1,0,1.36],[1.1,0,1.36]]).map(p=>moonDriftProjection(cam,p));
+ const cam=moonDriftCamera(t),u=Math.min(w,h),compact=w/h<1.4,projectRaw=moonDriftProjector(cam);
+ const points=moonDriftBody().flatMap(f=>f.v).concat([[-1.1,0,-1.48],[1.1,0,-1.48],[-1.1,0,1.36],[1.1,0,1.36]]).map(projectRaw);
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
  const target=Math.min(w*(compact?Math.min(.88,cam.width*1.35):cam.width),h*(cam.mode==='top'?.43:cam.mode==='side'?.46:.40)*(maxX-minX)/(maxY-minY)),scale=target/(maxX-minX);
  const cx=w*(compact?.5:cam.center)+w*.009*Math.sin(cam.phase*.8),bottom=h*(cam.mode==='top'?.75:cam.mode==='side'?.64:cam.mode==='front'?.69:.70),ox=cx-(minX+maxX)*scale/2,oy=bottom-maxY*scale;
- const project=p=>{const a=moonDriftProjection(cam,p);return a?[ox+a[0]*scale,oy+a[1]*scale,a[2]]:null;};
+ const project=p=>{const a=projectRaw(p);return a?[ox+a[0]*scale,oy+a[1]*scale,a[2]]:null;};
  const left=w*(compact?.075:.155),right=w*(compact?.925:.85);
  return {w,h,u,cam,project,cx,bottom,scale,target,left,right,base:h*.818,
  artist:{x:left+(right-left)*.22,y:h*.860,w:(right-left)*.44,h:h*.032,size:u*.023,safeInk:true},
@@ -6544,26 +6553,33 @@ function midnightLyricsBody(){
  put([[-.54,1.15,-1.69],[.54,1.15,-1.69],[.54,1.17,-1.69],[-.54,1.17,-1.69]],'redLamp',.030);
  midnightLyricsMesh=faces;return faces;
 }
+const midnightWheelCache=new Map();
 function midnightLyricsWheels(t){
  const f=[],add=(v,m,bias=0)=>f.push({v,m,bias});
  for(const k of [-1,1])for(const z of [-1.58,1.54]){
-  const p=(x,r,a)=>[k*.89+x,.44+Math.sin(a)*r,z+Math.cos(a)*r],n=32,a0=k*.19;
+  const p=(x,r,a)=>[k*.89+x,.44+Math.sin(a)*r,z+Math.cos(a)*r],n=32,a0=k*.19,key=k+':'+z;
+  let fixed=midnightWheelCache.get(key);
+  if(!fixed){const start=f.length;
   for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;add([p(-k*.11,.44,a),p(a0,.44,a),p(a0,.44,b),p(-k*.11,.44,b)],'tire');add([p(a0,.44,a),p(a0,.44,b),p(a0+k*.009,.29,b),p(a0+k*.009,.29,a)],'tireSide',.002);add([p(a0+k*.013,.29,a),p(a0+k*.013,.29,b),p(a0+k*.013,0,b)],'rim',.004);}
+  fixed=f.slice(start);midnightWheelCache.set(key,fixed);
+  }else f.push(...fixed);
   for(let i=0;i<7;i++){const a=t*10.3+i*Math.PI*2/7;add([p(a0+k*.016,.07,a-.18),p(a0+k*.016,.27,a-.07),p(a0+k*.016,.27,a+.07),p(a0+k*.016,.07,a+.18)],'spoke',.006);}
  }return f;
 }
-export function midnightLyricsProject(cam,p){
- const [x,y,z]=p,sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch),yy=y-.73,d=x*sy+z*cy,depth=8.8-d*cp-yy*sp;
- if(depth<=.4)return null;const px=(z*sy-x*cy)/depth,py=-(yy*cp-d*sp)/depth,roll=cam.roll||0,cr=Math.cos(roll),sr=Math.sin(roll);return [px*cr-py*sr,px*sr+py*cr,depth];
+function midnightLyricsProjector(cam){
+ const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch),roll=cam.roll||0,cr=Math.cos(roll),sr=Math.sin(roll);
+ return p=>{const [x,y,z]=p,yy=y-.73,d=x*sy+z*cy,depth=8.8-d*cp-yy*sp;
+ if(depth<=.4)return null;const px=(z*sy-x*cy)/depth,py=-(yy*cp-d*sp)/depth;return [px*cr-py*sr,px*sr+py*cr,depth];};
 }
+export function midnightLyricsProject(cam,p){return midnightLyricsProjector(cam)(p);}
 function midnightLyricsPolygon(c,points,fill){
  if(points.some(p=>!p)||points.length<3)return;c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.closePath();c.fillStyle=fill;c.fill();
 }
 function midnightLyricsCarGeometry(l,t){
- const cam=l.c,mesh=midnightLyricsBody(),q=mesh.flatMap(f=>f.v).map(p=>midnightLyricsProject(cam,p)),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const cam=l.c,mesh=midnightLyricsBody(),projectRaw=midnightLyricsProjector(cam),q=mesh.flatMap(f=>f.v).map(projectRaw),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
  const compact=l.w/l.h<1.3,close=['detail','window','interior'].includes(cam.mode),size=Math.min(l.w*(compact&&!close?Math.min(.9,cam.size*1.35):cam.size),l.h*(close?.91:cam.mode==='side'?.26:.87)*(maxX-minX)/(maxY-minY)),scale=size/(maxX-minX);
  const cx=l.w*(compact&&!close?.5:cam.cx),floor=l.h*cam.bottom,ox=cx-(minX+maxX)*scale/2,oy=floor-maxY*scale;
- const project=p=>{const a=midnightLyricsProject(cam,p);return a?[ox+a[0]*scale,oy+a[1]*scale,a[2]]:null;};
+ const project=p=>{const a=projectRaw(p);return a?[ox+a[0]*scale,oy+a[1]*scale,a[2]]:null;};
  return {project,cx,floor,scale,close};
 }
 function midnightLyricsDrawCar(c,l,g,t,m){
