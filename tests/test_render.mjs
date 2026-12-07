@@ -2958,3 +2958,12 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  }
  console.log('Violet fixed-angle projection: exact geometry and arbitrary angle fallback PASS');
 }
+
+// Recovery atlas: legacy pixel coordinates stay exact and HD crops preserve normalized geometry.
+{
+ const {recoveryAtlasRect,recoveryAtlasSize}=await import('../web/engine.js');
+ for(const [bw,bh,w,h] of [[512,256,1024,512],[512,336,1024,672],[448,576,896,1152],[512,512,1254,1254],[400,264,1536,1024],[448,252,896,504],[320,160,640,320],[384,256,768,512],[256,128,512,256],[384,192,768,384]]){
+  assert(recoveryAtlasSize({width:w,height:h},bw,bh));assert(!recoveryAtlasSize({width:0,height:h},bw,bh));assert(!recoveryAtlasSize({width:9999,height:9999},bw,bh));
+  for(let i=0;i<128;i++){const r=[bw*i/256,bh*i/512,bw*(128-i)/256,bh*(128-i)/256];assert.deepEqual(recoveryAtlasRect({width:bw,height:bh},bw,bh,r),r);const v=recoveryAtlasRect({width:w,height:h},bw,bh,r);assert(Math.abs(v[0]/w-r[0]/bw)<1e-12&&Math.abs(v[1]/h-r[1]/bh)<1e-12&&Math.abs(v[2]/w-r[2]/bw)<1e-12&&Math.abs(v[3]/h-r[3]/bh)<1e-12);}
+ }
+}

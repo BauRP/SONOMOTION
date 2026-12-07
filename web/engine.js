@@ -5850,6 +5850,18 @@ export function nightDriveSuspension(t){
  const impulse=(.55+.45*stageHash(cycle,2,1580))*bump(age)+(.55+.45*stageHash(cycle-1,2,1580))*bump(age+period);
  return {heave:.0021*Math.sin(t*8.9)+.0010*Math.sin(t*16.7)+.0062*impulse,roll:.0032*Math.sin(t*4.4)+.0028*Math.sin(t*10.3)+.012*impulse,sway:.0015*Math.sin(t*3.7)};
 }
+// Artwork recovery: keep compact atlas coordinates, but sample the original pixels.
+export function recoveryAtlasSize(art,w,h){
+ const aw=art?.naturalWidth||art?.width,ah=art?.naturalHeight||art?.height;
+ return Number.isInteger(aw)&&Number.isInteger(ah)&&aw>=w&&ah>=h&&aw<=2048&&ah<=2048&&Math.abs(aw*h-ah*w)<=ah*w*.02;
+}
+export function recoveryAtlasRect(art,w,h,rect){
+ const aw=art?.naturalWidth||art?.width||w,ah=art?.naturalHeight||art?.height||h;
+ if(aw===w&&ah===h)return rect.slice();
+ return [rect[0]*aw/w,rect[1]*ah/h,rect[2]*aw/w,rect[3]*ah/h];
+}
+function recoveryAtlasDraw(c,art,w,h,sx,sy,sw,sh,x,y,dw,dh){c.drawImage(art,...recoveryAtlasRect(art,w,h,[sx,sy,sw,sh]),x,y,dw,dh);}
+
 export function nightDriveAtlasRect(key){
  return ({car:[0,0,256,155],road:[0,160,128,96],sky:[256,0,256,128],city:[128,160,128,96],lamp:[256,128,128,128],shoulder:[384,128,128,128]})[key]||null;
 }
@@ -5910,7 +5922,7 @@ export function nightDriveTailSegments(s){
  return out;
 }
 function nightDriveArtImage(c,art,key,x,y,w,h){
- const rect=nightDriveAtlasRect(key);if(art&&rect&&w>0&&h>0)c.drawImage(art,...rect,x,y,w,h);
+ const rect=nightDriveAtlasRect(key);if(art&&rect&&w>0&&h>0)c.drawImage(art,...recoveryAtlasRect(art,512,256,rect),x,y,w,h);
 }
 export function nightDriveLayout(w,h,t,s={}){
  const u=Math.min(w,h),compact=w/h<1.4,bass=clamp(s.bass||0),beat=clamp(s.beat||0),time=Number.isFinite(t)?Math.max(0,t):0;
@@ -5974,11 +5986,12 @@ function nightDriveRoad(c,l,t,a,art){
  const surface=art||stageTexture(c,'night-drive-asphalt-v2',512,256,(d,i,x,y)=>{const v=stageNoise(x*49,y*68,1506),n=stageNoise(x*9,y*13,1507),q=stageHash(Math.floor(x*512),Math.floor(y*256),1508),wet=stageNoise(x*18,y*4,1531);const b=Math.round(12+22*v+25*n+10*q+16*Math.pow(wet,3));d[i]=b+3;d[i+1]=b;d[i+2]=b+5;d[i+3]=255;});
  c.save();c.beginPath();c.rect(0,vy,w,h-vy);c.clip();
  // Perspective-sliced repeating asphalt; identical absolute timestamps in preview/export.
- for(let j=0;j<108;j++){const q=j/108,r=(j+1)/108,y=vy+(h-vy)*q,dy=(h-vy)*(r-q)+.8,depth=l.eye*l.f/Math.max(1,y-vy),phase=((depth*.085+t*1.45)%1+1)%1,src=art?nightDriveAtlasRect('road'):[0,0,512,256],sy=src[1]+phase*(src[3]-2),tileW=Math.max(w*.13,w*(.23+q*.96));c.globalAlpha=art?.88:.56;for(let x=l.vx-tileW*.5;x>-tileW;x-=tileW)c.drawImage(surface,src[0],sy,src[2],2,x,y,tileW+.6,dy);for(let x=l.vx+tileW*.5;x<w;x+=tileW)c.drawImage(surface,src[0],sy,src[2],2,x,y,tileW+.6,dy);}c.restore();
+ const roadSource=art?recoveryAtlasRect(art,512,256,nightDriveAtlasRect('road')):[0,0,512,256],sliceHeight=art?2*(art.height||256)/256:2;
+ for(let j=0;j<108;j++){const q=j/108,r=(j+1)/108,y=vy+(h-vy)*q,dy=(h-vy)*(r-q)+.8,depth=l.eye*l.f/Math.max(1,y-vy),phase=((depth*.085+t*1.45)%1+1)%1,src=roadSource,sy=src[1]+phase*(src[3]-sliceHeight),tileW=Math.max(w*.13,w*(.23+q*.96));c.globalAlpha=art?.88:.56;for(let x=l.vx-tileW*.5;x>-tileW;x-=tileW)c.drawImage(surface,src[0],sy,src[2],sliceHeight,x,y,tileW+.6,dy);for(let x=l.vx+tileW*.5;x<w;x+=tileW)c.drawImage(surface,src[0],sy,src[2],sliceHeight,x,y,tileW+.6,dy);}c.restore();
  // Independent roadside material projected along both edges; world depth controls travel.
- if(art){const src=nightDriveAtlasRect('shoulder');for(let j=0;j<66;j++){
-  const q=j/66,y=vy+(h-vy)*q,dy=(h-vy)/66+.8,z=l.eye*l.f/Math.max(1,y-vy),phase=((z*.11+t*1.85)%1+1)%1,sy=src[1]+phase*(src[3]-2);
-  for(const side of [-1,1]){const p=nightDriveProject(l,side*7.0,Math.max(.65,z));if(!p)continue;const x=side<0?0:Math.max(0,p[0]),end=side<0?Math.min(w,p[0]):w,span=end-x;if(span<=0)continue;c.save();c.globalAlpha=.92;c.drawImage(art,src[0],sy,src[2],2,x,y,span,dy);c.restore();}
+ if(art){const src=recoveryAtlasRect(art,512,256,nightDriveAtlasRect('shoulder'));for(let j=0;j<66;j++){
+  const q=j/66,y=vy+(h-vy)*q,dy=(h-vy)/66+.8,z=l.eye*l.f/Math.max(1,y-vy),phase=((z*.11+t*1.85)%1+1)%1,sy=src[1]+phase*(src[3]-sliceHeight);
+  for(const side of [-1,1]){const p=nightDriveProject(l,side*7.0,Math.max(.65,z));if(!p)continue;const x=side<0?0:Math.max(0,p[0]),end=side<0?Math.min(w,p[0]):w,span=end-x;if(span<=0)continue;c.save();c.globalAlpha=.92;c.drawImage(art,src[0],sy,src[2],sliceHeight,x,y,span,dy);c.restore();}
  }}
  // Low-frequency water sheen, coherent projected roughness and longitudinal reflection ribbons.
  for(const side of [-1,1])for(let k=0;k<22;k++){const z=nightDriveTraffic(t,k*.63,side),x=side*(.35+stageHash(k,side,1532)*5.6),p=nightDriveProject(l,x,z.z);if(!p||z.fade<=0)continue;const scale=l.f/z.z,rx=Math.min(w*.16,scale*(.24+.63*stageHash(k,side,1533))),ry=Math.min(h*.13,scale*(.11+.16*stageHash(k,side,1534)));if(p[1]>h+ry)continue;c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,p[0],p[1],rx,ry,'174,164,168',z.fade*.07);c.restore();}
@@ -6150,8 +6163,8 @@ function moonDriftTile(c,img,key){
  let cache=moonDriftArtCache.get(img);if(!cache){cache=new Map();moonDriftArtCache.set(img,cache);}
  if(cache.has(key))return cache.get(key);
  const rect=moonDriftAtlasRect(key);if(!rect)return null;
- const [x,y,w,h]=rect,a=stageCanvas(c,w,h),g=a.getContext('2d');
- g.drawImage(img,x,y,w,h,0,0,w,h);
+ const [x,y,sw,sh]=recoveryAtlasRect(img,512,336,rect),w=Math.max(1,Math.round(sw)),h=Math.max(1,Math.round(sh)),a=stageCanvas(c,w,h),g=a.getContext('2d');
+ g.drawImage(img,x,y,sw,sh,0,0,w,h);
  if(['side','front','top','wide','wheel','tread','pole','sign'].includes(key)){
   // Remove only dark background connected to the edge. Preserve black windows, tires and grille.
   const data=g.getImageData(0,0,w,h),d=data.data,seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
@@ -6705,9 +6718,9 @@ const midnightArtRects=Object.freeze({side:[0,0,224,144],rear:[224,0,224,144],fr
 export function midnightArtRect(key){return midnightArtRects[key]?.slice()||null;}
 const midnightArtCache=new WeakMap();
 function midnightArtTile(c,art,key){
- const rect=midnightArtRect(key);if(!rect||!art||art.width!==448||art.height!==576)return null;
+ const rect=midnightArtRect(key);if(!rect||!recoveryAtlasSize(art,448,576))return null;
  let cache=midnightArtCache.get(art);if(!cache){cache=new Map();midnightArtCache.set(art,cache);}if(cache.has(key))return cache.get(key);
- const [x,y,w,h]=rect,tile=stageCanvas(c,w,h),ctx=tile.getContext('2d');ctx.drawImage(art,x,y,w,h,0,0,w,h);
+ const [x,y,sw,sh]=recoveryAtlasRect(art,448,576,rect),w=Math.max(1,Math.round(sw)),h=Math.max(1,Math.round(sh)),tile=stageCanvas(c,w,h),ctx=tile.getContext('2d');ctx.drawImage(art,x,y,sw,sh,0,0,w,h);
  if(!/^(road|shop[012]|sky)$/.test(key)){
   const pixels=ctx.getImageData(0,0,w,h),d=pixels.data,tree=key.startsWith('tree'),low=tree?70:key==='signal'?80:24,high=tree?125:key==='signal'?135:82;
   for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],excess=g-Math.max(r,b);if(g>(tree?155:75)&&excess>low){const a=1-clamp((excess-low)/(high-low));d[i+3]=Math.round(d[i+3]*a);if(a<.98)d[i+1]=Math.min(g,Math.max(r,b)+12);}}
@@ -6808,7 +6821,7 @@ function midnightArtCity(c,l,t,art){const mode=l.c.mode;if(mode==='window'||mode
 
 let midnightLyricsCarLayer=null;
 function midnightLyrics(c,w,h,s,t,m,img={}){
- const l=midnightLyricsLayout(w,h,t),art=img['midnight-lyrics-art.webp'],generated=art?.width===448&&art?.height===576,g=generated?midnightArtLayout(l,t):midnightLyricsCarGeometry(l,t),u=l.u,cam=l.c;
+ const l=midnightLyricsLayout(w,h,t),art=img['midnight-lyrics-art.webp'],generated=recoveryAtlasSize(art,448,576),g=generated?midnightArtLayout(l,t):midnightLyricsCarGeometry(l,t),u=l.u,cam=l.c;
  if(generated)midnightArtCity(c,l,t,art);else midnightLyricsCity(c,l,t);
  // Render the sedan once, then use its exact alpha image for the wet-road reflection.
  const scale=Math.min(1,1280/w,900/h),sw=Math.ceil(w*scale),sh=Math.ceil(h*scale);
@@ -7060,7 +7073,7 @@ function moonlitPhotoSky(c,l,t,art){
  inner.addColorStop(0,'rgba(218,234,255,.54)');inner.addColorStop(.26,'rgba(141,189,255,.26)');inner.addColorStop(1,'rgba(94,149,244,0)');
  c.fillStyle=inner;c.fillRect(l.cx-u*.10,l.moonY-u*.10,u*.20,u*.20);
  // The newer atlas has a photographed-style disc inset from its tile border.
- const crop=art.width===512?a*.79:a, mx=(a-crop)*.5,my=a+(a-crop)*.5;
+ const crop=art.width===320?a:a*.79, mx=(a-crop)*.5,my=a+(a-crop)*.5;
  c.save();c.beginPath();c.arc(l.cx,l.moonY,r,0,Math.PI*2);c.clip();
  c.fillStyle='#dbe6f6';c.fillRect(l.cx-r,l.moonY-r,r*2,r*2);
  c.drawImage(art,mx,my,crop,crop,l.cx-r,l.moonY-r,r*2,r*2);c.fillStyle='rgba(228,239,255,.22)';c.fillRect(l.cx-r,l.moonY-r,r*2,r*2);
@@ -7086,7 +7099,7 @@ function moonlitPhotoWater(c,l,t,art){
 }
 function moonlitResonance(c,w,h,s,t,m,img={}){
  const l=moonlitResonanceLayout(w,h),art=img['moonlit-art.webp'];
- if((art?.width===512||art?.width===320)&&art.height===art.width){moonlitPhotoSky(c,l,t,art);moonlitPhotoWater(c,l,t,art);}else{moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);}moonlitResonanceRing(c,l,s,t);
+ if((art?.width===320&&art?.height===320)||recoveryAtlasSize(art,512,512)){moonlitPhotoSky(c,l,t,art);moonlitPhotoWater(c,l,t,art);}else{moonlitResonanceSky(c,l);moonlitResonanceWater(c,l,t);}moonlitResonanceRing(c,l,s,t);
  // Vignette preserves the central moonlight path and the dark outer water.
  const v=c.createRadialGradient(l.cx,h*.45,l.u*.16,l.cx,h*.45,Math.max(w,h)*.69);
  v.addColorStop(0,'#00000000');v.addColorStop(.58,'#00000000');v.addColorStop(1,'#00000045');c.fillStyle=v;c.fillRect(0,0,w,h);
@@ -7322,29 +7335,29 @@ export function alpineResonanceSpectrum(l,s,t,ring){
 }
 
 const alpinePhotoCache=new WeakMap();
-function alpinePhotoPatch(c,art,sx,sy,sw,sh){
- const tile=stageCanvas(c,256,160),g=tile.getContext('2d');
- g.drawImage(art,sx,sy,sw,sh,0,0,256,160);
+function alpinePhotoPatch(c,art,sx,sy,sw,sh,bw=art.width,bh=art.height){
+ const scale=Math.min(2,Math.max(1,art.width/bw)),w=Math.round(256*scale),h=Math.round(160*scale),tile=stageCanvas(c,w,h),g=tile.getContext('2d');
+ recoveryAtlasDraw(g,art,bw,bh,sx,sy,sw,sh,0,0,w,h);
  g.globalCompositeOperation='destination-in';
- g.fillStyle=grad(g,0,0,256,0,[[0,'#0000'],[.20,'#000b'],[.42,'#000f'],[.62,'#000f'],[.82,'#000b'],[1,'#0000']]);g.fillRect(0,0,256,160);
- g.fillStyle=grad(g,0,0,0,160,[[0,'#0000'],[.22,'#000b'],[.48,'#000f'],[.68,'#000e'],[1,'#0000']]);g.fillRect(0,0,256,160);
+ g.fillStyle=grad(g,0,0,w,0,[[0,'#0000'],[.20,'#000b'],[.42,'#000f'],[.62,'#000f'],[.82,'#000b'],[1,'#0000']]);g.fillRect(0,0,w,h);
+ g.fillStyle=grad(g,0,0,0,h,[[0,'#0000'],[.22,'#000b'],[.48,'#000f'],[.68,'#000e'],[1,'#0000']]);g.fillRect(0,0,w,h);
  g.globalCompositeOperation='source-over';return tile;
 }
 function alpinePhotoLayers(c,art){
  let cached=alpinePhotoCache.get(art);if(cached)return cached;
- const size=512,base=stageCanvas(c,size,size),g=base.getContext('2d'),sky=stageCanvas(c,size,size),sk=sky.getContext('2d');
- g.drawImage(art,0,0,256,256,0,0,size,size);
+ const size=Math.min(1254,Math.max(512,art.width)),base=stageCanvas(c,size,size),g=base.getContext('2d'),sky=stageCanvas(c,size,size),sk=sky.getContext('2d');
+ recoveryAtlasDraw(g,art,512,512,0,0,256,256,0,0,size,size);
  // Generated sky and solar backlight are composited only behind the fixed mountain skyline.
- sk.drawImage(art,256,0,256,224,0,0,size,size*.73);
- const sun=alpinePhotoPatch(c,art,384,306,128,116);
+ recoveryAtlasDraw(sk,art,512,512,256,0,256,224,0,0,size,size*.73);
+ const sun=alpinePhotoPatch(c,art,384,306,128,116,512,512);
  sk.globalAlpha=.72;sk.drawImage(sun,size*.48,size*.15,size*.57,size*.48);sk.globalAlpha=1;
  const mask=stageCanvas(c,size,size),mg=mask.getContext('2d'),ridge=[.438,.409,.436,.482,.516,.534,.550,.548,.541,.548,.535,.548,.539,.539,.530,.542,.530];
  for(let i=0;i<128;i++){
   const u=(i+.5)/128*(ridge.length-1),j=Math.floor(u),f=u-j,y=(ridge[j]*(1-f)+ridge[Math.min(j+1,ridge.length-1)]*f)*size;
-  mg.fillStyle=grad(mg,0,0,0,size,[[0,'#000f'],[Math.max(0,y/size-.045),'#000f'],[y/size,'#0000'],[1,'#0000']]);mg.fillRect(i*4,0,4,size);
+  mg.fillStyle=grad(mg,0,0,0,size,[[0,'#000f'],[Math.max(0,y/size-.045),'#000f'],[y/size,'#0000'],[1,'#0000']]);mg.fillRect(Math.floor(i*size/128),0,Math.floor((i+1)*size/128)-Math.floor(i*size/128),size);
  }
  sk.globalCompositeOperation='destination-in';sk.drawImage(mask,0,0);sk.globalCompositeOperation='source-over';g.drawImage(sky,0,0);
- const cloud=alpinePhotoPatch(c,art,256,12,184,152),fog=alpinePhotoPatch(c,art,0,350,256,148);
+ const cloud=alpinePhotoPatch(c,art,256,12,184,152,512,512),fog=alpinePhotoPatch(c,art,0,350,256,148,512,512);
  cached={base,cloud,fog};alpinePhotoCache.set(art,cached);return cached;
 }
 export function alpinePhotoAtmosphere(t){
@@ -7365,7 +7378,7 @@ function alpinePhotoBackdrop(c,l,t,art){
 
 function alpineResonance(c,w,h,s,t,m,img={}){
  const l=alpineResonanceLayout(w,h),art=img['alpine-art.webp'];
- if(art?.width===512&&art?.height===512)alpinePhotoBackdrop(c,l,t,art);else c.drawImage(alpineResonanceBackdrop(c,l),0,0,w,h);
+ if(recoveryAtlasSize(art,512,512))alpinePhotoBackdrop(c,l,t,art);else c.drawImage(alpineResonanceBackdrop(c,l),0,0,w,h);
  alpineResonanceRings(c,l,s,t);
  const v=c.createRadialGradient(l.cx,h*.44,l.u*.25,l.cx,h*.44,Math.max(w,h)*.73);v.addColorStop(0,'#00000000');v.addColorStop(.66,'#00000000');v.addColorStop(1,'#00000028');c.fillStyle=v;c.fillRect(0,0,w,h);
  c.save();c.shadowColor='#b7cbeb';c.shadowBlur=l.u*.004;amberTunnelCaption(c,m,'title',l.title,'400','#cbd7e8',.30);c.restore();
@@ -7429,7 +7442,7 @@ function stormHazeTexture(c,j){
 const stormCloudCache=new WeakMap();
 function stormHazePhotoTiles(c,art){
  let tiles=stormCloudCache.get(art);if(tiles)return tiles;
- tiles=Array.from({length:5},(_,j)=>alpinePhotoPatch(c,art,j*72,2,112,104));
+ tiles=Array.from({length:5},(_,j)=>alpinePhotoPatch(c,art,j*72,2,112,104,400,264));
  stormCloudCache.set(art,tiles);return tiles;
 }
 function stormHazeFallbackBolt(c,p,r,f){
@@ -7445,7 +7458,7 @@ function stormHazeClouds(c,l,s,t,art){
  c.fillStyle='#081b32';c.fillRect(0,0,w,h);
  const v=c.createRadialGradient(w*.50,h*.48,u*.04,w*.50,h*.48,Math.max(w,h)*.63);
  v.addColorStop(0,'#0a223b');v.addColorStop(.57,'#0a1c32');v.addColorStop(1,'#08182d');c.fillStyle=v;c.fillRect(0,0,w,h);
- const generated=art?.width===400&&art?.height===264,tiles=generated?stormHazePhotoTiles(c,art):null;
+ const generated=recoveryAtlasSize(art,400,264),tiles=generated?stormHazePhotoTiles(c,art):null;
  const cloud=(p,j,opacity,front=false)=>{
   const r=u*p.size,tex=tiles?tiles[j]:stormHazeTexture(c,j);
   c.save();c.translate(p.x*w,p.y*h);c.rotate(p.angle);c.globalAlpha=clamp(opacity);
@@ -7459,7 +7472,7 @@ function stormHazeClouds(c,l,s,t,art){
   c.save();c.translate(p.strikeX*w,p.strikeY*h);c.rotate(p.rotation);c.scale(p.flip,1);
   if(generated){
    const {sx,sy,sw,sh}=stormHazeBoltRect(p.bolt);
-   const bw=r*2.65,bh=bw*sh/sw;c.globalAlpha=clamp(f*1.12);c.drawImage(art,sx,sy,sw,sh,-bw/2,-bh/2,bw,bh);
+   const bw=r*2.65,bh=bw*sh/sw;c.globalAlpha=clamp(f*1.12);recoveryAtlasDraw(c,art,400,264,sx,sy,sw,sh,-bw/2,-bh/2,bw,bh);
   }else stormHazeFallbackBolt(c,p,r,f);
   c.restore();
   // The same irregular cloud surface is illuminated, without a white disk.
@@ -7567,18 +7580,18 @@ function mysticLightningChannel(c,strike){
 const mysticCloudCache=new WeakMap();
 function mysticCloudTiles(c,art){
  let tiles=mysticCloudCache.get(art);if(tiles)return tiles;
- tiles=Array.from({length:6},(_,i)=>alpinePhotoPatch(c,art,112+(i%3)*90+1,Math.floor(i/3)*56+1,88,54));
+ tiles=Array.from({length:6},(_,i)=>alpinePhotoPatch(c,art,112+(i%3)*90+1,Math.floor(i/3)*56+1,88,54,384,256));
  mysticCloudCache.set(art,tiles);return tiles;
 }
 const mysticBoltCache=new WeakMap();
 function mysticBoltTiles(c,art){
  let tiles=mysticBoltCache.get(art);if(tiles)return tiles;
  tiles=Array.from({length:12},(_,i)=>{
-  const r=mysticBoltRect(i),tile=stageCanvas(c,64,72),g=tile.getContext('2d');
-  g.drawImage(art,r.sx,r.sy,r.sw,r.sh,0,0,64,72);
+  const r=mysticBoltRect(i),scale=Math.min(3,Math.max(1,art.width/384)),w=Math.round(64*scale),h=Math.round(72*scale),tile=stageCanvas(c,w,h),g=tile.getContext('2d');
+  recoveryAtlasDraw(g,art,384,256,r.sx,r.sy,r.sw,r.sh,0,0,w,h);
   g.globalCompositeOperation='destination-in';
-  g.fillStyle=grad(g,0,0,64,0,[[0,'#0000'],[.14,'#000f'],[.86,'#000f'],[1,'#0000']]);g.fillRect(0,0,64,72);
-  g.fillStyle=grad(g,0,0,0,72,[[0,'#0000'],[.12,'#000f'],[.88,'#000f'],[1,'#0000']]);g.fillRect(0,0,64,72);
+  g.fillStyle=grad(g,0,0,w,0,[[0,'#0000'],[.14,'#000f'],[.86,'#000f'],[1,'#0000']]);g.fillRect(0,0,w,h);
+  g.fillStyle=grad(g,0,0,0,h,[[0,'#0000'],[.12,'#000f'],[.88,'#000f'],[1,'#0000']]);g.fillRect(0,0,w,h);
   g.globalCompositeOperation='source-over';return tile;
  });mysticBoltCache.set(art,tiles);return tiles;
 }
@@ -7588,7 +7601,7 @@ function mysticPaneClip(c,skyOnly=false){
 }
 function mysticPhotoWindow(c,t,d,art){
  const state=mysticStormState(t,d),tiles=mysticCloudTiles(c,art),bolts=mysticBoltTiles(c,art);
- c.drawImage(art,0,0,112,112,431,58,208,274);
+ recoveryAtlasDraw(c,art,384,256,0,0,112,112,431,58,208,274);
  // Preserve the wood frame and distant town; animate only the window glass.
  c.save();mysticPaneClip(c,true);
  c.fillStyle='rgba(5,12,20,.39)';c.fillRect(445,77,180,203);
@@ -7704,12 +7717,12 @@ function mysticCandleTitle(c,l,m){
 function mysticPhotoObjects(c,t,d,art){
  // Real photographed-style pieces stay anchored to their physical contact points.
  nightDriveGlow(c,539,519,92,15,'0,0,0',.52);
- c.drawImage(art,0,0,144,160,464,348,150,176);
- c.drawImage(art,145,1,46,158,519,237,40,125);
+ recoveryAtlasDraw(c,art,320,160,0,0,144,160,464,348,150,176);
+ recoveryAtlasDraw(c,art,320,160,145,1,46,158,519,237,40,125);
  c.save();c.globalCompositeOperation='screen';
  c.globalAlpha=.11+d.flame*.20+d.flare*.16;
- c.drawImage(art,0,0,144,160,464,348,150,176);
- c.globalAlpha=.07+d.flame*.15;c.drawImage(art,145,1,46,158,519,237,40,125);
+ recoveryAtlasDraw(c,art,320,160,0,0,144,160,464,348,150,176);
+ c.globalAlpha=.07+d.flame*.15;recoveryAtlasDraw(c,art,320,160,145,1,46,158,519,237,40,125);
  c.globalAlpha=1;
  const fx=540+d.lean*.24,fy=237;
  nightDriveGlow(c,fx,fy-25,119+48*d.flame+34*d.flare,130+55*d.flame+46*d.flare,'139,66,21',.25+.30*d.flame+.24*d.flare);
@@ -7717,7 +7730,7 @@ function mysticPhotoObjects(c,t,d,art){
  // The flame alone changes width, height and lean; its root remains at the wick.
  const fh=77+22*d.flame+20*d.flare,fw=65+10*Math.sin(t*9.7)+9*d.flame;
  c.save();c.translate(540,237);c.rotate(d.lean*.012);c.globalAlpha=.91+.09*d.flame;
- c.drawImage(art,193,1,126,158,-fw/2,-fh*.875,fw,fh);c.restore();
+ recoveryAtlasDraw(c,art,320,160,193,1,126,158,-fw/2,-fh*.875,fw,fh);c.restore();
  c.globalAlpha=1;nightDriveGlow(c,fx,fy-fh*.43,17+10*d.flare,32+15*d.flare,'255,231,149',.22+.38*d.flare);
  c.restore();
 }
@@ -7725,14 +7738,14 @@ function mysticPhotoRoom(c,l,room){
  const {w,h,k,cx,cy}=l,rw=Math.max(w,1078*k),rh=602*k,x=cx-rw/2,y=cy-rh/2;
  const top=y+rh*42/252,bottom=y+rh*220/252;
  // Keep the tabletop aligned to the candle in every aspect. Extend only the dark edges.
- c.drawImage(room,0,0,448,42,x,0,rw,top);
- c.drawImage(room,0,42,448,178,x,top,rw,bottom-top);
- c.drawImage(room,0,220,448,32,x,bottom,rw,h-bottom);
+ recoveryAtlasDraw(c,room,448,252,0,0,448,42,x,0,rw,top);
+ recoveryAtlasDraw(c,room,448,252,0,42,448,178,x,top,rw,bottom-top);
+ recoveryAtlasDraw(c,room,448,252,0,220,448,32,x,bottom,rw,h-bottom);
 }
 function mysticCandle(c,w,h,s,t,m,img={}){
  const l=mysticCandleLayout(w,h),d=mysticCandleDrive(s,t),room=img['mystic-room.webp'],objects=img['mystic-objects.webp'],weather=img['mystic-weather.webp'];
  c.fillStyle='#080808';c.fillRect(0,0,w,h);
- if(room?.width===448&&room?.height===252)mysticPhotoRoom(c,l,room);
+ if(recoveryAtlasSize(room,448,252))mysticPhotoRoom(c,l,room);
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-539,-301);
  // Low ambient warm light and subtle cold spill reveal, not flatten, the room.
  c.save();c.globalCompositeOperation='screen';
@@ -7740,8 +7753,8 @@ function mysticCandle(c,w,h,s,t,m,img={}){
  nightDriveGlow(c,540,177,310,225,'22,59,97',.09+d.lightning*.19);
  nightDriveGlow(c,540,516,152,26,'121,64,24',.12+.23*d.flame+.17*d.flare);
  c.restore();
- if(weather?.width===384&&weather?.height===256)mysticPhotoWindow(c,t,d,weather);else mysticCandleWindow(c,t,d);
- if(objects?.width===320&&objects?.height===160)mysticPhotoObjects(c,t,d,objects);else{mysticMetal(c,d);mysticWax(c,t,d);}
+ if(recoveryAtlasSize(weather,384,256))mysticPhotoWindow(c,t,d,weather);else mysticCandleWindow(c,t,d);
+ if(recoveryAtlasSize(objects,320,160))mysticPhotoObjects(c,t,d,objects);else{mysticMetal(c,d);mysticWax(c,t,d);}
  mysticDust(c,t,d);
  c.restore();mysticCandleTitle(c,l,m);
 }
@@ -8042,13 +8055,13 @@ function neonHexGrid(c,d,art){
  const hit=d.ribs.reduce((m,r)=>Math.max(m,r.wave),0);
  if(art){
   c.save();c.globalCompositeOperation='screen';c.globalAlpha=.36+.24*hit;
-  c.drawImage(art,0,24,256,28,0,345,1082,259);
-  c.save();c.translate(0,253);c.scale(1,-1);c.drawImage(art,0,24,256,28,0,83,1082,170);c.restore();
+  recoveryAtlasDraw(c,art,256,128,0,24,256,28,0,345,1082,259);
+  c.save();c.translate(0,253);c.scale(1,-1);recoveryAtlasDraw(c,art,256,128,0,24,256,28,0,83,1082,170);c.restore();
   c.globalAlpha=.13+.20*hit;
   for(const side of [-1,1]){
    c.save();c.translate(541,253);c.scale(-side,1);
-   c.drawImage(art,128,56,128,22,140,-237,410,75);
-   c.scale(1,-1);c.drawImage(art,128,56,128,22,140,-327,410,75);c.restore();
+   recoveryAtlasDraw(c,art,256,128,128,56,128,22,140,-237,410,75);
+   c.scale(1,-1);recoveryAtlasDraw(c,art,256,128,128,56,128,22,140,-327,410,75);c.restore();
   }c.restore();
  }
  c.save();
@@ -8126,17 +8139,18 @@ function neonHexDj(c){
  neonHexPortrait=a;return a;
 }
 function neonHexRibs(c,d,art){
+ const frame=art?recoveryAtlasRect(art,256,128,[0,96,44,32]):null,glow=art?recoveryAtlasRect(art,256,128,[0,0,96,20]):null;
  for(const side of [-1,1])for(const rib of d.ribs){
    const {z,x,spread,rows,wave}=rib,baseX=541+side*x;
    c.save();c.translate(baseX+side*wave*(4+11*z),253);
    const bend=7+28*z+wave*(8+15*z),bw=1.5+5.5*z,gap=2*spread/31,barH=gap*.48;
    if(art){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.10+.28*wave;
-    c.scale(side<0?1:-1,1);c.drawImage(art,0,96,44,32,-bend-12,-spread,44+16*z,spread*2);c.restore();}
+    c.scale(side<0?1:-1,1);c.drawImage(art,...frame,-bend-12,-spread,44+16*z,spread*2);c.restore();}
    // Draw all glow sprites in one blend pass, then crisp straight cores.
    if(art){c.save();c.globalCompositeOperation='screen';
     for(const row of rows){
      const v=row.v,y=row.dy,xx=-side*Math.abs(y)/spread*bend,len=4+v*(12+46*z)+wave*(4+12*z),left=side<0?xx:xx-len;
-     c.globalAlpha=.39+.55*v;c.drawImage(art,0,0,96,20,left-bw,y-barH*1.1,len+2*bw,barH*2.2);
+     c.globalAlpha=.39+.55*v;c.drawImage(art,...glow,left-bw,y-barH*1.1,len+2*bw,barH*2.2);
     }c.restore();}
    for(const row of rows){
     const v=row.v,y=row.dy,xx=-side*Math.abs(y)/spread*bend,len=4+v*(12+46*z)+wave*(4+12*z),left=side<0?xx:xx-len;
@@ -8155,7 +8169,7 @@ const neonHexStarSeeds=Array.from({length:118},(_,i)=>({
  speed:.45+1.2*stageHash(i,3,3523),alpha:.14+.52*stageHash(i,5,3525)
 }));
 function neonHexStars(c,t,d,art){
- if(art){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.24;c.drawImage(art,0,56,128,36,235,36,612,418);c.restore();}
+ if(art){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.24;recoveryAtlasDraw(c,art,256,128,0,56,128,36,235,36,612,418);c.restore();}
  for(let i=0;i<neonHexStarSeeds.length;i++){
   const {x,y,r,speed,alpha}=neonHexStarSeeds[i],twinkle=.55+.45*Math.sin(t*speed+i*2.4)**2;
   c.fillStyle='rgba(216,232,255,'+(alpha*twinkle*(.88+.12*d.energy))+')';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
@@ -8280,12 +8294,12 @@ function retroLightsGenerated(c,art){
  let cached=retroGeneratedCache.get(art);if(cached)return cached;
  const sky=stageCanvas(c,1076,604),g=sky.getContext('2d');
  g.fillStyle='#080a10';g.fillRect(0,0,1076,604);
- g.drawImage(art,192,0,192,96,0,0,1076,329);
+ recoveryAtlasDraw(g,art,384,192,192,0,192,96,0,0,1076,329);
  g.fillStyle='rgba(14,11,21,.24)';g.fillRect(0,0,1076,299);
  nightDriveGlow(g,662,144,140,130,'171,155,221',.38);
- g.drawImage(art,0,96,96,96,585,69,154,154);
+ recoveryAtlasDraw(g,art,384,192,0,96,96,96,585,69,154,154);
  g.fillStyle=grad(g,0,310,0,382,[[0,'rgba(5,7,9,0)'],[.65,'#08090d'],[1,'#08090d']]);g.fillRect(0,310,1076,294);
- g.drawImage(art,192,96,192,96,0,378,1076,226);
+ recoveryAtlasDraw(g,art,384,192,192,96,192,96,0,378,1076,226);
  g.fillStyle=grad(g,0,378,0,604,[[0,'rgba(0,0,0,.39)'],[.6,'rgba(0,0,0,.45)'],[1,'rgba(0,0,0,.72)']]);g.fillRect(0,378,1076,226);
  for(const [pts,col,width] of [[[[0,400],[420,401]],'#5e52504f',1],[[[0,411],[376,412]],'#8e74643d',1],[[[132,438],[824,437]],'#b6b4aa6b',1.1],[[[677,386],[790,394],[1076,430]],'#b5a29565',1.6],[[[678,391],[795,401],[1076,426]],'#8f827756',.9],[[[0,498],[1076,498]],'#6b655036',2.2]])line(g,pts,col,width);
  g.fillStyle=grad(g,0,0,1076,0,[[0,'rgba(0,0,0,.22)'],[.12,'rgba(0,0,0,0)'],[.86,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.18)']]);g.fillRect(0,0,1076,604);
@@ -8294,7 +8308,7 @@ function retroLightsGenerated(c,art){
 function retroLightsSignal(c,t,d,art){
  c.fillStyle=grad(c,523,0,535,0,[[0,'#111116'],[.45,'#1b1b20'],[1,'#090b11']]);c.fillRect(525,183,8,174);
  c.fillStyle='#1c2024';c.fillRect(505,248,22,45);c.fillStyle='#12171d';c.fillRect(509,251,14,38);
- if(art){c.save();c.globalAlpha=.8;c.drawImage(art,125,105,19,79,505,248,22,45);c.restore();}
+ if(art){c.save();c.globalAlpha=.8;recoveryAtlasDraw(c,art,384,192,125,105,19,79,505,248,22,45);c.restore();}
 // Cover baked lamp colours; all light is composed from live signal.
  c.fillStyle='#16191e';c.fillRect(508,251,16,39);
  const phase=((t%8)+8)%8,active=phase<2.4?2:phase<5.5?0:1;
@@ -8332,7 +8346,7 @@ function retroLights(c,w,h,s,t,m,images){
  for(let i=0;i<36;i++){const x=stageHash(i,0,4490)*1076,y=stageHash(i,1,4491)*280;const a=.05+.20*(.5+.5*Math.sin(t*(.7+stageHash(i,2,4492))+i));circle(c,x,y,.4+stageHash(i,3,4493)*.6,'rgba(220,225,255,'+a+')');}
  for(const b of d.bars){const y=316-b.h,bt=316+b.tail;c.strokeStyle=grad(c,0,y,0,bt,[[0,'rgba(181,201,229,0)'],[.28,'rgba(181,201,229,'+b.a*.68+')'],[.76,'rgba(223,212,190,'+b.a+')'],[1,'rgba(207,179,141,0)']]);c.lineWidth=1.05;c.beginPath();c.moveTo(b.x,bt);c.lineTo(b.x,y);c.stroke();if(b.a>.13){c.strokeStyle='rgba(230,225,210,'+b.a*.24+')';c.lineWidth=.45;c.beginPath();c.moveTo(b.x,316+b.tail*.4);c.lineTo(b.x,316-b.h*.74);c.stroke();}}
  retroLightsSignal(c,t,d,art);
- if(art){nightDriveGlow(c,550,474,186,20,'0,0,0',.8);c.drawImage(art,0,0,192,96,375,350,355,132);}else c.drawImage(retroLightsCar(c),369,350,368,137.5);
+ if(art){nightDriveGlow(c,550,474,186,20,'0,0,0',.8);recoveryAtlasDraw(c,art,384,192,0,0,192,96,375,350,355,132);}else c.drawImage(retroLightsCar(c),369,350,368,137.5);
  const f=d.flare;
  if(f>0){
   // Broad optical spill on the sky/hood and asphalt, distinct from the small cores.
