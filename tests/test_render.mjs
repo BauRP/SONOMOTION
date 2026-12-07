@@ -1890,6 +1890,16 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [fn,w,h] of [[cyanCrowdDetailAtlas,1280,768],[cyanCrowdFullStage,1920,1080],[cyanCrowdDjArt,280,368]]){const surface=fn(detailProbe,detailSource);assert.equal(surface.width,w);assert.equal(surface.height,h);assert.equal(fn(detailProbe,detailSource),surface);assert(surface.toBufferSync('png').length>1000);}
  const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d');for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=dg.getImageData(col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
  for(let i=1;i<600;i++){const a=cyanCrowdDjPose((i-1)/60),b=cyanCrowdDjPose(i/60);for(let j=0;j<2;j++){assert(Number.isFinite(b.feet[j].x));if(a.feet[j].planted&&b.feet[j].planted)assert(Math.abs(a.feet[j].worldX-b.feet[j].worldX)<1e-8);}}
+ const {cyanCrowdArmStyle}=await import('../web/engine.js');
+ const styleCast=cyanCrowdCast(),depthTones=[0,0,0],depthCounts=[0,0,0],limbWidths=new Set();
+ for(const p of styleCast)for(const side of [-1,1]){const style=cyanCrowdArmStyle(p,side);assert(style.width>=.78&&style.width<=1);assert(Number.isInteger(style.tone)&&style.tone>=0&&style.tone<=2);depthTones[p.row]+=style.tone;depthCounts[p.row]++;limbWidths.add(style.width.toFixed(4));}
+ assert(depthTones[0]/depthCounts[0]>depthTones[1]/depthCounts[1]&&depthTones[1]/depthCounts[1]>depthTones[2]/depthCounts[2]);assert(limbWidths.size>25);
+ const anchorSignal={bass:.55,energy:.6,onset:.2,bands:Array(64).fill(0)};
+ for(const [id,side,anchor,sy,targetX,targetY] of [[14,1,.25,.62,105,260],[19,-1,.31,.61,920,155]]){
+  const p=styleCast[id],v=cyanCrowdPose(p,6,anchorSignal),pose=side<0?v.left:v.right,chain=cyanCrowdArmGeometry(p.size*p.armScale,side,pose),[x,y]=chain.points[3],u=side*p.size*anchor+x,z=-p.size*(1-sy)+y,co=Math.cos(v.tilt),si=Math.sin(v.tilt);
+  const tx=p.x+v.sway*p.size+co*u-si*z,ty=p.y+v.bob*p.size+si*u+co*z;
+  assert(Math.hypot(tx-targetX,ty-targetY)<30,'foreground hand stays close to documented composition in representative signal');assert.equal(cyanCrowdArmStyle(p,side).width,1);
+ }
  const {cyanCrowdEdgeAlpha}=await import('../web/engine.js');const mask=new Uint8ClampedArray(25);for(let y=1;y<=3;y++)for(let x=1;x<=3;x++)mask[y*5+x]=255;const soft=cyanCrowdEdgeAlpha(mask,5,5);assert.equal(soft[12],255);assert(soft[6]<255);assert.equal(soft[0],0);assert(soft.every((v,i)=>v<=mask[i]));
  let bothRaised=0;for(let i=0;i<900;i++){const p=cyanCrowdDjPose(i/60,{bass:.65});if(p.left<.6&&p.right<.6)bothRaised++;}assert(bothRaised>100,'DJ lifts both hands in independent phases');
  const hero=cyanCrowdCast().find(p=>p.id===19);assert.equal(hero.hero,1);for(let t=0;t<15;t+=.25){const v=cyanCrowdPose(hero,t,{bass:.55,energy:.6});assert(v.left.reach>=.82);assert(v.right.reach===0);}
