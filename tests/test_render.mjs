@@ -3574,3 +3574,20 @@ for(const time of [0,.17,.7,3,60,3600])for(const v of [0,.01,.25,.65,1]){
 }
 for(let i=0;i<96;i++){const bars=Array.from({length:96},(_,j)=>({x:j*2,width:1,height:j===i?12:0,v:j===i?.5:0}));const p=M.localGlassColumns(bars,30,20,.16);ok(p.length===1&&p[0].x>=bars[i].x&&p[0].x+p[0].width<=bars[i].x+1,'no glass light across silence');}
 console.log('Active scene localized optical geometry: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+for(const t of [0,.13,.7,3,60,3600])for(const v of [0,.01,.2,.65,1]){
+const s=M.emptySignal();s.bands.fill(v);s.bass=s.mid=s.high=s.energy=v;
+const q={rx:2+v,ry:.7,alpha:v*.19};const g=M.stageReflectedGrain(q);ok(g.rx<q.rx&&g.ry<q.ry&&g.alpha<=q.alpha,'stage reflection core');
+for(const p of M.sunsetPools(1280,720)){const l=M.spectrumLevels(s,{curve:'soft'},16);ok(JSON.stringify(M.sunsetWaterRefraction(p,t,s,l))===JSON.stringify(M.sunsetWaterRefraction(p,t,s)),'water reuse');}
+for(let i=0;i<6;i++){const p=M.walkCrowdCoatContour(t,i);for(const q of M.walkCoatSeamPlan(t,i))ok(q.a[1]<q.b[1]&&q.b[1]<q.c[1]&&q.c[1]<p.bottom&&q.c[0]>p.left&&q.c[0]<p.right,'coat');}
+for(const q of M.clubConeMesh({drive:v,scale:1+v*.1,offset:v*.02})){const p=M.clubConeRidge(q);ok(p.alpha<=q.alpha&&Math.abs(p.a[0]-q.x-(q.ex-q.x)*.12)<1e-9,'cone ridge');}
+for(const q of M.haloCoverFacets(s,100,t)){const p=M.haloCoverFacetVertices(q);ok(p.length===5&&p.every(([r,a])=>r>=q.inner&&r<=q.outer&&a>=q.a&&a<=q.b),'halo facet');}
+const mesh=Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i*5,100-j*2]));for(let i=0;i<64;i++){const b=Array(64).fill(0);b[i]=v;const p=M.hudCrestSurfacePlan(mesh,b,720);ok(p.length===(v>.008?1:0)&&p.every(q=>q.b[1]<=mesh[8][i][1]&&q.c[1]<=mesh[8][i][1]&&q.a[0]===i*5),'hud crest');}
+for(let i=0;i<8;i++){const bars=Array.from({length:8},(_,j)=>({x:j*10,width:5,y:j===i?80:100,base:100,v:j===i?v:0,f:j/7}));const p=M.miamiWaterFacetPlan(bars,1280,720,400,t);ok(p.length===(v>.008?3:0)&&p.every(q=>q.index===i&&q.y>400&&q.y+q.thickness<410&&q.alpha<=.18),'miami each band');}
+const a=M.avatarRingSegments(s,100),p=M.avatarRingEdgePlan(a);ok(p.length===a.filter(q=>q.alpha>0).length&&p.every(q=>q.alpha<=.208+1e-9),'avatar edge');
+for(const side of [-1,1])for(const q of M.radioConeSurface(v,s,side)){const p=M.radioConeRidge(q);ok(p.radius>=q.inner&&p.radius<=q.outer&&p.a>=q.a&&p.b<=q.b&&p.alpha<=q.alpha,'radio ridge');}
+for(const i of [0,1])for(const q of M.cassetteTapeWinding(t,200,i)){const p=M.cassetteWindingEdge(q);ok(p.radius===q.radius&&p.a>=q.a&&p.b<=q.b&&p.alpha<=q.alpha,'cassette winding');}
+for(const stride of [1,2]){const q={x:-100,y:20,size:3,depth:.7,softness:.5,stretch:1+v*.4,angle:t},p=M.glitchParticleEllipse(q,stride);ok(!M.glitchParticleVisible(q,p,100,100)&&M.glitchParticleVisible({...q,x:0},p,100,100),'particle bounds');}
+for(const q of M.retroHeadlightRoadPlan([v,0],t,true)){const p=M.retroHeadlightRoadCore(q);ok(p.width<=q.width*(1-.30*.35)&&p.alpha<=q.alpha,'road taper');}
+}console.log('Active scene material and individual reflection geometry: '+n+' assertions PASS');}
