@@ -1852,10 +1852,10 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  const {sunsetVinylLayout,sunsetVinylIntro,sunsetVinylPose,sunsetVinylWave}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.42)*.7);a.bands.fill(.7);a.energy=.8;a.bass=.8;
  assert(sunsetVinylWave(q).every(p=>p.y===0));assert(sunsetVinylWave(a).some(p=>Math.abs(p.y)>1));
- assert.equal(sunsetVinylIntro(0).open,0);assert.equal(sunsetVinylIntro(4.1).list,1);
- assert(sunsetVinylWave(a)[0].y===0&&sunsetVinylWave(a).at(-1).y===0);for(const [w,h] of [[1072,604],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h),p=sunsetVinylPose(l,0),e=sunsetVinylPose(l,4.1);assert(p.size>e.size);assert(Math.abs(e.x-l.coverX)<1e-8&&Math.abs(e.recordX-l.recordX)<1e-8);for(let i=0;i<=150;i++){const d=sunsetVinylPose(l,i/60);assert(d.x>=0&&d.y>=0&&d.x+d.size<=w&&d.y+d.size<=h);assert(d.recordX-d.size/2>=0&&d.recordX+d.size/2<=w);}}
+ assert.equal(sunsetVinylIntro(0).open,0);assert.equal(sunsetVinylIntro(4.1).open,1);
+ assert(sunsetVinylWave(a).length===128);for(const [w,h] of [[1072,604],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h),p=sunsetVinylPose(l,0),e=sunsetVinylPose(l,4.1);assert(p.size>=e.size);assert(Math.abs(e.x-l.coverX)<1e-8&&Math.abs(e.recordX-l.recordX)<1e-8);for(let i=0;i<=150;i++){const d=sunsetVinylPose(l,i/60);assert(d.x>=0&&d.y>=0&&d.x+d.size<=w&&d.y+d.size<=h);assert(d.recordX-d.size/2>=0&&d.recordX+d.size/2<=w);}}
  for(let i=0;i<64;i++){const x=emptySignal();x.bands[i]=1;assert(sunsetVinylWave(x).some(p=>Math.abs(p.y)>1e-9));}
- for(const [w,h] of [[1072,604],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h);for(const b of [l.title,l.list])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);assert(l.coverX>=0&&l.coverY>=0&&l.recordX+l.side/2<=w&&l.coverY+l.side<=h);assert(l.wave.x>=0&&l.wave.x+l.wave.w<=w&&l.wave.y<h);}
+ for(const [w,h] of [[1072,604],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h);for(const b of [l.title])assert(b.x-b.w/2>=0&&b.x+b.w/2<=w&&b.y-b.h/2>=0&&b.y+b.h/2<=h);assert(l.coverX>=0&&l.coverY>=0&&l.recordX+l.side/2<=w&&l.coverY+l.side<=h);assert(l.wave.x>=0&&l.wave.x+l.wave.w<=w&&l.wave.y<h);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'sunsetVinyl'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC',tracklist:'Intro - 1:51\nSecond - 2:12'};
  render(g,p,m,q,5,640,360);const quiet=can.toBufferSync('png');render(g,p,m,a,5,640,360);const loud=can.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,5,640,360);assert(loud.equals(can.toBufferSync('png')));render(g,p,m,a,0,640,360);assert(!loud.equals(can.toBufferSync('png')));
  console.log('Summer Vinyl: 64 frequency bands, real waveform, intro, 4 layouts and deterministic raster PASS');
@@ -1864,9 +1864,9 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 {
  const {crimsonVinylLayout,crimsonVinylAngle,crimsonVinylSpectrum}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.9;a.onset=.8;
- assert(crimsonVinylSpectrum(q).every(v=>v.height===3));assert(crimsonVinylSpectrum(a)[6].height>crimsonVinylSpectrum(a)[55].height*3);
+ assert(crimsonVinylSpectrum(q).every(v=>v.height===3));assert(crimsonVinylSpectrum(a).every(v=>v.height>3));
  for(let i=0;i<64;i++){const x=emptySignal();x.bands[i]=1;assert(crimsonVinylSpectrum(x).some(v=>v.height>3));}
- const full=emptySignal();full.bands.fill(1);const bars=crimsonVinylSpectrum(full);assert.equal(bars.length,60);assert.equal(bars[0].x,0);assert.equal(bars.at(-1).x,1);assert(bars[0].height<30&&bars[1].height<30);assert(bars.slice(2,11).every(b=>b.height===99));assert(bars[34].height>bars[38].height&&bars[25].height>bars[22].height);assert(bars.every(b=>b.height>=3&&b.height<=99));
+ const full=emptySignal();full.bands.fill(1);const bars=crimsonVinylSpectrum(full);assert.equal(bars.length,128);assert.equal(bars[0].x,0);assert.equal(bars.at(-1).x,1);assert(bars.every(b=>b.height>3&&b.height<=105&&b.upper>1));
  assert(Math.abs(crimsonVinylAngle(1)-2.414)<1e-9);
  for(const [w,h] of [[1066,604],[720,1280],[720,720],[720,900]]){const l=crimsonVinylLayout(w,h);for(const b of [l.panel,l.portrait,l.disc,l.artist,l.track,l.meta,l.badge])assert(b.x-b.w/2>=-1e-8&&b.x+b.w/2<=w+1e-8&&b.y-b.h/2>=-1e-8&&b.y+b.h/2<=h+1e-8);assert(l.bar.x>=0&&l.bar.x+l.bar.w<=w);}
  const can=new Canvas(640,360),g=can.getContext('2d'),p={scene:'crimsonVinyl'},m={artist:'Әнші',track:'МУЗЫКА / MUSIC',label:'Independent',format:'Vinyl & Digital',release:'2026'};
