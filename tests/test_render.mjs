@@ -3140,3 +3140,17 @@ for(const [w,h] of [[1072,604],[1280,720],[1920,1080],[720,1280],[1080,1920],[72
 for(let i=0;i<=246;i++){const p=M.sunsetVinylPose(l,i/60);ok(p.size<=previous+1e-8,'size must not grow');previous=p.size;ok(p.x>=-1e-8&&p.y>=-1e-8&&p.x+p.size<=w+1e-8&&p.y+p.size<=h+1e-8,'cover bounds');ok(p.recordX-p.size/2>=-1e-8&&p.recordX+p.size/2<=w+1e-8&&p.recordY-p.size/2>=-1e-8&&p.recordY+p.size/2<=h+1e-8,'record bounds');ok(Math.abs((p.x+p.recordX+p.size/2)/2-w/2)<1e-8,'center');}}
 console.log('Selected scene detail and vinyl intro geometry: '+count+' assertions PASS');
 }
+
+// Selected scene optical envelopes, exact PCM and local light batches.
+{
+ const M=await import('../web/engine.js');
+
+let count=0;const ok=(v,msg)=>{count++;if(!v)throw Error(msg||'selected scene detail');};
+for(let j=0;j<=100;j++){const v=j/100,p=M.stageFloorPool(300,v);ok(p.span>=180&&p.span<=216+1e-10);ok(p.depth>=.70&&p.depth<=.78+1e-10);ok(p.alpha>=0&&p.alpha<=.65);ok(M.sunsetSegmentTip(v*15)>=0&&M.sunsetSegmentTip(v*15)<=.42+1e-12);ok(M.walkShoeFlex({lift:v*12.5})>=0&&M.walkShoeFlex({lift:v*12.5})<=1);ok(M.clubTipOpacity(v,v*20)>=0&&M.clubTipOpacity(v,v*20)<=1);ok(M.miamiNeonTip(v,20,720)>=0&&M.miamiNeonTip(v,20,720)<=2.16+1e-12);ok(M.cassetteCupSpec(v)>=0&&M.cassetteCupSpec(v)<=.15+1e-12);ok(M.retroLensSpec(v)>=0&&M.retroLensSpec(v)<=.38+1e-12);let prev=0;for(let i=0;i<7;i++){const r=M.radioGrooveRadius(i,v);ok(r>prev&&r<.83);prev=r;}}
+ok(M.sunsetSegmentTip(0)===0);ok(M.clubTipOpacity(0,20)===0);ok(M.miamiNeonTip(0,10,720)===0);ok(M.cassetteCupSpec(0)===0);ok(M.retroLensSpec(0)===0);
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const side of [-1,1]){
+const zero=M.haloTickBatch(M.haloTickPlan(w,h,side,Array(34).fill(0),0));ok(zero.every(x=>x.alpha===0&&x.points.length===0));
+for(const v of [.0001,.1,.4,.8,1]){const p=M.haloTickPlan(w,h,side,Array(34).fill(v),v),b=M.haloTickBatch(p);ok(b.flatMap(x=>x.points).length===p.length);ok(b.every(x=>x.alpha>=0&&x.alpha<=.57+1e-12));ok(b.every(x=>!x.points.length||x.alpha>0));}}
+for(let j=0;j<64;j++){const s=M.emptySignal();s.bands[j]=1;ok(M.hudPeakProfile(s)[j]>0);for(const n of [96,144]){s.wave[j]=.8;const a=M.avatarPcmSamples(s,n);ok(a.length===n);for(let i=0;i<n;i++)ok(a[i]===M.interpolatedWave(s,i/(n-1)),'PCM exact');}}
+console.log('Selected scene optical envelopes: '+count+' assertions PASS');
+}
