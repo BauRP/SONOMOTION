@@ -1004,7 +1004,7 @@ function buildCatalog(){
   if(same)continue;
   if(thumb.width!==tw||thumb.height!==th){thumb.width=tw;thumb.height=th;}
   const s=emptySignal();s.bass=.54;s.mid=.43;s.high=.48;s.energy=.5;s.beat=.35;s.bands=Float32Array.from({length:64},(_,i)=>.15+.46*Math.abs(Math.sin(i*.34))*Math.exp(-i/95));s.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.65)*.23);
-  try{render(thumb.getContext('2d'),p,m,s,1.4,tw,th,im,{preview:true});button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title=tr('Ошибка миниатюры: ')+err.message;e.key=null;e.refs=[];}
+  try{render(thumb.getContext('2d'),p,m,s,p.scene==='sunsetVinyl'?3.2:1.4,tw,th,im,{preview:true});button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title=tr('Ошибка миниатюры: ')+err.message;e.key=null;e.refs=[];}
  }
  // Remove empty groups from view and keep their independent expanded state for later refreshes.
  for(const {section,body} of categoryElements.values())section.hidden=catalogMode==='all'||!body.childElementCount;

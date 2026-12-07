@@ -8275,8 +8275,13 @@ function vinylClipped(c,img,kind){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,n=Math.max(768,Math.min(1536,Math.max(iw,ih))),a=stageCanvas(c,n,n),g=a.getContext('2d'),mask=vinylAssetGeometry(kind,iw);
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  if(kind==='sleeve'){
-  g.drawImage(img,0,0,n,n);g.globalCompositeOperation='destination-out';g.beginPath();
-  g.ellipse(n*mask.cx,n*mask.cy,n*mask.rx,n*mask.ry,0,0,TAU);g.fill();g.globalCompositeOperation='source-over';
+  g.drawImage(img,0,0,n,n);
+  // The restored original sleeve already contains the real, antialiased aperture.
+  // Never cut its paper edge a second time; old opaque packs still get the geometric mask.
+  const nativeOpening=iw>=768&&g.getImageData(Math.floor(n*mask.cx),Math.floor(n*mask.cy),1,1).data[3]<16;
+  if(!nativeOpening){g.globalCompositeOperation='destination-out';g.beginPath();
+   g.ellipse(n*mask.cx,n*mask.cy,n*mask.rx,n*mask.ry,0,0,TAU);g.fill();g.globalCompositeOperation='source-over';
+  }
  }else{
   g.save();g.beginPath();g.arc(n/2,n/2,n*mask.rx,0,TAU);g.clip();const crop=vinylRecordSourceRect(iw,ih);g.drawImage(img,crop.x,crop.y,crop.w,crop.h,0,0,n,n);
   // Fine, deterministic concentric grooves, confined to the playing surface.
@@ -8303,7 +8308,9 @@ function sunsetVinylLitRecord(c,disc,rx,ry,D,angle){
 function vinylSleeveWindow(c,disc,x,y,D,rx,ry,angle,source){
  const a=source?vinylAssetGeometry('sleeve',source.naturalWidth||source.width):{cx:122/255,cy:125/255,rx:49/255,ry:49/255};
  const sx=x+D*a.cx,sy=y+D*a.cy;
- c.save();c.beginPath();c.ellipse(sx,sy,D*a.rx,D*a.ry,0,0,TAU);c.clip();
+ // Cover the original aperture's translucent fringe without changing the source alpha.
+ const fringe=source&&(source.naturalWidth||source.width)>=768?.002:0;
+ c.save();c.beginPath();c.ellipse(sx,sy,D*(a.rx+fringe),D*(a.ry+fringe),0,0,TAU);c.clip();
  c.fillStyle='#171717';c.fillRect(x,y,D,D);
  sunsetVinylLitRecord(c,disc,rx,ry,D,angle);c.restore();
 }
