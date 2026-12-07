@@ -3366,3 +3366,22 @@ const mirror=M.cassetteMirrorOptics(1000,400,s,t);ok(mirror.length===10&&mirror.
 const g={depth:.7,angle:.15,stretch:1.2,alpha:.5,x:20,y:30},p=M.glitchParticleOptics(g,v,t);ok(p.x===g.x&&p.y===g.y&&p.stretch>=g.stretch&&p.alpha<=1&&(!v?p===g:true),'glitch');
 const grid=M.retroLensCrossGrid(v);ok(grid.length===5&&grid.every(p=>p.x*p.x+p.half*p.half<=3.18**2+1e-9&&p.alpha<=.13),'retro');}
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;ok(M.sunsetSeaCrests(.7,s).length>0,'sea coverage');ok([-1,1].some(side=>M.radioLocalConeArcs(.4,s,side).length>0),'radio coverage');}return n;})(M);console.log('Local scene optical geometry: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=((M)=>{
+let n=0;const ok=(x,msg)=>{if(!x)throw Error(msg);n++;};
+for(const t of [0,.12,1.6,7,600,21600])for(const v of [0,.03,.25,.65,1]){
+ const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v*.5);s.bass=s.mid=s.high=s.energy=s.beat=v;s.duration=240;
+ for(const q of [0,.1,.5,.9,1]){const a=M.stagePigmentStretch({seed:14,high:v},{q});ok(a.x>=1-1e-9&&a.x<=1.38+1e-9&&a.y>=.84-1e-9&&a.y<=1+1e-9,'pigment');}
+ for(let i=0;i<2;i++){const a=M.sunsetReelGeometry(t,240,i),b=M.cassetteTransportPose(t,240);ok(a.radius===b.radii[i]&&a.angle===b.angles[i],'sunset');const p=M.cassetteTapeWinding(t,240,i);ok(p.length===8&&p.every(q=>q.radius>=.34&&q.radius<=a.radius&&q.b>q.a&&q.alpha<=.21),'tape');}
+ for(let i=0;i<6;i++){const p=M.walkClothingFolds(t,i);ok(p.length===4&&p.every(q=>q.ey>q.y&&q.alpha>=.24-1e-9&&q.alpha<=.36+1e-9),'walk');}
+ for(const kind of ['pink','blue'])for(let i=0;i<4;i++){const p=M.clubMeasuredMembrane(s,kind,t,i,0),base=M.clubMembrane(s,kind,t,i);ok(p.drive>=base.drive&&p.drive<=1&&p.scale>=base.scale-1e-9&&p.scale<=1.15+1e-9&&p.offset<=.024&&p.shade<=.23,'club');}
+ const facets=M.haloCoverFacets(s,100,t);ok(facets.length===(v?64:0)&&facets.every(q=>q.inner<=q.mid&&q.mid<=q.outer&&q.alpha<=.202),'halo');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const rows=M.hudAnimatedTerrain(w,w*.9,s,h*.8,h*.12,h*.3,t),base=M.hudMeasuredTerrain(w,w*.9,s,h*.8,h*.12,h*.3);ok(rows.length===base.length&&rows.every((row,j)=>row.every((p,i)=>p[0]===base[j][i][0]&&p[1]<=h*.8+1e-9&&p[1]>=h*.8-h*.3*j/9-h*.12*(j/9)**2-1e-9)),'hud');if(!v)ok(JSON.stringify(rows)===JSON.stringify(base),'hud silence');
+ const hy=M.miamiLayout(w,h).hy,bars=M.miamiNeonBars(w,h,s),water=M.miamiWaterFacetPlan(bars,w,h,hy,t);ok(water.every(p=>p.y>hy&&p.y<h&&p.alpha>0&&p.alpha<=.18),'miami');
+ for(const a of M.avatarRenderWings(w,h,100,s,100)){const p=M.avatarWingFacets(a.bars,a.bars.map(()=>v));ok(p.every(q=>q.a.a>0&&q.b.a>0&&q.k>=.38&&q.k<=.62&&q.alpha<=.29+1e-9),'avatar');if(!v)ok(!p.length,'avatar silence');}}
+ for(const side of [-1,1]){const p=M.radioConeSurface(v,s,side);ok(p.length===(v?6:0)&&p.every(q=>q.inner<q.outer&&q.outer<M.radioDiaphragm(v).cone&&q.alpha<=.18),'radio');}
+ const pts=Array.from({length:127},(_,i)=>[i*8,300+Math.sin(i)]),g=M.glitchWaveFacetPlan(pts,s,720);ok(g.length===(v?126:0)&&g.every(q=>q.d>0&&q.d<=8.64+1e-9&&q.alpha<=.20),'glitch');
+ const road=M.retroRoadReflectivePatches({flare:v},t);ok(road.length===(v?18:0)&&road.every(p=>p.y>435&&p.y<604&&p.alpha<=.15),'retro');
+}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;ok(M.haloCoverFacets(s,100,1).length>0,'halo coverage');ok(M.glitchWaveFacetPlan(Array.from({length:127},(_,i)=>[i,20]),s,720).length>0,'wave coverage');}
+return n;})(M);console.log('Active scene material geometry: '+count+' assertions PASS');}
