@@ -3200,7 +3200,7 @@ return n;})();
 for(const v of [0,.001,.03,.1,.25,.5,.9,1]){
 const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=v;s.mid=v;s.high=v;s.energy=v;
 const dust=M.stageDustCore({r:2,alpha:v},v);ok(dust.r>0&&dust.r<=2&&dust.alpha<=v);if(!v)ok(dust.alpha===0);
-const glass=M.sunsetDisplayGlass(Array(24).fill(v*15));ok(glass.length===24&&glass.every(p=>p.x>=133&&p.x<267&&p.y>=24&&p.y<=82&&p.alpha>=0&&p.alpha<=.24));if(!v)ok(glass.every(p=>p.alpha===0));
+const glass=M.sunsetDisplayGlass(Array(24).fill(v*15));ok(glass.length===24&&glass.every(p=>p.x>=133&&p.x<267&&p.y>=24&&p.y<=84.65&&p.height>=0&&p.height<=2.65&&p.alpha>=0&&p.alpha<=.24));if(!v)ok(glass.every(p=>p.alpha===0));
 for(const lift of [0,3,12.5]){const p=M.walkTrouserCreases([1,-35],[4,-7],lift);ok(p.length===3&&p.every(q=>q.y>-35&&q.y<-7&&q.alpha>=.26&&q.alpha<=.53+1e-9));}
 const cap=M.clubCapReflection({drive:v,scale:1+.135*v,offset:.018*v});ok(cap.rx<=.24&&cap.alpha===.31*v);
 const tick=M.haloTickCore({x:2,y:4,ex:8,ey:10,alpha:v});ok(tick.x>=2&&tick.x<=8&&tick.y>=4&&tick.y<=10&&tick.alpha<=v);
@@ -3638,3 +3638,12 @@ for(let i=0;i<=1500;i++){const h=i/100,p=M.sunsetFractionalCell(h);ok(p.whole===
 const pts=Array.from({length:65},(_,i)=>[i*8,100]);for(const v of [0,.001,.01,.04,.2,.5,1]){const s=M.emptySignal();s.bands.fill(v);const q=M.glitchWaveFacetBatches(pts,s,720).flatMap(b=>b.items);ok(q.every(p=>p.da>=0&&p.db>=0&&p.alpha<=.2),'wave limits');if(q.length){const a=q.find(p=>p.a===pts[0]),b=q.find(p=>p.b===pts[64]);ok(Math.abs(a.da-a.d*.28)<1e-9&&Math.abs(b.db-b.d*.28)<1e-9,'free edge taper');const ends=new Map();for(const p of q)for(const [k,d] of [[p.a,p.da],[p.b,p.db]]){ok(!ends.has(k)||Math.abs(ends.get(k)-d)<1e-9,'connected taper');ends.set(k,d);}}}
 for(let i=0;i<65;i++)for(let j=1;j<12;j++){const t=j/8,a=M.retroGrainOpacity(i,t-1e-6),b=M.retroGrainOpacity(i,t+1e-6);ok(a>=.018&&a<=.055+1e-12&&Math.abs(a-b)<1e-8,'continuous grain');}
 console.log('Five active scenes continuous motion: '+n+' assertions PASS');}
+
+{const M=await import('../web/engine.js');let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++;};
+for(let i=0;i<=2400;i++){const p=M.stageAtlasBlend(i/100);ok(p.lo>=0&&p.hi<=24&&p.first>=0&&p.second>=0&&Math.abs(p.first+p.second-1)<1e-12,'atlas weights');ok(Math.abs(p.lo*p.first+p.hi*p.second-i/100)<1e-9,'continuous atlas pose');}
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const len of [1,5,20]){ok(M.stageDebrisEdge(0,h/2,w,h,len)===0&&M.stageDebrisEdge(w,h/2,w,h,len)===0&&M.stageDebrisEdge(w/2,0,w,h,len)===0&&M.stageDebrisEdge(w/2,h,w,h,len)===0,'debris wrap');ok(M.stageDebrisEdge(w/2,h/2,w,h,len)===1,'debris center');for(let i=0;i<=20;i++)ok(M.stageDebrisEdge(i*len/10,h/2,w,h,len)<=1,'debris fade');}
+for(const depth of [0,1,2])for(const v of [0,.01,.5,1]){const a={depth,alpha:.9};ok(M.walkShadowOpacity(a,v,0)===0&&M.walkShadowOpacity(a,v,.2)<M.walkShadowOpacity(a,v),'matching focus');ok(Math.abs(M.walkShadowOpacity(a,v)-a.alpha*M.walkDepthLight(depth,v).alpha)<1e-12,'original focus');}
+for(let i=0;i<=1500;i++){const h=i/100,p=M.sunsetDisplayGlassPlan([h]);ok(p.length<=2&&p.every(q=>q.alpha>0&&q.alpha<=.24&&q.height>0&&q.height<=2.65&&q.y>=24&&q.y+q.height<=84.65+1e-9),'glass within cell');ok(Math.abs(p.reduce((a,q)=>a+q.alpha,0)-.24*h/15*Math.min(1,h))<1e-9,'glass crossfade energy');}
+for(const slope of [-3,-1,0,1,3]){const pts=Array.from({length:160},(_,i)=>[i*2,100+i*2*slope]);const s=M.emptySignal();s.bands.fill(1);const peaks=M.glitchWavePeaks(pts,s,720);ok(peaks.length===64&&peaks.every(p=>Math.abs(p.angle-Math.atan(slope))<1e-9),'peak tangent');ok(M.glitchPeakSpectralHalo(peaks).every((p,i)=>p.angle===peaks[i].angle),'halo tangent');}
+for(const t of [0,.2,1,30,3600]){const d={flare:1},a=M.retroRoadReflectivePatches(d,t),b=M.retroRoadReflectivePatches(d,t,[1,1]),c=M.retroRoadReflectivePatches(d,t,[0,0]);ok(JSON.stringify(a)===JSON.stringify(b),'full power');ok(c.every(p=>p.alpha===0),'dark road');const left=M.retroRoadReflectivePatches(d,t,[1,0]),right=M.retroRoadReflectivePatches(d,t,[0,1]);ok(left.every((p,i)=>Math.abs(p.alpha+right[i].alpha-a[i].alpha)<1e-9),'independent headlights');}
+console.log('Final five scenes optics and motion: '+n+' assertions PASS');}
