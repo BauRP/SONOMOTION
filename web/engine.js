@@ -7758,8 +7758,8 @@ export function blueRockDrive(s){
  const mean=bands.reduce((a,b)=>a+b,0)/64,attack=clamp(.60*(s.onset||0)+.40*(s.beat||0));
  return {bands,mean,attack,light:clamp(.40*(s.energy||0)+.32*mean+.28*attack)};
 }
-export function blueRockTitleLevels(s){
- const d=blueRockDrive(s);
+export function blueRockTitleLevels(s){return blueRockTitleFromDrive(blueRockDrive(s));}
+function blueRockTitleFromDrive(d){
  return {artist:.26+.43*d.light,track:.22+.78*Math.pow(clamp(d.attack*.90+d.light*.25),2.2)};
 }
 export function blueRockMotion(s,t){
@@ -7769,16 +7769,20 @@ export function blueRockMotion(s,t){
  if(!hit)return {hit:0,dx:0,dy:0,zoom:1};
  return {hit,dx:3.0*power*Math.sin(time*27.1),dy:2.2*power*Math.cos(time*23.3),zoom:1+.013*power};
 }
-export function blueRockTrace(s,t,n=320){
- const d=blueRockDrive(s),out=[];
+function blueRockTracePoint(i,n){
+ const u=i/(n-1),q=u*63,j=Math.floor(q),lobe=(center,width)=>Math.pow(Math.max(0,1-Math.abs(u-center)/width),2);
+ return {u,q,j,left:lobe(.045,.046),right:lobe(.95,.050),secondary:lobe(.16,.044),middle:lobe(.42,.046)+lobe(.63,.040)+lobe(.85,.046)};
+}
+const blueRockTracePlan=Array.from({length:320},(_,i)=>blueRockTracePoint(i,320));
+export function blueRockTrace(s,t,n=320){return blueRockTraceFromDrive(s,t,n,blueRockDrive(s));}
+function blueRockTraceFromDrive(s,t,n,d){
+ const out=[];
  const high=d.bands.slice(54).reduce((a,b)=>a+b,0)/10,low=d.bands.slice(0,7).reduce((a,b)=>a+b,0)/7;
- const lobe=(u,center,width)=>Math.pow(Math.max(0,1-Math.abs(u-center)/width),2);
  for(let i=0;i<n;i++){
-  const u=i/(n-1),q=u*63,j=Math.floor(q),v=d.bands[j]*(1-(q-j))+d.bands[Math.min(63,j+1)]*(q-j);
+  const {u,q,j,left,right,secondary,middle}=n===320?blueRockTracePlan[i]:blueRockTracePoint(i,n);
+  const v=d.bands[j]*(1-(q-j))+d.bands[Math.min(63,j+1)]*(q-j);
   const envelope=Math.max(v,d.bands[Math.max(0,j-1)]*.46,d.bands[Math.min(63,j+1)]*.46);
   // Keep the fine horizontal line with separately growing lobes, not a solid bar.
-  const left=lobe(u,.045,.046),right=lobe(u,.95,.050),secondary=lobe(u,.16,.044);
-  const middle=lobe(u,.42,.046)+lobe(u,.63,.040)+lobe(u,.85,.046);
   const fine=.82+.18*Math.abs(Math.sin(i*1.73+t*14)*Math.sin(i*.47-t*8.2));
   const waveform=clamp(Math.abs(Number(s.wave?.[Math.min(63,Math.floor(u*64))])||0));
   const crest=Math.pow(envelope,1.85)*(.18+.38*left+.23*right+.15*secondary+.17*middle);
@@ -7971,14 +7975,14 @@ function blueRock(c,w,h,s,t,m,img={}){
  const duration=Number(s.duration)||0,progress=duration>0?clamp(t/duration):0;c.strokeStyle='rgba(177,205,217,.62)';c.beginPath();c.moveTo(221,59);c.lineTo(856,59);c.stroke();
  for(const x of [221,856,221+635*progress]){c.beginPath();c.arc(x,59,2,0,Math.PI*2);c.fillStyle='#b5d0dc';c.fill();}
  c.font='10px monospace';c.fillStyle='#abc1cd';c.fillText(fmtTime(t)+' · '+fmtTime(duration),399,48);
- const trace=blueRockTrace(s,t);c.strokeStyle='rgba(203,226,239,.60)';c.lineWidth=.85;c.beginPath();c.moveTo(219,426);c.lineTo(857,426);c.stroke();
+ const trace=blueRockTraceFromDrive(s,t,320,d);c.strokeStyle='rgba(203,226,239,.60)';c.lineWidth=.85;c.beginPath();c.moveTo(219,426);c.lineTo(857,426);c.stroke();
  // Two inexpensive strokes share the exact spectrum geometry: soft cyan edge and sharp pale core.
  c.beginPath();for(const p of trace){if(p.amp<=0)continue;const x=219+p.u*638,a=p.amp*35;c.moveTo(x,426-a);c.lineTo(x,426+a);}
  c.strokeStyle='rgba(85,181,230,'+(.16+.20*d.light)+')';c.lineWidth=2.45;c.stroke();
  c.strokeStyle='rgba(220,240,250,'+(.75+.25*d.light)+')';c.lineWidth=1.08;c.stroke();
  // Soft dark border behind the two text lines; no top-right emblem or watermark.
  c.fillStyle=grad(c,0,450,0,595,[[0,'rgba(5,13,21,.10)'],[1,'rgba(5,13,21,.38)']]);c.fillRect(0,450,1074,154);c.restore();
- const levels=blueRockTitleLevels(s);
+ const levels=blueRockTitleFromDrive(d);
  blueRockCaption(c,m,'artist',l.artist,levels.artist,'400');
  blueRockCaption(c,m,'track',l.track,levels.track,'900');c.restore();
 }
@@ -8195,6 +8199,7 @@ export function retroLightsLayout(w,h){
  const k=Math.min(w/1076,h/604),cx=w/2,cy=h/2;
  return {w,h,k,cx,cy,title:{x:cx-9*k,y:cy-140*k,w:394*k,h:92*k,size:47*k},credit:{x:cx+8*k,y:cy+241*k,w:310*k,h:44*k,size:25*k}};
 }
+const retroLightsBarPlan=Array.from({length:64},(_,i)=>{const x=i/63,edge=Math.max(Math.exp(-Math.pow((x-.14)/.037,2)),Math.exp(-Math.pow((x-.86)/.041,2))),shoulder=Math.max(Math.exp(-Math.pow((x-.22)/.13,2)),Math.exp(-Math.pow((x-.78)/.13,2))),ir=.58+.42*stageHash(i,0,3966);return {x:282+516*x,edge,gain:ir*(20+29*shoulder+152*edge)};});
 export function retroLightsDrive(s){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  const bass=clamp(s.bass||0),sub=clamp(s.sub||0),beat=clamp(s.beat||0),onset=clamp(s.onset||0);
@@ -8202,9 +8207,8 @@ export function retroLightsDrive(s){
  const sustain=.58*bass+.42*sub;
  const flare=Math.pow(clamp((Math.max(attack,.78*sustain)-.12)/.53),.86);
  // Sparse tall peaks flank the centre; the low field remains discontinuous.
- const bars=bands.map((v,i)=>{const x=i/63,edge=Math.max(Math.exp(-Math.pow((x-.14)/.037,2)),Math.exp(-Math.pow((x-.86)/.041,2))),shoulder=Math.max(Math.exp(-Math.pow((x-.22)/.13,2)),Math.exp(-Math.pow((x-.78)/.13,2))),ir=.58+.42*stageHash(i,0,3966);return {x:282+516*x,h:10+ir*(20+29*shoulder+152*edge)*Math.pow(v,.88)+edge*24*attack,tail:13+16*v,a:.055+.16*Math.pow(v,.85)+.065*attack};});
- const clearBars=bars.map(b=>({...b,h:10+(b.h-10)*1.21,tail:b.tail+2,a:Math.min(.64,b.a*1.65)}));
- const avg=(a,b)=>bands.slice(a,b).reduce((sum,v)=>sum+v,0)/(b-a);
+ const clearBars=bands.map((v,i)=>{const {x,edge,gain}=retroLightsBarPlan[i],h=10+gain*Math.pow(v,.88)+edge*24*attack,tail=13+16*v,a=.055+.16*Math.pow(v,.85)+.065*attack;return {x,h:10+(h-10)*1.21,tail:tail+2,a:Math.min(.64,a*1.65)};});
+ const avg=(a,b)=>{let sum=0;for(let i=a;i<b;i++)sum+=bands[i];return sum/(b-a);};
  return {bars:clearBars,flare,attack,lamps:[clamp(.55*avg(0,16)+.45*attack),clamp(.72*avg(16,40)+.28*attack),clamp(.83*avg(40,64)+.17*attack)]};
 }
 let retroLightsSkyCache=null,retroLightsCarCache=null;
@@ -9734,12 +9738,13 @@ export function digitalFloorLayout(w,h){
  return {w,h,wide,k,span,base,x,amp:Math.min(h*.365,span*.238),font:Math.max(11,14*k)};
 }
 const digitalFloorEnvelope=Array.from({length:100},(_,i)=>{const u=i/99;return .045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));});
+const digitalFloorBandPlan=Array.from({length:100},(_,i)=>{const u=i/99,p=u*63,j=Math.floor(p);return {p,j};});
 export function digitalFloorDrive(s,t,l){
- const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
+ const finite=v=>Number.isFinite(v)?clamp(v):0,bands=Array.from({length:64},(_,i)=>finite(s.bands?.[i])),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
  const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
  const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
  const bars=Array.from({length:n},(_,i)=>{
-  const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
+  const {p,j}=digitalFloorBandPlan[i],v=bands[j]*(1-(p-j))+bands[Math.min(63,j+1)]*(p-j);
   const envelope=digitalFloorEnvelope[i];
   const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
   return {x:start+i*step,height,level:v};
@@ -9753,7 +9758,7 @@ export function digitalFloorDrive(s,t,l){
   const radius=5+Math.floor(stageHash(phase,g,4110)*8),low=Math.min(strength*.32,.08+.10*stageHash(phase,g,4115));
   packets.push({peak,radius,low,high:Math.min(strength,low+.14+.19*stageHash(phase,g,4116)),dx:(stageHash(phase,g,4108)-.5)*step*5.4,strength});
  }
- const blueAt=(i,y)=>packets.find(p=>Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high);
+ const blueAt=(i,y)=>{for(const p of packets)if(Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high)return p;};
  return {start,span,step,base,bars,active,flash,packets,blueAt};
 }
 function digitalFloor(c,w,h,s,t,m){
