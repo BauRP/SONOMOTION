@@ -8551,11 +8551,13 @@ export function cyanCrowdCast(){
    x:(i+.5+(rand(5)-.5)*.47+(row===1?.24:0))*1078/count,
    y:[508,602,720][row]+(rand(6)-.5)*37,
    size:[137,193,259][row]*(.88+rand(7)*.24),
-   armScale:[1.04,1.24,1.48][row]*(.94+rand(8)*.14),pausePhase:rand(9)*TAU,lean:.65+rand(10)*.7});
+   armScale:[1.04,1.24,1.48][row]*(.94+rand(8)*.14)*(id===19?1.23:1),pausePhase:rand(9)*TAU,lean:.65+rand(10)*.7,
+   hero:id===19?1:id===14?.65:0});
  }return out;
 }
 const cyanLiveCast=cyanCrowdCast();
 const cyanSmooth=x=>{const v=clamp(x);return v*v*(3-2*v);};
+const swingPhase=(phase,side)=>phase*.47+side*.54;
 // Delayed audience response to the performer's alternating call, not an invented audio beat.
 export function cyanCrowdCall(p,t){
  const delay=.22+(p.id%7)*.11+p.row*.12,dt=Math.max(0,t-delay);
@@ -8588,9 +8590,13 @@ export function cyanCrowdPose(p,t,s={}){
   const alternating=p.role===6?(side<0?raise:1-raise):1;
   const emphasis=p.role===4?.90+.10*Math.sin(phase*.82+side*.25):1;
   const response=call*(.16+.12*p.strength),music=Math.max(energy,pulse);
-  const reach=wants?clamp(cyanSmooth(alternating)*active*(.79+.13*music+response)*emphasis):0;
+  const naturalReach=clamp(cyanSmooth(alternating)*active*(.79+.13*music+response)*emphasis);
+  // The two foreground silhouettes are composition anchors in the reference.
+  // Keep their raised hands readable without freezing their independent waves.
+  const anchorReach=p.hero?(.86+.09*music+.04*Math.sin(swingPhase(phase,side)))*p.hero:0;
+  const reach=wants?Math.max(naturalReach,anchorReach):0;
   const swing=phase*role.rate+side*(p.role===2?.18:.6);
-  const wave=Math.sin(swing)*role.amp*p.strength*vigorous*(1+.15*music+.20*call);
+  const wave=Math.sin(swing)*role.amp*p.strength*vigorous*(1+.15*music+.20*call)*(1-.42*(p.hero||0));
   // Relaxed arm follows shoulder/body motion rather than locking at a single angle.
   const rest=2.65+.10*Math.sin(swing*.64+side*.7)*p.strength;
   // Continuous shoulder rotation and elbow bend; no teleporting hands or changing limb lengths.
@@ -8771,7 +8777,7 @@ function cyanCrowdArm(c,art,x,y,size,side,pose,tone=1,detail=null){
 const cyanCrowdPreviewCache=new WeakMap();
 export function cyanCrowdPreviewBudget(preview=false){
  return preview?{stageW:648,stageH:364,glowSize:128,djSize:256,batchedSpectrum:true}:
- {stageW:1920,stageH:1080,glowSize:0,djSize:0,batchedSpectrum:false};
+ {stageW:1920,stageH:1080,glowSize:0,djSize:0,batchedSpectrum:true};
 }
 // One high-resolution generated stage per art, with a separate smaller preview.
 const cyanCrowdFullStageCache=new WeakMap(),cyanCrowdFogCache=new WeakMap();
@@ -8930,8 +8936,16 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78)),fullPeople=people?cyanCrowdPeopleClean(c,people):null;
  c.drawImage(cache?cache.stage:cyanCrowdFullStage(c,art),0,0,1078,604);
  for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94,y=116+Math.sin(t*.47+i)*27;
-  if(cache)cyanCrowdStamp(c,cache.white,x,y,210,215,.20+hit*.20);
-  else nightDriveGlow(c,x,y,210,215,'255,255,255',.20+hit*.20);}
+  const alpha=.20+hit*.20;
+  if(cache)cyanCrowdStamp(c,cache.white,x,y,210,215,alpha);
+  else nightDriveGlow(c,x,y,210,215,'255,255,255',alpha);}
+ // Subtle edge backlight behind the two large foreground silhouettes,
+ // matching the reference's bright left/right margins rather than adding a new effect.
+ for(const [x,y,rx,ry] of [[85,295,150,204],[1003,230,173,239]]){
+  const alpha=.18+hit*.08;
+  if(cache)cyanCrowdStamp(c,cache.white,x,y,rx,ry,alpha);
+  else nightDriveGlow(c,x,y,rx,ry,'255,255,255',alpha);
+ }
  const fog=cyanCrowdFogTexture(c,art);
  for(const q of cyanCrowdFogPose(t,s))cyanCrowdStamp(c,fog,q.x,q.y,q.w/2,q.h/2,q.alpha);
  if(cache)cyanCrowdPreviewDj(c,art,d,cache,detail);
@@ -8955,9 +8969,10 @@ function cyanCrowd(c,w,h,s,t,m,images){
  // Keep the text and small spectrum centered; only background/disc share the zoom.
  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
  const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z,art=images?.['cyan-crowd-art.webp'],preview=s.previewPerformance===true;
- const cache=preview&&art&&!images?.background?cyanCrowdPreviewResources(c,art):null;
- if(art&&!images?.background){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,preview?cyanCrowdStageView(w,h,cx,cy,zoom,z):null,Math.min(c.canvas.width/w,c.canvas.height/h)*z*zoom,images?.['cyan-crowd-detail.webp']);c.restore();}else if(!images?.background)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
- if(images?.background){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,images.background,w,h);c.restore();}c.restore();
+ const background=images?.background,backgroundOpacity=background?photoOpacity(background):0,showLive=backgroundOpacity<1;
+ const cache=preview&&art&&showLive?cyanCrowdPreviewResources(c,art):null;
+ if(art&&showLive){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,cyanCrowdStageView(w,h,cx,cy,zoom,z),Math.min(c.canvas.width/w,c.canvas.height/h)*z*zoom,images?.['cyan-crowd-detail.webp']);c.restore();}else if(showLive)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
+ if(background&&backgroundOpacity>0){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,background,w,h);c.restore();}c.restore();
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
  c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#2de0f0');c.globalCompositeOperation='source-over';rect(c,cx-r,cy-r,2*r,2*r,'rgba(0,166,192,.16)');
  const edge=c.createRadialGradient(cx,cy,r*.83,cx,cy,r);edge.addColorStop(0,'rgba(0,44,61,0)');edge.addColorStop(.96,'rgba(0,44,61,.035)');edge.addColorStop(1,'rgba(0,44,61,.24)');circle(c,cx,cy,r,edge);c.restore();
@@ -8972,13 +8987,15 @@ function cyanCrowd(c,w,h,s,t,m,images){
  for(const [a0,a1,offset,width] of [[-.93,.15,-8,2.1],[1.95,3.35,-8,1.4]]){c.beginPath();c.arc(cx,cy,inner+offset*k,a0,a1);c.strokeStyle='rgba(240,255,255,.93)';c.lineWidth=width*k;c.stroke();}
  // Polygonal trace has a lower angular resolution than the needle spectrum.
  const outline=drive.samples.filter((_,i)=>i%2===0).map((q,i)=>pt(q.angle,inner+(q.edge+8+cyanCrowdSpectrumGeometry[i*2].edgeNoise)*k));outline.push(outline[0]);line(c,outline,'rgba(235,255,255,.76)',1.1*k);
- if(preview){
-  // Batch equal-width paths; all 128 needles and 128 tips still update at the live audio time.
-  const rr=inner+7*k;c.save();c.strokeStyle='rgba(236,255,255,.88)';
+ // Both modes keep every sample and round ends. Export no longer submits
+ // 128 separate strokes and 128 separate fills for the inner spectrum.
+ {
+  const rr=inner+7*k;c.save();c.strokeStyle='rgba(236,255,255,.88)';c.lineCap='round';c.lineJoin='round';
   for(const thick of [false,true]){c.beginPath();c.lineWidth=(thick?1.55:.84)*k;
    for(let i=0;i<128;i++)if((i%4===0)===thick){const q=drive.samples[i],g=cyanCrowdSpectrumGeometry[i];c.moveTo(cx+g.cos*rr,cy+g.sin*rr);c.lineTo(cx+g.cos*(rr+q.bar*k),cy+g.sin*(rr+q.bar*k));}c.stroke();}
+  // At 720p/1080p adjacent tip circles do not overlap (arc separation exceeds diameter).
   c.beginPath();for(let i=0;i<128;i++){const q=drive.samples[i],g=cyanCrowdSpectrumGeometry[i],rad=rr+q.bar*k+6*k,x=cx+g.cos*rad,y=cy+g.sin*rad,pr=(i%3===0?1.12:.55)*k;c.moveTo(x+pr,y);c.arc(x,y,pr,0,TAU);}c.fillStyle='rgba(226,255,255,.72)';c.fill();c.restore();
- }else for(const [i,q] of drive.samples.entries()){const rr=inner+7*k;line(c,[pt(q.angle,rr),pt(q.angle,rr+q.bar*k)],'rgba(236,255,255,.88)',(i%4===0?1.55:.84)*k);const p=pt(q.angle,rr+q.bar*k+6*k);circle(c,p[0],p[1],(i%3===0?1.12:.55)*k,'rgba(226,255,255,.72)');}
+ }
  // Original neutral broken lightning emblem, no reference logo asset.
  const scale=k*(1+.045*drive.pulse);c.save();c.translate(cx,cy);c.scale(scale,scale);
  blueRockPath(c,[['M',-30,-40],['Q',-13,-44,0,-34],['L',-19,-8],['L',-3,-8],['L',-15,37],['Q',-36,41,-40,16],['Q',-45,-13,-30,-40],['Z']],'#faffff');
