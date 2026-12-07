@@ -3037,3 +3037,15 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  assert(M.retroRoadReflection(613,425,1,0).every(x=>x.alpha===0));
  assert(M.retroRoadReflection(613,425,1,1).every(x=>x.alpha>0&&x.y>425&&x.y<604));
 }
+
+
+// Selected scenes: preserve every original PCM sample and reuse exact trail samples.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  for(let k=0;k<64;k++){const s=M.emptySignal();s.wave[k]=.75;const pts=M.stageWavePoints(s,w,h);assert.equal(pts.length,127);assert.equal(pts[2*k][1],h*.5+.75*Math.min(w,h)*.078);}
+  const s=M.emptySignal();s.bass=.7;for(let j=0;j<64;j++)s.wave[j]=Math.sin(j*.23);const a=M.glitchWaveSamples(s);
+  for(let j=0;j<6;j++)assert.deepEqual(M.glitchWaveCurve(s,w,h,1.25,j,a),M.glitchWaveCurve(s,w,h,1.25,j));
+ }
+ assert.equal(M.haloSample([0,1],.5),.5);assert.equal(M.walkRasterScale(1,1),3.2);assert.equal(M.walkRasterScale(10,2),6.4);
+}
