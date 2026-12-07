@@ -5,6 +5,15 @@ import {mixAnalysisChannels} from '../web/audio-mix.js';
 import {sunsetPulseAt} from '../web/engine.js';
 const src=fs.readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
 function analyse(samples,rate=24000){let result;const self={postMessage(v){if(v.error)throw Error(v.error);if(v.done)result=v;}};vm.runInNewContext(src,{self,Math,Float32Array,Float64Array,Array,Number});self.onmessage({data:{samples,rate,duration:samples.length/rate}});return result;}
+// Original FFT butterfly arithmetic is retained exactly.
+{
+ const context={self:{},Math,Float32Array,Float64Array,Uint16Array,Array,Number};vm.createContext(context);vm.runInContext(src,context);
+ const fft=vm.runInContext('fft',context),reference=vm.runInContext('('+"function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}"+')',context);
+ for(let mode=0;mode<4;mode++){
+  const re=Float64Array.from({length:2048},(_,i)=>mode===0?0:Math.sin(i*.17)*mode),im=Float64Array.from({length:2048},(_,i)=>mode===3?Math.cos(i*.23):0),rr=re.slice(),ii=im.slice();
+  fft(re,im);reference(rr,ii);assert.deepEqual(re,rr);assert.deepEqual(im,ii);
+ }
+}
 const sr=24000,seconds=5,samples=new Float32Array(sr*seconds);
 for(let i=0;i<samples.length;i++){const t=i/sr,u=(t-.5)% .5;samples[i]=.08*Math.sin(t*2*Math.PI*440)+(t>=.5&&u<.075?.8*Math.sin(2*Math.PI*70*u)*Math.exp(-u*27):0);}
 const r=analyse(samples),peaks=[];for(let i=0;i<r.n;i++)if(r.frames[i*r.stride+70]===1)peaks.push(i/60);

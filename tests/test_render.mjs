@@ -1615,6 +1615,26 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
 {
  const {chromeDjLayout,chromeDjPose,chromeDjSpectrum,chromeDjArmPoints,chromeDjReach,chromeDjParticlePoint,chromeDjSprayPoint,chromeDjHandAnchor,chromeDjHandSpark,CHROME_DJ_ART}=await import('../web/engine.js');
+ const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+ function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ function originalChromePoint(r,j,t,l){
+ const n=r.i*79+j,rand=stageHash(n,7,1321),depth=(j+.2+stageHash(n,8,1322)*.6)/64,x=clamp(r.x+(rand-.5)*.017),z=clamp(depth);
+ const ridge=.5+.5*Math.sin(x*TAU*2.2+z*9-t*.82),crest=Math.pow(ridge,3),wave=.034+.175*crest+.23*r.v*(.3+.7*crest);
+ const y=l.floor-l.h*(.018+.235*z+wave*(.45+.55*z))+(stageHash(n,9,1323)-.5)*l.h*.016;
+ return {x:x*l.w,y,z,crest,size:l.u*(.0010+.0025*rand)*(1.18-.48*z),color:crest>.65?(j%3===0?3:2):j%3===0?1:0};
+}
+function originalChromeSpray(i,layer,t,l,band){
+ const q=stageHash(i,layer,1330),r=stageHash(i,layer,1331),phase=(q+t*(.083+layer*.012))%1,side=layer===1?1:-1;
+ const fade=Math.sin(Math.PI*phase)**.65,spread=(r-.5)*l.w*(.014+.059*phase);
+ const x=l.cx+side*l.w*(.08+.39*phase)+spread;
+ const y=l.h*(.37-.51*phase+.09*Math.sin(phase*Math.PI*1.25))+(stageHash(i,layer,1332)-.5)*l.h*(.018+.10*phase);
+ return {x,y,size:l.u*(.00065+.0019*r)*(1+.45*band)*fade,fade};
+}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const time of [0,1/60,8,21600]){
+  const layout=chromeDjLayout(w,h);
+  for(let i=0;i<64;i+=3)for(let j=0;j<64;j+=3){const r={i,x:(i+.5)/64,v:(i%11)/10};assert.deepEqual(chromeDjParticlePoint(r,j,time,layout),originalChromePoint(r,j,time,layout));}
+  for(let k=0;k<3;k++)for(let i=0;i<780;i+=7)assert.deepEqual(chromeDjSprayPoint(i,k,time,layout,.4),originalChromeSpray(i,k,time,layout,.4));
+ }
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const l=chromeDjLayout(w,h);assert.equal(l.cx,w/2);assert(l.scale>0);assert(l.floor<h);}
  const q=emptySignal(),p=chromeDjPose(1.25,q),a=emptySignal();a.bass=1;a.onset=1;a.beat=1;assert(chromeDjPose(1.25,a).light>p.light);assert.deepEqual(chromeDjPose(1.25,q),p);assert.notDeepEqual(chromeDjPose(3,q),p);
  const raised=chromeDjPose(.228,q),left=chromeDjArmPoints(-147,220,raised.left);assert(left.wrist.x< -300&&left.wrist.y<80);const both=chromeDjPose(3.496,q);assert(chromeDjArmPoints(-147,220,both.left).wrist.x< -350&&chromeDjArmPoints(147,220,both.right).wrist.x>350);

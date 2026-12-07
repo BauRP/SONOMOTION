@@ -72,7 +72,16 @@ const reversed=Uint16Array.from({length:N},(_,i)=>{let v=0;for(let bit=N>>1;bit;
 // Bit-reversal swaps are identical for every FFT window.
 const fftSwaps=Uint16Array.from(Array.from(reversed,(j,i)=>i<j?[i,j]:[]).flat());
 const twiddles=[];for(let len=2;len<=N;len*=2){let angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle),wr=1,wi=0,rs=new Float64Array(len/2),is=new Float64Array(len/2);for(let j=0;j<len/2;j++){rs[j]=wr;is[j]=wi;let z=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=z;}twiddles.push([len,rs,is]);}
-function fft(re,im){for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}for(let [len,rs,is] of twiddles){for(let i=0;i<N;i+=len){for(let j=0;j<len/2;j++){let p=i+j,q=p+len/2,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;}}}}
+function fft(re,im){
+ for(let k=0;k<fftSwaps.length;k+=2){const i=fftSwaps[k],j=fftSwaps[k+1];let r=re[i],v=im[i];re[i]=re[j];im[i]=im[j];re[j]=r;im[j]=v;}
+ for(let stage=0;stage<twiddles.length;stage++){
+  const [len,rs,is]=twiddles[stage],half=rs.length;
+  for(let i=0;i<N;i+=len)for(let j=0;j<half;j++){
+   let p=i+j,q=p+half,ur=re[p],ui=im[p],wr=rs[j],wi=is[j],vr=re[q]*wr-im[q]*wi,vi=re[q]*wi+im[q]*wr;
+   re[p]=ur+vr;im[p]=ui+vi;re[q]=ur-vr;im[q]=ui-vi;
+  }
+ }
+}
 function tempoTracker(){
  const counts=new Uint32Array(455),pairs=new Uint32Array(91),triples=new Uint32Array(91),quadruples=new Uint32Array(91),mixedPairs=new Uint32Array(39),mixedTriples=new Uint32Array(58),mixedFour=new Uint32Array(77),evenPairs=new Uint32Array(39),evenTriples=new Uint32Array(58),shortFour=new Int32Array(4),shortRun=new Int32Array(3),recent=new Int32Array(4);
  let previous=-1,previousGap=0,olderGap=0,total=0,pairTotal=0,tripleTotal=0,quadTotal=0,history=0,shortPending=0,shortCount=0,fourCount=0;
@@ -586,14 +595,16 @@ const stride=Math.max(1,Math.ceil(n/12000)),normSamples=disk?new Float32Array(Ma
 // The raw upload is awaited before the next block is filled.
 const rawPacket=disk?new Float32Array(capacity*135):null;
 let normIndex=0,nextNormFrame=disk?normalizationSampleFrame(n,stride,0):-1;
-let block=null,base=0;const sample=p=>p<0||p>=length?0:remote?(block[p-base]||0):(mono[p]||0);
+let block=null,base=0;
 for(let f=0;f<n;f++){let center=f*H,start=center-N/2,rms=0;if(remote&&(!block||center+N/2>base+block.length&&base+block.length<length)){base=Math.max(0,start);let count=Math.min(240000,length-base);block=validatePCM(yield {start:base,count});if(block.length!==count)throw Error('Неполные аудиоданные');}
 const source=remote?block:mono,offset=start-(remote?base:0);
 rms=fillFFTWindow(source,offset,re,im,Math.max(0,-start,-offset),Math.min(N,length-start,source.length-offset));
 let flux=0;if(rms===0){mags.fill(0);prev.fill(0);}else{fft(re,im);for(let k=1;k<N/2;k++){let v=Math.sqrt(re[k]*re[k]+im[k]*im[k])/N;mags[k]=v;flux+=Math.max(0,v-prev[k]);prev[k]=v;}
 // The real Nyquist bin has no conjugate partner. Give it half the
 // energy of an ordinary positive-frequency bin; leave onset flux intact.
-mags[N/2]=Math.abs(re[N/2])/N*Math.SQRT1_2;}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;for(let j=0;j<64;j++){let p=center+waveOffsets[j];wave[local*64+j]=sample(p);}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
+mags[N/2]=Math.abs(re[N/2])/N*Math.SQRT1_2;}let local=disk?f%600:f,off=local*(B+7);if(rms===0){raw.fill(0,off,off+B+4);}else{writeBandPeaks(mags,raw,off);for(let j=0;j<4;j++){let [a,b]=groupRanges[j],v=0;for(let k=a;k<b;k++)v+=mags[k]*mags[k];raw[off+B+j]=Math.sqrt(v);}}raw[off+B+4]=Math.sqrt(rms/N);raw[off+B+5]=flux;raw[off+B+6]=0;const waveStart=center-(remote?base:0),waveOut=local*64;
+if(center>=400&&center+400<length&&waveStart>=400&&waveStart+400<source.length){for(let j=0;j<64;j++)wave[waveOut+j]=source[waveStart+waveOffsets[j]]||0;}
+else{for(let j=0;j<64;j++){const p=center+waveOffsets[j];wave[waveOut+j]=p<0||p>=length?0:(source[waveStart+waveOffsets[j]]||0);}}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const visualNorms=visualNormalizationLevels(raw,n,stride,normSamples,norms);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
 let normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
 // One byte per 60 Hz frame (at most 1,296,000 bytes for a six-hour song).

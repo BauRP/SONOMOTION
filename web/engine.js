@@ -5476,17 +5476,29 @@ function chromeDjBody(c,pose){
 
  c.restore();c.restore();
 }
+// Fixed particle identities: bounded, lazy and independent of frame/audio state.
+const chromeDjPointSeeds=new Array(64*64),chromeDjSpraySeeds=new Array(3*780);
+function makeChromeDjPointSeed(i,j){const n=i*79+j;return {rand:stageHash(n,7,1321),depth:(j+.2+stageHash(n,8,1322)*.6)/64,offset:stageHash(n,9,1323)-.5};}
+function chromeDjPointSeed(i,j){
+ if(!Number.isInteger(i)||i<0||i>=64||!Number.isInteger(j)||j<0||j>=64)return makeChromeDjPointSeed(i,j);
+ const index=i*64+j;return chromeDjPointSeeds[index]??(chromeDjPointSeeds[index]=makeChromeDjPointSeed(i,j));
+}
+function makeChromeDjSpraySeed(i,layer){return {q:stageHash(i,layer,1330),r:stageHash(i,layer,1331),offset:stageHash(i,layer,1332)-.5};}
+function chromeDjSpraySeed(i,layer){
+ if(!Number.isInteger(i)||i<0||i>=780||!Number.isInteger(layer)||layer<0||layer>=3)return makeChromeDjSpraySeed(i,layer);
+ const index=layer*780+i;return chromeDjSpraySeeds[index]??(chromeDjSpraySeeds[index]=makeChromeDjSpraySeed(i,layer));
+}
 export function chromeDjParticlePoint(r,j,t,l){
- const n=r.i*79+j,rand=stageHash(n,7,1321),depth=(j+.2+stageHash(n,8,1322)*.6)/64,x=clamp(r.x+(rand-.5)*.017),z=clamp(depth);
+ const seed=chromeDjPointSeed(r.i,j),rand=seed.rand,depth=seed.depth,x=clamp(r.x+(rand-.5)*.017),z=clamp(depth);
  const ridge=.5+.5*Math.sin(x*TAU*2.2+z*9-t*.82),crest=Math.pow(ridge,3),wave=.034+.175*crest+.23*r.v*(.3+.7*crest);
- const y=l.floor-l.h*(.018+.235*z+wave*(.45+.55*z))+(stageHash(n,9,1323)-.5)*l.h*.016;
+ const y=l.floor-l.h*(.018+.235*z+wave*(.45+.55*z))+seed.offset*l.h*.016;
  return {x:x*l.w,y,z,crest,size:l.u*(.0010+.0025*rand)*(1.18-.48*z),color:crest>.65?(j%3===0?3:2):j%3===0?1:0};
 }
 export function chromeDjSprayPoint(i,layer,t,l,band){
- const q=stageHash(i,layer,1330),r=stageHash(i,layer,1331),phase=(q+t*(.083+layer*.012))%1,side=layer===1?1:-1;
+ const seed=chromeDjSpraySeed(i,layer),q=seed.q,r=seed.r,phase=(q+t*(.083+layer*.012))%1,side=layer===1?1:-1;
  const fade=Math.sin(Math.PI*phase)**.65,spread=(r-.5)*l.w*(.014+.059*phase);
  const x=l.cx+side*l.w*(.08+.39*phase)+spread;
- const y=l.h*(.37-.51*phase+.09*Math.sin(phase*Math.PI*1.25))+(stageHash(i,layer,1332)-.5)*l.h*(.018+.10*phase);
+ const y=l.h*(.37-.51*phase+.09*Math.sin(phase*Math.PI*1.25))+seed.offset*l.h*(.018+.10*phase);
  return {x,y,size:l.u*(.00065+.0019*r)*(1+.45*band)*fade,fade};
 }
 function chromeDjParticles(c,l,s,t){
