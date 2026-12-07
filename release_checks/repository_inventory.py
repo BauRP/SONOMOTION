@@ -1,4 +1,6 @@
 import argparse, ast, hashlib, json, pathlib, subprocess, xml.etree.ElementTree as ET, yaml
+from io import BytesIO
+from PIL import Image
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=pathlib.Path,required=True)
@@ -10,7 +12,17 @@ for name in filter(None,files):
     b=p.read_bytes()
     suffix=p.suffix.lower()
     if suffix in ('.webp','.png','.ico','.jpg','.jpeg'):
-        assert b, name
+        if not b:
+            raise ValueError(f'Empty image: {name}')
+        expected={'.webp':'WEBP','.png':'PNG','.ico':'ICO','.jpg':'JPEG','.jpeg':'JPEG'}[suffix]
+        with Image.open(BytesIO(b)) as img:
+            if img.format != expected or min(img.size) < 1:
+                raise ValueError(f'Image format or dimensions mismatch: {name}')
+            img.verify()
+        with Image.open(BytesIO(b)) as img:
+            for frame in range(getattr(img, 'n_frames', 1)):
+                img.seek(frame)
+                img.load()
         kind='binary'
     else:
         s=b.decode('utf-8')

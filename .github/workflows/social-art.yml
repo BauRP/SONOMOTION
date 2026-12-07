@@ -7,6 +7,18 @@ on:
       - '.github/workflows/social-art.yml'
       - 'tests/test_social_art.mjs'
       - 'web/engine.js'
+      - 'web/*.webp'
+      - 'web/*.jpg'
+      - 'web/*.png'
+      - 'make_presets.py'
+      - 'server.py'
+      - 'tests/*asset*.mjs'
+      - 'tests/cyan_crowd_art.mjs'
+      - 'tests/retro_art.mjs'
+# Cancel superseded push runs; retain independent manual reviews.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

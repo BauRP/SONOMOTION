@@ -56,7 +56,13 @@ try {
  const hexAssets=await loadNeonHexAssets(base,presets.find(p=>p.id==='33-neon-hex'));
  const retroAssets=await loadRetroArt(base,presets.find(p=>p.id==='34-retro-lights'));
  const cyanAssets=await loadCyanCrowdArt(base,presets.find(p=>p.id==='37-cyan-crowd'));
- const {cyanCrowdDetailClean:cleanJointSource}=await import('../web/engine.js'),jointSource=cyanAssets['cyan-crowd-detail.webp'],jointProbe=new Canvas(768,512).getContext('2d');
+ const {cyanCrowdDetailClean:cleanJointSource,cyanCrowdDetailTone}=await import('../web/engine.js'),jointSource=cyanAssets['cyan-crowd-detail.webp'],jointProbe=new Canvas(768,512).getContext('2d');
+ // All 256 alpha values must survive tinting exactly.
+ const toneFixture=new Uint8ClampedArray(256*4);
+ for(let a=0;a<256;a++)toneFixture.set([100,120,140,a],a*4);
+ const shadowTone=cyanCrowdDetailTone(toneFixture,0),neutralTone=cyanCrowdDetailTone(toneFixture,1),lightTone=cyanCrowdDetailTone(toneFixture,2);
+ assert.deepEqual(neutralTone,toneFixture);
+ for(let a=0;a<256;a++){const i=a*4;assert.equal(shadowTone[i+3],a);assert.equal(lightTone[i+3],a);if(a){assert(shadowTone[i]<toneFixture[i]);assert(lightTone[i]>toneFixture[i]);}}
  jointProbe.drawImage(jointSource,0,0);const jointRaw=jointProbe.getImageData(0,0,768,512).data,jointClean=cleanJointSource(jointProbe,jointSource);
  assert.equal(jointClean,cleanJointSource(jointProbe,jointSource));const jointPixels=jointClean.getContext('2d').getImageData(0,0,768,512).data;
  for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;assert(jointPixels[i]<=jointRaw[i]);if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}

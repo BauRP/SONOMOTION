@@ -8948,29 +8948,47 @@ function cyanCrowdPaintDetail(g,kind,tone){
  P([['M',-.08,-.06],['Q',-.16,-.27,-.21,-.35]],null,'rgba(249,249,250,.25)',.022);
  if(gesture===1)for(let i=0;i<3;i++)P([['M',-.15+i*.145,-.67],['L',-.13+i*.145,-.49]],null,'rgba(20,20,24,.40)',.025);
 }
+// Derive color variants from one raster to preserve the exact alpha mask.
+export function cyanCrowdDetailTone(data,tone){
+ const result=new Uint8ClampedArray(data);
+ if(tone===1)return result;
+ const strength=tone===0?.19:.16,target=tone===0?[0,0,0]:[235,235,238];
+ for(let i=0;i<result.length;i+=4){
+  if(!result[i+3])continue;
+  for(let channel=0;channel<3;channel++)result[i+channel]=Math.round(data[i+channel]*(1-strength)+target[channel]*strength);
+ }
+ return result;
+}
 export function cyanCrowdDetailAtlas(c,art,detail=null){
  const generated=cyanCrowdHasDetail(detail),key=generated?detail:art;
  let atlas=cyanCrowdDetailCache.get(key);if(atlas)return atlas;
  const n=cyanCrowdDetailCell;
  atlas=stageCanvas(c,n*5,n*3);const g=atlas.getContext('2d'),source=generated?cyanCrowdDetailClean(c,detail):null;
- for(let tone=0;tone<3;tone++)for(let kind=0;kind<5;kind++){
-  g.save();g.beginPath();g.rect(kind*n,tone*n,n,n);g.clip();
-  if(generated){
-   // Measured source attachment centers at y=31/225: align elbow and wrist
-   // axes; soften the overlapping cut ends once, never per live frame.
-   g.translate(kind*n,tone*n);g.save();
-   const shift=[-26.5,-17.2,-12.5,6.5,12.5][kind],shear=[.126,.085,0,0,0][kind];
-   g.transform(1,0,shear,1,shift,0);
-   g.drawImage(source,(kind%3)*n,Math.floor(kind/3)*n,n,n,0,0,n,n);g.restore();
-   g.globalCompositeOperation='destination-in';
-   const fade=g.createLinearGradient(0,0,0,n),stops=kind<2?[[0,0],[.035,0],[.115,1],[.86,1],[.95,0],[1,0]]:[[0,1],[.86,1],[.95,0],[1,0]];
-   for(const [p,a] of stops)fade.addColorStop(p,'rgba(255,255,255,'+a+')');g.fillStyle=fade;g.fillRect(0,0,n,n);
-   if(kind===1){g.beginPath();g.moveTo(0,0);g.lineTo(n,0);g.lineTo(n,n*.72);g.bezierCurveTo(n*.74,n*.81,n*.68,n*.91,n*.62,n);g.lineTo(n*.38,n);g.bezierCurveTo(n*.32,n*.91,n*.26,n*.81,0,n*.72);g.closePath();g.fillStyle='#fff';g.fill();}
-   if(tone!==1){g.globalCompositeOperation='source-atop';g.fillStyle=tone===0?'rgba(0,0,0,.19)':'rgba(235,235,238,.16)';g.fillRect(0,0,n,n);}
-  }else{
+ if(generated){
+  const tile=stageCanvas(c,n,n),tg=tile.getContext('2d');
+  for(let kind=0;kind<5;kind++){
+   tg.clearRect(0,0,n,n);tg.save();
+   // Align the original elbow/wrist axes once, before creating the tones.
+   tg.save();const shift=[-26.5,-17.2,-12.5,6.5,12.5][kind],shear=[.126,.085,0,0,0][kind];
+   tg.transform(1,0,shear,1,shift,0);
+   tg.drawImage(source,(kind%3)*n,Math.floor(kind/3)*n,n,n,0,0,n,n);tg.restore();
+   tg.globalCompositeOperation='destination-in';
+   const fade=tg.createLinearGradient(0,0,0,n),stops=kind<2?[[0,0],[.035,0],[.115,1],[.86,1],[.95,0],[1,0]]:[[0,1],[.86,1],[.95,0],[1,0]];
+   for(const [p,a] of stops)fade.addColorStop(p,'rgba(255,255,255,'+a+')');tg.fillStyle=fade;tg.fillRect(0,0,n,n);
+   if(kind===1){tg.beginPath();tg.moveTo(0,0);tg.lineTo(n,0);tg.lineTo(n,n*.72);tg.bezierCurveTo(n*.74,n*.81,n*.68,n*.91,n*.62,n);tg.lineTo(n*.38,n);tg.bezierCurveTo(n*.32,n*.91,n*.26,n*.81,0,n*.72);tg.closePath();tg.fillStyle='#fff';tg.fill();}
+   tg.restore();
+   const original=tg.getImageData(0,0,n,n);
+   for(let tone=0;tone<3;tone++){
+    const pixels=g.createImageData(n,n);pixels.data.set(cyanCrowdDetailTone(original.data,tone));
+    g.putImageData(pixels,kind*n,tone*n);
+   }
+  }
+ }else{
+  for(let tone=0;tone<3;tone++)for(let kind=0;kind<5;kind++){
+   g.save();g.beginPath();g.rect(kind*n,tone*n,n,n);g.clip();
    g.translate((kind+.5)*n,(tone+1)*n-n*.16/1.32);
-   g.scale(n,n/1.32);cyanCrowdPaintDetail(g,kind,tone);
-  }g.restore();
+   g.scale(n,n/1.32);cyanCrowdPaintDetail(g,kind,tone);g.restore();
+  }
  }
  cyanCrowdDetailCache.set(key,atlas);return atlas;
 }
