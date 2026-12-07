@@ -7587,11 +7587,15 @@ function mysticWax(c,t,d){
  nightDriveGlow(c,x,y-19,48+20*d.flare,89+25*d.flare,'255,251,211',Math.pow(d.flare,1.6)*.94);
  c.restore();c.restore();
 }
+const mysticDustSeeds=Array.from({length:92},(_,i)=>({
+ x:150+778*stageHash(i,1,3241),y:stageHash(i,2,3242)*550,speed:3+5*stageHash(i,3,3243),
+ r:.42+Math.pow(stageHash(i,4,3244),5)*12
+}));
 function mysticDust(c,t,d){
  c.save();c.globalCompositeOperation='screen';
- for(let i=0;i<92;i++){
-  const x=150+778*stageHash(i,1,3241)+14*Math.sin(t*.18+i*1.3),y=18+((stageHash(i,2,3242)*550-t*(3+5*stageHash(i,3,3243)))%550+550)%550;
-  const r=.42+Math.pow(stageHash(i,4,3244),5)*12,dist=Math.hypot((x-540)/330,(y-220)/260),light=Math.exp(-dist*dist*1.4);
+ for(let i=0;i<mysticDustSeeds.length;i++){
+  const seed=mysticDustSeeds[i],x=seed.x+14*Math.sin(t*.18+i*1.3),y=18+((seed.y-t*seed.speed)%550+550)%550;
+  const r=seed.r,dist=Math.hypot((x-540)/330,(y-220)/260),light=Math.exp(-dist*dist*1.4);
   const fade=clamp(Math.min((y-18)/22,(568-y)/22)),alpha=(.028+.24*light+.14*d.flame*light+.20*d.flare*light)*(.60+.40*Math.sin(t*.37+i)**2)*fade;
   if(r>2.4)nightDriveGlow(c,x,y,r*1.5,r*1.5,'150,122,77',alpha*.55);else{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle='rgba(224,204,157,'+alpha+')';c.fill();}
  }c.restore();
@@ -8043,12 +8047,15 @@ function neonHexRibs(c,d,art){
  }
 }
 export function neonHexCover(images={}){return images.cover||images['neon-hex-dj.webp']||null;}
+const neonHexStarSeeds=Array.from({length:118},(_,i)=>({
+ x:stageHash(i,1,3521)*1082,y:stageHash(i,2,3522)*604,r:.45+1.65*stageHash(i,4,3524),
+ speed:.45+1.2*stageHash(i,3,3523),alpha:.14+.52*stageHash(i,5,3525)
+}));
 function neonHexStars(c,t,d,art){
  if(art){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.24;c.drawImage(art,0,56,128,36,235,36,612,418);c.restore();}
- for(let i=0;i<118;i++){
-  const x=stageHash(i,1,3521)*1082,y=stageHash(i,2,3522)*604,r=.45+1.65*stageHash(i,4,3524);
-  const twinkle=.55+.45*Math.sin(t*(.45+1.2*stageHash(i,3,3523))+i*2.4)**2;
-  c.fillStyle='rgba(216,232,255,'+((.14+.52*stageHash(i,5,3525))*twinkle*(.88+.12*d.energy))+')';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+ for(let i=0;i<neonHexStarSeeds.length;i++){
+  const {x,y,r,speed,alpha}=neonHexStarSeeds[i],twinkle=.55+.45*Math.sin(t*speed+i*2.4)**2;
+  c.fillStyle='rgba(216,232,255,'+(alpha*twinkle*(.88+.12*d.energy))+')';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
  }
 }
 function neonHexText(c,m,key,b,weight){
@@ -8644,11 +8651,19 @@ const cyanCrowdSpectrumGeometry=Array.from({length:128},(_,i)=>{
 });
 export function cyanCrowdSpectrum(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),attack=clamp(Number(s.onset)||0),bass=clamp(Number(s.bass)||0);
- const samples=cyanCrowdSpectrumGeometry.map(({j,angle,env,notch,variation,oj,outerEnv})=>{
+ // Both mirror halves and all four outer quadrants use the same measured bins.
+ const levels=new Array(64),bars=new Array(64),edges=new Array(64),outer=new Array(32);
+ for(let j=0;j<64;j++){
   const v=b[j],local=.82*v+.09*(b[Math.max(0,j-1)]+b[Math.min(63,j+1)]);
-  const ov=Math.max(b[2*oj],b[2*oj+1])*.72+(b[2*oj]+b[2*oj+1])*.14;
-  return {angle,level:local,bar:4+env*notch*variation*95*Math.pow(v,1.13),edge:29+env*notch*variation*93*Math.pow(Math.max(v*.92,local),1.10),outer:3+outerEnv*72*Math.pow(ov,1.12)};
- });
+  levels[j]=local;bars[j]=Math.pow(v,1.13);edges[j]=Math.pow(Math.max(v*.92,local),1.10);
+ }
+ for(let j=0;j<32;j++){
+  const ov=Math.max(b[2*j],b[2*j+1])*.72+(b[2*j]+b[2*j+1])*.14;
+  outer[j]=Math.pow(ov,1.12);
+ }
+ const samples=cyanCrowdSpectrumGeometry.map(({j,angle,env,notch,variation,oj,outerEnv})=>({
+  angle,level:levels[j],bar:4+env*notch*variation*95*bars[j],edge:29+env*notch*variation*93*edges[j],outer:3+outerEnv*72*outer[oj]
+ }));
  return {samples,pulse:clamp(Math.max(bass*.87,attack)),attack};
 }
 export function cyanCrowdZoom(s){const pulse=clamp(Math.max((Number(s.bass)||0)*.87,Number(s.onset)||0));return 1+.105*pulse;}
@@ -8835,9 +8850,16 @@ export function cyanCrowdSilhouette(alpha,w,h){
   if(area(sum,x0,y0,x1,y1)>=count*.98){core[y*w+x]=1;coreCount++;}
  }
  if(coreCount<Math.max(8,n*.015))return alpha.slice();
- let best=[];for(let i=0;i<n;i++)if(core[i]===1){let head=0,tail=1;queue[0]=i;core[i]=2;
-  while(head<tail){const j=queue[head++],x=j%w;for(const k of [x?j-1:-1,x+1<w?j+1:-1,j-w,j+w])if(k>=0&&k<n&&core[k]===1){core[k]=2;queue[tail++]=k;}}
-  if(tail>best.length)best=Array.from(queue.subarray(0,tail));
+ let best=new Int32Array(0);for(let i=0;i<n;i++)if(core[i]===1){let head=0,tail=1;queue[0]=i;core[i]=2;
+  while(head<tail){
+   const j=queue[head++],x=j%w;
+   // Preserve left/right/up/down visitation and ties; no temporary neighbour array.
+   if(x&&core[j-1]===1){core[j-1]=2;queue[tail++]=j-1;}
+   if(x+1<w&&j+1<n&&core[j+1]===1){core[j+1]=2;queue[tail++]=j+1;}
+   if(j>=w&&core[j-w]===1){core[j-w]=2;queue[tail++]=j-w;}
+   if(j+w<n&&core[j+w]===1){core[j+w]=2;queue[tail++]=j+w;}
+  }
+  if(tail>best.length)best=queue.slice(0,tail);
  }
  if(best.length<n*.012)return alpha.slice();
  core.fill(0);for(const i of best)core[i]=1;

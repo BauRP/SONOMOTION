@@ -2088,6 +2088,63 @@ function originalChromeSpray(i,layer,t,l,band){
  const hero=cyanCrowdCast().find(p=>p.id===19);assert.equal(hero.hero,1);for(let t=0;t<15;t+=.25){const v=cyanCrowdPose(hero,t,{bass:.55,energy:.6});assert(v.left.reach>=.82);assert(v.right.reach===0);}
  const cast=cyanCrowdCast();assert.equal(cast.length,20);assert.equal(new Set(cast.map(p=>p.id)).size,20);assert.equal(new Set(cast.map(p=>p.body)).size,20);assert.equal(new Set(cast.map(p=>p.rate)).size,20);assert.equal(new Set(cast.map(p=>p.role)).size,7);for(const p of cast){const a=cyanCrowdPose(p,1,emptySignal()),b=cyanCrowdPose(p,1.35,emptySignal());assert.notDeepEqual(a,b);assert.deepEqual(a,cyanCrowdPose(p,1,emptySignal()));assert.equal(a.pulse,0);for(let i=0;i<120;i++){const q=cyanCrowdPose(p,i/60,emptySignal()),next=cyanCrowdPose(p,(i+1)/60,emptySignal());for(const key of ['left','right']){assert.equal(q[key].lift,1);assert(Math.abs(q[key].angle-next[key].angle)<.24);const side=key==='left'?-1:1,g=cyanCrowdArmGeometry(p.size*p.armScale,side,q[key]),n=cyanCrowdArmGeometry(p.size*p.armScale,side,next[key]);assert(q[key].bend>=.025&&q[key].bend<=.65);for(let j=0;j<3;j++){assert(Math.abs(Math.hypot(g.points[j+1][0]-g.points[j][0],g.points[j+1][1]-g.points[j][1])-g.lengths[j])<1e-8);assert(g.points[j+1].every(Number.isFinite));}assert(Math.hypot(g.points[3][0]-n.points[3][0],g.points[3][1]-n.points[3][1])<p.size*.30);}}}assert(cyanCrowdDjPose(1.7).x>cyanCrowdDjPose(5.1).x);assert(new Set(cast.map(p=>cyanCrowdCall(p,1.4).toFixed(5))).size>=5);for(const p of cast){assert.equal(cyanCrowdCall(p,0),0);for(let i=0;i<120;i++){const t=i/60,q=cyanCrowdPose(p,t,emptySignal()),n=cyanCrowdPose(p,t+1/60,emptySignal());assert(q.call>=0&&q.call<=1);assert(Math.abs(q.call-n.call)<.1);assert.equal(q.pulse,0);assert(cyanCrowdVisible(p,q,null));}}const view=cyanCrowdStageView(720,1280,360,640,1.105,1280/604);assert(view.left>0&&view.right<1078);assert(cast.some(p=>!cyanCrowdVisible(p,cyanCrowdPose(p,1,emptySignal()),view)));
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
+ // Keep the previous per-needle formula and component traversal as exact references.
+ {
+ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),TAU=Math.PI*2;
+ function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ const cyanCrowdSpectrumGeometry=Array.from({length:128},(_,i)=>{
+ const j=i<64?i:127-i,angle=-Math.PI/2+(i+.5)*TAU/128;
+ const env=.20+.80*Math.exp(-Math.pow(j/19,1.55)),notch=.25+.75*clamp(j/3),variation=.68+.32*stageHash(j,3,2851);
+ const quadrant=i%64,side=Math.min(Math.abs(quadrant-31.5),31.5),oj=Math.min(31,Math.floor(side));
+ return {j,angle,cos:Math.cos(angle),sin:Math.sin(angle),env,notch,variation,oj,
+  outerEnv:.19+.81*Math.exp(-Math.pow(oj/10.5,1.65)),rim:stageHash(i,4,2852)>.91?7:0,
+  edgeNoise:i%2===0?stageHash(i/2,5,2853)*5:0};
+});
+ function referenceCrowdSpectrum(s){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),attack=clamp(Number(s.onset)||0),bass=clamp(Number(s.bass)||0);
+ const samples=cyanCrowdSpectrumGeometry.map(({j,angle,env,notch,variation,oj,outerEnv})=>{
+  const v=b[j],local=.82*v+.09*(b[Math.max(0,j-1)]+b[Math.min(63,j+1)]);
+  const ov=Math.max(b[2*oj],b[2*oj+1])*.72+(b[2*oj]+b[2*oj+1])*.14;
+  return {angle,level:local,bar:4+env*notch*variation*95*Math.pow(v,1.13),edge:29+env*notch*variation*93*Math.pow(Math.max(v*.92,local),1.10),outer:3+outerEnv*72*Math.pow(ov,1.12)};
+ });
+ return {samples,pulse:clamp(Math.max(bass*.87,attack)),attack};
+}
+ function referenceCrowdSilhouette(alpha,w,h){
+ const n=w*h,rx=Math.max(1,Math.round(w*.033)),ry=Math.max(2,Math.round(h*.052)),stride=w+1;
+ const sum=new Int32Array(stride*(h+1));
+ function integral(dst,src,threshold){dst.fill(0);for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=src[y*w+x]>=threshold?1:0;dst[(y+1)*stride+x+1]=dst[y*stride+x+1]+row;}}}
+ const area=(a,x0,y0,x1,y1)=>a[y1*stride+x1]-a[y0*stride+x1]-a[y1*stride+x0]+a[y0*stride+x0];
+ integral(sum,alpha,96);
+ const core=new Uint8Array(n),queue=new Int32Array(n);let coreCount=0;
+ for(let y=0;y<h;y++)for(let x=rx;x<w-rx;x++){
+  const x0=x-rx,x1=x+rx+1,y0=Math.max(0,y-ry),y1=Math.min(h,y+ry+1),count=(x1-x0)*(y1-y0);
+  if(area(sum,x0,y0,x1,y1)>=count*.98){core[y*w+x]=1;coreCount++;}
+ }
+ if(coreCount<Math.max(8,n*.015))return alpha.slice();
+ let best=[];for(let i=0;i<n;i++)if(core[i]===1){let head=0,tail=1;queue[0]=i;core[i]=2;
+  while(head<tail){const j=queue[head++],x=j%w;for(const k of [x?j-1:-1,x+1<w?j+1:-1,j-w,j+w])if(k>=0&&k<n&&core[k]===1){core[k]=2;queue[tail++]=k;}}
+  if(tail>best.length)best=Array.from(queue.subarray(0,tail));
+ }
+ if(best.length<n*.012)return alpha.slice();
+ core.fill(0);for(const i of best)core[i]=1;
+ integral(sum,core,1);
+ const out=new Uint8ClampedArray(n),dx=rx+2,dy=ry+2;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;if(!alpha[i])continue;
+  if(area(sum,Math.max(0,x-dx),Math.max(0,y-dy),Math.min(w,x+dx+1),Math.min(h,y+dy+1)))out[i]=alpha[i];
+ }
+ return out;
+}
+ const {cyanCrowdSilhouette}=await import('../web/engine.js');
+ for(let i=0;i<128;i++){
+  const s={bands:Array.from({length:64},(_,j)=>i<64?Number(i===j):Math.sin(i*3.1+j*.72)*.8+.4),bass:(i%11)/10,onset:(i%7)/6};
+  assert.deepEqual(cyanCrowdSpectrum(s),referenceCrowdSpectrum(s));
+ }
+ for(const [w,h] of [[1,1],[16,24],[64,64],[160,160]])for(let k=0;k<4;k++){
+  const alpha=Uint8ClampedArray.from({length:w*h},(_,i)=>{const x=i%w,y=Math.floor(i/w);return k===0?255:k===1?0:k===2?Math.round((Math.sin(i*7.1)+1)*127):((x>w*.1&&x<w*.45||x>w*.56&&x<w*.91)&&y>h*.05&&y<h*.94)?255:0;});
+  assert.deepEqual(cyanCrowdSilhouette(alpha,w,h),referenceCrowdSilhouette(alpha,w,h));
+ }
+ }
  const quiet=cyanCrowdSpectrum(q);assert.equal(quiet.samples.length,128);assert.equal(quiet.pulse,0);assert(quiet.samples.every(p=>p.bar===4&&p.edge===29&&p.outer===3));assert.equal(cyanCrowdZoom(q),1);assert.equal(cyanCrowdClock(6.9),'00 : 06');assert.equal(cyanCrowdClock(65.1),'01 : 05');
  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const d=cyanCrowdSpectrum(s);assert(d.samples.some(p=>p.bar>4));assert(d.samples.some(p=>p.outer>3));for(let j=0;j<64;j++)assert.equal(d.samples[j].bar,d.samples[127-j].bar);}
  const peak=emptySignal();peak.bass=1;peak.onset=1;peak.bands.fill(1);assert(Math.abs(cyanCrowdZoom(peak)-1.105)<1e-10);
