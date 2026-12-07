@@ -1850,7 +1850,15 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
 {
  const {sunsetVinylLayout,sunsetVinylIntro,sunsetVinylPose,sunsetVinylWave}=await import('../web/engine.js');
- const {vinylBandLevels,vinylAssetGeometry,vinylRecordSourceRect,vinylSpectrumBounds}=await import('../web/engine.js');
+ const {vinylBandLevels,vinylAssetGeometry,vinylRecordSourceRect,vinylSpectrumBounds,vinylClockTrack}=await import('../web/engine.js');
+  for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[720,720],[720,900]]){
+   const l=sunsetVinylLayout(w,h),b=l.wave;
+   for(const label of [0,60,120,300,1000]){
+    const q=vinylClockTrack(b.x,b.w*.85,b.x+b.w,label*l.k,8*l.k);
+    assert(q.width>=b.w*.85*.55-1e-8&&q.width<=b.w*.85+1e-8);
+    assert(q.labelX>=b.x+q.width&&q.labelX+q.labelMax<=b.x+b.w+1e-8);
+   }
+  }
  for(const size of [384,512,1024,1254]){const q=vinylRecordSourceRect(size,size);assert(q.x>0&&q.y>0&&q.w===q.h&&q.x+q.w<size);}
  assert.equal(vinylAssetGeometry('sleeve',384).cx,.373);assert.equal(vinylAssetGeometry('sleeve',1024).cx,.495);
  for(const k of [.5,1,2])for(const n of [0,20,100]){const b=vinylSpectrumBounds(120*k,80*k,n*k,50*k,k);assert(b.up<=32*k&&b.up>=0&&b.down===50*k);}
