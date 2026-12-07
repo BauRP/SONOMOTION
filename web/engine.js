@@ -9497,33 +9497,58 @@ export function violetOrbitDrive(s,t){
  return {levels,pulse,phase,captionPhase};
 }
 // Spectrum is independent of the rotating optical lobe: every real bin stays visible.
-const violetLivePlan=Array.from({length:192},(_,i)=>{const j=i<96?i:191-i,u=j*63/95;return {a:i*TAU/192,u,j:Math.floor(u),mix:u-Math.floor(u)};});
+// The mirrored half shares measured amplitudes; only its optical phase is independent.
+const violetLiveHalfPlan=Array.from({length:96},(_,i)=>{
+ const u=i*63/95,j=Math.floor(u);
+ return {j,mix:u-j,gain:1+.34*clamp((u-12)/18)+.48*clamp((u-36)/22)};
+});
+const violetLivePlan=Array.from({length:192},(_,i)=>({a:i*TAU/192,half:i<96?i:191-i}));
+function violetSoftGain(v,gain,power){const x=Math.pow(v,power);return clamp(x*gain/(1+(gain-1)*x));}
 export function violetOrbitLiveSpectrum(s,t){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- const d=violetOrbitDrive(s,t),phase=d.phase;
- const values=violetLivePlan.map(({a,u,j,mix},i)=>{
+ const now=Math.max(0,Number.isFinite(t)?t:0),phase=now*1.70+3.72,captionPhase=now*.84;
+ const pulse=clamp(Math.max(Number(s.bass)||0,(Number(s.onset)||0)*.85,(Number(s.beat)||0)*.58));
+ const measured=violetLiveHalfPlan.map(({j,mix,gain})=>{
   const v=bands[j]+(bands[Math.min(63,j+1)]-bands[j])*mix;
-  const gain=1+.34*clamp((u-12)/18)+.48*clamp((u-36)/22);
-  const live=clamp(Math.pow(v,.68)*gain);
   const near=Math.max(v,bands[Math.max(0,j-1)]*.68,bands[Math.min(63,j+1)]*.68);
-  const lift=clamp(Math.pow(near,.71)*gain);
-  const sweep=.22+.78*Math.pow(Math.max(0,Math.cos(a-phase)),4);
-  const opposite=.17+.83*Math.pow(Math.max(0,Math.cos(a-phase-Math.PI)),5);
-  const ripple=.62+.38*Math.pow(.5+.5*Math.cos((a-phase)*7),2);
-  return {...d.levels[i],tick:live,outer:lift*sweep*ripple,secondary:.68*lift*opposite*ripple,
-   inner:lift*(.36+.64*Math.pow(Math.max(0,Math.cos(a-phase+.7)),3)),
-   innerFill:lift*Math.pow(Math.max(0,Math.cos(a-phase+1.5)),6)};
+  return {v,live:violetSoftGain(v,gain,.68),lift:violetSoftGain(near,gain,.71)};
  });
- return {...d,levels:values};
+ const levels=violetLivePlan.map(({a,half})=>{
+  const {v,live,lift}=measured[half],angle=a-phase;
+  const sweep=.22+.78*Math.pow(Math.max(0,Math.cos(angle)),4);
+  const opposite=.17+.83*Math.pow(Math.max(0,Math.cos(angle-Math.PI)),5);
+  const ripple=.62+.38*Math.pow(.5+.5*Math.cos(angle*7),2);
+  return {a,level:v,outer:lift*sweep*ripple,secondary:.68*lift*opposite*ripple,
+   inner:lift*(.36+.64*Math.pow(Math.max(0,Math.cos(angle+.7)),3)),
+   innerFill:lift*Math.pow(Math.max(0,Math.cos(angle+1.5)),6),tick:live};
+ });
+ return {levels,pulse,phase,captionPhase};
+}
+export function violetOrbitWaveContour(l,s,d){
+ const wave=Array.from({length:64},(_,i)=>{const v=Number(s.wave?.[i]);return Number.isFinite(v)?clamp(v,-1,1):0;});
+ return violetLivePlan.map(({a,half},i)=>{
+  const {j,mix}=violetLiveHalfPlan[half],v=wave[j]+(wave[Math.min(63,j+1)]-wave[j])*mix,q=d.levels[i];
+  return violetOrbitPoint(l,a,(234+q.inner*25+v*13)*l.k,l.plane-(q.inner*12+v*7)*l.k);
+ });
 }
 export function violetOrbitPuckPose(l,d,t){
- const scale=1+.025*d.pulse, width=354*l.k*scale,height=width*153/192;
- return {x:l.cx+9*l.k-width/2,y:l.cy+30*l.k-height/2-12*l.k*d.pulse-1.6*l.k*Math.sin(t*1.4),width,height};
+ const scale=1+.025*d.pulse, width=350*l.k*scale,height=width*407/512;
+ return {x:l.cx+9*l.k-width/2,y:l.cy+30*l.k-height/2-12*l.k*d.pulse-1.6*l.k*Math.sin((Number.isFinite(t)?t:0)*1.4),width,height};
 }
 function violetOrbitArc(c,l,r,z,a0,a1,color,width){const pts=[],count=Math.max(2,Math.ceil((a1-a0)*45));for(let i=0;i<=count;i++)pts.push(violetOrbitPoint(l,a0+(a1-a0)*i/count,r,z));line(c,pts,color,width);}
 function violetOrbitEllipse(c,l,r,z,fill,stroke=null,width=1){c.save();c.translate(l.cx,l.cy+z);c.rotate(l.tilt);c.scale(1,l.flatten);circle(c,0,0,r,fill,stroke,width);c.restore();}
 function violetOrbitHue(a,phase,alpha=1){const u=Math.pow(.5+.5*Math.cos(a-phase-.85),4);return 'rgba('+Math.round(232+23*u)+','+Math.round(34+180*u)+','+Math.round(194-116*u)+','+alpha+')';}
-function violetOrbitRibbon(c,l,d,r,z,kind){
+function violetOrbitRim(c,l,d,r,z){
+ const a=violetOrbitPoint(l,d.phase,r,z),b=violetOrbitPoint(l,d.phase+Math.PI,r,z);
+ const color=c.createLinearGradient(...a,...b);
+ color.addColorStop(0,'#c1eaff');color.addColorStop(.23,'#fe9da2');color.addColorStop(.43,'#ffc57d');
+ color.addColorStop(.62,'#f16be7');color.addColorStop(.85,'#b529ef');color.addColorStop(1,'#fd6ddf');
+ c.save();c.globalCompositeOperation='screen';c.beginPath();
+ for(let i=0;i<192;i++){const q=violetOrbitPoint(l,i*TAU/192,r,z);if(i)c.lineTo(...q);else c.moveTo(...q);}
+ c.closePath();c.strokeStyle=color;c.shadowColor='#fc44e6';c.shadowBlur=18*l.k;c.lineWidth=5*l.k;c.globalAlpha=.56;c.stroke();
+ c.shadowBlur=0;c.globalAlpha=.94;c.lineWidth=2.4*l.k;c.stroke();c.restore();
+}
+function violetOrbitRibbon(c,l,d,r,z,kind,optics=null){
  const k=l.k,inner=kind==='inner',pink=kind==='pink',key=inner?'innerFill':pink?'secondary':'outer',amp=inner?37:pink?92:178;
  const base=[],crest=[];for(const q of d.levels){const v=q[key],a=q.a;base.push(violetOrbitPoint(l,a,r,z));crest.push(violetOrbitPoint(l,a,r+amp*k*v,z-(inner?12:pink?19:38)*k*v));}
  if(!d.levels.some(q=>q[key]>.001))return;
@@ -9534,6 +9559,12 @@ function violetOrbitRibbon(c,l,d,r,z,kind){
  if(inner||pink){optical.addColorStop(0,'rgba(207,51,231,.72)');optical.addColorStop(.48,'rgba(255,44,192,.82)');optical.addColorStop(1,'rgba(253,211,154,.83)');}
  else {optical.addColorStop(0,'rgba(175,229,252,.98)');optical.addColorStop(.5,'rgba(83,205,255,.89)');optical.addColorStop(1,'rgba(175,229,252,.96)');}
  c.fillStyle=optical;c.fill('evenodd');c.shadowBlur=0;
+ // Generated optical palette only, clipped to the measured moving ribbon. No baked peaks.
+ if(optics){
+  const a=violetOrbitPoint(l,d.phase,r,z),b=violetOrbitPoint(l,d.phase+Math.PI,r,z);
+  c.save();c.clip('evenodd');c.translate(l.cx,l.cy+z);c.rotate(Math.atan2(a[1]-b[1],a[0]-b[0]));
+  c.globalAlpha=.26;c.drawImage(optics,0,inner||pink?16:0,256,16,-r*1.6,-r*1.6,r*3.2,r*3.2);c.restore();
+ }
  line(c,[...crest,crest[0]],inner?'rgba(255,125,227,.38)':pink?'rgba(255,120,220,.36)':'rgba(173,239,255,.50)',(inner?.8:1.1)*k);c.restore();
 }
 function violetOrbitCaption(c,m,key,l,r,phase,color,size){
@@ -9547,24 +9578,30 @@ function violetOrbit(c,w,h,s,t,m,images={}){
  const l=violetOrbitLayout(w,h),k=l.k,d=violetOrbitLiveSpectrum(s,t),z=l.plane;
  rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#62157f'],[.43,'#65178a'],[.70,'#57158d'],[1,'#51117b']]));
  const atmosphere=images['violet-orbit-atmosphere.webp'];
- if(atmosphere){c.save();c.globalAlpha=.36;c.drawImage(atmosphere,0,0,w,h);c.restore();}
+ if(atmosphere){const ratio=Math.max(w/512,h/288),aw=512*ratio,ah=288*ratio;c.save();c.globalAlpha=.48;c.drawImage(atmosphere,(w-aw)/2,(h-ah)/2,aw,ah);c.restore();}
+ const optics=images['violet-orbit-optics.webp'];
  nightDriveGlow(c,l.cx-210*k,l.cy+75*k,500*k,320*k,'167,35,188',.24);nightDriveGlow(c,l.cx+275*k,l.cy-175*k,460*k,300*k,'81,21,191',.32);
  for(const [r,alpha,thick] of [[738,.32,2.8],[610,.14,1.3],[443,.25,1.2],[343,.33,1.1],[280,.30,1.4],[218,.28,1]])violetOrbitArc(c,l,r*k,z,0,TAU,'rgba(205,100,234,'+alpha+')',thick*k);
  for(const r of [296,458,632])for(let i=0;i<150;i++){const a=i*TAU/150+d.captionPhase*(r===296?.14:-.07),pt=violetOrbitPoint(l,a,r*k,z),v=stageHash(i,r,2860);circle(c,pt[0],pt[1],(.75+v*.85)*k,'rgba(211,145,249,'+(.12+v*.25)+')');}
- c.save();c.globalCompositeOperation='screen';c.shadowBlur=12*k;c.shadowColor='#ff28bd';for(let i=0;i<120;i++){const a=i*TAU/120,b=(i+1.08)*TAU/120;violetOrbitArc(c,l,550*k,z,a,b,violetOrbitHue(a,d.phase,.90),4.1*k);}c.restore();
- // All 192 positions include real mid/high peaks. Two batched strokes keep CPU cost bounded.
+ violetOrbitRim(c,l,d,550*k,z);
+ // Static guide marks are dim; separate live strokes stay legible even at high volume.
+ c.save();c.beginPath();for(const q of d.levels){const p=violetOrbitPoint(l,q.a,468*k,z),end=violetOrbitPoint(l,q.a,465*k,z);c.moveTo(...p);c.lineTo(...end);}
+ c.strokeStyle='rgba(201,156,244,.28)';c.lineWidth=1.1*k;c.stroke();c.restore();
  for(let group=0;group<3;group++){
   c.save();c.beginPath();for(let i=group;i<192;i+=3){
-   const q=d.levels[i],p=violetOrbitPoint(l,q.a,468*k,z),len=(2+q.tick*(i%3===0?88:58))*k;
-   const end=violetOrbitPoint(l,q.a,468*k-len,z-q.tick*22*k);
+   const q=d.levels[i];if(q.tick<=.001)continue;
+   const p=violetOrbitPoint(l,q.a,468*k,z),len=(2+q.tick*(group===0?112:76))*k;
+   const end=violetOrbitPoint(l,q.a,468*k-len,z-q.tick*26*k);
    c.moveTo(...p);c.lineTo(...end);
   }
-  c.strokeStyle=group===0?'rgba(175,229,252,.85)':group===1?'rgba(231,176,255,.52)':'rgba(207,81,231,.58)';
-  c.lineWidth=(group===0?2.4:1.35)*k;c.shadowColor=group===0?'#91d9ff':'#d344e8';c.shadowBlur=(group===0?4.5:2.5)*k;c.stroke();c.restore();
+  c.strokeStyle=group===0?'rgba(193,240,255,.95)':group===1?'rgba(237,193,255,.72)':'rgba(236,113,248,.74)';
+  c.lineWidth=(group===0?2.4:1.55)*k;c.shadowColor=group===0?'#91d9ff':'#d344e8';c.shadowBlur=(group===0?5:3)*k;c.stroke();c.restore();
  }
- violetOrbitRibbon(c,l,d,550*k,z,'pink');violetOrbitRibbon(c,l,d,550*k,z,'blue');
+ violetOrbitRibbon(c,l,d,550*k,z,'pink',optics);violetOrbitRibbon(c,l,d,550*k,z,'blue',optics);
  for(let layer=0;layer<2;layer++){const p=d.levels.map(q=>violetOrbitPoint(l,q.a,(218+layer*33+q.inner*39)*k,z-q.inner*(13+layer*12)*k));p.push(p[0]);line(c,p,layer?'rgba(199,132,247,.36)':'rgba(221,160,251,.53)',(layer?1.2:1.5)*k);}
- violetOrbitRibbon(c,l,d,210*k,z,'inner');violetOrbitCaption(c,m,'artist',l,253*k,d.captionPhase+2.62,'#ffc56f',32);violetOrbitCaption(c,m,'track',l,253*k,d.captionPhase+2.62+Math.PI,'#e7c2f5',29);
+ violetOrbitRibbon(c,l,d,210*k,z,'inner',optics);
+ const contour=violetOrbitWaveContour(l,s,d);contour.push(contour[0]);line(c,contour,'rgba(182,207,255,.40)',1.2*k);
+ violetOrbitCaption(c,m,'artist',l,253*k,d.captionPhase+2.62,'#ffc56f',32);violetOrbitCaption(c,m,'track',l,253*k,d.captionPhase+2.62+Math.PI,'#e7c2f5',29);
  nightDriveGlow(c,l.cx+13*k,l.cy+z+27*k,207*k,120*k,'21,4,37',.55);
  const top={...l,cx:l.cx-5*k*d.pulse,cy:l.cy-15*k*d.pulse},radius=l.disc*(1+.025*d.pulse),depth=l.depth;
  const edgeAngle=Math.atan2(-Math.sin(top.tilt)*top.flatten,Math.cos(top.tilt));

@@ -93,8 +93,8 @@ try {
  for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;assert(jointPixels[i]<=jointRaw[i]);if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}
  const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d');for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=readRaster(rawCtx,col*160,row*160,160,160).data,b=readRaster(cleanCtx,col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=readRaster(detailCtx,col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
  const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia={};
- assert.deepEqual(violetPreset.assets,['violet-orbit-puck.webp','violet-orbit-atmosphere.webp']);
- for(const [name,width,height] of [['violet-orbit-puck.webp',192,153],['violet-orbit-atmosphere.webp',96,54]]){
+ assert.deepEqual(violetPreset.assets,['violet-orbit-puck.webp','violet-orbit-atmosphere.webp','violet-orbit-optics.webp']);
+ for(const [name,width,height] of [['violet-orbit-puck.webp',512,407],['violet-orbit-atmosphere.webp',512,288],['violet-orbit-optics.webp',256,32]]){
   const response=await fetch(base+'/asset/'+violetPreset.id+'/'+name);assert(response.ok,name);
   const data=Buffer.from(await response.arrayBuffer());
   const image=await createRequire(import.meta.url)('skia-canvas').loadImage(data);
@@ -120,6 +120,11 @@ try {
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),context+' non-deterministic');
     if(p.id==='37-cyan-crowd'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated crowd ignored');const oldCrowd={...sceneMedia};delete oldCrowd['cyan-crowd-people.webp'];render(ctx,p,m,loud,1,w,h,oldCrowd);assert(!b.equals(canvas.toBufferSync('png')),'Unique generated identities ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Crowd frozen in silence');render(ctx,p,m,quiet,1,w,h,{...sceneMedia,background:cover});assert(!a.equals(canvas.toBufferSync('png')),'Personal background ignored');const custom={...sceneMedia,background:cover},plainModel={...m};render(ctx,p,plainModel,loud,1,w,h,sceneMedia);const stock=canvas.toBufferSync('png');plainModel[APPEARANCE]={photo:{background:{opacity:0}}};render(ctx,p,plainModel,loud,1,w,h,custom);assert(stock.equals(canvas.toBufferSync('png')),'Transparent custom image must restore live scene');
       render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});const fast=canvas.toBufferSync('png');assert(fast.length>1000);render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});assert(fast.equals(canvas.toBufferSync('png')),'Preview cache must be deterministic');render(ctx,p,m,loud,1.4,w,h,sceneMedia,{preview:true});assert(!fast.equals(canvas.toBufferSync('png')),'Preview must remain animated');render(ctx,p,m,quiet,1,w,h,sceneMedia,{preview:true});assert(!fast.equals(canvas.toBufferSync('png')),'Preview must react to sound');render(ctx,p,m,loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Preview must not change export rendering');}
+    if(p.id==='38-violet-orbit'){
+      for(const key of Object.keys(violetMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' must affect live frame');}
+      render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Violet optics must move in silence');
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Violet preview/export must match');
+    }
     if(p.id==='34-retro-lights'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated retro layers ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet star animation ignored');}
     if(p.id==='33-neon-hex'){for(const key of Object.keys(hexAssets)){const partial={...hexAssets};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' must affect raster');}render(ctx,p,m,loud,1,w,h,{...hexAssets,cover});assert(!b.equals(canvas.toBufferSync('png')),'Personal cover ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet stars not moving');}
     if(p.id==='32-blue-rock'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated rock photograph missing');render(ctx,p,m,loud,1,w,h,{cover});const userPhoto=canvas.toBufferSync('png');assert(!b.equals(userPhoto),'User avatar ignored');render(ctx,p,m,loud,1,w,h,{...sceneMedia,cover});assert(userPhoto.equals(canvas.toBufferSync('png')),'User avatar must override generated image');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Atmospheric motion missing');}
@@ -2842,4 +2847,28 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
   assert(peak(mid)>peak(low)&&peak(high)>peak(mid));
  }
  console.log('Violet live: 64 measured bands, mid/high gain, silence, deterministic time and 4 layouts PASS');
+}
+
+
+{
+ const {violetOrbitLiveSpectrum,violetOrbitLayout,violetOrbitWaveContour,violetOrbitPoint,violetOrbitPuckPose}=await import('../web/engine.js');
+ for(const t of [0,.016,1.3,3.7,14.9,21600]){
+  for(let bin=0;bin<64;bin++){
+   let last=-1;
+   for(const amp of [0,.02,.15,.35,.6,.8,.95,1]){
+    const s=emptySignal();s.bands[bin]=amp;
+    const d=violetOrbitLiveSpectrum(s,t),max=Math.max(...d.levels.map(q=>q.tick));
+    assert(max>last,'monotonic non-clipping bin '+bin);last=max;
+    for(let i=0;i<96;i++)assert.equal(d.levels[i].tick,d.levels[191-i].tick);
+    assert(d.levels.every(q=>Object.values(q).every(Number.isFinite)&&q.tick>=0&&q.tick<=1));
+   }
+  }
+  const s=emptySignal(),l=violetOrbitLayout(1080,604),d=violetOrbitLiveSpectrum(s,t);
+  const quiet=violetOrbitWaveContour(l,s,d);assert.equal(quiet.length,192);
+  assert.deepEqual(quiet,d.levels.map(q=>violetOrbitPoint(l,q.a,234*l.k,l.plane)));
+  s.wave[20]=1;const live=violetOrbitWaveContour(l,s,d);assert.notDeepEqual(live,quiet);
+  assert.deepEqual(live,violetOrbitWaveContour(l,s,d));
+  for(const [w,h] of [[1080,604],[720,1280],[720,720],[720,900]]){const z=violetOrbitPuckPose(violetOrbitLayout(w,h),d,t);assert(z.x>=0&&z.y>=0&&z.x+z.width<=w&&z.y+z.height<=h);}
+ }
+ console.log('Violet non-clipping 64-band drive, mirror, real waveform and composition PASS');
 }
