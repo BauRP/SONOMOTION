@@ -2311,3 +2311,32 @@ function oldsantaBeatDrive(s,t){
  }
  console.log('Shared spectrum, Violet Orbit and Santa Beat exact reference regression PASS');
 }
+
+// Compare optimized fixed cable geometry and spectrum to the original exact formulas.
+{
+ const {clamp,electricLayout,electricPulse,electricCable,electricPacket,electricSpectrum,electricDischarge}=await import('../web/engine.js');
+ const TAU=Math.PI*2;
+ function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ function stageNoise(x,y,seed){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);const A=stageHash(i,j,seed),B=stageHash(i+1,j,seed),C=stageHash(i,j+1,seed),D=stageHash(i+1,j+1,seed);return (A+(B-A)*u)*(1-v)+(C+(D-C)*u)*v;}
+ function oldelectricSpectrum(w,h,s){const l=electricLayout(w,h),p=electricPulse(s),points=[];for(let i=0;i<128;i++){const a=i/128*TAU-Math.PI/2,j=i%64,v=clamp(Number(s.bands?.[j])||0),top=Math.pow(Math.max(0,-Math.sin(a)),5),spike=Math.pow(v,1.15)*(.32+.68*Math.pow(Math.abs(Math.sin(i*2.79+1)),5)),r=l.r*(1.025+(.17+.45*top)*spike*(.55+.45*p.ring));points.push([l.x+Math.cos(a)*r,l.y+Math.sin(a)*r]);}return points;}
+ function oldelectricDischarge(w,h,s,t,side,vertical){
+ const {u}=electricLayout(w,h),q=electricPulse(s),out=[],arm=(side<0?0:2)+(vertical<0?0:1),n=144;
+ for(let i=0;i<=n;i++){
+  const f=i/n,[x,y]=electricCable(w,h,side,vertical,f),a=electricCable(w,h,side,vertical,Math.max(0,f-.004)),b=electricCable(w,h,side,vertical,Math.min(1,f+.004)),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+  const packet=electricPacket(f,t,arm),band=clamp(Number(s.bands?.[arm*16+Math.min(15,Math.floor(f*16))])||0);
+  const flicker=.73+.27*stageNoise(f*18,t*28,2940+arm),edge=Math.min(1,f*22,(1-f)*22);
+  // Irregular multi-scale ionization channel, without a sine-wave-shaped outline.
+  const rough=(stageNoise(f*37,t*18,2950+arm)-.5)*1.25+(stageNoise(i,t*34,2960+arm)-.5)*.85+(stageNoise(f*11,t*8,2970+arm)-.5)*.65;
+  const brightness=clamp(q.arc*(.045+.86*packet+.12*band)*flicker);
+  const jitter=u*(.004+.019*q.arc)*rough*edge*(.28+.72*packet);
+  out.push({x:x+nx*jitter,y:y+ny*jitter,brightness,f,nx,ny,tx:dx/len,ty:dy/len,packet});
+ }
+ return out;
+}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[1920,1080],[1280,720]])for(let k=0;k<66;k++){
+  const s=emptySignal();for(let j=0;j<64;j++)s.bands[j]=k===0?0:k===1?1:+(j===k-2);s.bass=k%11/10;s.onset=k%9/8;s.beat=k%5/4;
+  assert.deepEqual(electricSpectrum(w,h,s),oldelectricSpectrum(w,h,s));
+  for(const side of [-1,1])for(const vertical of [-1,1]){const t=[0,.03,2.7,21600][k%4];assert.deepEqual(electricDischarge(w,h,s,t,side,vertical),oldelectricDischarge(w,h,s,t,side,vertical));}
+ }
+ console.log('Electric exact spectrum and four-arm geometry regression PASS');
+}

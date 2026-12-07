@@ -4639,7 +4639,8 @@ function backstage(c,w,h,s,t,m,images){const l=backstageLayout(w,h),bg=backstage
 export function electricLayout(w,h){const u=Math.min(w,h),r=u*.241;return {u,x:w*.502,y:h*.505,r,title:{x:w*.5,y:h*.182,w:Math.min(w*.86,u*.49),h:u*.125,size:u*.112,safeInk:true},subtitle:{x:w*.5,y:h*.829,w:Math.min(w*.88,u*.51),h:u*.125,size:u*.112,safeInk:true}};}
 export function electricPulse(s){const bass=clamp(.68*(s.bass||0)+.32*(s.sub||0)),hit=clamp(.67*(s.onset||0)+.43*(s.beat||0)),power=clamp(.52*bass+.59*hit+.12*(s.energy||0));return {bass,hit,power,cone:1+.021*bass+.026*hit,cap:.234+.089*power,arc:Math.pow(clamp((.76*hit+.38*bass+.08*(s.energy||0)-.30)*2.05),1.15),ring:.25+.75*clamp(.54*bass+.46*hit)};}
 export function electricCable(w,h,side,vertical,f){const l=electricLayout(w,h),p=clamp(f),sign=side<0?-1:1,up=vertical<0?-1:1,edge=sign<0?0:w,x0=l.x+sign*l.r*.88,y0=l.y+up*l.r*.51,xm=l.x+sign*w*.29,ym=l.y+up*h*.200,xe=edge,ye=up<0?0:h;if(p===1)return [xe,ye];const a=p<.58,tt=a?p/.58:(p-.58)/(1-.58),z=1-tt,pts=a?[[x0,y0],[x0+sign*w*.065,y0+up*h*.078],[xm-sign*w*.075,ym],[xm,ym]]:[[xm,ym],[xm+sign*w*.075*(1-.58)/.58,ym],[xe-sign*w*.038,l.y+up*h*.36],[xe,ye]];return [z*z*z*pts[0][0]+3*z*z*tt*pts[1][0]+3*z*tt*tt*pts[2][0]+tt*tt*tt*pts[3][0],z*z*z*pts[0][1]+3*z*z*tt*pts[1][1]+3*z*tt*tt*pts[2][1]+tt*tt*tt*pts[3][1]];}
-export function electricSpectrum(w,h,s){const l=electricLayout(w,h),p=electricPulse(s),points=[];for(let i=0;i<128;i++){const a=i/128*TAU-Math.PI/2,j=i%64,v=clamp(Number(s.bands?.[j])||0),top=Math.pow(Math.max(0,-Math.sin(a)),5),spike=Math.pow(v,1.15)*(.32+.68*Math.pow(Math.abs(Math.sin(i*2.79+1)),5)),r=l.r*(1.025+(.17+.45*top)*spike*(.55+.45*p.ring));points.push([l.x+Math.cos(a)*r,l.y+Math.sin(a)*r]);}return points;}
+const electricSpectrumPlan=Array.from({length:128},(_,i)=>{const a=i/128*TAU-Math.PI/2;return {cos:Math.cos(a),sin:Math.sin(a),top:Math.pow(Math.max(0,-Math.sin(a)),5),envelope:.32+.68*Math.pow(Math.abs(Math.sin(i*2.79+1)),5)};});
+export function electricSpectrum(w,h,s){const l=electricLayout(w,h),p=electricPulse(s),points=[],levels=Array.from({length:64},(_,j)=>Math.pow(clamp(Number(s.bands?.[j])||0),1.15));for(let i=0;i<128;i++){const q=electricSpectrumPlan[i],spike=levels[i%64]*q.envelope,r=l.r*(1.025+(.17+.45*q.top)*spike*(.55+.45*p.ring));points.push([l.x+q.cos*r,l.y+q.sin*r]);}return points;}
 // The cable parameter runs from the speaker (0) to the corner (1).
 // Increasing time moves every luminous packet towards smaller f, i.e. into the speaker.
 export function electricPacket(f,t,arm){
@@ -4650,17 +4651,29 @@ export function electricPacket(f,t,arm){
  const second=Math.exp(-Math.pow(distance(.81)/.14,2));
  return clamp(.90*head+.48*tail+.62*second);
 }
-export function electricDischarge(w,h,s,t,side,vertical){
- const {u}=electricLayout(w,h),q=electricPulse(s),out=[],arm=(side<0?0:2)+(vertical<0?0:1),n=144;
+// One exact canvas size and four cable arms. Never quantize coordinates.
+let electricChannelGeometry=null;
+function electricChannelPlan(w,h,side,vertical){
+ if(!electricChannelGeometry||electricChannelGeometry.w!==w||electricChannelGeometry.h!==h)electricChannelGeometry={w,h,arms:new Array(4)};
+ const arm=(side<0?0:2)+(vertical<0?0:1);
+ if(electricChannelGeometry.arms[arm])return electricChannelGeometry.arms[arm];
+ const n=144,points=[];
  for(let i=0;i<=n;i++){
   const f=i/n,[x,y]=electricCable(w,h,side,vertical,f),a=electricCable(w,h,side,vertical,Math.max(0,f-.004)),b=electricCable(w,h,side,vertical,Math.min(1,f+.004)),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
-  const packet=electricPacket(f,t,arm),band=clamp(Number(s.bands?.[arm*16+Math.min(15,Math.floor(f*16))])||0);
-  const flicker=.73+.27*stageNoise(f*18,t*28,2940+arm),edge=Math.min(1,f*22,(1-f)*22);
+  points.push({f,x,y,nx,ny,tx:dx/len,ty:dy/len,band:arm*16+Math.min(15,Math.floor(f*16)),edge:Math.min(1,f*22,(1-f)*22)});
+ }
+ electricChannelGeometry.arms[arm]=points;return points;
+}
+export function electricDischarge(w,h,s,t,side,vertical){
+ const {u}=electricLayout(w,h),q=electricPulse(s),out=[],arm=(side<0?0:2)+(vertical<0?0:1),plan=electricChannelPlan(w,h,side,vertical);
+ for(let i=0;i<plan.length;i++){
+  const {f,x,y,nx,ny,tx,ty,band:bandIndex,edge}=plan[i],packet=electricPacket(f,t,arm),band=clamp(Number(s.bands?.[bandIndex])||0);
+  const flicker=.73+.27*stageNoise(f*18,t*28,2940+arm);
   // Irregular multi-scale ionization channel, without a sine-wave-shaped outline.
   const rough=(stageNoise(f*37,t*18,2950+arm)-.5)*1.25+(stageNoise(i,t*34,2960+arm)-.5)*.85+(stageNoise(f*11,t*8,2970+arm)-.5)*.65;
   const brightness=clamp(q.arc*(.045+.86*packet+.12*band)*flicker);
   const jitter=u*(.004+.019*q.arc)*rough*edge*(.28+.72*packet);
-  out.push({x:x+nx*jitter,y:y+ny*jitter,brightness,f,nx,ny,tx:dx/len,ty:dy/len,packet});
+  out.push({x:x+nx*jitter,y:y+ny*jitter,brightness,f,nx,ny,tx,ty,packet});
  }
  return out;
 }
@@ -5727,19 +5740,33 @@ function turbineBeam(c,cam,z,y,r,light,t,idx,art){
  }
  c.restore();
 }
+// Bounded world-space plan; projection and visibility still follow the live camera.
+let turbineGroundCache=null;
+function turbineGroundPlan(L,R,Z){
+ if(turbineGroundCache&&turbineGroundCache.L===L&&turbineGroundCache.R===R&&turbineGroundCache.Z===Z)return turbineGroundCache;
+ const marks=Array.from({length:4600},(_,k)=>{
+  const x=L+(R-L)*stageHash(k,1,1410),z=.5+(Z-.5)*stageHash(k,2,1411),size=.008+.125*Math.pow(stageHash(k,3,1412),2),n=stageHash(k,4,1413),cell=Math.sin(x*2.3+z*.8)*Math.sin(z*1.9-x*.4),g=cell>.24?3+Math.floor(n*2):cell<-.24?Math.floor(n*2):2+Math.floor(n*6);
+  return {x,z,size,g,aspect:.14+.32*n};
+ });
+ const patches=Array.from({length:200},(_,k)=>({x:L+(R-L)*stageHash(k,11,1450),z:1+(Z-1)*stageHash(k,12,1451),width:.10+.7*stageHash(k,13,1452),aspect:.06+.13*stageHash(k,14,1453)}));
+ return turbineGroundCache={L,R,Z,marks,patches};
+}
+const turbineWallSeeds=Array.from({length:2200},(_,k)=>[stageHash(k,4,1413),stageHash(k,5,1414),stageHash(k,6,1415)]);
+const turbineDustSeeds=Array.from({length:150},(_,k)=>[stageHash(k,8,1415),stageHash(k,9,1416),stageHash(k,10,1417)]);
 function turbineGround(c,cam,L,R,Z){
  // Irregular multi-scale concrete marks and wet patches in world coordinates.
  const groups=Array.from({length:8},()=>[]),colors=['#080b0e55','#11171d88','#282e35a0','#41495160','#56616d30','#10151b85','#20283290','#6b77802a'];
- for(let k=0;k<4600;k++){
-  const x=L+(R-L)*stageHash(k,1,1410),z=.5+(Z-.5)*stageHash(k,2,1411),p=turbineProject(cam,x,.008,z);if(!p)continue;
-  const d=z-cam.z,sz=cam.f/d*(.008+.125*Math.pow(stageHash(k,3,1412),2)),n=stageHash(k,4,1413),cell=Math.sin(x*2.3+z*.8)*Math.sin(z*1.9-x*.4),g=cell>.24?3+Math.floor(n*2):cell<-.24?Math.floor(n*2):2+Math.floor(n*6);
+ const plan=turbineGroundPlan(L,R,Z);
+ for(const {x,z,size,g,aspect} of plan.marks){
+  const p=turbineProject(cam,x,.008,z);if(!p)continue;
+  const d=z-cam.z,sz=cam.f/d*size;
   if(p[0]<-50||p[0]>cam.w+50||p[1]>cam.h+50)continue;
-  groups[g].push([p[0],p[1],Math.max(.5,Math.min(38,sz)),Math.max(.4,Math.min(10,sz*(.14+.32*n)))]);
+  groups[g].push([p[0],p[1],Math.max(.5,Math.min(38,sz)),Math.max(.4,Math.min(10,sz*aspect))]);
  }
  for(let g=0;g<groups.length;g++){c.beginPath();for(const [x,y,w,h] of groups[g]){c.moveTo(x-w*.48,y);c.lineTo(x-w*.21,y-h*.35);c.lineTo(x+w*.43,y-h*.15);c.lineTo(x+w*.51,y+h*.26);c.lineTo(x-w*.16,y+h*.54);c.closePath();}c.fillStyle=colors[g];c.fill();}
  for(let k=0;k<200;k++){
-  const x=L+(R-L)*stageHash(k,11,1450),z=1+(Z-1)*stageHash(k,12,1451),p=turbineProject(cam,x,.01,z);if(!p||p[0]<-100||p[0]>cam.w+100||p[1]>cam.h+100)continue;
-  const d=z-cam.z,ww=Math.min(cam.u*.25,cam.f/d*(.10+.7*stageHash(k,13,1452))),hh=ww*(.06+.13*stageHash(k,14,1453));c.save();c.translate(...p);c.scale(1,hh/ww);const a=c.createRadialGradient(0,0,0,0,0,ww);a.addColorStop(0,k%3?'#72849b1c':'#02040790');a.addColorStop(1,'#00000000');c.fillStyle=a;c.fillRect(-ww,-ww,ww*2,ww*2);c.restore();
+  const {x,z,width,aspect}=plan.patches[k],p=turbineProject(cam,x,.01,z);if(!p||p[0]<-100||p[0]>cam.w+100||p[1]>cam.h+100)continue;
+  const d=z-cam.z,ww=Math.min(cam.u*.25,cam.f/d*width),hh=ww*aspect;c.save();c.translate(...p);c.scale(1,hh/ww);const a=c.createRadialGradient(0,0,0,0,0,ww);a.addColorStop(0,k%3?'#72849b1c':'#02040790');a.addColorStop(1,'#00000000');c.fillStyle=a;c.fillRect(-ww,-ww,ww*2,ww*2);c.restore();
  }
 }
 function turbineCorridor(c,w,h,s,t,m,img={}){
@@ -5753,7 +5780,7 @@ function turbineCorridor(c,w,h,s,t,m,img={}){
  turbineRoomMaterials(c,cam,art,L,R,H,Z);
  if(!art)turbineGround(c,cam,L,R,Z);
  // Wall material marks, streaks and seams are anchored to the same perspective.
- for(let k=0;k<(art?500:2200);k++){const y=H*stageHash(k,4,1413),z=.6+(Z-.6)*stageHash(k,5,1414),p=turbineProject(cam,L+.005,y,z);if(!p||p[0]<-30||p[0]>w+30||p[1]<-30||p[1]>h+30)continue;const a=Math.min(13,cam.f/(z-cam.z)*(.018+.09*stageHash(k,6,1415)));c.fillStyle=k%4===0?'#89939c16':k%3===0?'#02040755':'#555c6215';c.fillRect(p[0],p[1],Math.max(.5,a*.45),Math.max(.5,a));}
+ for(let k=0;k<(art?500:2200);k++){const [ry,rz,rs]=turbineWallSeeds[k],y=H*ry,z=.6+(Z-.6)*rz,p=turbineProject(cam,L+.005,y,z);if(!p||p[0]<-30||p[0]>w+30||p[1]<-30||p[1]>h+30)continue;const a=Math.min(13,cam.f/(z-cam.z)*(.018+.09*rs));c.fillStyle=k%4===0?'#89939c16':k%3===0?'#02040755':'#555c6215';c.fillRect(p[0],p[1],Math.max(.5,a*.45),Math.max(.5,a));}
  for(let z=2.5;z<Z;z+=3.7){turbineLine(c,cam,[L+.006,0,z],[L+.006,H,z],'#06090c99',1);for(let k=0;k<3;k++){const zz=z+.15+k*.045;turbineLine(c,cam,[L+.008,H*.86,zz],[L+.008,H*(.35+.1*k),zz+.025],'#737d8516',1.2);}}
  // Concrete expansion joints, crossbeams and wall pillars; far to near.
  for(let z=32.1;z>=2;z-=3.7){if(z<cam.z+.7)continue;
@@ -5771,7 +5798,7 @@ function turbineCorridor(c,w,h,s,t,m,img={}){
  for(const f of active)turbineBeam(c,cam,f.z,f.y,f.r,f.light,t,f.idx,art);
  // Deep atmospheric darkness and a soft vignette, then sparse moving dust.
  const dark=c.createRadialGradient(w*.58,h*.53,u*.10,w*.58,h*.53,Math.max(w,h)*.73);dark.addColorStop(0,'#00000000');dark.addColorStop(.65,'#00000012');dark.addColorStop(1,'#00000070');c.fillStyle=dark;c.fillRect(0,0,w,h);
- c.beginPath();for(let k=0;k<150;k++){const z=2+34*stageHash(k,8,1415),x=L+7.4*stageHash(k,9,1416)+.10*Math.sin(t*.3+k),y=.12+3.7*stageHash(k,10,1417)+.06*Math.sin(t*.8+k),p=turbineProject(cam,x,y,z);if(!p)continue;const d=Math.max(.5,cam.f/(z-cam.z)*.008);c.rect(p[0],p[1],d,d);}c.fillStyle='#b9cddd46';c.fill();
+ c.beginPath();for(let k=0;k<150;k++){const [rz,rx,ry]=turbineDustSeeds[k],z=2+34*rz,x=L+7.4*rx+.10*Math.sin(t*.3+k),y=.12+3.7*ry+.06*Math.sin(t*.8+k),p=turbineProject(cam,x,y,z);if(!p)continue;const d=Math.max(.5,cam.f/(z-cam.z)*.008);c.rect(p[0],p[1],d,d);}c.fillStyle='#b9cddd46';c.fill();
  // Original editable lower-centre typography and actual track timing.
  const compact=w/h<1.4,boxW=w*(compact?.72:.254),cx=w*.5,font='"Segoe UI", "DejaVu Sans", Arial, sans-serif';
  const title={x:cx,y:h*.751,w:w*.85,h:h*.067,size:u*.051,safeInk:true};
