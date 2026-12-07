@@ -3385,3 +3385,22 @@ for(const t of [0,.12,1.6,7,600,21600])for(const v of [0,.03,.25,.65,1]){
 }
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;ok(M.haloCoverFacets(s,100,1).length>0,'halo coverage');ok(M.glitchWaveFacetPlan(Array.from({length:127},(_,i)=>[i,20]),s,720).length>0,'wave coverage');}
 return n;})(M);console.log('Active scene material geometry: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=((M)=>{
+let n=0;const ok=(x,msg)=>{if(!x)throw Error(msg);n++;};
+for(const t of [0,.1,1.7,8,600,21600])for(const v of [0,.03,.25,.65,1]){
+const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v*.5);s.bass=s.mid=s.high=s.energy=s.beat=v;s.duration=240;
+const event={seed:17,high:v},pose={q:.4},a={x:9,y:7,r:2,alpha:.3},b=M.stageFragmentAligned(a,event,pose),d=M.stagePigmentStretch(event,pose);ok(Math.abs(Math.hypot(b.x,b.y)-Math.hypot(a.x*d.x,a.y*d.y))<1e-9&&b.r===a.r,'stage alignment');
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){for(const p of M.sunsetPools(w,h)){const a=M.sunsetWaterRefraction(p,t,s);ok(a.length===16&&a.every(q=>Math.abs(q.shift)<=p.rx*.035+1e-9&&q.stretch>=.975&&q.stretch<=1.025),'water');if(!v)ok(a.every(q=>q.shift===0&&q.stretch===1),'water silence');}}
+for(const side of [-1,1]){const p=M.walkStep(t,side),q=M.walkSoleShape(p);ok(q.toe>=17.3&&q.toe<=18&&q.top>=-1.05-1e-9&&q.top<=.2&&q.sole<=.7,'shoe');}
+const mesh=M.clubConeMesh({drive:v,scale:1+.13*v,offset:.018*v});ok(mesh.length===24&&mesh.every(q=>Math.hypot(q.ex,q.ey)<=.74+1e-9&&q.alpha<=.175+1e-9),'club');
+const hud=M.hudPanelSegments(v,64);ok(hud.length===8&&hud.every(q=>q.y>=0&&q.y+q.h<=64&&q.alpha>=0&&q.alpha<=1)&&Math.abs(hud.reduce((s,q)=>s+q.alpha,0)-v*8)<1e-8,'hud');
+const fr=M.miamiPalmFronds(9,t,v);ok(fr.length===7&&fr.every(q=>q.alpha===.16*v&&[q.x,q.y,q.ex,q.ey].every(Number.isFinite)),'palm');
+const ar=M.avatarRingSurfaces(s,100);ok(ar.length===(v?64:0)&&ar.every(q=>q.a<q.b&&q.outer>=q.inner&&q.end>=q.inner&&q.alpha<=.224+1e-9),'avatar');
+for(const [w,h] of [[1000,400],[64,6],[720,900]]){const a=M.radioMirrorStretchPlan(w,h,s,t);ok(a.reduce((n,p)=>n+p.h,0)===h&&a.every(q=>q.stretch>=.98&&q.stretch<=1.02),'radio');}
+for(let i=0;i<7;i++)ok(Math.abs(M.cassetteGlobeTileDrive(s,i,3)-v)<1e-7,'globe');
+for(const layer of [0,1]){const q={x:2,y:3,depth:.7,softness:.4,size:1.2,alpha:.85},a=M.glitchParticleCombined(q,v,layer,t),b=M.glitchParticleOptics(M.glitchParticleShape(M.glitchParticleAudio(q,v,layer),v,t),v,t);ok(Object.keys(b).every(k=>Math.abs(a[k]-b[k])<1e-12),'glitch exact');}
+for(const side of [0,1]){const a=M.retroHeadlightLocal(s,side,v);ok(a>=0&&a<=1&&(!v?a===0:true),'retro');}
+}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const a=M.retroHeadlightLocal(s,0,0),b=M.retroHeadlightLocal(s,1,0);ok(a>0||b>0,'headlight spectrum');}
+return n;})(M);console.log('Active scene surface and motion: '+count+' assertions PASS');}
