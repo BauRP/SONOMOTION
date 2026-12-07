@@ -2899,3 +2899,32 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  const smooth=violetOrbitRibbonProfile(sample,'outer');assert.equal(smooth[191],.2);assert.equal(smooth[1],.2);assert.equal(smooth[190],.1);assert.equal(smooth[0],.4);
  console.log('Violet: continuous closed ribbon, conserved spectral energy and beat-gated emblem PASS');
 }
+
+
+{
+ const {violetOrbitLayout,violetOrbitLiveSpectrum,violetOrbitTickGeometry,violetOrbitPuckPose,violetOrbitShadowPose,violetOrbitPoint}=await import('../web/engine.js');
+ const times=[0,.016,1.3,3.7,14.9,21600];
+ for(const [w,h] of [[1920,1080],[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=violetOrbitLayout(w,h);
+  if(w/h<1.4)for(let i=0;i<192;i++){const p=violetOrbitPoint(l,i*Math.PI/96,550*l.k,l.plane);assert(p[0]>=0&&p[0]<=w&&p[1]>=0&&p[1]<=h);}
+  for(let bin=-1;bin<64;bin++){
+   const s=emptySignal();if(bin>=0)s.bands[bin]=.5;
+   const first=violetOrbitTickGeometry(l,violetOrbitLiveSpectrum(s,0));
+   for(const time of times){
+    const d=violetOrbitLiveSpectrum(s,time),g=violetOrbitTickGeometry(l,d);
+    assert.equal(g.length,192);
+    for(let i=0;i<192;i++){const q=g[i],old=first[i];assert.equal(q.level,old.level);assert.deepEqual(q.start,old.start);assert.deepEqual(q.end,old.end);assert(q.visibility>=.32&&q.visibility<=1&&q.bin>=0&&q.bin<=3);}
+    if(bin<0)assert(g.every(q=>q.level===0));else assert(g.some(q=>q.level>0));
+    const pose=violetOrbitPuckPose(l,d,time),shadow=violetOrbitShadowPose(l,pose,d);
+    assert(Object.values(shadow).every(Number.isFinite));
+    assert(pose.x>=0&&pose.x+pose.width<=w&&pose.y>=0&&pose.y+pose.height<=h);
+    assert(shadow.alpha>=.36&&shadow.alpha<=.48);
+   }
+  }
+  const quiet=emptySignal(),loud=emptySignal();loud.bass=1;loud.bands.fill(1);
+  const q=violetOrbitLiveSpectrum(quiet,0),d=violetOrbitLiveSpectrum(loud,0);
+  const near=violetOrbitShadowPose(l,violetOrbitPuckPose(l,q,0),q),far=violetOrbitShadowPose(l,violetOrbitPuckPose(l,d,0),d);
+  assert(far.rx>near.rx&&far.ry>near.ry&&far.alpha<near.alpha);
+ }
+ console.log('Violet final framing, independent frequency geometry, moving optical emphasis and contact shadow PASS');
+}

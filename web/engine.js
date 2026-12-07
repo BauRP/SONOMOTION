@@ -9474,8 +9474,8 @@ function cyanCrowd(c,w,h,s,t,m,images){
 
 
 export function violetOrbitLayout(w,h){
- const wide=w/h>=1.4,k=wide?Math.min(w/1080,h/604):Math.min(w/720,h/740);
- return {w,h,k,cx:w*(wide?.540:.5),cy:h*(wide?.450:.43),tilt:-.462,flatten:.433,depth:66*k,disc:163*k,plane:60*k};
+ const wide=w/h>=1.4,k=wide?Math.min(w/1080,h/604):Math.min(w/1080,h/740);
+ return {w,h,k,cx:w*(wide?.540:.5),cy:h*(wide?.450:.46),tilt:-.462,flatten:.433,depth:66*k,disc:163*k,plane:60*k};
 }
 export function violetOrbitPoint(l,a,r,z=0){
  const x=Math.cos(a)*r,y=Math.sin(a)*r*l.flatten,ct=Math.cos(l.tilt),st=Math.sin(l.tilt);
@@ -9515,8 +9515,8 @@ export function violetOrbitLiveSpectrum(s,t){
  });
  const levels=violetLivePlan.map(({a,half})=>{
   const {v,live,lift}=measured[half],angle=a-phase;
-  const sweep=.22+.78*Math.pow(Math.max(0,Math.cos(angle)),4);
-  const opposite=.17+.83*Math.pow(Math.max(0,Math.cos(angle-Math.PI)),5);
+  const sweep=.035+.965*Math.pow(Math.max(0,Math.cos(angle)),3);
+  const opposite=.045+.955*Math.pow(Math.max(0,Math.cos(angle-Math.PI)),5);
   const ripple=.62+.38*Math.pow(.5+.5*Math.cos(angle*7),2);
   return {a,level:v,outer:lift*sweep*ripple,secondary:.68*lift*opposite*ripple,
    inner:lift*(.36+.64*Math.pow(Math.max(0,Math.cos(angle+.7)),3)),
@@ -9537,7 +9537,22 @@ export function violetOrbitPuckPose(l,d,t){
 }
 function violetOrbitArc(c,l,r,z,a0,a1,color,width){const pts=[],count=Math.max(2,Math.ceil((a1-a0)*45));for(let i=0;i<=count;i++)pts.push(violetOrbitPoint(l,a0+(a1-a0)*i/count,r,z));line(c,pts,color,width);}
 function violetOrbitEllipse(c,l,r,z,fill,stroke=null,width=1){c.save();c.translate(l.cx,l.cy+z);c.rotate(l.tilt);c.scale(1,l.flatten);circle(c,0,0,r,fill,stroke,width);c.restore();}
-function violetOrbitHue(a,phase,alpha=1){const u=Math.pow(.5+.5*Math.cos(a-phase-.85),4);return 'rgba('+Math.round(232+23*u)+','+Math.round(34+180*u)+','+Math.round(194-116*u)+','+alpha+')';}
+// Keep frequency height independent of optical rotation, but illuminate the moving sector.
+export function violetOrbitTickGeometry(l,d){
+ return d.levels.map((q,i)=>{
+  const group=i%3,sector=Math.pow(.5+.5*Math.cos(q.a-d.phase-Math.PI+.22),3);
+  const visibility=.32+.68*sector;
+  const len=q.tick<=.001?0:(2+q.tick*(group===0?112:76))*l.k;
+  const start=violetOrbitPoint(l,q.a,468*l.k,l.plane);
+  const end=violetOrbitPoint(l,q.a,468*l.k-len,l.plane-q.tick*26*l.k);
+  return {group,start,end,level:q.tick,visibility,bin:Math.min(3,Math.floor(visibility*4))};
+ });
+}
+export function violetOrbitShadowPose(l,p,d){
+ const lift=clamp(d.pulse);
+ return {x:p.x+p.width*.5+12*l.k,y:l.cy+l.plane+28*l.k,
+  rx:207*l.k*(1+.08*lift),ry:120*l.k*(1+.07*lift),alpha:.48-.12*lift};
+}
 function violetOrbitRim(c,l,d,r,z){
  const a=violetOrbitPoint(l,d.phase,r,z),b=violetOrbitPoint(l,d.phase+Math.PI,r,z);
  const color=c.createLinearGradient(...a,...b);
@@ -9570,9 +9585,10 @@ function violetOrbitRibbon(c,l,d,r,z,kind,optics=null){
  c.save();c.globalCompositeOperation='screen';const col=inner?'#fc36cc':pink?'#ff28c2':'#afe5fc';c.shadowColor=col;c.shadowBlur=(inner?8:25)*k;
  // Fill one continuous strip; no per-segment seams or repeated alpha accumulation.
  c.beginPath();violetOrbitClosedCurve(c,crest);violetOrbitClosedCurve(c,base);
- const optical=c.createLinearGradient(l.cx-r,l.cy-r*.45,l.cx+r,l.cy+r*.45);
- if(inner||pink){optical.addColorStop(0,'rgba(207,51,231,.72)');optical.addColorStop(.48,'rgba(255,44,192,.82)');optical.addColorStop(1,'rgba(253,211,154,.83)');}
- else {optical.addColorStop(0,'rgba(175,229,252,.98)');optical.addColorStop(.5,'rgba(83,205,255,.89)');optical.addColorStop(1,'rgba(175,229,252,.96)');}
+ const centerPhase=d.phase+(pink?Math.PI:0),a=violetOrbitPoint(l,centerPhase-.92,r,z),b=violetOrbitPoint(l,centerPhase+.92,r,z);
+ const optical=c.createLinearGradient(...a,...b);
+ if(inner||pink){optical.addColorStop(0,'rgba(253,211,154,.86)');optical.addColorStop(.32,'rgba(255,65,204,.86)');optical.addColorStop(.68,'rgba(213,58,231,.83)');optical.addColorStop(1,'rgba(255,137,194,.80)');}
+ else {optical.addColorStop(0,'rgba(255,214,157,.95)');optical.addColorStop(.26,'rgba(164,231,255,.98)');optical.addColorStop(.67,'rgba(113,211,255,.96)');optical.addColorStop(1,'rgba(253,205,165,.94)');}
  c.fillStyle=optical;c.fill('evenodd');c.shadowBlur=0;
  // Generated optical palette only, clipped to the measured moving ribbon. No baked peaks.
  if(optics){
@@ -9632,26 +9648,29 @@ function violetOrbit(c,w,h,s,t,m,images={}){
  // Static guide marks are dim; separate live strokes stay legible even at high volume.
  c.save();c.beginPath();for(const q of d.levels){const p=violetOrbitPoint(l,q.a,468*k,z),end=violetOrbitPoint(l,q.a,465*k,z);c.moveTo(...p);c.lineTo(...end);}
  c.strokeStyle='rgba(201,156,244,.28)';c.lineWidth=1.1*k;c.stroke();c.restore();
- for(let group=0;group<3;group++){
-  c.save();c.beginPath();for(let i=group;i<192;i+=3){
-   const q=d.levels[i];if(q.tick<=.001)continue;
-   const p=violetOrbitPoint(l,q.a,468*k,z),len=(2+q.tick*(group===0?112:76))*k;
-   const end=violetOrbitPoint(l,q.a,468*k-len,z-q.tick*26*k);
-   c.moveTo(...p);c.lineTo(...end);
+ const strokes=violetOrbitTickGeometry(l,d);
+ for(let group=0;group<3;group++)for(let bin=0;bin<4;bin++){
+  c.save();c.beginPath();let count=0;
+  for(const q of strokes){if(q.group!==group||q.bin!==bin||q.level<=.001)continue;
+   c.moveTo(...q.start);c.lineTo(...q.end);count++;
   }
-  c.strokeStyle=group===0?'rgba(193,240,255,.95)':group===1?'rgba(237,193,255,.72)':'rgba(236,113,248,.74)';
-  c.lineWidth=(group===0?2.4:1.55)*k;c.shadowColor=group===0?'#91d9ff':'#d344e8';c.shadowBlur=(group===0?5:3)*k;c.stroke();c.restore();
+  if(count){c.globalAlpha*=.32+.68*(bin+.5)/4;
+   c.strokeStyle=group===0?'rgba(193,240,255,.95)':group===1?'rgba(237,193,255,.72)':'rgba(236,113,248,.74)';
+   c.lineWidth=(group===0?2.4:1.55)*k;c.shadowColor=group===0?'#91d9ff':'#d344e8';c.shadowBlur=(group===0?5:3)*k;c.stroke();}
+  c.restore();
  }
  violetOrbitRibbon(c,l,d,550*k,z,'pink',optics);violetOrbitRibbon(c,l,d,550*k,z,'blue',optics);
  for(let layer=0;layer<2;layer++){const p=d.levels.map(q=>violetOrbitPoint(l,q.a,(218+layer*33+q.inner*39)*k,z-q.inner*(13+layer*12)*k));p.push(p[0]);line(c,p,layer?'rgba(199,132,247,.36)':'rgba(221,160,251,.53)',(layer?1.2:1.5)*k);}
  violetOrbitRibbon(c,l,d,210*k,z,'inner',optics);
  const contour=violetOrbitWaveContour(l,s,d);contour.push(contour[0]);line(c,contour,'rgba(182,207,255,.40)',1.2*k);
- nightDriveGlow(c,l.cx+13*k,l.cy+z+27*k,207*k,120*k,'21,4,37',.44);
+ const pose=violetOrbitPuckPose(l,d,t),shadow=violetOrbitShadowPose(l,pose,d);
+ nightDriveGlow(c,shadow.x,shadow.y,shadow.rx,shadow.ry,'21,4,37',shadow.alpha);
+ nightDriveGlow(c,shadow.x,shadow.y+14*k,shadow.rx*.61,shadow.ry*.56,'19,6,32',.22-d.pulse*.08);
  violetOrbitCaption(c,m,'artist',l,253*k,d.captionPhase+2.62,'#ffc56f',32);violetOrbitCaption(c,m,'track',l,253*k,d.captionPhase+2.62+Math.PI,'#e7c2f5',29);
  const top={...l,cx:l.cx-5*k*d.pulse,cy:l.cy-15*k*d.pulse},radius=l.disc*(1+.025*d.pulse),depth=l.depth;
  const edgeAngle=Math.atan2(-Math.sin(top.tilt)*top.flatten,Math.cos(top.tilt));
  const puck=images['violet-orbit-puck.webp'];
- if(puck){const pose=violetOrbitPuckPose(l,d,t);c.drawImage(puck,pose.x,pose.y,pose.width,pose.height);
+ if(puck){c.drawImage(puck,pose.x,pose.y,pose.width,pose.height);
   violetOrbitEmblem(c,puck,pose,d,s,t);
  }else{
  violetOrbitEllipse(c,top,radius,depth,'#261b30');
