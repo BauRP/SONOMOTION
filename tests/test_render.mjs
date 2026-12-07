@@ -3326,3 +3326,17 @@ const tr=M.cassetteTransportPose(t,10);ok(tr.radii.every(q=>q>=.45-1e-9&&q<=.82+
 const q=M.glitchParticleShape({x:1,y:2,size:3,depth:.8},v,t);ok(q.x===1&&q.y===2&&q.stretch>=1&&q.stretch<=1.4&&Math.abs(q.angle)<=.36);
 const road=M.retroRoadBeam(613,425,1,v);ok(road.length===(v?3:0)&&road.every(q=>q.points.every(p=>p[1]>=435&&p[1]<=604)&&q.alpha<=.13));}
 for(let i=0;i<100;i++){const a=M.cassetteTransportPose(i/10,10),b=M.cassetteTransportPose((i+1)/10,10);ok(a.radii[0]>=b.radii[0]&&a.radii[1]<=b.radii[1]&&a.angles[0]>=b.angles[0]&&a.angles[1]<=b.angles[1]);}return n;})(await import('../web/engine.js'));console.log('Scene structure and transport: '+count+' assertions PASS');}
+
+{const count=(M=>{let n=0;const ok=v=>{if(!v)throw Error('scene feature assertion '+n);n++;};for(const v of [0,.03,.3,1])for(const t of [0,.3,2,9]){const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v*.7);s.bass=s.mid=s.high=s.energy=v;
+const tree=[212,380,308,68,158,33],p=M.sunsetTreeReflection(tree,t,v),base=M.sunsetTreeMotion(tree,t,v);ok(p.angle===base.angle&&p.stretch===base.stretch&&p.x===212&&p.y===380&&p.alpha<=.27+1e-9);
+const garment=M.walkGarmentMotion(t,5);ok(Math.abs(garment.hem)<=2.1+1e-9&&Math.abs(garment.hair)<=3.05+1e-9);
+const b=M.clubDisplaySpectrum(s,10,200,100,60);ok(b.length===96&&b.every(q=>q.height>=0&&q.height<=60&&q.y<=100));if(!v)ok(b.every(q=>q.height===0));else ok(b[95].height>b[0].height*.8);
+const halo=M.haloPlaceholderTrace(s,100,100,50);ok(halo.length===64&&halo.every(q=>q.y>=83.5&&q.y<=116.5));if(!v)ok(halo.every(q=>q.y===100));
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const stage=M.stageWaveLobes(s,w,h);ok(stage.every(q=>q.alpha<=.32&&q.width>0));if(!v)ok(stage.length===0);
+const m=M.hudMeasuredTerrain(w,w*.9,s,h*.8,h*.12,h*.3),a=M.hudTerrainRows(w,w*.9,s,h*.8,h*.12,h*.3);ok(m.every((row,j)=>row.every(([x,y],i)=>x===a[j][i][0]&&y<=a[j][i][1]+1e-8&&y>=h*.8-h*.3*j/9-h*.12*(j/9)**2-1e-8)));
+const hy=M.miamiLayout(w,h).hy,ref=M.miamiWindowWaterPlan(M.miamiBuildingPlan(w,h),w,h,hy,s,t);ok(ref.length<=172&&ref.every(q=>q.y>=hy&&q.y<h&&q.alpha<=.187+1e-9));if(!v)ok(ref.length===0);
+const arms=M.avatarMeasuredWings(w,h,100,s,100);for(const arm of arms){const peaks=M.avatarWingPeaks(arm.bars,s,720);ok(peaks.every(q=>q.alpha<=.62&&q.r>0));if(!v)ok(peaks.length===0);}
+const glow=M.radioDisplayGlowPlan(M.radioDisplayBars(s,0,0,w,h));ok(glow.every(q=>q.alpha<=.27&&q.ry>0));if(!v)ok(glow.length===0);}
+const hue=M.glitchGroupHue(320,[v,v,v],0,3);ok(hue>=0&&hue<360);if(!v)ok(hue===320);}
+for(let i=1;i<99;i++){const t=i/10,dt=.0001,a=M.cassetteTransportPose(t-dt,10),b=M.cassetteTransportPose(t+dt,10),m=M.cassetteTransportPose(t,10),v0=(a.angles[0]-b.angles[0])/(2*dt)*m.radii[0],v1=(b.angles[1]-a.angles[1])/(2*dt)*m.radii[1];ok(Math.abs(v0-v1)<1e-7&&v0>0);}
+return n;})(await import('../web/engine.js'));console.log('Selected scene visual response and transport: '+count+' assertions PASS');}
