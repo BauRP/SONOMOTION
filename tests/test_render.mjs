@@ -3049,3 +3049,19 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  }
  assert.equal(M.haloSample([0,1],.5),.5);assert.equal(M.walkRasterScale(1,1),3.2);assert.equal(M.walkRasterScale(10,2),6.4);
 }
+
+
+// Selected recovery scene data and stable raster density.
+{
+ const M=await import('../web/engine.js'),q=M.emptySignal();
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const a=M.miamiBuildingPlan(w,h);assert.equal(a,M.miamiBuildingPlan(w,h));assert.deepEqual(a.map(x=>x.length),[19,25,18]);
+  for(const layer of a)for(const b of layer)for(const p of b.windows)assert(p.x>=b.x&&p.y>=b.y&&p.x+p.w<=b.x+b.bw&&p.y+p.h<=b.y+b.bh);
+  const s={...q,bass:.7,sub:.2,beat:.4};
+  for(const p of M.sunsetPools(w,h))for(const r of M.sunsetWaterRings(w,h,s,1.2)){const x=M.sunsetLocalRipple(p,r);assert(x.alpha<=r.alpha);if(p.index!==0)assert.equal(x.x,p.cx);else assert.equal(x,r);}
+ }
+ assert.equal(M.cassetteBaseDensity({a:1.5,b:0,c:0,d:1.5}),1.5);
+ assert.equal(M.cassetteBaseDensity({a:0,b:2,c:-2,d:0}),2);
+ assert(M.hudCurveSegments([[0,0],[0,1],[1,2]]).flat(2).every(Number.isFinite));
+ for(let i=0;i<3;i++){assert.equal(M.retroLampRoadGlow(0,i).alpha,0);assert(M.retroLampRoadGlow(1,i).alpha>0);}
+}
