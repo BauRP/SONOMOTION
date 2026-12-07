@@ -8198,10 +8198,10 @@ const vinylSmooth=(x)=>{x=clamp(x);return x*x*(3-2*x);};
 export function sunsetVinylLayout(w,h){
  const wide=w/h>=1.4,k=wide?Math.min(w/1072,h/604):Math.min(w/640,h/720),cx=w/2,cy=h/2;
  const box=(x,y,bw,bh,size)=>({x:cx+x*k,y:cy+y*k,w:bw*k,h:bh*k,size:size*k,safeInk:true});
- const D=(wide?290:282)*k,top=cy-(wide?165:210)*k;
+ const D=(wide?300:282)*k,top=cy-(wide?165:210)*k;
  return {w,h,k,wide,cx,cy,side:D,coverX:cx-D,coverY:top,recordX:cx+D/2,recordY:top+D/2,
  title:box(0,wide?-221:-275,wide?850:590,50,27),
- wave:{x:cx-(wide?430:287)*k,y:cy+(wide?222:175)*k,w:(wide?860:574)*k,progress:cy+(wide?167:110)*k,amp:(wide?49:60)*k}};
+ wave:{x:cx-(wide?430:287)*k,y:cy+(wide?224:175)*k,w:(wide?860:574)*k,progress:cy+(wide?170:110)*k,amp:(wide?48:58)*k}};
 }
 export function sunsetVinylIntro(t){
  const time=Math.max(0,Number.isFinite(t)?t:0);
@@ -8224,22 +8224,51 @@ export function vinylBandLevels(s){
   const gain=j<8?1:j<24?1.06:j<43?1.22:1.45;
   const channel=j<8?'sub':j<20?'bass':j<43?'mid':'high';
   const measured=clamp(Number(s[channel])||0);
-  return {x:i/127,level:Math.min(1,(Math.pow(v,.58)*.88+local*.12+measured*.12)*gain)};
+  // Alternating submarks reveal the frequency detail while retaining both marks for every band.
+  const detail=i%2===0?1:.86+.14*local;
+  return {x:i/127,level:Math.min(1,(Math.pow(v,.49)*.90+local*.10+measured*.10)*gain*detail)};
  });
 }
 export function sunsetVinylWave(s){
  return vinylBandLevels(s).map((p,i)=>({x:p.x,y:p.level*(.68+.32*Math.sin(Math.PI*i/127))*48}));
 }
+// Keep low-resolution shipping textures usable while preserving native detail
+// when the full-resolution source replaces them. All work is cached per asset.
+export function vinylAssetGeometry(kind){
+ if(kind==='sleeve')return {cx:.373,cy:.495,rx:.259,ry:.263};
+ return {cx:.5,cy:.5,rx:.485,ry:.485};
+}
 const vinylClippedCache=new WeakMap();
 function vinylClipped(c,img,kind){
  let cache=vinylClippedCache.get(img);if(!cache){cache=new Map();vinylClippedCache.set(img,cache);}
  if(cache.has(kind))return cache.get(kind);
- const n=img.naturalWidth||img.width,a=stageCanvas(c,n,n),g=a.getContext('2d');
- if(kind==='record'){g.beginPath();g.arc(n/2,n/2,n*.493,0,TAU);g.clip();g.drawImage(img,0,0,n,n);}
- else {g.drawImage(img,0,0,n,n);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(n*.373,n*.515,n*.251,0,TAU);g.fill();g.globalCompositeOperation='source-over';}
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,n=Math.max(768,Math.min(1536,Math.max(iw,ih))),a=stageCanvas(c,n,n),g=a.getContext('2d'),mask=vinylAssetGeometry(kind);
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ if(kind==='sleeve'){
+  g.drawImage(img,0,0,n,n);g.globalCompositeOperation='destination-out';g.beginPath();
+  g.ellipse(n*mask.cx,n*mask.cy,n*mask.rx,n*mask.ry,0,0,TAU);g.fill();g.globalCompositeOperation='source-over';
+ }else{
+  g.save();g.beginPath();g.arc(n/2,n/2,n*mask.rx,0,TAU);g.clip();g.drawImage(img,0,0,n,n);
+  // Fine, deterministic concentric grooves, confined to the playing surface.
+  // They add real high-resolution line detail without painting over the label.
+  const inner=kind==='crimson-record'?.185:.223;
+  for(let i=0;i<180;i++){
+   const r=n*(inner+(.478-inner)*(i+.5)/180);
+   circle(g,n/2,n/2,r,null,i%13===0?'rgba(190,190,190,.14)':i%2?'rgba(255,255,255,.045)':'rgba(0,0,0,.16)',Math.max(.65,n/1150));
+  }
+  circle(g,n/2,n/2,n*.482,null,'rgba(210,210,210,.23)',n/900);g.restore();
+ }
  cache.set(kind,a);return a;
 }
-function vinylRecordArt(c,img,fallback){return img?vinylClipped(c,img,'record'):fallback();}
+function vinylRecordArt(c,img,fallback,kind='record'){return img?vinylClipped(c,img,kind):fallback();}
+// The window in the paper reveals the same rotating disc surface. A dark
+// backing fills only the part of the opening outside the actual disc.
+function vinylSleeveWindow(c,disc,x,y,D,rx,ry,angle){
+ const a=vinylAssetGeometry('sleeve'),sx=x+D*a.cx,sy=y+D*a.cy;
+ c.save();c.beginPath();c.ellipse(sx,sy,D*a.rx,D*a.ry,0,0,TAU);c.clip();
+ c.fillStyle='#171717';c.fillRect(x,y,D,D);
+ c.translate(rx,ry);c.rotate(angle);c.drawImage(disc,-D/2,-D/2,D,D);c.restore();
+}
 let sunsetVinylPaperCache=null,sunsetVinylDiscCache=null;
 function sunsetVinylPalm(g,x,y,k,flip=1){
  g.save();g.translate(x,y);g.scale(k*flip,k);
@@ -8315,11 +8344,12 @@ function sunsetVinyl(c,w,h,s,t,m,images){
  nightDriveGlow(c,(x+rx+D/2)/2,y+D+4*k,(rx-x+D/2)*.79,13*k,'103,43,12',.46);
  nightDriveGlow(c,x+D*.64,y+D+2*k,D*.73,7*k,'91,40,14',.66);
  nightDriveGlow(c,rx,y+D+2*k,D*.61,6*k,'105,45,17',.47);
- c.save();c.translate(rx,ry);c.rotate(Math.max(0,t-.67)*.66);c.drawImage(disc,-D/2,-D/2,D,D);c.restore();
+ const angle=Math.max(0,t-.67)*.66;
+ c.save();c.translate(rx,ry);c.rotate(angle);c.drawImage(disc,-D/2,-D/2,D,D);c.restore();
  c.save();c.translate(rx,ry);c.beginPath();c.arc(0,0,D*.486,0,TAU);c.clip();
  // The specular reflection is anchored to the light, not the rotating record.
  c.rotate(.63);const gloss=grad(c,0,-D*.18,0,D*.18,[[0,'rgba(255,255,255,0)'],[.39,'rgba(255,255,255,.045)'],[.50,'rgba(255,255,255,.16)'],[.62,'rgba(255,255,255,.052)'],[1,'rgba(255,255,255,0)']]);c.fillStyle=gloss;c.fillRect(0,-D*.18,D/2,D*.36);c.restore();
- if(sleeveImage){const sx=pose.sleeveX+D*.373,sy=y+D*.515;circle(c,sx,sy,D*.253,'#151515');c.save();c.beginPath();c.arc(sx,sy,D*.25,0,TAU);c.clip();c.drawImage(disc,sx-D*.67,sy-D*.50,D*1.65,D*1.65);c.restore();}
+ if(sleeveImage)vinylSleeveWindow(c,disc,pose.sleeveX,y,D,rx,ry,angle);
  c.drawImage(sleeve,pose.sleeveX,y,D,D);
  c.save();c.shadowColor='rgba(104,63,25,.35)';c.shadowBlur=7*k;c.shadowOffsetX=4*k;c.shadowOffsetY=3*k;c.drawImage(cover,x,y,D,D);c.restore();
  if(images?.cover){const im=images.cover,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw>0&&ih>0){const edge=Math.min(iw,ih);drawPhoto(c,im,(iw-edge)/2,(ih-edge)/2,edge,edge,x+2*k,y+2*k,D-4*k,D-4*k);}}
@@ -8327,9 +8357,10 @@ function sunsetVinyl(c,w,h,s,t,m,images){
  const b=l.wave,clock=whiteReliefClock(t,s.duration),progressW=b.w*.85;
  c.save();c.globalAlpha*=a.wave;line(c,[[b.x,b.progress],[b.x+progressW,b.progress]],'rgba(255,241,212,.46)',1.15*k);
  if(clock.fraction>0)line(c,[[b.x,b.progress],[b.x+progressW*clock.fraction,b.progress]],'#fff4db',1.6*k);
- c.font=9*k+'px Arial, sans-serif';c.textAlign='right';c.textBaseline='middle';c.fillStyle='rgba(255,244,221,.94)';c.fillText(clock.text,b.x+b.w,b.progress);
+ circle(c,b.x+progressW*clock.fraction,b.progress,3*k,'#fff4db');
+ c.font=12*k+'px Arial, sans-serif';c.textAlign='right';c.textBaseline='middle';c.fillStyle='#fff7e5';c.fillText(clock.text,b.x+b.w,b.progress);
  c.beginPath();for(const p of sunsetVinylWave(s)){const x=b.x+p.x*b.w,h=Math.max(1.3*k,p.y/48*b.amp);c.moveTo(x,b.y-h*.67);c.lineTo(x,b.y+h);}
- c.strokeStyle='#fff7e5';c.lineWidth=Math.max(1,2.65*k);c.lineCap='round';c.stroke();c.restore();
+ c.strokeStyle='#fff7e5';c.lineWidth=Math.max(.65,Math.min(2.9*k,b.w/127*.70));c.lineCap='round';c.stroke();c.restore();
 }
 
 
@@ -8341,7 +8372,7 @@ export function crimsonVinylLayout(w,h){
 }
 export function crimsonVinylAngle(t){return Math.max(0,Number.isFinite(t)?t:0)*2.414;}
 export function crimsonVinylSpectrum(s){
- return vinylBandLevels(s).map((p,i)=>({x:p.x,height:3+102*p.level*(i<32?1:i<80?.85:.68),upper:1+40*p.level}));
+ return vinylBandLevels(s).map((p,i)=>({x:p.x,height:3+102*p.level*(i<32?1:i<80?.92:.82),upper:1+40*p.level}));
 }
 let crimsonPortraitCache=null,crimsonDiscCache=null;
 function crimsonPortrait(c){
@@ -8434,12 +8465,15 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  c.save();c.font='200 '+155*k+'px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='rgba(106,117,128,.035)';c.lineWidth=.7*k;c.strokeText('AUDIO',p.x,p.y-110*k,p.w*1.4);c.strokeText('RECORD',p.x,p.y+115*k,p.w*1.4);c.restore();
  c.strokeStyle='rgba(93,107,117,.14)';c.lineWidth=.9*k;c.strokeRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);
  const fx=f.x-f.w/2,fy=f.y-f.h/2;
- c.save();c.beginPath();c.rect(fx,fy,f.w,f.h);c.clip();crimsonPhoto(c,images?.['crimson-vinyl-portrait.webp']||crimsonPortrait(c),fx,fy,f.w,f.h,true);
+ c.save();c.beginPath();c.rect(fx,fy,f.w,f.h);c.clip();
+ // Very subtle audio-driven parallax of the independent red artwork. No crop gaps.
+ const lift=clamp((Number(s.bass)||0)*.65+(Number(s.onset)||0)*.35),zoom=1+.018*lift;
+ crimsonPhoto(c,images?.['crimson-vinyl-portrait.webp']||crimsonPortrait(c),f.x-f.w*zoom/2,f.y-f.h*zoom/2,f.w*zoom,f.h*zoom,true);
  if(images?.background)crimsonTintedPhoto(c,images.background,fx,fy,f.w,f.h);c.restore();
  nightDriveGlow(c,d.x-16*k,d.y+24*k,d.w*.80,d.h*.76,'63,70,77',.24);
  nightDriveGlow(c,d.x-12*k,d.y+8*k,d.w*.60,d.h*.60,'39,43,48',.13);
- c.save();c.translate(d.x,d.y);c.rotate(crimsonVinylAngle(t));c.drawImage(vinylRecordArt(c,images?.['crimson-vinyl-record.webp'],()=>crimsonDisc(c)),-d.w/2,-d.h/2,d.w,d.h);
- const labelArt=images?.['crimson-vinyl-label.webp'];if(labelArt){c.save();c.beginPath();c.arc(0,0,d.w*.171,0,TAU);c.clip();crimsonPhoto(c,labelArt,-d.w*.19,-d.w*.19,d.w*.38,d.w*.38,true);c.restore();circle(c,0,0,d.w*.018,'#080808','#aaa',.4*k);}
+ c.save();c.translate(d.x,d.y);c.rotate(crimsonVinylAngle(t));c.drawImage(vinylRecordArt(c,images?.['crimson-vinyl-record.webp'],()=>crimsonDisc(c),'crimson-record'),-d.w/2,-d.h/2,d.w,d.h);
+ const labelArt=images?.['crimson-vinyl-label.webp'];if(labelArt){c.save();c.beginPath();c.arc(0,0,d.w*.174,0,TAU);c.clip();crimsonPhoto(c,labelArt,-d.w*.19,-d.w*.19,d.w*.38,d.w*.38,true);c.restore();circle(c,0,0,d.w*.018,'#080808','#aaa',.4*k);}
  if(images?.cover){c.save();c.beginPath();c.arc(0,0,d.w*77/420,0,TAU);c.clip();const side=d.w*154/420;crimsonPhoto(c,images.cover,-side/2,-side/2,side,side);c.restore();circle(c,0,0,d.w*7.5/420,'#030303','#aaa',.4*k);}c.restore();
  // Neutral original bolt emblem, not a copied third-party brand mark.
  c.save();c.translate(l.mark.x,l.mark.y);c.scale(k,k);circle(c,27,27,25,'#292b2c');poly(c,[[29,1],[12,30],[28,30],[20,53],[45,22],[28,22],[36,1]],'#f0f4f8');c.restore();
@@ -8448,7 +8482,7 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  // Decorative play badge is part of the exported visual, not a player control.
  c.save();c.translate(pg.x-72*k,pg.y-11*k);c.scale(k,k);c.fillStyle='#f5220c';c.beginPath();c.roundRect(0,0,58,23,12);c.fill();poly(c,[[24,6],[24,17],[34,11.5]],'#fff');c.restore();
  line(c,[[pg.x,pg.y],[pg.x+pg.w,pg.y]],'#b7bcc1',1.5*k);
- const px=pg.x+pg.w*clock.fraction;line(c,[[pg.x,pg.y],[px,pg.y]],'#303435',3*k);circle(c,px,pg.y,4*k,'#303435');
+ const px=pg.x+pg.w*clock.fraction;line(c,[[pg.x,pg.y],[px,pg.y]],'#e82916',3*k);circle(c,px,pg.y,4*k,'#e82916');
  c.font='600 '+9.5*k+'px Arial, sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#292c2e';c.fillText(clock.text,pg.x+pg.w+13*k,pg.y);
  c.save();c.lineCap='round';c.lineWidth=Math.min(2.35*k,b.w/127*.67);
  const bars=crimsonVinylSpectrum(s);c.beginPath();for(const q of bars){const x=b.x+q.x*b.w;c.moveTo(x,b.y);c.lineTo(x,b.y+q.height*k);}c.strokeStyle='#26282a';c.stroke();

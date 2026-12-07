@@ -1850,6 +1850,11 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
 {
  const {sunsetVinylLayout,sunsetVinylIntro,sunsetVinylPose,sunsetVinylWave}=await import('../web/engine.js');
+ const {vinylBandLevels,vinylAssetGeometry}=await import('../web/engine.js');
+ const opening=vinylAssetGeometry('sleeve');assert(opening.cx-opening.rx>0&&opening.cy-opening.ry>0);
+ for(let j=0;j<64;j++){const input=emptySignal();input.bands[j]=.08;const v=vinylBandLevels(input);assert.equal(v.filter(p=>p.level>0).length,2);assert(v[2*j].level>0&&v[2*j+1].level>0);}
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[720,720],[720,900]]){const l=sunsetVinylLayout(w,h);for(let frame=0;frame<=240;frame++){const p=sunsetVinylPose(l,frame/60);assert(Math.abs((p.x+p.recordX+p.size/2)/2-w/2)<1e-8);}}
+
  const q=emptySignal(),a=emptySignal();a.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.42)*.7);a.bands.fill(.7);a.energy=.8;a.bass=.8;
  assert(sunsetVinylWave(q).every(p=>p.y===0));assert(sunsetVinylWave(a).some(p=>Math.abs(p.y)>1));
  assert.equal(sunsetVinylIntro(0).open,0);assert.equal(sunsetVinylIntro(4.1).open,1);
