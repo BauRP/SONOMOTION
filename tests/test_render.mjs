@@ -2928,3 +2928,27 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  }
  console.log('Violet final framing, independent frequency geometry, moving optical emphasis and contact shadow PASS');
 }
+
+{
+ const {violetOrbitLayout,violetOrbitLiveSpectrum,violetOrbitRibbonProfile,violetOrbitPoint,violetOrbitOpticalPose}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[1280,720],[1080,1920],[720,1280],[1080,1080],[720,720],[1080,1350],[720,900]]){
+  const l=violetOrbitLayout(w,h),wide=w/h>=1.4;
+  if(wide)assert.equal(l.k,Math.min(w/1080,h/604));
+  else for(let i=0;i<192;i++){
+   const p=violetOrbitPoint(l,i*Math.PI/96,728*l.k,l.plane);
+   assert(p[0]>=25*l.k&&p[0]<=w-25*l.k&&p[1]>=25*l.k&&p[1]<=h-25*l.k,'maximum violet crest and halo');
+  }
+  for(const t of [0,.016,1.3,3.7,14.9,21600]){
+   const s=emptySignal();s.bands.fill(1);s.bass=1;
+   const d=violetOrbitLiveSpectrum(s,t);
+   for(const [kind,key,amp,r,up,offset] of [['blue','outer',178,550,38,0],['pink','secondary',92,550,19,Math.PI],['inner','innerFill',37,210,12,-1.5]]){
+    const profile=violetOrbitRibbonProfile(d,key),p=violetOrbitOpticalPose(l,d,r*l.k,l.plane,kind);
+    assert.deepEqual(p.a,violetOrbitPoint(l,d.phase+offset-.92,r*l.k,l.plane));
+    assert.deepEqual(p.b,violetOrbitPoint(l,d.phase+offset+.92,r*l.k,l.plane));
+    assert.equal(p.angle,Math.atan2(p.b[1]-p.a[1],p.b[0]-p.a[0]));
+    if(!wide)for(let i=0;i<192;i++){const v=profile[i],q=violetOrbitPoint(l,d.levels[i].a,(r+amp*v)*l.k,l.plane-up*l.k*v);assert(q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=h,'live violet crest');}
+   }
+  }
+ }
+ console.log('Violet full crest framing and phase-aligned optical atlas PASS');
+}

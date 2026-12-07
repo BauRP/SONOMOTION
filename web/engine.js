@@ -9474,7 +9474,8 @@ function cyanCrowd(c,w,h,s,t,m,images){
 
 
 export function violetOrbitLayout(w,h){
- const wide=w/h>=1.4,k=wide?Math.min(w/1080,h/604):Math.min(w/1080,h/740);
+ // Reserve space for the maximum live crest (550 + 178) and optical halo.
+ const wide=w/h>=1.4,k=wide?Math.min(w/1080,h/604):Math.min(w/1440,h/740);
  return {w,h,k,cx:w*(wide?.540:.5),cy:h*(wide?.450:.46),tilt:-.462,flatten:.433,depth:66*k,disc:163*k,plane:60*k};
 }
 export function violetOrbitPoint(l,a,r,z=0){
@@ -9577,6 +9578,11 @@ function violetOrbitClosedCurve(c,pts){
  for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];c.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}
  c.closePath();
 }
+export function violetOrbitOpticalPose(l,d,r,z,kind){
+ const phase=d.phase+(kind==='pink'?Math.PI:kind==='inner'?-1.5:0);
+ const a=violetOrbitPoint(l,phase-.92,r,z),b=violetOrbitPoint(l,phase+.92,r,z);
+ return {a,b,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,angle:Math.atan2(b[1]-a[1],b[0]-a[0])};
+}
 function violetOrbitRibbon(c,l,d,r,z,kind,optics=null){
  const k=l.k,inner=kind==='inner',pink=kind==='pink',key=inner?'innerFill':pink?'secondary':'outer',amp=inner?37:pink?92:178;
  const profile=violetOrbitRibbonProfile(d,key);
@@ -9585,15 +9591,14 @@ function violetOrbitRibbon(c,l,d,r,z,kind,optics=null){
  c.save();c.globalCompositeOperation='screen';const col=inner?'#fc36cc':pink?'#ff28c2':'#afe5fc';c.shadowColor=col;c.shadowBlur=(inner?8:25)*k;
  // Fill one continuous strip; no per-segment seams or repeated alpha accumulation.
  c.beginPath();violetOrbitClosedCurve(c,crest);violetOrbitClosedCurve(c,base);
- const centerPhase=d.phase+(pink?Math.PI:0),a=violetOrbitPoint(l,centerPhase-.92,r,z),b=violetOrbitPoint(l,centerPhase+.92,r,z);
- const optical=c.createLinearGradient(...a,...b);
+ const opticalPose=violetOrbitOpticalPose(l,d,r,z,kind);
+ const optical=c.createLinearGradient(...opticalPose.a,...opticalPose.b);
  if(inner||pink){optical.addColorStop(0,'rgba(253,211,154,.86)');optical.addColorStop(.32,'rgba(255,65,204,.86)');optical.addColorStop(.68,'rgba(213,58,231,.83)');optical.addColorStop(1,'rgba(255,137,194,.80)');}
  else {optical.addColorStop(0,'rgba(255,214,157,.95)');optical.addColorStop(.26,'rgba(164,231,255,.98)');optical.addColorStop(.67,'rgba(113,211,255,.96)');optical.addColorStop(1,'rgba(253,205,165,.94)');}
  c.fillStyle=optical;c.fill('evenodd');c.shadowBlur=0;
  // Generated optical palette only, clipped to the measured moving ribbon. No baked peaks.
  if(optics){
-  const a=violetOrbitPoint(l,d.phase,r,z),b=violetOrbitPoint(l,d.phase+Math.PI,r,z);
-  c.save();c.clip('evenodd');c.translate(l.cx,l.cy+z);c.rotate(Math.atan2(a[1]-b[1],a[0]-b[0]));
+  c.save();c.clip('evenodd');c.translate(opticalPose.x,opticalPose.y);c.rotate(opticalPose.angle);
   c.globalAlpha=.26;c.drawImage(optics,0,inner||pink?16:0,256,16,-r*1.6,-r*1.6,r*3.2,r*3.2);c.restore();
  }
  c.beginPath();violetOrbitClosedCurve(c,crest);c.strokeStyle=inner?'rgba(255,125,227,.38)':pink?'rgba(255,120,220,.36)':'rgba(173,239,255,.50)';c.lineWidth=(inner?.8:1.1)*k;c.stroke();c.restore();
