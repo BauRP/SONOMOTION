@@ -8551,7 +8551,7 @@ export function cyanCrowdCast(){
    x:(i+.5+(rand(5)-.5)*.47+(row===1?.24:0))*1078/count,
    y:[508,602,720][row]+(rand(6)-.5)*37,
    size:[137,193,259][row]*(.88+rand(7)*.24),
-   armScale:[1.04,1.24,1.48][row]*(.94+rand(8)*.14)*(id===19?1.23:1),pausePhase:rand(9)*TAU,lean:.65+rand(10)*.7,
+   armScale:[1.04,1.24,1.48][row]*(.94+rand(8)*.14)*(id===19?1.23:id===14?.91:1),pausePhase:rand(9)*TAU,lean:.65+rand(10)*.7,
    hero:id===19?1:id===14?.65:0});
  }return out;
 }
@@ -8562,7 +8562,8 @@ const swingPhase=(phase,side)=>phase*.47+side*.54;
 export function cyanCrowdCall(p,t){
  const delay=.22+(p.id%7)*.11+p.row*.12,dt=Math.max(0,t-delay);
  const request=.5+.5*Math.sin(dt*TAU/3.7),side=p.x<539?request:1-request;
- return cyanSmooth((side-.22)/.78)*cyanSmooth((t-delay)/.48);
+ const both=cyanSmooth((.5+.5*Math.cos(dt*TAU/5.8+.15)-.48)/.40);
+ return cyanSmooth((Math.max(side,both*.88)-.22)/.78)*cyanSmooth((t-delay)/.48);
 }
 const cyanCrowdRoles=[
  {rate:1,amp:.32,bend:.11,wrist:.15}, // right-hand wave
@@ -8612,11 +8613,14 @@ export function cyanCrowdDjPose(t,s={}){
   pulse=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.8)),
   velocity=Math.cos(phase),stepPhase=time*TAU*.86,
   stride=Math.sin(stepPhase)*Math.abs(velocity);
- const request=.5+.5*Math.sin(time*TAU/3.7);
+ const request=.5+.5*Math.sin(time*TAU/3.7),both=cyanSmooth((.5+.5*Math.cos(time*TAU/5.8+.15)-.48)/.40);
+ const salute=clamp(both*(.76+.20*pulse));
+ const left=.15+1.23*(1-cyanSmooth(request))+.12*Math.sin(time*2.2)-pulse*.12,
+  right=.15+1.23*(1-cyanSmooth(1-request))+.14*Math.sin(time*1.9+1)-pulse*.12;
  const d={x:538+95*Math.sin(phase),step:stride,bob:Math.abs(stride)*3+pulse*2,
-  left:.15+1.23*(1-cyanSmooth(request))+.12*Math.sin(time*2.2)-pulse*.12,
-  right:.15+1.23*(1-cyanSmooth(1-request))+.14*Math.sin(time*1.9+1)-pulse*.12,
-  direction:velocity,request};d.feet=cyanCrowdDjFeet(time,d);return d;
+  left:left*(1-salute)+(.33+.07*Math.sin(time*1.8))*salute,
+  right:right*(1-salute)+(.34+.08*Math.cos(time*1.7))*salute,
+  direction:velocity,request,salute};d.feet=cyanCrowdDjFeet(time,d);return d;
 }
 function cyanCrowdCell(c,art,index,x,y,w,h,crop=[0,0,1,1]){
  const cw=(art.naturalWidth||art.width)/4,ch=(art.naturalHeight||art.height)/3;
@@ -8652,6 +8656,17 @@ export function cyanCrowdSilhouette(alpha,w,h){
  }
  return out;
 }
+export function cyanCrowdEdgeAlpha(mask,w,h){
+ const out=new Uint8ClampedArray(mask);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,v=mask[i];if(!v)continue;
+  let sum=0,n=0;
+  if(x>0){sum+=mask[i-1];n++;}if(x+1<w){sum+=mask[i+1];n++;}
+  if(y>0){sum+=mask[i-w];n++;}if(y+1<h){sum+=mask[i+w];n++;}
+  const avg=n?sum/n:v;out[i]=Math.round(Math.min(v,v*.76+avg*.24));
+ }
+ return out;
+}
 const cyanCrowdCleanCache=new WeakMap();
 export function cyanCrowdPeopleClean(c,art){
  let cached=cyanCrowdCleanCache.get(art);if(cached)return cached;
@@ -8665,8 +8680,17 @@ export function cyanCrowdPeopleClean(c,art){
   const mask=cyanCrowdSilhouette(alpha,cw,ch);
   for(const v of mask)if(v)newCount++;
   // In ambiguous or tiny legacy silhouettes, never erase a person.
-  if(!newCount||newCount<oldCount*.60)continue;
-  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)d[((oy+y)*w+ox+x)*4+3]=mask[y*cw+x];
+  const accepted=newCount&&newCount>=oldCount*.60?mask:alpha;
+  const soft=cyanCrowdEdgeAlpha(accepted,cw,ch);
+  const depth=cyanLiveCast[row*5+col].row;
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+   const i=y*cw+x,k=((oy+y)*w+ox+x)*4;
+   d[k+3]=soft[i];
+   if(!soft[i])continue;
+   const head=clamp(1-y/(ch*.74)),lift=[.12,.055,.015][depth]*head,
+    edge=(1-soft[i]/255)*head*[.20,.16,.12][depth],shadow=clamp((y/ch-.67)/.33)*[.04,.07,.10][depth];
+   for(let channel=0;channel<3;channel++){const v=d[k+channel];d[k+channel]=Math.round(clamp((v+(230-v)*(lift+edge))/255*(1-shadow))*255);}
+  }
  }
  g.putImageData(pixels,0,0);cyanCrowdCleanCache.set(art,a);return a;
 }
@@ -8882,8 +8906,8 @@ function cyanCrowdDrawDj(c,art,d,detail=null){
   line(c,[[hx-3,hy],[kx-3,ky],[foot.x-3,foot.y]],'#72737a',3.5);
   line(c,[[foot.x-5,foot.y+1],[foot.x+6,foot.y+1]],'#24252b',7);c.restore();
  }
- cyanCrowdArm(c,art,-24,-53,77,-1,{angle:d.left,gesture:0,bend:.24+d.step*.1},0,detail);
- cyanCrowdArm(c,art,24,-53,77,1,{angle:d.right,gesture:0,bend:.24-d.step*.1},0,detail);
+ cyanCrowdArm(c,art,-24,-53,77,-1,{angle:d.left,gesture:0,bend:.24+d.step*.1-.07*d.salute,wrist:.08*d.salute},0,detail);
+ cyanCrowdArm(c,art,24,-53,77,1,{angle:d.right,gesture:0,bend:.24-d.step*.1-.07*d.salute,wrist:-.08*d.salute},0,detail);
  c.drawImage(cyanCrowdDjArt(c,art,detail),-35,-83,70,92);
 }
 function cyanCrowdPreviewDj(c,art,d,cache,detail=null){
@@ -8974,7 +8998,8 @@ function cyanCrowd(c,w,h,s,t,m,images){
  if(art&&showLive){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,cyanCrowdStageView(w,h,cx,cy,zoom,z),Math.min(c.canvas.width/w,c.canvas.height/h)*z*zoom,images?.['cyan-crowd-detail.webp']);c.restore();}else if(showLive)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
  if(background&&backgroundOpacity>0){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,background,w,h);c.restore();}c.restore();
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
- c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#2de0f0');c.globalCompositeOperation='source-over';rect(c,cx-r,cy-r,2*r,2*r,'rgba(0,166,192,.16)');
+ c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#20d9eb');c.globalCompositeOperation='source-over';
+ const tint=grad(c,cx-r*.72,cy-r*.8,cx+r*.75,cy+r*.85,[[0,'rgba(7,190,214,.11)'],[.55,'rgba(0,136,166,.16)'],[1,'rgba(0,94,123,.24)']]);rect(c,cx-r,cy-r,2*r,2*r,tint);
  const edge=c.createRadialGradient(cx,cy,r*.83,cx,cy,r);edge.addColorStop(0,'rgba(0,44,61,0)');edge.addColorStop(.96,'rgba(0,44,61,.035)');edge.addColorStop(1,'rgba(0,44,61,.24)');circle(c,cx,cy,r,edge);c.restore();
  circle(c,cx,cy,r,null,'rgba(12,73,85,.42)',1.15*k);
  if(drive.pulse>0){c.save();c.globalCompositeOperation='screen';if(cache)cyanCrowdStamp(c,cache.cyan,cx,cy,r*.95,r*.95,drive.pulse*.16);else nightDriveGlow(c,cx,cy,r*.95,r*.95,'20,215,238',drive.pulse*.16);c.restore();}
