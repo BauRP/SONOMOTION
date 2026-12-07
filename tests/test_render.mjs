@@ -3023,3 +3023,17 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
   assert(Math.abs(b.reduce((x,y)=>x+y,0)-.29)<1e-10);
  }
 }
+
+
+// Actual visible elements of selected unfinished scenes.
+{
+ const M=await import('../web/engine.js'),q=M.emptySignal();
+ for(const a of [M.sunsetDeckSegments(q),M.clubPortLevels(q),M.hudPanelLevels(q)])assert(a.every(v=>v===0));
+ for(let k=0;k<64;k++){const s=M.emptySignal();s.bands[k]=.13;for(const a of [M.sunsetDeckSegments(s),M.clubPortLevels(s),M.hudPanelLevels(s)])assert(a.some(v=>v>0)&&a.every(Number.isFinite));}
+ assert(M.avatarRimLight({...q,high:.7}).alpha>M.avatarRimLight(q).alpha);
+ assert(M.radioMembranePulse({...q,mid:1},-1)>M.radioMembranePulse({...q,mid:1},1));
+ assert(M.radioMembranePulse({...q,high:1},1)>M.radioMembranePulse({...q,high:1},-1));
+ for(let i=0;i<500;i++){const p=M.cassetteWaxPose({...q,bass:i/500},i/60,i%3);assert(p.fade>=0&&p.fade<=1&&p.x>=.41-1e-9&&p.x<=.59+1e-9);}
+ assert(M.retroRoadReflection(613,425,1,0).every(x=>x.alpha===0));
+ assert(M.retroRoadReflection(613,425,1,1).every(x=>x.alpha>0&&x.y>425&&x.y<604));
+}
