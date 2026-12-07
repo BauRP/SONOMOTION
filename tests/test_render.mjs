@@ -3428,3 +3428,22 @@ ok(M.retroHeadlightPair(s,v).every(x=>x>=0&&x<=1),'headlights');
 function clampTest(v){return Math.max(0,Math.min(1,v));}
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const a=M.avatarRenderWings(1280,720,100,s,100),b=M.avatarMeasuredWings(1280,720,100,s,100);ok(a.every((arm,j)=>arm.bars.every((p,i)=>{const q=b[j].bars[i];return Math.abs(p.a-Math.min(100,q.a*(1+(.10+.27*q.f)*(1-clampTest(q.a/100)))))<1e-8;})),'isolated band');}
 return n;})(M);console.log('Active scene material and shared geometry: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=((M)=>{
+let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+for(const t of [0,.12,1.7,9,600,21600])for(const v of [0,.03,.25,.65,1]){
+const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v*.4);s.bass=s.mid=s.high=s.energy=s.beat=v;s.duration=240;
+const a=M.stageFloorPigmentPose({seed:7,high:v},{q:.5,r:10,fade:.5,expand:1});ok(a.r>=9&&a.r<=12&&a.fade===.5,'stage');
+for(const side of [-1,1]){const a=M.sunsetDriverLocalPulse(s,side);ok(a>=M.sunsetDriverPulse(s,side)&&a<=1,'sunset driver');const ribs=M.haloConnectedRibs({body:v,flash:v},side,Array(12).fill(v)),b=M.haloRibEdgeBatches({body:v,flash:v},side,Array(12).fill(v));ok(b.reduce((n,q)=>n+q.items.length,0)===ribs.length&&b.every(q=>q.alpha<=.24+1e-9),'halo');}
+ok(M.sunsetGlassReelReflection(t,240).every(q=>q.r>=2.925-1e-9&&q.r<=5.33+1e-9),'reels');
+for(let i=0;i<6;i++){const p=M.walkCrowdCoatContour(t,i);ok(p.left>=-16&&p.right<=18&&p.bottom>=-67,'coat');}
+const cells=M.clubFixedDisplayCells({x:10,y:60-40*v,width:3,height:40*v},40);ok(cells.length<=10&&cells.every(q=>q.y>=60-40*v-1e-8&&q.y+q.h<=60+1e-8&&q.alpha<=1),'club cells');
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const a=M.hudAnimatedTerrain(w,w*.9,s,h*.8,h*.12,h*.3,t),b=M.hudOrderedTerrain(a);ok(b.every((r,j)=>r.every((p,i)=>p[0]===a[j][i][0]&&(!j||p[1]<=b[j-1][i][1]))),'hud ordered');
+const hy=M.miamiLayout(w,h).hy,bars=M.miamiNeonBars(w,h,s),water=M.miamiMirrorWavePlan(bars,w,h,hy,t);ok(water.every(q=>Math.abs(q.shear)<=q.width*.45+1e-9&&q.y>=hy),'miami');
+for(const a of M.avatarRenderWings(w,h,100,s,100)){const pcm=a.bars.map(()=>v),p=M.avatarWingFacets(a.bars,pcm),b=M.avatarFacetBatches(a.bars,pcm);ok(b.reduce((n,q)=>n+q.items.length,0)===p.length&&b.every(q=>q.alpha>=.13-1e-9&&q.alpha<=.29+1e-8),'avatar');}
+const b2=M.cassetteWindowColorCells(M.cassetteWindowSpectrum(s,w,h));ok(b2.length===(v?80:0)&&b2.every(q=>q.core<=q.width&&q.alpha<=.4),'cassette');}
+const b={x:10,y:20,width:5,height:10*v,level:v},d=M.radioDisplayCellPlan(b);ok(d.length===(v?8:0)&&d.every(q=>q.height>0&&q.y+q.height<=b.y+b.height+1e-9),'radio');
+for(const stride of [1,2]){const q={size:1.2,depth:.7,softness:.5,stretch:1+.4*v,angle:t},a=M.glitchParticleEllipse(q,stride);for(const k of [a.halo,.86]){const r=q.size*(stride===2?1.17:1)*k;ok(Math.abs(a.rx*k-r*q.stretch)<1e-9&&Math.abs(a.ry*k-r*(.83+.17*q.depth)/Math.sqrt(q.stretch))<1e-9,'ellipse equivalent');}}
+const retro=M.retroMeasuredSpectrum(M.retroLightsDrive(s),s);ok(retro.every(b=>M.retroSpectrumCoreSegments(b).every(q=>q.y<=q.end&&q.alpha<=.45)),'retro');
+}
+return n;})(M);console.log('Active recovery scene geometry: '+count+' assertions PASS');}
