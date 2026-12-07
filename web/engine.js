@@ -4387,17 +4387,22 @@ export function snowForestSpectrum(w,h,s){
   out.push({x:b.x-b.w/2+b.w*f,y:b.y,height:b.amp*Math.pow(v,1.45)*weight,width:b.w/64*.40});
  }return out;
 }
+// The 420 particle identities and immutable coefficients are independent of time.
+const snowForestSeeds=Array.from({length:420},(_,i)=>{
+ const d=rnd(1261+i*11),kind=rnd(i*61+817),v=.014+.145*d*d*(.62+.72*kind);
+ const slope=.28+.51*rnd(i*73+127),near=d>.87,point=kind<.33||d<.30;
+ return {d,kind,v,slope,near,point,px:rnd(811+i*17),py:rnd(911+i*13),soft:near?2:d<.36?1:0};
+});
 export function snowForestFlakes(w,h,t){
  const u=Math.min(w,h),out=[],wrap=v=>((v%1)+1)%1;
- for(let i=0;i<420;i++){
-  const d=rnd(1261+i*11),kind=rnd(i*61+817),v=.014+.145*d*d*(.62+.72*kind);
-  const slope=.28+.51*rnd(i*73+127),gust=.0032*Math.sin(t*.72+i*.13)+.0016*Math.sin(t*1.35+i*.61);
-  const py=wrap(rnd(911+i*13)-t*v*slope+gust*.37),px=wrap(rnd(811+i*17)+t*v*u/w+gust*u/w);
+ for(let i=0;i<snowForestSeeds.length;i++){
+  const {d,kind,v,slope,near,point,px:initialX,py:initialY,soft}=snowForestSeeds[i];
+  const gust=.0032*Math.sin(t*.72+i*.13)+.0016*Math.sin(t*1.35+i*.61);
+  const py=wrap(initialY-t*v*slope+gust*.37),px=wrap(initialX+t*v*u/w+gust*u/w);
   const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24);
   const twinkle=.72+.28*Math.sin(t*(.7+kind*1.8)+i*3.1);
-  const near=d>.87,point=kind<.33||d<.30;
   const r=u*(.00040+.00185*d*d)*(near?1.18:1);
-  out.push({x:px*w,y:py*h,depth:d,alpha:(.038+.45*d*d)*fade*twinkle,r,tail:point?0:u*(.0012+.017*d*d*d)*(.72+.50*kind),slope,point,soft:near?2:d<.36?1:0});
+  out.push({x:px*w,y:py*h,depth:d,alpha:(.038+.45*d*d)*fade*twinkle,r,tail:point?0:u*(.0012+.017*d*d*d)*(.72+.50*kind),slope,point,soft});
  }return out;
 }
 export function snowForestTrunks(w,h){

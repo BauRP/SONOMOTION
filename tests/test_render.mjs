@@ -295,7 +295,10 @@ for(const [w,h] of [[640,360],[360,640]])for(const scene of ['club','boombox']){
  const c=new Canvas(w,h),ctx=c.getContext('2d'),preset={scene,bindings:{speaker:{channel:'bass',gain:1}}},m={artist:'Әнші',track:'Ғажап'};
  render(ctx,preset,m,emptySignal(),1,w,h,{});const quiet=c.toBufferSync('png');
  for(const band of ['mid','high']){
-  const s=emptySignal();s[band]=1;render(ctx,preset,m,s,1,w,h,{});const peak=c.toBufferSync('png');
+  const s=emptySignal();s[band]=1;
+  // Club diaphragms respond only to bass; its meters use measured frequency bins.
+  if(scene==='club'){const [lo,hi]=band==='mid'?[20,43]:[43,64];s.bands.fill(1,lo,hi);}
+  render(ctx,preset,m,s,1,w,h,{});const peak=c.toBufferSync('png');
   assert(!quiet.equals(peak),scene+' '+band);render(ctx,preset,m,s,1,w,h,{});assert(peak.equals(c.toBufferSync('png')));
  }
 }
@@ -1409,6 +1412,21 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
 {
  const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestTrunks,snowForestMistDensity}=await import('../web/engine.js');
+ // Fixed coefficients must preserve every seeded particle, including long absolute times.
+ const originalFlakes=(w,h,t)=>{
+  const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  const u=Math.min(w,h),out=[],wrap=v=>((v%1)+1)%1;
+  for(let i=0;i<420;i++){
+   const d=rnd(1261+i*11),kind=rnd(i*61+817),v=.014+.145*d*d*(.62+.72*kind);
+   const slope=.28+.51*rnd(i*73+127),gust=.0032*Math.sin(t*.72+i*.13)+.0016*Math.sin(t*1.35+i*.61);
+   const py=wrap(rnd(911+i*13)-t*v*slope+gust*.37),px=wrap(rnd(811+i*17)+t*v*u/w+gust*u/w);
+   const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24),twinkle=.72+.28*Math.sin(t*(.7+kind*1.8)+i*3.1);
+   const near=d>.87,point=kind<.33||d<.30,r=u*(.00040+.00185*d*d)*(near?1.18:1);
+   out.push({x:px*w,y:py*h,depth:d,alpha:(.038+.45*d*d)*fade*twinkle,r,tail:point?0:u*(.0012+.017*d*d*d)*(.72+.50*kind),slope,point,soft:near?2:d<.36?1:0});
+  }return out;
+ };
+ for(const [w,h] of [[960,540],[540,960],[540,540],[540,675]])for(const t of [0,1/60,1.4,59.99,3600,21600])assert.deepEqual(snowForestFlakes(w,h,t),originalFlakes(w,h,t));
+
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const q=emptySignal(),l=snowForestLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w);assert(snowForestSpectrum(w,h,q).every(b=>b.height===0));for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const bars=snowForestSpectrum(w,h,s);assert.equal(bars.length,64);assert(bars[i].height>0);assert(bars.every((b,j)=>j===i||b.height===0));}const flakes=snowForestFlakes(w,h,8);assert.equal(flakes.length,420);assert.deepEqual(flakes,snowForestFlakes(w,h,8));assert.notDeepEqual(flakes,snowForestFlakes(w,h,8+1/60));assert(flakes.every(p=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.alpha>=0&&p.alpha<=1&&p.slope>=.28&&p.slope<=.79));const trunks=snowForestTrunks(w,h);assert.equal(trunks.length,194);assert(trunks.every(p=>p.width>0&&p.base>h*.6&&p.base<h));const next=snowForestFlakes(w,h,8+1/60);const moving=flakes.filter((p,i)=>p.x>w*.1&&p.x<w*.9&&p.y>h*.1&&p.y<h*.9&&next[i].x>p.x&&next[i].y<p.y);assert(moving.length>flakes.length*.35);}
  for(let layer=0;layer<3;layer++)for(let i=0;i<=100;i++)for(let j=0;j<=30;j++){const x=i/100,y=j/30,a=snowForestMistDensity(x,y,layer);assert(a>=0&&a<=1);assert(Math.abs(a-snowForestMistDensity(x+.0001,y,layer))<.015);}
  assert(snowForestMistDensity(.5,.82)>snowForestMistDensity(.5,.25)*10);
