@@ -2173,12 +2173,12 @@ export function miamiShoreline(w,h,s){
 }
 // Interpolate the measured 64-band profile into a dense row of neon tubes.
 // No motion or peaks are invented in silence.
+const miamiNeonPlan=Array.from({length:192},(_,i)=>{const f=(i+.5)/192,q=f*63,k=Math.floor(q),a=q-k,e=a*a*(3-2*a);return {f,k,e,gain:.72+.28*Math.sin(Math.PI*f)};});
 export function miamiNeonBars(w,h,s){
  const {hy}=miamiLayout(w,h),u=Math.min(w,h),shore=miamiShoreline(w,h,s),n=192,left=w*.045,span=w*.91,step=span/n;
  return Array.from({length:n},(_,i)=>{
-  const f=(i+.5)/n,q=f*63,k=Math.floor(q),a=q-k,e=a*a*(3-2*a);
+  const {f,k,e,gain}=miamiNeonPlan[i];
   const v=shore[k].v*(1-e)+shore[Math.min(63,k+1)].v*e;
-  const gain=.72+.28*Math.sin(Math.PI*f);
   return {x:left+i*step,y:hy-u*.075*v*gain,base:hy,v,width:step*.53,f};
  });
 }
@@ -2314,10 +2314,10 @@ export function avatarSpectrumAmplitude(s,f,peak){
  return peak*avatarWingProfile(f)*(.79*Math.sqrt(local)+.15*Math.sqrt(energy)+.06*Math.sqrt(bass));
 }
 export function avatarSpectrumBars(w,h,r,s,peak){
- const count=w<h?96:144;
+ const count=w<h?96:144,amplitudes=Array.from({length:count},(_,i)=>avatarSpectrumAmplitude(s,i/(count-1),peak));
  return avatarSpectrumLayout(w,h,r).map(arm=>({...arm,bars:Array.from({length:count},(_,i)=>{
   const f=i/(count-1),x=arm.inner+(arm.edge-arm.inner)*f;
-  return {x,f,a:avatarSpectrumAmplitude(s,f,peak)};
+  return {x,f,a:amplitudes[i]};
  })}));
 }
 export function avatarPortraitLayout(w,h,pulse=0){
@@ -3869,12 +3869,12 @@ export function prismBeams(bars,w,h){
  return out;
 }
 // A continuous perspective surface refracts the actual reflected light raster.
+const prismWaterDepthPlan=Array.from({length:77},(_,i)=>.23*i/76+.77*Math.pow(i/76,1.68));
 export function prismWaterRows(w,h,t,level=0){
  const {hy}=prismLayout(w,h),depth=h-hy,n=76,rows=[];
- const pos=i=>depth*(.23*i/n+.77*Math.pow(i/n,1.68));
- const source=y=>hy-Math.min(hy-.5,y*(.79+.32*y/depth));
+ const positions=prismWaterDepthPlan.map(value=>depth*value),sources=positions.map(y=>hy-Math.min(hy-.5,y*(.79+.32*y/depth)));
  for(let i=0;i<n;i++){
-  const y0=pos(i),y1=pos(i+1),f=(y0+y1)*.5/depth,sy=source(y1),sh=source(y0)-sy;
+  const y0=positions[i],y1=positions[i+1],f=(y0+y1)*.5/depth,sy=sources[i+1],sh=sources[i]-sy;
   const phase=f*62-t*2.15,phase2=f*139+t*3.1,phase3=f*221-t*1.43;
   const wave=.56*Math.sin(phase)+.29*Math.sin(phase2)+.15*Math.sin(phase3);
   const crest=.5+.5*Math.cos(phase+.46*Math.sin(phase2));
@@ -5905,11 +5905,12 @@ export function nightDriveAudio(s){
  for(const p of tailSegments)tailSides[p.side<0?0:1]+=p.fill/36;
  return {bands,arc,tail:(tailSides[0]+tailSides[1])/2,tailSides,tailSegments,glitch:Math.pow(clamp(.55*on+.37*beat+.16*high-.20),2),energy,bass,sub,high,on,beat};
 }
+const nightDriveWaveEnvelope=Array.from({length:64},(_,k)=>.045+.955*Math.exp(-k/9.7));
 export function nightDriveWave(s,t){
  const a=nightDriveAudio(s),wave=s.wave||[],points=[];
  for(let i=0;i<128;i++){
   const k=Math.min(63,Math.floor(i/2)),j=(k+1)%64,q=(i%2)*.5,v=Number(wave[k])||0,v2=Number(wave[j])||0;
-  const envelope=.045+.955*Math.exp(-k/9.7),amp=(.86*a.bands[k]+.14*a.energy)*envelope;
+  const envelope=nightDriveWaveEnvelope[k],amp=(.86*a.bands[k]+.14*a.energy)*envelope;
   // Raw waveform plus alternating spectral lobes, zero in silence, no decorative random amplitude.
   points.push({x:i/127,y:clamp((v+(v2-v)*q)*.46*envelope+(i%2?1:-1)*amp*.83,-1,1)});
  }return points;
@@ -6221,9 +6222,10 @@ export function moonDriftCamera(t){
  const values={side:[1.23,.045,.85,.535],wide:[.88,.085,.44,.58],front:[.005,.025,.415,.50],top:[1.42,1.48,.55,.48]}[mode];
  return {mode,phase,yaw:values[0]+.027*v,pitch:values[1]+.015*Math.sin(phase*.7),width:values[2],center:values[3],t:q/1000};
 }
+const moonDriftEnvelope=Array.from({length:64},(_,i)=>.075+.925*Math.exp(-i/16));
 export function moonDriftSpectrum(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- const peaks=b.map((v,i)=>{const n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);return (.045*v+.955*Math.max(0,v-n))*(.075+.925*Math.exp(-i/16));});
+ const peaks=b.map((v,i)=>{const n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);return (.045*v+.955*Math.max(0,v-n))*moonDriftEnvelope[i];});
  const points=[{x:0,y:0}];
  for(let i=0;i<64;i++){const x=(i+.5)/64,amp=peaks[i],prev=peaks[Math.max(0,i-1)],next=peaks[Math.min(63,i+1)];points.push({x:(i+.08)/64,y:.18*prev+.12*amp},{x,y:amp},{x:(i+.92)/64,y:.18*next+.12*amp});}
  points.push({x:1,y:0});return points;
@@ -6430,12 +6432,13 @@ export function midnightLyricsCamera(t){
  const drift=mode==='front'?.065*Math.sin(phase*1.3):mode==='rear'?.038*Math.sin(phase*.95):.027*Math.sin(phase*.9);
  return {mode,phase,q,yaw:params[0]+drift,pitch:params[1],size:params[2],cx:params[3],bottom:params[4],roll:params[5]};
 }
+const midnightWaveShape=Array.from({length:128},(_,i)=>({edge:Math.sin(Math.PI*i/127)**.85,local:Math.exp(-Math.pow((i/127-.29)/.22,2))}));
 export function midnightLyricsWave(s,layer=0){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),raw=s.wave||[],out=[],n=128;
  const beat=clamp(.46*(s.onset||0)+.44*(s.bass||0)+.20*(s.beat||0)),gate=.13+.87*beat;
  for(let i=0;i<n;i++){
-  const k=Math.min(63,Math.floor(i/2)),v=b[k],near=(b[Math.max(0,k-1)]+b[Math.min(63,k+1)])*.5,edge=Math.sin(Math.PI*i/(n-1))**.85;
-  const a=.018*v+.38*Math.max(0,v-near),r=clamp(Number(raw[k])||0,-1,1),local=Math.exp(-Math.pow((i/(n-1)-.29)/.22,2));
+  const k=Math.min(63,Math.floor(i/2)),v=b[k],near=(b[Math.max(0,k-1)]+b[Math.min(63,k+1)])*.5,{edge,local}=midnightWaveShape[i];
+  const a=.018*v+.38*Math.max(0,v-near),r=clamp(Number(raw[k])||0,-1,1);
   const y=edge*(a*(i%2?1:-1)*.26+r*(.12+.15*beat))*(.40+.60*local)*gate;
   out.push({x:i/(n-1),y:layer===0?y:y*(.64+layer*.12)-edge*local*beat*layer*.084});
  }return out;
@@ -7950,17 +7953,19 @@ export function neonHexPulseHistory(data,t){
   out[j]=Math.max(out[j],clamp((hit-.12)/.88)*(.58+.42*bass)*Math.exp(-q*.25));
  }return out;
 }
+const neonHexRibPlan=Array.from({length:11},(_,j)=>{const u=j/10,x=155*Math.pow(3.8,u);return {x,z:clamp((x-130)/430),spread:18+.35*x};});
+const neonHexRowPlan=Array.from({length:32},(_,i)=>{const a=Math.abs(2*i-31)/31;return {group:Math.min(i,31-i),lobe:.46+.54*Math.exp(-Math.pow((a-.48)/.34,2)),offset:(2*i-31)/31};});
 export function neonHexSpectrum(s,t){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  const pulse=clamp(.58*(s.onset||0)+.42*(s.beat||0)),bass=clamp(.65*(s.bass||0)+.35*(s.sub||0));
  const groups=Array.from({length:16},(_,i)=>{const b=bands.slice(i*4,i*4+4);return .70*Math.max(...b)+.30*b.reduce((a,v)=>a+v,0)/4;});
- const ribs=[];
+ const powers=groups.map(v=>Math.pow(v,.76)),ribs=[];
  for(let j=0;j<11;j++){
-  const u=j/10,x=155*Math.pow(3.8,u),z=clamp((x-130)/430),spread=18+.35*x,rows=[];
+  const {x,z,spread}=neonHexRibPlan[j],rows=[];
   const wave=s.neonHexHistory?.length===11?clamp(s.neonHexHistory[j]||0):clamp(pulse*(.58+.42*bass));
   for(let i=0;i<32;i++){
-   const v=groups[Math.min(i,31-i)],a=Math.abs(2*i-31)/31,lobe=.46+.54*Math.exp(-Math.pow((a-.48)/.34,2));
-   rows.push({v:clamp(.70*Math.pow(v,.76)*(.65+.35*lobe)+(.08*bass+.36*wave)*lobe),dy:(2*i-31)/31*spread});
+   const {group,lobe,offset}=neonHexRowPlan[i];
+   rows.push({v:clamp(.70*powers[group]*(.65+.35*lobe)+(.08*bass+.36*wave)*lobe),dy:offset*spread});
   }ribs.push({z,x,spread,rows,wave});
  }return {pulse,bass,ribs,energy:clamp(.53*(s.energy||0)+.22*bass+.25*pulse)};
 }

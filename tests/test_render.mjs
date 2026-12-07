@@ -2467,3 +2467,87 @@ function olddarkWatersSpectrum(w,h,s){
  }
  console.log('Water, alpine, digital floor, silver orbit and dark waters exact regression PASS');
 }
+
+// Preserve exact water boundaries and shared symmetric/music envelopes.
+{
+ const {clamp,avatarSpectrumBars,avatarSpectrumLayout,avatarSpectrumAmplitude,prismWaterRows,prismLayout,nightDriveWave,nightDriveAudio,moonDriftSpectrum,midnightLyricsWave,neonHexSpectrum,miamiNeonBars,miamiLayout,miamiShoreline}=await import('../web/engine.js');
+ function oldavatarSpectrumBars(w,h,r,s,peak){
+ const count=w<h?96:144;
+ return avatarSpectrumLayout(w,h,r).map(arm=>({...arm,bars:Array.from({length:count},(_,i)=>{
+  const f=i/(count-1),x=arm.inner+(arm.edge-arm.inner)*f;
+  return {x,f,a:avatarSpectrumAmplitude(s,f,peak)};
+ })}));
+}
+function oldprismWaterRows(w,h,t,level=0){
+ const {hy}=prismLayout(w,h),depth=h-hy,n=76,rows=[];
+ const pos=i=>depth*(.23*i/n+.77*Math.pow(i/n,1.68));
+ const source=y=>hy-Math.min(hy-.5,y*(.79+.32*y/depth));
+ for(let i=0;i<n;i++){
+  const y0=pos(i),y1=pos(i+1),f=(y0+y1)*.5/depth,sy=source(y1),sh=source(y0)-sy;
+  const phase=f*62-t*2.15,phase2=f*139+t*3.1,phase3=f*221-t*1.43;
+  const wave=.56*Math.sin(phase)+.29*Math.sin(phase2)+.15*Math.sin(phase3);
+  const crest=.5+.5*Math.cos(phase+.46*Math.sin(phase2));
+  rows.push({y:hy+y0,h:y1-y0,sy,sh,shift:w*(.0004+.024*Math.pow(f,1.12))*wave,spread:1+.08*f,alpha:Math.exp(-1.65*f)*(.37+.61*Math.pow(crest,.82)),blur:.12+f*1.6,f,phase,phase2,phase3});
+ }
+ return rows;
+}
+function oldnightDriveWave(s,t){
+ const a=nightDriveAudio(s),wave=s.wave||[],points=[];
+ for(let i=0;i<128;i++){
+  const k=Math.min(63,Math.floor(i/2)),j=(k+1)%64,q=(i%2)*.5,v=Number(wave[k])||0,v2=Number(wave[j])||0;
+  const envelope=.045+.955*Math.exp(-k/9.7),amp=(.86*a.bands[k]+.14*a.energy)*envelope;
+  // Raw waveform plus alternating spectral lobes, zero in silence, no decorative random amplitude.
+  points.push({x:i/127,y:clamp((v+(v2-v)*q)*.46*envelope+(i%2?1:-1)*amp*.83,-1,1)});
+ }return points;
+}
+function oldmoonDriftSpectrum(s){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const peaks=b.map((v,i)=>{const n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);return (.045*v+.955*Math.max(0,v-n))*(.075+.925*Math.exp(-i/16));});
+ const points=[{x:0,y:0}];
+ for(let i=0;i<64;i++){const x=(i+.5)/64,amp=peaks[i],prev=peaks[Math.max(0,i-1)],next=peaks[Math.min(63,i+1)];points.push({x:(i+.08)/64,y:.18*prev+.12*amp},{x,y:amp},{x:(i+.92)/64,y:.18*next+.12*amp});}
+ points.push({x:1,y:0});return points;
+}
+function oldmidnightLyricsWave(s,layer=0){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),raw=s.wave||[],out=[],n=128;
+ const beat=clamp(.46*(s.onset||0)+.44*(s.bass||0)+.20*(s.beat||0)),gate=.13+.87*beat;
+ for(let i=0;i<n;i++){
+  const k=Math.min(63,Math.floor(i/2)),v=b[k],near=(b[Math.max(0,k-1)]+b[Math.min(63,k+1)])*.5,edge=Math.sin(Math.PI*i/(n-1))**.85;
+  const a=.018*v+.38*Math.max(0,v-near),r=clamp(Number(raw[k])||0,-1,1),local=Math.exp(-Math.pow((i/(n-1)-.29)/.22,2));
+  const y=edge*(a*(i%2?1:-1)*.26+r*(.12+.15*beat))*(.40+.60*local)*gate;
+  out.push({x:i/(n-1),y:layer===0?y:y*(.64+layer*.12)-edge*local*beat*layer*.084});
+ }return out;
+}
+function oldneonHexSpectrum(s,t){
+ const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const pulse=clamp(.58*(s.onset||0)+.42*(s.beat||0)),bass=clamp(.65*(s.bass||0)+.35*(s.sub||0));
+ const groups=Array.from({length:16},(_,i)=>{const b=bands.slice(i*4,i*4+4);return .70*Math.max(...b)+.30*b.reduce((a,v)=>a+v,0)/4;});
+ const ribs=[];
+ for(let j=0;j<11;j++){
+  const u=j/10,x=155*Math.pow(3.8,u),z=clamp((x-130)/430),spread=18+.35*x,rows=[];
+  const wave=s.neonHexHistory?.length===11?clamp(s.neonHexHistory[j]||0):clamp(pulse*(.58+.42*bass));
+  for(let i=0;i<32;i++){
+   const v=groups[Math.min(i,31-i)],a=Math.abs(2*i-31)/31,lobe=.46+.54*Math.exp(-Math.pow((a-.48)/.34,2));
+   rows.push({v:clamp(.70*Math.pow(v,.76)*(.65+.35*lobe)+(.08*bass+.36*wave)*lobe),dy:(2*i-31)/31*spread});
+  }ribs.push({z,x,spread,rows,wave});
+ }return {pulse,bass,ribs,energy:clamp(.53*(s.energy||0)+.22*bass+.25*pulse)};
+}
+function oldmiamiNeonBars(w,h,s){
+ const {hy}=miamiLayout(w,h),u=Math.min(w,h),shore=miamiShoreline(w,h,s),n=192,left=w*.045,span=w*.91,step=span/n;
+ return Array.from({length:n},(_,i)=>{
+  const f=(i+.5)/n,q=f*63,k=Math.floor(q),a=q-k,e=a*a*(3-2*a);
+  const v=shore[k].v*(1-e)+shore[Math.min(63,k+1)].v*e;
+  const gain=.72+.28*Math.sin(Math.PI*f);
+  return {x:left+i*step,y:hy-u*.075*v*gain,base:hy,v,width:step*.53,f};
+ });
+}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  for(const t of [0,.016,1.2,7.6,21600,-1])assert.deepEqual(prismWaterRows(w,h,t),oldprismWaterRows(w,h,t));
+  for(let i=0;i<66;i++){
+   const s=emptySignal(),t=[0,.016,1.2,7.6,21600,-1][i%6];for(let j=0;j<64;j++){s.bands[j]=i===0?0:i===1?1:+(j===i-2);s.wave[j]=i===0?0:Math.sin(i*2.3+j*.9);}s.bass=i%11/10;s.onset=i%7/6;s.beat=i%5/4;s.energy=i%19/18;
+   assert.deepEqual(avatarSpectrumBars(w,h,Math.min(w,h)*.18,s,100),oldavatarSpectrumBars(w,h,Math.min(w,h)*.18,s,100));assert.deepEqual(miamiNeonBars(w,h,s),oldmiamiNeonBars(w,h,s));
+   assert.deepEqual(nightDriveWave(s,t),oldnightDriveWave(s,t));assert.deepEqual(moonDriftSpectrum(s),oldmoonDriftSpectrum(s));for(let k=0;k<4;k++)assert.deepEqual(midnightLyricsWave(s,k),oldmidnightLyricsWave(s,k));
+   assert.deepEqual(neonHexSpectrum(s,t),oldneonHexSpectrum(s,t));s.neonHexHistory=Array.from({length:11},(_,k)=>.5+.5*Math.sin(i+k));assert.deepEqual(neonHexSpectrum(s,t),oldneonHexSpectrum(s,t));
+  }
+ }
+ console.log('Prism water, avatar, Miami, night waves and Neon Hex exact regression PASS');
+}
