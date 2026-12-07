@@ -2235,3 +2235,79 @@ console.log('HUD upper photo panel and raised text in all four aspect ratios: PA
  for(const t of [-1,0,1,15,40,1000])for(const p of [...alpinePhotoAtmosphere(t).clouds,...alpinePhotoAtmosphere(t).fog])assert(Object.values(p).every(Number.isFinite)&&p.alpha>=0&&p.alpha<=1&&p.width>0&&p.height>0);
  console.log('Alpine generated atmosphere: continuous full-ring spectral response, independent cloud advection and downhill fog PASS');
 }
+
+// Preserve exact mathematical output of optimized shared and scene spectra.
+{
+ const {clamp,spectrumLevels,violetOrbitDrive,santaBeatDrive}=await import('../web/engine.js');
+ const TAU=Math.PI*2;
+const spectrumPlans=new Map();
+function spectrumPlan(lo,hi,count,mirror,reverse){
+ const key=[lo,hi,count,Number(mirror),Number(reverse)].join(':');
+ if(spectrumPlans.has(key)){const plan=spectrumPlans.get(key);spectrumPlans.delete(key);spectrumPlans.set(key,plan);return plan;}
+ const length=hi-lo+1,half=mirror?Math.max(1,count/2):count,plan=[];
+ for(let i=0;i<count;i++){
+  // Integer numerators avoid rounding a frequency boundary to different
+  // bins on opposite sides of an otherwise identical mirrored spectrum.
+  if(mirror&&i>=Math.ceil(count/2)){plan.push(plan[count-1-i]);continue;}
+  const den=mirror?count:2*count,center=mirror?Math.abs(2*i+1-count):2*i+1,u=reverse?den-center:center;
+  if(length<=half){plan.push({index:lo+Math.min(length-1,Math.floor(u*length/den))});continue;}
+  let a,b;
+  if(mirror){const x=2*i-count,y=2*(i+1)-count;a=x*y<=0?0:Math.min(Math.abs(x),Math.abs(y));b=Math.max(Math.abs(x),Math.abs(y));}
+  else{a=2*i;b=2*(i+1);}
+  if(reverse)[a,b]=[den-b,den-a];
+  a*=length;b*=length;
+  const bins=[];
+  for(let k=Math.floor(a/den);k<Math.min(length,Math.ceil(b/den));k++)bins.push([lo+k,Math.max(0,Math.min(b,(k+1)*den)-Math.max(a,k*den))]);
+  plan.push({bins,divisor:b-a});
+ }
+ spectrumPlans.set(key,plan);
+ while(spectrumPlans.size>128)spectrumPlans.delete(spectrumPlans.keys().next().value);
+ return plan;
+}
+function oldspectrumLevels(s,options,count,mirror=false){
+ const [lo,hi]=options.band??[0,63],values=new Float32Array(count),threshold=options.threshold??0,gain=options.gain??1;
+ const plan=spectrumPlan(lo,hi,count,mirror,options.direction==='reverse');
+ for(let i=0;i<count;i++){
+  const cell=plan[i];let v=0;
+  if(cell.index!==undefined)v=clamp(Number(s.bands[cell.index])||0);
+  else{for(const [index,weight] of cell.bins)v+=clamp(Number(s.bands[index])||0)*weight;v/=cell.divisor;}
+  if(threshold)v=clamp((v-threshold)/(1-threshold));
+  switch(options.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
+  values[i]=clamp(v*gain);
+ }
+ return values;
+}
+function oldvioletOrbitDrive(s,t){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),now=Math.max(0,Number.isFinite(t)?t:0);
+ const pulse=clamp(Math.max(Number(s.bass)||0,(Number(s.onset)||0)*.85,(Number(s.beat)||0)*.58)),phase=now*1.70+3.72,captionPhase=now*.84;
+ const levels=Array.from({length:192},(_,i)=>{
+  const a=i*TAU/192,u=(i<96?i:191-i)*63/95,j=Math.floor(u),v=b[j]+(b[Math.min(63,j+1)]-b[j])*(u-j);
+  const smooth=.52*v+.24*(b[Math.max(0,j-2)]+b[Math.min(63,j+2)]),lobe=Math.pow(Math.max(0,Math.cos(a-phase)),5),secondary=Math.pow(Math.max(0,Math.cos(a-phase-Math.PI)),9);
+  const ripple=.30+.70*Math.pow(.5+.5*Math.cos((a-phase)*9),1.7);
+  return {a,level:v,outer:lobe*Math.pow(smooth,.65)*ripple,secondary:.68*secondary*Math.pow(smooth,.75)*ripple,inner:v*(.28+.72*Math.pow(Math.max(0,Math.cos(a-phase+.7)),4)),innerFill:v*Math.pow(Math.max(0,Math.cos(a-phase+1.5)),8),tick:Math.pow(Math.max(0,Math.cos(a-phase-Math.PI+.35)),3)*v};
+ });
+ return {levels,pulse,phase,captionPhase};
+}
+function oldsantaBeatDrive(s,t){
+ const n=Math.max(0,Number.isFinite(t)?t:0),b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),pulse=clamp(Math.max((Number(s.bass)||0)*.87,Number(s.onset)||0,(Number(s.beat)||0)*.7)),energy=clamp(Number(s.energy)||0);
+ const bars=Array.from({length:104},(_,i)=>{
+  const u=i*63/103,j=Math.floor(u),v=b[j]+(b[Math.min(63,j+1)]-b[j])*(u-j);
+  // Spatial envelope calibrated against the left bass peak and smaller midrange islands.
+  const anchors=[[0,3],[1,6],[3,18],[5,90],[6,116],[7,91],[8,80],[10,52],[12,31],[15,23],[20,30],[25,23],[30,25],[35,13],[40,19],[50,7],[60,7],[70,9],[80,7],[90,4],[103,3]];
+  let a=0;while(a<anchors.length-2&&i>anchors[a+1][0])a++;
+  const [j0,h0]=anchors[a],[j1,h1]=anchors[a+1],cap=h0+(h1-h0)*(i-j0)/(j1-j0);
+  return {x:i/103,height:2+(cap-2)*Math.pow(v,.72),level:v};
+ });
+ const phase=n*TAU/1.48,groove=(.56+.44*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.45+.55*pulse)*Math.sin(phase*2-.5);
+ const accent=clamp(Math.max((Number(s.onset)||0),(Number(s.bass)||0)*.76));
+ const leftPose=Math.pow(.5+.5*Math.sin(phase+.8),2),rightPose=Math.pow(.5+.5*Math.sin(phase+3.6),2);
+ return {bars,pulse,energy,zoom:1+.20*accent*accent,rise:62*accent,tilt:.20*groove,headX:21*groove,headY:9*nod,bodyX:12*groove,bodyTilt:.052*groove,left:clamp(.05+.66*leftPose*(.48+.52*pulse)+.22*pulse),right:clamp(.05+.66*rightPose*(.48+.52*pulse)+.22*pulse),phase};
+}
+ for(let i=0;i<80;i++){
+  const s=emptySignal();for(let j=0;j<64;j++)s.bands[j]=i===0?0:i===1?1:i<66?+(j===i-2):Math.sin(i*1.2+j*3.4)*.7+.5;
+  s.bass=(i%11)/10;s.onset=(i%7)/6;s.beat=(i%5)/4;s.energy=(i%13)/12;
+  for(const n of [1,2,3,8,9,16,31,48,63,64,65,127,128])for(const mirror of [false,true])for(const opts of [{},{band:[3,39],direction:'reverse',threshold:.2,gain:1.3,curve:'smooth'},{band:[0,63],curve:'soft'},{band:[12,12],curve:'strong'}])assert.deepEqual(spectrumLevels(s,opts,n,mirror),oldspectrumLevels(s,opts,n,mirror));
+  for(const t of [0,.016,2.7,21600]){assert.deepEqual(violetOrbitDrive(s,t),oldvioletOrbitDrive(s,t));assert.deepEqual(santaBeatDrive(s,t),oldsantaBeatDrive(s,t));}
+ }
+ console.log('Shared spectrum, Violet Orbit and Santa Beat exact reference regression PASS');
+}

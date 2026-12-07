@@ -3527,6 +3527,8 @@ export function spectrumLevels(s,options,count,mirror=false){
  const [lo,hi]=options.band??[0,63],values=new Float32Array(count),threshold=options.threshold??0,gain=options.gain??1;
  const plan=spectrumPlan(lo,hi,count,mirror,options.direction==='reverse');
  for(let i=0;i<count;i++){
+  // Mirrored cells are identical; retain the exact rounded Float32 result.
+  if(mirror&&i>=Math.ceil(count/2)){values[i]=values[count-1-i];continue;}
   const cell=plan[i];let v=0;
   if(cell.index!==undefined)v=clamp(Number(s.bands[cell.index])||0);
   else{for(const [index,weight] of cell.bins)v+=clamp(Number(s.bands[index])||0)*weight;v/=cell.divisor;}
@@ -4180,6 +4182,10 @@ function lakeDock(c,w,h,l,t,photo){
  lakePerson(c,l,t,photo);c.restore();
 }
 export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16,lead=1.30-.093*phase;return [[0,0],[.007,.012],[.022,.057],[.025,.070],[.039,.119]].map(([dx,dy],i)=>({x:w*(lead+dx),y:h*(.420+dy+.006*Math.sin(t*1.8+i)),size:u*(.0065-.0005*i),flap:.32+.55*Math.sin(t*6.4+i*.82)}));}
+// Fixed particle identities; no per-frame random seed calculations.
+const lakeWaterSeeds=Array.from({length:130},(_,i)=>[rnd(i+171),rnd(i+412),rnd(i+642)]);
+const lakeRingSeeds=Array.from({length:24},(_,i)=>[rnd(i+233),rnd(i+609),rnd(i+851),rnd(i+310)]);
+const lakeRainSeeds=Array.from({length:330},(_,i)=>[rnd(i+279),rnd(i+902),rnd(i+215)]);
 let lakeDockSurface=null;
 function lake(c,w,h,s,t,m,images){
  const l=lakeLayout(w,h),u=Math.min(w,h),{hy}=l,{im,bw,bh,fogs}=lakeBackground(c,w,h);
@@ -4193,10 +4199,10 @@ function lake(c,w,h,s,t,m,images){
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'rgba(192,214,222,.27)'],[.45,'rgba(192,214,222,.09)'],[1,'rgba(192,214,222,0)']]));
  // Weather remains independent of music; only the waveform reacts.
  // Fine grazing water texture and expanding rain impact rings.
- for(let i=0;i<130;i++){const f=rnd(i+171),x=w*rnd(i+412),y=hy+(h-hy)*f,ww=w*(.008+.038*rnd(i+642))*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i);
+ for(let i=0;i<130;i++){const [f,rx,rw]=lakeWaterSeeds[i],x=w*rx,y=hy+(h-hy)*f,ww=w*(.008+.038*rw)*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i);
   c.globalAlpha=.035+.105*f;line(c,[[x,yy],[x+ww*.47,yy-u*.0006],[x+ww,yy]],i%3?'#c5d4d7':'#536e80',u*(.00055+.00065*f));}
  c.globalAlpha=1;
- for(let i=0;i<24;i++){const f=rnd(i+233),x=w*rnd(i+609),y=hy+(h-hy)*f,phase=(t*(.52+.32*rnd(i+851))+rnd(i+310))%1,r=u*(.002+.017*phase)*(.25+.75*f);
+ for(let i=0;i<24;i++){const [f,rx,rs,rp]=lakeRingSeeds[i],x=w*rx,y=hy+(h-hy)*f,phase=(t*(.52+.32*rs)+rp)%1,r=u*(.002+.017*phase)*(.25+.75*f);
   c.globalAlpha=(1-phase)*.15;c.beginPath();c.ellipse(x,y,r,r*.24,0,0,TAU);c.strokeStyle='#d6e4e8';c.lineWidth=u*.00065;c.stroke();}
  c.globalAlpha=1;
  // Advect continuous textured layers without radial puffs.
@@ -4208,7 +4214,7 @@ function lake(c,w,h,s,t,m,images){
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.
- for(let i=0;i<330;i++){const f=rnd(i+279),xx=w*((rnd(i+902)+t*(.003+.004*f))%1),yy=h*((rnd(i+215)+t*(.19+.38*f))%1),len=u*(.018+.054*f);
+ for(let i=0;i<330;i++){const [f,rx,ry]=lakeRainSeeds[i],xx=w*((rx+t*(.003+.004*f))%1),yy=h*((ry+t*(.19+.38*f))%1),len=u*(.018+.054*f);
   c.globalAlpha=(.035+.14*f)*Math.min(1,yy/(u*.04),(h-yy)/(u*.04));line(c,[[xx,yy],[xx+u*.0006*f,yy+len]],'#cedce2',Math.max(.40,u*.00055*f));}
  c.globalAlpha=1;
  // A small flock crosses the bright sky, with phase-shifted wingbeats.
@@ -6561,6 +6567,7 @@ function midnightLyricsCabin(c,l,t,tex){
  c.fillStyle=grad(c,0,0,w,0,[[0,'#00000025'],[.25,'#00000000'],[.84,'#00000020'],[1,'#00000060']]);c.fillRect(0,0,w,h);
 }
 
+const midnightRoofSeeds=Array.from({length:220},(_,i)=>[stageHash(i,2,2722),stageHash(i,3,2723),stageHash(i,4,2724)]);
 function midnightLyricsCity(c,l,t){
  const {w,h,u,c:cam}=l,side=cam.mode==='side',detail=['detail','window','interior'].includes(cam.mode),hz=h*(side?.65:.47);
  c.fillStyle=grad(c,0,0,0,h,[[0,'#09090c'],[.45,'#171719'],[.68,'#101113'],[1,'#08090b']]);c.fillRect(0,0,w,h);
@@ -6570,7 +6577,7 @@ function midnightLyricsCity(c,l,t){
   if(!isRoof){midnightLyricsCabin(c,l,t,tex);return;}
   c.fillStyle=grad(c,0,0,w,h,[[0,'#16161b'],[.38,'#25272c'],[.57,'#101115'],[1,'#07080b']]);c.fillRect(0,0,w,h);
   c.save();c.globalAlpha=.26;c.drawImage(tex,w*.27,0,w*.58,h);c.restore();
-  for(let i=0;i<220;i++){const x=w*(.18+.43*stageHash(i,2,2722)),a=stageHash(i,4,2724),y=((stageHash(i,3,2723)*h+t*u*(.78+a))%h+h)%h;line(c,[[x,y],[x+u*.002,y+u*(.025+.18*a)]],'rgba(166,178,199,'+(.012+.075*a)+')',Math.max(.5,u*.0015));}
+  for(let i=0;i<220;i++){const [rx,ry,a]=midnightRoofSeeds[i],x=w*(.18+.43*rx),y=((ry*h+t*u*(.78+a))%h+h)%h;line(c,[[x,y],[x+u*.002,y+u*(.025+.18*a)]],'rgba(166,178,199,'+(.012+.075*a)+')',Math.max(.5,u*.0015));}
   c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,w*.15,h*.50,u*.10,u*.29,'255,49,8',.46*(.66+.34*Math.sin(t*2.5)**2));nightDriveGlow(c,w*.46,h*.74,u*.073,u*.39,'191,203,217',.31);nightDriveGlow(c,w*.46,h*.79,u*.024,u*.20,'247,250,255',.35);c.restore();return;
  }
  const lamps=[];
@@ -9381,11 +9388,15 @@ export function violetOrbitPoint(l,a,r,z=0){
 export function violetOrbitDrive(s,t){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),now=Math.max(0,Number.isFinite(t)?t:0);
  const pulse=clamp(Math.max(Number(s.bass)||0,(Number(s.onset)||0)*.85,(Number(s.beat)||0)*.58)),phase=now*1.70+3.72,captionPhase=now*.84;
+ const half=Array.from({length:96},(_,i)=>{
+  const u=i*63/95,j=Math.floor(u),v=b[j]+(b[Math.min(63,j+1)]-b[j])*(u-j);
+  const smooth=.52*v+.24*(b[Math.max(0,j-2)]+b[Math.min(63,j+2)]);
+  return {v,outerGain:Math.pow(smooth,.65),secondaryGain:Math.pow(smooth,.75)};
+ });
  const levels=Array.from({length:192},(_,i)=>{
-  const a=i*TAU/192,u=(i<96?i:191-i)*63/95,j=Math.floor(u),v=b[j]+(b[Math.min(63,j+1)]-b[j])*(u-j);
-  const smooth=.52*v+.24*(b[Math.max(0,j-2)]+b[Math.min(63,j+2)]),lobe=Math.pow(Math.max(0,Math.cos(a-phase)),5),secondary=Math.pow(Math.max(0,Math.cos(a-phase-Math.PI)),9);
+  const a=i*TAU/192,{v,outerGain,secondaryGain}=half[i<96?i:191-i],lobe=Math.pow(Math.max(0,Math.cos(a-phase)),5),secondary=Math.pow(Math.max(0,Math.cos(a-phase-Math.PI)),9);
   const ripple=.30+.70*Math.pow(.5+.5*Math.cos((a-phase)*9),1.7);
-  return {a,level:v,outer:lobe*Math.pow(smooth,.65)*ripple,secondary:.68*secondary*Math.pow(smooth,.75)*ripple,inner:v*(.28+.72*Math.pow(Math.max(0,Math.cos(a-phase+.7)),4)),innerFill:v*Math.pow(Math.max(0,Math.cos(a-phase+1.5)),8),tick:Math.pow(Math.max(0,Math.cos(a-phase-Math.PI+.35)),3)*v};
+  return {a,level:v,outer:lobe*outerGain*ripple,secondary:.68*secondary*secondaryGain*ripple,inner:v*(.28+.72*Math.pow(Math.max(0,Math.cos(a-phase+.7)),4)),innerFill:v*Math.pow(Math.max(0,Math.cos(a-phase+1.5)),8),tick:Math.pow(Math.max(0,Math.cos(a-phase-Math.PI+.35)),3)*v};
  });
  return {levels,pulse,phase,captionPhase};
 }
@@ -9439,15 +9450,18 @@ export function santaBeatLayout(w,h){
  const wide=w/h>=1.4,k=wide?Math.min(w/1082,h/604):Math.min(w/640,h/650),cx=w*.493,cy=h*(wide?.525:.46);
  return {w,h,k,cx,cy,wide,title:{x:w*.5,y:cy-254*k,w:480*k,h:40*k,size:27*k,safeInk:true},spectrum:{x:cx-228*k,y:cy+220*k,w:456*k},brandY:cy+264*k};
 }
+// The 104 spatial envelope values do not depend on audio or time.
+const santaBeatCaps=Array.from({length:104},(_,i)=>{
+  const anchors=[[0,3],[1,6],[3,18],[5,90],[6,116],[7,91],[8,80],[10,52],[12,31],[15,23],[20,30],[25,23],[30,25],[35,13],[40,19],[50,7],[60,7],[70,9],[80,7],[90,4],[103,3]];
+  let a=0;while(a<anchors.length-2&&i>anchors[a+1][0])a++;
+  const [j0,h0]=anchors[a],[j1,h1]=anchors[a+1],cap=h0+(h1-h0)*(i-j0)/(j1-j0);
+ return cap;
+});
 export function santaBeatDrive(s,t){
  const n=Math.max(0,Number.isFinite(t)?t:0),b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),pulse=clamp(Math.max((Number(s.bass)||0)*.87,Number(s.onset)||0,(Number(s.beat)||0)*.7)),energy=clamp(Number(s.energy)||0);
  const bars=Array.from({length:104},(_,i)=>{
   const u=i*63/103,j=Math.floor(u),v=b[j]+(b[Math.min(63,j+1)]-b[j])*(u-j);
-  // Spatial envelope calibrated against the left bass peak and smaller midrange islands.
-  const anchors=[[0,3],[1,6],[3,18],[5,90],[6,116],[7,91],[8,80],[10,52],[12,31],[15,23],[20,30],[25,23],[30,25],[35,13],[40,19],[50,7],[60,7],[70,9],[80,7],[90,4],[103,3]];
-  let a=0;while(a<anchors.length-2&&i>anchors[a+1][0])a++;
-  const [j0,h0]=anchors[a],[j1,h1]=anchors[a+1],cap=h0+(h1-h0)*(i-j0)/(j1-j0);
-  return {x:i/103,height:2+(cap-2)*Math.pow(v,.72),level:v};
+  return {x:i/103,height:2+(santaBeatCaps[i]-2)*Math.pow(v,.72),level:v};
  });
  const phase=n*TAU/1.48,groove=(.56+.44*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.45+.55*pulse)*Math.sin(phase*2-.5);
  const accent=clamp(Math.max((Number(s.onset)||0),(Number(s.bass)||0)*.76));
