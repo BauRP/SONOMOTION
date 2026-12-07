@@ -281,15 +281,20 @@ console.log('Scene 02 bass-only camera geometry, absolute disk timing, stationar
   for(let f=0;f<=100;f++)for(let i=0;i<60;i++){const v=sunsetWaterShift(f/100,i/60);assert(Math.abs(v)<=5.02);assert(Math.abs(v-sunsetWaterShift(f/100,(i+1)/60))<.13);assert(Math.abs(v-sunsetWaterShift(Math.min(1,f/100+3/406),i/60))<.8);}
  }
  // Actual Canvas: reflection ripples remain below the deck; fixed audio
- // and text leave the upper artwork pixel-identical between times.
+ // and text leave upper artwork unchanged except for the two rotating reels.
  for(const [w,h] of [[640,360],[360,640]]){
   const can=new Canvas(w,h),g=can.getContext('2d'),sig=emptySignal(),p={scene:'sunset'},m={title:'STATIC',artist:'Artist',track:'Song'};
   sig.bands.fill(.65);
   render(g,p,m,sig,0,w,h,{});const top=Math.floor(sunsetDeckLayout(w,h).reflectionStart),upper=Buffer.from(readRaster(g,0,0,w,top-2).data),lower=Buffer.from(readRaster(g,0,top,w,h-top).data);
   render(g,p,m,sig,.7,w,h,{});
-  assert(upper.equals(Buffer.from(readRaster(g,0,0,w,top-2).data)),'Water animation must not alter the sky or radio');
+  const later=Buffer.from(readRaster(g,0,0,w,top-2).data),layout=sunsetDeckLayout(w,h);
+  const reelBoxes=[151,246].map(px=>({x:w/2-layout.bw/2+px*layout.bw/390,y:layout.cy-layout.bh/2+142*layout.bh/190,rx:8*layout.bw/390+2,ry:8*layout.bh/190+2}));
+  const changed=[0,0];let outside=0;
+  for(let y=0;y<top-2;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(upper[i]===later[i]&&upper[i+1]===later[i+1]&&upper[i+2]===later[i+2]&&upper[i+3]===later[i+3])continue;const j=reelBoxes.findIndex(b=>Math.abs(x-b.x)<=b.rx&&Math.abs(y-b.y)<=b.ry);if(j<0)outside++;else changed[j]++;}
+  assert.equal(outside,0,'Water animation must not alter the sky or stationary radio parts');
+  assert(changed.every(n=>n>0),'Both tape reels must visibly rotate');
   assert(!lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water ripples must animate');
-  render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water must be deterministic');
+  render(g,p,m,sig,0,w,h,{});assert(lower.equals(Buffer.from(readRaster(g,0,top,w,h-top).data)),'Water must be deterministic');assert(upper.equals(Buffer.from(readRaster(g,0,0,w,top-2).data)),'Radio and sky must be deterministic on seek');
  }
 }
 console.log('Scene 02 three separate pools, subtle bass ripples and deterministic Canvas: PASS');
@@ -3064,4 +3069,30 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  assert.equal(M.cassetteBaseDensity({a:0,b:2,c:-2,d:0}),2);
  assert(M.hudCurveSegments([[0,0],[0,1],[1,2]]).flat(2).every(Number.isFinite));
  for(let i=0;i<3;i++){assert.equal(M.retroLampRoadGlow(0,i).alpha,0);assert(M.retroLampRoadGlow(1,i).alpha>0);}
+}
+
+// Selected scene local lighting, bounded motion and exact PCM regression.
+{
+ const M=await import('../web/engine.js');
+
+let count=0;
+const ok=(v,msg)=>{count++;if(!v)throw Error(msg||'scene detail regression');};
+const eq=(a,b,msg)=>ok(a===b,msg);
+for(let j=0;j<=100;j++){const v=j/100;
+  for(const z of [0,.25,.5,1]){const a=M.stageDebrisMotion(z,v);ok(a>=1&&a<=1.22+1e-12);ok(a>=M.stageDebrisMotion(z,0));}
+  eq(M.sunsetRippleShimmer(0,v),0);ok(M.sunsetRippleShimmer(.14,v)>=.14&&M.sunsetRippleShimmer(.14,v)<=.174);
+  ok(M.walkContactShadow(v)>=1&&M.walkContactShadow(v)<=1.12+1e-12);ok(M.clubDisplayDetail(v)>=.25&&M.clubDisplayDetail(v)<=1);
+  ok(M.haloGuideAlpha(v,v,v)>=M.haloGuideAlpha(v,v,0));ok(M.haloGuideAlpha(v,v,v)<=1);
+  ok(M.miamiWaterLight(v)>=v-1e-12&&M.miamiWaterLight(v)<=1);ok(M.avatarTipLength(v*720,720)>=0&&M.avatarTipLength(v*720,720)<=1.8+1e-12);
+  for(const spec of [0,.05,.3,.9,1]){ok(M.radioConeSpec(spec,v)>=spec-1e-12);ok(M.radioConeSpec(spec,v)<=1);}
+  const h=v*12;ok(M.cassetteWindowTip(h)>=0&&M.cassetteWindowTip(h)<=h&&M.cassetteWindowTip(h)<=1.3+1e-12);
+}
+eq(M.stageDebrisMotion(1,0),1);eq(M.walkContactShadow(0),1);eq(M.miamiWaterLight(0),0);eq(M.avatarTipLength(0,720),0);eq(M.cassetteWindowTip(0),0);
+for(let i=0;i<32;i++){const b=Array(32).fill(0);b[i]=.2;const l=M.hudIndicatorLevels(b);eq(l.filter(x=>x>0).length,1);ok(l.every(x=>x>=0&&x<=1));const group=l.findIndex(x=>x>0);ok(i>=Math.floor(group*32/5)&&i<Math.floor((group+1)*32/5));}
+ok(M.hudIndicatorLevels(Array(32).fill(0)).every(x=>x===0));ok(M.hudIndicatorLevels(Array(32).fill(1)).every(x=>Math.abs(x-1)<1e-12));
+const oldSamples=s=>{const sample=f=>{const p=M.clamp(f)*63,i=Math.floor(p),q=p-i;const a=M.clamp(Number(s.wave?.[i])||0,-1,1),b=M.clamp(Number(s.wave?.[Math.min(63,i+1)])||0,-1,1);return a+(b-a)*q;};return Array.from({length:160},(_,i)=>{const f=i/159;return (sample(f-.021)+2*sample(f)+sample(f+.021))/4;});};
+for(let k=0;k<128;k++){const s=M.emptySignal();for(let i=0;i<64;i++)s.wave[i]=Math.sin(i*.3+k*.77)*(k%3);const a=M.glitchWaveSamples(s),b=oldSamples(s);for(let i=0;i<160;i++)eq(a[i],b[i],'PCM must remain bit-identical');}
+eq(M.retroHeadlightSpeckPlan.length,140);
+for(const p of M.retroHeadlightSpeckPlan){ok(p.q>=0&&p.q<=1);ok(p.dy>=0&&p.dy<=70);ok(p.width>=1&&p.width<=4);ok(Math.abs(p.dx)<=59.5);}
+console.log('Selected scene detail regressions: '+count+' assertions PASS');
 }
