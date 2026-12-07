@@ -1,4 +1,5 @@
 import {readRaster} from './raster_snapshot.mjs';
+import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
 import {loadNeonHexAssets} from './neon_hex_assets.mjs';
@@ -78,6 +79,8 @@ try {
  const hexAssets=await loadNeonHexAssets(base,presets.find(p=>p.id==='33-neon-hex'));
  const retroAssets=await loadRetroArt(base,presets.find(p=>p.id==='34-retro-lights'));
  const cyanAssets=await loadCyanCrowdArt(base,presets.find(p=>p.id==='37-cyan-crowd'));
+ const sunsetVinylAssets=await loadVinylAssets(base,presets.find(p=>p.id==='35-sunset-vinyl'));
+ const crimsonVinylAssets=await loadVinylAssets(base,presets.find(p=>p.id==='36-crimson-vinyl'));
  const {cyanCrowdDetailClean:cleanJointSource,cyanCrowdDetailTone}=await import('../web/engine.js'),jointSource=cyanAssets['cyan-crowd-detail.webp'],jointProbe=new Canvas(768,512).getContext('2d');
  // All 256 alpha values must survive tinting exactly.
  const toneFixture=new Uint8ClampedArray(256*4);
@@ -94,11 +97,19 @@ try {
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:{cover};
-    render(ctx,p,m,quiet,1,w,h,sceneMedia); const a=canvas.toBufferSync('png');
-    render(ctx,p,m,loud,1,w,h,sceneMedia); const b=canvas.toBufferSync('png');
-    assert(a.length>1000&&b.length>1000,p.id); assert(!a.equals(b),p.id+' no audio reaction');
-    render(ctx,p,m,loud,1,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),p.id+' non-deterministic');
+    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
+    // Summer Vinyl intentionally hides the spectrum during opening in narrow layouts.
+    // Compare at the same fully revealed phase; retain a separate strict intro check.
+    const sampleTime=p.id==='35-sunset-vinyl'?3.2:1;
+    const context=p.id+' '+w+'x'+h+' t='+sampleTime;
+    if(p.id==='35-sunset-vinyl'){
+      render(ctx,p,m,quiet,0,w,h,sceneMedia);const intro=canvas.toBufferSync('png');
+      render(ctx,p,m,loud,0,w,h,sceneMedia);assert(intro.equals(canvas.toBufferSync('png')),context+' hidden intro spectrum must not overlap artwork');
+    }
+    render(ctx,p,m,quiet,sampleTime,w,h,sceneMedia); const a=canvas.toBufferSync('png');
+    render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); const b=canvas.toBufferSync('png');
+    assert(a.length>1000&&b.length>1000,context); assert(!a.equals(b),context+' no audio reaction');
+    render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),context+' non-deterministic');
     if(p.id==='37-cyan-crowd'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated crowd ignored');const oldCrowd={...sceneMedia};delete oldCrowd['cyan-crowd-people.webp'];render(ctx,p,m,loud,1,w,h,oldCrowd);assert(!b.equals(canvas.toBufferSync('png')),'Unique generated identities ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Crowd frozen in silence');render(ctx,p,m,quiet,1,w,h,{...sceneMedia,background:cover});assert(!a.equals(canvas.toBufferSync('png')),'Personal background ignored');const custom={...sceneMedia,background:cover},plainModel={...m};render(ctx,p,plainModel,loud,1,w,h,sceneMedia);const stock=canvas.toBufferSync('png');plainModel[APPEARANCE]={photo:{background:{opacity:0}}};render(ctx,p,plainModel,loud,1,w,h,custom);assert(stock.equals(canvas.toBufferSync('png')),'Transparent custom image must restore live scene');
       render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});const fast=canvas.toBufferSync('png');assert(fast.length>1000);render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});assert(fast.equals(canvas.toBufferSync('png')),'Preview cache must be deterministic');render(ctx,p,m,loud,1.4,w,h,sceneMedia,{preview:true});assert(!fast.equals(canvas.toBufferSync('png')),'Preview must remain animated');render(ctx,p,m,quiet,1,w,h,sceneMedia,{preview:true});assert(!fast.equals(canvas.toBufferSync('png')),'Preview must react to sound');render(ctx,p,m,loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Preview must not change export rendering');}
     if(p.id==='34-retro-lights'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated retro layers ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet star animation ignored');}
@@ -116,7 +127,7 @@ try {
     if(p.id==='09-cassette'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated cassette props were not drawn');}
     if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated background was not drawn');}
     if(p.id==='23-chrome-dj'){render(ctx,p,{artist:'IGNORED',track:'IGNORED'},loud,1,w,h,{...sceneMedia,cover});assert(b.equals(canvas.toBufferSync('png')),'Removed DJ fields rendered');render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated DJ not drawn');}
-    if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,1,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),p.id+' no field style reaction');delete m[APPEARANCE];}
+    if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),context+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
   assert.equal(total,160); console.log('160 layouts: audio response and deterministic frame PASS');
