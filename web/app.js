@@ -1,4 +1,4 @@
-import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareCyanCrowdTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory} from './engine.js';
+import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareCyanCrowdTextures,prepareVinylTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
@@ -82,6 +82,7 @@ translations.set('33 · Неоновый резонанс',['33 · Neon resonanc
 translations.set('34 · Ретро-огни',['34 · Retro lights','34 · Ретро шамдар']);
 translations.set('35 · Летний винил',['35 · Summer vinyl','35 · Жазғы винил']);
 translations.set('36 · Алый винил',['36 · Crimson vinyl','36 · Алқызыл винил']);
+translations.set('Подготовка графики винила…',['Preparing vinyl artwork…','Винил графикасы дайындалуда…']);
 translations.set('37 · Бирюзовый концерт',['37 · Cyan concert','37 · Көгілдір концерт']);
 translations.set('38 · Фиолетовая орбита',['38 · Violet orbit','38 · Күлгін орбита']);
 translations.set('40 · Цифровой резонанс',['40 · Digital Resonance','40 · Цифрлық резонанс']);
@@ -754,11 +755,15 @@ function requiredPresetAssets(p){
  }
  return declared.filter(name=>used.has(name));
 }
-const borrowedCyanStockImages=new WeakSet();
+const borrowedStockImages=new WeakSet();
+function isVinylStockAsset(p,name){
+ return p.id==='35-sunset-vinyl'&&p.scene==='sunsetVinyl'&&['sunset-vinyl-cover.webp','sunset-vinyl-sleeve.webp','sunset-vinyl-record.webp'].includes(name)||
+        p.id==='36-crimson-vinyl'&&p.scene==='crimsonVinyl'&&['crimson-vinyl-record.webp','crimson-vinyl-label.webp','crimson-vinyl-portrait.webp'].includes(name);
+}
 function releaseMedia(obj){
  for(const v of Object.values(obj)){
   if(v instanceof HTMLVideoElement){cancelVideoRefresh(v);v.onseeked=null;v.pause();v.removeAttribute('src');v.load();}
-  else if(v instanceof HTMLImageElement&&!borrowedCyanStockImages.has(v))v.removeAttribute('src');
+  else if(v instanceof HTMLImageElement&&!borrowedStockImages.has(v))v.removeAttribute('src');
  }
 }
 function disposeAssets(id){const old=assets.get(id);if(old){releaseMedia(old.items);for(const f of old.fonts||[])document.fonts.delete(f);if(old.fonts?.length){invalidateTextMetrics();catalogFontVersion++;}assets.delete(id)}}
@@ -803,8 +808,11 @@ async function loadAssetsOnce(p,signal){
    try{
     const src='/asset/'+encodeURIComponent(p.id)+'/'+name.split('/').map(encodeURIComponent).join('/')+'?rev='+encodeURIComponent(p._revision);
     if(/\.(png|jpg|jpeg|webp)$/i.test(name)){
-     const cached=p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'?stockThumbnails.get(p.id+'/'+name):null;
-     if(cached?.revision===p._revision&&cached.ready){obj[name]=cached.image;borrowedCyanStockImages.add(cached.image);}
+     const vinylStock=isVinylStockAsset(p,name);
+     const cached=vinylStock||p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'?stockThumbnails.get(p.id+'/'+name):null;
+     // If the thumbnail is still decoding a vinyl resource, await the same decode rather than allocate another image.
+     if(vinylStock&&cached?.revision===p._revision&&!cached.settled&&cached.promise)await waitAsset(cached.promise,signal);
+     if(cached?.revision===p._revision&&cached.ready){obj[name]=cached.image;borrowedStockImages.add(cached.image);}
      else{const i=new Image();obj[name]=i;i.src=src;await waitAsset(i.decode(),signal);}
     }else if(/\.(mp4|webm)$/i.test(name)){
      const v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;obj[name]=v;
@@ -817,6 +825,7 @@ async function loadAssetsOnce(p,signal){
    }catch(e){throw Error('Не удалось загрузить ресурс '+name+': '+e.message);}
   }
   if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
+  if(p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'){status('Подготовка графики винила…');await prepareVinylTextures(ctx,p.scene,obj,signal);}
   if(!signal.aborted&&selected?.id===p.id&&selected?._revision===p._revision&&all.some(x=>x.id===p.id&&x._revision===p._revision)){
    disposeAssets(p.id);for(const f of fonts)document.fonts.add(f);
    if(fonts.length){invalidateTextMetrics();catalogFontVersion++;}
@@ -966,9 +975,11 @@ function stockThumbnail(p,asset){
   if(stockThumbnails.get(key)!==entry||!all.some(x=>x.id===p.id&&x._revision===entry.revision))return;
   entry.ready=ok;entry.settled=true;
   if(p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^cyan-crowd-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  if(ok||p.id==='37-cyan-crowd')buildCatalog();
+  const vinyl=isVinylStockAsset(p,asset);
+  if(vinyl&&p.assets.some(name=>{if(!isVinylStockAsset(p,name))return false;const x=stockThumbnails.get(p.id+'/'+name);return !x?.settled||x.revision!==p._revision;}))return;
+  if(ok||p.id==='37-cyan-crowd'||vinyl)buildCatalog();
  };
- image.decode().then(()=>settled(true),()=>settled(false));
+ entry.promise=image.decode().then(()=>{settled(true);return true;},()=>{settled(false);return false;});
  return null;
 }
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
@@ -986,6 +997,8 @@ function buildCatalog(){
   for(const asset of ['sunset-vinyl-cover.webp','sunset-vinyl-sleeve.webp','sunset-vinyl-record.webp','crimson-vinyl-record.webp','crimson-vinyl-label.webp','crimson-vinyl-portrait.webp','santa-art.webp','backstage-generated.jpg','dark-sky.jpg','dark-boat.webp','cassette-art.webp','lake-person.webp','christmas-art.webp','chrome-dj-art.webp','sunset-water.jpg','club-driver.jpg','hud-generated.jpg','silver-orbit-cover.webp','turbine-atlas.webp','night-drive-art.webp','moon-drift-art.webp','midnight-lyrics-art.webp','moonlit-art.webp','alpine-art.webp','storm-art.webp','mystic-room.webp','mystic-objects.webp','mystic-weather.webp','blue-rock-art.webp','neon-hex-dj.webp','neon-hex-effects.webp','retro-art.webp','cyan-crowd-art.webp','cyan-crowd-people.webp','cyan-crowd-detail.webp'])if(!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
   // Avoid expensive incomplete/fallback crowd redraws while its independent artwork decodes.
   if(p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^cyan-crowd-.*\.webp$/.test(name)&&!im[name]&&x?.revision===p._revision&&!x.settled;}))continue;
+  // A vinyl thumbnail is rendered once its three independent stock images settle.
+  if(p.assets?.some(name=>{if(!isVinylStockAsset(p,name)||im[name])return false;const x=stockThumbnails.get(p.id+'/'+name);return x?.revision===p._revision&&!x.settled;}))continue;
   const refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,m[APPEARANCE],catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;

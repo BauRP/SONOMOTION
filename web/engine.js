@@ -8217,20 +8217,28 @@ export function sunsetVinylPose(l,t){
  return {x,y,size,recordX,recordY,sleeveX:x+D*.49*a.open,a};
 }
 // Each of the 64 measured frequency bands has two visible marks.
+const vinylMarkX=Float64Array.from({length:128},(_,i)=>i/127);
+const vinylWaveEnvelope=Float64Array.from({length:128},(_,i)=>.68+.32*Math.sin(Math.PI*i/127));
 export function vinylBandLevels(s){
- return Array.from({length:128},(_,i)=>{
-  const j=Math.floor(i/2),v=clamp(Number(s.bands?.[j])||0);
-  const local=clamp(Math.abs(Number(s.wave?.[j])||0));
+ const out=new Array(128);
+ // Evaluate each measured band once; the two submarks keep the original independent heights.
+ for(let j=0;j<64;j++){
+  const v=clamp(Number(s.bands?.[j])||0),local=clamp(Math.abs(Number(s.wave?.[j])||0));
   const gain=j<8?1:j<24?1.06:j<43?1.22:1.45;
-  const channel=j<8?'sub':j<20?'bass':j<43?'mid':'high';
-  const measured=clamp(Number(s[channel])||0);
-  // Alternating submarks reveal the frequency detail while retaining both marks for every band.
-  const detail=i%2===0?1:.86+.14*local;
-  return {x:i/127,level:Math.min(1,(Math.pow(v,.49)*.90+local*.10+measured*.10)*gain*detail)};
- });
+  const channel=j<8?'sub':j<20?'bass':j<43?'mid':'high',measured=clamp(Number(s[channel])||0);
+  const base=(Math.pow(v,.49)*.90+local*.10+measured*.10)*gain,i=j*2;
+  out[i]={x:vinylMarkX[i],level:Math.min(1,base)};
+  out[i+1]={x:vinylMarkX[i+1],level:Math.min(1,base*(.86+.14*local))};
+ }
+ return out;
 }
 export function sunsetVinylWave(s){
- return vinylBandLevels(s).map((p,i)=>({x:p.x,y:p.level*(.68+.32*Math.sin(Math.PI*i/127))*48}));
+ return vinylBandLevels(s).map((p,i)=>({x:p.x,y:p.level*vinylWaveEnvelope[i]*48}));
+}
+// Don't draw the progress strip over the still-opening artwork in portrait/square layouts.
+export function sunsetVinylWaveOpacity(l,pose){
+ const bottom=Math.max(pose.y+pose.size,pose.recordY+pose.size/2);
+ return pose.a.wave*vinylSmooth((l.wave.progress-bottom-6*l.k)/(12*l.k));
 }
 // Keep low-resolution shipping textures usable while preserving native detail
 // when the full-resolution source replaces them. All work is cached per asset.
@@ -8253,6 +8261,12 @@ export function vinylClockTrack(x,nominalWidth,right,labelWidth,gap){
  const available=Math.max(0,right-x),minimum=Math.min(nominalWidth,available)*.55;
  const width=Math.max(0,Math.min(nominalWidth,Math.max(minimum,available-gap-Math.max(0,labelWidth))));
  return {width,labelX:x+width+gap,labelMax:Math.max(0,right-x-width-gap)};
+}
+// Reserve the final duration's digit count for the entire playback. The current
+// label is fitted into that fixed slot, so the track cannot jump backwards.
+export function vinylClockReserve(c,clock,duration){
+ const text=Number.isFinite(duration)&&duration>0?whiteReliefClock(duration,duration).text:clock.text;
+ return c.measureText(text.replace(/\d/g,'8')).width;
 }
 const vinylClippedCache=new WeakMap();
 function vinylClipped(c,img,kind){
@@ -8389,8 +8403,8 @@ function sunsetVinyl(c,w,h,s,t,m,images){
  if(images?.cover){const im=images.cover,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw>0&&ih>0){const edge=Math.min(iw,ih);drawPhoto(c,im,(iw-edge)/2,(ih-edge)/2,edge,edge,x+2*k,y+2*k,D-4*k,D-4*k);}}
  sunsetVinylCombined(c,m,l.title,Math.min(1,a.title*3),a.title);
  const b=l.wave,clock=whiteReliefClock(t,s.duration);
- c.save();c.globalAlpha*=a.wave;c.font=12*k+'px Arial, sans-serif';
- const clockTrack=vinylClockTrack(b.x,b.w*.85,b.x+b.w,c.measureText(clock.text).width,8*k),progressW=clockTrack.width;
+ c.save();c.globalAlpha*=sunsetVinylWaveOpacity(l,pose);c.font=12*k+'px Arial, sans-serif';
+ const clockTrack=vinylClockTrack(b.x,b.w*.85,b.x+b.w,vinylClockReserve(c,clock,s.duration),8*k),progressW=clockTrack.width;
  line(c,[[b.x,b.progress],[b.x+progressW,b.progress]],'rgba(255,241,212,.46)',1.15*k);
  if(clock.fraction>0)line(c,[[b.x,b.progress],[b.x+progressW*clock.fraction,b.progress]],'#fff4db',1.6*k);
  circle(c,b.x+progressW*clock.fraction,b.progress,3*k,'#fff4db');
@@ -8496,6 +8510,23 @@ function crimsonText(c,m,key,b,weight,color,align='left',prefix=''){
  if(!m[key])return;
  withTextField(c,m,key,b,font=>{c.save();c.font=weight+' '+b.size+'px '+(font||'"Segoe UI", Arial, sans-serif');c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;const txt=prefix+String(m[key]).replace(/[\r\n]+/g,' ');c.fillText(txt,align==='left'?b.x-b.w/2:b.x,b.y,b.w);c.restore();});
 }
+// Warm only the two vinyl renderers' immutable artwork before playback.
+export async function prepareVinylTextures(c,scene,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ const check=()=>{if(signal?.aborted)throw Error('Подготовка визуализации отменена');};
+ check();const im=images||{},jobs=[];
+ if(scene==='sunsetVinyl'){
+  const cover=im['sunset-vinyl-cover.webp'],sleeve=im['sunset-vinyl-sleeve.webp'],disc=im['sunset-vinyl-record.webp'];
+  if(!cover||!sleeve)jobs.push(()=>sunsetVinylPaper(c));
+  if(cover)jobs.push(()=>vinylCoverFinish(c,cover));
+  if(sleeve)jobs.push(()=>vinylClipped(c,sleeve,'sleeve'));
+  jobs.push(()=>vinylRecordArt(c,disc,()=>sunsetVinylDisc(c)));
+ }else if(scene==='crimsonVinyl'){
+  if(!im['crimson-vinyl-portrait.webp'])jobs.push(()=>crimsonPortrait(c));
+  jobs.push(()=>vinylRecordArt(c,im['crimson-vinyl-record.webp'],()=>crimsonDisc(c),'crimson-record'));
+ }
+ for(const job of jobs){check();job();await yieldFrame();}
+ check();
+}
 function crimsonVinyl(c,w,h,s,t,m,images){
  const l=crimsonVinylLayout(w,h),k=l.k,p=l.panel,f=l.portrait,d=l.disc;
  // Source background is nearly constant away from the record shadow.
@@ -8525,7 +8556,7 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  // Decorative play badge is part of the exported visual, not a player control.
  c.save();c.translate(pg.x-72*k,pg.y-11*k);c.scale(k,k);c.fillStyle='#f5220c';c.beginPath();c.roundRect(0,0,58,23,12);c.fill();poly(c,[[24,6],[24,17],[34,11.5]],'#fff');c.restore();
  c.font='600 '+11*k+'px Arial, sans-serif';
- const clockTrack=vinylClockTrack(pg.x,pg.w,b.x+b.w,c.measureText(clock.text).width,13*k);
+ const clockTrack=vinylClockTrack(pg.x,pg.w,b.x+b.w,vinylClockReserve(c,clock,s.duration),13*k);
  line(c,[[pg.x,pg.y],[pg.x+clockTrack.width,pg.y]],'#b7bcc1',1.5*k);
  const px=pg.x+clockTrack.width*clock.fraction;line(c,[[pg.x,pg.y],[px,pg.y]],'#e82916',3*k);circle(c,px,pg.y,4*k,'#e82916');
  c.textAlign='left';c.textBaseline='middle';c.fillStyle='#292c2e';if(clockTrack.labelMax>0)c.fillText(clock.text,clockTrack.labelX,pg.y,clockTrack.labelMax);

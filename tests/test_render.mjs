@@ -1850,7 +1850,29 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 
 {
  const {sunsetVinylLayout,sunsetVinylIntro,sunsetVinylPose,sunsetVinylWave}=await import('../web/engine.js');
- const {vinylBandLevels,vinylAssetGeometry,vinylRecordSourceRect,vinylSpectrumBounds,vinylClockTrack}=await import('../web/engine.js');
+ const {vinylBandLevels,vinylAssetGeometry,vinylRecordSourceRect,vinylSpectrumBounds,vinylClockTrack,vinylClockReserve,sunsetVinylWaveOpacity,whiteReliefClock,prepareVinylTextures}=await import('../web/engine.js');
+ const timingCanvas=new Canvas(720,720),timingCtx=timingCanvas.getContext('2d');timingCtx.font='12px Arial';
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[720,720],[720,900]]){
+  const l=sunsetVinylLayout(w,h);let last=0;
+  for(let i=0;i<=180;i++){
+   const p=sunsetVinylPose(l,i/60),opacity=sunsetVinylWaveOpacity(l,p);
+   assert(opacity>=0&&opacity<=1);assert(opacity+1e-10>=last);last=opacity;
+   if(opacity>0)assert(l.wave.progress-Math.max(p.y+p.size,p.recordY+p.size/2)>6*l.k);
+  }
+  assert.equal(last,1);
+  const duration=600000,reference=vinylClockReserve(timingCtx,whiteReliefClock(0,duration),duration);
+  for(const t of [59,60,5999,6000,599999,600000])assert.equal(vinylClockReserve(timingCtx,whiteReliefClock(t,duration),duration),reference);
+ }
+ const stopped=new AbortController();stopped.abort();
+ await assert.rejects(()=>prepareVinylTextures(timingCtx,'sunsetVinyl',{},stopped.signal,async()=>{}),/отменена/);
+ for(const [scene,files] of [['sunsetVinyl',['sunset-vinyl-cover.webp','sunset-vinyl-sleeve.webp','sunset-vinyl-record.webp']],['crimsonVinyl',['crimson-vinyl-record.webp','crimson-vinyl-label.webp','crimson-vinyl-portrait.webp']]]){
+  const images=Object.fromEntries(files.map(name=>[name,new Canvas(384,384)]));
+  for(const im of Object.values(images)){const x=im.getContext('2d');x.fillStyle='#7c4537';x.fillRect(0,0,384,384);}
+  let yielded=0;await prepareVinylTextures(timingCtx,scene,images,null,async()=>{yielded++;});assert.equal(yielded,scene==='sunsetVinyl'?3:1);
+  render(timingCtx,{scene},{artist:'Әнші',track:'Музыка'},emptySignal(),3,720,720,images);
+  const first=timingCanvas.toBufferSync('png');await prepareVinylTextures(timingCtx,scene,images,null,async()=>{});
+  render(timingCtx,{scene},{artist:'Әнші',track:'Музыка'},emptySignal(),3,720,720,images);assert(first.equals(timingCanvas.toBufferSync('png')));
+ }
   for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[720,720],[720,900]]){
    const l=sunsetVinylLayout(w,h),b=l.wave;
    for(const label of [0,60,120,300,1000]){
