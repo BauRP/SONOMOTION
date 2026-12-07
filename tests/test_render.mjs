@@ -3154,3 +3154,15 @@ for(const v of [.0001,.1,.4,.8,1]){const p=M.haloTickPlan(w,h,side,Array(34).fil
 for(let j=0;j<64;j++){const s=M.emptySignal();s.bands[j]=1;ok(M.hudPeakProfile(s)[j]>0);for(const n of [96,144]){s.wave[j]=.8;const a=M.avatarPcmSamples(s,n);ok(a.length===n);for(let i=0;i<n;i++)ok(a[i]===M.interpolatedWave(s,i/(n-1)),'PCM exact');}}
 console.log('Selected scene optical envelopes: '+count+' assertions PASS');
 }
+
+// Scene-local optical geometry and silence regressions.
+{
+ const M=await import('../web/engine.js');
+let n=0;const ok=(v,msg)=>{n++;if(!v)throw Error(msg||'scene range');};const q=M.emptySignal();
+ok(M.sunsetDriverPulse(q,-1)===0);ok(M.haloCoverRays(q,100).every(p=>p.alpha===0&&p.inner===p.outer));ok(M.hudReliefLight(q).every(v=>v===0));ok(M.avatarWingLight(q).every(v=>v===0));ok(M.cassetteDeskGlints(1280,720,240,q,1).length===0);ok(M.retroHeadlightStreaks(613,425,1,0,1).length===0);
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const rays=M.haloCoverRays(s,100);ok(rays.length===64&&rays.filter(x=>x.alpha>0).length===1&&rays[i].outer>rays[i].inner);}
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(const v of [0,.01,.25,.5,1]){const s=M.emptySignal();s.bands.fill(v);s.bass=v;s.mid=v;s.high=v;s.energy=v;s.beat=v;for(const time of [0,.2,4.1]){
+for(const side of [-1,1]){const l=M.stageLampPose(w,h,time,s,side),p=M.stageAirDust(l,Math.min(w,h),time,v);ok(p.length===24&&p.every(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.alpha>=0&&q.alpha<=1&&q.r>0));ok(M.sunsetDriverPulse(s,side)>=0&&M.sunsetDriverPulse(s,side)<=1);}
+const d=M.walkDepthLight(2,v);ok(d.alpha>=0&&d.spread>=1);const optics=M.clubLensOptics(v,1+v);ok(optics.core<=1&&optics.halo<=1);const bars=M.miamiNeonBars(w,h,s),hy=bars[0].base,ref=M.miamiReflectionStrands(bars,w,h,hy,time);ok(ref.every(p=>p.y>=hy&&p.y<=h&&p.alpha>=0&&p.alpha<=1));const g=M.cassetteDeskGlints(w,h,h*.34,s,time);ok(g.every(p=>p.y>=h*.34&&p.y<h&&p.alpha>=0&&p.alpha<=1));const pts=M.glitchWaveCurve(s,w,h,time),c=M.glitchChromaticTrace(pts,s,h,time);ok(c.every(p=>Number.isFinite(p.d)&&p.d>=0&&p.d<=h*.007+1e-9));if(!v)ok(c.every(p=>p.d===0));const a=M.radioCapOptics(v);ok(a.offset<=.028&&a.alpha<=.52+1e-9);const road=M.retroHeadlightStreaks(613,425,1,v,time);ok(road.every(p=>p.y>425&&p.alpha>=0&&p.alpha<=.13));}}
+console.log('Selected scene optical geometry: '+n+' assertions PASS');
+}
