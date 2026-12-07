@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+const {loadImage}=createRequire(import.meta.url)('skia-canvas');
+const manifest={
+ 'alien-chamber-liquid.webp':[284,542,'ca98fd71fdda3c831c3005cf70a6e50e56df583c74dd39a182c334c48fb4da97'],
+ 'alien-chamber-person.webp':[377,546,'5fa3a8de80ac6b0c184941af464a76b1ae8870542c77d0e335f0ed8ff09d9868'],
+ 'alien-chamber-room.webp':[1576,355,'ae9c581b905457b7b22dd956f27395d270fe2e0b2c0b1a3f9f344930b1afbab1'],
+ 'alien-chamber-shell.webp':[361,547,'56354a3d6db218bf7fe4c650613961968a30ec19b0e9191fd9c60776a7885cdf'],
+ 'alien-chamber-steam-left.webp':[262,547,'14e468310bfba151aa71b2f0c5c339cf8511db3dba2660f086257699077dca2b'],
+ 'alien-chamber-steam-right.webp':[265,547,'5798a1a0cc1574ac88433c504f4c518193c4235f0a9e7a3bc7211a5347d09b7e']
+};
+export async function loadAlienChamberAssets(base,preset){
+ assert.equal(preset?.id,'41-alien-chamber');assert.deepEqual(preset.assets,Object.keys(manifest));
+ return Object.fromEntries(await Promise.all(Object.entries(manifest).map(async ([name,[w,h,sha]])=>{
+  const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision));
+  assert(res.ok,name);assert.equal(res.headers.get('content-type'),'image/webp');
+  const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,name);
+  const im=await loadImage(bytes);assert.equal(im.width,w);assert.equal(im.height,h);return [name,im];
+ })));
+}

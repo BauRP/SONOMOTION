@@ -47,6 +47,7 @@ rows=[
  ('38-violet-orbit','38 · Фиолетовая орбита','violetOrbit',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name')],[],{},'Фиолетовая объёмная орбита: наклонный тёмный диск с золотой кромкой, голубая эмблема, вращающиеся надписи, световые волны, кольца и музыкальный спектр.','28.mp4'),
  ('39-santa-beat','39 · Санта на бите','santaBeat',[field('title','Главный текст','AUTHOR NAME - SONG NAME')],[],{},'Танцующий Санта в наушниках и тёмных очках, красный фон, жёлтые прожекторы, объёмная борода, золотой спектр и частицы.','29(1).mp4'),
  ('40-digital-floor','40 · Цифровой резонанс','digitalFloor',[field('track','Название песни','Song Name')],[],{},'Белые основания, оранжево-красные языки пламени, усиленные средние и высокие частоты, сгенерированный мокрый пол с живым отражением, название и таймер.','30(1).mp4'),
+ ('41-alien-chamber','41 · Инопланетная капсула','alienChamber',[],[],{},'Взрослая инопланетянка в позе эмбриона внутри жидкостной капсулы, нисходящий пар и симметричный частотный эквалайзер.','Screenshot_15(2).webp'),
 ]
 
 def build_presets(destination):
@@ -144,6 +145,9 @@ def build_presets(destination):
         elif scene == 'digitalFloor':
             manifest['assets'] = ['digital-floor-art.webp']
             manifest['status'] = 'original generated atmospheric wet floor with independently animated fire spectrum and projected reflections'
+        elif scene == 'alienChamber':
+            manifest['assets'] = ["alien-chamber-liquid.webp","alien-chamber-person.webp","alien-chamber-room.webp","alien-chamber-shell.webp","alien-chamber-steam-left.webp","alien-chamber-steam-right.webp"]
+            manifest['status'] = 'original generated room, vessel, liquid, adult alien and two steam layers; deterministic mesh and mirrored spectrum'
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'

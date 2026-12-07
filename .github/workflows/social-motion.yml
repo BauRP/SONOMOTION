@@ -93,6 +93,8 @@ jobs:
             group: 28
           - shape: landscape
             group: 29
+          - shape: landscape
+            group: 30
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.shape == 'landscape' && matrix.group == 1 && 120 || 60 }}
     steps:

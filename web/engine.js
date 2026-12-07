@@ -10710,5 +10710,109 @@ export function glitchParticleEllipse(q,stride){const r=q.size*(stride===2?1.17:
 export function glitchParticleBatchTone(hue,mode,alpha){const v=clamp(alpha);return {hue:hue+(mode===0?0:mode===1?-8*v:9*v),light:mode===0?53:mode===1?64+6*v:70+9*v};}
 export function retroSpectrumCoreSegments(b){const a=clamp(b.alpha||0),v=clamp(a/.48),h=Math.max(0,b.h||0),tail=Math.max(0,b.tail||0);if(!a)return [];return [...(h?[{y:316-h*.92,end:316-h*(.68-.22*v),alpha:.45*a}]:[]),...(tail?[{y:316+tail*.12,end:316+tail*(.46+.32*v),alpha:.24*a}]:[])];}
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,layers};
+// Alien chamber: screenshot-inspired original 2.5D scene. All motion is a pure function of track time.
+const alienParts=Object.freeze({
+ head:{center:[.48,.28],radius:[.33,.23],period:7.3,offset:1.2,moves:[[.010,-.012],[-.014,.006],[.017,.003],[-.006,-.016],[.008,.012]]},
+ leftArm:{center:[.39,.47],radius:[.24,.16],period:8.1,offset:3.1,moves:[[.014,-.016],[-.017,.008],[.021,.004],[-.008,-.018],[.006,.018]]},
+ rightArm:{center:[.66,.45],radius:[.26,.18],period:8.7,offset:5.2,moves:[[-.012,-.016],[.015,.009],[-.021,.004],[.008,-.018],[-.007,.016]]},
+ torso:{center:[.65,.61],radius:[.33,.30],period:9.7,offset:2.2,moves:[[.012,-.008],[-.012,.009],[.006,-.014],[.017,.003],[-.007,.012]]},
+ leftLeg:{center:[.38,.77],radius:[.22,.25],period:8.9,offset:4.8,moves:[[-.016,-.018],[.018,.006],[.005,.022],[-.010,.015],[.020,-.013]]},
+ rightLeg:{center:[.58,.70],radius:[.24,.24],period:9.2,offset:1.7,moves:[[.014,-.012],[-.017,.004],[-.004,.018],[.011,.012],[-.019,-.011]]},
+ hair:{center:[.44,.15],radius:[.48,.26],period:6.4,offset:.5,moves:[[.022,-.011],[-.025,.009],[.017,.016],[-.011,-.023],[.026,.003]]}
+});
+export function alienChamberLayout(w,h){
+ const tw=Math.min(w*.42,h*.55),th=Math.min(h*.94,tw*(w<h?2.22:1.95)),x=(w-tw)/2,y=(h-th)/2;
+ const inner={x:x+tw*.205,y:y+th*.155,w:tw*.59,h:th*.69};
+ return {w,h,tw,th,x,y,inner,rows:7,columns:32,outer:w*.012,edge:x-w*.012,top:h*.13,bottom:h*.85};
+}
+export function alienChamberBands(s){return Array.from({length:32},(_,i)=>{
+ const a=clamp(Number(s.bands?.[i*2])||0),b=clamp(Number(s.bands?.[i*2+1])||0),p=Math.max(a,b),u=i/31;
+ // Equalizer uses the same measured 64 bands on both sides. Soft-knee lift keeps middle/high bands visible without synthetic signal in silence.
+ return clamp(Math.pow(p,u<.24?.83:u<.67?.58:.47)*(u<.24?1.03:u<.67?1.22:1.36));
+});}
+export function alienChamberMotion(t){t=Math.max(0,Number.isFinite(t)?t:0);const result={};
+ for(const [name,p] of Object.entries(alienParts)){
+  const q=(t+p.offset)/p.period,n=Math.floor(q),u=q-n,index=n%5;
+  // Smooth rest -> movement -> rest, zero velocity at both boundaries; distinct gestures for each region.
+  const z=clamp((u-.13)/.73),e=(u>.13&&u<.86)?Math.sin(Math.PI*z)**2:0;
+  const [dx,dy]=p.moves[index];result[name]={dx:dx*e,dy:dy*e,index,envelope:e};
+ }
+ return result;
+}
+export function alienChamberVertex(u,v,t,motion=alienChamberMotion(t)){
+ let dx=0,dy=0;
+ for(const [name,p] of Object.entries(alienParts)){
+  const a=(u-p.center[0])/p.radius[0],b=(v-p.center[1])/p.radius[1],weight=Math.exp(-2.3*(a*a+b*b));
+  dx+=motion[name].dx*weight;dy+=motion[name].dy*weight;
+ }
+ const hair=Math.exp(-15*(v-.16)**2)*Math.min(1,Math.abs(u-.5)*2.1+.16);
+ dx+=hair*.012*Math.sin(t*1.48+u*6-v*9);dy+=hair*.008*Math.sin(t*1.1+u*11+v*3);
+ // Restrict displacement at sprite boundaries to keep the silhouette within the glass.
+ const border=Math.min(1,u*12,(1-u)*12,v*12,(1-v)*12);
+ return [u+dx*border,v+dy*border];
+}
+export function alienChamberSteam(t,side,l){
+ const dir=side===0?-1:1,x=l.w/2+dir*(l.tw*.5+(l.w-l.tw)*.24),h=l.h;
+ return Array.from({length:3},(_,i)=>{const period=5.7+i*1.15,phase=((t/period+i/3+side*.137)%1+1)%1;
+  return {x:x+Math.sin(t*.55+i*2.1+side)*l.w*.011+dir*phase*l.w*.014,y:-h*.38+phase*h*1.34,w:Math.min(l.w*.24,h*.35)*(1+phase*.18),h:h*(.67+phase*.09),alpha:(.22+.08*(1-i/3))*Math.sin(Math.PI*phase)**.65,phase};});
+}
+function alienChamberTriangle(c,img,src,a,b,d,reverse){
+ // Draw a source rectangle through an affine triangle; slightly overlap adjacent opaque interiors to avoid subpixel seams.
+ const cx=(a[0]+b[0]+d[0])/3,cy=(a[1]+b[1]+d[1])/3;
+ c.save();c.beginPath();for(const [i,p] of [a,b,d].entries()){const vx=p[0]-cx,vy=p[1]-cy,z=Math.hypot(vx,vy)||1;const x=p[0]+vx/z*.30,y=p[1]+vy/z*.30;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.clip();
+ if(reverse)c.transform(a[0]-b[0],a[1]-b[1],a[0]-d[0],a[1]-d[1],b[0]+d[0]-a[0],b[1]+d[1]-a[1]);
+ else c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
+ c.drawImage(img,-src[0]/src[2],-src[1]/src[3],img.width/src[2],img.height/src[3]);c.restore();
+}
+function alienChamberPerson(c,img,b,t){
+ if(!img)return;
+ const ratio=img.width/img.height,ph=Math.min(b.h*.88,b.w*.97/ratio),pw=ph*ratio,x=b.x+(b.w-pw)/2+Math.sin(t*.42)*b.w*.011,y=b.y+(b.h-ph)/2+Math.sin(t*.61)*b.h*.013;
+ // 7 x 11 mesh, spatially independent head, each arm, torso, each leg and flowing hair, rather than rotating a flat cutout.
+ const nx=7,ny=11,m=alienChamberMotion(t),points=Array.from({length:ny+1},(_,j)=>Array.from({length:nx+1},(_,i)=>{const p=alienChamberVertex(i/nx,j/ny,t,m);return [x+p[0]*pw,y+p[1]*ph];}));
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const x0=Math.round(i*img.width/nx),x1=Math.round((i+1)*img.width/nx),y0=Math.round(j*img.height/ny),y1=Math.round((j+1)*img.height/ny),src=[x0,y0,x1-x0,y1-y0];
+  const a=points[j][i],b=points[j][i+1],d=points[j+1][i],e=points[j+1][i+1];alienChamberTriangle(c,img,src,a,b,d,false);alienChamberTriangle(c,img,src,e,d,b,true);
+ }
+}
+function alienChamberGradient(c,x1,y1,x2,y2,stops){const g=c.createLinearGradient(x1,y1,x2,y2);for(const [p,col] of stops)g.addColorStop(p,col);return g;}
+function alienChamber(c,w,h,s,t,m,images={}){
+ const l=alienChamberLayout(w,h),b=l.inner,art=k=>images['alien-chamber-'+k+'.webp'],levels=alienChamberBands(s);
+ c.fillStyle='#090a0a';c.fillRect(0,0,w,h);
+ const room=art('room'),sideW=l.x-w*.004;
+ if(room){const split=room.width*600/1576,center=room.width-2*split;c.drawImage(room,0,0,split,room.height,0,0,sideW,h);c.drawImage(room,split,0,center,room.height,sideW,0,w-2*sideW,h);c.drawImage(room,room.width-split,0,split,room.height,w-sideW,0,sideW,h);}
+ // The two groups of physical lamp sockets are traced directly from the generated wall texture.
+ // A column is a pair of real frequency bins; the same level lights both sides from the bottom up.
+ const nearOuter=[83,119,154,190,225,259,293],nearInner=[110,138,167,195,225,255,285],farOuter=[49,93,134,176,218,258,300],farInner=[78,114,150,187,223,259,294];
+ for(let row=0;row<l.rows;row++)for(let i=0;i<l.columns;i++){
+  const near=i<20,k=near?i:i-20,n=near?20:12,u=(k+.5)/n,lo=near?230:19,hi=near?578:208,srcX=hi-(hi-lo)*u,step=(hi-lo)/n*sideW/600;
+  const x=srcX/600*sideW-step*.46,y=((near?nearInner[row]:farInner[row])*(1-u)+(near?nearOuter[row]:farOuter[row])*u)*h/355,cellH=h*.020,cw=step*.83;
+  const level=levels[i],a=clamp(level*l.rows-(l.rows-1-row));
+  c.fillStyle='rgba(3,3,3,.83)';c.fillRect(x-step*.12,y-cellH*.85,cw+step*.24,cellH*1.7);c.fillRect(w-x-cw-step*.12,y-cellH*.85,cw+step*.24,cellH*1.7);
+  c.fillStyle='rgba(105,74,37,.55)';c.fillRect(x,y-cellH*.5,cw,cellH);c.fillRect(w-x-cw,y-cellH*.5,cw,cellH);
+  if(a>0){c.fillStyle=`rgba(255,179,66,${(.10+.20*a).toFixed(3)})`;c.fillRect(x-step*.10,y-cellH*.85,cw+step*.20,cellH*1.7);c.fillRect(w-x-cw-step*.10,y-cellH*.85,cw+step*.20,cellH*1.7);
+   c.fillStyle=`rgba(255,${Math.round(172+67*a)},${Math.round(76+145*a)},${(.28+.72*a).toFixed(3)})`;c.fillRect(x,y-cellH*.5,cw,cellH);c.fillRect(w-x-cw,y-cellH*.5,cw,cellH);}
+ }
+ c.save();c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,b.w*.06);c.clip();
+ c.fillStyle=alienChamberGradient(c,b.x,0,b.x+b.w,0,[[0,'#25180e'],[.25,'#3b2a18'],[.5,'#534124'],[.75,'#3b2a18'],[1,'#231910']]);c.fillRect(b.x,b.y,b.w,b.h);
+ const fluid=art('liquid');if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.46;c.drawImage(fluid,b.x-b.w*.035+Math.sin(t*.45)*b.w*.025,b.y-b.h*.025+Math.sin(t*.56)*b.h*.018,b.w*1.07,b.h*1.05);c.restore();}
+ // Independent buoyant particles behind the figure, analytically advected upward with soft life boundaries.
+ for(let i=0;i<28;i++){const q=((t*(.055+(i%7)*.009)+i*.381966)%1+1)%1,px=b.x+b.w*(.08+.84*((i*.618033)%1)) +Math.sin(t*.8+i*1.4)*b.w*.018,py=b.y+b.h*(1-q),r=Math.max(.7,b.w*(.006+(i%4)*.002));c.globalAlpha=.12+.38*Math.sin(Math.PI*q);c.strokeStyle='#ffd993';c.lineWidth=Math.max(.5,r*.27);c.beginPath();c.ellipse(px,py,r,r*.88,0,0,Math.PI*2);c.stroke();}c.globalAlpha=1;
+ alienChamberPerson(c,art('person'),b,t);
+ // Front liquid is translucent; moving caustics and soft ripples pass over the figure without replacing it.
+ if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.11+.025*clamp(s.mid||0);c.drawImage(fluid,b.x-b.w*.025,b.y-b.h*.025+Math.sin(t*.51+.8)*b.h*.017,b.w*1.05,b.h*1.05);c.restore();}
+ for(let i=0;i<13;i++){const q=((t*(.09+(i%4)*.014)+i*.236067)%1+1)%1,x=b.x+b.w*(.12+.76*((i*.754877)%1))+Math.sin(t+i)*b.w*.025,y=b.y+b.h*(1-q),r=Math.max(.6,b.w*(.005+(i%3)*.002));c.globalAlpha=.12+.25*Math.sin(Math.PI*q);c.strokeStyle='#ffe6ae';c.lineWidth=.8;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();}c.globalAlpha=1;
+ c.fillStyle=alienChamberGradient(c,b.x,0,b.x+b.w,0,[[0,'#ffe3a33b'],[.10,'#ffe3a305'],[.42,'#ffffff00'],[.85,'#ffffff00'],[.96,'#ffe6b335'],[1,'#ffe6b370']]);c.fillRect(b.x,b.y,b.w,b.h);c.restore();
+ const shell=art('shell');if(shell)c.drawImage(shell,l.x,l.y,l.tw,l.th);else{c.strokeStyle='#b98b48';c.lineWidth=Math.max(2,l.tw*.014);c.strokeRect(l.x,l.y,l.tw,l.th);}
+ // Two continuous, independent downward steam streams from overhead ruptured pipes.
+ for(let side=0;side<2;side++){
+  const img=art(side===0?'steam-left':'steam-right');if(!img)continue;
+  const nozzle=l.w/2+(side===0?-1:1)*(l.tw*.5+(l.w-l.tw)*.24);
+  c.save();c.globalAlpha=.34;c.drawImage(img,nozzle-Math.min(w*.19,h*.25)/2,-h*.015,Math.min(w*.19,h*.25),h*.57);c.restore();
+  for(const p of alienChamberSteam(t,side,l)){c.save();c.globalAlpha=p.alpha;c.drawImage(img,p.x-p.w/2,p.y,p.w,p.h);c.restore();}
+ }
+ // Subtle static lens falloff; no player chrome, text, or unrequested camera movement.
+ const v=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.27,w/2,h/2,Math.hypot(w,h)*.52);v.addColorStop(0,'#00000000');v.addColorStop(1,'#0000007a');c.fillStyle=v;c.fillRect(0,0,w,h);
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
