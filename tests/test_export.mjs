@@ -1,3 +1,4 @@
+import {loadVioletAssets} from './violet_assets.mjs';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
@@ -105,13 +106,7 @@ try {
     console.log('Cyan concert: actual assets, moving frames, one MP4, decoded audio/video',w,h,fps,'FPS PASS');
   }
   // Exercise Violet Orbit with actual PCM analysis, real shipped graphics and the normal MP4 route.
-  const violetPreset=presets.find(x=>x.id==='38-violet-orbit'),violetMedia={};
-  assert.deepEqual(violetPreset.assets,['violet-orbit-puck.webp','violet-orbit-atmosphere.webp','violet-orbit-optics.webp']);
-  for(const [name,width,height] of [['violet-orbit-puck.webp',640,510],['violet-orbit-atmosphere.webp',512,288],['violet-orbit-optics.webp',256,32]]){
-    const response=await fetch(base+'/asset/'+violetPreset.id+'/'+name);assert(response.ok,name);
-    const image=await createRequire(import.meta.url)('skia-canvas').loadImage(Buffer.from(await response.arrayBuffer()));
-    assert.equal(image.width,width);assert.equal(image.height,height);violetMedia[name]=image;
-  }
+  const violetPreset=presets.find(x=>x.id==='38-violet-orbit'),violetMedia=await loadVioletAssets(base,violetPreset);
   const violetN=sr*.6,violetWav=Buffer.alloc(44+violetN*2),violetPCM=new Float32Array(violetN);
   wav.copy(violetWav,0,0,44);violetWav.writeUInt32LE(violetWav.length-8,4);violetWav.writeUInt32LE(violetWav.length-44,40);
   for(let i=0;i<violetN;i++){

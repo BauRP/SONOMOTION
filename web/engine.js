@@ -9542,7 +9542,7 @@ export function violetOrbitWaveContour(l,s,d){
  });
 }
 export function violetOrbitPuckPose(l,d,t){
- const scale=1+.025*d.pulse, width=350*l.k*scale,height=width*510/640;
+ const scale=1+.025*d.pulse, width=350*l.k*scale,height=width*749/940;
  return {x:l.cx+9*l.k-width/2,y:l.cy+30*l.k-height/2-12*l.k*d.pulse-1.6*l.k*Math.sin((Number.isFinite(t)?t:0)*1.4),width,height};
 }
 function violetOrbitArc(c,l,r,z,a0,a1,color,width){const pts=[],count=Math.max(2,Math.ceil((a1-a0)*45));for(let i=0;i<=count;i++)pts.push(violetOrbitPoint(l,a0+(a1-a0)*i/count,r,z));line(c,pts,color,width);}
