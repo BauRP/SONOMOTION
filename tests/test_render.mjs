@@ -1894,6 +1894,12 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
  for(const [fn,w,h] of [[cyanCrowdDetailAtlas,1280,768],[cyanCrowdFullStage,1920,1080],[cyanCrowdDjArt,280,368]]){const surface=fn(detailProbe,detailSource);assert.equal(surface.width,w);assert.equal(surface.height,h);assert.equal(fn(detailProbe,detailSource),surface);assert(surface.toBufferSync('png').length>1000);}
  const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d');for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=dg.getImageData(col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
  for(let i=1;i<600;i++){const a=cyanCrowdDjPose((i-1)/60),b=cyanCrowdDjPose(i/60);for(let j=0;j<2;j++){assert(Number.isFinite(b.feet[j].x));if(a.feet[j].planted&&b.feet[j].planted)assert(Math.abs(a.feet[j].worldX-b.feet[j].worldX)<1e-8);}}
+ const {cyanCrowdStageBlur,cyanCrowdSpectrumBlur}=await import('../web/engine.js');
+ for(const [width,height] of [[648,364],[1920,1080]]){
+  assert(Math.abs(cyanCrowdStageBlur(width,height)/Math.min(width/1078,height/604)-16)<1e-10);
+ }
+ assert.equal(cyanCrowdSpectrumBlur(0,1,3),0);assert.equal(cyanCrowdSpectrumBlur(1,1,2),10);
+ assert.equal(cyanCrowdSpectrumBlur(.5,2,3),15);
  const {cyanCrowdDepthOrder,cyanCrowdLightLevel,cyanCrowdTrace}=await import('../web/engine.js');
  const depthInput=cyanCrowdCast(),depthOrder=cyanCrowdDepthOrder(depthInput);
  assert.equal(new Set(depthOrder.map(p=>p.id)).size,20);assert.equal(depthInput[0].id,0);

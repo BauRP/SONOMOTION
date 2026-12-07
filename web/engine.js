@@ -8893,6 +8893,14 @@ export function cyanCrowdFogTexture(c,art){
  const gy=g.createLinearGradient(0,0,0,192);for(const [p,v] of [[0,0],[.18,1],[.82,1],[1,0]])gy.addColorStop(p,'rgba(255,255,255,'+v+')');g.fillStyle=gy;g.fillRect(0,0,384,192);
  g.globalCompositeOperation='source-over';cyanCrowdFogCache.set(art,a);return a;
 }
+// Canvas filter/shadow radii are device pixels, not transformed scene units.
+// Keep the same apparent stage softness at preview and export resolutions.
+export function cyanCrowdStageBlur(width,height){
+ return 16*Math.min(width/1078,height/604);
+}
+export function cyanCrowdSpectrumBlur(pulse,sceneScale,pixelScale){
+ return clamp(Number(pulse)||0)*5*sceneScale*pixelScale;
+}
 function cyanCrowdPaintStage(c,art){
  const P=(p,f,s=null,w=1)=>blueRockPath(c,p,f,s,w);
  rect(c,0,0,1078,604,grad(c,0,0,0,604,[[0,'#d8d7da'],[.45,'#aaa9ae'],[.72,'#636168'],[1,'#24242a']]));
@@ -8900,7 +8908,7 @@ function cyanCrowdPaintStage(c,art){
  P([['M',0,0],['L',234,0],['C',155,89,106,190,86,308],['L',0,340],['Z']],grad(c,0,0,200,170,[[0,'#b1afb4'],[.55,'#747179'],[1,'rgba(83,80,89,.32)']]));
  P([['M',0,0],['L',95,0],['C',47,80,14,169,0,236],['Z']],'rgba(255,255,255,.70)');
  for(const [x,y,rx,ry,col,alpha] of [[350,27,315,246,'255,255,255',.99],[922,45,302,250,'255,255,255',1],[650,44,209,180,'60,57,65',.28],[76,286,210,179,'255,255,255',.91],[1008,297,218,230,'255,255,255',.98],[530,221,263,180,'235,234,238',.52]])nightDriveGlow(c,x,y,rx,ry,col,alpha);
- c.save();c.filter='blur(16px)';
+ c.save();c.filter='blur('+cyanCrowdStageBlur(c.canvas.width,c.canvas.height)+'px)';
  for(const [x,y,xx,yy,w,a] of [[320,-25,74,332,105,.53],[790,-25,1040,330,120,.72],[1040,7,703,335,140,.48],[188,-8,439,287,80,.43]])P([['M',x-12,y],['L',xx-w,yy],['L',xx+w,yy],['L',x+12,y],['Z']],'rgba(255,255,255,'+a+')');
  c.restore();
  // Lower stage recedes behind the dark front row; preserve the bright upper
@@ -9115,7 +9123,7 @@ function cyanCrowd(c,w,h,s,t,m,images){
  circle(c,cx,cy,outer,null,'rgba(53,60,68,.32)',1.4*k);
  // Near-static gray boundary around radius 414, with occasional small irregular teeth.
  const rim=drive.samples.map((q,i)=>pt(q.angle,(414+cyanCrowdSpectrumGeometry[i].rim+q.level*5)*k));rim.push(rim[0]);line(c,rim,'rgba(68,65,75,.43)',1.15*k);
- c.save();c.beginPath();for(const q of drive.samples){const a=pt(q.angle,outer-2*k),b=pt(q.angle,outer-q.outer*k);c.moveTo(...a);c.lineTo(...b);}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;if(preview){if(drive.pulse>0){c.strokeStyle='rgba(28,220,240,'+(drive.pulse*.22)+')';c.lineWidth=(2.7+drive.pulse*5)*k;c.stroke();}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;}else{c.shadowColor='rgba(28,220,240,.72)';c.shadowBlur=drive.pulse*5*k;}c.stroke();c.restore();
+ c.save();c.beginPath();for(const q of drive.samples){const a=pt(q.angle,outer-2*k),b=pt(q.angle,outer-q.outer*k);c.moveTo(...a);c.lineTo(...b);}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;if(preview){if(drive.pulse>0){c.strokeStyle='rgba(28,220,240,'+(drive.pulse*.22)+')';c.lineWidth=(2.7+drive.pulse*5)*k;c.stroke();}c.strokeStyle='rgba(40,220,234,'+(.58+.30*drive.pulse)+')';c.lineWidth=2.7*k;}else{c.shadowColor='rgba(28,220,240,.72)';c.shadowBlur=cyanCrowdSpectrumBlur(drive.pulse,k,Math.min(c.canvas.width/w,c.canvas.height/h));}c.stroke();c.restore();
  // Transparent inner glass retains the DJ silhouette behind the emblem.
  const glass=c.createRadialGradient(cx,cy,0,cx,cy,inner);
  glass.addColorStop(0,'rgba(0,30,42,.40)');glass.addColorStop(.56,'rgba(0,35,47,.32)');glass.addColorStop(1,'rgba(0,35,47,.26)');
