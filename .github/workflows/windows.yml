@@ -34,6 +34,8 @@ on:
       - 'tests/**'
       - 'release_checks/repository_inventory.py'
       - '.github/workflows/windows.yml'
+      - '.github/workflows/social-art.yml'
+      - '.github/workflows/social-motion.yml'
       - 'START_WINDOWS.bat'
 # Keep manual installer requests independent; coalesce queued automatic builds.
 # Do not interrupt a running installer publication.
@@ -43,6 +45,59 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  review_scope:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      art: ${{ steps.scope.outputs.art }}
+      motion: ${{ steps.scope.outputs.motion }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select existing artwork and motion review scopes
+        id: scope
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import os, subprocess
+          from fnmatch import fnmatchcase
+          before, after = os.environ['BEFORE'], os.environ['AFTER']
+          common = (
+              'tests/raster_snapshot.mjs', 'web/engine.js', 'web/*.webp',
+              'web/*.jpg', 'web/*.png', 'make_presets.py', 'server.py',
+              'tests/*asset*.mjs', 'tests/cyan_crowd_art.mjs', 'tests/retro_art.mjs',
+              '.github/workflows/windows.yml',
+          )
+          art = common + ('.github/workflows/social-art.yml', 'tests/test_social_art.mjs')
+          motion = common + ('.github/workflows/social-motion.yml', 'tests/test_social_motion.mjs',
+                             'web/audio-worker.js', 'web/style.css')
+          result = subprocess.run(['git', 'diff', '--no-renames', '--name-only', '-z', before, after],
+                                  capture_output=True)
+          changed = result.stdout.decode('utf-8', errors='surrogateescape').split('\0')
+          def needed(patterns):
+              return result.returncode != 0 or any(fnmatchcase(path, pattern)
+                  for path in changed if path for pattern in patterns)
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              print('art=' + str(needed(art)).lower(), file=f)
+              print('motion=' + str(needed(motion)).lower(), file=f)
+          PY
+  social_art:
+    needs: review_scope
+    if: needs.review_scope.outputs.art == 'true'
+    uses: ./.github/workflows/social-art.yml
+    permissions:
+      contents: read
+  social_motion:
+    needs: review_scope
+    if: needs.review_scope.outputs.motion == 'true'
+    uses: ./.github/workflows/social-motion.yml
+    permissions:
+      contents: read
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -107,7 +162,13 @@ jobs:
           node tests/test_export.mjs
           node tests/test_browser.mjs
   windows:
-    needs: checks
+    needs: [checks, review_scope, social_art, social_motion]
+    if: >-
+      ${{ !cancelled() && needs.checks.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (needs.review_scope.result == 'success' &&
+      (needs.social_art.result == 'success' || (needs.social_art.result == 'skipped' && needs.review_scope.outputs.art == 'false')) &&
+      (needs.social_motion.result == 'success' || (needs.social_motion.result == 'skipped' && needs.review_scope.outputs.motion == 'false')))) }}
     runs-on: windows-latest
     timeout-minutes: 35
     # Access to the retained FFmpeg draft and the optional personal test draft.

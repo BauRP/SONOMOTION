@@ -1,25 +1,7 @@
 name: SONOMOTION social artwork review
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/social-art.yml'
-      - 'tests/test_social_art.mjs'
-      - 'tests/raster_snapshot.mjs'
-      - 'web/engine.js'
-      - 'web/*.webp'
-      - 'web/*.jpg'
-      - 'web/*.png'
-      - 'make_presets.py'
-      - 'server.py'
-      - 'tests/*asset*.mjs'
-      - 'tests/cyan_crowd_art.mjs'
-      - 'tests/retro_art.mjs'
-# Cancel superseded push runs; retain independent manual reviews.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -40,6 +22,7 @@ jobs:
           node tests/test_social_art.mjs
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true # Review media are optional; test failures remain blocking.
         with:
           name: social-art-review
           path: social-art-review/

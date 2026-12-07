@@ -1,27 +1,7 @@
 name: SONOMOTION social motion review
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/social-motion.yml'
-      - 'tests/test_social_motion.mjs'
-      - 'tests/raster_snapshot.mjs'
-      - 'web/engine.js'
-      - 'web/audio-worker.js'
-      - 'make_presets.py'
-      - 'server.py'
-      - 'web/style.css'
-      - 'web/*.webp'
-      - 'web/*.jpg'
-      - 'web/*.png'
-      - 'tests/*asset*.mjs'
-      - 'tests/cyan_crowd_art.mjs'
-      - 'tests/retro_art.mjs'
-# Cancel superseded push runs; retain independent manual reviews.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -116,6 +96,7 @@ jobs:
         run: node tests/test_social_motion.mjs ${{ matrix.shape }} ${{ matrix.group }}
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true # Review media are optional; test failures remain blocking.
         with:
           name: social-motion-${{ matrix.shape }}-${{ matrix.group }}
           path: social-motion-${{ matrix.shape }}-${{ matrix.group }}/
