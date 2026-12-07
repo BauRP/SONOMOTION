@@ -108,6 +108,9 @@ def build_presets(destination):
         elif scene == 'neonHex':
             manifest['assets'] = ['neon-hex-dj.webp', 'neon-hex-effects.webp']
             manifest['status'] = 'generated replaceable DJ portrait, optical textures and delayed musical pulses'
+        elif scene == 'violetOrbit':
+            manifest['assets'] = ['violet-orbit-puck.webp', 'violet-orbit-atmosphere.webp']
+            manifest['status'] = 'original generated independent center and diffuse atmosphere, live 192-point orbit spectrum with strengthened mids/highs'
         elif scene == 'blueRock':
             manifest['assets'] = ['blue-rock-art.webp']
             manifest['status'] = 'original generated replaceable concert portrait with beat-responsive full scene and bright local musical waveform; no badge'

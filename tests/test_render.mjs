@@ -92,12 +92,20 @@ try {
  assert.equal(jointClean,cleanJointSource(jointProbe,jointSource));const jointPixels=readRaster(jointClean.getContext('2d'),0,0,768,512).data;
  for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;assert(jointPixels[i]<=jointRaw[i]);if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}
  const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d');for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=readRaster(rawCtx,col*160,row*160,160,160).data,b=readRaster(cleanCtx,col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=readRaster(detailCtx,col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
+ const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia={};
+ assert.deepEqual(violetPreset.assets,['violet-orbit-puck.webp','violet-orbit-atmosphere.webp']);
+ for(const [name,width,height] of [['violet-orbit-puck.webp',192,153],['violet-orbit-atmosphere.webp',96,54]]){
+  const response=await fetch(base+'/asset/'+violetPreset.id+'/'+name);assert(response.ok,name);
+  const data=Buffer.from(await response.arrayBuffer());
+  const image=await createRequire(import.meta.url)('skia-canvas').loadImage(data);
+  assert.equal(image.width,width);assert.equal(image.height,height);violetMedia[name]=image;
+ }
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
+    const sceneMedia=p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
     // Summer Vinyl intentionally hides the spectrum during opening in narrow layouts.
     // Compare at the same fully revealed phase; retain a separate strict intro check.
     const sampleTime=p.id==='35-sunset-vinyl'?3.2:1;
@@ -2810,4 +2818,28 @@ signals.push(emptySignal(),{...emptySignal(),bands:[NaN,Infinity,-Infinity,-1,2,
 for(const s of signals){assert.deepEqual(retroLightsDrive(s),old_retroLightsDrive(s));for(const t of times){for(const n of [0,1,2,127,320,321])assert.deepEqual(blueRockTrace(s,t,n),old_blueRockTrace(s,t,n));for(const [w,h] of sizes){const l=digitalFloorLayout(w,h),{blueAt:a,...actual}=digitalFloorDrive(s,t,l),{blueAt:b,...expected}=old_digitalFloorDrive(s,t,l);assert.deepEqual(actual,expected);for(let i=0;i<100;i++)for(const y of [0,.08,.2,.4,1])assert.deepEqual(a(i,y),b(i,y));}}}
 
 console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
+}
+
+
+{
+ const {violetOrbitLiveSpectrum,violetOrbitLayout,violetOrbitPuckPose}=await import('../web/engine.js');
+ const quiet=emptySignal();
+ for(const time of [0,.1,1.3,3.7,15,21600]){
+  assert(violetOrbitLiveSpectrum(quiet,time).levels.every(q=>q.tick===0&&q.outer===0&&q.secondary===0&&q.inner===0&&q.innerFill===0));
+  for(let i=0;i<64;i++){
+   const s=emptySignal();s.bands[i]=.35;
+   const d=violetOrbitLiveSpectrum(s,time),peak=Math.max(...d.levels.map(q=>q.tick));
+   assert.equal(d.levels.length,192);assert(peak>0,'violet live band '+i);
+   assert(d.levels.every(q=>Object.values(q).every(Number.isFinite)&&q.tick>=0&&q.tick<=1&&q.outer>=0&&q.outer<=1));
+   assert.deepEqual(d,violetOrbitLiveSpectrum(s,time));
+   for(const [w,h] of [[1080,604],[720,1280],[720,720],[720,900]]){
+    const l=violetOrbitLayout(w,h),p=violetOrbitPuckPose(l,d,time);
+    assert(p.x>=0&&p.y>=0&&p.x+p.width<=w&&p.y+p.height<=h);
+   }
+  }
+  const low=emptySignal(),mid=emptySignal(),high=emptySignal();low.bands[4]=mid.bands[30]=high.bands[56]=.35;
+  const peak=s=>Math.max(...violetOrbitLiveSpectrum(s,time).levels.map(q=>q.tick));
+  assert(peak(mid)>peak(low)&&peak(high)>peak(mid));
+ }
+ console.log('Violet live: 64 measured bands, mid/high gain, silence, deterministic time and 4 layouts PASS');
 }
