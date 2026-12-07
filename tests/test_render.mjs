@@ -3096,3 +3096,34 @@ eq(M.retroHeadlightSpeckPlan.length,140);
 for(const p of M.retroHeadlightSpeckPlan){ok(p.q>=0&&p.q<=1);ok(p.dy>=0&&p.dy<=70);ok(p.width>=1&&p.width<=4);ok(Math.abs(p.dx)<=59.5);}
 console.log('Selected scene detail regressions: '+count+' assertions PASS');
 }
+
+// Selected scenes: independent local light, bounded optical ticks and stable geometry.
+{
+ const M=await import('../web/engine.js');
+
+let count=0;
+const ok=(v,msg)=>{count++;if(!v)throw Error(msg||'selected scene regression');};
+const near=(a,b)=>ok(Math.abs(a-b)<1e-10);
+const eq=(a,b)=>ok(JSON.stringify(a)===JSON.stringify(b),'exact output changed');
+for(let i=0;i<=100;i++){const v=i/100;
+ ok(M.stageWaveInk(v)>=.8&&M.stageWaveInk(v)<=1.25+1e-12,'stage');
+ ok(M.sunsetWaterSpark(.08,v,v)>=.08-1e-12&&M.sunsetWaterSpark(.08,v,v)<=.104+1e-12,'sunset');
+ ok(M.clubPortInnerLight(v)>=0&&M.clubPortInnerLight(v)<=.36+1e-12,'club');
+ ok(M.haloTickLight(v)>=0&&M.haloTickLight(v)<=1+1e-12,'halo');
+ ok(M.hudCrestMarker(v,0,0)>=0&&M.hudCrestMarker(v,0,0)<=2+1e-12,'hud');
+ ok(M.miamiRoofLight(v)>=0&&M.miamiRoofLight(v)<=.4+1e-12,'miami');
+ ok(M.radioDisplayTip(v*5,v)>=0&&M.radioDisplayTip(v*5,v)<=v*5,'radio');
+ ok(M.cassetteWaxHighlight(v,v)>=0&&M.cassetteWaxHighlight(v,v)<=.3+1e-12,'wax');
+ ok(M.retroBarCoreAlpha(v)>=0&&M.retroBarCoreAlpha(v)<=.24+1e-12,'retro');
+}
+near(M.stageWaveInk(0),.8);near(M.sunsetWaterSpark(.08,0,.2),.08);near(M.clubPortInnerLight(0),0);near(M.hudCrestMarker(.12,0,0),0);near(M.miamiRoofLight(0),0);near(M.cassetteWaxHighlight(0,1),0);near(M.retroBarCoreAlpha(.13),0);
+const sizes=[[1280,720],[720,1280],[720,720],[720,900]];
+for(const [w,h] of sizes)for(const side of [-1,1]){
+  eq(M.haloTickPlan(w,h,side,Array(34).fill(0),0),[]);
+  for(let k=0;k<34;k++){const a=Array(34).fill(0);a[k]=1;const p=M.haloTickPlan(w,h,side,a,.8);ok(p.length>0&&p.length<=48,'band '+k+' '+w+'x'+h);for(const t of p){ok(t.alpha>0&&t.alpha<=1);ok(t.x>=-1e-9&&t.x<=w+1e-9&&t.y>=-1e-9&&t.y<=h+1e-9);ok(t.ex>=-1e-9&&t.ex<=w+1e-9&&t.ey>=-1e-9&&t.ey<=h+1e-9);}}
+}
+eq(M.sunsetWaterStrokePlan.map(p=>p.length),[22,22,22]);eq(M.miamiShoreReedPlan.length,270);
+for(let j=0;j<3;j++)for(let i=0;i<22;i++){const p=M.sunsetWaterStrokePlan[j][i];eq(p.seed,i+j*83);near(p.f,(i+.5)/22);ok(p.span>=.5&&p.span<=1);ok(Math.abs(p.offset)<=.5);}
+for(const p of M.miamiShoreReedPlan){ok(p.x>0&&p.x<270);ok(p.height>=.006&&p.height<=.029+1e-12);ok(Math.abs(p.lean)<=.5+1e-12);}
+console.log('Selected scene optics and geometry: '+count+' assertions PASS');
+}
