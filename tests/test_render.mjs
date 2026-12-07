@@ -3530,3 +3530,24 @@ return n;
  }
  return n;
 })(M);console.log('Active scene optical and geometry completion: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=(function check(M){
+ let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+ const eq=(a,b)=>Math.abs(a-b)<1e-9;
+ for(const t of [0,.13,.87,3,600,21600])for(const v of [0,.03,.28,.7,1]){
+ const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=s.mid=s.high=s.energy=v;
+ const pts=M.stageWavePoints(s,1280,720);ok(JSON.stringify(M.stageWaveLobes(s,1280,720,pts))===JSON.stringify(M.stageWaveLobes(s,1280,720)),'shared stage PCM');
+ const p={cx:200,top:400,depth:100,rx:180},edge=M.sunsetReflectiveWaveEdges(p,s,t);ok(JSON.stringify(M.sunsetWaterFacets(p,s,t,edge))===JSON.stringify(M.sunsetWaterFacets(p,s,t)),'shared water');
+ ok(M.walkHoodCords(t).every(q=>q.end[1]>q.b[1]&&Math.abs(q.end[0]-q.a[0])<=5),'hood cords');
+ const b=M.clubDisplaySpectrum(s,0,200,50,40);ok(M.clubDisplayGrid(b,50,40).length===960,'club grid');
+ for(let i=0;i<12;i++){const a=Array(12).fill(0);a[i]=v;const p=M.haloIsolatedRibs({body:v,flash:v},1,a);ok(p.length===(v?1:0)&&p.every(q=>q.alpha<=.18&&q.radius>0),'halo isolated');}
+ const mesh=M.hudOrderedTerrain(Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i,40-j+v*Math.sin(i*.4+j*.8)])));const c=M.hudOrderedCurves(mesh);ok(c.every((row,j)=>row.every((q,i)=>q.every((p,k)=>p[1]>=Math.min(mesh[j][i][1],mesh[j][i+1][1])-1e-9&&p[1]<=Math.max(mesh[j][i][1],mesh[j][i+1][1])+1e-9&&(!j||p[1]<=c[j-1][i][k][1]+1e-9)))),'bounded curves');
+ const z=M.miamiReflectionCrest({x:20,y:50,width:5,height:20,shear:2,alpha:v*.22},t);ok(z.y>=50&&z.y<=70&&z.alpha<=.15,'miami crest');
+ const bars=[{x:1,a:10*v},{x:2,a:20*v},{x:3,a:0},{x:4,a:10*v}],pcm=[v,-v,v,v],a=M.avatarWingCenterSegments(bars,pcm),d=M.avatarWingCenterFromSurface(bars,M.avatarWingSurface(bars,pcm));ok(a.length===d.length&&a.every((q,i)=>eq(q.alpha,d[i].alpha)&&eq(q.a[1],d[i].a[1])&&eq(q.b[1],d[i].b[1])),'avatar shared cores');
+ const radio=M.radioDisplayGlassPlan(M.radioDisplayBars(s,0,0,200,80),24);ok(radio.length===(v?12:0)&&radio.every(q=>q.alpha<=.07&&q.width>0),'radio glass');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const b=M.cassetteWindowLayout(w,h);for(const p of M.cassetteWindowReflections(s,w,h)){const q=M.cassetteClipReflection(p,b);if(q)ok(q.width<=p.width+1e-8&&q.x>=p.x-1e-8&&(q.x+q.width<=b.x+b.width*.455+1e-8||q.x>=b.x+b.width*.515-1e-8),'window panes');}}
+ for(const q of M.glitchWaveNormals([[0,0],[0,0],[0,0],[1,1]]).values())ok(Math.abs(Math.hypot(...q)-1)<1e-9,'degenerate normals');
+ for(const q of M.retroHeadlightRoadPlan([0,v],t,true))ok(M.retroHeadlightRoadSplit(q).every(z=>Math.abs(z.x-q.x)+z.width<=q.width+1e-9&&z.alpha<=q.alpha),'road splits');
+ }
+ return n;
+})(M);console.log('Active scene shared geometry and material refinement: '+count+' assertions PASS');}
