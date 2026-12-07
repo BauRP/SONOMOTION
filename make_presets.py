@@ -41,8 +41,8 @@ rows=[
  ('32-blue-rock','32 · Синий рок','blueRock',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[C],{},'Сине-голубой портрет рок-гитариста, концертные прожекторы, технические сетки и полупрозрачные блоки, тонкая музыкальная волна, имя исполнителя и название песни.','22.mp4'),
  ('33-neon-hex','33 · Неоновый резонанс','neonHex',[field('track','Название песни','SONG NAME'),field('artist','Исполнитель','ARTIST NAME')],[C],{},'Неоновый перспективный коридор, зеркальные голубые спектральные панели, розовая шестиугольная рамка с диджеем и две золотистые надписи.','23.mp4'),
  ('34-retro-lights','34 · Ретро-огни','retroLights',[field('track','Название песни','RETRO LIGHTS'),field('artist','Исполнитель','Music Visualizer')],[],{},'Ночная дорога, фактурная луна, ретроавтомобиль, тонкий спектр и голубые вспышки фар.','24.mp4'),
- ('35-sunset-vinyl','35 · Летний винил','sunsetVinyl',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name'),field('tracklist','Список треков','Intro - 1:51\nMusic Track feat Author 02 - 2:31\nMusic Track 03 - 2:12\nMusic Track 04 - 4:05\nMusic Track 05 - 3:35\nMusic Track 06 - 4:15\nMusic Track feat Author 07 - 5:01\nMusic Track 08 - 2:34\nMusic Track 09 - 2:15\nMusic Track (Remix) 10 - 2:57\nMusic Track 11 - 4:16\nOutro - 3:42',maxLength=1500)],[C],{},'Тёплый оранжевый фон, бумажный конверт с пальмами, вращающаяся виниловая пластинка, список треков, время и тонкая музыкальная волна.','25.mp4'),
- ('36-crimson-vinyl','36 · Алый винил','crimsonVinyl',[field('artist','Исполнитель','Author Name'),field('track','Название песни','SONG NAME'),field('label','Лейбл','Independent'),field('format','Формат','Vinyl & Digital'),field('release','Дата выпуска','2026')],[C,BG],{},'Белая панель, красный портрет, вращающийся чёрный винил, направленный вниз спектр, время и три строки информации о выпуске.','26.mp4'),
+ ('35-sunset-vinyl','35 · Летний винил','sunsetVinyl',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name')],[C],{},'Тёплый оранжевый фон, бумажный конверт с пальмами, вращающаяся виниловая пластинка, время и выраженный музыкальный спектр.','25.mp4'),
+ ('36-crimson-vinyl','36 · Алый винил','crimsonVinyl',[field('artist','Исполнитель','Author Name'),field('track','Название песни','SONG NAME')],[C,BG],{},'Белая панель, красный портрет, вращающийся чёрный винил, выразительный двусторонний спектр и время.','26.mp4'),
  ('37-cyan-crowd','37 · Бирюзовый концерт','cyanCrowd',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','Song Name')],[BG],{},'Чёрно-белый концертный зал, полупрозрачный бирюзовый диск, белый круговой спектр, контур, внешний эквалайзер, знак, таймер и две подписи.','27.mp4'),
  ('38-violet-orbit','38 · Фиолетовая орбита','violetOrbit',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name')],[],{},'Фиолетовая объёмная орбита: наклонный тёмный диск с золотой кромкой, голубая эмблема, вращающиеся надписи, световые волны, кольца и музыкальный спектр.','28.mp4'),
  ('39-santa-beat','39 · Санта на бите','santaBeat',[field('title','Главный текст','AUTHOR NAME - SONG NAME')],[],{},'Танцующий Санта в наушниках и тёмных очках, красный фон, жёлтые прожекторы, объёмная борода, золотой спектр и частицы.','29(1).mp4'),
@@ -93,6 +93,12 @@ def build_presets(destination):
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
+        elif scene == 'sunsetVinyl':
+            manifest['assets'] = ['sunset-vinyl-cover.webp', 'sunset-vinyl-sleeve.webp', 'sunset-vinyl-record.webp']
+            manifest['status'] = 'separate generated summer sleeves and spinning record, centered composition and 128 live spectrum bars'
+        elif scene == 'crimsonVinyl':
+            manifest['assets'] = ['crimson-vinyl-record.webp', 'crimson-vinyl-label.webp', 'crimson-vinyl-portrait.webp']
+            manifest['status'] = 'separate generated portrait, spinning record and label, live spectrum without release metadata'
         elif scene == 'cyanCrowd':
             manifest['assets'] = ['cyan-crowd-art.webp','cyan-crowd-people.webp','cyan-crowd-detail.webp']
             manifest['status'] = 'twenty unique generated spectators with continuous articulated gestures, moving DJ and live cyan optics'

@@ -8196,10 +8196,12 @@ function retroLights(c,w,h,s,t,m,images){
 
 const vinylSmooth=(x)=>{x=clamp(x);return x*x*(3-2*x);};
 export function sunsetVinylLayout(w,h){
- const wide=w/h>=1.4,k=wide?Math.min(w/1072,h/604):Math.min(w/640,h/790),cx=w/2,cy=h/2;
+ const wide=w/h>=1.4,k=wide?Math.min(w/1072,h/604):Math.min(w/640,h/720),cx=w/2,cy=h/2;
  const box=(x,y,bw,bh,size)=>({x:cx+x*k,y:cy+y*k,w:bw*k,h:bh*k,size:size*k,safeInk:true});
- if(wide)return {w,h,k,wide,cx,cy,coverX:cx-429*k,coverY:cy-125*k,side:255*k,recordX:cx-50*k,recordY:cy+2*k,title:box(0,-163,670,34,22),list:box(330,7,223,267,14.5),wave:{x:cx-271*k,y:cy+189*k,w:544*k,progress:cy+164*k}};
- return {w,h,k,wide,cx,cy,coverX:cx-244*k,coverY:cy-303*k,side:245*k,recordX:cx+120*k,recordY:cy-180.5*k,title:box(0,-342,575,42,25),list:box(0,80,532,235,20),wave:{x:cx-265*k,y:cy+269*k,w:530*k,progress:cy+232*k}};
+ const D=(wide?290:282)*k,top=cy-(wide?165:210)*k;
+ return {w,h,k,wide,cx,cy,side:D,coverX:cx-D,coverY:top,recordX:cx+D/2,recordY:top+D/2,
+ title:box(0,wide?-221:-275,wide?850:590,50,27),
+ wave:{x:cx-(wide?430:287)*k,y:cy+(wide?222:175)*k,w:(wide?860:574)*k,progress:cy+(wide?167:110)*k,amp:(wide?49:60)*k}};
 }
 export function sunsetVinylIntro(t){
  const time=Math.max(0,Number.isFinite(t)?t:0);
@@ -8208,24 +8210,36 @@ export function sunsetVinylIntro(t){
 export function sunsetVinylPose(l,t){
  const a=sunsetVinylIntro(t),k=l.k,D=l.side,initial=Math.min(D*1.46,l.w*.76,l.h*.48),size=initial+(D-initial)*a.slide;
  // Motion is local to the paper stack. A small leftward overshoot settles.
- const excursion=15*k*Math.sin(Math.PI*a.settle)*(a.slide>.8?vinylSmooth((a.slide-.8)/.2):0);
- const x=l.cx-initial/2+(l.coverX-(l.cx-initial/2))*a.slide-excursion;
+ // Keep the visual bounds centered throughout the independent opening motion.
+ const x=l.cx-(size+(l.recordX-l.coverX-D/2)*a.open)/2;
  const y=l.cy-initial/2+(l.coverY-(l.cy-initial/2))*a.slide;
  const recordX=x+size/2+(l.recordX-l.coverX-D/2)*a.open,recordY=y+size/2+(l.recordY-l.coverY-D/2)*a.open;
  return {x,y,size,recordX,recordY,sleeveX:x+D*.49*a.open,a};
 }
-export function sunsetVinylWave(s){
- const wave=Array.from({length:64},(_,i)=>{const n=Number(s.wave?.[i]);return Number.isFinite(n)?clamp(n,-1,1):0;});
- const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- const energy=clamp(.48*(Number(s.energy)||0)+.29*(Number(s.bass)||0)+.23*(Number(s.onset)||0));
- // The reference is mostly a flat line with rounded downward troughs,
- // not a continuous sinusoid or tall equalizer.
- const smooth=wave.map((_,j)=>{let a=0,b=0;for(let k=-3;k<=3;k++){const w=4-Math.abs(k);a+=Math.abs(wave[clamp(j+k,0,63)])*w;b+=w;}return a/b;});
- return Array.from({length:129},(_,i)=>{const p=i/128,q=p*63,j=Math.floor(q),f=q-j,j2=Math.min(j+1,63),ww=wave[j]*(1-f)+wave[j2]*f,v=smooth[j]*(1-f)+smooth[j2]*f,b=bands[j]*(1-f)+bands[j2]*f,env=Math.pow(Math.max(0,Math.sin(Math.PI*p)),.65);
-  const trough=Math.pow(clamp(.80*v+.20*b),1.9)*(2.8+13.2*energy);
-  return {x:p,y:i===0||i===128?0:env*(trough+.20*ww)};
+// Each of the 64 measured frequency bands has two visible marks.
+export function vinylBandLevels(s){
+ return Array.from({length:128},(_,i)=>{
+  const j=Math.floor(i/2),v=clamp(Number(s.bands?.[j])||0);
+  const local=clamp(Math.abs(Number(s.wave?.[j])||0));
+  const gain=j<8?1:j<24?1.06:j<43?1.22:1.45;
+  const channel=j<8?'sub':j<20?'bass':j<43?'mid':'high';
+  const measured=clamp(Number(s[channel])||0);
+  return {x:i/127,level:Math.min(1,(Math.pow(v,.58)*.88+local*.12+measured*.12)*gain)};
  });
 }
+export function sunsetVinylWave(s){
+ return vinylBandLevels(s).map((p,i)=>({x:p.x,y:p.level*(.68+.32*Math.sin(Math.PI*i/127))*48}));
+}
+const vinylClippedCache=new WeakMap();
+function vinylClipped(c,img,kind){
+ let cache=vinylClippedCache.get(img);if(!cache){cache=new Map();vinylClippedCache.set(img,cache);}
+ if(cache.has(kind))return cache.get(kind);
+ const n=img.naturalWidth||img.width,a=stageCanvas(c,n,n),g=a.getContext('2d');
+ if(kind==='record'){g.beginPath();g.arc(n/2,n/2,n*.493,0,TAU);g.clip();g.drawImage(img,0,0,n,n);}
+ else {g.drawImage(img,0,0,n,n);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(n*.373,n*.515,n*.251,0,TAU);g.fill();g.globalCompositeOperation='source-over';}
+ cache.set(kind,a);return a;
+}
+function vinylRecordArt(c,img,fallback){return img?vinylClipped(c,img,'record'):fallback();}
 let sunsetVinylPaperCache=null,sunsetVinylDiscCache=null;
 function sunsetVinylPalm(g,x,y,k,flip=1){
  g.save();g.translate(x,y);g.scale(k*flip,k);
@@ -8294,7 +8308,10 @@ function sunsetVinyl(c,w,h,s,t,m,images){
  const l=sunsetVinylLayout(w,h),pose=sunsetVinylPose(l,t),{a,x,y,size:D,recordX:rx,recordY:ry}=pose,k=l.k;
  c.fillStyle=grad(c,0,0,w,h,[[0,'#e99a54'],[.37,'#f9aa60'],[.67,'#f9aa61'],[1,'#e99a55']]);c.fillRect(0,0,w,h);
  nightDriveGlow(c,w*.45,h*.48,w*.68,h*.70,'255,192,118',.29);
- const paper=sunsetVinylPaper(c),disc=sunsetVinylDisc(c);
+ const cover=images?.['sunset-vinyl-cover.webp']||sunsetVinylPaper(c).cover,
+ sleeveImage=images?.['sunset-vinyl-sleeve.webp'],
+ sleeve=sleeveImage?vinylClipped(c,sleeveImage,'sleeve'):sunsetVinylPaper(c).sleeve,
+ disc=vinylRecordArt(c,images?.['sunset-vinyl-record.webp'],()=>sunsetVinylDisc(c));
  nightDriveGlow(c,(x+rx+D/2)/2,y+D+4*k,(rx-x+D/2)*.79,13*k,'103,43,12',.46);
  nightDriveGlow(c,x+D*.64,y+D+2*k,D*.73,7*k,'91,40,14',.66);
  nightDriveGlow(c,rx,y+D+2*k,D*.61,6*k,'105,45,17',.47);
@@ -8302,44 +8319,29 @@ function sunsetVinyl(c,w,h,s,t,m,images){
  c.save();c.translate(rx,ry);c.beginPath();c.arc(0,0,D*.486,0,TAU);c.clip();
  // The specular reflection is anchored to the light, not the rotating record.
  c.rotate(.63);const gloss=grad(c,0,-D*.18,0,D*.18,[[0,'rgba(255,255,255,0)'],[.39,'rgba(255,255,255,.045)'],[.50,'rgba(255,255,255,.16)'],[.62,'rgba(255,255,255,.052)'],[1,'rgba(255,255,255,0)']]);c.fillStyle=gloss;c.fillRect(0,-D*.18,D/2,D*.36);c.restore();
- c.drawImage(paper.sleeve,pose.sleeveX,y,D,D);
- c.save();c.shadowColor='rgba(104,63,25,.35)';c.shadowBlur=7*k;c.shadowOffsetX=4*k;c.shadowOffsetY=3*k;c.drawImage(paper.cover,x,y,D,D);c.restore();
+ if(sleeveImage){const sx=pose.sleeveX+D*.373,sy=y+D*.515;circle(c,sx,sy,D*.253,'#151515');c.save();c.beginPath();c.arc(sx,sy,D*.25,0,TAU);c.clip();c.drawImage(disc,sx-D*.67,sy-D*.50,D*1.65,D*1.65);c.restore();}
+ c.drawImage(sleeve,pose.sleeveX,y,D,D);
+ c.save();c.shadowColor='rgba(104,63,25,.35)';c.shadowBlur=7*k;c.shadowOffsetX=4*k;c.shadowOffsetY=3*k;c.drawImage(cover,x,y,D,D);c.restore();
  if(images?.cover){const im=images.cover,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(iw>0&&ih>0){const edge=Math.min(iw,ih);drawPhoto(c,im,(iw-edge)/2,(ih-edge)/2,edge,edge,x+2*k,y+2*k,D-4*k,D-4*k);}}
- sunsetVinylCombined(c,m,{x:x+D*.5,y:y+D*.495,w:D*.87,h:D*.12,size:13*k},.82);
  sunsetVinylCombined(c,m,l.title,Math.min(1,a.title*3),a.title);
- if(m.tracklist&&a.list>0)withTextField(c,m,'tracklist',l.list,font=>{
-  const b=l.list,rows=String(m.tracklist).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,16),lineH=Math.min(b.size*1.28,(b.h-32*k)/Math.max(1,rows.length)),visible=a.list*rows.length;
-  c.save();c.font='400 '+b.size+'px '+(font||'Arial, sans-serif');c.textAlign=l.wide?'right':'center';c.textBaseline='top';c.fillStyle='#876649';const tx=l.wide?b.x+b.w/2:b.x,top=b.y-b.h/2;
-  c.globalAlpha*=.86;c.font='400 '+(b.size*.75)+'px Arial, sans-serif';c.fillText('TRACKLIST',tx,top,b.w);
-  c.font='400 '+b.size+'px '+(font||'Arial, sans-serif');for(let i=0;i<rows.length;i++){const v=clamp(visible-i);if(v===0)continue;c.save();c.globalAlpha*=v;c.fillText(rows[i],tx,top+25*k+i*lineH,b.w);c.restore();}
-  if(a.list>.96)line(c,[[tx-30*k,top+34*k+rows.length*lineH],[tx,top+34*k+rows.length*lineH]],'rgba(116,84,55,.65)',k);
-  c.restore();
- });
  const b=l.wave,clock=whiteReliefClock(t,s.duration),progressW=b.w*.85;
  c.save();c.globalAlpha*=a.wave;line(c,[[b.x,b.progress],[b.x+progressW,b.progress]],'rgba(255,241,212,.46)',1.15*k);
  if(clock.fraction>0)line(c,[[b.x,b.progress],[b.x+progressW*clock.fraction,b.progress]],'#fff4db',1.6*k);
  c.font=9*k+'px Arial, sans-serif';c.textAlign='right';c.textBaseline='middle';c.fillStyle='rgba(255,244,221,.94)';c.fillText(clock.text,b.x+b.w,b.progress);
- const pts=sunsetVinylWave(s).map(p=>[b.x+p.x*b.w,b.y+p.y*k]);line(c,pts,'rgba(255,249,229,.94)',1.45*k);c.restore();
+ c.beginPath();for(const p of sunsetVinylWave(s)){const x=b.x+p.x*b.w,h=Math.max(1.3*k,p.y/48*b.amp);c.moveTo(x,b.y-h*.67);c.lineTo(x,b.y+h);}
+ c.strokeStyle='#fff7e5';c.lineWidth=Math.max(1,2.65*k);c.lineCap='round';c.stroke();c.restore();
 }
 
 
 export function crimsonVinylLayout(w,h){
  const wide=w/h>=1.4,k=wide?Math.min(w/1066,h/604):Math.min(w/640,h/960),cx=w/2,cy=h/2;
  const box=(x,y,bw,bh,size)=>({x:cx+x*k,y:cy+y*k,w:bw*k,h:bh*k,size:size*k,safeInk:true});
- if(wide)return {w,h,k,wide,cx,cy,panel:box(-254,1,460,492,0),portrait:box(373,0,320,604,0),disc:box(212,1,420,420,0),artist:box(-254,-83,436,67,65),track:box(-254,-18,436,55,53),meta:box(-254,215,436,45,11),badge:box(-94,222,114,26,11),bar:{x:cx-471*k,y:cy+72*k,w:434*k,h:122*k},progress:{x:cx-401*k,y:cy+35*k,w:289*k},mark:{x:cx-473*k,y:cy-236*k}};
- return {w,h,k,wide,cx,cy,panel:box(0,211,570,442,0),portrait:box(116,-247,340,466,0),disc:box(-29,-247,388,388,0),artist:box(0,79,534,65,62),track:box(0,139,534,54,50),meta:box(0,393,534,45,13),badge:box(194,405,114,26,11),bar:{x:cx-267*k,y:cy+225*k,w:534*k,h:127*k},progress:{x:cx-196*k,y:cy+193*k,w:327*k},mark:{x:cx-267*k,y:cy+4*k}};
+ if(wide)return {w,h,k,wide,cx,cy,panel:box(-254,1,460,492,0),portrait:box(373,0,320,604,0),disc:box(212,1,420,420,0),artist:box(-254,-83,436,67,65),track:box(-254,-18,436,55,53),meta:box(-254,215,436,45,11),badge:box(-94,222,114,26,11),bar:{x:cx-471*k,y:cy+91*k,w:434*k,h:122*k},progress:{x:cx-401*k,y:cy+35*k,w:289*k},mark:{x:cx-473*k,y:cy-236*k}};
+ return {w,h,k,wide,cx,cy,panel:box(0,211,570,442,0),portrait:box(116,-247,340,466,0),disc:box(-29,-247,388,388,0),artist:box(0,79,534,65,62),track:box(0,139,534,54,50),meta:box(0,393,534,45,13),badge:box(194,405,114,26,11),bar:{x:cx-267*k,y:cy+248*k,w:534*k,h:127*k},progress:{x:cx-196*k,y:cy+193*k,w:327*k},mark:{x:cx-267*k,y:cy+4*k}};
 }
 export function crimsonVinylAngle(t){return Math.max(0,Number.isFinite(t)?t:0)*2.414;}
 export function crimsonVinylSpectrum(s){
- const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- return Array.from({length:60},(_,i)=>{
-  const q=i*63/59,j=Math.floor(q),f=q-j,v=b[j]*(1-f)+b[Math.min(63,j+1)]*f;
-  // Short first pair, capped bass plateau, local mid/high lobes.
-  const x=i/59,anchors=[[0,20],[1,27],[2,99],[10,99],[13,77],[18,57],[22,34],[25,53],[28,36],[32,34],[34,43],[38,24],[45,25],[49,24],[55,19],[59,22]];
-  const j1=anchors.findIndex(a=>a[0]>=i),hi=anchors[Math.max(0,j1)],lo=anchors[Math.max(0,j1-1)];
-  const peak=hi[0]===lo[0]?hi[1]:lo[1]+(hi[1]-lo[1])*(i-lo[0])/(hi[0]-lo[0]);
-  return {x,height:3+(peak-3)*Math.pow(v,.92)};
- });
+ return vinylBandLevels(s).map((p,i)=>({x:p.x,height:3+102*p.level*(i<32?1:i<80?.85:.68),upper:1+40*p.level}));
 }
 let crimsonPortraitCache=null,crimsonDiscCache=null;
 function crimsonPortrait(c){
@@ -8432,11 +8434,12 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  c.save();c.font='200 '+155*k+'px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='rgba(106,117,128,.035)';c.lineWidth=.7*k;c.strokeText('AUDIO',p.x,p.y-110*k,p.w*1.4);c.strokeText('RECORD',p.x,p.y+115*k,p.w*1.4);c.restore();
  c.strokeStyle='rgba(93,107,117,.14)';c.lineWidth=.9*k;c.strokeRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);
  const fx=f.x-f.w/2,fy=f.y-f.h/2;
- c.save();c.beginPath();c.rect(fx,fy,f.w,f.h);c.clip();c.drawImage(crimsonPortrait(c),fx,fy,f.w,f.h);
+ c.save();c.beginPath();c.rect(fx,fy,f.w,f.h);c.clip();crimsonPhoto(c,images?.['crimson-vinyl-portrait.webp']||crimsonPortrait(c),fx,fy,f.w,f.h,true);
  if(images?.background)crimsonTintedPhoto(c,images.background,fx,fy,f.w,f.h);c.restore();
  nightDriveGlow(c,d.x-16*k,d.y+24*k,d.w*.80,d.h*.76,'63,70,77',.24);
  nightDriveGlow(c,d.x-12*k,d.y+8*k,d.w*.60,d.h*.60,'39,43,48',.13);
- c.save();c.translate(d.x,d.y);c.rotate(crimsonVinylAngle(t));c.drawImage(crimsonDisc(c),-d.w/2,-d.h/2,d.w,d.h);
+ c.save();c.translate(d.x,d.y);c.rotate(crimsonVinylAngle(t));c.drawImage(vinylRecordArt(c,images?.['crimson-vinyl-record.webp'],()=>crimsonDisc(c)),-d.w/2,-d.h/2,d.w,d.h);
+ const labelArt=images?.['crimson-vinyl-label.webp'];if(labelArt){c.save();c.beginPath();c.arc(0,0,d.w*.171,0,TAU);c.clip();crimsonPhoto(c,labelArt,-d.w*.19,-d.w*.19,d.w*.38,d.w*.38,true);c.restore();circle(c,0,0,d.w*.018,'#080808','#aaa',.4*k);}
  if(images?.cover){c.save();c.beginPath();c.arc(0,0,d.w*77/420,0,TAU);c.clip();const side=d.w*154/420;crimsonPhoto(c,images.cover,-side/2,-side/2,side,side);c.restore();circle(c,0,0,d.w*7.5/420,'#030303','#aaa',.4*k);}c.restore();
  // Neutral original bolt emblem, not a copied third-party brand mark.
  c.save();c.translate(l.mark.x,l.mark.y);c.scale(k,k);circle(c,27,27,25,'#292b2c');poly(c,[[29,1],[12,30],[28,30],[20,53],[45,22],[28,22],[36,1]],'#f0f4f8');c.restore();
@@ -8447,8 +8450,9 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  line(c,[[pg.x,pg.y],[pg.x+pg.w,pg.y]],'#b7bcc1',1.5*k);
  const px=pg.x+pg.w*clock.fraction;line(c,[[pg.x,pg.y],[px,pg.y]],'#303435',3*k);circle(c,px,pg.y,4*k,'#303435');
  c.font='600 '+9.5*k+'px Arial, sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#292c2e';c.fillText(clock.text,pg.x+pg.w+13*k,pg.y);
- for(const q of crimsonVinylSpectrum(s)){const x=b.x+q.x*b.w;line(c,[[x,b.y],[x,b.y+q.height*k]],'#26282a',3.55*k);}
- const keys=['label','format','release'];for(let i=0;i<keys.length;i++)crimsonText(c,m,keys[i],{...l.meta,y:l.meta.y+(i-1)*13*k,x:l.meta.x-l.meta.w*(l.wide?.31:.29)/2,w:l.meta.w*(l.wide?.69:.71)},'400','#333739','left',['Label: ','Format: ','Release Date: '][i]);
+ c.save();c.lineCap='round';c.lineWidth=Math.min(2.35*k,b.w/127*.67);
+ const bars=crimsonVinylSpectrum(s);c.beginPath();for(const q of bars){const x=b.x+q.x*b.w;c.moveTo(x,b.y);c.lineTo(x,b.y+q.height*k);}c.strokeStyle='#26282a';c.stroke();
+ c.beginPath();for(const q of bars){const x=b.x+q.x*b.w;c.moveTo(x,b.y-1*k);c.lineTo(x,b.y-q.upper*k);}c.strokeStyle='#eb2918';c.stroke();c.restore();
  // Neutral non-interactive pill replaces the original channel promotion.
  const z=l.badge;c.save();c.translate(z.x-z.w/2,z.y-z.h/2);c.scale(k,k);c.shadowColor='rgba(237,40,19,.27)';c.shadowBlur=7*k;c.fillStyle='#ee210e';c.beginPath();c.roundRect(0,0,z.w/k,z.h/k,13);c.fill();c.shadowBlur=0;c.font='700 10px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText('SONOMOTION',z.w/(2*k),z.h/(2*k));c.restore();
 }
