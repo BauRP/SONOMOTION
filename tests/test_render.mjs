@@ -2998,3 +2998,28 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
   }
  }
 }
+
+
+// Recovery scenes: continuous animation, exact shared gait and weak lighting.
+{
+ const M=await import('../web/engine.js'),q=M.emptySignal(),s={...M.emptySignal(),bass:.24,sub:.15,beat:.25,onset:.18,energy:.3,mid:.32,high:.25};
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  for(let i=0;i<180;i++){const time=i/60;
+   assert.deepEqual(M.walkStepPair(time),[M.walkStep(time,-1),M.walkStep(time,1)]);
+   assert(M.stageLampPose(w,h,time,s,1).power>M.stageLampPose(w,h,time,q,1).power);
+   assert(M.sunsetWaterRings(w,h,q,time).length===0);
+   assert(M.sunsetWaterRings(w,h,s,time).every(r=>r.alpha<=.14));
+   assert(M.clubLightCue(time,s).level>M.clubLightCue(time,q).level);
+   assert(M.radioFogState(s,time).left>M.radioFogState(q,time).left);
+   assert.equal(M.glitchPulse(q,time).field,0);
+   const loud={...s,beat:1,onset:1},a=M.cassetteTrackingTransform(w,h,loud,time),b=M.cassetteTrackingTransform(w,h,loud,time+1e-6);
+   assert(Math.abs(a.shift-b.shift)<.02&&a.scale<=1.015);
+  }
+  for(let k=0;k<64;k++){const z=M.emptySignal();z.bands[k]=.13;assert(M.miamiWindowLevels(z).some(v=>v>0));assert(M.hudPeakProfile(z)[k]>0);}
+ }
+ for(const time of [0,2.4,5.5,8,16]){
+  const a=M.retroLightsLampBase(time-1e-6),b=M.retroLightsLampBase(time+1e-6);
+  assert(a.every((v,i)=>Math.abs(v-b[i])<1e-7));
+  assert(Math.abs(b.reduce((x,y)=>x+y,0)-.29)<1e-10);
+ }
+}
