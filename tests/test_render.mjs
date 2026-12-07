@@ -3279,3 +3279,18 @@ ok(JSON.stringify(M.avatarActiveRuns([0,1,1,0,0,2,0].map(a=>({a}))))==='[[0,3],[
 return n;})();
  console.log('Selected substantial scene development: '+count+' assertions PASS');
 }
+
+{ const count=(M=>{let n=0;const ok=v=>{if(!v)throw Error('scene material assertion '+n);n++;};for(const v of [0,.15,.5,1])for(const t of [0,.45,2.1,8.5]){const s=M.emptySignal();s.bands.fill(v);s.bass=s.mid=s.high=v;
+const p=M.stageFragmentMotion({x:12,y:5,r:4,alpha:.7},{high:v},{q:.5,r:100});ok(p.x>=12&&p.y>=5&&p.r<4&&p.alpha<.7);
+const water=M.sunsetSpectralWater({cx:500,top:400,depth:100,rx:220},s,t);ok(water.length===(v?12:0)&&water.every(q=>q.y>400&&q.y<500&&q.span>0&&q.alpha<=.23));
+const steps=M.walkStepPair(t),contacts=M.walkSolePressure(steps,200,400,2,-1,.7);ok(contacts.length===steps.filter(p=>p.stance).length&&contacts.every(q=>q.r>0&&q.alpha<=.35+1e-9&&q.y>400));
+const floor=M.clubFloorCaustic({tx:530,ty:550,spread:45,level:v});ok(floor.length===(v?9:0)&&floor.every(q=>q.y>=M.clubFloorEdge(q.x)&&q.y<=600&&q.rx>0&&q.alpha<=.25));
+const ring=M.haloCoverBandDepth(M.haloCoverBandArcs(s,100),100);ok(ring.length===(v?64:0)&&ring.every(q=>q.outer>q.inner&&q.alpha<=.2304+1e-9));
+const mesh=M.hudTerrainRows(1280,1100,s,550,90,200);const f=M.hudLowerFacets(mesh,s);ok(f.length===(v?63:0)&&f.every(q=>q.alpha<=.1656+1e-9&&q.top===mesh[5][q.i]&&q.bottom===mesh[2][q.i]));
+const pane={x:100,y:140,w:10,h:15},g=M.miamiPaneGlass(pane,M.miamiPaneLight(pane,1280,720,s),t);ok(g.x>=pane.x&&g.x+g.w<=pane.x+pane.w&&g.y+g.h<=pane.y+pane.h&&g.alpha<=.20);
+const bars=[0,10,20,0,15,0].map((a,i)=>({a,x:i*10,f:i/5}));const wing=M.avatarWingInnerRuns(bars,s);ok(wing.length===(v?1:0)&&wing.every(q=>q.x===10&&q.ex===20&&q.a>0&&q.b>0&&q.alpha<=.2262+1e-9));
+const mirror=M.radioSpectralMirror(1280,170,s,t);ok(mirror.length===12&&mirror.every(q=>Math.abs(q.shift)<=1280*.0105&&q.alpha>=.76&&q.alpha<=1));if(!v)ok(mirror.every(q=>q.shift===0&&q.alpha===1));
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const q=M.cassetteDeskLayout(w,h),d=M.cassetteDeskSpectrum(q,w,h,s,t);ok(d.length===(v?16:0)&&d.every(p=>p.y>=q.desk&&p.y<h&&p.x-p.span>=0&&p.x+p.span<=w&&p.alpha<=.25));}
+const peak=M.glitchPeakSpectralHalo([{x:1,y:2,r:4,alpha:.48*v}])[0];ok(peak.rx>4&&peak.ry<4&&peak.alpha<=.1488+1e-9);
+const road=M.retroWetAsphalt(613,425,1,v,t);ok(road.length===(v?13:0)&&road.every(q=>q.y>435&&q.y<604&&q.alpha<=.21&&q.rx>0&&q.ry>0));}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;ok(M.haloCoverBandDepth(M.haloCoverBandArcs(s,100),100).length===1);const mesh=M.hudTerrainRows(1280,1100,s,550,90,200);ok(M.hudLowerFacets(mesh,s).length===(i===0||i===63?1:2));}return n;})(await import('../web/engine.js'));console.log('Independent scene material responses: '+count+' assertions PASS'); }
