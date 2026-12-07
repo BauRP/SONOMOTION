@@ -3256,3 +3256,26 @@ for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;s.wave[i]=1;const j=M
 return n;})();
  console.log('Selected scene motion details: '+count+' assertions PASS');
 }
+
+// Independent animated tree sprites, projected floor contacts and localized optical surfaces.
+{
+ const M=await import('../web/engine.js');
+ const count=(()=>{let n=0;const ok=(a,msg)=>{n++;if(!a)throw Error(msg||'selected larger scene '+n);};
+for(const v of [0,.01,.1,.5,1]){
+const s=M.emptySignal();s.bands.fill(v);s.bass=v;s.mid=v;s.high=v;s.energy=v;
+for(const time of [0,.7,3.1,9.7]){
+const event={seed:23,age:.22,life:.82,strength:v,high:v},pose=M.stagePigmentPose(event,1280,720),p=M.stagePigmentLobes(event,pose);ok(p.length===2&&p.every(q=>q.scale>=.4&&q.scale<=.58&&q.alpha>=0&&q.alpha<=.39));if(!v)ok(p.every(q=>q.alpha===0));
+const tree=[212,402,308,68,158,33],b=M.sunsetTreeBounds(tree),m=M.sunsetTreeMotion(tree,time,v);ok(b.x<212&&b.y<68&&b.x+b.w>308&&b.y+b.h>402&&Math.abs(m.angle)<=.008+1e-9&&m.stretch>=.9975-1e-9&&m.stretch<=1.0025+1e-9);
+const steps=M.walkStepPair(time),contacts=M.walkFootContacts(steps,640,500,2,-1,v);ok(contacts.length===steps.filter(q=>q.stance).length&&contacts.every(q=>q.r===28&&q.alpha<=.43&&Number.isFinite(q.x)));
+const floor=M.clubFloorSpecular({tx:530,ty:554,spread:30,level:v});ok(floor.length<=12&&floor.every(q=>q.y>=M.clubFloorEdge(q.x)&&q.y<=600&&q.alpha<=.28));
+const caustics=M.retroRoadCaustics(613,425,1,v,time);ok(caustics.length<=24&&caustics.every(q=>q.y>=435&&q.y<604&&q.alpha<=.19));if(!v)ok(caustics.length===0);
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const u=Math.min(w,h),a=M.haloCoverBandArcs(s,u*.15);ok(a.length===64&&a.every(q=>q.span<Math.PI/32&&q.alpha<=.48));const mesh=M.hudTerrainRows(w,w*.9,s,h*.8,h*.12,h*.3),f=M.hudLocalFacets(mesh,s);ok(f.length===(v?63:0)&&f.every(q=>q.alpha<=.2448+1e-8));
+const mirror=M.radioMirrorStrips(w,Math.ceil(h*.24),s,time);ok(mirror[0].y===0&&mirror.at(-1).y+mirror.at(-1).h===Math.ceil(h*.24)&&mirror.every((q,i)=>q.h>0&&Math.abs(q.shift)<=w*.007&&(!i||q.y===mirror[i-1].y+mirror[i-1].h)));if(!v)ok(mirror.every(q=>q.shift===0));
+const lamp=M.cassetteLampReflection(M.cassetteDeskLayout(w,h),w,h,s,time);ok(lamp.length===9&&lamp.every(q=>q.y>=0&&q.y<h&&q.rx>0&&q.ry>0&&q.alpha<=.235));
+const pane=M.miamiPaneLight({x:w*.5,y:h*.6,w:w*.01},w,h,s);ok(pane.index>=0&&pane.index<64&&pane.alpha<=.34);
+const g=M.glitchParticleAudio({x:2,y:5,size:3,alpha:.4,depth:.7,softness:.5},v,1);ok(g.x===2&&g.y===5&&g.size>=3&&g.size<=3.36+1e-9&&g.alpha>=.4&&g.alpha<=.48+1e-9);}}}
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;ok(M.haloCoverBandArcs(s,100).filter(q=>q.alpha>0).length===1);const mesh=M.hudTerrainRows(1280,1100,s,550,90,200);ok(M.hudLocalFacets(mesh,s).length===(i===0||i===63?1:2));}
+ok(JSON.stringify(M.avatarActiveRuns([0,1,1,0,0,2,0].map(a=>({a}))))==='[[0,3],[4,6]]');ok(M.avatarActiveRuns([{a:0},{a:0}]).length===0);ok(JSON.stringify(M.avatarActiveRuns([{a:1},{a:1}]))==='[[0,1]]');
+return n;})();
+ console.log('Selected substantial scene development: '+count+' assertions PASS');
+}
