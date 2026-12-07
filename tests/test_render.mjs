@@ -3487,3 +3487,25 @@ return n;
  for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const a=M.avatarRingIsolatedFacets(s,100);ok(a.length>0&&a.every(q=>q.outer>q.inner&&q.b>q.a&&q.alpha>0),'ring single band');}
  return n;
 })(M);console.log('Active scene reflected and connected surfaces: '+count+' assertions PASS');}
+
+{const M=await import('../web/engine.js');const count=(function check(M){
+ let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+ for(const t of [0,.13,.87,3,600,21600])for(const v of [0,.03,.28,.7,1]){
+ const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=s.mid=s.high=s.energy=v;
+ const event={seed:7,high:v,strength:v},p={q:.5,fade:.8,r:20,expand:1,angle:t,x:250,y:150},f=M.stageLiveFragments(event,p);
+ ok(JSON.stringify(M.stageFragmentReflectionPlan(event,p,1280,720,400,f))===JSON.stringify(M.stageFragmentReflectionPlan(event,p,1280,720,400)),'shared pigment');
+ const style=M.sunsetBrushStyle(null,32),custom=M.sunsetBrushStyle('custom',32);ok(style.font.includes('Bad Script')&&style.brushWidth>0&&custom.font==='custom'&&!custom.brushWidth,'brush');
+ for(const far of [false,true])ok(M.walkCrowdTrouserFolds([10,20],[20,40],v*12.5,far).every(q=>q.alpha>0&&q.alpha<.54),'trousers');
+ const bars=M.clubDisplaySpectrum(s,0,200,50,40),g=M.clubDisplayGlassPlan(bars,50,40);ok(g.length===(v?12:0)&&g.every(q=>q.width>0&&q.alpha<=.085&&q.y===10),'club glass');
+ for(const sign of [-1,1])for(const p of M.haloConnectedRibs({body:v,flash:v},sign,Array(12).fill(v))){const q=M.haloFacetCap(p,sign*Math.PI/2,sign);ok(q.radius===p.outer&&q.b>=q.a&&q.b-q.a<=.026+1e-9,'halo cap');}
+ const mesh=Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i,40-j-v*Math.sin(i*.2)]));const cells=M.hudSlopeCells(mesh,s);ok(cells.length===(v?252:0)&&cells.every(q=>q.points.length===4&&q.alpha<=.10),'hud cells');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+ const b=M.miamiNeonBars(w,h,s),z=M.miamiCoreBatches(b,Math.min(w,h));ok(z.length<=5&&z.reduce((n,q)=>n+q.items.length,0)===b.filter(q=>q.v>0&&q.base>q.y).length,'miami cores');
+ const a=M.cassetteWindowSpectrum(s,w,h);ok(M.cassetteWindowActiveBars(a).length===(v?80:0),'cassette active');}
+ const a=M.avatarRingSurfaceBatches(s,100);ok(a.length<=5&&a.reduce((n,q)=>n+q.items.length,0)===M.avatarRingIsolatedFacets(s,100).length+M.avatarRingSurfaces(s,100).length,'avatar surfaces');
+ const b=M.radioDisplayBars(s,0,0,200,80),scale=M.radioDisplayScale(b,24);ok(scale.length===48&&scale.every(q=>q.width>0),'radio scale');
+ const pts=Array.from({length:64},(_,i)=>[i,100+Math.sin(i*.3)*10]);for(const q of M.glitchWaveNormals(pts).values())ok(Math.abs(Math.hypot(...q)-1)<1e-10,'wave normal');
+ const road=M.retroHeadlightRoadPlan([0,v],t,true);ok(road.length===(v?7:0)&&road.every(q=>q.x>690&&q.y>435&&q.y+q.height<604&&q.alpha<=.15),'headlight reflection');
+ }
+ return n;
+})(M);console.log('Active scene shared graphics and optical refinement: '+count+' assertions PASS');}
