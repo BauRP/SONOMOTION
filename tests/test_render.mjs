@@ -2662,3 +2662,64 @@ function oldwhiteReliefBars(w,h,s){
  }
  console.log('Exact car camera projection regression PASS');
 }
+
+// Preserve causal history, Float32 accumulation and editable color results.
+{
+ const {clamp,NIGHT_DRIVE_TAIL_HISTORY,nightDriveTailLevelsAt,neonHexPulseHistory,reactionColor,reactionValue}=await import('../web/engine.js');
+ const nightDriveTailRows=[
+ {lo:45,hi:64,attack:.90,release:.58,gamma:.82,glow:.95},
+ {lo:24,hi:45,attack:.61,release:.30,gamma:.96,glow:1},
+ {lo:0,hi:24,attack:.76,release:.16,gamma:1.10,glow:1.12}
+];
+
+ function oldnightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0){
+ const out=[];
+ const groups=[high,mid,Math.max(sub,bass)];
+ for(const side of [-1,1])for(let row=0;row<3;row++){
+  const d=nightDriveTailRows[row];let peak=0,sum=0,weight=0;
+  for(let i=d.lo;i<d.hi;i++){
+   const v=clamp(Number(bands?.[offset+i])||0),position=(i-d.lo+.5)/(d.hi-d.lo);
+   const w=.55+.45*(side<0?1-position:position);
+   peak=Math.max(peak,v*w);sum+=v*w;weight+=w;
+  }
+  // Group signal comes from the same frequency range; no beat/onset injection into unrelated rows.
+  const group=clamp(Number(groups[row])||0);
+  const raw=clamp(1.16*(.67*peak+.23*sum/weight+.10*group));
+  out.push(raw<.012?0:Math.pow(raw,d.gamma));
+ }
+ return out;
+}
+ function oldnightDriveTailLevelsAt(data,t,previous=null){
+ const levels=[0,0,0,0,0,0];
+ if(!data?.frames||!data.n||data.stride<68)return levels;
+ const frame=clamp(Math.round(t*60),0,data.n-1);
+ for(let i=frame-NIGHT_DRIVE_TAIL_HISTORY+1;i<=frame;i++){
+  const d=i<0?previous:data,j=i<0?(previous?.n||0)+i:i;
+  if(!d?.frames||j<0||j>=d.n)continue;
+  const off=j*d.stride,a=d.frames;
+  const target=oldnightDriveTailTargets(a,off,a[off+64],a[off+65],a[off+66],a[off+67]);
+  for(let k=0;k<6;k++){const row=nightDriveTailRows[k%3],rate=target[k]>levels[k]?row.attack:row.release;levels[k]+=(target[k]-levels[k])*rate;}
+ }
+ return levels.map(v=>v<.012?0:clamp(v));
+}
+ function oldneonHexPulseHistory(data,t){
+ const out=new Float32Array(11);
+ if(!data?.frames||!(data.n>0)||!(data.stride>=71)||!Number.isFinite(t)||t<0)return out;
+ const now=Math.min(data.n-1,Math.floor(t*60+1e-7)),a=data.frames;
+ for(let j=0;j<11;j++)for(let q=0;q<7;q++){
+  const frame=now-j*3-q;if(frame<0||frame>=data.n)continue;
+  const o=frame*data.stride,hit=clamp(.60*(a[o+69]||0)+.40*(a[o+70]||0)),bass=clamp(.70*(a[o+65]||0)+.30*(a[o+64]||0));
+  out[j]=Math.max(out[j],clamp((hit-.12)/.88)*(.58+.42*bass)*Math.exp(-q*.25));
+ }return out;
+}
+ function oldreactionColor(base,rule,s){
+ if(!rule)return base;
+ const parse=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const a=parse(rule.from),b=parse(rule.to),v=clamp(reactionValue(rule,s)*(rule.gain??1));
+ return '#'+a.map((x,i)=>Math.round(x+(b[i]-x)*v).toString(16).padStart(2,'0')).join('');
+}
+ const make=(n,offset,mode)=>{const stride=71,frames=new Float32Array(n*stride);for(let i=0;i<n;i++)for(let j=0;j<stride;j++)frames[i*stride+j]=mode===0?0:mode===1?1:mode===2?+(j===(i+offset)%64):.5+.5*Math.sin((i+offset)*.13+j*1.73);return {n,stride,frames,frameOffset:offset};};
+ for(const mode of [0,1,2,3]){const prev=make(600,0,mode),data=make(600,600,mode);for(let i=0;i<600;i++){assert.deepEqual(nightDriveTailLevelsAt(data,i/60,prev),oldnightDriveTailLevelsAt(data,i/60,prev));assert.deepEqual(neonHexPulseHistory(data,i/60),oldneonHexPulseHistory(data,i/60));}}
+ const s=emptySignal();s.bands.fill(.6);for(let i=0;i<150;i++){const r={from:'#'+(i*12345%16777216).toString(16).padStart(6,'0'),to:'#'+(i*54321%16777216).toString(16).padStart(6,'0'),channel:'band',band:[0,31],gain:1.1};assert.equal(reactionColor('#fff',r,s),oldreactionColor('#fff',r,s));}
+ console.log('Exact causal audio history and editable color regression PASS');
+}

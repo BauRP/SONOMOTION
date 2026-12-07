@@ -59,12 +59,12 @@ export function localRhythm(beat,data,frame){
 export function signalAt(data,t){if(!data)return emptySignal();let f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames;return {bands:a.subarray(o,o+64),wave:data.wave.subarray(f*64,f*64+64),sub:a[o+64],bass:a[o+65],mid:a[o+66],high:a[o+67],energy:a[o+68],onset:a[o+69],beat:a[o+70],rhythm:localRhythm(a[o+70],data,f)};}
 function fx(s,key,fallback=0){return s.fx?.[key]??fallback;}
 function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
-function grad(c,x,y,x2,y2,stops){let g=c.createLinearGradient(x,y,x2,y2);stops.forEach(([p,v])=>g.addColorStop(p,v));return g;}
+function grad(c,x,y,x2,y2,stops){let g=c.createLinearGradient(x,y,x2,y2);for(const [p,v] of stops)g.addColorStop(p,v);return g;}
 function radial(c,x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,Math.max(1,r));g.addColorStop(0,col);g.addColorStop(1,'transparent');return g;}
 function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h);}
 function circle(c,x,y,r,fill,stroke=null,sw=1){if(r<=0)return;c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=sw;c.stroke()}}
 function line(c,pts,color,width=1){if(!pts.length)return;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}
-function poly(c,pts,col){c.beginPath();c.moveTo(...pts[0]);for(let p of pts.slice(1))c.lineTo(...p);c.closePath();c.fillStyle=col;c.fill()}
+function poly(c,pts,col){c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fillStyle=col;c.fill()}
 function glow(c,x,y,r,col){rect(c,x-r,y-r,r*2,r*2,radial(c,x,y,r,col));}
 function rounded(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.stroke()}}
 function shade(c,w,h){let g=c.createRadialGradient(w/2,h*.46,h*.13,w/2,h*.46,Math.max(w,h)*.7);g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(0,0,0,.65)');rect(c,0,0,w,h,g)}
@@ -3473,10 +3473,18 @@ export function reactionValue(rule,s){
  return v;
 }
 // Musical colour mixing is deterministic, with no mutable per-frame state.
+const reactionColorCache=new Map();
+function reactionColorChannels(hex){
+ if(typeof hex!=='string')return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ let channels=reactionColorCache.get(hex);
+ if(channels){reactionColorCache.delete(hex);reactionColorCache.set(hex,channels);return channels;}
+ channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));reactionColorCache.set(hex,channels);
+ if(reactionColorCache.size>128)reactionColorCache.delete(reactionColorCache.keys().next().value);
+ return channels;
+}
 export function reactionColor(base,rule,s){
  if(!rule)return base;
- const parse=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
- const a=parse(rule.from),b=parse(rule.to),v=clamp(reactionValue(rule,s)*(rule.gain??1));
+ const a=reactionColorChannels(rule.from),b=reactionColorChannels(rule.to),v=clamp(reactionValue(rule,s)*(rule.gain??1));
  return '#'+a.map((x,i)=>Math.round(x+(b[i]-x)*v).toString(16).padStart(2,'0')).join('');
 }
 export function waveformPoints(s,w,h,options={}){
@@ -5856,15 +5864,19 @@ const nightDriveTailRows=[
  {lo:0,hi:24,attack:.76,release:.16,gamma:1.10,glow:1.12}
 ];
 export const NIGHT_DRIVE_TAIL_HISTORY=32;
+const nightDriveTailPlan=[-1,1].flatMap(side=>nightDriveTailRows.map(d=>{
+ const weights=[];let weight=0;
+ for(let i=d.lo;i<d.hi;i++){const position=(i-d.lo+.5)/(d.hi-d.lo),w=.55+.45*(side<0?1-position:position);weights.push(w);weight+=w;}
+ return {weights,weight};
+}));
 function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0){
  const out=[];
- const groups=[high,mid,Math.max(sub,bass)];
- for(const side of [-1,1])for(let row=0;row<3;row++){
-  const d=nightDriveTailRows[row];let peak=0,sum=0,weight=0;
+ const groups=[high,mid,Math.max(sub,bass)],values=Array.from({length:64},(_,i)=>clamp(Number(bands?.[offset+i])||0));
+ for(let side=0;side<2;side++)for(let row=0;row<3;row++){
+  const d=nightDriveTailRows[row],{weights,weight}=nightDriveTailPlan[side*3+row];let peak=0,sum=0;
   for(let i=d.lo;i<d.hi;i++){
-   const v=clamp(Number(bands?.[offset+i])||0),position=(i-d.lo+.5)/(d.hi-d.lo);
-   const w=.55+.45*(side<0?1-position:position);
-   peak=Math.max(peak,v*w);sum+=v*w;weight+=w;
+   const weighted=values[i]*weights[i-d.lo];
+   peak=Math.max(peak,weighted);sum+=weighted;
   }
   // Group signal comes from the same frequency range; no beat/onset injection into unrelated rows.
   const group=clamp(Number(groups[row])||0);
@@ -7979,14 +7991,20 @@ export function neonHexLayout(w,h){
  return {w,h,k,cx,cy,r:145*k,track:{x:cx,y:cy+250*k,w:372*k,h:65*k,size:66*k},artist:{x:cx,y:cy+301*k,w:220*k,h:36*k,size:35*k}};
 }
 // Propagate real past attacks through the perspective tunnel, independent of render FPS.
+const neonHexHistoryDecay=Array.from({length:7},(_,q)=>Math.exp(-q*.25));
 export function neonHexPulseHistory(data,t){
  const out=new Float32Array(11);
  if(!data?.frames||!(data.n>0)||!(data.stride>=71)||!Number.isFinite(t)||t<0)return out;
- const now=Math.min(data.n-1,Math.floor(t*60+1e-7)),a=data.frames;
+ const now=Math.min(data.n-1,Math.floor(t*60+1e-7)),a=data.frames,history=new Float64Array(37);
+ // The eleven overlapping windows cover only 37 distinct analysis frames.
+ for(let i=0;i<37;i++){
+  const frame=now-i;if(frame<0||frame>=data.n)continue;
+  const o=frame*data.stride,hit=clamp(.60*(a[o+69]||0)+.40*(a[o+70]||0)),bass=clamp(.70*(a[o+65]||0)+.30*(a[o+64]||0));
+  history[i]=clamp((hit-.12)/.88)*(.58+.42*bass);
+ }
  for(let j=0;j<11;j++)for(let q=0;q<7;q++){
   const frame=now-j*3-q;if(frame<0||frame>=data.n)continue;
-  const o=frame*data.stride,hit=clamp(.60*(a[o+69]||0)+.40*(a[o+70]||0)),bass=clamp(.70*(a[o+65]||0)+.30*(a[o+64]||0));
-  out[j]=Math.max(out[j],clamp((hit-.12)/.88)*(.58+.42*bass)*Math.exp(-q*.25));
+  out[j]=Math.max(out[j],history[j*3+q]*neonHexHistoryDecay[q]);
  }return out;
 }
 const neonHexRibPlan=Array.from({length:11},(_,j)=>{const u=j/10,x=155*Math.pow(3.8,u);return {x,z:clamp((x-130)/430),spread:18+.35*x};});
