@@ -8738,6 +8738,54 @@ export function cyanCrowdArmGeometry(size,side,pose){
 // Generate clean high-resolution transparent joint artwork once per decoded art.
 const cyanCrowdDetailCache=new WeakMap(),cyanCrowdDetailCell=256;
 function cyanCrowdHasDetail(detail){return !!detail&&(detail.naturalWidth||detail.width)===768&&(detail.naturalHeight||detail.height)===512;}
+// Preserve the full connected hand (including narrow fingers), removing only
+// detached fragments. Never expand the original alpha or fill transparent holes.
+export function cyanCrowdDetailMask(alpha,w,h){
+ const n=w*h;if(alpha.length!==n||!n)return alpha.slice();
+ const seen=new Uint8Array(n),queue=new Int32Array(n);let largest=[],strong=0;
+ for(let i=0;i<n;i++)if(alpha[i]>=96)strong++;
+ if(strong<16)return alpha.slice();
+ for(let i=0;i<n;i++)if(alpha[i]>=96&&!seen[i]){
+  let head=0,tail=1;queue[0]=i;seen[i]=1;
+  while(head<tail){
+   const j=queue[head++],x=j%w,y=Math.floor(j/w);
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if((!dx&&!dy)||x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;
+    const k=j+dy*w+dx;if(!seen[k]&&alpha[k]>=96){seen[k]=1;queue[tail++]=k;}
+   }
+  }
+  if(tail>largest.length)largest=Array.from(queue.subarray(0,tail));
+ }
+ // A legacy or naturally multipart silhouette must not lose substantial parts.
+ if(largest.length<strong*.90)return cyanCrowdEdgeAlpha(alpha,w,h);
+ const core=new Uint8Array(n);for(const i of largest)core[i]=1;
+ const mask=new Uint8ClampedArray(n);
+ for(let i=0;i<n;i++)if(alpha[i]){
+  if(core[i]){mask[i]=alpha[i];continue;}
+  const x=i%w,y=Math.floor(i/w);let close=false;
+  for(let dy=-2;dy<=2&&!close;dy++)for(let dx=-2;dx<=2;dx++){
+   if(dx*dx+dy*dy>5||x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;
+   if(core[i+dy*w+dx]){close=true;break;}
+  }
+  if(close)mask[i]=alpha[i];
+ }
+ // Gentle two-pixel inward antialiasing, leaving opaque interiors unchanged.
+ return cyanCrowdEdgeAlpha(cyanCrowdEdgeAlpha(mask,w,h),w,h);
+}
+const cyanCrowdDetailCleanCache=new WeakMap();
+export function cyanCrowdDetailClean(c,detail){
+ if(!cyanCrowdHasDetail(detail))return detail;
+ let cached=cyanCrowdDetailCleanCache.get(detail);if(cached)return cached;
+ const n=256,w=768,h=512,a=stageCanvas(c,w,h),g=a.getContext('2d');g.drawImage(detail,0,0);
+ const image=g.getImageData(0,0,w,h),data=image.data,alpha=new Uint8ClampedArray(n*n);
+ for(let cell=0;cell<6;cell++){
+  const ox=(cell%3)*n,oy=Math.floor(cell/3)*n;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)alpha[y*n+x]=data[((oy+y)*w+ox+x)*4+3];
+  const mask=cyanCrowdDetailMask(alpha,n,n);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)data[((oy+y)*w+ox+x)*4+3]=mask[y*n+x];
+ }
+ g.putImageData(image,0,0);cyanCrowdDetailCleanCache.set(detail,a);return a;
+}
 export function cyanCrowdDetailBounds(size,index,len){
  const wide=[.24,.19,.24][index]*size;
  return {x:-wide/2,y:-len*1.16,w:wide,h:len*1.32};
@@ -8778,7 +8826,7 @@ export function cyanCrowdDetailAtlas(c,art,detail=null){
  const generated=cyanCrowdHasDetail(detail),key=generated?detail:art;
  let atlas=cyanCrowdDetailCache.get(key);if(atlas)return atlas;
  const n=cyanCrowdDetailCell;
- atlas=stageCanvas(c,n*5,n*3);const g=atlas.getContext('2d');
+ atlas=stageCanvas(c,n*5,n*3);const g=atlas.getContext('2d'),source=generated?cyanCrowdDetailClean(c,detail):null;
  for(let tone=0;tone<3;tone++)for(let kind=0;kind<5;kind++){
   g.save();g.beginPath();g.rect(kind*n,tone*n,n,n);g.clip();
   if(generated){
@@ -8787,7 +8835,7 @@ export function cyanCrowdDetailAtlas(c,art,detail=null){
    g.translate(kind*n,tone*n);g.save();
    const shift=[-26.5,-17.2,-12.5,6.5,12.5][kind],shear=[.126,.085,0,0,0][kind];
    g.transform(1,0,shear,1,shift,0);
-   g.drawImage(detail,(kind%3)*n,Math.floor(kind/3)*n,n,n,0,0,n,n);g.restore();
+   g.drawImage(source,(kind%3)*n,Math.floor(kind/3)*n,n,n,0,0,n,n);g.restore();
    g.globalCompositeOperation='destination-in';
    const fade=g.createLinearGradient(0,0,0,n),stops=kind<2?[[0,0],[.035,0],[.115,1],[.86,1],[.95,0],[1,0]]:[[0,1],[.86,1],[.95,0],[1,0]];
    for(const [p,a] of stops)fade.addColorStop(p,'rgba(255,255,255,'+a+')');g.fillStyle=fade;g.fillRect(0,0,n,n);
@@ -8890,7 +8938,7 @@ export function cyanCrowdDjArt(c,art,detail=null){
   // The generated bust is anchored at the shoulder line, then feathered into
   // the independently drawn lower shirt; no duplicated head or hard bottom edge.
   const head=stageCanvas(c,280,220),q=head.getContext('2d');
-  q.drawImage(detail,512,256,256,256,0,0,280,220);
+  q.drawImage(cyanCrowdDetailClean(c,detail),512,256,256,256,0,0,280,220);
   q.globalCompositeOperation='destination-in';
   q.fillStyle=grad(q,0,0,0,220,[[0,'#fff'],[.72,'#fff'],[1,'rgba(255,255,255,0)']]);q.fillRect(0,0,280,220);
   g.drawImage(head,-35,-83,70,55);
@@ -8930,11 +8978,24 @@ function cyanCrowdDrawDj(c,art,d,detail=null){
  cyanCrowdArm(c,art,24,-53,77,1,{angle:d.right,gesture:0,bend:.24-d.step*.1-.07*d.salute,wrist:-.08*d.salute},1,detail,.92);
  c.drawImage(cyanCrowdDjArt(c,art,detail),-35,-83,70,92);
 }
-function cyanCrowdPreviewDj(c,art,d,cache,detail=null){
- const im=cache.dj,soft=cache.softDj,n=im.width,x=n/2,y=150;
- const g=im.getContext('2d');g.save();try{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.translate(x,y);cyanCrowdDrawDj(g,art,d,detail);}finally{g.restore();}
- const q=soft.getContext('2d');q.save();try{q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,n,n);q.filter='blur(2px)';q.drawImage(im,0,0);}finally{q.restore();}
- c.save();c.globalAlpha*=.82;c.drawImage(soft,d.x-x*1.55,254-d.bob-y*1.55,n*1.55,n*1.55);c.restore();
+// Both modes first composite one opaque articulated performer, then apply
+// atmospheric blur and opacity once. Per-limb blur on the main export canvas
+// previously produced overlapping semi-transparent seams at the joints.
+const cyanCrowdFullDjCache=new WeakMap();
+export function cyanCrowdDjBuffers(c,art){
+ let a=cyanCrowdFullDjCache.get(art);if(a)return a;
+ a={dj:stageCanvas(c,768,768),softDj:stageCanvas(c,768,768)};
+ cyanCrowdFullDjCache.set(art,a);return a;
+}
+function cyanCrowdCompositeDj(c,art,d,cache,detail=null){
+ const im=cache.dj,soft=cache.softDj,n=im.width,k=n/256,x=128,y=150;
+ const g=im.getContext('2d');g.save();try{
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.globalAlpha=1;g.filter='none';g.scale(k,k);g.translate(x,y);cyanCrowdDrawDj(g,art,d,detail);
+ }finally{g.restore();}
+ const q=soft.getContext('2d');q.save();try{
+  q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,n,n);q.globalAlpha=1;q.filter='blur('+(2*k)+'px)';q.drawImage(im,0,0);
+ }finally{q.restore();}
+ c.save();c.globalAlpha*=.82;c.drawImage(soft,d.x-x*1.55,254-d.bob-y*1.55,256*1.55,256*1.55);c.restore();
 }
 // Conservative bounds of the actual transformed sprite corners, computed only for edge figures.
 // This never changes the cast or pose, only avoids painting entirely invisible people.
@@ -8992,8 +9053,7 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  }
  const fog=cyanCrowdFogTexture(c,art);
  for(const q of cyanCrowdFogPose(t,s))cyanCrowdStamp(c,fog,q.x,q.y,q.w/2,q.h/2,q.alpha);
- if(cache)cyanCrowdPreviewDj(c,art,d,cache,detail);
- else {c.save();c.globalAlpha=.82;c.filter='blur(2px)';c.translate(d.x,254-d.bob);c.scale(1.55,1.55);cyanCrowdDrawDj(c,art,d,detail);c.restore();}
+ cyanCrowdCompositeDj(c,art,d,cache||cyanCrowdDjBuffers(c,art),detail);
  for(const p of cyanLiveCast){
   const v=cyanCrowdPose(p,t,s),z=p.size;if(!cyanCrowdVisible(p,v,view,!!people))continue;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
   c.rotate(v.tilt);
