@@ -3312,3 +3312,17 @@ const p={x:640,y:450,depth:.8},g=M.glitchLocalDisplacement(p,1280,720,1,v,t,30,1
 const d=M.retroLightsDrive(s),b=M.retroMeasuredSpectrum(d,s);ok(b.length===64&&b.every((q,i)=>q.h>=d.bars[i].h&&q.tail>=d.bars[i].tail&&q.alpha<=.48));}
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;s.energy=s.bass=1;for(const [w,h] of dims){const r=M.avatarMeasuredWings(w,h,100,s,100);ok(r.every(a=>a.bars.filter(b=>b.a>0).length>0&&a.bars.filter(b=>b.a>0).length<=5));}const d=M.retroLightsDrive(s),b=M.retroMeasuredSpectrum(d,s);ok(b.filter((q,j)=>q.h>d.bars[j].h).length===1);}
 return n;})(await import('../web/engine.js'));console.log('Independent scene motion: '+count+' assertions PASS'); }
+
+{const count=(M=>{let n=0;const ok=v=>{if(!v)throw Error('scene structure assertion '+n);n++;};for(const v of [0,.1,.5,1])for(const t of [0,.4,2,8.6]){const s=M.emptySignal();s.bands.fill(v);s.wave.fill(v);s.bass=s.mid=s.high=s.energy=v;
+const floor=M.stagePigmentFloorScatter({x:600,y:230,r:50,expand:1.2,fade:v,color:'#ffffff'},1280,720,504);ok(floor.length===(v?8:0)&&floor.every(q=>q.y>=504&&q.y<720&&q.rx>0&&q.alpha<=.21));
+const clouds=M.sunsetDetailedCloudMotion(t,s);ok(clouds.length===12&&clouds.every(p=>p.stretch>=.975-1e-9&&p.stretch<=1.025+1e-9));ok(JSON.stringify(clouds)!==JSON.stringify(M.sunsetDetailedCloudMotion(t+1,s)));
+for(const kind of [4,5]){const p=M.walkBagPose(t,kind);ok(p.x===8&&p.y===-103&&Math.abs(p.angle)<=.1+1e-9&&p.stretch>=.988-1e-9);}
+const cone=M.clubFallbackConePose({scale:1+.135*v,offset:.018*v,shade:.19*v});ok(cone.scale>=1&&cone.scale<=1.15&&cone.offset<=.025);
+for(const side of [-1,1]){const p=M.haloTunnelFlow(M.haloDrive(s),side,M.haloSpectrum(s,side).arcs,t);ok(p.length<=26&&p.every(q=>q.end>q.start&&q.alpha<=.48));if(!v)ok(p.length===0);}
+const pcm=M.hudPanelPcm(s,10,20,200,50);ok(pcm.length===64&&pcm[0].x===10&&pcm[63].x===210&&pcm.every(p=>p.y>=20&&p.y<=70));
+for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const {hy}=M.miamiLayout(w,h),b=M.miamiBarWaterMirror(M.miamiNeonBars(w,h,s),w,h,hy,t);ok(b.length<=768&&b.every(q=>q.y>=hy&&q.y+q.height<=h&&q.alpha<=.22));if(!v)ok(b.length===0);}
+const bars=[0,10,0,0,10,15,0].map((a,i)=>({a,x:i*10})),samples=bars.map(()=>v);const edges=M.avatarMeasuredPcmEdges(bars,samples,720);ok(edges.length===1&&edges[0].x===40&&edges[0].ex===50);const surf=M.avatarWingSurface(bars,samples);ok(surf.length===3&&surf.every(q=>q.top<=q.core&&q.core<=q.bottom));
+const tr=M.cassetteTransportPose(t,10);ok(tr.radii.every(q=>q>=.45-1e-9&&q<=.82+1e-9)&&Math.abs(tr.radii[0]**2+tr.radii[1]**2-.45**2-.82**2)<1e-8);ok(tr.angles.every(Number.isFinite));const no=M.cassetteTransportPose(t,0);ok(no.angles[0]===-t*1.8&&no.angles[1]===t*1.8);
+const q=M.glitchParticleShape({x:1,y:2,size:3,depth:.8},v,t);ok(q.x===1&&q.y===2&&q.stretch>=1&&q.stretch<=1.4&&Math.abs(q.angle)<=.36);
+const road=M.retroRoadBeam(613,425,1,v);ok(road.length===(v?3:0)&&road.every(q=>q.points.every(p=>p[1]>=435&&p[1]<=604)&&q.alpha<=.13));}
+for(let i=0;i<100;i++){const a=M.cassetteTransportPose(i/10,10),b=M.cassetteTransportPose((i+1)/10,10);ok(a.radii[0]>=b.radii[0]&&a.radii[1]<=b.radii[1]&&a.angles[0]>=b.angles[0]&&a.angles[1]<=b.angles[1]);}return n;})(await import('../web/engine.js'));console.log('Scene structure and transport: '+count+' assertions PASS');}
