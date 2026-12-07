@@ -3628,3 +3628,13 @@ for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const b=M.spectrumLev
 for(let i=0;i<180;i++){const a=-.09+i*.001,b=a+.001,p={ankle:[0,-4],footAngle:a},q={...p,footAngle:b};ok(Math.abs(M.walkSupportCenter(q)-M.walkSupportCenter(p))<.25,'smooth support transfer');}
 for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=1;const p=M.avatarRingEdgePlan(M.avatarRingSegments(s,100));ok(p.length===1&&p[0].edgeLeft&&p[0].edgeRight&&p[0].r>=p[0].inner,'ring open edges');}
 console.log('Active scene shared geometry and boundary continuity: '+n+' assertions PASS');}
+
+{const M=await import('../web/engine.js');let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++;};
+for(let i=0;i<=100;i++){const x=-20+i*.4,vis=M.stageFloorVisibility(x,20,200);ok(vis>=0&&vis<=1,'floor visibility');if(i)ok(vis+1e-12>=M.stageFloorVisibility(x-.4,20,200),'floor fade monotonic');}
+for(const w of [720,1280]){const p={x:-500,y:230,r:20,expand:1.2,fade:1,color:'#ffffff'};ok(M.stagePigmentFloorScatter(p,w,720,504).length===0,'offscreen floor light');ok(M.stagePigmentFloorScatter({...p,x:w+500},w,720,504).length===0,'offscreen right');ok(M.stagePigmentFloorScatter({...p,x:0},w,720,504).every(q=>q.x<50&&q.alpha<=.21),'actual floor center');}
+for(let i=0;i<=620;i++){const phase=i/1000,q=M.walkContactEnvelope({phase,stance:true});ok(q>=0&&q<=1,'contact load range');if(i)ok(Math.abs(q-M.walkContactEnvelope({phase:(i-1)/1000,stance:true}))<.03,'continuous shadow');}
+ok(M.walkContactEnvelope({phase:0,stance:true})===0&&M.walkContactEnvelope({phase:.62,stance:true})===0&&M.walkContactEnvelope({phase:.8,stance:false})===0,'contact endpoints');
+for(let i=0;i<=1500;i++){const h=i/100,p=M.sunsetFractionalCell(h);ok(p.whole===Math.floor(h)&&p.height>=0&&p.height<=2.65&&Math.abs(p.y+p.height-(82-p.whole*3.7+2.65))<1e-9,'fractional cell geometry');}
+const pts=Array.from({length:65},(_,i)=>[i*8,100]);for(const v of [0,.001,.01,.04,.2,.5,1]){const s=M.emptySignal();s.bands.fill(v);const q=M.glitchWaveFacetBatches(pts,s,720).flatMap(b=>b.items);ok(q.every(p=>p.da>=0&&p.db>=0&&p.alpha<=.2),'wave limits');if(q.length){const a=q.find(p=>p.a===pts[0]),b=q.find(p=>p.b===pts[64]);ok(Math.abs(a.da-a.d*.28)<1e-9&&Math.abs(b.db-b.d*.28)<1e-9,'free edge taper');const ends=new Map();for(const p of q)for(const [k,d] of [[p.a,p.da],[p.b,p.db]]){ok(!ends.has(k)||Math.abs(ends.get(k)-d)<1e-9,'connected taper');ends.set(k,d);}}}
+for(let i=0;i<65;i++)for(let j=1;j<12;j++){const t=j/8,a=M.retroGrainOpacity(i,t-1e-6),b=M.retroGrainOpacity(i,t+1e-6);ok(a>=.018&&a<=.055+1e-12&&Math.abs(a-b)<1e-8,'continuous grain');}
+console.log('Five active scenes continuous motion: '+n+' assertions PASS');}
