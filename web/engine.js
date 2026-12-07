@@ -9478,9 +9478,13 @@ export function violetOrbitLayout(w,h){
  const wide=w/h>=1.4,k=wide?Math.min(w/1080,h/604):Math.min(w/1440,h/740);
  return {w,h,k,cx:w*(wide?.540:.5),cy:h*(wide?.450:.46),tilt:-.462,flatten:.433,depth:66*k,disc:163*k,plane:60*k};
 }
-export function violetOrbitPoint(l,a,r,z=0){
- const x=Math.cos(a)*r,y=Math.sin(a)*r*l.flatten,ct=Math.cos(l.tilt),st=Math.sin(l.tilt);
+const violetTiltCos=Math.cos(-.462),violetTiltSin=Math.sin(-.462);
+function violetOrbitProjected(l,cos,sin,r,z){
+ const x=cos*r,y=sin*r*l.flatten,ct=l.tilt===-.462?violetTiltCos:Math.cos(l.tilt),st=l.tilt===-.462?violetTiltSin:Math.sin(l.tilt);
  return [l.cx+x*ct-y*st,l.cy+x*st+y*ct+z];
+}
+export function violetOrbitPoint(l,a,r,z=0){
+ return violetOrbitProjected(l,Math.cos(a),Math.sin(a),r,z);
 }
 export function violetOrbitDrive(s,t){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),now=Math.max(0,Number.isFinite(t)?t:0);
@@ -9503,7 +9507,12 @@ const violetLiveHalfPlan=Array.from({length:96},(_,i)=>{
  const u=i*63/95,j=Math.floor(u);
  return {j,mix:u-j,gain:1+.34*clamp((u-12)/18)+.48*clamp((u-36)/22)};
 });
-const violetLivePlan=Array.from({length:192},(_,i)=>({a:i*TAU/192,half:i<96?i:191-i}));
+const violetLivePlan=Array.from({length:192},(_,i)=>{const a=i*TAU/192;return {a,half:i<96?i:191-i,cos:Math.cos(a),sin:Math.sin(a)};});
+// Fixed spectral angles share exact trigonometry; arbitrary angles retain the direct path.
+export function violetOrbitSamplePoint(l,i,a,r,z=0){
+ const q=violetLivePlan[i];
+ return q&&q.a===a?violetOrbitProjected(l,q.cos,q.sin,r,z):violetOrbitPoint(l,a,r,z);
+}
 function violetSoftGain(v,gain,power){const x=Math.pow(v,power);return clamp(x*gain/(1+(gain-1)*x));}
 export function violetOrbitLiveSpectrum(s,t){
  const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
@@ -9529,7 +9538,7 @@ export function violetOrbitWaveContour(l,s,d){
  const wave=Array.from({length:64},(_,i)=>{const v=Number(s.wave?.[i]);return Number.isFinite(v)?clamp(v,-1,1):0;});
  return violetLivePlan.map(({a,half},i)=>{
   const {j,mix}=violetLiveHalfPlan[half],v=wave[j]+(wave[Math.min(63,j+1)]-wave[j])*mix,q=d.levels[i];
-  return violetOrbitPoint(l,a,(234+q.inner*25+v*13)*l.k,l.plane-(q.inner*12+v*7)*l.k);
+  return violetOrbitSamplePoint(l,i,a,(234+q.inner*25+v*13)*l.k,l.plane-(q.inner*12+v*7)*l.k);
  });
 }
 export function violetOrbitPuckPose(l,d,t){
@@ -9544,8 +9553,8 @@ export function violetOrbitTickGeometry(l,d){
   const group=i%3,sector=Math.pow(.5+.5*Math.cos(q.a-d.phase-Math.PI+.22),3);
   const visibility=.32+.68*sector;
   const len=q.tick<=.001?0:(2+q.tick*(group===0?112:76))*l.k;
-  const start=violetOrbitPoint(l,q.a,468*l.k,l.plane);
-  const end=violetOrbitPoint(l,q.a,468*l.k-len,l.plane-q.tick*26*l.k);
+  const start=violetOrbitSamplePoint(l,i,q.a,468*l.k,l.plane);
+  const end=violetOrbitSamplePoint(l,i,q.a,468*l.k-len,l.plane-q.tick*26*l.k);
   return {group,start,end,level:q.tick,visibility,bin:Math.min(3,Math.floor(visibility*4))};
  });
 }
@@ -9560,7 +9569,7 @@ function violetOrbitRim(c,l,d,r,z){
  color.addColorStop(0,'#bceeff');color.addColorStop(.10,'#aad5ff');color.addColorStop(.18,'#ffca8a');color.addColorStop(.31,'#ff8dac');
  color.addColorStop(.44,'#ee4cda');color.addColorStop(.72,'#b529ef');color.addColorStop(1,'#fd6ddf');
  c.save();c.globalCompositeOperation='screen';c.beginPath();
- for(let i=0;i<192;i++){const q=violetOrbitPoint(l,i*TAU/192,r,z);if(i)c.lineTo(...q);else c.moveTo(...q);}
+ for(let i=0;i<192;i++){const q=violetOrbitSamplePoint(l,i,i*TAU/192,r,z);if(i)c.lineTo(...q);else c.moveTo(...q);}
  c.closePath();c.strokeStyle=color;c.shadowColor='#fc44e6';c.shadowBlur=18*l.k;c.lineWidth=5*l.k;c.globalAlpha=.56;c.stroke();
  c.shadowBlur=0;c.globalAlpha=.94;c.lineWidth=2.4*l.k;c.stroke();c.restore();
 }
@@ -9587,7 +9596,7 @@ function violetOrbitRibbon(c,l,d,r,z,kind,optics=null){
  const k=l.k,inner=kind==='inner',pink=kind==='pink',key=inner?'innerFill':pink?'secondary':'outer',amp=inner?37:pink?92:178;
  const profile=violetOrbitRibbonProfile(d,key);
  if(!profile.some(v=>v>.001))return;
- const base=[],crest=[];for(let i=0;i<d.levels.length;i++){const v=profile[i],a=d.levels[i].a;base.push(violetOrbitPoint(l,a,r,z));crest.push(violetOrbitPoint(l,a,r+amp*k*v,z-(inner?12:pink?19:38)*k*v));}
+ const base=[],crest=[];for(let i=0;i<d.levels.length;i++){const v=profile[i],a=d.levels[i].a;base.push(violetOrbitSamplePoint(l,i,a,r,z));crest.push(violetOrbitSamplePoint(l,i,a,r+amp*k*v,z-(inner?12:pink?19:38)*k*v));}
  c.save();c.globalCompositeOperation='screen';const col=inner?'#fc36cc':pink?'#ff28c2':'#afe5fc';c.shadowColor=col;c.shadowBlur=(inner?8:25)*k;
  // Fill one continuous strip; no per-segment seams or repeated alpha accumulation.
  c.beginPath();violetOrbitClosedCurve(c,crest);violetOrbitClosedCurve(c,base);
@@ -9651,7 +9660,7 @@ function violetOrbit(c,w,h,s,t,m,images={}){
  violetOrbitDots(c,l,d);
  violetOrbitRim(c,l,d,550*k,z);
  // Static guide marks are dim; separate live strokes stay legible even at high volume.
- c.save();c.beginPath();for(const q of d.levels){const p=violetOrbitPoint(l,q.a,468*k,z),end=violetOrbitPoint(l,q.a,465*k,z);c.moveTo(...p);c.lineTo(...end);}
+ c.save();c.beginPath();for(let i=0;i<d.levels.length;i++){const q=d.levels[i],p=violetOrbitSamplePoint(l,i,q.a,468*k,z),end=violetOrbitSamplePoint(l,i,q.a,465*k,z);c.moveTo(...p);c.lineTo(...end);}
  c.strokeStyle='rgba(201,156,244,.28)';c.lineWidth=1.1*k;c.stroke();c.restore();
  const strokes=violetOrbitTickGeometry(l,d);
  for(let group=0;group<3;group++)for(let bin=0;bin<4;bin++){
@@ -9665,7 +9674,7 @@ function violetOrbit(c,w,h,s,t,m,images={}){
   c.restore();
  }
  violetOrbitRibbon(c,l,d,550*k,z,'pink',optics);violetOrbitRibbon(c,l,d,550*k,z,'blue',optics);
- for(let layer=0;layer<2;layer++){const p=d.levels.map(q=>violetOrbitPoint(l,q.a,(218+layer*33+q.inner*39)*k,z-q.inner*(13+layer*12)*k));p.push(p[0]);line(c,p,layer?'rgba(199,132,247,.36)':'rgba(221,160,251,.53)',(layer?1.2:1.5)*k);}
+ for(let layer=0;layer<2;layer++){const p=d.levels.map((q,i)=>violetOrbitSamplePoint(l,i,q.a,(218+layer*33+q.inner*39)*k,z-q.inner*(13+layer*12)*k));p.push(p[0]);line(c,p,layer?'rgba(199,132,247,.36)':'rgba(221,160,251,.53)',(layer?1.2:1.5)*k);}
  violetOrbitRibbon(c,l,d,210*k,z,'inner',optics);
  const contour=violetOrbitWaveContour(l,s,d);contour.push(contour[0]);line(c,contour,'rgba(182,207,255,.40)',1.2*k);
  const pose=violetOrbitPuckPose(l,d,t),shadow=violetOrbitShadowPose(l,pose,d);

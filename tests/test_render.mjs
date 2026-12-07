@@ -2952,3 +2952,15 @@ console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
  }
  console.log('Violet full crest framing and phase-aligned optical atlas PASS');
 }
+
+{
+ const {violetOrbitLayout,violetOrbitPoint,violetOrbitSamplePoint}=await import('../web/engine.js');
+ for(const [w,h] of [[1920,1080],[720,1280],[720,720],[720,900]]){
+  const l=violetOrbitLayout(w,h);
+  for(const tilt of [-.462,0,.1,-.8])for(let i=-1;i<=192;i++)for(const r of [0,210*l.k,468*l.k,728*l.k]){
+   const layout={...l,tilt},a=i*(Math.PI*2)/192;
+   for(const angle of [a,a+.002])assert.deepEqual(violetOrbitSamplePoint(layout,i,angle,r,l.plane),violetOrbitPoint(layout,angle,r,l.plane));
+  }
+ }
+ console.log('Violet fixed-angle projection: exact geometry and arbitrary angle fallback PASS');
+}

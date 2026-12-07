@@ -6,7 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {mkdtempSync,rmSync,readdirSync,mkdirSync,writeFileSync,readFileSync,realpathSync,statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,isAbsolute} from 'node:path';
-import {render,emptySignal} from '../web/engine.js';
+import {render,emptySignal,signalAt} from '../web/engine.js';
+import {runInNewContext} from 'node:vm';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 const {Canvas}=createRequire(import.meta.url)('skia-canvas');
 // Python Path.resolve() returns the actual Windows long path even when
@@ -103,6 +104,49 @@ try {
     assert(maxSample>1000,'decoded audio is not silent');
     console.log('Cyan concert: actual assets, moving frames, one MP4, decoded audio/video',w,h,fps,'FPS PASS');
   }
+  // Exercise Violet Orbit with actual PCM analysis, real shipped graphics and the normal MP4 route.
+  const violetPreset=presets.find(x=>x.id==='38-violet-orbit'),violetMedia={};
+  assert.deepEqual(violetPreset.assets,['violet-orbit-puck.webp','violet-orbit-atmosphere.webp','violet-orbit-optics.webp']);
+  for(const [name,width,height] of [['violet-orbit-puck.webp',640,510],['violet-orbit-atmosphere.webp',512,288],['violet-orbit-optics.webp',256,32]]){
+    const response=await fetch(base+'/asset/'+violetPreset.id+'/'+name);assert(response.ok,name);
+    const image=await createRequire(import.meta.url)('skia-canvas').loadImage(Buffer.from(await response.arrayBuffer()));
+    assert.equal(image.width,width);assert.equal(image.height,height);violetMedia[name]=image;
+  }
+  const violetN=sr*.6,violetWav=Buffer.alloc(44+violetN*2),violetPCM=new Float32Array(violetN);
+  wav.copy(violetWav,0,0,44);violetWav.writeUInt32LE(violetWav.length-8,4);violetWav.writeUInt32LE(violetWav.length-44,40);
+  for(let i=0;i<violetN;i++){
+    const t=i/sr,sample=Math.round(32767*(.22*Math.sin(t*2*Math.PI*70)+(.1+.08*Math.sin(t*2*Math.PI*3))*Math.sin(t*2*Math.PI*530)+(.1+.07*Math.cos(t*2*Math.PI*4))*Math.sin(t*2*Math.PI*4200)));
+    violetWav.writeInt16LE(sample,44+i*2);violetPCM[i]=sample/32768;
+  }
+  let violetAnalysis;const self={postMessage(v){if(v.error)throw Error(v.error);if(v.done)violetAnalysis=v;}};
+  runInNewContext(readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8'),{self,Math,Float32Array,Float64Array,Array,Number});
+  self.onmessage({data:{samples:violetPCM,rate:sr,duration:violetN/sr}});assert.equal(violetAnalysis.n,36);
+  const measured=Array.from({length:violetAnalysis.n},(_,i)=>signalAt(violetAnalysis,i/60));
+  assert(Math.max(...measured.map(s=>s.mid))>.1&&Math.max(...measured.map(s=>s.high))>.1,'real mid/high signal');
+  for(const [w,h,fps] of [[1280,720,60],[1080,1920,30]]){
+    const count=Math.round(violetN/sr*fps),canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),model={artist:'ӘНШІ / ARTIST',track:'Музыка'};
+    const filesBefore=readdirSync(info.output),job=await post('/api/export/start?w='+w+'&h='+h+'&frames='+count+'&fps='+fps+'&title=violet-orbit-'+fps,violetWav);
+    let first,last;
+    for(let start=0;start<count;start+=6){
+      const batch=[],size=Math.min(6,count-start);
+      for(let i=start;i<start+size;i++){
+        render(ctx,violetPreset,model,signalAt(violetAnalysis,i/fps),i/fps,w,h,violetMedia);
+        const jpg=canvas.toBufferSync('jpg',{quality:.92});if(i===0)first=jpg;last=jpg;batch.push(jpg);
+      }
+      const ack=await post('/api/export/frames?id='+job.id+'&start='+start+'&count='+size,Buffer.concat(batch));assert.equal(ack.written,start+size);
+    }
+    assert(!first.equals(last),'Violet live music must animate during export');
+    const done=await post('/api/export/finish?id='+job.id),movie=join(info.output,done.file);
+    assert.deepEqual(readdirSync(info.output).filter(x=>!filesBefore.includes(x)),[done.file],'one final Violet MP4');
+    const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',movie]));
+    const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');
+    assert.equal(probe.streams.length,2);assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,fps+'/1');assert.equal(+v.nb_read_frames,count);assert(Math.abs(+probe.format.duration-count/fps)<.07);
+    execFileSync('ffmpeg',['-v','error','-xerror','-i',movie,'-f','null','-']);
+    const decoded=execFileSync('ffmpeg',['-v','error','-i',movie,'-map','0:a:0','-ac','1','-ar',String(sr),'-f','s16le','pipe:1']);
+    assert(decoded.length>=violetN*2*.95&&decoded.length<=violetN*2*1.25,'complete Violet audio');
+    let peak=0;for(let i=0;i+1<decoded.length;i+=2)peak=Math.max(peak,Math.abs(decoded.readInt16LE(i)));assert(peak>1000,'Violet audio is not silent');
+    console.log('Violet Orbit: actual PCM analysis, three stock assets, one MP4, complete audio/video',w,h,fps,'FPS PASS');
+  }
   const longFrames=1201,longSamples=longFrames*400,longWav=Buffer.alloc(44+longSamples*2);
   wav.copy(longWav,0,0,44);longWav.writeUInt32LE(longWav.length-8,4);longWav.writeUInt32LE(longWav.length-44,40);
   for(let i=0;i<longSamples;i++)longWav.writeInt16LE(Math.round(4000*Math.sin(i*2*Math.PI*440/sr)),44+i*2);
@@ -118,11 +162,11 @@ try {
   const lv=longProbe.streams.find(x=>x.codec_type==='video'),la=longProbe.streams.find(x=>x.codec_type==='audio');
   assert.equal(lv.codec_name,'h264');assert.equal(la.codec_name,'aac');assert.equal(lv.r_frame_rate,'60/1');assert.equal(+lv.nb_frames,longFrames);assert(Math.abs(+longProbe.format.duration-longFrames/60)<.08);
   assert.equal(readFileSync(sentinel,'utf8'),'original');
-  assert.equal(readdirSync(info.output).length,before.length+9);
+  assert.equal(readdirSync(info.output).length,before.length+11);
   assert(readdirSync(info.output).every(x=>x.endsWith('.mp4')));
   assert.deepEqual(readdirSync(defaultOutput),[]);
   assert.deepEqual(readdirSync(join(home,'.export-work')),[]);
   const storedOutput=JSON.parse(readFileSync(join(home,'.output-folder.json'),'utf8')).path;
   assertSameFolder(storedOutput,chosen);assert.equal(storedOutput,setOutput.output);
-  console.log('Extended 1201-frame HTTP export: chosen destination contains only 9 new MP4 files, original intact, private workspace cleaned PASS');
+  console.log('Extended 1201-frame HTTP export: chosen destination contains only 11 new MP4 files, original intact, private workspace cleaned PASS');
 } finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}
