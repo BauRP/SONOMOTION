@@ -10393,99 +10393,135 @@ export function digitalFloorLayout(w,h){
  const wide=w/h>1.3,k=Math.min(w/1078,h/453),span=wide?w*.645:w*.86,base=h*(wide?.55:.51),x=wide?w*.145:w*.07;
  return {w,h,wide,k,span,base,x,amp:Math.min(h*.365,span*.238),font:Math.max(11,14*k)};
 }
-const digitalFloorEnvelope=Array.from({length:100},(_,i)=>{const u=i/99;return .045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));});
-const digitalFloorBandPlan=Array.from({length:100},(_,i)=>{const u=i/99,p=u*63,j=Math.floor(p);return {p,j};});
+// Reference 30: preserve the 100-stroke baseline, replace blue glitches with
+// white-hot roots, orange bodies and red flame tips. Each of the 64 measured
+// bands has independent amplitude; no bass envelope suppresses mids/highs.
+const digitalFloorBandPlan=Array.from({length:100},(_,i)=>{const u=i/99,p=u*63,j=Math.floor(p);return {p,j,u};});
 export function digitalFloorDrive(s,t,l){
- const finite=v=>Number.isFinite(v)?clamp(v):0,bands=Array.from({length:64},(_,i)=>finite(s.bands?.[i])),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
- const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
- const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
- const bars=Array.from({length:n},(_,i)=>{
-  const {p,j}=digitalFloorBandPlan[i],v=bands[j]*(1-(p-j))+bands[Math.min(63,j+1)]*(p-j);
-  const envelope=digitalFloorEnvelope[i];
-  const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
-  return {x:start+i*step,height,level:v};
+ const finite=v=>Number.isFinite(v)?clamp(v):0,bands=Array.from({length:64},(_,i)=>finite(s.bands?.[i])),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
+ const time=Number.isFinite(t)?t:0,shift=l.wide?l.w*(.037*Math.sin(time*.42)-.016*Math.sin(time*.91)):l.w*.009*Math.sin(time*.42);
+ const scale=1+.022*Math.sin(time*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/99,base=l.base;
+ const bars=digitalFloorBandPlan.map(({p,j,u},i)=>{
+  const v=bands[j]*(1-(p-j))+bands[Math.min(63,j+1)]*(p-j);
+  // A broad floor instead of the previous .045 high-band envelope.
+  const lowPeak=Math.exp(-Math.pow((u-.075)/.085,2)),zone=u<.28?.70:u<.65?.80:.88;
+  const gain=zone+(1.06-zone)*lowPeak,curve=u<.28?.76:u<.65?.58:.49;
+  const amount=clamp(Math.pow(v,curve)*gain),height=Math.max(2*l.k,l.amp*amount);
+  return {i,x:start+i*step,height,level:v,power:amount,flame:clamp((height-3*l.k)/Math.max(1,l.amp*.34))};
  });
- const phase=Math.floor(t*13),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.87,active*.94);
- const packets=[];
- if(flash)for(const [g,a,b] of [[0,0,35],[1,35,69],[2,69,n]]){
-  let peak=a;for(let i=a+1;i<b;i++)if(bars[i].height>bars[peak].height)peak=i;
-  const strength=bars[peak].height/l.amp;
-  if(strength<.09||stageHash(phase,g,4109)>(g===0?.93:.48))continue;
-  const radius=5+Math.floor(stageHash(phase,g,4110)*8),low=Math.min(strength*.32,.08+.10*stageHash(phase,g,4115));
-  packets.push({peak,radius,low,high:Math.min(strength,low+.14+.19*stageHash(phase,g,4116)),dx:(stageHash(phase,g,4108)-.5)*step*5.4,strength});
- }
- const blueAt=(i,y)=>{for(const p of packets)if(Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high)return p;};
- return {start,span,step,base,bars,active,flash,packets,blueAt};
+ return {start,span,step,base,bars,active:Math.max(...bars.map(b=>b.power))};
 }
-function digitalFloor(c,w,h,s,t,m){
- const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,t,l),{k,base}=l;
- rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0a121d'],[.52,'#080e16'],[.56,'#0a1119'],[1,'#060b12']]));
- const floorH=h-base,vanish=d.start+d.span*.39;
- c.save();c.beginPath();c.rect(0,base,w,floorH);c.clip();
- rect(c,0,base,w,floorH,grad(c,0,base,0,h,[[0,'#0b121a'],[.31,'#0b1017'],[.66,'#080d14'],[1,'#070b12']]));
- const ground=stageTexture(c,'digital-floor:wet-stone:v2',640,220,(p,i,u,v)=>{
-  const z=1/(.13+.87*v),X=(u-.5)*z,Y=z*2.25;
-  const broad=stageNoise(X*8,Y*5,4150),grain=stageNoise(X*61,Y*103,4151),ridge=stageNoise(X*19,Y*37,4152);
-  const light=(4+17*broad+11*ridge+5*grain)*(1-v*.67);
-  p[i]=light*.60;p[i+1]=light*.82;p[i+2]=light;p[i+3]=Math.round(120+65*broad);
+export function digitalFireTongue(b,d,l,t){
+ const v=b.flame;if(v<=0)return null;
+ const h=b.height,top=d.base-h,phase=t*(7.1+1.7*stageHash(b.i,1,4190))+b.i*1.67;
+ const sway=(Math.sin(phase)*.55+Math.sin(phase*.59+1.2)*.45)*d.step*(.18+.58*v);
+ const rise=Math.min(h*.26,l.amp*.10)*v*(.70+.30*Math.sin(phase*1.37+.4));
+ const tip=Math.max(l.base-l.amp*1.12,top-rise);
+ return {x:b.x,top,tip,sway,width:d.step*(.39+.27*v),power:v};
+}
+export function digitalFireReflectionPlan(l,d,t,n=48){
+ if(!d.active)return [];
+ const floor=l.h-l.base,depth=Math.min(floor*.94,l.amp*1.25),vanish=d.start+d.span*.48;
+ return Array.from({length:n},(_,i)=>{
+  const z0=i/n,z1=(i+1)/n,z=(z0+z1)/2;
+  const sy0=l.amp*1.14*z0,sy1=l.amp*1.14*z1;
+  const y0=l.base+depth*z0,y1=l.base+depth*z1,stretch=1+.21*z;
+  const grain=stageNoise(z*36,4.1,4195),ripple=(Math.sin(z*96+t*2.1)+.45*Math.sin(z*181-t*1.6))*d.step*(.09+.62*z);
+  return {sy0,sy1,y0,y1,x:vanish*(1-stretch)+ripple,width:l.w*stretch,alpha:(.76*Math.pow(1-z,1.75)+.015)*(.34+.66*grain)};
  });
- c.drawImage(ground,0,base,w,floorH);
- const seam=(x,z)=>vanish+(x-vanish)*z;
- for(let j=-3;j<=4;j++){
-  const end=vanish+j*w*.34+Math.sin(j*2)*w*.025,near=seam(end,.09);
-  line(c,[[near,base],[end,h]],'#03070b',Math.max(1,3*k));
-  line(c,[[near+1*k,base],[end+4*k,h]],'rgba(102,128,147,.13)',1.1*k);
- }
- for(const z of [.10,.21,.39,.64,.91]){const y=base+floorH*z;line(c,[[0,y],[w,y]],'rgba(2,5,9,.7)',1+2*z*k);line(c,[[0,y+1.2*k],[w,y+1.2*k]],'rgba(85,108,123,.11)',.8*k);}
- for(let j=0;j<10;j++){
-  const section=d.bars.slice(j*10,j*10+10),peak=Math.max(...section.map(b=>b.height))/l.amp,center=section[4].x,xx=seam(center,1.24);
-  const packet=d.packets.find(p=>Math.abs(p.peak-(j*10+4))<=p.radius+3),rgb=packet?'10,153,255':'166,194,221';
-  const pwr=clamp((peak-2*k/l.amp)*1.3),spread=d.span*(j<3?.19:.09);
-  nightDriveGlow(c,xx,base+floorH*.29,Math.max(24*k,spread),floorH*.44,rgb,Math.min(.57,pwr*.70));
-  nightDriveGlow(c,seam(center,1.05),base+floorH*.09,spread*.70,floorH*.14,rgb,pwr*.40);
-  for(let q=0;q<15;q++){
-   const z=.04+Math.pow(stageHash(j,q,4111),1.4)*.84,y=base+floorH*z,x=seam(center,1+z*.65)+(stageHash(j,q,4112)-.5)*d.span*.21;
-   const len=(2+stageHash(j,q,4113)*49)*k*(.32+z),surface=stageNoise((x/w)*17,z*29,4153);
-   if(surface<.36)continue;
-   line(c,[[x-len,y],[x+len,y-.9*k]],'rgba('+rgb+','+(pwr*(.04+.30*surface*stageHash(j,q,4114)))+')',(.55+z)*k);
+}
+const digitalFireBuffers=new WeakMap();
+function digitalFireBuffer(c,l){
+ const scale=Math.min(1,900/l.w),W=Math.max(1,Math.round(l.w*scale)),H=Math.max(1,Math.ceil(l.base*scale));
+ let a=digitalFireBuffers.get(c);
+ if(!a||a.width!==W||a.height!==H){a=stageCanvas(c,W,H);digitalFireBuffers.set(c,a);}
+ return a;
+}
+const digitalFloorMasks=new WeakMap();
+function digitalFloorMask(c,art){
+ if(!art)return null;
+ let a=digitalFloorMasks.get(art);if(a)return a;
+ const W=384,H=160,mask=stageCanvas(c,W,H),g=mask.getContext('2d'),iw=art.naturalWidth||art.width,ih=art.naturalHeight||art.height,cut=Math.round(ih*.54);
+ if(!iw||!ih||!g||!g.getImageData||!g.putImageData)return null;
+ try{
+  g.drawImage(art,0,cut,iw,ih-cut,0,0,W,H);
+  const im=g.getImageData(0,0,W,H),d=im.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255,rough=stageNoise(x*.21,y*.46,4198);d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(255*clamp(.18+v*2.7+rough*.37));}
+  g.putImageData(im,0,0);digitalFloorMasks.set(art,mask);return mask;
+ }catch{return null;}
+}
+function digitalFireInk(g,d,l,t){
+ const base=l.base,thickness=Math.max(1.15*l.k,d.step*.57);
+ for(const b of d.bars){
+  if(!b.flame)continue;
+  const top=base-b.height,v=b.flame,tip=digitalFireTongue(b,d,l,t),width=thickness;
+  const fire=grad(g,0,base,0,top,[[0,'#fffef4'],[.17,'#fff9dd'],[.35,'#ffd767'],[.57,'#ff8a18'],[.79,'#f23b0d'],[1,'#ba1009']]);
+  // Soft red exterior follows the same individual bar, never a separate blob.
+  g.save();g.globalAlpha=.13+.16*v;
+  line(g,[[b.x,base],[b.x,top]],'#ff4c0a',width*(2.5+v));g.restore();
+  if(tip&&tip.tip<top){
+   const q=tip,flame=grad(g,0,base,0,q.tip,[[0,'#fffce8'],[.30,'#ffbd36'],[.63,'#fb4c0d'],[1,'rgba(157,12,6,0)']]);
+   g.save();g.globalAlpha=.45+.42*v;g.beginPath();g.moveTo(q.x-q.width,base-Math.min(b.height*.37,18*l.k));
+   g.bezierCurveTo(q.x-q.width*1.1,top+b.height*.35,q.x+q.sway-q.width*.62,top+q.width,q.x+q.sway*.92,q.tip);
+   g.bezierCurveTo(q.x+q.sway+q.width*.54,top+q.width,q.x+q.width*1.06,top+b.height*.26,q.x+q.width,base-Math.min(b.height*.37,18*l.k));g.closePath();g.fillStyle=flame;g.fill();g.restore();
   }
+  line(g,[[b.x,base],[b.x,top]],fire,width);
+  const root=Math.min(b.height*.30,Math.max(2*l.k,b.height*.18));
+  line(g,[[b.x,base],[b.x,base-root]],'#fffef7',width*.58);
  }
- for(let i=0;i<230;i++){
-  const z=Math.pow(stageHash(i,0,4120),1.8),y=base+floorH*z,x=stageHash(i,1,4120)*w,len=(1+stageHash(i,2,4120)*27)*k*(.2+z);
-  line(c,[[x,y],[x+len,y+(stageHash(i,3,4120)-.5)*k]],i%3?'rgba(1,5,10,.28)':'rgba(112,133,151,.095)',Math.max(.35,k*.6));
- }
- c.restore();
- for(let i=0;i<d.bars.length;i+=5){
-  const b=d.bars[i],v=b.height/l.amp;if(v<.055)continue;
-  const blue=d.packets.some(p=>Math.abs(p.peak-i)<=p.radius);
-  nightDriveGlow(c,b.x,base-b.height*.47,d.step*11,Math.max(16*k,b.height*.9),blue?'0,150,255':'128,177,219',v*(blue?.27:.105));
- }
- const thickness=Math.max(1.2*k,d.step*.60);
- for(let i=0;i<d.bars.length;i++){
-  const b=d.bars[i],top=base-b.height;
-  if(b.height<=3*k){line(c,[[b.x,base-b.height],[b.x,base]],'#e8f6ff',thickness);continue;}
-  const p=d.packets.find(p=>Math.abs(i-p.peak)<=p.radius);
-  const cuts=p?[0,p.low,p.high,1]:[0,1];
-  for(let j=1;j<cuts.length;j++){
-   const lo=Math.max(top,base-l.amp*cuts[j]),hi=Math.min(base,base-l.amp*cuts[j-1]);
-   if(hi<=lo)continue;
-   const glitch=!!p&&j===2,xx=b.x+(glitch?p.dx:0);
-   c.save();c.shadowColor=glitch?'#009bff':'#c0e4ff';c.shadowBlur=(glitch?12:2)*k;
-   line(c,[[xx,lo],[xx,hi]],glitch?'#43ccff':'#eef7ff',thickness);c.restore();
+}
+const digitalReflectionBuffers=new WeakMap();
+function digitalFireReflection(c,flame,d,l,t,art,crop){
+ const rows=digitalFireReflectionPlan(l,d,t);if(!rows.length)return;
+ const floor=l.h-l.base,W=flame.width,H=Math.max(1,Math.ceil(floor*W/l.w)),sx=W/l.w,sy=H/floor;
+ let a=digitalReflectionBuffers.get(c);if(!a||a.width!==W||a.height!==H){a=stageCanvas(c,W,H);digitalReflectionBuffers.set(c,a);}
+ const g=a.getContext('2d');g.save();try{
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  const fy=flame.height/l.base;
+  // Reflect the actual rendered flames, strip by strip, with depth fade,
+  // horizontal distortion and perspective; no independent light circles.
+  for(const q of rows){
+   const y1=Math.min(flame.height,q.sy1*fy),y0=Math.min(flame.height,q.sy0*fy),sh=y1-y0;
+   if(sh<=0)continue;
+   g.save();g.globalAlpha=q.alpha;g.translate(q.x*sx,(q.y1-l.base)*sy);g.scale(1,-1);
+   g.drawImage(flame,0,flame.height-y1,W,sh,0,0,q.width*sx,(q.y1-q.y0)*sy+.65);g.restore();
   }
+  const mask=digitalFloorMask(c,art);
+  if(mask){g.globalCompositeOperation='destination-in';g.drawImage(mask,crop*mask.width,0,(1-2*crop)*mask.width,mask.height,0,0,W,H);}
+ }finally{g.restore();}
+ c.save();c.beginPath();c.rect(0,l.base,l.w,floor);c.clip();c.globalCompositeOperation='screen';c.globalAlpha=.91;c.drawImage(a,0,l.base,l.w,floor);c.restore();
+}
+function digitalFloor(c,w,h,s,t,m,images){
+ const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,t,l),{k,base}=l,floor=h-base,art=images?.['digital-floor-art.webp'];
+ const iw=art&&(art.naturalWidth||art.width),ih=art&&(art.naturalHeight||art.height);let crop=0;
+ if(iw&&ih){
+  const cut=Math.round(ih*.54),sw=Math.min(iw,ih*w/h*1.25),x=(iw-sw)/2;crop=x/iw;
+  c.drawImage(art,x,0,sw,cut,0,0,w,base);
+  c.drawImage(art,x,cut,sw,ih-cut,0,base,w,floor);
+  // Darken the static ambient plate, keeping its tile texture visible.
+  rect(c,0,0,w,h,'rgba(1,4,8,.20)');
+ }else{
+  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0a121d'],[.52,'#080e16'],[.56,'#0a1119'],[1,'#060b12']]));
+  const ground=stageTexture(c,'digital-fire-floor:fallback',640,220,(p,i,u,v)=>{
+   const z=1/(.13+.87*v),X=(u-.5)*z,Y=z*2.25,broad=stageNoise(X*8,Y*5,4150),grain=stageNoise(X*61,Y*103,4151),ridge=stageNoise(X*19,Y*37,4152),light=(4+17*broad+11*ridge+5*grain)*(1-v*.67);
+   p[i]=light*.60;p[i+1]=light*.82;p[i+2]=light;p[i+3]=Math.round(120+65*broad);
+  });c.drawImage(ground,0,base,w,floor);
+  const vanish=w*.48;for(let j=-4;j<=4;j++){const end=vanish+j*w*.34;line(c,[[vanish+(end-vanish)*.09,base],[end,h]],'#03070b',Math.max(1,2*k));}
+  for(const z of [.10,.21,.39,.64,.91])line(c,[[0,base+floor*z],[w,base+floor*z]],'rgba(2,5,9,.7)',1+2*z*k);
  }
- for(const p of d.packets){
-  const b=d.bars[p.peak],y=base-l.amp*p.low;
-  for(let q=0;q<3;q++){
-   const x=b.x+p.dx+(stageHash(Math.floor(t*13),q+p.peak,4123)-.5)*p.radius*d.step;
-   line(c,[[x-d.step*(1+q),y-q*2*k],[x+d.step*2,y-q*2*k]],'rgba(92,198,255,.60)',Math.max(1,k));
-  }
+ if(d.active>0){
+  const fire=digitalFireBuffer(c,l),g=fire.getContext('2d');g.save();try{g.setTransform(fire.width/w,0,0,fire.height/base,0,0);g.clearRect(0,0,w,base);digitalFireInk(g,d,l,t);}finally{g.restore();}
+  digitalFireReflection(c,fire,d,l,t,art,crop);
+  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.20;c.drawImage(fire,-1.5*k,-2*k,w+3*k,base+2*k);c.restore();
+  c.drawImage(fire,0,0,w,base);
  }
+ const thickness=Math.max(1.15*k,d.step*.57);
+ for(const b of d.bars)if(!b.flame)line(c,[[b.x,base-b.height],[b.x,base]],'#fffdf5',thickness);
  const textY=base+18*k,box={x:d.start+d.span*.29,y:textY,w:d.span*.58,h:22*k,size:l.font};
- styledCaption(c,m,'track',box,[{font:'Arial, sans-serif',weight:'400',color:'#dcebf7',align:'left'}]);
+ styledCaption(c,m,'track',box,[{font:'Arial, sans-serif',weight:'400',color:'#f1f2f4',align:'left'}]);
  const clock={x:d.start+d.span*.85,y:textY,w:d.span*.30,h:22*k,size:l.font};
- sceneCaption(c,backstageProgress(t,s.duration).text,clock,[{font:'Arial, sans-serif',weight:'400',color:'#e5f0f8',align:'right'}]);
- const veil=c.createRadialGradient(w*.43,h*.53,Math.min(w,h)*.22,w*.48,h*.53,Math.max(w,h)*.70);veil.addColorStop(0,'rgba(2,5,9,0)');veil.addColorStop(.65,'rgba(2,5,9,.05)');veil.addColorStop(1,'rgba(2,5,9,.57)');rect(c,0,0,w,h,veil);
+ sceneCaption(c,backstageProgress(t,s.duration).text,clock,[{font:'Arial, sans-serif',weight:'400',color:'#f1f2f4',align:'right'}]);
+ const veil=c.createRadialGradient(w*.43,h*.53,Math.min(w,h)*.22,w*.48,h*.53,Math.max(w,h)*.70);veil.addColorStop(0,'rgba(2,5,9,0)');veil.addColorStop(.65,'rgba(2,5,9,.05)');veil.addColorStop(1,'rgba(2,5,9,.48)');rect(c,0,0,w,h,veil);
 }
 
 

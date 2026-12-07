@@ -2206,20 +2206,18 @@ function originalChromeSpray(i,layer,t,l,band){
 }
 
 {
- const {digitalFloorLayout,digitalFloorDrive}=await import('../web/engine.js');
+ const {digitalFloorLayout,digitalFloorDrive,digitalFireTongue,digitalFireReflectionPlan}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.9;a.onset=.8;a.energy=.7;
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
   const l=digitalFloorLayout(w,h),d=digitalFloorDrive(a,2,l),z=digitalFloorDrive(q,2,l);
-  assert.equal(d.bars.length,100);assert(z.bars.every(b=>b.height===2*l.k));assert(d.bars[8].height>d.bars[90].height*5);
-  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(digitalFloorDrive(s,2,l).bars.some(b=>b.height>2*l.k),'band '+i);}
-  assert(d.start>=0&&d.start+d.span<=w&&d.base-l.amp>=0);
-  assert.equal(z.packets.length,0);let seen=0;
-  for(let j=0;j<180;j++){const v=digitalFloorDrive(a,j/30,l);assert(v.start>=0&&v.start+v.span<=w);for(const p of v.packets){seen++;assert(p.low>=0&&p.high<=p.strength&&p.high>p.low);assert(v.blueAt(p.peak,(p.low+p.high)/2));}}
-  assert(seen>0);
+  assert.equal(d.bars.length,100);assert(z.bars.every(b=>b.height===2*l.k&&!b.flame));assert.equal(digitalFireReflectionPlan(l,z,2).length,0);
+  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const v=digitalFloorDrive(s,2,l);assert(v.bars.some(b=>b.height>l.amp*.35),'band '+i);assert(v.bars.every(b=>b.level>0||b.height===2*l.k));}
+  for(let j=0;j<180;j++){const v=digitalFloorDrive(a,j/30,l);assert(v.start>=0&&v.start+v.span<=w);for(const b of v.bars){const p=digitalFireTongue(b,v,l,j/30);assert(p.tip<=p.top&&p.tip>=l.base-l.amp*1.12-1e-9);}
+   const rows=digitalFireReflectionPlan(l,v,j/30);assert.equal(rows.length,48);for(const p of rows)assert(p.y0>=l.base&&p.y1<=h&&p.sy1>p.sy0&&p.alpha>0&&p.alpha<=1);}
   const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'digitalFloor'},m={track:'ӘН / МУЗЫКА / MUSIC'};
   render(g,p,m,q,2,w,h);const quiet=c.toBufferSync('png');render(g,p,m,a,2,w,h);const loud=c.toBufferSync('png');assert(!quiet.equals(loud));render(g,p,m,a,2,w,h);assert(loud.equals(c.toBufferSync('png')));render(g,p,m,a,3,w,h);assert(!loud.equals(c.toBufferSync('png')));
  }
- console.log('Digital Resonance: 100 strokes, all 64 bands, quiet, floor reflections, four formats and deterministic raster PASS');
+ console.log('Digital Resonance fire: all 64 bands, white silence, flame motion and projected reflections, four formats PASS');
 }
 
 // HUD: entire photo + visible live panel moves together, with safe space for text.
@@ -2432,28 +2430,7 @@ function oldalpineResonanceSpectrum(l,s,t,ring){
   out.push({x:p.x,y:p.y,nx,ny,height,level,base,ring,angle:q});
  }return out;
 }
-function olddigitalFloorDrive(s,t,l){
- const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
- const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
- const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
- const bars=Array.from({length:n},(_,i)=>{
-  const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
-  const envelope=.045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));
-  const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
-  return {x:start+i*step,height,level:v};
- });
- const phase=Math.floor(t*13),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.87,active*.94);
- const packets=[];
- if(flash)for(const [g,a,b] of [[0,0,35],[1,35,69],[2,69,n]]){
-  let peak=a;for(let i=a+1;i<b;i++)if(bars[i].height>bars[peak].height)peak=i;
-  const strength=bars[peak].height/l.amp;
-  if(strength<.09||stageHash(phase,g,4109)>(g===0?.93:.48))continue;
-  const radius=5+Math.floor(stageHash(phase,g,4110)*8),low=Math.min(strength*.32,.08+.10*stageHash(phase,g,4115));
-  packets.push({peak,radius,low,high:Math.min(strength,low+.14+.19*stageHash(phase,g,4116)),dx:(stageHash(phase,g,4108)-.5)*step*5.4,strength});
- }
- const blueAt=(i,y)=>packets.find(p=>Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high);
- return {start,span,step,base,bars,active,flash,packets,blueAt};
-}
+
 function oldsilverOrbitBars(w,h,s){
  const l=silverOrbitLayout(w,h),a=[],levels=[];
  for(let i=0;i<32;i++){
@@ -2483,7 +2460,7 @@ function olddarkWatersSpectrum(w,h,s){
    assert.deepEqual(moonlitResonanceBands(s),oldmoonlitResonanceBands(s));assert.deepEqual(moonlitResonanceBars(w,h,s,t),oldmoonlitResonanceBars(w,h,s,t));
    for(let ring=0;ring<3;ring++){const a=alpineResonanceLayout(w,h);assert.deepEqual(alpineResonanceSpectrum(a,s,t,ring),oldalpineResonanceSpectrum(a,s,t,ring));}
    assert.deepEqual(silverOrbitBars(w,h,s),oldsilverOrbitBars(w,h,s));assert.deepEqual(darkWatersSpectrum(w,h,s),olddarkWatersSpectrum(w,h,s));
-   const d=digitalFloorLayout(w,h),{blueAt:ab,...a}=digitalFloorDrive(s,t,d),{blueAt:bb,...b}=olddigitalFloorDrive(s,t,d);assert.deepEqual(a,b);for(let j=0;j<100;j++)for(const y of [0,.1,.25,.5,1])assert.deepEqual(ab(j,y),bb(j,y));
+   const d=digitalFloorLayout(w,h),a=digitalFloorDrive(s,t,d);assert.deepEqual(a,digitalFloorDrive(s,t,d));assert(a.bars.every(b=>Number.isFinite(b.height)&&b.height>=2*d.k&&b.height<=d.amp));
   }
  }
  console.log('Water, alpine, digital floor, silver orbit and dark waters exact regression PASS');
@@ -2772,7 +2749,7 @@ for(const s of signals){assert.deepEqual(turbineSpectrum(s),old_turbineSpectrum(
 const {clamp,blueRockDrive,blueRockTrace,retroLightsDrive,digitalFloorLayout,digitalFloorDrive}=await import('../web/engine.js');
 
 function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
-const digitalFloorEnvelope=Array.from({length:100},(_,i)=>{const u=i/99;return .045+.86*Math.exp(-Math.pow((u-.077)/.061,2))+.39*Math.exp(-Math.max(0,u-.095)*12)*(1-Math.exp(-u*38));});
+
 function old_blueRockTrace(s,t,n=320){
  const d=blueRockDrive(s),out=[];
  const high=d.bands.slice(54).reduce((a,b)=>a+b,0)/10,low=d.bands.slice(0,7).reduce((a,b)=>a+b,0)/7;
@@ -2803,34 +2780,13 @@ function old_retroLightsDrive(s){
  const avg=(a,b)=>bands.slice(a,b).reduce((sum,v)=>sum+v,0)/(b-a);
  return {bars:clearBars,flare,attack,lamps:[clamp(.55*avg(0,16)+.45*attack),clamp(.72*avg(16,40)+.28*attack),clamp(.83*avg(40,64)+.17*attack)]};
 }
-function old_digitalFloorDrive(s,t,l){
- const finite=v=>Number.isFinite(v)?clamp(v):0,band=i=>finite(s.bands?.[i]),bass=finite(s.bass),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
- const n=100,shift=l.wide?l.w*(.037*Math.sin(t*.42)-.016*Math.sin(t*.91)):l.w*.009*Math.sin(t*.42);
- const scale=1+.022*Math.sin(t*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/(n-1),base=l.base;
- const bars=Array.from({length:n},(_,i)=>{
-  const u=i/(n-1),p=u*63,j=Math.floor(p),v=band(j)*(1-(p-j))+band(Math.min(63,j+1))*(p-j);
-  const envelope=digitalFloorEnvelope[i];
-  const amount=clamp(Math.pow(v,.78)*envelope*(.78+.42*bass)),height=Math.max(2*l.k,l.amp*amount);
-  return {x:start+i*step,height,level:v};
- });
- const phase=Math.floor(t*13),active=clamp(.54*bass+.72*attack+.24*finite(s.energy)),flash=active>.13&&stageHash(phase,1,4107)<Math.min(.87,active*.94);
- const packets=[];
- if(flash)for(const [g,a,b] of [[0,0,35],[1,35,69],[2,69,n]]){
-  let peak=a;for(let i=a+1;i<b;i++)if(bars[i].height>bars[peak].height)peak=i;
-  const strength=bars[peak].height/l.amp;
-  if(strength<.09||stageHash(phase,g,4109)>(g===0?.93:.48))continue;
-  const radius=5+Math.floor(stageHash(phase,g,4110)*8),low=Math.min(strength*.32,.08+.10*stageHash(phase,g,4115));
-  packets.push({peak,radius,low,high:Math.min(strength,low+.14+.19*stageHash(phase,g,4116)),dx:(stageHash(phase,g,4108)-.5)*step*5.4,strength});
- }
- const blueAt=(i,y)=>packets.find(p=>Math.abs(i-p.peak)<=p.radius&&y>=p.low&&y<=p.high);
- return {start,span,step,base,bars,active,flash,packets,blueAt};
-}
+
 const sizes=[[1920,1080],[1080,1920],[1080,1080],[1080,1350],[640,360],[321,719]],times=[0,.01,.77,3.2,59.99,600,21600];
 const signals=Array.from({length:68},(_,m)=>({...emptySignal(),bands:Float32Array.from({length:64},(_,i)=>m===0?0:m===1?1:m===2?.5+.5*Math.sin(i*.7):m===3?Math.cos(i*.8):+(i===m-4)),wave:Float32Array.from({length:64},(_,i)=>m===0?0:Math.sin(i*.31+m)),bass:m===0?0:(m%7)/6,sub:(m%3)/2,onset:(m%5)/4,beat:(m%4)/3,energy:(m%9)/8}));
 signals.push(emptySignal(),{...emptySignal(),bands:[NaN,Infinity,-Infinity,-1,2,undefined],wave:[NaN,-1,1]});
-for(const s of signals){{const actual=retroLightsDrive(s),expected=old_retroLightsDrive(s);assert.deepEqual({...actual,lamps:expected.lamps},expected);assert(actual.lamps.every((v,i)=>v>=expected.lamps[i]-1e-12&&v<=1));}for(const t of times){for(const n of [0,1,2,127,320,321])assert.deepEqual(blueRockTrace(s,t,n),old_blueRockTrace(s,t,n));for(const [w,h] of sizes){const l=digitalFloorLayout(w,h),{blueAt:a,...actual}=digitalFloorDrive(s,t,l),{blueAt:b,...expected}=old_digitalFloorDrive(s,t,l);assert.deepEqual(actual,expected);for(let i=0;i<100;i++)for(const y of [0,.08,.2,.4,1])assert.deepEqual(a(i,y),b(i,y));}}}
+for(const s of signals){{const actual=retroLightsDrive(s),expected=old_retroLightsDrive(s);assert.deepEqual({...actual,lamps:expected.lamps},expected);assert(actual.lamps.every((v,i)=>v>=expected.lamps[i]-1e-12&&v<=1));}for(const t of times){for(const n of [0,1,2,127,320,321])assert.deepEqual(blueRockTrace(s,t,n),old_blueRockTrace(s,t,n));for(const [w,h] of sizes){const l=digitalFloorLayout(w,h),actual=digitalFloorDrive(s,t,l);assert.deepEqual(actual,digitalFloorDrive(s,t,l));assert(actual.bars.every(b=>Number.isFinite(b.height)&&b.height>=2*l.k&&b.height<=l.amp));}}}
 
-console.log('Exact blue-rock, retro-light and digital-floor optimization PASS');
+console.log('Exact blue-rock and retro-light optimization; new digital fire determinism PASS');
 }
 
 

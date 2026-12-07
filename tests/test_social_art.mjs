@@ -3,6 +3,7 @@ import {readRaster} from './raster_snapshot.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
+import {loadDigitalFloorArt} from './digital_floor_art.mjs';
 import {loadNeonHexAssets} from './neon_hex_assets.mjs';
 import {BLUE_ROCK_ASSET,loadBlueRockArt} from './blue_rock_asset.mjs';
 import {loadMysticAssets} from './mystic_assets.mjs';
@@ -157,7 +158,7 @@ try{
  const crimson=presets.find(p=>p.id==='36-crimson-vinyl');assert(crimson);const cm=Object.fromEntries(crimson.texts.map(f=>[f.id,f.default])),crimsonMedia=await loadVinylAssets(base,crimson);for(const [time,sig] of [[0,quiet],[1,loud],[2,quiet],[4,loud],[6,quiet],[8,loud],[10,quiet],[14,loud]]){render(lg,crimson,cm,{...sig,duration:174},time,1066,604,crimsonMedia);writeFileSync(join(out,'landscape-36-crimson-vinyl-'+time+'.png'),landscape.toBufferSync('png'));}
  const cyan=presets.find(p=>p.id==='37-cyan-crowd');assert(cyan);const cyanImages=await loadCyanCrowdArt(base,cyan);for(const [time,sig] of [[0,quiet],[.73,loud],[2,quiet],[4.4,loud],[7.4,loud],[9.5,quiet],[11.7,loud],[14.8,quiet]]){render(lg,cyan,{artist:'AUTHOR NAME',track:'Song Name'},sig,time,1078,604,cyanImages);writeFileSync(join(out,'landscape-37-cyan-crowd-'+time+'.png'),landscape.toBufferSync('png'));}
  const violet=violetPreset;assert(violet);const vc=new Canvas(1080,604),vg=vc.getContext('2d');for(const [time,sig] of [[0,loud],[.67,quiet],[2.67,loud],[4,loud],[6.67,loud],[7.5,loud],[10,quiet],[12.67,loud],[14.6,loud]]){render(vg,violet,{artist:'Author Name',track:'Song Name'},sig,time,1080,604,violetMedia);writeFileSync(join(out,'landscape-38-violet-orbit-'+time+'.png'),vc.toBufferSync('png'));}
- const digital=presets.find(p=>p.id==='40-digital-floor');assert(digital);const dc=new Canvas(1280,720),dg=dc.getContext('2d');for(const [time,sig] of [[0,loud],[2,quiet],[4,loud],[6,loud],[10,loud],[15,quiet]]){render(dg,digital,{track:'Song Name'},sig,time,1280,720,{});writeFileSync(join(out,'landscape-40-digital-floor-'+time+'.png'),dc.toBufferSync('png'));}
+ const digital=presets.find(p=>p.id==='40-digital-floor');assert(digital);const digitalMedia=await loadDigitalFloorArt(base,digital);const dc=new Canvas(1280,720),dg=dc.getContext('2d');for(const [time,sig] of [[0,loud],[2,quiet],[4,loud],[6,loud],[10,loud],[15,quiet]]){render(dg,digital,{track:'Song Name'},sig,time,1280,720,digitalMedia);writeFileSync(join(out,'landscape-40-digital-floor-'+time+'.png'),dc.toBufferSync('png'));}
  const santa=presets.find(p=>p.id==='39-santa-beat');assert(santa);const sc=new Canvas(1082,604),sg=sc.getContext('2d');for(const [time,sig] of [[0,loud],[.67,quiet],[2,loud],[4,loud],[6,loud],[7.5,loud],[10,quiet],[12,loud],[14,loud],[15.6,loud]]){render(sg,santa,{title:'AUTHOR NAME - SONG NAME'},sig,time,1082,604,{});writeFileSync(join(out,'landscape-39-santa-beat-'+time+'.png'),sc.toBufferSync('png'));}
  console.log('Social artwork: 160 rendered samples plus landscape frames, 4 full-size geometry sets PASS');
 }finally{child.kill();rmSync(home,{recursive:true,force:true});}

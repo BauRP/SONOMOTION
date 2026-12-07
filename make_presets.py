@@ -46,7 +46,7 @@ rows=[
  ('37-cyan-crowd','37 · Бирюзовый концерт','cyanCrowd',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','Song Name')],[BG],{},'Чёрно-белый концертный зал, полупрозрачный бирюзовый диск, белый круговой спектр, контур, внешний эквалайзер, знак, таймер и две подписи.','27.mp4'),
  ('38-violet-orbit','38 · Фиолетовая орбита','violetOrbit',[field('artist','Исполнитель','Author Name'),field('track','Название песни','Song Name')],[],{},'Фиолетовая объёмная орбита: наклонный тёмный диск с золотой кромкой, голубая эмблема, вращающиеся надписи, световые волны, кольца и музыкальный спектр.','28.mp4'),
  ('39-santa-beat','39 · Санта на бите','santaBeat',[field('title','Главный текст','AUTHOR NAME - SONG NAME')],[],{},'Танцующий Санта в наушниках и тёмных очках, красный фон, жёлтые прожекторы, объёмная борода, золотой спектр и частицы.','29(1).mp4'),
- ('40-digital-floor','40 · Цифровой резонанс','digitalFloor',[field('track','Название песни','Song Name')],[],{},'Белый спектр с голубыми цифровыми искажениями, тёмный фактурный пол, музыкальные отражения, название и таймер.','30(1).mp4'),
+ ('40-digital-floor','40 · Цифровой резонанс','digitalFloor',[field('track','Название песни','Song Name')],[],{},'Белые основания, оранжево-красные языки пламени, усиленные средние и высокие частоты, сгенерированный мокрый пол с живым отражением, название и таймер.','30(1).mp4'),
 ]
 
 def build_presets(destination):
@@ -141,6 +141,9 @@ def build_presets(destination):
         elif scene == 'silverOrbit':
             manifest['assets'] = ['silver-orbit-cover.webp']
             manifest['status'] = 'original generated replaceable photographic cover with live silver spectrum'
+        elif scene == 'digitalFloor':
+            manifest['assets'] = ['digital-floor-art.webp']
+            manifest['status'] = 'original generated atmospheric wet floor with independently animated fire spectrum and projected reflections'
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'
