@@ -197,6 +197,45 @@ with tempfile.TemporaryDirectory() as temp:
         assert upload.connection.history==[EXPORT_WRITE_TIMEOUT,None]
 print('Bounded upload timeout and socket restoration: PASS')
 
+# A real socket stalled during frame upload must be interrupted before
+# cancel_export waits for the job lock. No artificial sleep to unblock it.
+import socket
+with tempfile.TemporaryDirectory() as temp:
+    tmp=pathlib.Path(temp)/'stalled-receiver'; tmp.mkdir()
+    proc=Process(); entered=threading.Event(); errors=[]
+    class StalledUpload:
+        def __init__(self,connection): self.connection=connection
+        def get_body(self,limit):
+            assert self.connection.gettimeout()==EXPORT_WRITE_TIMEOUT
+            entered.set()
+            data=self.connection.recv(1024)
+            if not data: raise ValueError('Неполные данные')
+            return data
+    left,right=socket.socketpair()
+    try:
+        left.settimeout(15)
+        job={'proc':proc,'tmp':tmp,'log':(tmp/'ffmpeg.log').open('wb'),'lock':threading.Lock()}
+        with LOCK: JOBS['stalled-receiver']=job
+        upload=StalledUpload(left)
+        def receive():
+            with job['lock']:
+                try: Handler.read_export_upload(upload,job)
+                except (OSError,ValueError) as exc: errors.append(exc)
+        reader=threading.Thread(target=receive,daemon=True); reader.start()
+        try:
+            assert entered.wait(3)
+            canceller=threading.Thread(target=cancel_export,args=('stalled-receiver',job),daemon=True)
+            canceller.start(); canceller.join(5); reader.join(5)
+            assert not canceller.is_alive() and not reader.is_alive()
+            assert errors and job['cancelled'] and proc.stopped.is_set()
+            assert 'upload_socket' not in job and 'stalled-receiver' not in JOBS
+            assert left.gettimeout()==15 and not tmp.exists()
+        finally:
+            right.close(); reader.join(5)
+    finally:
+        left.close(); right.close()
+print('Cancel interrupts a stalled real frame-upload socket before waiting for cleanup: PASS')
+
 # Shutdown cannot miss an encoder registered before closure, publish after
 # the stop boundary or remove a directory still held by a request.
 import server

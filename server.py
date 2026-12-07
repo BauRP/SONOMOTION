@@ -1,6 +1,6 @@
 """Offline loopback host and bounded, frame-by-frame FFmpeg export."""
 from __future__ import annotations
-import functools, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math
+import functools, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math, socket
 from pathlib import Path
 from array import array
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
@@ -921,10 +921,20 @@ def remove_export_work(path):
     # The work directory is private even if an external handle persists.
 
 
+def interrupt_export_upload(job):
+    # Caller holds LOCK. Half-close the reader so an incomplete frame upload
+    # cannot hold the per-job lock while cancellation waits for it.
+    connection=job.get('upload_socket')
+    if connection is not None:
+        try: connection.shutdown(socket.SHUT_RD)
+        except OSError: pass
+
+
 def cancel_export(jid,j):
     with LOCK:
         if JOBS.get(jid) is not j: raise ValueError('Экспорт уже завершён')
         j['cancelled']=True
+        interrupt_export_upload(j)
     try:
         if j['proc'].poll() is None: j['proc'].kill()
     except OSError:
@@ -1027,6 +1037,9 @@ def validate_finished_export(job,part):
         raise
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    # Bounds idle headers and response writes; long upload operations
+    # temporarily install their own larger timeout.
+    timeout=15
     protocol_version='HTTP/1.0'
     def log_message(self,*args): pass
     def send(self,code,data,typ='application/json; charset=utf-8'):
@@ -1085,6 +1098,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             raise ValueError('Передача данных прервана. Повторите запрос.') from exc
         finally:
             self.connection.settimeout(old_timeout)
+    def read_export_upload(self,job):
+        old_timeout=self.connection.gettimeout()
+        with LOCK:
+            if job.get('cancelled'): raise ValueError('Экспорт отменён')
+            job['upload_socket']=self.connection
+        try:
+            self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
+            data=self.get_body(32*1024*1024)
+            with LOCK:
+                if job.get('cancelled'): raise ValueError('Экспорт отменён')
+            return data
+        finally:
+            with LOCK:
+                if job.get('upload_socket') is self.connection:
+                    job.pop('upload_socket',None)
+            self.connection.settimeout(old_timeout)
+
     def save_body(self,path,limit):
         n=self.body_length(limit)
         if not n: raise ValueError('Пустой аудиофайл')
@@ -1123,7 +1153,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     chunk=stream.read(min(remaining,256*1024))
                     if not chunk: break
                     self.wfile.write(chunk); remaining-=len(chunk)
-            except (BrokenPipeError,ConnectionResetError): pass
+            except (ConnectionError,TimeoutError): self.close_connection=True
     def authorized(self):
         # HTTP headers can contain Latin-1; compare_digest only accepts ASCII strings.
         token=self.headers.get('X-MVS-Token','')
@@ -1170,7 +1200,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                 chunk=stream.read(min(remaining,256*1024))
                                 if not chunk: break
                                 self.wfile.write(chunk); remaining-=len(chunk)
-                        except (BrokenPipeError,ConnectionResetError): pass
+                        except (ConnectionError,TimeoutError): self.close_connection=True
                         return
                 except FileNotFoundError: return self.send(404,{'error':'Копия воспроизведения недоступна'})
             if path=='/api/presets': return self.send(200,scan())
@@ -1198,6 +1228,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if name=='sonomotion.png' and not asset.is_file() and not getattr(sys,'frozen',False):
                 return self.send(200,(ROOT/'web'/'sonomotion-source.webp').read_bytes(),'image/webp')
             return self.send(200,asset.read_bytes(),STATIC_TYPES[name])
+        except (ConnectionError,TimeoutError):
+            self.close_connection=True
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):
         self._body_received=0; self._body_read_failed=False
@@ -1321,9 +1353,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         length=count*135*4
                 if operation=='touch': return self.send(200,{'ok':True})
                 if operation=='write':
+                    old_timeout=self.connection.gettimeout()
                     self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
                     try: data=self.get_body(length)
-                    finally: self.connection.settimeout(None)
+                    finally: self.connection.settimeout(old_timeout)
                     if len(data)!=length: raise ValueError('Неполные данные анализа')
                     with LOCK:
                         if AUDIO.get(aid) is not j: raise ValueError('Анализ недоступен')
@@ -1482,13 +1515,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         # A disconnected or stalled sender must not hold the
                         # per-job lock forever while supplying a frame batch.
                         self.body_length(32*1024*1024)
-                        self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
-                        try: data=self.get_body(32*1024*1024)
+                        try: data=self.read_export_upload(j)
                         except (OSError,ValueError):
                             clean_job(j)
                             with LOCK: JOBS.pop(jid,None)
+                            if j.get('cancelled'): raise ValueError('Экспорт отменён')
                             raise ValueError('Передача кадров прервана. Запустите экспорт заново.')
-                        finally: self.connection.settimeout(None)
                         count=int(q['count'][0]); start=int(q['start'][0])
                         if count<1 or count>30 or start!=j['written'] or start+count>j['n']: raise ValueError('Неверная последовательность кадров')
                         validate_frames(data,count,j['width'],j['height'])
@@ -1540,9 +1572,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                 with LOCK: JOBS.pop(jid,None)
                         return self.send(200,{'file':filename})
             self.send(404,{'error':'Не найдено'})
+        except ConnectionError:
+            self.close_connection=True
         except Exception as e:
             self.discard_rejected_upload(u.path)
-            self.send(400,{'error':str(e),'code':'hardware_encode_failed'} if isinstance(e,HardwareEncodeFailed) else {'error':str(e)})
+            try:
+                self.send(400,{'error':str(e),'code':'hardware_encode_failed'} if isinstance(e,HardwareEncodeFailed) else {'error':str(e)})
+            except (ConnectionError,TimeoutError):
+                self.close_connection=True
 
 def shutdown_runtime(timeout=5):
     # Cancel under the same lock as process registration and publication.
@@ -1552,7 +1589,9 @@ def shutdown_runtime(timeout=5):
     with LOCK:
         SHUTTING_DOWN.set()
         jobs=list(JOBS.items())
-        for _,job in jobs: job['cancelled']=True
+        for _,job in jobs:
+            job['cancelled']=True
+            interrupt_export_upload(job)
         processes=set(DECODERS)|{job['proc'] for _,job in jobs}
         sessions=list(AUDIO)
     for proc in processes:

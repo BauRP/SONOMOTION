@@ -808,10 +808,10 @@ async function loadAssetsOnce(p,signal){
    try{
     const src='/asset/'+encodeURIComponent(p.id)+'/'+name.split('/').map(encodeURIComponent).join('/')+'?rev='+encodeURIComponent(p._revision);
     if(/\.(png|jpg|jpeg|webp)$/i.test(name)){
-     const vinylStock=isVinylStockAsset(p,name);
-     const cached=vinylStock||p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'?stockThumbnails.get(p.id+'/'+name):null;
-     // If the thumbnail is still decoding a vinyl resource, await the same decode rather than allocate another image.
-     if(vinylStock&&cached?.revision===p._revision&&!cached.settled&&cached.promise)await waitAsset(cached.promise,signal);
+     const cached=stockThumbnails.get(p.id+'/'+name);
+     // Reuse only the exact revision of a catalog-approved stock asset.
+     // All stock scenes, not only vinyl, share the in-flight decode.
+     if(cached?.revision===p._revision&&!cached.settled&&cached.promise)await waitAsset(cached.promise,signal);
      if(cached?.revision===p._revision&&cached.ready){obj[name]=cached.image;borrowedStockImages.add(cached.image);}
      else{const i=new Image();obj[name]=i;i.src=src;await waitAsset(i.decode(),signal);}
     }else if(/\.(mp4|webm)$/i.test(name)){
@@ -964,13 +964,17 @@ function requestPremiumPreset(p){
 const catalogEntries=new Map();let catalogFontVersion=0;
 // Revision-specific decoded stock thumbnail assets.
 const stockThumbnails=new Map();
-let artworkRefreshTimer=null;
+let artworkRefreshTimer=null,artworkRefreshPending=false;
 function scheduleArtworkRefresh(){
- if(artworkRefreshTimer!==null)return;
+ artworkRefreshPending=true;
+ flushArtworkRefresh();
+}
+function flushArtworkRefresh(){
+ if(!artworkRefreshPending||artworkRefreshTimer!==null||exporting||!audio.paused)return;
  artworkRefreshTimer=setTimeout(()=>{
   artworkRefreshTimer=null;
-  // Avoid rebuilding the catalog while the audio clock or export is active.
-  if(exporting||!audio.paused){scheduleArtworkRefresh();return;}
+  if(exporting||!audio.paused)return;
+  artworkRefreshPending=false;
   buildCatalog();
  },120);
 }
@@ -996,7 +1000,8 @@ function stockThumbnail(p,asset){
   if(vinyl&&p.assets.some(name=>{if(!isVinylStockAsset(p,name))return false;const x=stockThumbnails.get(p.id+'/'+name);return !x?.settled||x.revision!==p._revision;}))return;
   if(ok||p.id==='37-cyan-crowd'||vinyl)scheduleArtworkRefresh();
  };
- entry.promise=image.decode().then(()=>{settled(true);return true;},()=>{settled(false);return false;});
+ const decodeController=new AbortController();
+ entry.promise=waitAsset(image.decode(),decodeController.signal).then(()=>{settled(true);return true;},()=>{image.removeAttribute('src');settled(false);return false;});
  return null;
 }
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
@@ -1032,7 +1037,7 @@ function refreshEditedPreset(dragging=false){
  // stationary audio time; no timer or thumbnail work is on this path.
  editedPreviewDirty=true;
  clearTimeout(catalogUpdateTimer);catalogUpdateTimer=null;
- if(!dragging)catalogUpdateTimer=setTimeout(()=>{catalogUpdateTimer=null;if(!exporting)buildCatalog()},160);
+ if(!dragging)catalogUpdateTimer=setTimeout(()=>{catalogUpdateTimer=null;scheduleArtworkRefresh()},160);
 }
 // Preserve a running song across a scene load, never play an obsolete scene.
 let selectionResume=null;
@@ -1147,7 +1152,7 @@ async function loadMusicFile(f,record=true){
  }catch(e){await finish(e.message,null,0);}
  return complete;
 }
-$('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true)};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('aspect').onchange=$('res').onchange=$('fps').onchange=$('videoQuality').onchange=recordOutputChange;
+$('play').onclick=async()=>{seekResume=null;if(audio.paused){if(!await recoverPreviewAnalysis())return;try{await audio.play()}catch(e){if(audio.error||e.name==='NotSupportedError'){if(!await fallbackPlayback(true)&&!playbackPending)status('Не удалось воспроизвести звук. Экспорт доступен.',true)}else status(e.message,true)}}else audio.pause()};audio.onplay=()=>{$('play').textContent='Ⅱ'};audio.onpause=()=>{$('play').textContent='▶';draw(true);flushArtworkRefresh()};audio.onended=()=>{audio.pause();draw(true)};audio.onerror=()=>{if(musicFile&&!exporting&&!playbackPending&&!playbackFailed)void fallbackPlayback();};$('seek').oninput=()=>seekPreview(Number($('seek').value));$('seek').onchange=()=>seekPreview(Number($('seek').value),true);audio.onseeked=()=>draw(true);$('aspect').onchange=$('res').onchange=$('fps').onchange=$('videoQuality').onchange=recordOutputChange;
 
  // Preview volume is deliberately independent of the source PCM and MP4 export.
  const volumeControl=$('volumeControl'),volumeButton=$('volumeButton'),volumePopup=$('volumePopup'),volumeSlider=$('volumeSlider');
@@ -1183,12 +1188,12 @@ function requestExportCancel(){
 }
 $('cancel').onclick=()=>{abortExport=true;exportAbortController?.abort();$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
 $('export').onclick=async()=>{if(exporting||resettingProject||choosingOutputFolder||preparePending||playbackPending||pendingPhoto()||fontPending>0||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;shutdownRequested=$('shutdownAfter').checked&&!!desktopBridge;$('shutdownAfter').checked=false;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),fps=Number($('fps').value),quality=$('videoQuality').value,n=Math.ceil(data.n*fps/60),started=performance.now();can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');if(p.scene==='miami'){const loaded=await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),exportAbortController.signal);if(!loaded.some(font=>font.status==='loaded'))throw Error('Не удалось загрузить шрифт неоновой сцены');invalidateTextMetrics();}let encoderMode=advanced.hardware;for(let attempt=0;attempt<2;attempt++){try{const request=exportAudioRequest({w,h,frames:n,fps,quality,encoder:encoderMode,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;const encoderName=({h264_qsv:'Intel Quick Sync',h264_nvenc:'NVIDIA NVENC',h264_amf:'AMD AMF',h264_mf:'Windows GPU',libx264:'CPU'})[r.encoder]||'CPU';if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal,p.scene),exportId=job,videos=sceneVideoSources(p,im,w<h);started=performance.now();
-await streamExportFrames(n,async index=>{const t=index/fps;await seekExportVideos(videos,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,(p.scene==='club'||p.scene==='halo'||p.scene==='paper'||p.scene==='prism'||p.scene==='backstage'||p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl')?{...values,duration:Number($('seek').max)}:values,t,w,h,im);return blobFrame(can,signal,{standard:.88,high:.94,maximum:.98}[quality]);},(start,batch)=>boundedExportRequest(s=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),s),420000,'Не получено подтверждение записи кадров. Экспорт остановлен.',signal),()=>abortExport,written=>{progress(written/n);const elapsed=(performance.now()-started)/1000,eta=written>0?elapsed*(n-written)/written:0;status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/fps)} / ${playbackClock(n/fps)} · ${w}×${h}, ${fps} FPS · ${encoderName}`);$('exportEstimate').textContent=tr('Осталось примерно')+': '+playbackClock(eta);},signal);if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await boundedExportRequest(s=>api(url('/api/export/finish',{id:exportId}),new Blob(),s),2400000,'Не получено подтверждение сохранения MP4. Проверьте папку готовых видео.',signal);job=null;status('Видео сохранено: '+res.file);progress(1);finishExportNotification();break;}catch(e){if(e.code!=='hardware_encode_failed'||attempt!==0||abortExport||encoderMode==='cpu')throw e;job=null;cancelRequest=null;encoderMode='cpu';progress(0);status('Повтор экспорта через CPU…');}}}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Отмена не подтверждена: '+e.message+'. Проверьте папку готовых видео.'):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;if(can){can.width=1;can.height=1;}exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true)}};
+await streamExportFrames(n,async index=>{const t=index/fps;await seekExportVideos(videos,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,(p.scene==='club'||p.scene==='halo'||p.scene==='paper'||p.scene==='prism'||p.scene==='backstage'||p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl')?{...values,duration:Number($('seek').max)}:values,t,w,h,im);return blobFrame(can,signal,{standard:.88,high:.94,maximum:.98}[quality]);},(start,batch)=>boundedExportRequest(s=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),s),420000,'Не получено подтверждение записи кадров. Экспорт остановлен.',signal),()=>abortExport,written=>{progress(written/n);const elapsed=(performance.now()-started)/1000,eta=written>0?elapsed*(n-written)/written:0;status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/fps)} / ${playbackClock(n/fps)} · ${w}×${h}, ${fps} FPS · ${encoderName}`);$('exportEstimate').textContent=tr('Осталось примерно')+': '+playbackClock(eta);},signal);if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await boundedExportRequest(s=>api(url('/api/export/finish',{id:exportId}),new Blob(),s),2400000,'Не получено подтверждение сохранения MP4. Проверьте папку готовых видео.',signal);job=null;status('Видео сохранено: '+res.file);progress(1);finishExportNotification();break;}catch(e){if(e.code!=='hardware_encode_failed'||attempt!==0||abortExport||encoderMode==='cpu')throw e;job=null;cancelRequest=null;encoderMode='cpu';progress(0);status('Повтор экспорта через CPU…');}}}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Отмена не подтверждена: '+e.message+'. Проверьте папку готовых видео.'):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;if(can){can.width=1;can.height=1;}exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true);flushArtworkRefresh()}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});
 document.fonts?.addEventListener('loadingdone',()=>{invalidateTextMetrics();catalogFontVersion++;if(!exporting)buildCatalog();frameTime=-1;draw(true)});
 initStaticLocale();
-(async()=>{try{info=await api('/api/info');applyPreferences(info.uiPreferences);restoreAdvanced(info.advancedPreferences);
+(async()=>{try{info=await libraryRequest('/api/info',undefined,30000,'Библиотека не отвечает. Нажмите «Обновить».');applyPreferences(info.uiPreferences);restoreAdvanced(info.advancedPreferences);
  // Preload the bundled multilingual scene-07 font before the catalog renders.
- try{await document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский');invalidateTextMetrics();}catch{}
- restoreOutputSettings(info.outputSettings);lastProjectOptions=projectOptions();showOutputFolder(info.output);updateControls();resize();const scanned=await scan();loop();if(scanned&&(!selected||readyAssets))status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>scan(),3500);setInterval(()=>{if(exporting&&job)api(url('/api/export/touch',{id:job}),new Blob()).catch(()=>{});if(candidateSession)api(url('/api/audio/touch',{id:candidateSession}),new Blob()).catch(()=>{});if(audioSession)api(url('/api/audio/touch',{id:audioSession}),new Blob()).catch(()=>{});if(playbackSession)api(url('/api/playback/touch',{id:playbackSession}),new Blob()).catch(()=>{})},60000)}catch(e){status(e.message,true)}})();
+ try{await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),new AbortController().signal);invalidateTextMetrics();}catch{}
+ restoreOutputSettings(info.outputSettings);lastProjectOptions=projectOptions();showOutputFolder(info.output);updateControls();resize();const scanned=await scan();loop();if(scanned&&(!selected||readyAssets))status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>scan(),3500);setInterval(()=>{const touch=(path,id)=>libraryRequest(url(path,{id}),new Blob(),10000,'Сервер не отвечает').catch(()=>{});if(exporting&&job)touch('/api/export/touch',job);if(candidateSession)touch('/api/audio/touch',candidateSession);if(audioSession&&audioSession!==candidateSession)touch('/api/audio/touch',audioSession);if(playbackSession)touch('/api/playback/touch',playbackSession)},60000)}catch(e){status(e.message,true)}})();

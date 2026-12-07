@@ -27,6 +27,7 @@ jobs:
   motion:
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         shape: [square, social]
         group: [0, 1]

@@ -35,6 +35,11 @@ on:
       - 'release_checks/repository_inventory.py'
       - '.github/workflows/windows.yml'
       - 'START_WINDOWS.bat'
+# Keep manual installer requests independent; coalesce queued automatic builds.
+# Do not interrupt a running installer publication.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
