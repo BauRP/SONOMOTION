@@ -3591,3 +3591,20 @@ for(const i of [0,1])for(const q of M.cassetteTapeWinding(t,200,i)){const p=M.ca
 for(const stride of [1,2]){const q={x:-100,y:20,size:3,depth:.7,softness:.5,stretch:1+v*.4,angle:t},p=M.glitchParticleEllipse(q,stride);ok(!M.glitchParticleVisible(q,p,100,100)&&M.glitchParticleVisible({...q,x:0},p,100,100),'particle bounds');}
 for(const q of M.retroHeadlightRoadPlan([v,0],t,true)){const p=M.retroHeadlightRoadCore(q);ok(p.width<=q.width*(1-.30*.35)&&p.alpha<=q.alpha,'road taper');}
 }console.log('Active scene material and individual reflection geometry: '+n+' assertions PASS');}
+
+{const M=await import('../web/engine.js');let n=0;const ok=(x,m)=>{if(!x)throw Error(m);n++;};
+for(const t of [0,.13,.7,3,60,3600])for(const v of [0,.01,.2,.65,1]){
+const s=M.emptySignal();s.bands.fill(v);s.bass=s.mid=s.high=s.energy=v;
+const fragments=[{x:-200,y:0,r:2,alpha:.3},{x:0,y:0,r:2,alpha:.3},{x:200,y:0,r:2,alpha:.3}];const reflected=M.stageFragmentReflectionPlan({}, {x:100,y:80,angle:0},200,200,100,fragments);ok(reflected.length===1&&reflected[0].x===100,'stage no edge pileup');
+const bands=M.spectrumLevels(s,{curve:'soft'},24),sea=M.sunsetSeaMotion(t,s,bands);ok(JSON.stringify(sea)===JSON.stringify(M.sunsetSeaMotion(t,s))&&JSON.stringify(M.sunsetSeaCrests(t,s,bands,sea))===JSON.stringify(M.sunsetSeaCrests(t,s)),'sea shared');
+const shoe=M.walkSoleShape({lift:v*12.5});ok(shoe.tip>=shoe.toe&&shoe.tip<=18&&shoe.top<=shoe.sole,'shoe connected');
+for(const [kind,bars,max] of [['club',M.clubDisplaySpectrum(s,0,200,50,40),40],['radio',M.radioDisplayBars(s,0,0,200,80),24]]){const q=M.segmentedGlassCells(bars,max,.16,kind);ok(q.every(p=>p.width>0&&p.height>0&&p.alpha<=.16),'glass cells');ok(v>0?q.length>0:q.length===0,'glass silence');}
+const drive={body:v,flash:v};for(let i=0;i<12;i++){const a=Array(12).fill(0);a[i]=v;ok(M.haloConnectedRibs(drive,1,a).length===0&&M.haloTunnelPanels(drive,1,a).length===0,'isolated halo no bridge');}
+for(let i=0;i<11;i++){const a=Array(12).fill(0);a[i]=a[i+1]=v;ok(M.haloContinuousSpan(a,i/11,(i+1)/11)===(v>0),'halo span');}
+const mesh=Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i*5,100-j*2]));for(const q of M.hudCrestSurfacePlan(mesh,Array(64).fill(v),720))ok(q.b[0]>=0&&q.c[0]<=315&&q.b[1]<=84,'hud bounds');
+const b=[{x:0,width:2,base:100,y:50,v:0,f:0},{x:10,width:2,base:100,y:50,v:1,f:1}],b2=[{...b[0],v:1},b[1]],p=M.miamiMirrorWavePlan(b,100,200,100,t),p2=M.miamiMirrorWavePlan(b2,100,200,100,t).filter(x=>x.phaseIndex>=4);ok(JSON.stringify(p)===JSON.stringify(p2),'reflection phase independent');
+for(let i=0;i<64;i++){const s=M.emptySignal();s.bands[i]=v;const a=M.avatarRingSegments(s,100);for(const q of M.avatarRingIsolatedFacets(s,100,a))ok(q.b>q.a&&q.b-q.a<=Math.PI/64+1e-9,'avatar edge');}
+const panes=M.cassetteSplitReflection({x:0,width:100,y:0,height:20,alpha:v},{x:0,width:100});ok(panes.length===2&&panes[0].x+panes[0].width<=45.5+1e-9&&panes[1].x>=51.5-1e-9,'two panes');
+const pts=[[0,0],[0,0],[4,0],[4,0],[8,0]],limits=M.glitchWaveOffsetLimits(pts);ok([...limits.values()].every(x=>x===3),'repeated point limits');ok(M.glitchWaveFacetPlan(pts,s,720).every(q=>Math.hypot(q.a[0]-q.b[0],q.a[1]-q.b[1])>0),'no zero facet');
+ok(M.retroSpectrumCoreSegments({alpha:v,h:-1,tail:0}).length===0,'invalid light segments');
+}console.log('Active scenes continuity and geometry: '+n+' assertions PASS');}
