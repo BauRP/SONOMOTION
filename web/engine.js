@@ -3765,16 +3765,8 @@ function paperTitle(c,m,k,b,q,t,small=false){
   }finally{c.restore();}
  });
 }
-export function paperWavePoints(s,b,t){
- const q=paperDrive(s),n=128;
- return Array.from({length:n},(_,i)=>{
-  const f=i/(n-1),a=interpolatedWave(s,f),idx=Math.min(63,Math.floor(f*64)),band=clamp(s.bands?.[idx]||0);
-  const env=.07+.93*Math.exp(-f*8.2),burst=Math.exp(-Math.pow((f-.095)/.077,2));
-  const tail=Math.pow(Math.abs(Math.sin(f*23.5+1.2)),15)*band*.11*(.4+.6*q.energy);
-  const v=env*(a*(.34+.36*q.body)+Math.sin(i*2.37+t*14)*band*.16)+burst*q.hit*(.48*Math.sin(i*2.73)+.32*Math.sin(i*1.43))+tail*Math.sin(i*2.13);
-  return [b.x+f*b.w,b.y+b.h*clamp(v,-1,1)];
- });
-}
+const paperWavePlan=Array.from({length:128},(_,i)=>{const f=i/127;return {f,idx:Math.min(63,Math.floor(f*64)),env:.07+.93*Math.exp(-f*8.2),burst:Math.exp(-Math.pow((f-.095)/.077,2)),tail:Math.pow(Math.abs(Math.sin(f*23.5+1.2)),15),hit:.48*Math.sin(i*2.73)+.32*Math.sin(i*1.43),tailSin:Math.sin(i*2.13)};});
+export function paperWavePoints(s,b,t){const q=paperDrive(s);return paperWavePlan.map((p,i)=>{const {f,idx,env,burst}=p,a=interpolatedWave(s,f),band=clamp(s.bands?.[idx]||0);const tail=p.tail*band*.11*(.4+.6*q.energy);const v=env*(a*(.34+.36*q.body)+Math.sin(i*2.37+t*14)*band*.16)+burst*q.hit*p.hit+tail*p.tailSin;return [b.x+f*b.w,b.y+b.h*clamp(v,-1,1)];});}
 function paperFront(c,w,h,b,edge,t,q){
  const u=Math.min(w,h);
  // Semi-transparent crossed tape and fine scratches follow the paper corners.
@@ -4037,8 +4029,10 @@ function prism(c,w,h,s,t,m,img){
 
  // Scene 14: a rainy, foggy lake, original procedural landscape and dock.
 export function lakeLayout(w,h){const compact=w/h<1.4,u=Math.min(w,h),hy=h*.83;return {hy,deck:h*.879,personX:w*(compact?.30:.287),personY:h*.868,personScale:u*.131,artist:{x:w*.5,y:h*.245,w:w*(compact?.75:.40),h:h*.053,size:u*.027,safeInk:true},track:{x:w*.5,y:h*.278,w:w*(compact?.70:.35),h:h*.031,size:u*.013,safeInk:true},wave:{x:w*.5,y:h*.303,w:w*(compact?.38:.117),amp:u*.065}}}
-export function lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],n=128,bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(let i=0;i<n;i++){const f=i/(n-1),k=f*63,j=Math.floor(k),d=k-j,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[Math.min(j+1,63)])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[Math.min(j+1,63)])||0)*d),env=Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak=Math.exp(-Math.pow((f-.615)/.044,2)),point=Math.pow(Math.abs(Math.sin(i*2.17)),5),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out}
-export function lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,n=60,out=[];for(let i=0;i<n;i++){const f=i/n,g=(i+1)/n,y=hy+d*f,dy=d/n,src=hy-d*g*(.98+.42*g),end=hy-d*f*(.98+.42*f),phase=Math.sin(f*23+t*.94)+.23*Math.sin(f*79-t*1.15);out.push({y,dy,src,sh:end-src,shift:w*(.00005+.0017*f)*phase,alpha:(.94-.18*f)*(.96+.035*Math.sin(f*51+t*.85)**2)});}return out}
+const lakeWavePlan=Array.from({length:128},(_,i)=>{const f=i/127,k=f*63,j=Math.floor(k);return {f,j,d:k-j,next:Math.min(j+1,63),env:Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak:Math.exp(-Math.pow((f-.615)/.044,2)),point:Math.pow(Math.abs(Math.sin(i*2.17)),5)};});
+export function lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(const p of lakeWavePlan){const {f,j,d,next,env,peak,point}=p,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[next])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[next])||0)*d),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out;}
+const lakeReflectionPlan=Array.from({length:60},(_,i)=>{const f=i/60,g=(i+1)/60;return {f,g,gFactor:.98+.42*g,fFactor:.98+.42*f,phaseA:f*23,phaseB:f*79,phaseC:f*51,shift:.00005+.0017*f,alpha:.94-.18*f};});
+export function lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,dy=d/60,out=[];for(const p of lakeReflectionPlan){const y=hy+d*p.f,src=hy-d*p.g*p.gFactor,end=hy-d*p.f*p.fFactor,phase=Math.sin(p.phaseA+t*.94)+.23*Math.sin(p.phaseB-t*1.15);out.push({y,dy,src,sh:end-src,shift:w*p.shift*phase,alpha:p.alpha*(.96+.035*Math.sin(p.phaseC+t*.85)**2)});}return out;}
 export function lakePostLayout(w,h){const u=Math.min(w,h),coords=[[.009,.180,.033,.952],[.035,.169,.023,.953],[.065,.173,.026,.950],[.090,.200,.037,.951],[.140,.164,.026,.950],[.181,.187,.037,.956],[.250,.185,.030,.952],[.264,.162,.021,.950],[.319,.141,.024,.954],[.345,.119,.023,.955],[.373,.137,.024,.956],[.401,.093,.022,.956],[.428,.137,.021,.955],[.464,.102,.024,.955],[.648,.126,.022,.956],[.686,.164,.022,.954],[.929,.142,.026,.959]];return coords.slice(0,8).map(([f,height,width,contact],i)=>({x:w*f,contact:h*contact,height:h*Math.max(.048,height-.052),width:u*width*.83,seed:i+400,ring:i===1||i===5})).filter(p=>p.x+p.width*.8<lakeLayout(w,h).personX);}
 const lakeCache=new Map();
 function lakeTree(c,x,y,h,w,col,seed){
@@ -4256,7 +4250,9 @@ function lake(c,w,h,s,t,m,images){
  // Scene 15: original snowy forest, illuminated spruce and seated viewer.
 export function christmasLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,ground:h*.845,treeX:w*.5,treeTop:h*.202,treeBase:h*.965,treeWidth:Math.min(w*.44,h*.84),personX:w*.5,personScale:Math.min(h*.405,w*.55),personBase:h*1.012,topperY:h*.202-u*.039,title:{x:w*.5,y:h*.345,w:w*(compact?.91:.53),h:h*.292,size:u*.245,safeInk:true},subtitle:{x:w*.5,y:h*.650,w:w*(compact?.73:.32),h:h*.292,size:u*.255,safeInk:true}};}
 export function christmasPulse(s){return clamp(.62*(s.onset||0)+.30*(s.beat||0)+.28*(s.bass||0)+.08*(s.sub||0));}
-export function christmasBars(w,h,s){const l=christmasLayout(w,h),out=[];for(let side=0;side<2;side++)for(let i=0;i<11;i++){const f=(i+.5)/11,x=w*(side===0?.045+.265*f:.69+.265*f),bin=side===0?i:10-i,lo=Math.floor(bin*64/11),hi=Math.floor((bin+1)*64/11),bass=clamp(s.bass||0);let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));const focus=Math.exp(-Math.pow((f-.50)/.17,2)),peak=Math.pow(value,1.16)*(.16+.84*focus),attack=clamp(Math.max(s.onset||0,s.beat||0));out.push({x,y:l.ground+l.u*.012+l.u*.004*Math.sin(i*1.7+side),height:l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),lean:l.u*.0035*(side===0?1:-1)});}return out;}
+const christmasBarPlan=Array.from({length:22},(_,k)=>{const side=Math.floor(k/11),i=k%11,f=(i+.5)/11,bin=side===0?i:10-i;return {side,bin,x:side===0?.045+.265*f:.69+.265*f,focus:.16+.84*Math.exp(-Math.pow((f-.50)/.17,2)),sway:Math.sin(i*1.7+side)};});
+const christmasBarBins=Array.from({length:11},(_,bin)=>[Math.floor(bin*64/11),Math.floor((bin+1)*64/11)]);
+export function christmasBars(w,h,s){const l=christmasLayout(w,h),out=[],bass=clamp(s.bass||0),attack=clamp(Math.max(s.onset||0,s.beat||0));const peaks=christmasBarBins.map(([lo,hi])=>{let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));return Math.pow(value,1.16);});for(const p of christmasBarPlan){const peak=peaks[p.bin]*p.focus;out.push({x:w*p.x,y:l.ground+l.u*.012+l.u*.004*p.sway,height:l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),lean:l.u*.0035*(p.side===0?1:-1)});}return out;}
 // Keep the original 450 particles and exact arithmetic; random properties do not vary with time.
 const christmasSnowSeeds=Array.from({length:450},(_,i)=>{
  const depth=rnd(i+592);
@@ -5624,7 +5620,8 @@ export function turbineLights(s){
   out.push({lo,hi,level:gate,color:['#d22bfa','#1477ff','#f5a847'][k],rgb:['211,34,250','23,109,255','255,166,55'][k]});
  }return out;
 }
-export function turbineSpectrum(s){return Array.from({length:64},(_,i)=>{const v=clamp(Number(s.bands?.[i])||0);return {i,v,height:.0018+.043*Math.pow(v,1.5)*(.15+.85*Math.exp(-i/15))};});}
+const turbineSpectrumEnvelope=Array.from({length:64},(_,i)=>.15+.85*Math.exp(-i/15));
+export function turbineSpectrum(s){return Array.from({length:64},(_,i)=>{const v=clamp(Number(s.bands?.[i])||0);return {i,v,height:.0018+.043*Math.pow(v,1.5)*turbineSpectrumEnvelope[i]};});}
 function turbineFace(c,cam,points,fill,stroke,width=1){
  // Clip in world space against the near plane before projecting.
  const z=cam.z+cam.near,out=[];for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],ia=a[2]>=z,ib=b[2]>=z;if(ia)out.push(a);if(ia!==ib){const k=(z-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,z+1e-7]);}}

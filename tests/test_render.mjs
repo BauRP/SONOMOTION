@@ -2723,3 +2723,25 @@ function oldwhiteReliefBars(w,h,s){
  const s=emptySignal();s.bands.fill(.6);for(let i=0;i<150;i++){const r={from:'#'+(i*12345%16777216).toString(16).padStart(6,'0'),to:'#'+(i*54321%16777216).toString(16).padStart(6,'0'),channel:'band',band:[0,31],gain:1.1};assert.equal(reactionColor('#fff',r,s),oldreactionColor('#fff',r,s));}
  console.log('Exact causal audio history and editable color regression PASS');
 }
+
+// Exact original wave, reflection and spectrum formulas.
+{
+ const {clamp,paperDrive,interpolatedWave,paperWavePoints,lakeLayout,lakeWave,lakeReflectionRows,christmasLayout,christmasBars,turbineSpectrum}=await import('../web/engine.js');
+function old_paperWavePoints(s,b,t){
+ const q=paperDrive(s),n=128;
+ return Array.from({length:n},(_,i)=>{
+  const f=i/(n-1),a=interpolatedWave(s,f),idx=Math.min(63,Math.floor(f*64)),band=clamp(s.bands?.[idx]||0);
+  const env=.07+.93*Math.exp(-f*8.2),burst=Math.exp(-Math.pow((f-.095)/.077,2));
+  const tail=Math.pow(Math.abs(Math.sin(f*23.5+1.2)),15)*band*.11*(.4+.6*q.energy);
+  const v=env*(a*(.34+.36*q.body)+Math.sin(i*2.37+t*14)*band*.16)+burst*q.hit*(.48*Math.sin(i*2.73)+.32*Math.sin(i*1.43))+tail*Math.sin(i*2.13);
+  return [b.x+f*b.w,b.y+b.h*clamp(v,-1,1)];
+ });
+}
+function old_lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],n=128,bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(let i=0;i<n;i++){const f=i/(n-1),k=f*63,j=Math.floor(k),d=k-j,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[Math.min(j+1,63)])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[Math.min(j+1,63)])||0)*d),env=Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak=Math.exp(-Math.pow((f-.615)/.044,2)),point=Math.pow(Math.abs(Math.sin(i*2.17)),5),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out}
+function old_lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,n=60,out=[];for(let i=0;i<n;i++){const f=i/n,g=(i+1)/n,y=hy+d*f,dy=d/n,src=hy-d*g*(.98+.42*g),end=hy-d*f*(.98+.42*f),phase=Math.sin(f*23+t*.94)+.23*Math.sin(f*79-t*1.15);out.push({y,dy,src,sh:end-src,shift:w*(.00005+.0017*f)*phase,alpha:(.94-.18*f)*(.96+.035*Math.sin(f*51+t*.85)**2)});}return out}
+function old_christmasBars(w,h,s){const l=christmasLayout(w,h),out=[];for(let side=0;side<2;side++)for(let i=0;i<11;i++){const f=(i+.5)/11,x=w*(side===0?.045+.265*f:.69+.265*f),bin=side===0?i:10-i,lo=Math.floor(bin*64/11),hi=Math.floor((bin+1)*64/11),bass=clamp(s.bass||0);let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));const focus=Math.exp(-Math.pow((f-.50)/.17,2)),peak=Math.pow(value,1.16)*(.16+.84*focus),attack=clamp(Math.max(s.onset||0,s.beat||0));out.push({x,y:l.ground+l.u*.012+l.u*.004*Math.sin(i*1.7+side),height:l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),lean:l.u*.0035*(side===0?1:-1)});}return out;}
+function old_turbineSpectrum(s){return Array.from({length:64},(_,i)=>{const v=clamp(Number(s.bands?.[i])||0);return {i,v,height:.0018+.043*Math.pow(v,1.5)*(.15+.85*Math.exp(-i/15))};});}
+const sizes=[[1920,1080],[1080,1920],[1080,1080],[1080,1350],[640,360],[321,719]],times=[0,.01,.77,3.2,59.99,600,21600];const signals=Array.from({length:68},(_,m)=>({...emptySignal(),bands:Float32Array.from({length:64},(_,i)=>m===0?0:m===1?1:m===2?.5+.5*Math.sin(i*.7):m===3?Math.cos(i*.8):+(i===m-4)),wave:Float32Array.from({length:64},(_,i)=>m===0?0:Math.sin(i*.31+m)),bass:m===0?0:(m%7)/6,sub:(m%3)/2,onset:(m%5)/4,beat:(m%4)/3,energy:(m%9)/8,high:(m%8)/7}));signals.push(emptySignal());
+for(const s of signals){assert.deepEqual(turbineSpectrum(s),old_turbineSpectrum(s));for(const [w,h] of sizes){assert.deepEqual(lakeWave(s,w,h),old_lakeWave(s,w,h));assert.deepEqual(christmasBars(w,h,s),old_christmasBars(w,h,s));for(const t of times){const b={x:w*.3,y:h*.6,w:w*.4,h:h*.11};assert.deepEqual(paperWavePoints(s,b,t),old_paperWavePoints(s,b,t));}}}for(const [w,h] of sizes)for(const t of times)assert.deepEqual(lakeReflectionRows(w,h,t),old_lakeReflectionRows(w,h,t));
+ console.log('Exact static wave, reflection and spectrum plans PASS');
+}
