@@ -13,6 +13,10 @@ export const VIOLET_TREE_HISTORY=83,VIOLET_TREE_LEAVES=15;
 export const VIOLET_TREE_LEAF_ASSET='violet-tree-leaves.png',VIOLET_TREE_LEAF_TILE=24;
 export const VIOLET_TREE_WATER_ASSET='violet-tree-water.webp';
 export const VIOLET_TREE_ART_ASSET='violet-tree-art.webp';
+export const VIOLET_TREE_ROOT_ASSET='violet-tree-roots.webp';
+export const VIOLET_TREE_ROOT_W=192,VIOLET_TREE_ROOT_H=64,VIOLET_TREE_ROOT_BINS=12;
+export const VIOLET_TREE_ROOT_RECT=Object.freeze({x:160,y:450,w:532,h:98});
+export function violetTreeRootAsset(images){const a=images?.[VIOLET_TREE_ROOT_ASSET];return a&&a.width===VIOLET_TREE_ROOT_W&&a.height===VIOLET_TREE_ROOT_H?a:null;}
 export function violetTreeArtAsset(images){const a=images?.[VIOLET_TREE_ART_ASSET];return a&&a.width===448&&a.height===224?a:null;}
 export const VIOLET_TREE_ART_RECT=Object.freeze({x:12,y:32,w:876,h:516});
 function artPoint(p){const r=VIOLET_TREE_ART_RECT;return [r.x+p[0]*r.w/896,r.y+p[1]*r.h/448];}
@@ -57,6 +61,26 @@ export function violetTreeGeneratedGraph(){
  return {edges,segments,clusters};
 }
 const GENERATED_G=violetTreeGeneratedGraph();
+const ROOT_EDGES=GENERATED_G.edges.filter(e=>e.kind==='root');
+// The raster texture uses the same exact travel time as its nearest traced
+// root, with smooth interpolation between two adjacent cached delay layers.
+export function violetTreeRootDelay(x,y){
+ let closest=Infinity,delay=0;
+ for(const e of ROOT_EDGES){const dx=e.b[0]-e.a[0],dy=e.b[1]-e.a[1],u=C(((x-e.a[0])*dx+(y-e.a[1])*dy)/(dx*dx+dy*dy)),px=e.a[0]+dx*u,py=e.a[1]+dy*u,d=(x-px)**2+(y-py)**2;if(d<closest){closest=d;delay=mix(e.start,e.end,u);}}
+ return delay;
+}
+export function violetTreeRootWeights(delay){
+ const t=C(delay/.22)*(VIOLET_TREE_ROOT_BINS-1),lo=Math.floor(t),hi=Math.min(lo+1,VIOLET_TREE_ROOT_BINS-1),a=Math.round((t-lo)*255);
+ return {lo,hi,low:255-a,high:a};
+}
+export function violetTreeRootLevels(events){return Array.from({length:VIOLET_TREE_ROOT_BINS},(_,i)=>violetTreePulse(events,.22*i/(VIOLET_TREE_ROOT_BINS-1)));}
+let ROOT_FIELD=null;
+function rootField(){
+ if(ROOT_FIELD)return ROOT_FIELD;
+ const r=VIOLET_TREE_ROOT_RECT,w=VIOLET_TREE_ROOT_W,h=VIOLET_TREE_ROOT_H,bins=Array.from({length:VIOLET_TREE_ROOT_BINS},()=>new Uint8ClampedArray(w*h));
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,q=violetTreeRootWeights(violetTreeRootDelay(r.x+(i+.5)*r.w/w,r.y+(j+.5)*r.h/h));bins[q.lo][k]=q.low;if(q.high)bins[q.hi][k]=q.high;}
+ ROOT_FIELD=bins;return bins;
+}
 export function violetTreeWaterAsset(images){const a=images?.[VIOLET_TREE_WATER_ASSET];return a&&a.width===320&&a.height===180?a:null;}
 export function violetTreeLeafAtlas(images){const a=images?.[VIOLET_TREE_LEAF_ASSET];return a&&a.width===VIOLET_TREE_LEAVES*VIOLET_TREE_LEAF_TILE&&a.height===VIOLET_TREE_LEAF_TILE?a:null;}
 export function violetTreeEvents(data,t,previous=null){
@@ -199,12 +223,33 @@ export function createVioletTreeRenderer({stageCanvas}){
   }z.restore();
   z.save();z.globalCompositeOperation='destination-in';z.drawImage(mask,0,0);z.restore();
  }
- function generatedTree(c,image){
-  if(generated?.image===image)return generated;
+ function rootTexture(c,image,treeMask){
+  const w=VIOLET_TREE_ROOT_W,h=VIOLET_TREE_ROOT_H,r=VIOLET_TREE_ROOT_RECT;
+  const source=layer(c,w,h),g=source.getContext('2d');g.drawImage(image,0,0);
+  // Keep the generated filaments on the real roots, not in the surrounding air.
+  g.save();g.globalCompositeOperation='destination-in';g.drawImage(treeMask,r.x,r.y,r.w,r.h,0,0,w,h);g.restore();
+  const field=rootField(),tiles=field.map(weights=>{
+   const alpha=layer(c,w,h),a=alpha.getContext('2d'),data=a.createImageData(w,h);
+   for(let i=0;i<weights.length;i++){const j=i*4;data.data[j]=data.data[j+1]=data.data[j+2]=255;data.data[j+3]=weights[i];}a.putImageData(data,0,0);
+   const tile=layer(c,w,h),z=tile.getContext('2d');z.drawImage(source,0,0);z.globalCompositeOperation='destination-in';z.drawImage(alpha,0,0);z.globalCompositeOperation='source-over';return tile;
+  });
+  return {source,tiles,frame:layer(c,w,h)};
+ }
+ function paintRootTexture(g,root,events){
+  if(!root||!events.length)return;
+  const levels=violetTreeRootLevels(events);if(!levels.some(v=>v>.001))return;
+  const z=root.frame.getContext('2d'),r=VIOLET_TREE_ROOT_RECT;z.clearRect(0,0,VIOLET_TREE_ROOT_W,VIOLET_TREE_ROOT_H);z.save();z.globalCompositeOperation='lighter';
+  for(let i=0;i<levels.length;i++)if(levels[i]>.001){z.globalAlpha=levels[i];z.drawImage(root.tiles[i],0,0);}z.restore();
+  g.save();g.globalCompositeOperation='screen';g.globalAlpha=.82;g.drawImage(root.frame,r.x,r.y,r.w,r.h);g.restore();
+ }
+ function generatedTree(c,image,rootImage){
+  if(generated?.image===image&&generated.rootImage===rootImage)return generated;
   const mask=layer(c),rest=layer(c),r=VIOLET_TREE_ART_RECT,m=mask.getContext('2d'),g=rest.getContext('2d');
   m.drawImage(image,r.x,r.y,r.w,r.h);g.drawImage(art.island,0,0);g.drawImage(mask,0,0);
   generatedGlow(mask,[],{},true);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();
-  generated={image,mask,rest};return generated;
+  const root=rootImage?rootTexture(c,rootImage,mask):null;
+  if(root){const rr=VIOLET_TREE_ROOT_RECT;g.save();g.globalCompositeOperation='screen';g.globalAlpha=.13;g.drawImage(root.source,rr.x,rr.y,rr.w,rr.h);g.restore();}
+  generated={image,rootImage,mask,rest,root};return generated;
  }
  return function(c,w,h,s,t,_model,images){
   if(!art){art=make(c);lit=layer(c);crownLight=layer(c);art.bark=layer(c);const bark=art.bark.getContext('2d');bark.drawImage(art.tree,0,0);bark.drawImage(art.roots,0,0);art.rest=layer(c);const rest=art.rest.getContext('2d');rest.drawImage(art.bark,0,0);rest.drawImage(art.crown,0,0);}
@@ -215,8 +260,8 @@ export function createVioletTreeRenderer({stageCanvas}){
   q.save();q.globalCompositeOperation='screen';q.fillStyle='#d6a3ec';q.globalAlpha=.55;q.fillRect(0,barGround-1,w,1);
   for(let i=0;i<128;i++){const x=(i+.5)*bw,bar=violetTreeBarStyle(a[i],BAR_SHAPE[i],maxH);if(bar.haloAlpha>.006){q.globalAlpha=bar.haloAlpha;q.drawImage(art.bars,x-bw*bar.haloWidth/2,barGround-bar.height,bw*bar.haloWidth,bar.height);}q.globalAlpha=bar.alpha;q.drawImage(art.bars,x-bw*.43,barGround-bar.height,bw*.86,bar.height);}q.restore();
   const strength=C(Math.max(s.bass||0,s.beat||0,s.onset||0)),events=s.violetTreeEvents??(strength>.15?[{age:.16,strength},{age:.64,strength:strength*.7}]:[]);let treeFrame=art.rest;
-  const generatedImage=violetTreeArtAsset(images),gen=generatedImage?generatedTree(c,generatedImage):null;
-  if(gen){treeFrame=gen.rest;if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(gen.rest,0,0);generatedGlow(gen.mask,events,s);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();}}
+  const generatedImage=violetTreeArtAsset(images),rootImage=violetTreeRootAsset(images),gen=generatedImage?generatedTree(c,generatedImage,rootImage):null;
+  if(gen){treeFrame=gen.rest;if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(gen.rest,0,0);generatedGlow(gen.mask,events,s);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();paintRootTexture(g,gen.root,events);}}
   else if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(art.bark,0,0);
   const bins=events.length?violetTreeLightGroups(events,s.mid):[];
   if(events.length){g.save();g.globalCompositeOperation='screen';g.lineCap='round';

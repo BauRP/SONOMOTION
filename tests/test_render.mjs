@@ -108,8 +108,8 @@ try {
   const filmMedia=await loadFilmDollsAssets(base,presets.find(p=>p.id==='42-film-dolls'));
   const beamMedia=await loadBeamTitleAssets(base,presets.find(p=>p.id==='45-beam-title'));
   const violetTreePreset=presets.find(p=>p.id==='46-violet-tree'),leafName='violet-tree-leaves.png';
-  const waterName='violet-tree-water.webp',treeName='violet-tree-art.webp';
-  assert.deepEqual(violetTreePreset.assets,[leafName,waterName,treeName]);
+  const waterName='violet-tree-water.webp',treeName='violet-tree-art.webp',rootName='violet-tree-roots.webp';
+  assert.deepEqual(violetTreePreset.assets,[leafName,waterName,treeName,rootName]);
   const leafResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+leafName+'?rev='+encodeURIComponent(violetTreePreset._revision));
   assert(leafResponse.ok,'packaged neural leaf atlas must be served');
   const leafImage=await loadImage(Buffer.from(await leafResponse.arrayBuffer())),violetTreeMedia={[leafName]:leafImage};
@@ -119,6 +119,9 @@ try {
   const waterImage=await loadImage(Buffer.from(await waterResponse.arrayBuffer()));assert.deepEqual([waterImage.width,waterImage.height],[320,180]);violetTreeMedia[waterName]=waterImage;
   const treeResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+treeName+'?rev='+encodeURIComponent(violetTreePreset._revision));assert(treeResponse.ok,'packaged neural tree must be served');
   const treeImage=await loadImage(Buffer.from(await treeResponse.arrayBuffer()));assert.deepEqual([treeImage.width,treeImage.height],[448,224]);violetTreeMedia[treeName]=treeImage;
+  const rootResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+rootName+'?rev='+encodeURIComponent(violetTreePreset._revision));assert(rootResponse.ok,'packaged neural roots must be served');
+  const rootImage=await loadImage(Buffer.from(await rootResponse.arrayBuffer()));assert.deepEqual([rootImage.width,rootImage.height],[192,64]);violetTreeMedia[rootName]=rootImage;
+  const rootCanvas=new Canvas(192,64),rootCtx=rootCanvas.getContext('2d');rootCtx.drawImage(rootImage,0,0);const rootPixels=readRaster(rootCtx,0,0,192,64).data;let rootClear=0,rootVisible=0;for(let j=3;j<rootPixels.length;j+=4){if(rootPixels[j]===0)rootClear++;if(rootPixels[j]>=128)rootVisible++;}assert(rootClear>4000&&rootVisible>1000,'root filaments and transparent background');
   const treeCanvas=new Canvas(448,224),treeCtx=treeCanvas.getContext('2d');treeCtx.drawImage(treeImage,0,0);const treePixels=readRaster(treeCtx,0,0,448,224).data;let clearTree=0,opaqueTree=0;for(let j=3;j<treePixels.length;j+=4){if(treePixels[j]===0)clearTree++;if(treePixels[j]>=200)opaqueTree++;}assert(clearTree>8000&&opaqueTree>20000,'tree image retains transparent exterior and visible artwork');
   const leafCanvas=new Canvas(360,24),leafCtx=leafCanvas.getContext('2d');leafCtx.drawImage(leafImage,0,0);
   const uniqueLeaves=new Set();
@@ -151,8 +154,9 @@ try {
     assert(a.length>1000&&b.length>1000,context); assert(!a.equals(b),context+' no audio reaction');
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),context+' non-deterministic');
     if(p.id==='46-violet-tree'){
-      for(const key of [leafName,waterName,treeName]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),'Independent neural contribution '+key);}
+      for(const key of [leafName,waterName,treeName,rootName]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),'Independent neural contribution '+key);}
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Neural tree preview/export mismatch');
+      const rootOnly={...quiet,violetTreeEvents:[{age:.15,strength:1}]};render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);const rootOn=canvas.toBufferSync('png');const noRoot={...sceneMedia};delete noRoot[rootName];render(ctx,p,m,rootOnly,sampleTime,w,h,noRoot);assert(!rootOn.equals(canvas.toBufferSync('png')),'Animated root texture contributes to early attack');render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);assert(rootOn.equals(canvas.toBufferSync('png')),'Root cache rebuild is deterministic');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
     if(p.id==='45-beam-title'){
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Beam title preview/export mismatch');
@@ -4099,4 +4103,13 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(let i=0;i<55;i++)for(const t of [0,1.1,15,600]){const pose=V.violetTreeLeafPose(i,t,true);assert.deepEqual(pose,V.violetTreeLeafPose(i,t,true));assert(Object.values(pose).every(Number.isFinite)&&pose.y<=548);}
  const im={width:448,height:224};assert.equal(V.violetTreeArtAsset({[V.VIOLET_TREE_ART_ASSET]:im}),im);assert.equal(V.violetTreeArtAsset({}),null);assert.equal(V.violetTreeArtAsset({[V.VIOLET_TREE_ART_ASSET]:{width:449,height:224}}),null);
  console.log('Violet tree: traced generated art graph, root-to-crown pulse and image-specific leaves PASS');
+}
+
+{
+ const V=await import('../web/violet_tree.js'),r=V.VIOLET_TREE_ROOT_RECT,w=V.VIOLET_TREE_ROOT_W,h=V.VIOLET_TREE_ROOT_H;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=V.violetTreeRootDelay(r.x+(x+.5)*r.w/w,r.y+(y+.5)*r.h/h),q=V.violetTreeRootWeights(d);assert(d>=0&&d<=.22);assert(q.lo<=q.hi&&q.hi<V.VIOLET_TREE_ROOT_BINS);assert.equal(q.low+q.high,255);assert(Math.abs(.22*(q.lo*q.low+q.hi*q.high)/255/(V.VIOLET_TREE_ROOT_BINS-1)-d)<.00005);}
+ const root=V.violetTreeGeneratedGraph().edges.filter(e=>e.kind==='root');for(const e of root){assert(Math.abs(V.violetTreeRootDelay(...e.a)-e.start)<1e-10||e.start===0);assert(Math.abs(V.violetTreeRootDelay(...e.b)-e.end)<1e-10);}
+ const l=(age)=>V.violetTreeRootLevels([{age,strength:1}]);assert(l(.12)[0]>.99&&l(.12).at(-1)===0);assert(l(.22*.99+.12).at(-1)>.99&&l(.22*.99+.12)[0]===0);assert(V.violetTreeRootLevels([]).every(v=>!v));assert(l(1).every(v=>!v));
+ const im={width:192,height:64};assert.equal(V.violetTreeRootAsset({[V.VIOLET_TREE_ROOT_ASSET]:im}),im);assert.equal(V.violetTreeRootAsset({}),null);assert.equal(V.violetTreeRootAsset({[V.VIOLET_TREE_ROOT_ASSET]:{width:192,height:63}}),null);
+ console.log('Violet tree: independent generated root texture, spatial pulse interpolation and silence PASS');
 }
