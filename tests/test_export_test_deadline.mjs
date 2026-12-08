@@ -31,3 +31,13 @@ try{await assert.rejects(encoder.finish(),/encoder exited: 7/);}finally{await en
 encoder=startMediaEncoder(process.execPath+'.missing-sono-encoder',[],{timeout:3000,label:'missing'});
 try{await assert.rejects(encoder.finish(),/encoder exited/);}finally{await encoder.close();}
 console.log('Streaming encoder: success, blocked stdin, stalled finalization, failed and missing child PASS');
+
+import {ChildProcess} from 'node:child_process';
+{
+ const orig=ChildProcess.prototype.once;let peak=0,calls=0;
+ ChildProcess.prototype.once=function(event,fn){const result=orig.call(this,event,fn);if(event==='close'){calls++;peak=Math.max(peak,this.listenerCount('close'));}return result;};
+ const stream=startMediaEncoder(process.execPath,['-e','let n=0;process.stdin.on("data",b=>n+=b.length);process.stdin.on("end",()=>{if(n!==2048*4096)process.exitCode=3})'],{timeout:3000});
+ try{for(let i=0;i<2048;i++)await stream.write(Buffer.alloc(4096));await stream.finish();assert.equal(calls,2049);assert.equal(peak,2);await assert.rejects(stream.write(Buffer.alloc(1)),/already closed/);}
+ finally{try{await stream.close();}finally{ChildProcess.prototype.once=orig;}}
+}
+console.log('Long streaming encoder: 2048 writes, exact input length, maximum two close listeners PASS');

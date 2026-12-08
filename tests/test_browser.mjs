@@ -38,6 +38,7 @@ try{
  const projectHeader=Buffer.from(JSON.stringify({version:1,preset:projectPreset.id,revision:projectPreset._revision,options:{aspect:'landscape',resolution:'1080',fps:'60',quality:'high'},texts:[],media:[{kind:'photo',id:projectPreset.id,revision:projectPreset._revision,field:projectPreset.images[0].id,type:'image/png',size:projectPhoto.length}],appearance:[]}));
  const projectLength=Buffer.alloc(4);projectLength.writeUInt32BE(projectHeader.length);
  const projectFile=Buffer.concat([Buffer.from('SONOPROJECT1\n'),projectLength,projectHeader,projectPhoto]);
+ await page.waitForFunction(()=>!document.getElementById('snapshot').disabled);
  const beforeProjectScene=await page.locator('#sceneName').textContent();
  await page.evaluate(()=>{
   const decode=HTMLImageElement.prototype.decode, timer=window.setTimeout, revoke=URL.revokeObjectURL;
@@ -54,6 +55,30 @@ try{
   assert(!await page.locator('#refresh').isDisabled());
  }finally{await page.evaluate(()=>{const p=window.__projectPhotoProbe;HTMLImageElement.prototype.decode=p.decode;window.setTimeout=p.timer;URL.revokeObjectURL=p.revoke;delete window.__projectPhotoProbe;});}
  console.log('Project photo decode deadline: original scene retained, URL revoked, UI unlocked PASS');
+ // A lost PNG callback must not issue a second request or keep capture locked.
+ const existingSnapshots=new Set(readdirSync(info.output).filter(name=>name.endsWith('.png')));
+ await page.waitForFunction(()=>!document.getElementById('snapshot').disabled);
+ const captureProbe=await page.evaluate(async()=>{
+  const canvas=document.getElementById('preview'),button=document.getElementById('snapshot');
+  const original=canvas.toBlob,timer=window.setTimeout;let calls=0,late;
+  canvas.toBlob=callback=>{calls++;late=callback;};
+  window.setTimeout=function(fn,ms,...args){return timer.call(window,fn,ms===15000&&String(fn).includes('Ресурс не отвечает')?50:ms,...args);};
+  try{
+   const first=button.onclick(),locked=button.disabled;await button.onclick();await first;
+   const unlocked=!button.disabled,failed=document.getElementById('status').textContent;
+   late(new Blob(['late callback']));await Promise.resolve();
+   return {calls,locked,unlocked,failed};
+  }finally{canvas.toBlob=original;window.setTimeout=timer;}
+ });
+ assert.equal(captureProbe.calls,1);assert(captureProbe.locked&&captureProbe.unlocked);
+ assert.match(captureProbe.failed,/Ресурс не отвечает/);
+ assert.deepEqual(readdirSync(info.output).filter(name=>name.endsWith('.png')).sort(),[...existingSnapshots].sort());
+ await page.locator('#snapshot').click();
+ await page.waitForFunction(()=>!document.getElementById('snapshot').disabled&&document.getElementById('status').textContent.startsWith('Снимок сохранён:'),{},{timeout:35000});
+ const newSnapshots=readdirSync(info.output).filter(name=>name.endsWith('.png')&&!existingSnapshots.has(name));
+ assert.equal(newSnapshots.length,1);const snapshotPath=join(info.output,newSnapshots[0]);
+ assert.equal(readFileSync(snapshotPath).subarray(0,8).toString('hex'),'89504e470d0a1a0a');rmSync(snapshotPath);
+ console.log('Snapshot: stalled callback, duplicate click, late callback and successful actual PNG retry PASS');
  // Compact header, no duplicate music or import controls. Keep the only
  // music chooser and existing catalog refresh semantics.
  assert.equal(await page.locator('#chooseMusicTop,#choosePreset,#presetFile,.catalog-import').count(),0);

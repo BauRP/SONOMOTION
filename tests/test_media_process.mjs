@@ -11,10 +11,10 @@ export function runMedia(command, args, {timeout=MEDIA_TIMEOUT_MS}={}) {
 export function startMediaEncoder(command,args,{timeout=MEDIA_TIMEOUT_MS,label=command}={}){
  if(!Number.isSafeInteger(timeout)||timeout<=0)throw new RangeError('Invalid media process timeout');
  const child=spawn(command,args,{stdio:['pipe','ignore','inherit'],windowsHide:true});
- let closed=false, failure=null, ended=false;
+ let closed=false, failure=null, ended=false, closedResult=null;
  const done=new Promise(resolve=>{
   child.on('error',e=>{failure=e;});
-  child.once('close',(code,signal)=>{closed=true;resolve({code,signal,error:failure});});
+  child.once('close',(code,signal)=>{closed=true;closedResult={code,signal,error:failure};resolve(closedResult);});
  });
  child.stdin.on('error',()=>{});
  const stop=()=>{if(!closed&&child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');};
@@ -27,8 +27,15 @@ export function startMediaEncoder(command,args,{timeout=MEDIA_TIMEOUT_MS,label=c
  return {
   async write(bytes){
    if(ended)throw Error(label+' encoder input already closed');
-   try{await bounded(Promise.race([new Promise((resolve,reject)=>child.stdin.write(bytes,e=>e?reject(e):resolve())),done.then(result=>{throw exited(result);})]),'frame write');}
+   if(closedResult)throw exited(closedResult);
+   let onClose;
+   // Remove this frame's listener immediately; no pending promise per old frame.
+   try{await bounded(new Promise((resolve,reject)=>{
+    onClose=()=>reject(exited(closedResult));child.once('close',onClose);
+    child.stdin.write(bytes,e=>e?reject(e):resolve());
+   }),'frame write');}
    catch(e){stop();throw e;}
+   finally{if(onClose)child.removeListener('close',onClose);}
   },
   async finish(){
    if(!ended){ended=true;child.stdin.end();}
