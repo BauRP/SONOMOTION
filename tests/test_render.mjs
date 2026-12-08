@@ -3906,3 +3906,15 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const a=capture(quiet),b=capture({...quiet,violetTreeEvents:[{age:.5,strength:1}]});assert(!a.equals(b));assert(a.equals(capture(quiet)));
  console.log('Violet tree: tapered bark, layered blossoms and thickness-scaled light PASS');
 }
+
+// Violet tree: projected water, quiet cache and equivalent event grouping.
+{
+ const V=await import('../web/violet_tree.js');const l=V.violetTreeLayout(640,360),depth=360-l.ground;
+ let edge=l.ground;for(let i=0;i<64;i++){const r=V.violetTreeWaterRow(i,64,l.ground,depth,640,2,.8,l.ground,.6);assert(Math.abs(r.sy+r.sourceH-edge)<1e-7);edge=r.sy;}
+ assert(Math.abs(l.ground-edge-depth*1.55)<1e-7);assert.equal(V.violetTreeBarStyle(0,1,100).haloAlpha,0);assert.equal(V.violetTreeBarStyle(1,1,100).height,100);
+ for(let i=0;i<=125;i++){const events=[{age:i/100,strength:.8},{age:i/100+.12,strength:.6}],bins=V.violetTreeLightBins(events,.5),groups=V.violetTreeLightGroups(events,.5);for(let j=0;j<16;j++){assert.equal(bins[j].length,groups[j].flat().length);assert(groups[j].every((g,k)=>g.every(e=>(e.width>=24?2:e.width>=6?1:0)===k)));}}
+ const renderer=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),c=new Canvas(640,360),g=c.getContext('2d'),quiet={bands:new Float32Array(64),violetTreeEvents:[]};
+ const capture=s=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,5);return Buffer.from(readRaster(g,0,0,640,360).data);};
+ const a=capture(quiet),b=capture({...quiet,violetTreeEvents:[{age:.12,strength:1}]});assert(!a.equals(b));assert(a.equals(capture(quiet)));
+ console.log('Violet tree: projected reflection, grouped light and reusable quiet composition PASS');
+}
