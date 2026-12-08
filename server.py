@@ -8,7 +8,7 @@ from export_frames import validate_frames, verify_encoded_frames, verify_mp4
 from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
-from upload_stream import receive_upload
+from upload_stream import receive_upload, discard_upload
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 FONT_SPEC=json.loads((ROOT/'web'/'fonts.json').read_text(encoding='utf-8')) if (ROOT/'web'/'fonts.json').is_file() else {'fonts':[]}
 FONT_FILES={f['id']:f for f in FONT_SPEC['fonts']}
@@ -1057,17 +1057,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try: remaining=self.body_length(limits[path])-self._body_received
         except ValueError: return
         if remaining<=0: return
-        old_timeout=self.connection.gettimeout(); deadline=time.monotonic()+10
-        try:
-            while remaining>0:
-                left=deadline-time.monotonic()
-                if left<=0: break
-                self.connection.settimeout(min(2,left))
-                chunk=self.rfile.read1(min(remaining,64*1024))
-                if not chunk: break
-                remaining-=len(chunk)
-        except OSError: pass
-        finally: self.connection.settimeout(old_timeout)
+        if not discard_upload(self.connection,self.rfile,remaining,require_running):
+            self.close_connection=True
     def get_body(self,limit):
         n=self.body_length(limit)
         timeout=self.connection.gettimeout()

@@ -43,3 +43,20 @@ def receive_upload(connection, reader, size, timeout, check_running, consume, *,
         check_running()
     finally:
         connection.settimeout(previous)
+
+
+def discard_upload(connection, reader, size, check_running, *, idle_timeout=2, total_timeout=10):
+    """Best-effort drain of a rejected request, bounded by idle and total time."""
+    deadline = time.monotonic() + total_timeout
+
+    def check():
+        check_running()
+        if time.monotonic() >= deadline:
+            raise TimeoutError('Истекло время передачи данных')
+
+    try:
+        receive_upload(connection, reader, size, idle_timeout, check,
+                       lambda _: None, idle=True)
+        return True
+    except (OSError, ValueError):
+        return False
