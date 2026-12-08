@@ -73,7 +73,7 @@ jobs:
               'tests/raster_snapshot.mjs', 'tests/review_bitmap.mjs', 'tests/test_review_bitmap.mjs', 'web/*.js', 'web/*.webp',
               'web/*.jpg', 'web/*.png', 'web/*.css', 'web/fonts.json',
               'prepare_fonts.py', 'make_presets.py', 'server.py',
-              'tests/*asset*.mjs', 'tests/cyan_crowd_art.mjs', 'tests/retro_art.mjs',
+              'tests/*asset*.mjs', 'tests/*_art.mjs',
               '.github/workflows/windows.yml',
           )
           art = common + ('.github/workflows/social-art.yml', 'tests/test_social_art.mjs')

@@ -1002,8 +1002,7 @@ function pruneStockThumbnails(){
  }
 }
 function stockThumbnail(p,asset){
- const allowed=p.id==='45-beam-title'&&p.scene==='beamTitle'&&/^beam-title-(?:floor|metal|rays|spectrum)\.png$/.test(asset)||p.id==='44-thunder-letters'&&p.scene==='thunderLetters'&&/^thunder-(?:artist|bolts|cloud|sky|title)\.webp$/.test(asset)||p.id==='43-neon-dance'&&p.scene==='neonDance'&&/^neon-dance-(?:city|floor|rig|spectrum)\.webp$/.test(asset)||p.id==='42-film-dolls'&&p.scene==='filmDolls'&&/^film-(?:doll|stage)-(?:bass|mid|high)\.webp$/.test(asset)||p.id==='38-violet-orbit'&&p.scene==='violetOrbit'&&['violet-orbit-puck.webp','violet-orbit-atmosphere.webp','violet-orbit-optics.webp'].includes(asset)||p.id==='35-sunset-vinyl'&&p.scene==='sunsetVinyl'&&["sunset-vinyl-cover.webp","sunset-vinyl-sleeve.webp","sunset-vinyl-record.webp"].includes(asset)||p.id==='36-crimson-vinyl'&&p.scene==='crimsonVinyl'&&["crimson-vinyl-record.webp","crimson-vinyl-label.webp","crimson-vinyl-portrait.webp"].includes(asset)||p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&['cyan-crowd-art.webp','cyan-crowd-people.webp','cyan-crowd-detail.webp'].includes(asset)||p.id==='34-retro-lights'&&p.scene==='retroLights'&&asset==='retro-art.webp'||p.id==='33-neon-hex'&&p.scene==='neonHex'&&['neon-hex-dj.webp','neon-hex-effects.webp'].includes(asset)||p.id==='32-blue-rock'&&p.scene==='blueRock'&&asset==='blue-rock-art.webp'||p.id==='31-mystic-candle'&&p.scene==='mysticCandle'&&['mystic-room.webp','mystic-objects.webp','mystic-weather.webp'].includes(asset)||p.id==='30-storm-haze'&&p.scene==='stormHaze'&&asset==='storm-art.webp'||p.id==='29-alpine-resonance'&&p.scene==='alpineResonance'&&asset==='alpine-art.webp'||p.id==='28-moonlit-resonance'&&p.scene==='moonlitResonance'&&asset==='moonlit-art.webp'||p.id==='39-santa-beat'&&p.scene==='santaBeat'&&asset==='santa-art.webp'||p.id==='17-backstage'&&p.scene==='backstage'&&asset==='backstage-generated.jpg'||p.id==='19-dark-waters'&&p.scene==='darkWaters'&&['dark-sky.jpg','dark-boat.webp'].includes(asset)||p.id==='09-cassette'&&p.scene==='cassette'&&asset==='cassette-art.webp'||p.id==='14-lake'&&p.scene==='lake'&&asset==='lake-person.webp'||p.id==='15-christmas'&&p.scene==='christmas'&&asset==='christmas-art.webp'||p.id==='23-chrome-dj'&&p.scene==='chromeDj'&&asset==='chrome-dj-art.webp'||p.id==='02-sunset'&&p.scene==='sunset'&&asset==='sunset-water.jpg'||p.id==='04-club'&&p.scene==='club'&&asset==='club-driver.jpg'||p.id==='06-hud'&&p.scene==='hud'&&asset==='hud-generated.jpg';
- if(!allowed||!p.assets?.includes(asset))return null;
+ if(!isCatalogStockAsset(p,asset)||!p.assets?.includes(asset))return null;
  const key=p.id+'/'+asset,old=stockThumbnails.get(key);
  if(old?.revision===p._revision)return old.ready?old.image:null;
  const image=new Image(),entry={revision:p._revision,image,ready:false,settled:false};stockThumbnails.set(key,entry);
@@ -1011,20 +1010,10 @@ function stockThumbnail(p,asset){
  const settled=ok=>{
   if(stockThumbnails.get(key)!==entry||!all.some(x=>x.id===p.id&&x._revision===entry.revision))return;
   entry.ready=ok;entry.settled=true;
-  if(p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^cyan-crowd-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  const beam=p.id==='45-beam-title'&&p.scene==='beamTitle';
-  if(beam&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^beam-title-.*\.png$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  const thunder=p.id==='44-thunder-letters'&&p.scene==='thunderLetters';
-  if(thunder&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^thunder-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  const dance=p.id==='43-neon-dance'&&p.scene==='neonDance';
-  if(dance&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^neon-dance-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  const film=p.id==='42-film-dolls'&&p.scene==='filmDolls';
-  if(film&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^film-(?:doll|stage)-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  const violet=p.id==='38-violet-orbit'&&p.scene==='violetOrbit';
-  if(violet&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^violet-orbit-.*\.webp$/.test(name)&&(!x?.settled||x.revision!==p._revision);}))return;
-  const vinyl=isVinylStockAsset(p,asset);
-  if(vinyl&&p.assets.some(name=>{if(!isVinylStockAsset(p,name))return false;const x=stockThumbnails.get(p.id+'/'+name);return !x?.settled||x.revision!==p._revision;}))return;
-  if(ok||p.id==='37-cyan-crowd'||vinyl||violet||film||dance||thunder||beam)scheduleArtworkRefresh();
+  // Wait for the exact revision's requested stock layers, including failures.
+  // A failed decode must also refresh the thumbnail so its fallback can render.
+  if(p.assets.some(name=>{if(!isCatalogStockAsset(p,name))return false;const x=stockThumbnails.get(p.id+'/'+name);return x?.revision===p._revision&&!x.settled;}))return;
+  scheduleArtworkRefresh();
  };
  const decodeController=new AbortController();
  entry.promise=waitAsset(image.decode(),decodeController.signal).then(()=>{settled(true);return true;},()=>{image.removeAttribute('src');settled(false);return false;});
@@ -1032,7 +1021,42 @@ function stockThumbnail(p,asset){
 }
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
-const catalogStockAssets=new Set(["violet-tree-roots.webp","violet-tree-art.webp","violet-tree-water.webp","violet-tree-leaves.png","beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png",'thunder-artist.webp','thunder-bolts.webp','thunder-cloud.webp','thunder-sky.webp','thunder-title.webp','neon-dance-city.webp','neon-dance-floor.webp','neon-dance-rig.webp','neon-dance-spectrum.webp','film-doll-bass.webp','film-doll-high.webp','film-doll-mid.webp','film-stage-bass.webp','film-stage-high.webp','film-stage-mid.webp','violet-orbit-puck.webp','violet-orbit-atmosphere.webp','violet-orbit-optics.webp','sunset-vinyl-cover.webp','sunset-vinyl-sleeve.webp','sunset-vinyl-record.webp','crimson-vinyl-record.webp','crimson-vinyl-label.webp','crimson-vinyl-portrait.webp','santa-art.webp','backstage-generated.jpg','dark-sky.jpg','dark-boat.webp','cassette-art.webp','lake-person.webp','christmas-art.webp','chrome-dj-art.webp','sunset-water.jpg','club-driver.jpg','hud-generated.jpg','silver-orbit-cover.webp','turbine-atlas.webp','night-drive-art.webp','moon-drift-art.webp','midnight-lyrics-art.webp','moonlit-art.webp','alpine-art.webp','storm-art.webp','mystic-room.webp','mystic-objects.webp','mystic-weather.webp','blue-rock-art.webp','neon-hex-dj.webp','neon-hex-effects.webp','retro-art.webp','cyan-crowd-art.webp','cyan-crowd-people.webp','cyan-crowd-detail.webp']);
+const catalogStockAssets=new Map([
+ ["02-sunset", {scene:"sunset",assets:new Set(["sunset-water.jpg"])}],
+ ["04-club", {scene:"club",assets:new Set(["club-driver.jpg"])}],
+ ["06-hud", {scene:"hud",assets:new Set(["hud-generated.jpg"])}],
+ ["09-cassette", {scene:"cassette",assets:new Set(["cassette-art.webp"])}],
+ ["14-lake", {scene:"lake",assets:new Set(["lake-person.webp"])}],
+ ["15-christmas", {scene:"christmas",assets:new Set(["christmas-art.webp"])}],
+ ["17-backstage", {scene:"backstage",assets:new Set(["backstage-generated.jpg"])}],
+ ["19-dark-waters", {scene:"darkWaters",assets:new Set(["dark-sky.jpg","dark-boat.webp"])}],
+ ["22-silver-orbit", {scene:"silverOrbit",assets:new Set(["silver-orbit-cover.webp"])}],
+ ["23-chrome-dj", {scene:"chromeDj",assets:new Set(["chrome-dj-art.webp"])}],
+ ["24-turbine-corridor", {scene:"turbineCorridor",assets:new Set(["turbine-atlas.webp"])}],
+ ["25-night-drive", {scene:"nightDrive",assets:new Set(["night-drive-art.webp"])}],
+ ["26-moon-drift", {scene:"moonDrift",assets:new Set(["moon-drift-art.webp"])}],
+ ["27-midnight-lyrics", {scene:"midnightLyrics",assets:new Set(["midnight-lyrics-art.webp"])}],
+ ["28-moonlit-resonance", {scene:"moonlitResonance",assets:new Set(["moonlit-art.webp"])}],
+ ["29-alpine-resonance", {scene:"alpineResonance",assets:new Set(["alpine-art.webp"])}],
+ ["30-storm-haze", {scene:"stormHaze",assets:new Set(["storm-art.webp"])}],
+ ["31-mystic-candle", {scene:"mysticCandle",assets:new Set(["mystic-room.webp","mystic-objects.webp","mystic-weather.webp"])}],
+ ["32-blue-rock", {scene:"blueRock",assets:new Set(["blue-rock-art.webp"])}],
+ ["33-neon-hex", {scene:"neonHex",assets:new Set(["neon-hex-dj.webp","neon-hex-effects.webp"])}],
+ ["34-retro-lights", {scene:"retroLights",assets:new Set(["retro-art.webp"])}],
+ ["35-sunset-vinyl", {scene:"sunsetVinyl",assets:new Set(["sunset-vinyl-cover.webp","sunset-vinyl-sleeve.webp","sunset-vinyl-record.webp"])}],
+ ["36-crimson-vinyl", {scene:"crimsonVinyl",assets:new Set(["crimson-vinyl-record.webp","crimson-vinyl-label.webp","crimson-vinyl-portrait.webp"])}],
+ ["37-cyan-crowd", {scene:"cyanCrowd",assets:new Set(["cyan-crowd-art.webp","cyan-crowd-people.webp","cyan-crowd-detail.webp"])}],
+ ["38-violet-orbit", {scene:"violetOrbit",assets:new Set(["violet-orbit-puck.webp","violet-orbit-atmosphere.webp","violet-orbit-optics.webp"])}],
+ ["39-santa-beat", {scene:"santaBeat",assets:new Set(["santa-art.webp"])}],
+ ["40-digital-floor", {scene:"digitalFloor",assets:new Set(["digital-floor-art.webp"])}],
+ ["41-alien-chamber", {scene:"alienChamber",assets:new Set(["alien-chamber-liquid.webp","alien-chamber-person.webp","alien-chamber-room.webp","alien-chamber-shell.webp","alien-chamber-steam-left.webp","alien-chamber-steam-right.webp"])}],
+ ["42-film-dolls", {scene:"filmDolls",assets:new Set(["film-doll-bass.webp","film-doll-high.webp","film-doll-mid.webp","film-stage-bass.webp","film-stage-high.webp","film-stage-mid.webp"])}],
+ ["43-neon-dance", {scene:"neonDance",assets:new Set(["neon-dance-city.webp","neon-dance-floor.webp","neon-dance-rig.webp","neon-dance-spectrum.webp"])}],
+ ["44-thunder-letters", {scene:"thunderLetters",assets:new Set(["thunder-artist.webp","thunder-bolts.webp","thunder-cloud.webp","thunder-sky.webp","thunder-title.webp"])}],
+ ["45-beam-title", {scene:"beamTitle",assets:new Set(["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png"])}],
+ ["46-violet-tree", {scene:"violetTree",assets:new Set(["violet-tree-leaves.png","violet-tree-water.webp","violet-tree-art.webp","violet-tree-roots.webp"])}],
+]);
+function isCatalogStockAsset(p,asset){const stock=catalogStockAssets.get(p.id);return stock?.scene===p.scene&&stock.assets.has(asset);}
 function buildCatalog(){
  const [tw,th]=currentCatalogDimensions();
  const cat=$('catalog'),flat=$('catalogFlat'),live=new Set(all.map(p=>p.id)),count=$('count');flat.hidden=catalogMode!=='all';if(count.textContent!==String(all.length))count.textContent=String(all.length);
@@ -1043,16 +1067,14 @@ function buildCatalog(){
   const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==(exporting||resettingProject))button.disabled=exporting||resettingProject;const localizedName=presetText(p,p.name);if(label.textContent!==localizedName)label.textContent=localizedName;syncPresetAccess(button,p);button.onclick=async()=>{if(exporting||resettingProject||fontPending>0)return;if(isPremiumPreset(p)){requestPremiumPreset(p);return;}if(readyAssets&&selected?.id===p.id&&selected?._revision===p._revision)return;const before=selected?{id:selected.id,revision:selected._revision}:null;await select(p);if(before&&before.id!==p.id&&selected?.id===p.id)recordHistory({action:'selection',before,after:{id:p.id,revision:p._revision}});};
   const grid=catalogMode==='all'?$('catalogFlat'):categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
   const m=model(p),im=sceneImages(p);
-  for(const asset of p.assets||[])if(catalogStockAssets.has(asset)&&!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
-  // Avoid expensive incomplete/fallback crowd redraws while its independent artwork decodes.
-  if(p.id==='37-cyan-crowd'&&p.scene==='cyanCrowd'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^cyan-crowd-.*\.webp$/.test(name)&&!im[name]&&x?.revision===p._revision&&!x.settled;}))continue;
-  if(p.id==='38-violet-orbit'&&p.scene==='violetOrbit'&&p.assets.some(name=>{const x=stockThumbnails.get(p.id+'/'+name);return /^violet-orbit-.*\.webp$/.test(name)&&!im[name]&&x?.revision===p._revision&&!x.settled;}))continue;
-  // A vinyl thumbnail is rendered once its three independent stock images settle.
-  if(p.assets?.some(name=>{if(!isVinylStockAsset(p,name)||im[name])return false;const x=stockThumbnails.get(p.id+'/'+name);return x?.revision===p._revision&&!x.settled;}))continue;
+  for(const asset of p.assets||[])if(isCatalogStockAsset(p,asset)&&!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
+  // Do not draw expensive procedural fallbacks while real stock images decode.
+  // Keep the thumbnail dimensions correct even during an aspect-ratio change.
+  if(thumb.width!==tw||thumb.height!==th){thumb.width=tw;thumb.height=th;e.key=null;e.refs=[];}
+  if(p.assets?.some(name=>{if(!isCatalogStockAsset(p,name)||im[name])return false;const x=stockThumbnails.get(p.id+'/'+name);return x?.revision===p._revision&&!x.settled;}))continue;
   const refs=Object.entries(im).map(([k,v])=>[k,mediaIdentity(v)]).sort(([a],[b])=>a.localeCompare(b)),key=JSON.stringify([p._revision,p.scene,m,m[APPEARANCE],catalogFontVersion,tw,th]);
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;
-  if(thumb.width!==tw||thumb.height!==th){thumb.width=tw;thumb.height=th;}
   const s=emptySignal();s.bass=.54;s.mid=.43;s.high=.48;s.energy=.5;s.beat=.35;s.bands=Float32Array.from({length:64},(_,i)=>.15+.46*Math.abs(Math.sin(i*.34))*Math.exp(-i/95));s.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.65)*.23);
   try{render(thumb.getContext('2d'),p,m,s,p.scene==='sunsetVinyl'?3.2:1.4,tw,th,im,{preview:true});button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title=tr('Ошибка миниатюры: ')+err.message;e.key=null;e.refs=[];}
  }

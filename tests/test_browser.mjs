@@ -17,7 +17,12 @@ try{
  browser=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base);
+ const stockCatalog=(await (await fetch(base+'/api/presets')).json()).presets;
+ const stockMedia=stockCatalog.flatMap(p=>(p.assets||[]).filter(name=>/\.(png|jpe?g|webp)$/i.test(name)).map(name=>[p.id,name,p._revision]));
+ assert.equal(stockMedia.length,68,'Expected stock image inventory');
+ const pendingStock=stockMedia.map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
+ await Promise.all([page.goto(base),...pendingStock]);
+ console.log('Browser: every packaged stock catalog image requested at its exact revision before selection PASS');
  await page.waitForFunction(()=>{const img=document.querySelector('.brand img.mark');return img?.complete && img.naturalWidth===1024 && img.naturalHeight===1024;});
  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'sonomotion.png');
  const brandResponse=await fetch(base+'/sonomotion.png');assert(brandResponse.ok);assert(['image/png','image/webp'].includes(brandResponse.headers.get('content-type')));
