@@ -114,7 +114,7 @@ try{
  try{
   await premiumPage.route('**/app.js',async route=>{
    const response=await route.fetch(),src=await response.text(),marker='const premiumPresetIds=new Set();';
-   assert(src.includes(marker));await route.fulfill({response,body:src.replace(marker,"const premiumPresetIds=new Set(['05-halo']);")});
+   assert(src.includes(marker));const assetMarker='function loadAssets(p){';assert(src.includes(assetMarker));await route.fulfill({response,body:src.replace(marker,"const premiumPresetIds=new Set(['05-halo']);").replace(assetMarker,assetMarker+"if(window.__failProjectAssets)return Promise.reject(Error('injected project asset failure'));")});
   });
   await premiumPage.goto(base);
   await premiumPage.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
@@ -131,6 +131,24 @@ try{
   assert.match(await premiumPage.locator('#status').textContent(),/Покупка пока недоступна/);
   await premiumPage.locator('#catalogCategories').click();await openCategory(premiumPage,'05-halo');
   assert(await marked.locator('.preset-crown').isVisible());
+  // Failed scene preparation must never be overwritten by a project success message.
+  await premiumPage.waitForFunction(()=>!document.getElementById('snapshot').disabled);
+  await premiumPage.evaluate(()=>{window.__failProjectAssets=true;});
+  await premiumPage.locator('#projectFile').setInputFiles({name:'asset-failure.sonoproject',mimeType:'application/octet-stream',buffer:projectFile});
+  await premiumPage.waitForFunction(()=>!document.getElementById('projectFile').disabled&&document.getElementById('status').textContent.includes('injected project asset failure'),{},{timeout:30000});
+  assert(await premiumPage.locator('#snapshot').isDisabled());
+  await premiumPage.evaluate(()=>{window.__failProjectAssets=false;});
+  await premiumPage.locator('#refresh').click();
+  await premiumPage.waitForFunction(()=>!document.getElementById('snapshot').disabled,{},{timeout:30000});
+  await premiumPage.evaluate(()=>{window.__failProjectAssets=true;});
+  premiumPage.once('dialog',dialog=>dialog.accept());
+  await premiumPage.locator('#newProject').click();
+  await premiumPage.waitForFunction(()=>!document.getElementById('newProject').disabled&&document.getElementById('status').textContent.includes('injected project asset failure'),{},{timeout:30000});
+  assert(await premiumPage.locator('#snapshot').isDisabled());
+  await premiumPage.evaluate(()=>{window.__failProjectAssets=false;});
+  await premiumPage.locator('#refresh').click();
+  await premiumPage.waitForFunction(()=>!document.getElementById('snapshot').disabled,{},{timeout:30000});
+  console.log('Project scene failures remain visible; refresh recovers after open and reset PASS');
  }finally{await premiumPage.close();}
  console.log('Browser: compact header, removed import/music duplicate, all-free catalog and isolated future premium marker PASS');
 
