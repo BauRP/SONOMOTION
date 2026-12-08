@@ -3911,10 +3911,19 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
 {
  const V=await import('../web/violet_tree.js');const l=V.violetTreeLayout(640,360),depth=360-l.ground;
  let edge=l.ground;for(let i=0;i<64;i++){const r=V.violetTreeWaterRow(i,64,l.ground,depth,640,2,.8,l.ground,.6);assert(Math.abs(r.sy+r.sourceH-edge)<1e-7);edge=r.sy;}
- assert(Math.abs(l.ground-edge-depth*1.55)<1e-7);assert.equal(V.violetTreeBarStyle(0,1,100).haloAlpha,0);assert.equal(V.violetTreeBarStyle(1,1,100).height,100);
+ assert(Math.abs(l.ground-edge-depth*1.08)<1e-7);assert.equal(V.violetTreeBarStyle(0,1,100).haloAlpha,0);assert.equal(V.violetTreeBarStyle(1,1,100).height,100);
  for(let i=0;i<=125;i++){const events=[{age:i/100,strength:.8},{age:i/100+.12,strength:.6}],bins=V.violetTreeLightBins(events,.5),groups=V.violetTreeLightGroups(events,.5);for(let j=0;j<16;j++){assert.equal(bins[j].length,groups[j].flat().length);assert(groups[j].every((g,k)=>g.every(e=>(e.width>=24?2:e.width>=6?1:0)===k)));}}
  const renderer=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),c=new Canvas(640,360),g=c.getContext('2d'),quiet={bands:new Float32Array(64),violetTreeEvents:[]};
  const capture=s=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,5);return Buffer.from(readRaster(g,0,0,640,360).data);};
  const a=capture(quiet),b=capture({...quiet,violetTreeEvents:[{age:.12,strength:1}]});assert(!a.equals(b));assert(a.equals(capture(quiet)));
  console.log('Violet tree: projected reflection, grouped light and reusable quiet composition PASS');
+}
+
+// Violet tree: inner and outer branch attachment and safe expanded crown.
+{
+ const V=await import('../web/violet_tree.js'),graph=V.violetTreeGraph();
+ for(const e of graph.edges){if(e.kind!=='twig')continue;const prior=graph.edges.some(p=>p!==e&&p.end===e.start&&p.b[0]===e.a[0]&&p.b[1]===e.a[1]);if(prior)continue;assert(graph.edges.some(p=>p.kind==='branch'&&p.start<e.start&&p.end>e.start&&Math.hypot(...V.violetTreePoint(p,(e.start-p.start)/(p.end-p.start)).map((v,i)=>v-e.a[i]))<1e-7),'Twig must attach to its actual curved parent');}
+ assert.equal(V.violetTreeBarStyle(1,1,100).haloAlpha,.33);
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){const l=V.violetTreeLayout(w,h);let edge=l.ground;for(let i=0;i<64;i++){const q=V.violetTreeWaterRow(i,64,l.ground,h-l.ground,w,3,.7,l.ground,.8);assert(Math.abs(q.sy+q.sourceH-edge)<1e-7);assert(q.alpha>=0&&q.alpha<=1);edge=q.sy;}assert(Math.abs(l.ground-edge-Math.min(l.ground*.98,(h-l.ground)*1.08))<1e-7);}
+ console.log('Violet tree: curved inner branches and calibrated water projection PASS');
 }
