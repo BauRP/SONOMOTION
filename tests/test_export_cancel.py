@@ -173,29 +173,7 @@ with tempfile.TemporaryDirectory() as temp:
         else: assert not errors and results==[800/24000] and (root/'ok').read_bytes()==b'music'
 print('Cross-volume source copying: nonblocking lock, deferred cleanup, failed copy PASS')
 
-# The actual upload method must restore the socket timeout on success
-# and failure, and must not keep waiting forever for a stalled client.
 from server import Handler, EXPORT_WRITE_TIMEOUT
-class FakeConnection:
-    def __init__(self): self.timeout=None; self.history=[]
-    def gettimeout(self): return self.timeout
-    def settimeout(self,value): self.timeout=value; self.history.append(value)
-class FakeUpload:
-    def __init__(self,fail=False): self.connection=FakeConnection(); self.fail=fail
-    def body_length(self,limit): return 5
-    def read_body_chunk(self,n):
-        assert self.connection.timeout==EXPORT_WRITE_TIMEOUT
-        if self.fail: raise TimeoutError('stalled upload')
-        return b'music'
-with tempfile.TemporaryDirectory() as temp:
-    dest=pathlib.Path(temp)/'upload'
-    for fail in (False,True):
-        upload=FakeUpload(fail)
-        try: Handler.save_body(upload,dest,1024)
-        except ValueError as exc: assert fail and 'Передача файла прервана' in str(exc)
-        else: assert not fail and dest.read_bytes()==b'music'
-        assert upload.connection.history==[EXPORT_WRITE_TIMEOUT,None]
-print('Bounded upload timeout and socket restoration: PASS')
 
 # Use the production HTTP reader with an actual socket and buffered stream.
 # On Windows, SHUT_RD does not reliably wake a pending timed receive. No
@@ -210,6 +188,48 @@ def upload_handler(connection,length):
     upload._body_received=0
     upload._body_read_failed=False
     return upload
+
+# The actual file and JSON readers must restore timeout, count exact bytes
+# and stop promptly when the application closes, not only the frame reader.
+with tempfile.TemporaryDirectory() as temp:
+    dest=pathlib.Path(temp)/'upload'
+    for kind in ('file','body'):
+        for mode in ('complete','eof','deadline','shutdown'):
+            left,right=socket.socketpair()
+            closing=None
+            try:
+                left.settimeout(.25 if mode=='deadline' else 15)
+                initial=left.gettimeout()
+                upload=upload_handler(left,5)
+                if mode=='complete': right.sendall(b'music')
+                elif mode=='eof':
+                    right.sendall(b'mu');right.shutdown(socket.SHUT_WR)
+                elif mode=='shutdown':
+                    right.sendall(b'mu')
+                    closing=threading.Timer(.05,server.SHUTTING_DOWN.set)
+                    closing.start()
+                started=time.monotonic()
+                with patch.object(server,'EXPORT_WRITE_TIMEOUT',.25 if mode=='deadline' else 180):
+                    try:
+                        if kind=='file': upload.save_body(dest,1024); result=dest.read_bytes()
+                        else: result=upload.get_body(1024)
+                    except ValueError as exc:
+                        assert mode!='complete',exc
+                        expected={'eof':'Неполные данные','deadline':'Передача','shutdown':'Приложение закрывается'}[mode]
+                        assert expected in str(exc),exc
+                        assert upload._body_read_failed
+                    else:
+                        assert mode=='complete' and result==b'music'
+                        assert not upload._body_read_failed
+                assert upload._body_received=={'complete':5,'eof':2,'deadline':0,'shutdown':2}[mode]
+                assert left.gettimeout()==initial
+                if mode=='shutdown': assert time.monotonic()-started<2
+            finally:
+                if closing: closing.cancel();closing.join()
+                server.SHUTTING_DOWN.clear()
+                upload.rfile.close()
+                left.close();right.close()
+print('Actual file and JSON uploads: exact bytes, EOF, deadline, shutdown and timeout restoration PASS')
 
 with tempfile.TemporaryDirectory() as temp:
     tmp=pathlib.Path(temp)/'stalled-receiver'; tmp.mkdir()

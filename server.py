@@ -8,6 +8,7 @@ from export_frames import validate_frames, verify_encoded_frames, verify_mp4
 from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
+from upload_stream import receive_upload
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 FONT_SPEC=json.loads((ROOT/'web'/'fonts.json').read_text(encoding='utf-8')) if (ROOT/'web'/'fonts.json').is_file() else {'fonts':[]}
 FONT_FILES={f['id']:f for f in FONT_SPEC['fonts']}
@@ -1039,20 +1040,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         n=int(self.headers.get('Content-Length','0'))
         if n<0 or n>limit: raise ValueError('Слишком большой файл')
         return n
-    def read_body_chunk(self,n):
-        # A single buffered read must not wait for an entire megabyte while
-        # the sender is stalled; callers assemble the exact declared length.
-        try: chunk=self.rfile.read1(n)
-        except OSError:
+    def receive_body(self,n,timeout,consume,*,idle=False):
+        def accept(chunk):
+            self._body_received+=len(chunk)
+            consume(chunk)
+        try:
+            receive_upload(self.connection,self.rfile,n,timeout,require_running,accept,idle=idle)
+        except (OSError,ValueError):
             self._body_read_failed=True
             raise
-        self._body_received+=len(chunk)
-        return chunk
     def discard_rejected_upload(self,path):
         # Authorized, size-bounded uploads only. Drain outside all job locks
         # so the client receives the rejection instead of a reset while writing.
         limits={'/api/audio/prepare':MAX_UPLOAD,'/api/playback/prepare':MAX_UPLOAD,'/api/export/start':MAX_UPLOAD,'/api/import':256*1024*1024,'/api/export/frames':32*1024*1024,'/api/audio/analysis/write':324000}
-        if path not in limits or self._body_read_failed: return
+        if path not in limits or self._body_read_failed or SHUTTING_DOWN.is_set(): return
         try: remaining=self.body_length(limits[path])-self._body_received
         except ValueError: return
         if remaining<=0: return
@@ -1069,25 +1070,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         finally: self.connection.settimeout(old_timeout)
     def get_body(self,limit):
         n=self.body_length(limit)
-        old_timeout=self.connection.gettimeout()
-        deadline=time.monotonic()+(old_timeout if old_timeout is not None else 15)
+        timeout=self.connection.gettimeout()
         body=bytearray()
         try:
-            while len(body)<n:
-                require_running()
-                remaining=deadline-time.monotonic()
-                if remaining<=0:
-                    self._body_read_failed=True
-                    raise TimeoutError('Истекло время передачи данных')
-                self.connection.settimeout(remaining)
-                chunk=self.read_body_chunk(min(n-len(body),1024*1024))
-                if not chunk: raise ValueError('Неполные данные')
-                body.extend(chunk)
+            self.receive_body(n,timeout if timeout is not None else 15,body.extend)
             return bytes(body)
         except TimeoutError as exc:
             raise ValueError('Передача данных прервана. Повторите запрос.') from exc
-        finally:
-            self.connection.settimeout(old_timeout)
     def read_export_upload(self,job):
         # A timed BufferedReader becomes unusable after a timeout. A nonblocking
         # read1 first consumes already-buffered HTTP bytes; select only waits
@@ -1134,18 +1123,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         n=self.body_length(limit)
         if not n: raise ValueError('Пустой аудиофайл')
         require_space(path.parent,n)
-        old_timeout=self.connection.gettimeout()
-        self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
         try:
             with open(path,'wb') as out:
-                while n:
-                    require_running()
-                    chunk=self.read_body_chunk(min(n,1024*1024))
-                    if not chunk: raise ValueError('Неполные данные')
-                    out.write(chunk); n-=len(chunk)
+                def write(chunk):
+                    if out.write(chunk)!=len(chunk): raise OSError('Неполная запись файла')
+                self.receive_body(n,EXPORT_WRITE_TIMEOUT,write,idle=True)
         except TimeoutError as exc:
             raise ValueError('Передача файла прервана. Повторите загрузку.') from exc
-        finally: self.connection.settimeout(old_timeout)
     def send_asset(self,z,asset):
         info=z.getinfo(asset); size=info.file_size
         if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ASSET_TYPES:

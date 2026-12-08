@@ -16,6 +16,7 @@ on:
     paths:
       - 'server.py'
       - 'audio_preview.py'
+      - 'upload_stream.py'
       - 'profile_lock.py'
       - 'disk_budget.py'
       - 'export_frames.py'
@@ -130,7 +131,7 @@ jobs:
           sha256sum Визуализации/*.mvpreset > /tmp/sono-presets.sha256
           python make_presets.py
           sha256sum -c /tmp/sono-presets.sha256
-          python -m compileall -q server.py make_presets.py audio_preview.py export_frames.py disk_budget.py collect_notices.py package_inventory.py candidate_bundle.py profile_lock.py
+          python -m compileall -q server.py make_presets.py audio_preview.py upload_stream.py export_frames.py disk_budget.py collect_notices.py package_inventory.py candidate_bundle.py profile_lock.py
           node --check web/engine.js
           node --check web/app.js
           node --check web/audio-worker.js
@@ -159,6 +160,7 @@ jobs:
           python tests/test_stock_presets.py
           python tests/test_profile_lock.py
           python tests/test_export_integrity.py
+          python tests/test_upload_stream.py
           python tests/test_export_cancel.py
           python tests/test_ffmpeg_status.py
           python tests/test_package_inventory.py
@@ -220,6 +222,8 @@ jobs:
           python tests/test_streaming.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_profile_lock.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_upload_stream.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_export_cancel.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
