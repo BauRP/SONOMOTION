@@ -10,7 +10,7 @@ import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {sunsetWater} from '../web/engine.js';
 import {haloLightBufferSize} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
-import {readRaster} from './raster_snapshot.mjs';
+import {readRaster,captureRaster} from './raster_snapshot.mjs';
 import {loadMissingReviewImages} from './review_bitmap.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
@@ -54,16 +54,19 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
   im.data.set([100+Math.floor(y/8)*50,120,140,a],i);
  }
  g.putImageData(im,0,0);
- const png=c.toBufferSync('png'),whole=readRaster(g,0,0,32,24).data;
+ const png=c.toBufferSync('png'),whole=readRaster(g,0,0,32,24).data,snapshot=captureRaster(g);
+ assert.deepEqual(snapshot().data,whole);
+ const changed=snapshot();changed.data.fill(0);assert.deepEqual(snapshot().data,whole);
  for(let repeat=0;repeat<3;repeat++)for(let tone=0;tone<3;tone++){
   const region=readRaster(g,0,tone*8,32,8).data;
+  assert.deepEqual(snapshot(0,tone*8,32,8).data,region);
   for(let i=3;i<region.length;i+=4){
    assert.equal(region[i],im.data[i+tone*8*32*4]);
    assert.equal(region[i],whole[i+tone*8*32*4]);
   }
  }
  assert(c.toBufferSync('png').equals(png),'Raster reads must not alter encoded frame');
- const edge=readRaster(g,-1,-1,2,2).data;assert.deepEqual([...edge.slice(0,12)],Array(12).fill(0));assert.deepEqual([...edge.slice(12)],[...whole.slice(0,4)]);
+ const edge=readRaster(g,-1,-1,2,2).data;assert.deepEqual(snapshot(-1,-1,2,2).data,edge);assert.deepEqual([...edge.slice(0,12)],Array(12).fill(0));assert.deepEqual([...edge.slice(12)],[...whole.slice(0,4)]);
  console.log('Native RGBA snapshot preserves all translucent pixels across PNG export and repeated reads: PASS');
 }
 const home=mkdtempSync(join(tmpdir(),'sono-render-'));
@@ -134,8 +137,8 @@ try {
   const flatWater=new Canvas(320,180),fw=flatWater.getContext('2d'),waveWater=new Canvas(320,180),ww=waveWater.getContext('2d');fw.fillStyle='#b954e1';fw.fillRect(0,0,320,180);
   for(const time of [0,.1,1,15,600])for(const e of [0,.5,1]){ww.setTransform(1,0,0,1,0,0);ww.clearRect(0,0,320,180);for(let i=0;i<16;i++){const q=violetArt.violetTreeWaterTextureTransform(i,16,time,e,1),h=Math.min(180-q.sy,q.sourceH+.75);ww.setTransform(q.scale,0,q.shear,1,q.translate,0);ww.drawImage(flatWater,0,q.sy,320,h,0,q.sy,320,h);}ww.setTransform(1,0,0,1,0,0);const d=readRaster(ww,0,0,320,180).data;for(let j=3;j<d.length;j+=4)assert(d[j]>=250,'No transparent seam in generated water');}
   const leafCanvas=new Canvas(360,24),leafCtx=leafCanvas.getContext('2d');leafCtx.drawImage(leafImage,0,0);
-  const uniqueLeaves=new Set();
-  for(let i=0;i<15;i++){const d=readRaster(leafCtx,i*24,0,24,24).data;let visible=0,clear=0;
+  const uniqueLeaves=new Set(),leafSnapshot=captureRaster(leafCtx);
+  for(let i=0;i<15;i++){const d=leafSnapshot(i*24,0,24,24).data;let visible=0,clear=0;
    for(let y=0;y<24;y++)for(let x=0;x<24;x++){const a=d[(y*24+x)*4+3];if(a>=128)visible++;if(!a)clear++;if(x<2||x>=22||y<2||y>=22)assert(a<32,'sprite padding');}
    assert(visible>45&&clear>150,'visible leaf and transparent background');uniqueLeaves.add(Buffer.from(d).toString('base64'));
   }assert.equal(uniqueLeaves.size,15);
@@ -1808,8 +1811,9 @@ function originalChromeSpray(i,layer,t,l,band){
  for(let row=0;row<3;row++){
   const s=emptySignal();s.bands.fill(1,row===0?45:row===1?24:0,row===0?64:row===1?45:24);
   lightCtx.clearRect(0,0,440,300);nightDrivePaintTailLights(lightCtx,nightDriveTailSegments(s));
+  const lightSnapshot=captureRaster(lightCtx);
   for(const x of [146,289])for(let q=0;q<3;q++){
-   const pixel=readRaster(lightCtx,x,Math.floor(125+q*11.6),1,1).data;
+   const pixel=lightSnapshot(x,Math.floor(125+q*11.6),1,1).data;
    assert(q===row?pixel[0]>120:pixel[0]<100,'Unexpected lamp pixel '+row+'/'+q);
   }
  }
@@ -2148,7 +2152,7 @@ function originalChromeSpray(i,layer,t,l,band){
 
  const detailProbe=new Canvas(320,240).getContext('2d'),detailSource=new Canvas(512,384);
  for(const [fn,w,h] of [[cyanCrowdDetailAtlas,1280,768],[cyanCrowdFullStage,1920,1080],[cyanCrowdDjArt,280,368]]){const surface=fn(detailProbe,detailSource);assert.equal(surface.width,w);assert.equal(surface.height,h);assert.equal(fn(detailProbe,detailSource),surface);assert(surface.toBufferSync('png').length>1000);}
- const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d');for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=readRaster(dg,col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
+ const detail=cyanCrowdDetailAtlas(detailProbe,detailSource),dg=detail.getContext('2d'),detailSnapshot=captureRaster(dg);for(let row=0;row<3;row++)for(let col=0;col<5;col++){const rgba=detailSnapshot(col*256,row*256,256,256).data;let opaque=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)opaque++;assert(opaque>300&&opaque<256*256*.8,'joint art transparency');}
  for(let i=1;i<600;i++){const a=cyanCrowdDjPose((i-1)/60),b=cyanCrowdDjPose(i/60);for(let j=0;j<2;j++){assert(Number.isFinite(b.feet[j].x));if(a.feet[j].planted&&b.feet[j].planted)assert(Math.abs(a.feet[j].worldX-b.feet[j].worldX)<1e-8);}}
  const {cyanCrowdStageBlur,cyanCrowdSpectrumBlur}=await import('../web/engine.js');
  for(const [width,height] of [[648,364],[1920,1080]]){
