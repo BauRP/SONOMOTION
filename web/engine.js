@@ -95,7 +95,7 @@ export function* textClusters(value){
 export function layoutText(c,value,w,h,maxSize,options={}){
  const txt=String(value),lineHeight=options.lineHeight??1.2,family=options.font||'Arial,sans-serif',weight=options.weight||'600',prefix=options.italic?'italic ':'',wrap=options.wrap!==false;
  let cache=textLayoutCaches.get(c);if(!cache){cache=new Map();textLayoutCaches.set(c,cache);}
- const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap,options.ink?c.textAlign:null]);
+ const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap,options.ink?c.textAlign:null,options.ink?c.textBaseline:null]);
  if(cache.has(key)){const result=cache.get(key);cache.delete(key);cache.set(key,result);return result;}
  const paragraphs=txt.split(/\r\n|\r|\n/);
  function at(size){

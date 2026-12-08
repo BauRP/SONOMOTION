@@ -8,7 +8,7 @@ import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {sunsetWater} from '../web/engine.js';
-import {haloLightBufferSize} from '../web/engine.js';
+import {haloLightBufferSize,layoutText} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster,captureRaster,captureFrame} from './raster_snapshot.mjs';
 import {loadMissingReviewImages} from './review_bitmap.mjs';
@@ -44,6 +44,20 @@ import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 // Near-social preview sizes must reuse integer-sized light buffers.
 for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,1000],[1080,1350]]){const a=haloLightBufferSize(w,h);assert(Number.isInteger(a.width)&&Number.isInteger(a.height)&&a.width>0&&a.height>0);assert.deepEqual(a,haloLightBufferSize(w,h));}
+
+// The ink cache must distinguish Canvas baselines; reuse only matching geometry.
+{
+ const c=new Canvas(320,160),g=c.getContext('2d'),opts={font:'Arial, sans-serif',ink:true,wrap:false};
+ g.textAlign='center';g.textBaseline='middle';
+ const middle=layoutText(g,'Ag',280,140,32,opts);
+ g.textBaseline='top';const top=layoutText(g,'Ag',280,140,32,opts);
+ assert.notEqual(top,middle,'Different baselines cannot share cached ink');
+ assert.equal(layoutText(g,'Ag',280,140,32,opts),top);
+ g.textBaseline='middle';assert.equal(layoutText(g,'Ag',280,140,32,opts),middle);
+ const reference=new Canvas(320,160).getContext('2d');reference.textAlign='center';reference.textBaseline='top';
+ assert.deepEqual(top,layoutText(reference,'Ag',280,140,32,opts),'Cached result must match fresh context');
+ console.log('Native typography: baseline-specific ink cache PASS');
+}
 
 // Real native raster regression: exporting PNG and reading multiple regions
 // must not change semitransparent pixels or compare different composited frames.

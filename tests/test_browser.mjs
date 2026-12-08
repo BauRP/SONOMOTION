@@ -11,6 +11,10 @@ import {exportDeadlineError,HARD_LIMIT_MS} from './export_test_deadline.mjs';
 const home=mkdtempSync(join(tmpdir(),'sono-browser-'));
 const child=startTestServer(home);
 let browser;
+// A missing expected route must fail with its own diagnostic, not hang the Windows job.
+async function waitForGate(promise,label,timeout=60000){
+ let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Timed out waiting for '+label)),timeout);})]);}finally{clearTimeout(timer);}
+}
 async function openCategory(page,id){const preset=page.locator('#catalog button[data-id="'+id+'"]');await preset.waitFor({state:'attached'});const section=preset.locator('xpath=ancestor::section[contains(@class,"catalog-category")]');const toggle=section.locator('.category-toggle');if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}
 try{
  const base=await child.ready;
@@ -522,8 +526,7 @@ try{
  const topMusicChooser=page.waitForEvent('filechooser');
  await page.locator('#chooseMusic').click();
  await (await topMusicChooser).setFiles({name:'smoke.wav',mimeType:'audio/wav',buffer:wav});
- try{await entered;assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#chooseMusic').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();}
- await page.unroute('**/api/audio/analysis/write?*');
+ try{await waitForGate(entered,'first audio analysis write');assert.equal(await page.locator('#music').isDisabled(),true);assert.equal(await page.locator('#chooseMusic').isDisabled(),true);assert.equal(await page.locator('#export').isDisabled(),true);}finally{releaseAnalysis();await page.unroute('**/api/audio/analysis/write?*');}
  // Fail immediately on the actual preparation error, rather than hiding it in a 60s timeout.
  await page.waitForFunction(()=>!document.getElementById('music').disabled,{},{timeout:60000});
  assert.match(await page.locator('#status').textContent(),/Музыка готова/);
@@ -653,7 +656,7 @@ try{
  });
  try{
   await page.locator('#seek').evaluate(el=>{el.value='10.05';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await oldEntered;
+  await waitForGate(oldEntered,'obsolete analysis read');
   await page.locator('#seek').evaluate(el=>{el.value='0.2';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(()=>Math.abs(document.getElementById('audio').currentTime-.2)<.03);
   const failed=page.waitForResponse(r=>r.status()===500&&r.url().includes('/api/audio/analysis/read?'));
@@ -676,14 +679,14 @@ try{
  });
  try{
   await page.locator('#seek').evaluate(el=>{el.value='10.05';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await firstEntered;
+  await waitForGate(firstEntered,'current analysis read');
   await page.locator('#play').click();
   assert.equal(await page.locator('#audio').evaluate(el=>el.paused),true);
   assert.equal(await page.locator('#play').isDisabled(),true);
   releaseFirst();
   await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Не удалось прочитать музыкальный анализ')&&!document.getElementById('play').disabled);
   await page.locator('#play').click();
-  await retryEntered;
+  await waitForGate(retryEntered,'analysis retry');
   assert.equal(await page.locator('#audio').evaluate(el=>el.paused),true);
   assert.equal(await page.locator('#play').isDisabled(),true);
   releaseRetry();
@@ -703,7 +706,7 @@ try{
  });
  try{
   await page.locator('#seek').evaluate(el=>{el.value='9.7';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await bufferEntered;
+  await waitForGate(bufferEntered,'next analysis block');
   await page.waitForFunction(()=>!document.getElementById('audio').seeking);
   await page.locator('#play').click();
   await page.waitForFunction(()=>{const a=document.getElementById('audio');return a.paused&&a.currentTime>=9.96&&document.getElementById('play').disabled;},{},{timeout:15000});
@@ -728,7 +731,7 @@ try{
  });
  try{
   await page.locator('#seek').evaluate(el=>{el.value='10.1';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await recoveryEntered;
+  await waitForGate(recoveryEntered,'scene recovery read');
   await page.locator('#play').click();
   assert(await page.locator('#play').isDisabled());
   await openCategory(page,"04-club");await page.locator('#catalog button[data-id="04-club"]').click();
