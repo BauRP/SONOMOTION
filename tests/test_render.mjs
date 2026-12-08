@@ -288,6 +288,24 @@ async function loadAssetGroups(tasks,limit=4){
  console.log('Shared spectrum and colour input guards PASS');
 }
 
+// Repeated upsampled cells must reuse only values from the current call.
+{
+ const M=await import('../web/engine.js'),s=M.emptySignal();
+ for(const count of [0,-1,2.5,NaN,Infinity])assert.equal(M.spectrumLevels(s,{},count).length,0);
+ let reads=0,value=.25;
+ const bands=new Proxy([], {get(target,key){if(key==='12'){reads++;return value;}return Reflect.get(target,key);}});
+ for(const mirror of [false,true])for(const direction of ['forward','reverse']){
+  const o={band:[12,12],curve:'soft',direction,gain:.8};
+  reads=0;value=.25;const a=M.spectrumLevels({bands},o,128,mirror);
+  assert.equal(reads,1);assert(a.every(v=>v===Math.fround(.4)));
+  reads=0;value=1;const b=M.spectrumLevels({bands},o,128,mirror);
+  assert.equal(reads,1);assert(b.every(v=>v===Math.fround(.8)));
+  assert(a.every(v=>v===Math.fround(.4)));
+ }
+ reads=0;assert.equal(M.reactionValue({channel:'band',band:[12,12],threshold:1},{bands}),0);assert.equal(reads,0);
+ console.log('Shared spectrum upsampling and frame isolation PASS');
+}
+
 // Nested render failures must not leak one frame's photo opacity into another.
 {
  const M=await import('../web/engine.js'),image={width:8,height:8},images={photo:image,alias:image};

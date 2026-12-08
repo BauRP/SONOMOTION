@@ -3918,10 +3918,10 @@ function validBandRange(band){
 function finiteBandValue(bands,i){return clamp(finiteSignalValue(Number(bands?.[i])));}
 export function reactionValue(rule,s){
  if(!rule)return 0;
+ const threshold=rule.threshold??0;if(!Number.isFinite(threshold)||threshold<0||threshold>=1)return 0;
  let v=0;
  if(rule.channel==='band'){if(!validBandRange(rule.band))return 0;const [lo,hi]=rule.band,bands=s?.bands;for(let i=lo;i<=hi;i++)v+=finiteBandValue(bands,i);v/=hi-lo+1;}
  else if(typeof s?.[rule.channel]==='number'&&Number.isFinite(s[rule.channel]))v=clamp(s[rule.channel]);
- const threshold=rule.threshold??0;if(!Number.isFinite(threshold)||threshold<0||threshold>=1)return 0;
  if(threshold)v=clamp((v-threshold)/(1-threshold));
  switch(rule.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
  return v;
@@ -3991,31 +3991,50 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
  return plan;
 }
 export function spectrumLevels(s,options,count,mirror=false){
+ if(!Number.isSafeInteger(count)||count<=0)return new Float32Array(0);
  const values=new Float32Array(count),band=options.band??[0,63],threshold=options.threshold??0,gain=options.gain??1;
  if(!validBandRange(band)||!Number.isFinite(threshold)||threshold<0||threshold>=1||!Number.isFinite(gain))return values;
  const [lo,hi]=band,bands=s?.bands;
  if(!bands)return values;
  const plan=spectrumPlan(lo,hi,count,mirror,options.direction==='reverse');
- for(let i=0;i<count;i++){
-  // Mirrored cells are identical; retain the exact rounded Float32 result.
-  if(mirror&&i>=Math.ceil(count/2)){values[i]=values[count-1-i];continue;}
+ const unique=mirror?Math.ceil(count/2):count;
+ let lastIndex=-1;
+ for(let i=0;i<unique;i++){
   const cell=plan[i];let v=0;
-  if(cell.index!==undefined)v=finiteBandValue(bands,cell.index);
-  else{for(const [index,weight] of cell.bins)v+=finiteBandValue(bands,index)*weight;v/=cell.divisor;}
+  // Upsampled adjacent cells use the same measured band and transfer
+  // function. Copy the already rounded output, never cache signal values
+  // across calls (the analyser updates its buffers between frames).
+  if(cell.index!==undefined){
+   if(cell.index===lastIndex){values[i]=values[i-1];continue;}
+   lastIndex=cell.index;v=finiteBandValue(bands,cell.index);
+  }else{lastIndex=-1;for(const [index,weight] of cell.bins)v+=finiteBandValue(bands,index)*weight;v/=cell.divisor;}
   if(threshold)v=clamp((v-threshold)/(1-threshold));
   switch(options.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
   values[i]=clamp(v*gain);
  }
+ for(let i=unique;i<count;i++)values[i]=values[count-1-i];
  return values;
+}
+// Geometry depends only on the supported ring cell count, never on audio
+// or canvas size. Keep a bounded cache and preserve the original angles.
+const spectrumRingPlans=new Map();
+function spectrumRingPlan(count){
+ let plan=spectrumRingPlans.get(count);
+ if(!plan){
+  plan=Array.from({length:count},(_,i)=>{const ang=i/count*TAU;return [Math.cos(ang),Math.sin(ang)];});
+  spectrumRingPlans.set(count,plan);
+  if(spectrumRingPlans.size>32)spectrumRingPlans.delete(spectrumRingPlans.keys().next().value);
+ }
+ return plan;
 }
 function spectrumLayer(c,s,a,w,h,col){
  const count=Math.floor(clamp(a.count??(a.type==='ring'?64:48),8,128)),v=spectrumLevels(s,a.spectrum,count,!!a.mirror);
  if(a.type==='ring'){
   // An explicitly requested physical ratio describes the base ellipse.
   // Without it retain the historical inscribed circular ring.
-  const r=Math.min(w,h)/2,rx=a.aspectRatio?w/2:r,ry=a.aspectRatio?h/2:r,reach=a.spectrum.reach??.24;
+  const r=Math.min(w,h)/2,rx=a.aspectRatio?w/2:r,ry=a.aspectRatio?h/2:r,reach=a.spectrum.reach??.24,plan=spectrumRingPlan(count);
   for(let i=0;i<count;i++){
-   const ang=i/count*TAU,k=1+reach*v[i],x=Math.cos(ang)*rx,y=Math.sin(ang)*ry;
+   const k=1+reach*v[i],x=plan[i][0]*rx,y=plan[i][1]*ry;
    line(c,[[x,y],[x*k,y*k]],col,a.spectrum.thickness??2);
   }
  }else{
