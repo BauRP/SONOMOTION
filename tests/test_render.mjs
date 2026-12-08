@@ -103,6 +103,24 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Shared music history and bounded transient search PASS');
 }
 
+// Corrupt or incomplete history frames cannot inject synthetic musical cues.
+{
+ const M=await import('../web/engine.js'),stride=71;
+ const silent={n:1,stride,frames:new Float32Array(stride)};
+ const truncated={n:1,stride,frames:new Float32Array(stride-1).fill(1)};
+ const invalid={n:1,stride,frames:new Float32Array(stride).fill(Infinity)};
+ const previous={n:2,stride,frameOffset:0,frames:new Float32Array(2*stride-1).fill(1)};
+ const clean={n:2,stride,frameOffset:0,frames:new Float32Array(2*stride)};
+ clean.frames.fill(1,0,stride);
+ const current={...silent,frameOffset:2};
+ for(const fn of [M.stageEventsAt,M.neonHexPulseHistory,M.filmDollMotionAt,M.neonDanceMusicAt,M.thunderEventsAt]){
+  assert.deepEqual(fn(truncated,0),fn(silent,0));
+  assert.deepEqual(fn(invalid,0),fn(silent,0));
+  assert.deepEqual(fn(current,0,previous),fn(current,0,clean));
+ }
+ console.log('Complete finite audio history frames PASS');
+}
+
 // A non-adjacent or shortened analysis block must never be treated as adjacent.
 {
  const M=await import('../web/engine.js'),stride=71,n=130,frames=new Float32Array(n*stride);

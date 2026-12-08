@@ -70,7 +70,7 @@ function audioHistoryReader(data,previous){
   const block=at>=offset?data:prior;
   if(!block)return 0;
   const i=at-(block.frameOffset??0),index=i*block.stride+k;
-  if(i<0||i>=block.n||index>=block.frames.length)return 0;
+  if(i<0||i>=block.n||i*block.stride+71>block.frames.length)return 0;
   const value=Number(block.frames[index]);return Number.isFinite(value)?clamp(value):0;
  };
 }
@@ -386,19 +386,13 @@ export function stagePlasmaIntensity(band,accent){
 // The lookback spans two analysis blocks at most; no mutable particle state or generated beats.
 export const STAGE_HISTORY_FRAMES=108;
 export function stageEventsAt(data,t,previous=null){
- if(!data?.frames||!Number.isFinite(t)||!Number.isInteger(data.n)||data.n<1||!Number.isInteger(data.stride)||data.stride<71)return [];
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return [];
  const offset=data.frameOffset??0,end=offset+data.n;
  // Only the actual end of the track clamps fractional time. The last
  // half-frame of an intermediate disk block is still part of the timeline.
  const timelineEnd=Number.isInteger(data.timelineFrames)&&data.timelineFrames>=end?data.timelineFrames:end;
  const absolute=Math.round(clamp(offset+t*60,0,timelineEnd-1)*1e6)/1e6;
- const frame=Math.floor(absolute),read=(at,k)=>{
-  if(at<0)return 0;
-  const block=at>=offset?data:previous;
-  if(!block?.frames||!Number.isInteger(block.stride)||block.stride<71)return 0;
-  const i=at-(block.frameOffset??0);
-  return i>=0&&i<block.n?clamp(Number(block.frames[i*block.stride+k])||0):0;
- };
+ const frame=Math.floor(absolute),read=audioHistoryReader(data,previous);
  const out=[];
  // Audio analysis already detects and debounces real accents (>=9 frames).
  // Do not suppress the second measured beat merely because both share a cell.
@@ -8473,18 +8467,16 @@ const neonHexHistoryDecay=Array.from({length:7},(_,q)=>Math.exp(-q*.25));
 export const NEON_HEX_HISTORY_FRAMES=37;
 export function neonHexPulseHistory(data,t,previous=null){
  const out=new Float32Array(11);
- if(!data?.frames||!(data.n>0)||!(data.stride>=71)||!Number.isFinite(t))return out;
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return out;
  const offset=data.frameOffset??0,absolute=offset+t*60;
  if(absolute<0||(!previous&&t<0))return out;
- const now=Math.min(offset+data.n-1,Math.floor(absolute+1e-7)),history=new Float64Array(NEON_HEX_HISTORY_FRAMES);
+ const now=Math.min(offset+data.n-1,Math.floor(absolute+1e-7)),history=new Float64Array(NEON_HEX_HISTORY_FRAMES),read=audioHistoryReader(data,previous);
  // The eleven overlapping windows cover only 37 distinct analysis frames.
  // Read the previous block by absolute frame, including a fractional clock
  // immediately before a boundary whose rounded display frame is in this block.
  for(let i=0;i<NEON_HEX_HISTORY_FRAMES;i++){
   const at=now-i;if(at<0)continue;
-  const block=at>=offset?data:previous;if(!block?.frames||!(block.stride>=71))continue;
-  const frame=at-(block.frameOffset??0);if(frame<0||frame>=block.n)continue;
-  const a=block.frames,o=frame*block.stride,hit=clamp(.60*(a[o+69]||0)+.40*(a[o+70]||0)),bass=clamp(.70*(a[o+65]||0)+.30*(a[o+64]||0));
+  const hit=clamp(.60*read(at,69)+.40*read(at,70)),bass=clamp(.70*read(at,65)+.30*read(at,64));
   history[i]=clamp((hit-.12)/.88)*(.58+.42*bass);
  }
  for(let j=0;j<11;j++)for(let q=0;q<7;q++){
