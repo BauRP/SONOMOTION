@@ -3925,6 +3925,7 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  assert(V.violetTreeWaterEnergy([{age:.3,strength:1}],0)>.7);
  assert.equal(V.violetTreeWaterEnergy([{age:1,strength:1}],0),0);
  assert.equal(V.violetTreeSway(548,100),0);
+ for(const t of [-3600,-1,0,1,100,3600,1e6])for(const y of [548,549,560,1000])for(const w of [100,720,900,1920])assert.equal(V.violetTreeSway(y,t,w),0,'Anchored trunk returns positive zero at all times and sizes');
  const graph=V.violetTreeGraph();for(let i=0;i<63;i++){const b=new Float32Array(64);b[42+i%22]=1;assert.equal(V.violetTreeCrownLevel(graph.clusters[i],[],{high:1,bands:b},i),.14);assert.equal(V.violetTreeCrownLevel(graph.clusters[i],[],{high:0,bands:b},i),0);}
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=V.violetTreeLayout(w,h);assert(l.top>=0&&l.left>=0);assert(l.ground/h>=.65&&l.ground/h<=.785+1e-9);let edge=l.ground;for(let i=0;i<64;i++){const r=V.violetTreeWaterRow(i,64,l.ground,h-l.ground,w,3,.7,l.ground,.8);assert(Math.abs(r.sy+r.sourceH-edge)<1e-7);assert(r.alpha>=0&&r.alpha<=1);edge=r.sy;}}
  for(let i=0;i<55;i++)for(const t of [-23,0,1,9.75,30,9000]){const a=V.violetTreeLeafPose(i,t);assert.deepEqual(a,V.violetTreeLeafPose(i,t));assert(Object.values(a).every(Number.isFinite));assert(a.alpha>=0&&a.alpha<=1&&a.y<=548);}

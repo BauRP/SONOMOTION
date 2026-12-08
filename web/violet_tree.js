@@ -146,7 +146,7 @@ function visitVioletTreeLight(events,mid,emit,segments=SEGMENTS){if(!events?.len
 export function violetTreeLightBins(events,mid=0){const bins=Array.from({length:VIOLET_TREE_LIGHT_BINS},()=>[]);visitVioletTreeLight(events,mid,(i,e)=>bins[i].push(e));return bins;}
 export function violetTreeLightWidths(e){return e.width>=24?[12,5.8,2.1]:e.width>=6?[7.5,3.8,1.35]:[3.8,1.9,.75];}
 export function violetTreeLightGroups(events,mid=0,segments=SEGMENTS){const groups=Array.from({length:VIOLET_TREE_LIGHT_BINS},()=>[[],[],[]]);visitVioletTreeLight(events,mid,(i,e)=>groups[i][e.width>=24?2:e.width>=6?1:0].push(e),segments);return groups;}
-export function violetTreeSway(y,t,treeW=900){return Math.sin(t*.85+y*.013)*treeW*.005*Math.pow(C(1-y/548),1.6);}
+export function violetTreeSway(y,t,treeW=900){const weight=C(1-y/548);return weight===0?0:Math.sin(t*.85+y*.013)*treeW*.005*Math.pow(weight,1.6);}
 // Linear shear between shared strip boundaries prevents staircase artifacts.
 export function violetTreeSwayStrip(i,n,t,treeW,treeH,top){const y=i*H/n,end=(i+1)*H/n,dy=top+y/H*treeH,height=(end-y)/H*treeH,offset=violetTreeSway(y,t,treeW),next=violetTreeSway(end,t,treeW);return {y,sourceH:end-y,dy,height,offset,shear:(next-offset)/height};}
 export function violetTreeWaterEnergy(events,energy=0){let v=.38*C(energy);for(const e of events||[]){const a=e.age-.07;if(a>0&&a<.82)v+=(1-v)*C(e.strength)*smooth(a/.12)*smooth((.82-a)/.56);}return C(v);}
