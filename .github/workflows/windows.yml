@@ -120,6 +120,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install Pillow==12.3.0 PyYAML==6.0.2
+          python tests/test_prepare_fonts.py
           python prepare_branding.py
           python prepare_fonts.py
           python tests/test_branding.py
@@ -156,10 +157,6 @@ jobs:
           node tests/test_lyrics.mjs
           python tests/test_streaming.py
           node tests/test_review_bitmap.mjs
-          node tests/test_render.mjs
-          node tests/test_film_dolls.mjs
-          node tests/test_stage_pigment.mjs
-          node tests/test_layers.mjs
           python tests/test_layer_validation.py
           python tests/test_preset_contract.py
           python tests/test_stock_presets.py
@@ -171,6 +168,12 @@ jobs:
           python tests/test_windows_payload.py
           python tests/test_package_inventory.py
           python tests/test_candidate_bundle.py
+      - name: Native rendering and layer regression
+        run: |
+          node tests/test_render.mjs
+          node tests/test_film_dolls.mjs
+          node tests/test_stage_pigment.mjs
+          node tests/test_layers.mjs
       - name: Real MP4 and browser workflow
         run: |
           node tests/test_export.mjs
@@ -197,6 +200,8 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install pyinstaller==6.12.0 Pillow==12.3.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_prepare_fonts.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python prepare_branding.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

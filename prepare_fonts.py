@@ -1,5 +1,6 @@
 """Build-time only: pinned OFL fonts, each checked against all three alphabets."""
 import json, struct, urllib.request, urllib.parse, time
+from http.client import IncompleteRead
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 WEB=Path(__file__).resolve().parent/'web'
@@ -31,22 +32,35 @@ def verify_glyphs(data):
         return False
     missing=[chr(cp) for cp in REQUIRED if not any(mapped(cp,t) for t in tables)]
     if missing:raise ValueError('Missing glyphs: '+''.join(sorted(missing)))
-def get(path):
+MAX_DOWNLOAD=16*1024*1024
+
+def verify_license(data):
+    if b'SIL OPEN FONT LICENSE' not in data.upper():
+        raise ValueError('Missing OFL notice')
+
+def get(path, validate):
     url='https://raw.githubusercontent.com/google/fonts/'+SPEC['revision']+'/'+urllib.parse.quote(path,safe='/')
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(url,timeout=30) as r:return r.read(16*1024*1024)
-        except OSError:
-            if attempt==2:raise
+            with urllib.request.urlopen(url,timeout=30) as r:
+                length=r.headers.get('Content-Length')
+                if length is not None and not 0<int(length)<=MAX_DOWNLOAD:
+                    raise ValueError('Invalid font download length')
+                data=r.read(MAX_DOWNLOAD+1)
+                if not data or len(data)>MAX_DOWNLOAD or (length is not None and len(data)!=int(length)):
+                    raise ValueError('Incomplete or oversized font download')
+            validate(data)
+            return data
+        except (OSError,IncompleteRead,ValueError,struct.error,StopIteration) as exc:
+            if attempt==2: raise ValueError('Could not prepare font resource: '+path) from exc
             time.sleep(attempt+1)
 def main(ids=None):
     selected=[f for f in SPEC['fonts'] if not ids or f['id'] in ids]
     if ids and set(ids)!={f['id'] for f in selected}:raise ValueError('Unknown font identifier')
     out=WEB/'fonts';out.mkdir(exist_ok=True)
     def prepare(font):
-        data=get(font['path']);verify_glyphs(data)
-        notice=get(font['license'])
-        if b'SIL OPEN FONT LICENSE' not in notice.upper():raise ValueError('Missing OFL: '+font['id'])
+        data=get(font['path'],verify_glyphs)
+        notice=get(font['license'],verify_license)
         (out/(font['id']+'.ttf')).write_bytes(data)
         (out/(font['id']+'-OFL.txt')).write_bytes(notice)
     with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(prepare,selected))

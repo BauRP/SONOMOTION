@@ -7,6 +7,8 @@ const cases=[
  ['wrong host',"console.log('http://example.com:80/');process.stdin.resume()",/Invalid engine startup address/],
  ['invalid port',"console.log('http://127.0.0.1:99999/');process.stdin.resume()",/Invalid engine startup address/],
  ['no output',"process.stdin.resume()",/startup timed out/],
+ ['overlong terminated address',"console.log(' '.repeat(4097)+'http://127.0.0.1:34567/');process.stdin.resume()",/startup line too long/],
+ ['valid address with trailing diagnostics',"process.stdout.write('http://127.0.0.1:34567/\\n'+'x'.repeat(8192));process.stdin.resume()",'http://127.0.0.1:34567'],
  ['overlong line',"process.stdout.write('x'.repeat(4097));process.stdin.resume()",/startup line too long/],
 ];
 for(const [name,script,expected] of cases){

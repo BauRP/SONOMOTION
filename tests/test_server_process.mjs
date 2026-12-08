@@ -21,7 +21,8 @@ export function startChildServer(command,args,{env=process.env,startupTimeout=45
   if(startupDone)return;
   buffer+=chunk;
   const newline=buffer.indexOf('\n');
-  if(newline<0){if(buffer.length>4096)finish(Error('Engine startup line too long'));return;}
+  if(newline>4096||(newline<0&&buffer.length>4096)){finish(Error('Engine startup line too long'));return;}
+  if(newline<0)return;
   const line=buffer.slice(0,newline).trim(),match=/^http:\/\/127\.0\.0\.1:(\d{1,5})\/?$/.exec(line);
   if(!match||Number(match[1])<1||Number(match[1])>65535)finish(Error('Invalid engine startup address: '+line.slice(0,200)));
   else finish(null,line.replace(/\/$/,''));
