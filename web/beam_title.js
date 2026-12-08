@@ -1,11 +1,32 @@
 // Screen7000. Cached, live perforated typography; all motion is absolute-time.
 const C=x=>Math.max(0,Math.min(1,Number(x)||0)),TAU=Math.PI*2;
-export const BEAM_TITLE_COLORS=Object.freeze(['#e8edf5','#d9e6ff','#badbff','#a6e8eb','#c1efdc','#d8edb4','#f3e5b2','#f6d0ad','#f2b9b3','#e6c3ed','#c6bff5','#b6cce5']);
+export const BEAM_TITLE_COLORS=Object.freeze(['#f7f7f7','#f3f4f5','#fafafa','#f4f4f4','#f9f9f8','#f5f5f5','#fcfcfb','#f6f6f5','#f8f8f8','#f1f2f2','#fdfdfd','#f4f5f5']);
 export function beamTitleLayout(w,h){const u=Math.min(w,h),ground=h*.596,tw=w*(w/h>1.3?.52:w/h> .9?.69:.83),th=Math.min(h*.179,tw*.29);return {w,h,u,ground,title:{x:w*.5,y:ground-th*.5,w:tw,h:th,size:th},artist:{x:w*.5,y:h*.165,w:Math.min(w*.57,h*1.1),h:h*.105,size:Math.min(u*.09,h*.085),safeInk:true}};}
 export function beamTitleSpectrum(s){return Array.from({length:64},(_,i)=>{const v=C((C(s.bands?.[i])-.014)/.986),f=i/63,g=f<.22?1.35:f<.65?2.65:3.9;return (1-Math.exp(-g*Math.pow(v,.78)))/(1-Math.exp(-g));});}
 export function beamTitleLight(s,t){const a=C(Math.max((s.onset||0)*1.2,(s.beat||0)*.92,(s.bass||0)*.88,(s.mid||0)*.66,(s.high||0)*.65)),p=Math.max(0,t)*1.7,k=Math.floor(p),f=p-k;return {strength:Math.pow(a,1.2),variant:k%12,next:(k+1)%12,mix:f*f*(3-2*f)};}
 export function beamTitlePose(x,t,mid=0){x=C(x);return {scale:1-.17*(2*x-1)**2,rise:Math.sin(x*TAU*1.25-t*4.4)*(.012+.026*C(mid))};}
 export function beamTitleColor(a,b,f){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');}
+// A bounded absolute-time lighting plan. The tenth candidate is a continuous
+// cutoff, so exchanging equally bright emitters cannot cause a hard pop.
+export function beamTitleEmitters(points,s,t,opacity=1){
+ const light=beamTitleLight(s,t),power=light.strength*C(opacity);
+ const candidates=points.map((v,i)=>{
+  const centre=1-.56*Math.pow(Math.abs(2*v.x-1),1.5);
+  const phase=v.x*TAU*1.25-t*5.5+v.y*1.8;
+  const pulse=Math.pow(.5+.5*Math.cos(phase),2.5);
+  const band=C(s.bands?.[Math.min(63,Math.floor(v.x*64))]);
+  return {...v,i,power:power*centre*(.16+.84*pulse)*(.84+.16*band),
+    angle:(v.x-.5)*1.25+.095*Math.sin(t*2.1+v.y*3.8)};
+ }).sort((a,b)=>b.power-a.power||a.i-b.i);
+ const cutoff=candidates[9]?.power||0;
+ return candidates.slice(0,9).map(v=>({...v,power:C((v.power-cutoff)*1.85)})).filter(v=>v.power>0);
+}
+export function beamTitleFloorProjection(l,v){
+ const depth=l.h-l.ground,elevation=C((l.ground-v.y)/Math.max(1,l.title.h)),angle=Math.max(-.8,Math.min(.8,v.angle));
+ const x=v.x+Math.tan(angle)*l.u*.045*elevation;
+ return {x,y:l.ground+depth*.012,angle,width:l.u*(.31+.30*elevation),length:depth*(.48+.50*elevation),
+  poolX:x+Math.tan(angle)*depth*.21,poolY:l.ground+depth*(.075+.095*elevation),poolRadius:l.u*(.12+.12*elevation)};
+}
 export function createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch,textStyle,appearanceFont,withTextField,sceneCaption}){
  const W=960,H=240,cache=new Map(),tints=new WeakMap(),ids=new WeakMap();let serial=0;
  function layer(c,w=W,h=H){return stageCanvas(c,w,h);}
@@ -23,10 +44,10 @@ export function createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch,text
   const holes=layer(c),hg=holes.getContext('2d'),rim=layer(c),rg=rim.getContext('2d'),points=[];
   const solid=(x,y)=>ink[(y*W+x)*4+3]>220;
   hg.fillStyle='#fff';rg.fillStyle='#92969b';
-  for(let y=15;y<H-12;y+=17)for(let x=15+(Math.floor(y/17)%2)*6;x<W-12;x+=18){if(![[-5,0],[5,0],[0,-5],[0,5],[0,0]].every(([dx,dy])=>solid(x+dx,y+dy)))continue;hg.fillRect(x-4.2,y-4.2,8.4,8.4);rg.fillRect(x-5.4,y-5.4,10.8,10.8);points.push({x:x/W,y:y/H});}
+  for(let y=15;y<H-12;y+=17)for(let x=15+(Math.floor(y/17)%2)*6;x<W-12;x+=18){if(![-5,0,5].every(dx=>[-5,0,5].every(dy=>solid(x+dx,y+dy))))continue;hg.fillRect(x-4.2,y-4.2,8.4,8.4);rg.fillRect(x-5.4,y-5.4,10.8,10.8);points.push({x:x/W,y:y/H});}
   const front=layer(c),fg=front.getContext('2d'),gr=fg.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#8d9094');gr.addColorStop(.18,'#35383c');gr.addColorStop(.64,'#24272a');gr.addColorStop(1,'#71757a');fg.fillStyle=gr;fg.fillRect(0,0,W,H);
   if(texture){fg.globalAlpha=.56;fg.drawImage(texture,0,0,W,H);fg.globalAlpha=1;}
-  fg.globalCompositeOperation='destination-in';fg.drawImage(mask,0,0);fg.globalCompositeOperation='source-over';fg.globalAlpha=.6;fg.drawImage(rim,0,0);fg.globalAlpha=1;fg.globalCompositeOperation='destination-out';fg.drawImage(holes,0,0);fg.globalCompositeOperation='source-over';
+  fg.globalCompositeOperation='destination-in';fg.drawImage(mask,0,0);fg.globalCompositeOperation='source-over';rg.globalCompositeOperation='destination-in';rg.drawImage(mask,0,0);rg.globalCompositeOperation='source-over';fg.globalAlpha=.6;fg.drawImage(rim,0,0);fg.globalAlpha=1;fg.globalCompositeOperation='destination-out';fg.drawImage(holes,0,0);fg.globalCompositeOperation='source-over';
   // Thin bevel from opposing offsets of the true glyph silhouette.
   const bevel=layer(c),bg=bevel.getContext('2d');bg.drawImage(mask,0,-2);bg.globalCompositeOperation='destination-out';bg.drawImage(mask,0,2);bg.globalCompositeOperation='source-in';bg.fillStyle='#b0b3b6';bg.fillRect(0,0,W,H);bg.globalCompositeOperation='source-over';fg.drawImage(bevel,0,0);const edge=layer(c),eg=edge.getContext('2d'),inner=layer(c),ig=inner.getContext('2d');ig.drawImage(mask,0,0);ig.globalCompositeOperation='destination-in';for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]])ig.drawImage(mask,dx,dy);eg.drawImage(mask,0,0);eg.globalCompositeOperation='destination-out';eg.drawImage(inner,0,0);eg.globalCompositeOperation='source-in';eg.fillStyle='#b6b9bd';eg.fillRect(0,0,W,H);eg.globalCompositeOperation='source-over';fg.globalAlpha=.66;fg.drawImage(edge,0,0);fg.globalAlpha=1;
   const depth=layer(c),dg=depth.getContext('2d');dg.drawImage(mask,0,0);dg.globalCompositeOperation='source-in';dg.fillStyle='#45474a';dg.fillRect(0,0,W,H);dg.globalCompositeOperation='source-over';
@@ -41,22 +62,22 @@ export function createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch,text
   c.scale(1,height/Math.max(1,width));const g=c.createRadialGradient(0,0,0,0,0,width*.22);g.addColorStop(0,col+'c9');g.addColorStop(.16,col+'63');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(-width*.22,-width*.22,width*.44,width*.44);c.restore();}
  function floorDraw(c,l,im,atlas,p,q,light,points){const {w,h,ground,u}=l,depth=h-ground;c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();const gr=c.createLinearGradient(0,ground,0,h);gr.addColorStop(0,'#333438');gr.addColorStop(1,'#101112');c.fillStyle=gr;c.fillRect(0,ground,w,depth);if(im){c.globalAlpha=.92;c.drawImage(im,0,ground,w,depth);c.globalAlpha=1;}
   const pool=(x,y,r,col,alpha)=>{c.save();c.translate(x,y);c.scale(1,.38);const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,col+'b0');g.addColorStop(.25,col+'48');g.addColorStop(1,col+'00');c.globalCompositeOperation='screen';c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();};
-  pool(w*.5,ground+depth*.07,w*.31,'#b5b6b8',.52);
-  for(const v of points){const x=v.x+(v.x-w*.5)*.075,y=ground+depth*.025,angle=-v.angle*.8,spread=u*.58;rays(c,atlas,light.variant,x,y,spread,depth*.94,p,v.power*(1-light.mix)*1.0,angle,true);rays(c,atlas,light.next,x,y,spread,depth*.94,q,v.power*light.mix*1.0,angle,true);pool(x,y+depth*.09,u*.20,beamTitleColor(p,q,light.mix),v.power*.95);}
+  pool(w*.5,ground+depth*.07,w*.31,'#b5b6b8',.58);
+  for(const v of points){const f=beamTitleFloorProjection(l,v);rays(c,atlas,light.variant,f.x,f.y,f.width,f.length,p,v.power*(1-light.mix),f.angle,true);rays(c,atlas,light.next,f.x,f.y,f.width,f.length,q,v.power*light.mix,f.angle,true);pool(f.poolX,f.poolY,f.poolRadius,beamTitleColor(p,q,light.mix),v.power);}
   if(im){c.globalCompositeOperation='multiply';c.globalAlpha=.18;c.drawImage(im,0,ground,w,depth);}c.restore();}
  function spectrum(c,l,s,tex,edge){const a=beamTitleSpectrum(s),{w,h,ground,u}=l;c.save();c.lineJoin='round';c.lineCap='round';for(const side of [-1,1]){const pts=Array.from({length:64},(_,i)=>{const k=63-i,amp=C(a[k]*.90+(a[Math.max(0,k-1)]+a[Math.min(63,k+1)])*.05);return [w*.5+side*(edge+(w*.49-edge)*i/63),ground-amp*h*.43];});c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle='#d0d2d6';c.globalAlpha=.2+.36*C(s.energy);c.lineWidth=Math.max(.8,u*.0038);c.shadowColor='#aeb4bb';c.shadowBlur=u*.005;c.stroke();c.shadowBlur=0;c.lineWidth=Math.max(.55,u*.0012);c.globalAlpha=.36;c.stroke();if(tex){c.globalAlpha=.11;for(let i=0;i<64;i+=3){const v=pts[i];c.drawImage(tex,v[0]-u*.004,v[1]-u*.004,u*.008,u*.008);}}}c.restore();}
  return function beamTitle(c,w,h,s,t,m,images={}){
   const l=beamTitleLayout(w,h),b=l.title,light=beamTitleLight(s,t),p=BEAM_TITLE_COLORS[light.variant],q=BEAM_TITLE_COLORS[light.next],col=beamTitleColor(p,q,light.mix),atlas=images['beam-title-rays.png'],metal=images['beam-title-metal.png'],floor=images['beam-title-floor.png'],wave=images['beam-title-spectrum.png'];
   const style=textStyle(m,'title')||{},opacity=C((style.opacity??100)/100),size=Math.max(.5,Math.min(2,(style.size??100)/100)),font=appearanceFont(style.font)||'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif',value=String(m.title??'SONOMOTION').trim(),g=value&&opacity?glyphs(c,value,font,metal):null;
-  const tw=Math.min(b.w,b.h*(g?.ratio||4)*1.22)*size,th=b.h*size,cx=b.x+(style.x??0)*b.w/100,base=b.y+b.h*.5+(style.y??0)*b.h/100,left=cx-tw*.5,power=light.strength*opacity;
+  const tw=Math.min(b.w,b.h*(g?.ratio||4)*1.22)*size,th=b.h*size,cx=b.x+(style.x??0)*b.w/100,base=b.y+b.h*.5+(style.y??0)*b.h/100,left=cx-tw*.5;
   const pose=x=>beamTitlePose(x,t,s.mid),project=(x,y)=>{const v=pose(x);return [left+x*tw,base-th*v.scale*(1-y)+v.rise*th];};
-  const lights=[];if(g&&power>.018){for(let i=0;i<g.emitters.length;i++){const v=g.emitters[i],pulse=Math.pow(Math.max(0,Math.cos(v.x*TAU*1.7-t*6.3+i*.37)),3),a=power*(.12+.88*pulse);if(a>.045){const [x,y]=project(v.x,v.y);lights.push({x,y,power:a,angle:(v.x-.5)*.85+Math.sin(i*2.7+t*2)*.12});}}lights.sort((a,b)=>b.power-a.power);lights.length=Math.min(9,lights.length);}
+  const lights=g?beamTitleEmitters(g.emitters,s,t,opacity).map(v=>{const [x,y]=project(v.x,v.y);return {...v,mx:v.x,my:v.y,x,y};}):[];
   const sky=c.createLinearGradient(0,0,0,l.ground);sky.addColorStop(0,'#171719');sky.addColorStop(1,'#242426');c.fillStyle=sky;c.fillRect(0,0,w,h);const haze=c.createRadialGradient(w*.5,l.ground,1,w*.5,l.ground,Math.max(w,h)*.53);haze.addColorStop(0,'#85868a2b');haze.addColorStop(1,'#0000');c.fillStyle=haze;c.fillRect(0,0,w,h);
   floorDraw(c,l,floor,atlas,p,q,light,lights);spectrum(c,l,s,wave,Math.min(w*.45,Math.max(b.w*.48,tw*.50)));
   for(const v of lights){rays(c,atlas,light.variant,v.x,v.y,l.u*.52,l.u*.48,p,v.power*(1-light.mix),v.angle);rays(c,atlas,light.next,v.x,v.y,l.u*.51,l.u*.46,q,v.power*light.mix,v.angle);}
-  if(g){const z=g.lit.getContext('2d');z.clearRect(0,0,W,H);const shine=z.createLinearGradient(0,0,W,0);for(let i=0;i<=24;i++){const a=.08+.92*Math.pow(Math.max(0,Math.cos(i/24*TAU*1.7-t*6.3)),4);shine.addColorStop(i/24,col+Math.round(a*255).toString(16).padStart(2,'0'));}z.fillStyle=shine;z.fillRect(0,0,W,H);z.globalCompositeOperation='destination-in';z.drawImage(g.holes,0,0);z.globalCompositeOperation='source-over';
+  if(g){const z=g.lit.getContext('2d');z.clearRect(0,0,W,H);z.globalCompositeOperation='screen';for(const v of lights){const x=v.mx*W,y=v.my*H,rad=H*.36;const shine=z.createRadialGradient(x,y,0,x,y,rad);shine.addColorStop(0,'#ffffff');shine.addColorStop(.18,col+'d0');shine.addColorStop(1,col+'00');z.globalAlpha=v.power;z.fillStyle=shine;z.fillRect(x-rad,y-rad,rad*2,rad*2);}z.globalAlpha=1;z.globalCompositeOperation='destination-in';z.drawImage(g.holes,0,0);z.globalCompositeOperation='source-over';
    c.save();c.globalAlpha*=opacity;const strips=48;for(let i=0;i<strips;i++){const x=(i+.5)/strips,v=pose(x),dw=tw/strips,sw=W/strips,dx=left+i*dw,y=base-th*v.scale+v.rise*th,hh=th*v.scale,offset=th*.034*(2*x-1);c.drawImage(g.back,i*sw,0,sw,H,dx+offset,y+th*.037,dw+.35,hh);c.drawImage(g.depth,i*sw,0,sw,H,dx+offset*.62,y+th*.023,dw+.35,hh);}
-   for(let i=0;i<strips;i++){const x=(i+.5)/strips,v=pose(x),dw=tw/strips,sw=W/strips,dx=left+i*dw,y=base-th*v.scale+v.rise*th,hh=th*v.scale;c.globalAlpha=opacity;c.drawImage(g.front,i*sw,0,sw,H,dx,y,dw+.35,hh);c.globalAlpha=power;c.drawImage(g.lit,i*sw,0,sw,H,dx,y,dw+.35,hh);}c.restore();
+   for(let i=0;i<strips;i++){const x=(i+.5)/strips,v=pose(x),dw=tw/strips,sw=W/strips,dx=left+i*dw,y=base-th*v.scale+v.rise*th,hh=th*v.scale;c.globalAlpha=opacity;c.drawImage(g.front,i*sw,0,sw,H,dx,y,dw+.35,hh);c.globalAlpha=1;c.drawImage(g.lit,i*sw,0,sw,H,dx,y,dw+.35,hh);}c.restore();
    // Forward glow originates on the same animated holes; no fixed flash.
    for(const v of lights){c.save();c.globalCompositeOperation='screen';c.globalAlpha=v.power*.91;const radius=l.u*.045,gr=c.createRadialGradient(v.x,v.y,0,v.x,v.y,radius);gr.addColorStop(0,'#fff');gr.addColorStop(.12,col+'b0');gr.addColorStop(1,col+'00');c.fillStyle=gr;c.fillRect(v.x-radius,v.y-radius,radius*2,radius*2);c.restore();}}
   if(m.artist)withTextField(c,m,'artist',l.artist,f=>sceneCaption(c,m.artist,l.artist,[{font:f||'"Bad Script", "Segoe Script", cursive',italic:true,weight:'400',color:'#f5f4f2',glow:'#d9d9d9',blur:l.u*.008}]));

@@ -3740,3 +3740,20 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(let i=0;i<12;i++){const a=M.BEAM_TITLE_COLORS[i],b=M.BEAM_TITLE_COLORS[(i+1)%12];assert.equal(M.beamTitleColor(a,b,0),a);assert.equal(M.beamTitleColor(a,b,1),b);}
  console.log('Beam metal: 12 colors, 4 layouts, enhanced mid/high bands, silence, individual frequencies and perspective PASS');
 }
+
+{
+ const {beamTitleEmitters,beamTitleFloorProjection,beamTitleLayout,BEAM_TITLE_COLORS}=await import('../web/beam_title.js');
+ const points=Array.from({length:28},(_,i)=>({x:(Math.floor(i/2)+.5)/14,y:i%2?.72:.25}));
+ const signal={bass:.85,mid:.6,high:.4,onset:.75,bands:Array.from({length:64},(_,i)=>i/64)};
+ for(const col of BEAM_TITLE_COLORS){const rgb=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));assert(Math.max(...rgb)-Math.min(...rgb)<=3,'Reference is near monochrome');}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=beamTitleLayout(w,h);
+  for(let j=0;j<480;j++){
+   const t=j/30,a=beamTitleEmitters(points,signal,t),next=new Map(beamTitleEmitters(points,signal,t+1e-5).map(v=>[v.i,v.power]));
+   assert(a.length<=9);assert.deepEqual(a,beamTitleEmitters(points,signal,t));assert.equal(beamTitleEmitters(points,{},t).length,0);assert.equal(beamTitleEmitters(points,signal,t,0).length,0);
+   for(const v of a){assert(v.power>0&&v.power<=1);assert(Math.abs(v.power-(next.get(v.i)||0))<.001,'Emitter exchange is continuous');
+    const p=beamTitleFloorProjection(l,{x:w*v.x,y:l.ground-l.title.h*(1-v.y),angle:v.angle});assert(Object.values(p).every(Number.isFinite));assert(p.y>=l.ground&&p.poolY>p.y&&p.poolY<h&&p.length>0);assert.equal(Math.sign(p.poolX-p.x),Math.sign(v.angle));}
+  }
+ }
+ console.log('Beam metal: continuous synchronized near-white emitters and projected floor PASS');
+}
