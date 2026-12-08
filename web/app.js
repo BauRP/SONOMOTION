@@ -314,9 +314,10 @@ function ensureFont(id){
  if(!availableFonts().some(f=>f.id===id))return Promise.reject(Error(tr('Не удалось загрузить шрифт')));
  if(!loadedFonts.has(id)){
   fontPending++;updateControls();
-  const promise=(async()=>{if(id==='bad-script'){await document.fonts.load('24px "Bad Script"');}
-  else{const font=new FontFace('SonoFont-'+id,'url(/fonts/'+encodeURIComponent(id)+'.ttf)');await font.load();document.fonts.add(font);}
-  invalidateTextMetrics();catalogFontVersion++;})().catch(e=>{loadedFonts.delete(id);throw e;}).finally(()=>{fontPending--;updateControls();});
+  const controller=new AbortController();
+  const promise=(async()=>{if(id==='bad-script'){await waitAsset(document.fonts.load('24px "Bad Script"'),controller.signal);}
+  else{const font=new FontFace('SonoFont-'+id,'url(/fonts/'+encodeURIComponent(id)+'.ttf)');await waitAsset(font.load(),controller.signal);document.fonts.add(font);}
+  invalidateTextMetrics();catalogFontVersion++;})().catch(e=>{loadedFonts.delete(id);throw e;}).finally(()=>{controller.abort();fontPending--;updateControls();});
   loadedFonts.set(id,promise);
  }
  return loadedFonts.get(id);
@@ -488,8 +489,8 @@ const PROJECT_MAGIC='SONOPROJECT1\n',PROJECT_LIMIT=768*1024*1024;
 function projectBusy(){return exporting||resettingProject||preparePending||playbackPending||pendingPhoto()||fontPending>0;}
 function projectOptions(){return {aspect:$('aspect').value,resolution:$('res').value,fps:$('fps').value,quality:$('videoQuality').value};}
 function projectFailure(){return Error('Неверный файл проекта');}
-// A stalled photo read or decode must not leave the whole project UI locked.
-async function projectPhotoOperation(work){
+// A stalled file read or photo decode must not leave the whole project UI locked.
+async function projectMediaOperation(work){
  const controller=new AbortController();
  try{return await waitAsset(Promise.resolve().then(()=>work(controller.signal)),controller.signal,60000);}
  finally{controller.abort();}
@@ -502,7 +503,7 @@ async function saveProject(){
   for(const [id,edits] of textEdits){const p=all.find(x=>x.id===id);if(p)manifest.texts.push({id,revision:p._revision,values:[...edits]});}
   for(const [id,style] of appearances){const p=all.find(x=>x.id===id);if(p)manifest.appearance.push({id,revision:p._revision,style});}
   if(musicFile){manifest.media.push({kind:'audio',name:musicFile.name,type:musicFile.type,size:musicFile.size});chunks.push(musicFile);}
-  for(const [id,entry] of images){const p=all.find(x=>x.id===id);if(!p)continue;for(const [field,im] of Object.entries(entry)){if(!im?.src?.startsWith('blob:'))continue;const blob=await projectPhotoOperation(async signal=>{const response=await fetch(im.src,{signal});if(!response.ok)throw projectFailure();return response.blob();});manifest.media.push({kind:'photo',id,revision:p._revision,field,type:blob.type,size:blob.size});chunks.push(blob);}}
+  for(const [id,entry] of images){const p=all.find(x=>x.id===id);if(!p)continue;for(const [field,im] of Object.entries(entry)){if(!im?.src?.startsWith('blob:'))continue;const blob=await projectMediaOperation(async signal=>{const response=await fetch(im.src,{signal});if(!response.ok)throw projectFailure();return response.blob();});manifest.media.push({kind:'photo',id,revision:p._revision,field,type:blob.type,size:blob.size});chunks.push(blob);}}
   const header=new TextEncoder().encode(JSON.stringify(manifest));if(header.length>2*1024*1024)throw projectFailure();const length=new Uint8Array(4);new DataView(length.buffer).setUint32(0,header.length);
   const blob=new Blob([PROJECT_MAGIC,length,header,...chunks],{type:'application/octet-stream'});if(blob.size>PROJECT_LIMIT)throw projectFailure();
   const address=URL.createObjectURL(blob),link=document.createElement('a');link.href=address;link.download='SONOMOTION-'+new Date().toISOString().replace(/[:.]/g,'-')+'.sonoproject';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(address),60000);
@@ -511,9 +512,9 @@ async function saveProject(){
 }
 async function parseProject(file){
  if(file.size>PROJECT_LIMIT||file.size<PROJECT_MAGIC.length+4)throw projectFailure();
- const magic=await file.slice(0,PROJECT_MAGIC.length).text();if(magic!==PROJECT_MAGIC)throw projectFailure();
- const length=new DataView(await file.slice(PROJECT_MAGIC.length,PROJECT_MAGIC.length+4).arrayBuffer()).getUint32(0);if(length<2||length>2*1024*1024||PROJECT_MAGIC.length+4+length>file.size)throw projectFailure();
- let offset=PROJECT_MAGIC.length+4+length;const m=JSON.parse(await file.slice(PROJECT_MAGIC.length+4,offset).text());
+ const magic=await projectMediaOperation(()=>file.slice(0,PROJECT_MAGIC.length).text());if(magic!==PROJECT_MAGIC)throw projectFailure();
+ const length=new DataView(await projectMediaOperation(()=>file.slice(PROJECT_MAGIC.length,PROJECT_MAGIC.length+4).arrayBuffer())).getUint32(0);if(length<2||length>2*1024*1024||PROJECT_MAGIC.length+4+length>file.size)throw projectFailure();
+ let offset=PROJECT_MAGIC.length+4+length;const m=JSON.parse(await projectMediaOperation(()=>file.slice(PROJECT_MAGIC.length+4,offset).text()));
  if(!m||m.version!==1||!Array.isArray(m.texts)||!Array.isArray(m.media)||m.texts.length>500||m.media.length>501)throw projectFailure();
  const preset=all.find(p=>p.id===m.preset&&p._revision===m.revision);if(!preset)throw Error('Пресет проекта не найден или изменён');
  const o=m.options;if(!o||!['landscape','portrait','square','social'].includes(o.aspect)||!['720','1080'].includes(o.resolution)||!['30','60'].includes(o.fps)||!['standard','high','maximum'].includes(o.quality))throw projectFailure();
@@ -533,7 +534,7 @@ async function parseProject(file){
   }
   for(const item of m.media){if(!item||!Number.isInteger(item.size)||item.size<=0||offset+item.size>file.size||typeof item.type!=='string'||item.type.length>100)throw projectFailure();const bytes=file.slice(offset,offset+item.size,item.type);offset+=item.size;
    if(item.kind==='audio'){if(restoredMusic||item.size>512*1024*1024||typeof item.name!=='string'||!item.name||item.name.length>255||/[\\/\u0000]/.test(item.name))throw projectFailure();restoredMusic=new File([bytes],item.name,{type:item.type});}
-   else if(item.kind==='photo'){const p=all.find(x=>x.id===item.id&&x._revision===item.revision);if(!p||!p.images?.some(x=>x.id===item.field)||item.size>30*1024*1024||!['image/png','image/jpeg','image/webp'].includes(item.type))throw projectFailure();let entry=restoredPhotos.get(p.id);if(!entry){entry=Object.create(null);restoredPhotos.set(p.id,entry);}if(entry[item.field])throw projectFailure();const im=new Image();im.src=URL.createObjectURL(bytes);entry[item.field]=im;await projectPhotoOperation(()=>im.decode());if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>16000000)throw projectFailure();}
+   else if(item.kind==='photo'){const p=all.find(x=>x.id===item.id&&x._revision===item.revision);if(!p||!p.images?.some(x=>x.id===item.field)||item.size>30*1024*1024||!['image/png','image/jpeg','image/webp'].includes(item.type))throw projectFailure();let entry=restoredPhotos.get(p.id);if(!entry){entry=Object.create(null);restoredPhotos.set(p.id,entry);}if(entry[item.field])throw projectFailure();const im=new Image();im.src=URL.createObjectURL(bytes);entry[item.field]=im;await projectMediaOperation(()=>im.decode());if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>16000000)throw projectFailure();}
    else throw projectFailure();
   }
   if(offset!==file.size)throw projectFailure();return {preset,options:o,texts:restoredTexts,photos:restoredPhotos,music:restoredMusic,appearance:restoredAppearance};

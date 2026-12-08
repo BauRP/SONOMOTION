@@ -55,6 +55,23 @@ try{
   assert(!await page.locator('#refresh').isDisabled());
  }finally{await page.evaluate(()=>{const p=window.__projectPhotoProbe;HTMLImageElement.prototype.decode=p.decode;window.setTimeout=p.timer;URL.revokeObjectURL=p.revoke;delete window.__projectPhotoProbe;});}
  console.log('Project photo decode deadline: original scene retained, URL revoked, UI unlocked PASS');
+ // A stalled project header read must also release the UI without adopting data.
+ for(const mode of ['magic','length','manifest']){
+  await page.evaluate(mode=>{
+   const readText=Blob.prototype.text,readBuffer=Blob.prototype.arrayBuffer,timer=window.setTimeout;
+   window.__projectReadProbe={readText,readBuffer,timer,hit:false};
+   Blob.prototype.text=function(){if((mode==='magic'&&this.size===13)||(mode==='manifest'&&this.size>13)){window.__projectReadProbe.hit=true;return new Promise(()=>{});}return readText.call(this);};
+   Blob.prototype.arrayBuffer=function(){if(mode==='length'&&this.size===4){window.__projectReadProbe.hit=true;return new Promise(()=>{});}return readBuffer.call(this);};
+   window.setTimeout=function(fn,ms,...args){return timer.call(window,fn,ms===60000&&String(fn).includes('Ресурс не отвечает')?50:ms,...args);};
+  },mode);
+  try{
+   await page.locator('#projectFile').setInputFiles({name:'stalled-header.sonoproject',mimeType:'application/octet-stream',buffer:projectFile});
+   await page.waitForFunction(()=>window.__projectReadProbe.hit&&!document.getElementById('projectFile').disabled,{},{timeout:5000});
+   assert.match(await page.locator('#status').textContent(),/Не удалось открыть проект: Ресурс не отвечает/);
+   assert.equal(await page.locator('#sceneName').textContent(),beforeProjectScene);
+  }finally{await page.evaluate(()=>{const p=window.__projectReadProbe;Blob.prototype.text=p.readText;Blob.prototype.arrayBuffer=p.readBuffer;window.setTimeout=p.timer;delete window.__projectReadProbe;});}
+ }
+ console.log('Project magic, length and manifest read deadlines: prior scene retained PASS');
  // A lost PNG callback must not issue a second request or keep capture locked.
  const existingSnapshots=new Set(readdirSync(info.output).filter(name=>name.endsWith('.png')));
  await page.waitForFunction(()=>!document.getElementById('snapshot').disabled);
@@ -1145,6 +1162,29 @@ try{
   const result=await fallbackPage.evaluate(()=>window.__decodedAudio);
   assert.equal(result.rate,24000);assert.equal(result.samples,48000);
   assert(result.signal>.18&&result.alias<.01,JSON.stringify(result));
+  // Reuse this isolated page for a font timeout and actual retry.
+  await fallbackPage.waitForFunction(()=>!document.getElementById('snapshot').disabled);
+  const fontSelect=fallbackPage.locator('#fields select[data-appearance-key="font"]').first();
+  const fontId=await fontSelect.locator('option').evaluateAll(options=>options.find(o=>!['original','bad-script','oswald','notoserifdisplay'].includes(o.value))?.value);
+  assert(fontId);
+  const initialFont=await fontSelect.inputValue();
+  await fallbackPage.evaluate(()=>{
+   const load=FontFace.prototype.load,timer=window.setTimeout;
+   window.__fontProbe={load,timer,face:null,resolve:null};
+   FontFace.prototype.load=function(){window.__fontProbe.face=this;return new Promise(resolve=>{window.__fontProbe.resolve=resolve;});};
+   window.setTimeout=function(fn,ms,...args){return timer.call(window,fn,ms===15000&&String(fn).includes('Ресурс не отвечает')?50:ms,...args);};
+  });
+  try{
+   await fontSelect.selectOption(fontId);
+   await fallbackPage.waitForFunction(()=>window.__fontProbe.face&&!document.querySelector('#fields select[data-appearance-key="font"]').disabled,{},{timeout:5000});
+   assert.equal(await fontSelect.inputValue(),initialFont);
+   assert.match(await fallbackPage.locator('#status').textContent(),/Не удалось загрузить шрифт/);
+   assert(await fallbackPage.evaluate(async()=>{const p=window.__fontProbe;p.resolve(p.face);await Promise.resolve();return !document.fonts.has(p.face);}));
+  }finally{await fallbackPage.evaluate(()=>{const p=window.__fontProbe;FontFace.prototype.load=p.load;window.setTimeout=p.timer;delete window.__fontProbe;});}
+  await fontSelect.selectOption(fontId);
+  await fallbackPage.waitForFunction(id=>!document.querySelector('#fields select[data-appearance-key="font"]').disabled&&[...document.fonts].some(f=>f.family==='SonoFont-'+id&&f.status==='loaded'),fontId,{timeout:20000});
+  assert.equal(await fontSelect.inputValue(),fontId);
+  console.log('Custom font timeout: UI unlocked, late font not registered, actual retry PASS');
   assert.deepEqual(fallbackErrors,[]);
  }finally{await fallbackPage.close();}
  console.log('Browser: local stereo analysis works without the output device and suppresses aliasing PASS');
