@@ -197,29 +197,42 @@ with tempfile.TemporaryDirectory() as temp:
         assert upload.connection.history==[EXPORT_WRITE_TIMEOUT,None]
 print('Bounded upload timeout and socket restoration: PASS')
 
-# A real socket stalled during frame upload must be interrupted before
-# cancel_export waits for the job lock. No artificial sleep to unblock it.
+# Use the production HTTP reader with an actual socket and buffered stream.
+# On Windows, SHUT_RD does not reliably wake a pending timed receive. No
+# socket shutdown by the cancellation thread is needed for this regression.
 import socket
+import server
+def upload_handler(connection,length):
+    upload=object.__new__(Handler)
+    upload.connection=connection
+    upload.rfile=connection.makefile('rb')
+    upload.headers={'Content-Length':str(length)}
+    upload._body_received=0
+    upload._body_read_failed=False
+    return upload
+
 with tempfile.TemporaryDirectory() as temp:
     tmp=pathlib.Path(temp)/'stalled-receiver'; tmp.mkdir()
     proc=Process(); entered=threading.Event(); errors=[]
-    class StalledUpload:
-        def __init__(self,connection): self.connection=connection
-        def get_body(self,limit):
-            assert self.connection.gettimeout()==EXPORT_WRITE_TIMEOUT
-            entered.set()
-            data=self.connection.recv(1024)
-            if not data: raise ValueError('Неполные данные')
-            return data
     left,right=socket.socketpair()
+    upload=None
     try:
         left.settimeout(15)
         job={'proc':proc,'tmp':tmp,'log':(tmp/'ffmpeg.log').open('wb'),'lock':threading.Lock()}
         with LOCK: JOBS['stalled-receiver']=job
-        upload=StalledUpload(left)
+        upload=upload_handler(left,8)
+        right.sendall(b'abc')
+        assert upload.rfile.peek(1).startswith(b'abc')
+        original=upload.rfile
+        class ObservedReader:
+            def read1(self,n):
+                data=original.read1(n)
+                if data: entered.set()
+                return data
+        upload.rfile=ObservedReader()
         def receive():
             with job['lock']:
-                try: Handler.read_export_upload(upload,job)
+                try: upload.read_export_upload(job)
                 except (OSError,ValueError) as exc: errors.append(exc)
         reader=threading.Thread(target=receive,daemon=True); reader.start()
         try:
@@ -228,13 +241,41 @@ with tempfile.TemporaryDirectory() as temp:
             canceller.start(); canceller.join(5); reader.join(5)
             assert not canceller.is_alive() and not reader.is_alive()
             assert errors and job['cancelled'] and proc.stopped.is_set()
+            assert upload._body_received==3 and upload._body_read_failed
             assert 'upload_socket' not in job and 'stalled-receiver' not in JOBS
             assert left.gettimeout()==15 and not tmp.exists()
         finally:
-            right.close(); reader.join(5)
+            right.close(); reader.join(5); original.close()
     finally:
         left.close(); right.close()
-print('Cancel interrupts a stalled real frame-upload socket before waiting for cleanup: PASS')
+print('Cancel interrupts a stalled real buffered frame upload before waiting for cleanup: PASS')
+
+for mode in ('complete','eof','deadline'):
+    left,right=socket.socketpair()
+    try:
+        left.settimeout(15)
+        upload=upload_handler(left,5)
+        job={}
+        try:
+            if mode=='complete':
+                right.sendall(b'music')
+                assert upload.rfile.peek(1).startswith(b'music')
+                assert upload.read_export_upload(job)==b'music'
+                assert upload._body_received==5 and not upload._body_read_failed
+            else:
+                if mode=='eof':
+                    right.sendall(b'mu'); right.shutdown(socket.SHUT_WR)
+                with patch.object(server,'EXPORT_WRITE_TIMEOUT',.2):
+                    try: upload.read_export_upload(job)
+                    except (ValueError,TimeoutError) as exc:
+                        assert isinstance(exc,ValueError if mode=='eof' else TimeoutError)
+                    else: raise AssertionError('Incomplete frame upload accepted: '+mode)
+                assert upload._body_read_failed
+                assert upload._body_received==(2 if mode=='eof' else 0)
+            assert left.gettimeout()==15 and 'upload_socket' not in job
+        finally: upload.rfile.close()
+    finally: left.close(); right.close()
+print('Buffered complete upload, early EOF, bounded deadline and timeout restoration: PASS')
 
 # Shutdown cannot miss an encoder registered before closure, publish after
 # the stop boundary or remove a directory still held by a request.

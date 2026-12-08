@@ -11,9 +11,15 @@ with tempfile.TemporaryDirectory() as td:
         base=p.stdout.readline().strip().rstrip('/'); assert base.startswith('http://127.0.0.1:')
         def get(path,headers=None): return urllib.request.urlopen(urllib.request.Request(base+path,headers=headers or {}),timeout=10)
         with get('/api/presets') as r: assert any(x['id']=='range' for x in json.load(r)['presets'])
-        for filename,kind in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('engine.js','text/javascript'),('audio-worker.js','text/javascript'),('export-pipeline.js','text/javascript'),('audio-mix.js','text/javascript')]:
+        # Every shipped JavaScript module must be available through the same
+        # restricted loopback HTTP host used by the installed application.
+        modules=sorted((ROOT/'web').glob('*.js'))
+        assert any(p.name=='beam_title.js' for p in modules)
+        for filename,kind in [('index.html','text/html'),('style.css','text/css')]+[(p.name,'text/javascript') for p in modules]:
             with get('/'+filename) as response:
-                assert response.headers.get_content_type()==kind and response.read()
+                assert response.headers.get_content_type()==kind
+                assert response.read()==(ROOT/'web'/filename).read_bytes(), filename
+        print('All shipped web modules and entry files served with exact bytes and MIME: PASS')
         with get('/asset/range/clip.mp4',{'Range':'bytes=0-15'}) as response:
             assert response.status==206 and response.headers.get_content_type()=='video/mp4' and response.read()==payload[:16]
         with get('/api/info') as r:

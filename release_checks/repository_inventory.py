@@ -1,4 +1,4 @@
-import argparse, ast, hashlib, json, pathlib, subprocess, xml.etree.ElementTree as ET, yaml
+import argparse, ast, hashlib, json, pathlib, re, subprocess, xml.etree.ElementTree as ET, yaml
 from io import BytesIO
 from PIL import Image
 
@@ -35,5 +35,15 @@ for name in filter(None,files):
         elif suffix=='.sh': subprocess.run(['bash','-n',name],check=True)
         kind='text'
     inventory.append({'path':name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'kind':kind})
+# Check the closed set of web modules referenced by static ESM imports.
+# A packaged file that is not served by the loopback host is still broken.
+tracked={entry['path'] for entry in inventory}
+module_pattern=re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)['"](\./[^'"]+\.js)['"]""")
+for name in sorted(tracked):
+    if name.startswith('web/') and name.endswith('.js'):
+        for relative in module_pattern.findall(pathlib.Path(name).read_text(encoding='utf-8')):
+            target=(pathlib.PurePosixPath(name).parent/relative).as_posix()
+            if target not in tracked:
+                raise ValueError(f'Missing tracked web module: {name} -> {target}')
 args.output.write_text(json.dumps(inventory,ensure_ascii=False,indent=2),encoding='utf-8')
 print('Inventoried',len(inventory),'tracked files')

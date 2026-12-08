@@ -1,6 +1,6 @@
 """Offline loopback host and bounded, frame-by-frame FFmpeg export."""
 from __future__ import annotations
-import functools, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math, socket
+import functools, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser, zipfile, pathlib, signal, math, socket, select
 from pathlib import Path
 from array import array
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
@@ -33,7 +33,7 @@ OUTPUT_FOLDER_LOCK=threading.Lock()
 EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
 STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8','sonomotion.png':'image/png',
-              **dict.fromkeys(('app.js','engine.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
+              **dict.fromkeys(('app.js','engine.js','beam_title.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
 ASSET_TYPES={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
              '.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'}
 
@@ -921,20 +921,10 @@ def remove_export_work(path):
     # The work directory is private even if an external handle persists.
 
 
-def interrupt_export_upload(job):
-    # Caller holds LOCK. Half-close the reader so an incomplete frame upload
-    # cannot hold the per-job lock while cancellation waits for it.
-    connection=job.get('upload_socket')
-    if connection is not None:
-        try: connection.shutdown(socket.SHUT_RD)
-        except OSError: pass
-
-
 def cancel_export(jid,j):
     with LOCK:
         if JOBS.get(jid) is not j: raise ValueError('Экспорт уже завершён')
         j['cancelled']=True
-        interrupt_export_upload(j)
     try:
         if j['proc'].poll() is None: j['proc'].kill()
     except OSError:
@@ -1099,16 +1089,41 @@ class Handler(http.server.BaseHTTPRequestHandler):
         finally:
             self.connection.settimeout(old_timeout)
     def read_export_upload(self,job):
+        # A timed BufferedReader becomes unusable after a timeout. A nonblocking
+        # read1 first consumes already-buffered HTTP bytes; select only waits
+        # when the socket and buffer are empty. Cancellation is polled on every
+        # iteration, independently of Winsock shutdown behavior.
+        n=self.body_length(32*1024*1024)
         old_timeout=self.connection.gettimeout()
+        deadline=time.monotonic()+EXPORT_WRITE_TIMEOUT
+        body=bytearray()
         with LOCK:
             if job.get('cancelled'): raise ValueError('Экспорт отменён')
             job['upload_socket']=self.connection
         try:
-            self.connection.settimeout(EXPORT_WRITE_TIMEOUT)
-            data=self.get_body(32*1024*1024)
-            with LOCK:
-                if job.get('cancelled'): raise ValueError('Экспорт отменён')
-            return data
+            self.connection.setblocking(False)
+            while True:
+                require_running()
+                with LOCK:
+                    if job.get('cancelled'): raise ValueError('Экспорт отменён')
+                if len(body)==n: return bytes(body)
+                remaining=deadline-time.monotonic()
+                if remaining<=0: raise TimeoutError('Истекло время передачи кадров')
+                try: chunk=self.rfile.read1(min(n-len(body),1024*1024))
+                except BlockingIOError: chunk=b''
+                if chunk:
+                    self._body_received+=len(chunk)
+                    body.extend(chunk)
+                    continue
+                # read1 returns b'' both at EOF and when no data is available.
+                # MSG_PEEK distinguishes those cases without consuming data.
+                try:
+                    if not self.connection.recv(1,socket.MSG_PEEK): raise ValueError('Неполные данные')
+                except BlockingIOError: pass
+                select.select([self.connection],[],[],min(.2,remaining))
+        except (OSError,ValueError):
+            self._body_read_failed=True
+            raise
         finally:
             with LOCK:
                 if job.get('upload_socket') is self.connection:
@@ -1591,7 +1606,6 @@ def shutdown_runtime(timeout=5):
         jobs=list(JOBS.items())
         for _,job in jobs:
             job['cancelled']=True
-            interrupt_export_upload(job)
         processes=set(DECODERS)|{job['proc'] for _,job in jobs}
         sessions=list(AUDIO)
     for proc in processes:

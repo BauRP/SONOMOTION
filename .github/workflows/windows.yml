@@ -32,15 +32,17 @@ on:
       - 'desktop/**'
       - 'installer/**'
       - 'tests/**'
-      - 'release_checks/repository_inventory.py'
+      - 'release_checks/**'
       - '.github/workflows/windows.yml'
       - '.github/workflows/social-art.yml'
       - '.github/workflows/social-motion.yml'
       - 'START_WINDOWS.bat'
-# Keep manual installer requests independent; coalesce queued automatic builds.
-# Do not interrupt a running installer publication.
+# A long review for an older commit must not occupy the only workflow slot.
+# GitHub cancels an older *pending* run in a shared group even when
+# cancel-in-progress is false. Use a distinct group per source revision.
+# Manual requests remain independent and no running publication is interrupted.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.sha }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -68,8 +70,9 @@ jobs:
           from fnmatch import fnmatchcase
           before, after = os.environ['BEFORE'], os.environ['AFTER']
           common = (
-              'tests/raster_snapshot.mjs', 'web/engine.js', 'web/*.webp',
-              'web/*.jpg', 'web/*.png', 'make_presets.py', 'server.py',
+              'tests/raster_snapshot.mjs', 'web/*.js', 'web/*.webp',
+              'web/*.jpg', 'web/*.png', 'web/*.css', 'web/fonts.json',
+              'prepare_fonts.py', 'make_presets.py', 'server.py',
               'tests/*asset*.mjs', 'tests/cyan_crowd_art.mjs', 'tests/retro_art.mjs',
               '.github/workflows/windows.yml',
           )
@@ -186,6 +189,7 @@ jobs:
           python -m pip install pyinstaller==6.12.0 Pillow==12.3.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python prepare_branding.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python prepare_fonts.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_branding.py
