@@ -62,6 +62,23 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Disk audio history parity and incomplete analysis safety PASS');
 }
 
+// Fractional particle age must not freeze at intermediate disk block ends.
+{
+ const M=await import('../web/engine.js'),n=1237,stride=71,frames=new Float32Array(n*stride);
+ const full={n,stride,frames};
+ for(const at of [570,598,600,1175,1198,1200,1234]){frames[at*stride+65]=.8;frames[at*stride+68]=.8;frames[at*stride+69]=.9;frames[at*stride+70]=1;}
+ const block=start=>({n:Math.min(600,n-start),stride,frameOffset:start,timelineFrames:n,frames:frames.subarray(start*stride,Math.min(start+600,n)*stride)});
+ for(const boundary of [600,1200,1237])for(let i=-5;i<=5;i++)for(const fraction of [-.49,-.25,0,.25,.49]){
+  const clock=(boundary+i+fraction)/60,frame=Math.min(n-1,Math.max(0,Math.round(clock*60))),start=Math.floor(frame/600)*600;
+  assert.deepEqual(M.stageEventsAt(block(start),clock-start/60,start?block(start-600):null),M.stageEventsAt(full,clock),'Particle age at '+clock);
+ }
+ assert(M.stageEventsAt(full,599.25/60).length>0);
+ assert.notDeepEqual(M.stageEventsAt(full,599.25/60),M.stageEventsAt(full,599/60));
+ for(const invalid of [null,{n:1,stride:71},{...full,stride:70},{...full,n:0}])assert.deepEqual(M.stageEventsAt(invalid,0),[]);
+ assert.deepEqual(M.stageEventsAt(full,NaN),[]);
+ console.log('Fractional particle timeline and incomplete analysis PASS');
+}
+
 // Common renderer contracts: invalid dictionary keys use the documented fallback.
 {
  const M=await import('../web/engine.js');

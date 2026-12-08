@@ -371,15 +371,16 @@ export function stagePlasmaIntensity(band,accent){
 // The lookback spans two analysis blocks at most; no mutable particle state or generated beats.
 export const STAGE_HISTORY_FRAMES=108;
 export function stageEventsAt(data,t,previous=null){
- if(!data||!data.n)return [];
- const offset=data.frameOffset??0;
- // Use the audio clock, not a rounded future frame or a fixed grouping grid.
- // Fractional age keeps expansion continuous between 60 Hz analysis samples.
- const absolute=Math.round(clamp(offset+t*60,0,offset+data.n-1)*1e6)/1e6;
+ if(!data?.frames||!Number.isFinite(t)||!Number.isInteger(data.n)||data.n<1||!Number.isInteger(data.stride)||data.stride<71)return [];
+ const offset=data.frameOffset??0,end=offset+data.n;
+ // Only the actual end of the track clamps fractional time. The last
+ // half-frame of an intermediate disk block is still part of the timeline.
+ const timelineEnd=Number.isInteger(data.timelineFrames)&&data.timelineFrames>=end?data.timelineFrames:end;
+ const absolute=Math.round(clamp(offset+t*60,0,timelineEnd-1)*1e6)/1e6;
  const frame=Math.floor(absolute),read=(at,k)=>{
   if(at<0)return 0;
   const block=at>=offset?data:previous;
-  if(!block)return 0;
+  if(!block?.frames||!Number.isInteger(block.stride)||block.stride<71)return 0;
   const i=at-(block.frameOffset??0);
   return i>=0&&i<block.n?clamp(Number(block.frames[i*block.stride+k])||0):0;
  };

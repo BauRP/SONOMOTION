@@ -580,7 +580,7 @@ async function readAnalysisBlock(d,start,id,controller=new AbortController()){
   const buf=await r.arrayBuffer();if(buf.byteLength!==count*135*4)throw Error('Неполный блок анализа');
   const values=new Float32Array(buf);
   for(const value of values)if(!Number.isFinite(value))throw Error('Повреждённый музыкальный анализ');
-  return {n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
+  return {n:count,stride:71,tempo:d.tempo,tempoSections:d.tempoSections,frameOffset:start,timelineFrames:d.n,frames:values.subarray(0,count*71),wave:values.subarray(count*71)};
  }catch(e){if(controller.signal.aborted)throw Error('Истекло время чтения музыкального анализа');throw e;}
  finally{clearTimeout(timer);}
 }
