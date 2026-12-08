@@ -3979,3 +3979,32 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const a=capture(2),b=capture(2.5);assert(!a.equals(b));assert(a.equals(capture(2)));assert.deepEqual([g.getTransform().a,g.getTransform().d,g.getTransform().e,g.getTransform().f],[1,1,0,0]);
  console.log('Violet tree: soft pulse, variable leaf flights, continuous reflection shear and deterministic native raster PASS');
 }
+
+// Violet tree: independent organic material detail and exact mirrored spectrum.
+{
+ const V=await import('../web/violet_tree.js'),ok=(v,m)=>assert(v,m);
+ 
+ const graph=V.violetTreeGraph();
+ ok(graph.edges.length===175&&graph.clusters.length===63,'original graph');
+ for(let i=0;i<graph.clusters.length;i++){const o=graph.clusters[i],p=V.violetTreeBlossomPlan(o,i);
+  ok(p.groups.length===7&&p.flowers.length===174,'foliage count');
+  ok(JSON.stringify(p)===JSON.stringify(V.violetTreeBlossomPlan(o,i)),'deterministic foliage');
+  for(const f of p.flowers){ok(Object.values(f).filter(v=>typeof v==='number').every(Number.isFinite),'finite flower');ok(f.x-f.r*1.1>=0&&f.x+f.r*1.1<=900&&f.y-f.r*1.1>=0&&f.y+f.r*1.1<=560,'flower bounds');ok(f.light>=0&&f.light<=1&&f.r>0,'flower material');}
+ }
+ for(let i=0;i<graph.edges.length;i++){const e=graph.edges[i],p=V.violetTreeBarkGrain(e,i);
+  ok(JSON.stringify(p)===JSON.stringify(V.violetTreeBarkGrain(e,i)),'grain deterministic');
+  ok(e.width<4?p.length===0:p.length>=8&&p.length<=84,'grain count');
+  for(const f of p)ok([...f.a,...f.b,f.width].every(Number.isFinite)&&f.width>0,'finite grain');
+ }
+ for(let i=0;i<64;i++)for(const v of [0,.01,.2,.5,.8,1,2,-1,NaN]){
+  const bands=new Float32Array(64);bands[i]=v;const a=V.violetTreeBands({bands}),g=i<14?2:i<42?3:4.3,x=Math.max(0,Math.min(1,Number(bands[i])||0)),expected=(1-Math.exp(-g*x))/(1-Math.exp(-g));
+  ok(a.length===128&&a[63-i]===expected&&a[64+i]===expected,'exact mirror gain');
+  ok(a.every((b,j)=>j===63-i||j===64+i||b===0),'no fake frequency');
+ }
+
+ const renderer=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),canvas=new Canvas(640,360),g=canvas.getContext('2d');
+ const s={bands:Float32Array.from({length:64},(_,i)=>i/63),high:.7,energy:.6,violetTreeEvents:[{age:1.04,strength:.95}]};
+ const capture=t=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,t);return canvas.toBufferSync('png');};
+ const a=capture(2),b=capture(3);assert(!a.equals(b));assert(a.equals(capture(2)));
+ console.log('Violet tree: deterministic layered blossom and bark detail, exact 64-band mirroring and native repeatability PASS');
+}

@@ -21,7 +21,8 @@ export function violetTreeLayout(w,h){
  const ratio=w/h,tw=Math.min(w*.96,h*1.69),ground=h*(ratio>1.3?.785:ratio<.8?.65:.74),th=Math.min(tw*H/W*(ratio<.8?1.48:ratio<=1.3?1.16:1),h*(ratio>1.3?.755:ratio<.8?.59:.70));
  return {w,h,ground,treeW:tw,treeH:th,left:(w-tw)/2,top:ground-th*548/H};
 }
-export function violetTreeBands(s){return Array.from({length:128},(_,i)=>{const k=i<64?63-i:i-64,v=C(s.bands?.[k]),g=k<14?2:k<42?3:4.3;return (1-Math.exp(-g*v))/(1-Math.exp(-g));});}
+const BAND_GAIN=Array.from({length:64},(_,k)=>k<14?2:k<42?3:4.3),BAND_DEN=BAND_GAIN.map(g=>1-Math.exp(-g)),BAR_SHAPE=Array.from({length:128},(_,i)=>.055+.945*Math.exp(-(((i-63.5)/34)**2)));
+export function violetTreeBands(s){const out=Array(128);for(let k=0;k<64;k++){const v=C(s.bands?.[k]),a=(1-Math.exp(-BAND_GAIN[k]*v))/BAND_DEN[k];out[63-k]=out[64+k]=a;}return out;}
 export function violetTreeGraph(){
  const R=rng(794321),edges=[],clusters=[],base=[450,532],add=(a,b,width,start,end,kind)=>{const e={a,b,c:edgeControl(a,b,kind),width,start,end,kind};edges.push(e);return e;};
  for(let i=0;i<13;i++){const side=i%2?-1:1,u=Math.floor(i/2)/6,x=450+side*(35+u*228+R()*18),y=536+(R()-.5)*12,m=[450+side*(28+u*106),510+u*21+(R()-.5)*13];add([x,y],m,4+u*2,0,.11,'root');add(m,base,10+u*4,.11,.22,'root');}
@@ -51,6 +52,7 @@ export function violetTreeWaterRow(i,n,ground,depth,w,t,energy=0,destGround=grou
 }
 // Continuous reflection geometry at the shared boundaries of neighboring rows.
 export function violetTreeWaterStrip(row,nextDx){const shear=-(nextDx-row.dx)/row.height;return {shear,translate:row.dx+shear*row.y};}
+// Horizontal glints are optically strongest near the center of their own reflection.
 export function violetTreeWaterGlint(i,n,w,ground,depth,t,energy,high,bands){const f=(i+.5)/n,y=ground+depth*f,phase=i*9.91,x=w*(.5+.32*Math.sin(phase)+.024*f*Math.sin(t*.72+phase)),len=w*(.012+.09*f)*(.72+.28*Math.sin(t*1.8+i)),local=C(bands?.[Math.min(127,Math.floor(x/w*128))]);return {x,y,len:Math.min(len,x,w-x),alpha:.025+.085*(1-f)*C(energy)+.055*(1-f)*C(high)*local,width:.6+f*1.2};}
 export function violetTreeBarStyle(value,shape,maxH){const v=C(value),h=Math.max(.7,maxH*v*shape);return {height:h,alpha:.32+.68*v,haloAlpha:v*.33,haloWidth:1.6+v*1.1};}
 function leafSeed(i){const R=rng(793+i*4321),o=G.clusters[Math.floor(R()*G.clusters.length)],depth=R(),life=6.5+R()*6.4-depth*2.1;return {i,o,depth,life,phase:R()*life,dx:(R()-.5)*155,spin:(R()-.5)*4.4,rate:.65+R()*.85,size:3.5+depth*7+R()*2.5,drift:9+R()*18,tilt:.7+R()*.6};}
@@ -65,8 +67,35 @@ function line(g,a,b){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}
 function rad(g,x,y,r,a,b){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,a);q.addColorStop(1,b);return q;}
 const colors=['#30103f','#51206d','#71339c','#994bd0','#bb70e6','#da92fa','#f2b8ff','#ffe0ff'];
 function barkSection(e,t){const p=violetTreePoint(e,t),dx=2*((1-t)*(e.c[0]-e.a[0])+t*(e.b[0]-e.c[0])),dy=2*((1-t)*(e.c[1]-e.a[1])+t*(e.b[1]-e.c[1])),len=Math.hypot(dx,dy)||1,root=e.kind==='root',taper=root?.48+.52*t:1-.40*t;return {p,nx:-dy/len,ny:dx/len,r:e.width*.5*taper};}
-function barkRibbon(g,e,lo,hi){const steps=Math.max(8,Math.ceil(Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1])/7)),point=(i,k)=>{const t=i/steps,{p,nx,ny,r}=barkSection(e,t),w=r*(k+.065*Math.sin(t*12+e.a[0]*.16)*Math.sin(Math.PI*t));return [p[0]+nx*w,p[1]+ny*w];};g.beginPath();g.moveTo(...point(0,lo));for(let i=1;i<=steps;i++)g.lineTo(...point(i,lo));for(let i=steps;i>=0;i--)g.lineTo(...point(i,hi));g.closePath();g.fill();}
+function barkRibbonPath(g,e,lo,hi){const steps=Math.max(8,Math.ceil(Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1])/7)),point=(i,k)=>{const t=i/steps,{p,nx,ny,r}=barkSection(e,t),w=r*(k+.065*Math.sin(t*12+e.a[0]*.16)*Math.sin(Math.PI*t));return [p[0]+nx*w,p[1]+ny*w];};g.beginPath();g.moveTo(...point(0,lo));for(let i=1;i<=steps;i++)g.lineTo(...point(i,lo));for(let i=steps;i>=0;i--)g.lineTo(...point(i,hi));g.closePath();}
+function barkRibbon(g,e,lo,hi){barkRibbonPath(g,e,lo,hi);g.fill();}
 function paintBark(g,e){g.fillStyle='#08050c';barkRibbon(g,{...e,width:e.width+2.5},-1,1);const m=barkSection(e,.5),a=g.createLinearGradient(m.p[0]-m.nx*m.r,m.p[1]-m.ny*m.r,m.p[0]+m.nx*m.r,m.p[1]+m.ny*m.r);a.addColorStop(0,'#160c1e');a.addColorStop(.24,'#372039');a.addColorStop(.48,'#51344f');a.addColorStop(.68,'#26152f');a.addColorStop(1,'#0b0810');g.fillStyle=a;barkRibbon(g,e,-1,1);if(e.width>4){const n=Math.min(11,Math.max(3,Math.floor(e.width/3)));for(let k=0;k<n;k++){const u=-.87+1.74*(k+.5)/n;g.fillStyle=k%3===0?'#ad819a3b':'#09051158';barkRibbon(g,e,u,u+.055+e.width*.001);}}}
+// Original deterministic, independently cached organic detail. The same geometry
+// is used for the visible foliage and its musical illumination mask.
+export function violetTreeBlossomPlan(o,index){
+ const R=rng(982731+Math.imul(index+1,73517)),groups=[],flowers=[];
+ for(let k=0;k<7;k++){const a=k*TAU/7+R()*.54,r=o.r*(.15+.42*R());groups.push({x:o.x+Math.cos(a)*r,y:o.y+Math.sin(a)*r*.55,r:o.r*(.20+.20*R()),angle:a});}
+ for(let k=0;k<174;k++){const group=groups[k%7],a=R()*TAU,f=Math.sqrt(R()),x=group.x+Math.cos(a)*group.r*f,y=group.y+Math.sin(a)*group.r*f*.65,r=.58+R()*2.65,light=C(.48+.24*(o.y-y)/Math.max(o.r,1)+.24*(1-f)+.22*(R()-.5));flowers.push({x,y,r,a,light,petals:k%3===0?5:4,center:k%5===0});}
+ return {groups,flowers};
+}
+function paintBlossomDetails(g,clusters){
+ const plans=clusters.map((o,i)=>({o,...violetTreeBlossomPlan(o,i)})).sort((a,b)=>a.o.y-b.o.y);
+ for(const {o,groups,flowers} of plans){
+  // Small irregular overlapping clusters, not a flat wash across the crown.
+  for(const p of groups){g.fillStyle=rad(g,p.x,p.y,p.r,'#9b46b63b','#35134000');g.fillRect(p.x-p.r,p.y-p.r,p.r*2,p.r*2);}
+  for(const f of flowers){const shade=Math.min(7,2+Math.floor(f.light*6));g.fillStyle=colors[shade];g.beginPath();for(let j=0;j<f.petals;j++){const a=f.a+j*TAU/f.petals,x=f.x+Math.cos(a)*f.r*.48,y=f.y+Math.sin(a)*f.r*.48;g.moveTo(x+Math.cos(a)*f.r*.56,y+Math.sin(a)*f.r*.56);g.ellipse(x,y,f.r*.56,f.r*.34,a,0,TAU);}g.fill();
+   if(f.center){g.fillStyle=f.light>.6?'#f5c7ef':'#b36cc9';g.beginPath();g.arc(f.x,f.y,.28+f.r*.14,0,TAU);g.fill();}
+  }
+ }
+}
+// Natural irregular grain following the curved bark instead of a screen-space overlay.
+export function violetTreeBarkGrain(e,index){
+ const R=rng(18439+Math.imul(index+1,9127)),out=[];if(e.width<4)return out;
+ const count=Math.min(84,Math.max(8,Math.round(Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1])*.48)));
+ for(let i=0;i<count;i++){const t=.025+R()*.89,end=Math.min(.98,t+.024+R()*.08),u=(R()-.5)*1.58,a=barkSection(e,t),b=barkSection(e,end),k=u+(R()-.5)*.13;out.push({a:[a.p[0]+a.nx*a.r*u,a.p[1]+a.ny*a.r*u],b:[b.p[0]+b.nx*b.r*k,b.p[1]+b.ny*b.r*k],width:.25+R()*.65,bright:R()>.73});}
+ return out;
+}
+function paintBarkGrain(g,e,index){g.save();barkRibbonPath(g,e,-.88,.88);g.clip();g.lineCap='round';for(const p of violetTreeBarkGrain(e,index)){g.strokeStyle=p.bright?'#c19cba4a':'#08061066';g.lineWidth=p.width;line(g,p.a,p.b);}g.restore();}
 function paintBlossoms(g,clusters){const R=rng(934851);for(const o of clusters){const spread=o.r;for(let k=0;k<24;k++){const a=R()*TAU,f=Math.sqrt(R()),x=o.x+Math.cos(a)*spread*f*1.10,y=o.y+Math.sin(a)*spread*f*.55;g.fillStyle=colors[Math.floor(R()*3)];g.beginPath();g.ellipse(x,y,2+R()*8,1.5+R()*5,a,0,TAU);g.fill();}for(let k=0;k<174;k++){const a=R()*TAU,f=Math.sqrt(R()),j=.83+.17*Math.sin(a*5+o.x*.03),x=o.x+Math.cos(a)*spread*f*1.17*j,y=o.y+Math.sin(a)*spread*f*.65*j,r=.65+R()*2.8,p=4+(k%3===0?1:0),shade=Math.min(7,Math.floor(2+R()*4.6+(1-f)*1.0+(y<o.y?1.0:0)));g.fillStyle=colors[shade];g.beginPath();for(let i=0;i<p;i++){const z=a+i*TAU/p,px=x+Math.cos(z)*r*.59,py=y+Math.sin(z)*r*.59;g.moveTo(px+Math.cos(z)*r*.64,py+Math.sin(z)*r*.64);g.ellipse(px,py,r*.64,r*(.28+.035*((i+k)%4)),z,0,TAU);}g.fill();if(k%6===0){g.fillStyle=shade>4?'#ffe2ff':'#c58de5';g.beginPath();g.ellipse(x,y,.32+r*.10,.23+r*.07,a,0,TAU);g.fill();}}}}
 export {barkSection as violetTreeBarkSection};
 export function createVioletTreeRenderer({stageCanvas}){
@@ -81,8 +110,8 @@ export function createVioletTreeRenderer({stageCanvas}){
   for(let i=0;i<620;i++){const x=185+R()*530,m=Math.sin(Math.PI*(x-175)/550),y=542-R()*m*(11+11*Math.pow(m,4));g.fillStyle=i%5?'#281731':'#704378';g.globalAlpha=.28+R()*.55;g.beginPath();g.ellipse(x,y,1+R()*3,.4+R()*1.1,0,0,TAU);g.fill();}g.globalAlpha=1;
   // Dark connected underpainting closes fork junctions before tapered bark ribbons.
   for(const e of G.edges){g.lineCap='round';g.strokeStyle='#100917';g.lineWidth=e.width*.72+2;edgePath(g,e);}
-  for(const e of G.edges){paintBark(g,e);rg.strokeStyle='#b16bfa32';rg.lineWidth=Math.max(.55,e.width*.070);rg.lineCap='round';edgePath(rg,e);}
-  paintBlossoms(cg,G.clusters);
+  for(let i=0;i<G.edges.length;i++){const e=G.edges[i];paintBark(g,e);paintBarkGrain(g,e,i);rg.strokeStyle='#b16bfa32';rg.lineWidth=Math.max(.55,e.width*.070);rg.lineCap='round';edgePath(rg,e);}
+  paintBlossoms(cg,G.clusters);paintBlossomDetails(cg,G.clusters);
   for(let i=0;i<15;i++){const R=rng(127+i*171),a=8+R()*9,b=4+R()*5;lg.save();lg.translate(i*48+24,24);lg.rotate((R()-.5)*.9);const grad=lg.createLinearGradient(-a,-b,a,b);grad.addColorStop(0,'#f3c1ff');grad.addColorStop(.45,colors[4+i%3]);grad.addColorStop(1,'#68358f');lg.fillStyle=grad;lg.beginPath();lg.moveTo(-a,0);lg.bezierCurveTo(-a*(.25+.035*i),-b*(.8+R()),a*(i%3===0?.22:.78),-b*(i%5===0?1.6:1),a,0);lg.bezierCurveTo(a*(i%4===0?.78:.23),b*(.8+R()),-a*.65,b*(.65+.11*(i%5)),-a,0);lg.fill();lg.save();lg.clip();lg.strokeStyle='#54245c55';lg.lineWidth=.65;for(let k=1;k<=4;k++){const x=-a+2*a*k/5,span=b*(.35+.48*Math.sin(Math.PI*k/5));lg.beginPath();lg.moveTo(x,0);lg.quadraticCurveTo(x+a*.18,-span*.45,x+a*.27,-span);lg.moveTo(x,0);lg.quadraticCurveTo(x+a*.15,span*.45,x+a*.23,span);lg.stroke();}lg.strokeStyle='#f7d6fa77';lg.lineWidth=.65;lg.beginPath();lg.moveTo(-a*.75,0);lg.quadraticCurveTo(0,b*.10,a*.7,0);lg.stroke();lg.restore();lg.restore();}
   a=bg.createLinearGradient(0,0,20,0);a.addColorStop(0,'#bc6bec00');a.addColorStop(.27,'#d99affbd');a.addColorStop(.39,'#f9dfff');a.addColorStop(.5,'#fff8ff');a.addColorStop(.61,'#f9dfff');a.addColorStop(.73,'#d99affbd');a.addColorStop(1,'#bc6bec00');bg.fillStyle=a;bg.fillRect(0,0,20,160);
   gg.fillStyle=rad(gg,64,64,64,'#f3c5ff','#e1a6ff00');gg.fillRect(0,0,128,128);
@@ -95,7 +124,7 @@ export function createVioletTreeRenderer({stageCanvas}){
   const q=scene.getContext('2d');q.setTransform(sw/w,0,0,sh/h,0,0);q.clearRect(0,0,w,h);q.drawImage(art.sky,0,0,w,ground);
   const a=violetTreeBands(s),bw=w/128,maxH=Math.min(treeH*.40,h*.28),barGround=ground-treeH*18/H;
   q.save();q.globalCompositeOperation='screen';q.fillStyle='#d6a3ec';q.globalAlpha=.55;q.fillRect(0,barGround-1,w,1);
-  for(let i=0;i<128;i++){const x=(i+.5)*bw,shape=.055+.945*Math.exp(-(((i-63.5)/34)**2)),bar=violetTreeBarStyle(a[i],shape,maxH);if(bar.haloAlpha>.006){q.globalAlpha=bar.haloAlpha;q.drawImage(art.bars,x-bw*bar.haloWidth/2,barGround-bar.height,bw*bar.haloWidth,bar.height);}q.globalAlpha=bar.alpha;q.drawImage(art.bars,x-bw*.43,barGround-bar.height,bw*.86,bar.height);}q.restore();
+  for(let i=0;i<128;i++){const x=(i+.5)*bw,bar=violetTreeBarStyle(a[i],BAR_SHAPE[i],maxH);if(bar.haloAlpha>.006){q.globalAlpha=bar.haloAlpha;q.drawImage(art.bars,x-bw*bar.haloWidth/2,barGround-bar.height,bw*bar.haloWidth,bar.height);}q.globalAlpha=bar.alpha;q.drawImage(art.bars,x-bw*.43,barGround-bar.height,bw*.86,bar.height);}q.restore();
   const strength=C(Math.max(s.bass||0,s.beat||0,s.onset||0)),events=s.violetTreeEvents??(strength>.15?[{age:.16,strength},{age:.64,strength:strength*.7}]:[]);let treeFrame=art.rest;
   if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(art.bark,0,0);
   const bins=events.length?violetTreeLightGroups(events,s.mid):[];
@@ -122,6 +151,6 @@ export function createVioletTreeRenderer({stageCanvas}){
   const getRow=i=>violetTreeWaterRow(i,steps,gy,depth,w,t,waterEnergy,ground,s.high);let row=getRow(0);
   for(let i=0;i<steps;i++){const next=getRow(i+1),p=violetTreeWaterStrip(row,next.dx);c.setTransform(m.a,m.b,m.a*p.shear+m.c,m.b*p.shear+m.d,m.a*p.translate+m.e,m.b*p.translate+m.f);c.globalAlpha=C(row.alpha);c.drawImage(scene,0,row.sy,sw,row.sourceH,0,-row.y-row.height,w,row.height+.45);row=next;}
   c.restore();c.globalCompositeOperation='screen';c.strokeStyle='#d7a0ff';
-  for(let i=0;i<38;i++){const p=violetTreeWaterGlint(i,38,w,ground,depth,t,waterEnergy,s.high,a);c.globalAlpha=p.alpha;c.lineWidth=p.width;line(c,[p.x-p.len,p.y],[p.x+p.len,p.y]);}c.restore();
+  for(let i=0;i<38;i++){const p=violetTreeWaterGlint(i,38,w,ground,depth,t,waterEnergy,s.high,a);c.globalAlpha=p.alpha*.42;c.lineWidth=p.width;line(c,[p.x-p.len,p.y],[p.x+p.len,p.y]);c.globalAlpha=p.alpha*.74;c.lineWidth=Math.max(.4,p.width*.48);line(c,[p.x-p.len*.38,p.y],[p.x+p.len*.38,p.y]);}c.restore();
  };
 }
