@@ -3757,3 +3757,38 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  }
  console.log('Beam metal: continuous synchronized near-white emitters and projected floor PASS');
 }
+
+{
+ const {beamTitleSpectrumPaths,beamTitleLayout,beamTitleRayGeometry,beamTitleContactShadow,beamTitleSpectrum}=await import('../web/beam_title.js');
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=beamTitleLayout(w,h);
+  for(const span of [null,{left:w*.25,right:w*.75},{left:w*.12,right:w*.31},{left:-20,right:w*.2},{left:w*.9,right:w+20}]){
+   for(let k=-1;k<64;k++){
+    const bands=new Float32Array(64);if(k>=0)bands[k]=.8;
+    const paths=beamTitleSpectrumPaths(l,{bands},span);
+    assert.equal(paths.length,2);
+    for(const [i,path] of paths.entries()){
+     const start=span?Math.max(0,Math.min(w,i?span.right:span.left)):w*.5;
+     const end=i?w:0;
+     if(Math.abs(end-start)<.5){assert.equal(path.points.length,0);continue;}
+     assert.equal(path.points.length,66);assert.equal(path.segments.length,65);
+     assert.deepEqual(path.points[0],[start,l.ground]);assert.deepEqual(path.points.at(-1),[end,l.ground]);
+     if(k>=0)assert(path.points[64-k][1]<l.ground);else assert(path.points.every(p=>p[1]===l.ground));
+     for(let j=0;j<path.segments.length;j++){
+      const [x0,y0]=path.points[j],[x1,y1]=path.points[j+1],b=path.segments[j];
+      assert(b.every(Number.isFinite));assert.equal(b[4],x1);assert.equal(b[5],y1);
+      for(const x of [b[0],b[2]])assert(x>=Math.min(x0,x1)-1e-8&&x<=Math.max(x0,x1)+1e-8);
+      for(const y of [b[1],b[3]])assert(y>=Math.min(y0,y1)-1e-8&&y<=Math.max(y0,y1)+1e-8);
+     }
+    }
+   }
+  }
+  const span={left:w*.25,width:w*.5,base:l.ground,opacity:1},shadow=beamTitleContactShadow(l,span);
+  assert(shadow.y>=l.ground&&shadow.width===span.width&&shadow.alpha>0);
+  assert(beamTitleContactShadow(l,{...span,base:l.ground-l.u*.2}).alpha<shadow.alpha);
+  assert.equal(beamTitleContactShadow(l,{...span,opacity:0}).alpha,0);
+  assert.equal(beamTitleContactShadow(l,null),null);
+  for(let i=0;i<=20;i++){const p=beamTitleRayGeometry(l,{mx:i/20,my:.3});assert(p.width>0&&p.height>0);assert(Math.abs(p.width-beamTitleRayGeometry(l,{mx:1-i/20,my:.3}).width)<1e-8);}
+ }
+ console.log('Beam metal: measured smooth spectrum, live title gap, optical profiles and contact shadow PASS');
+}
