@@ -9,8 +9,9 @@ import threading
 
 
 @contextlib.contextmanager
-def engine_process(command, *, env=None, startup_timeout=45, stop_timeout=15):
-    child = subprocess.Popen(command, env=env, stdin=subprocess.PIPE,
+def engine_process(command, *, env=None, cwd=None, creationflags=0, startup_timeout=45, stop_timeout=15):
+    child = subprocess.Popen(command, env=env, cwd=cwd, creationflags=creationflags,
+                             stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE)
     messages = queue.Queue(maxsize=1)
     def read_output():

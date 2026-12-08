@@ -1,5 +1,8 @@
 """Real subprocess regressions for the Python engine test harness."""
+import os
+import pathlib
 import sys
+import tempfile
 import unittest
 from test_engine_process import engine_process
 
@@ -16,6 +19,18 @@ class EngineTests(unittest.TestCase):
     def test_diagnostics_drained(self):
         with self.run_engine("import sys;print('http://127.0.0.1:12345/');print('x'*262144);sys.stdin.read()") as base:
             self.assertEqual(base, 'http://127.0.0.1:12345')
+
+    def test_relocated_working_directory_and_environment(self):
+        with tempfile.TemporaryDirectory(prefix='sono-engine-') as directory:
+            cwd = pathlib.Path(directory) / 'Рабочая папка'
+            cwd.mkdir()
+            env = {**os.environ, 'SONO_TEST_PROFILE': 'profile-fixture'}
+            script = ("import os,sys;from pathlib import Path;"
+                      "assert Path.cwd().name == 'Рабочая папка';"
+                      "assert os.environ['SONO_TEST_PROFILE'] == 'profile-fixture';"
+                      "print('http://127.0.0.1:12345/');sys.stdin.read()")
+            with self.run_engine(script, cwd=cwd, env=env) as base:
+                self.assertEqual(base, 'http://127.0.0.1:12345')
 
     def test_invalid_addresses(self):
         for line in ('http://example.com:123/', 'http://127.0.0.1:0/', 'http://127.0.0.1:65536/', 'http://127.0.0.1:123/a'):

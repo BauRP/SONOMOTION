@@ -1,9 +1,10 @@
 """Exercise the actual packaged application, not the Python source."""
-import io, json, math, os, pathlib, queue, shutil, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, wave, zipfile
+import io, json, math, os, pathlib, shutil, struct, subprocess, sys, tempfile, urllib.parse, urllib.request, wave, zipfile
 # The package inventory is the independent required stock contract.
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from package_inventory import STOCK as STOCK_RENDERERS
+from test_engine_process import engine_process
 STOCK = set(STOCK_RENDERERS)
 
 def check_export(post, ffmpeg, output):
@@ -44,15 +45,8 @@ def check(executable):
         env['LOCALAPPDATA']=str(local)
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
         def run(expect_saved):
-            child=subprocess.Popen([str(program),'--desktop-child'],cwd=cwd,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-            messages=queue.Queue()
-            def read():
-                for line in child.stdout: messages.put(line.strip())
-                messages.put(None)
-            threading.Thread(target=read,daemon=True).start()
-            try:
-                base=messages.get(timeout=45)
-                assert base and base.startswith('http://127.0.0.1:'),base
+            with engine_process([str(program),'--desktop-child'], cwd=cwd, env=env,
+                                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as base:
                 def get(path):
                     return opener.open(base.rstrip('/')+path,timeout=20)
                 with get('/api/info') as r: info=json.load(r)
@@ -90,17 +84,6 @@ def check(executable):
                     assert post('/api/output-settings?aspect=portrait&resolution=720') == {'aspect':'portrait','resolution':'720'}
                     assert pathlib.Path(post('/api/output-folder',json.dumps({'path':str(chosen)}).encode('utf-8'))['output']).samefile(chosen)
                     return check_export(post, package/'_internal'/'ffmpeg.exe', chosen)
-            finally:
-                # The actual desktop launcher closes this pipe on window exit.
-                # Check graceful shutdown and release, not a forced process kill.
-                child.stdin.close()
-                try:
-                    try: child.wait(timeout=15)
-                    except subprocess.TimeoutExpired:
-                        child.kill(); child.wait(timeout=10)
-                        raise AssertionError('Desktop engine ignored closed launcher pipe')
-                    assert child.returncode==0,child.returncode
-                finally: child.stdout.close()
         movie=run(False)
         exported=movie.read_bytes()
         user=home/'Визуализации'/'user-fixture.mvpreset'
