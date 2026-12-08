@@ -76,6 +76,24 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
  console.log('Native typography: raster title caches follow font invalidation PASS');
 }
 
+// A newly decoded resource must never inherit a raster derived from old pixels.
+{
+ const M=await import('../web/engine.js');
+ const atlas=(w,h,color)=>{const a=new Canvas(w,h),g=a.getContext('2d');g.fillStyle=color;g.fillRect(0,0,w,h);return a;};
+ const a=atlas(480,560,'#ef1010'),b=atlas(480,560,'#1040ef'),c=new Canvas(640,360),g=c.getContext('2d'),s=emptySignal();
+ const frame=art=>{render(g,{scene:'christmas'},{title:'',subtitle:''},s,0,640,360,{[CHRISTMAS_ART_ASSET]:art});return captureFrame(g);};
+ const first=frame(a);assert(frame(a).equals(first),'same Christmas atlas is stable');
+ const second=frame(b);assert(!second.equals(first),'new Christmas atlas changes the rendered frame');
+ assert(frame(b).equals(second));assert(frame(a).equals(first),'restored atlas restores exact pixels');
+ const titleA=atlas(64,32,'#ff1010'),titleB=atlas(64,32,'#1030ff'),l=M.thunderLayout(640,360),m={title:'CACHE'};
+ const x=M.thunderTitle(g,m,l,titleA),y=M.thunderTitle(g,m,l,titleB);
+ assert.equal(M.thunderTitle(g,m,l,titleA).image,x.image);
+ assert.notEqual(x.image,y.image,'new title texture rebuilds metal raster');
+ assert.deepEqual(x.anchors,y.anchors,'texture replacement preserves glyph contact geometry');
+ assert(!captureFrame(x.image.getContext('2d')).equals(captureFrame(y.image.getContext('2d'))),'replacement texture changes title pixels');
+ console.log('Native raster source identity: Christmas and metal title PASS');
+}
+
 // Real native raster regression: exporting PNG and reading multiple regions
 // must not change semitransparent pixels or compare different composited frames.
 {
