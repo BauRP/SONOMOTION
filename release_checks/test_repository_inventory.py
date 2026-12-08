@@ -75,6 +75,22 @@ class InventoryTests(unittest.TestCase):
         self.track('folder/two.txt')
         self.rejected('Windows path case collision: Folder / folder')
 
+    def test_windows_incompatible_components(self):
+        for name in ('CON.txt', 'folder/AUX.txt', 'COM¹.txt', 'LPT9', 'file.',
+                     'file ', 'a:b', 'a?b', 'a*b', 'a|b', 'a<b', 'a>b',
+                     'a"b', 'a\\b', 'a\x01b'):
+            with self.subTest(name=name):
+                p=self.track(name)
+                self.rejected('Windows-incompatible path component:')
+                self.git('rm','--cached','--',name)
+                p.unlink()
+
+    def test_windows_valid_components(self):
+        for name in ('COM0.txt','COM10.txt','AUXiliary','Фиолетовое дерево.webp.txt','folder/a b.txt'):
+            self.track(name)
+        result=self.inventory()
+        self.assertEqual(result.returncode,0,result.stderr)
+
     def test_unmerged_index(self):
         self.track('conflict.txt')
         sha=self.git('rev-parse',':conflict.txt')

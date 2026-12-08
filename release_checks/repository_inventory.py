@@ -2,6 +2,14 @@ import argparse, ast, hashlib, json, pathlib, re, subprocess, xml.etree.ElementT
 from io import BytesIO
 from PIL import Image
 
+# NTFS/Win32 cannot materialize these names, even when Git on Linux can.
+WINDOWS_DEVICE=re.compile(r'(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])',re.IGNORECASE)
+def check_windows_component(part):
+    stem=part.split('.',1)[0].rstrip(' ')
+    if (not part or part[-1] in ' .' or any(ord(c)<32 or c in '<>:"\\|?*' for c in part)
+            or WINDOWS_DEVICE.fullmatch(stem)):
+        raise ValueError(f'Windows-incompatible path component: {part}')
+
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=pathlib.Path,required=True)
 args=parser.parse_args()
@@ -16,6 +24,8 @@ for entry in filter(None,entries):
     if mode not in ('100644','100755') or stage!='0':
         raise ValueError(f'Unsupported tracked entry: {name} ({mode}, stage {stage})')
     path=pathlib.PurePosixPath(name)
+    for component in path.parts:
+        check_windows_component(component)
     for part in (path,*path.parents):
         spelling=part.as_posix()
         prior=seen.setdefault(spelling.casefold(),spelling)

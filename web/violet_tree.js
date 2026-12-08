@@ -65,6 +65,16 @@ export function violetTreePetalOpacity(r,g,b,a){
  const violet=smooth((b-g-8)/42)*smooth((b-r+8)/36),brightness=smooth((Math.max(r,b)-40)/70);
  return Math.round(C(a/255)*violet*brightness*255);
 }
+// Match the reference's luminous violet crown without lifting dark bark,
+// altering transparency, or baking music-dependent light into the artwork.
+export function violetTreeGradeArt(rgba,w,h){
+ const out=new Uint8ClampedArray(rgba);if(w<=0||h<=0||rgba.length!==w*h*4)return out;
+ for(let i=0;i<rgba.length;i+=4){const r=rgba[i],g=rgba[i+1],b=rgba[i+2],a=rgba[i+3];if(!a)continue;
+  const y=(Math.floor(i/4/w)+.5)/h,petal=violetTreePetalOpacity(r,g,b,255)/255;
+  const v=petal*(1-smooth((y-.59)/.19));if(v<=0)continue;
+  out[i]=r+(255-r)*v*.31;out[i+1]=g+(255-g)*v*.16;out[i+2]=b+(255-b)*v*.29;
+ }return out;
+}
 export function violetTreePetalMask(rgba){
  const out=new Uint8ClampedArray(rgba.length);
  for(let i=0;i+3<rgba.length;i+=4){out[i]=out[i+1]=out[i+2]=255;out[i+3]=violetTreePetalOpacity(rgba[i],rgba[i+1],rgba[i+2],rgba[i+3]);}
@@ -309,11 +319,12 @@ export function createVioletTreeRenderer({stageCanvas}){
  function generatedTree(c,image,rootImage){
   if(generated?.image===image&&generated.rootImage===rootImage)return generated;
   const mask=layer(c),rest=layer(c),r=VIOLET_TREE_ART_RECT,m=mask.getContext('2d'),g=rest.getContext('2d');
-  m.drawImage(image,r.x,r.y,r.w,r.h);g.drawImage(art.island,0,0);g.drawImage(mask,0,0);
-  generatedGlow(mask,[],{},true);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();
-  const root=rootImage?rootTexture(c,rootImage,mask):null;
   const source=layer(c,image.width,image.height),pixels=source.getContext('2d');pixels.drawImage(image,0,0);
   const rgba=pixels.getImageData(0,0,image.width,image.height).data,anchors=violetTreeBlossomAnchors(rgba,image.width,image.height);
+  const graded=pixels.createImageData(image.width,image.height);graded.data.set(violetTreeGradeArt(rgba,image.width,image.height));pixels.putImageData(graded,0,0);
+  m.drawImage(source,r.x,r.y,r.w,r.h);g.drawImage(art.island,0,0);g.drawImage(mask,0,0);
+  generatedGlow(mask,[],{},true);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();
+  const root=rootImage?rootTexture(c,rootImage,mask):null;
   const petals=layer(c,image.width,image.height),pg=petals.getContext('2d'),pd=pg.createImageData(image.width,image.height);pd.data.set(violetTreePetalMask(rgba));pg.putImageData(pd,0,0);
   if(root){const rr=VIOLET_TREE_ROOT_RECT;g.save();g.globalCompositeOperation='screen';g.globalAlpha=.13;g.drawImage(root.source,rr.x,rr.y,rr.w,rr.h);g.restore();}
   generated={image,rootImage,mask,rest,root,anchors,petals};return generated;

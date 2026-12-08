@@ -4155,6 +4155,13 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
 // Generated tree: separate flower illumination and lazy legacy graphics.
 {
  const V=await import('../web/violet_tree.js');
+ const colors=[[150,65,210,255],[60,45,30,255],[130,130,130,255],[150,65,210,0],[110,40,170,160],[255,255,255,255]],gw=6,gh=100;
+ const raw=Uint8ClampedArray.from(Array.from({length:gh},()=>colors.flat()).flat()),graded=V.violetTreeGradeArt(raw,gw,gh);
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=(y*gw+x)*4;assert.equal(graded[i+3],raw[i+3]);for(let k=0;k<3;k++){assert(graded[i+k]>=raw[i+k]);if(x===1||x===2||x===3||x===5||y>=78)assert.equal(graded[i+k],raw[i+k]);}}
+ assert(graded[0]>raw[0]&&graded[1]>raw[1]&&graded[2]>raw[2]);
+ assert(graded[70*gw*4]-raw[70*gw*4]<graded[0]-raw[0]);
+ assert.deepEqual(raw,Uint8ClampedArray.from(Array.from({length:gh},()=>colors.flat()).flat()));
+ assert.deepEqual(graded,V.violetTreeGradeArt(raw,gw,gh));
  assert.equal(V.violetTreePetalOpacity(180,80,220,0),0);
  assert.equal(V.violetTreePetalOpacity(60,45,30,255),0);
  assert.equal(V.violetTreePetalOpacity(130,130,130,255),0);
