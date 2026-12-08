@@ -1,7 +1,8 @@
 """Exercise the actual packaged application, not the Python source."""
 import io, json, math, os, pathlib, queue, shutil, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, wave, zipfile
 # The package inventory is the independent required stock contract.
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from package_inventory import STOCK as STOCK_RENDERERS
 STOCK = set(STOCK_RENDERERS)
 
@@ -68,8 +69,15 @@ def check(executable):
                 assert pathlib.Path(info['folder'])==home/'Визуализации'
                 expected_output=chosen if expect_saved else home/'Готовые видео'
                 assert pathlib.Path(info['output']).samefile(expected_output),(info['output'],str(expected_output))
-                for name,kind in [('index.html','text/html'),('style.css','text/css'),('app.js','text/javascript'),('engine.js','text/javascript'),('audio-worker.js','text/javascript'),('audio-mix.js','text/javascript'),('export-pipeline.js','text/javascript')]:
-                    with get('/'+name) as r: assert r.headers.get_content_type()==kind and r.read()
+                shipped=package/'_internal'/'web'
+                modules=sorted(p.name for p in (ROOT/'web').glob('*.js'))
+                assert {'beam_title.js','violet_tree.js'} <= set(modules)
+                assert {p.name for p in shipped.glob('*.js')}==set(modules), 'Incorrect packaged module inventory'
+                for name,kind in [('index.html','text/html'),('style.css','text/css')]+[(name,'text/javascript') for name in modules]:
+                    expected=(ROOT/'web'/name).read_bytes()
+                    assert expected and (shipped/name).read_bytes()==expected, 'Packaged resource mismatch: '+name
+                    with get('/'+name) as r:
+                        assert r.headers.get_content_type()==kind and r.read()==expected, 'Installed HTTP resource mismatch: '+name
                 with get('/sonomotion.png') as r:
                     icon=r.read(); assert r.headers.get_content_type()=='image/png' and icon[:8]==b'\x89PNG\r\n\x1a\n'
                     assert icon == (package/'_internal'/'web'/'sonomotion.png').read_bytes()
@@ -104,7 +112,7 @@ def check(executable):
         assert user.read_bytes()==before and video.read_bytes()==b'user fixture' and movie.read_bytes()==exported
         assert not list(cwd.iterdir()),'Application wrote into launch directory'
         assert list(chosen.iterdir())==[movie] and not list((home/'.export-work').iterdir())
-        print('Portable Windows: relocated EXE, Cyrillic paths, all UI resources, 23 stock presets, saved settings and user data PASS')
+        print(f'Portable Windows: relocated EXE, Cyrillic paths, exact UI resources, {len(STOCK)} stock presets, saved settings and user data PASS')
         print('Portable Windows: actual WAV and frame upload, MP4 with audio, Cyrillic output and restart integrity PASS')
 
 if __name__=='__main__':

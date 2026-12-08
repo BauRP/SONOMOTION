@@ -5,7 +5,7 @@ import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster} from './raster_snapshot.mjs';
-import {loadMissingReviewImages} from './review_bitmap.mjs';
+import {installBitmapCanvasSources,loadMissingReviewImages} from './review_bitmap.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
@@ -40,8 +40,8 @@ import {mkdirSync,writeFileSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {render,emptySignal,clubPhotoLayout,hudCoverLayout,hudCaptionBoxes,haloLayout,sunsetDeckLayout,radioLayout,cassetteShellGeometry,glitchTitleLayout,stageCaptionBoxes,walkCreditBoxes,walkLyricLayout,avatarCaptionBox,miamiCaptionBoxes,glitchCreditBox} from '../web/engine.js';
-const {Canvas,FontLibrary,loadImage}=createRequire(import.meta.url)('skia-canvas');
-const reviewImages=new Map();
+const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-canvas');
+const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const home=mkdtempSync(join(tmpdir(),'sono-art-'));
 const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
 const out='social-art-review';mkdirSync(out,{recursive:true});
@@ -94,8 +94,8 @@ try{
    const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='45-beam-title')Object.assign(im,beamMedia);if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;if(p.id==='14-lake')im[LAKE_PERSON_ASSET]=lakePersonImage;if(p.id==='15-christmas')im[CHRISTMAS_ART_ASSET]=christmasArtImage;if(p.id==='23-chrome-dj')im[CHROME_DJ_ASSET]=chromeDjArt;if(p.id==='02-sunset')im[SUNSET_WATER_ASSET]=sunsetWaterImage;if(p.id==='04-club')im[CLUB_DRIVER_ASSET]=clubDriverImage;if(p.id==='06-hud')im[HUD_BACKGROUND_ASSET]=hudBackgroundImage;if(p.id==='22-silver-orbit'){delete im.cover;delete im.background;im[SILVER_ORBIT_ASSET]=silverOrbitImage;}if(p.id==='24-turbine-corridor')im[TURBINE_ATLAS_ASSET]=turbineAtlas;if(p.id==='25-night-drive')im[NIGHT_DRIVE_ASSET]=nightDriveArt;if(p.id==='26-moon-drift')im[MOON_DRIFT_ASSET]=moonDriftArt;if(p.id==='27-midnight-lyrics')im[MIDNIGHT_ASSET]=midnightArt;if(p.id==='28-moonlit-resonance')im[MOONLIT_ASSET]=moonlitArt;if(p.id==='29-alpine-resonance')im[ALPINE_ASSET]=alpineArt;if(p.id==='30-storm-haze')im[STORM_ASSET]=stormArt;if(p.id==='31-mystic-candle')Object.assign(im,mysticAssets);if(p.id==='32-blue-rock'){delete im.cover;im[BLUE_ROCK_ASSET]=rockArt;}if(p.id==='33-neon-hex'){delete im.cover;Object.assign(im,hexAssets);}if(p.id==='34-retro-lights')Object.assign(im,retroAssets);if(p.id==='38-violet-orbit')Object.assign(im,violetMedia);if(p.id==='41-alien-chamber')Object.assign(im,alienMedia);if(p.id==='42-film-dolls')Object.assign(im,filmMedia);if(p.id==='43-neon-dance')Object.assign(im,danceMedia);if(p.id==='44-thunder-letters')Object.assign(im,thunderMedia);
    await loadMissingReviewImages(base,p,im,loadImage,reviewImages);
    const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
-   render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
-   render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);samples+=2;
+   ctx.reset();render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
+   ctx.reset();render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);samples+=2;
    sc.font='12px sans-serif';sc.fillStyle='#fff';sc.fillText(p.id+' | quiet',8,16);sc.fillText('beat | '+name,w+8,16);
    const jpg=sheet.toBufferSync('jpg',{quality:.73});writeFileSync(join(out,name+'-'+p.id+'.jpg'),jpg);
    // Short chunks allow direct review through the CI log without relying on
@@ -177,4 +177,4 @@ try{
  const film=presets.find(p=>p.id==='42-film-dolls');assert(film);const fc=new Canvas(1280,720),fg=fc.getContext('2d');for(const [time,sig] of [[0,quiet],[2,loud],[4,quiet],[6,loud],[10,loud],[15,quiet]]){render(fg,film,{track:'SONG NAME',artist:'Artist'},sig,time,1280,720,filmMedia);writeFileSync(join(out,'landscape-42-film-dolls-'+time+'.png'),fc.toBufferSync('png'));}
  const alien=presets.find(p=>p.id==='41-alien-chamber');assert(alien);const ac=new Canvas(1280,720),ag=ac.getContext('2d');for(const [time,sig] of [[0,quiet],[2,loud],[4,quiet],[6,loud],[10,loud],[15,quiet]]){render(ag,alien,{},sig,time,1280,720,alienMedia);writeFileSync(join(out,'landscape-41-alien-chamber-'+time+'.png'),ac.toBufferSync('png'));}
  assert.equal(samples,presets.length*4);console.log('Social artwork: '+samples+' rendered samples plus landscape frames, 4 full-size geometry sets PASS');
-}finally{child.kill();rmSync(home,{recursive:true,force:true});}
+}finally{child.kill();rmSync(home,{recursive:true,force:true});console.log('Native artwork bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}

@@ -11,7 +11,8 @@ jobs:
       max-parallel: 6
       matrix:
         shape: [square, social]
-        group: [0, 1]
+        # Keep all 46 scenes per format, but avoid 23 scenes in one timed job.
+        group: [0, 1, 2, 3, 4, 5]
         include:
           - shape: landscape
             group: 1
@@ -104,7 +105,7 @@ jobs:
           python make_presets.py
           node --check tests/test_social_motion.mjs
       - name: Render actual sequences and check musical response
-        run: node tests/test_social_motion.mjs ${{ matrix.shape }} ${{ matrix.group }}
+        run: node tests/test_social_motion.mjs ${{ matrix.shape }} ${{ matrix.group }} ${{ matrix.shape == 'landscape' && 2 || 6 }}
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true # Review media are optional; test failures remain blocking.
