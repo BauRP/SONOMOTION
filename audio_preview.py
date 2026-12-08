@@ -29,7 +29,12 @@ class PreviewCache:
             with self.lock:
                 if self.closed:
                     raise ValueError('Приложение закрывается')
-                if self.items:
+                if any(not item['retired'] for item in self.items.values()):
+                    raise ValueError('Предыдущая копия воспроизведения ещё используется')
+                # A released HTTP reader may still own its old file. Allow
+                # one replacement without deleting data under that reader.
+                # Bound overlap to two copies, even with slow clients.
+                if len(self.items) >= 2:
                     raise ValueError('Предыдущая копия воспроизведения ещё используется')
             tmp = Path(tempfile.mkdtemp(prefix='sonomotion-preview-'))
             source = tmp / 'input'
@@ -107,12 +112,16 @@ class PreviewCache:
         with self.lock:
             self.closed=True
             proc=self.process
-            if proc is not None and proc.poll() is None:
-                try: proc.kill()
-                except OSError:
-                    if proc.poll() is None: raise
-            for key, item in list(self.items.items()):
-                self._retire(key, item)
+            try:
+                if proc is not None and proc.poll() is None:
+                    try: proc.kill()
+                    except OSError:
+                        if proc.poll() is None: raise
+            finally:
+                # A termination error must not leave unrelated cached audio
+                # accessible or skip retirement of its existing readers.
+                for key, item in list(self.items.items()):
+                    self._retire(key, item)
         # Never wait while holding the lock needed by prepare's finally.
         if wait>0 and self.preparing.acquire(timeout=wait):
             self.preparing.release()
@@ -124,18 +133,24 @@ class PreviewCache:
             if not item or item['retired']:
                 raise FileNotFoundError('Копия воспроизведения недоступна')
             stream = item['path'].open('rb')
-            size = os.fstat(stream.fileno()).st_size
+            try:
+                size = os.fstat(stream.fileno()).st_size
+            except BaseException:
+                stream.close()
+                raise
             item['readers'] += 1
             item['last'] = time.monotonic()
         try:
             yield stream, size
         finally:
-            stream.close()
-            with self.lock:
-                item['readers'] -= 1
-                item['last'] = time.monotonic()
-                if item['retired']:
-                    self._retire(key, item)
+            try:
+                stream.close()
+            finally:
+                with self.lock:
+                    item['readers'] -= 1
+                    item['last'] = time.monotonic()
+                    if item['retired']:
+                        self._retire(key, item)
 
 
 def byte_range(value, size):

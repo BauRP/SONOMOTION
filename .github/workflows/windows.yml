@@ -73,7 +73,8 @@ jobs:
           common = (
               'tests/raster_snapshot.mjs', 'tests/review_bitmap.mjs', 'tests/test_review_bitmap.mjs', 'web/*.js', 'web/*.webp',
               'web/*.jpg', 'web/*.png', 'web/*.css', 'web/fonts.json',
-              'prepare_fonts.py', 'make_presets.py', 'server.py',
+              'prepare_fonts.py', 'make_presets.py', 'server.py', 'upload_stream.py',
+              'tests/test_server_process.mjs',
               'tests/*asset*.mjs', 'tests/*_art.mjs',
               '.github/workflows/windows.yml',
           )
@@ -146,6 +147,7 @@ jobs:
           node tests/test_rhythm.mjs
           node tests/test_audio_stream.mjs
           python tests/test_audio_preview.py
+          python tests/test_preview_replacement.py
           python tests/test_disk_budget.py
           python tests/test_playback_http.py
           node tests/test_lyrics.mjs
@@ -230,6 +232,8 @@ jobs:
           python tests/test_ffmpeg_status.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_audio_preview.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_preview_replacement.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build and self-test Windows portable application
         shell: pwsh
