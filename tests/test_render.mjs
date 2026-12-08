@@ -40,6 +40,29 @@ import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 
+// Limit concurrent image decodes; settle the active group before server cleanup.
+async function loadAssetGroups(tasks,limit=4){
+ const results=[];
+ for(let start=0;start<tasks.length;start+=limit){
+  const group=await Promise.allSettled(tasks.slice(start,start+limit).map(task=>Promise.resolve().then(task)));
+  const failure=group.find(item=>item.status==='rejected');
+  if(failure)throw failure.reason;
+  for(const item of group)results.push(item.value);
+ }
+ return results;
+}
+
+// Parallel resource loading must preserve order and drain active tasks on failure.
+{
+ let active=0,peak=0;
+ const tasks=Array.from({length:11},(_,i)=>async()=>{active++;peak=Math.max(peak,active);await Promise.resolve();await Promise.resolve();active--;return i;});
+ assert.deepEqual(await loadAssetGroups(tasks),Array.from({length:11},(_,i)=>i));assert.equal(peak,4);assert.equal(active,0);
+ const fault=new Error('asset failure');let settled=0,started=0;
+ await assert.rejects(loadAssetGroups([()=>{throw fault;},async()=>{await Promise.resolve();settled++;},async()=>{await Promise.resolve();settled++;},async()=>{await Promise.resolve();settled++;},()=>{started++;}]),e=>e===fault);
+ assert.equal(settled,3);assert.equal(started,0);
+}
+
+
 // Non-finite time and gain must not reach Canvas geometry or invent beats.
 {
  const M=await import('../web/engine.js');
@@ -419,7 +442,7 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
    assert(frame.equals(captureFrame(g)));assert(png.equals(c.toBufferSync('png')));
    if(p){assert.equal(p.equals(png),raw.equals(frame));checked++;}
    const image=await loadImage(png),d=new Canvas(w,h),dg=d.getContext('2d');dg.drawImage(image,0,0);
-   const decoded=captureFrame(dg);for(let i=3;i<frame.length;i+=4)assert.equal(decoded[i],frame[i]);
+   const decoded=captureFrame(dg);for(let i=3;i<frame.length;i+=4)if(decoded[i]!==frame[i])assert.equal(decoded[i],frame[i],'Decoded alpha at pixel '+(i>>2));
    p=png;raw=frame;
   }
  }
@@ -445,30 +468,32 @@ try {
   const base=await child.ready;
   const response=await fetch(base+'/api/presets',{signal:AbortSignal.timeout(60000)}); assert(response.ok);
   const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
-  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
-  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
-  const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
-  const lakePersonImage=await loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake'));
-  const christmasArtImage=await loadChristmasArt(base,presets.find(p=>p.id==='15-christmas'));
-  const chromeDjArt=await loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj'));
-  const sunsetWaterImage=await loadSunsetWater(base,presets.find(p=>p.id==='02-sunset'));
-  const clubDriverImage=await loadClubDriver(base,presets.find(p=>p.id==='04-club'));
- const hudBackgroundImage=await loadHudBackground(base,presets.find(p=>p.id==='06-hud'));
- const silverOrbitImage=await loadSilverOrbitAsset(base,presets.find(p=>p.id==='22-silver-orbit'));
- const turbineAtlas=await loadTurbineAtlas(base,presets.find(p=>p.id==='24-turbine-corridor'));
- const nightDriveArt=await loadNightDriveArt(base,presets.find(p=>p.id==='25-night-drive'));
- const moonDriftArt=await loadMoonDriftArt(base,presets.find(p=>p.id==='26-moon-drift'));
- const midnightArt=await loadMidnightArt(base,presets.find(p=>p.id==='27-midnight-lyrics'));
- const moonlitArt=await loadMoonlitArt(base,presets.find(p=>p.id==='28-moonlit-resonance'));
- const alpineArt=await loadAlpineArt(base,presets.find(p=>p.id==='29-alpine-resonance'));
- const stormArt=await loadStormArt(base,presets.find(p=>p.id==='30-storm-haze'));
- const mysticAssets=await loadMysticAssets(base,presets.find(p=>p.id==='31-mystic-candle'));
- const rockArt=await loadBlueRockArt(base,presets.find(p=>p.id==='32-blue-rock'));
- const hexAssets=await loadNeonHexAssets(base,presets.find(p=>p.id==='33-neon-hex'));
- const retroAssets=await loadRetroArt(base,presets.find(p=>p.id==='34-retro-lights'));
- const cyanAssets=await loadCyanCrowdArt(base,presets.find(p=>p.id==='37-cyan-crowd'));
- const sunsetVinylAssets=await loadVinylAssets(base,presets.find(p=>p.id==='35-sunset-vinyl'));
- const crimsonVinylAssets=await loadVinylAssets(base,presets.find(p=>p.id==='36-crimson-vinyl'));
+  const [backstageImage,darkWatersImages,cassetteImage,lakePersonImage,christmasArtImage,chromeDjArt,sunsetWaterImage,clubDriverImage,hudBackgroundImage,silverOrbitImage,turbineAtlas,nightDriveArt,moonDriftArt,midnightArt,moonlitArt,alpineArt,stormArt,mysticAssets,rockArt,hexAssets,retroAssets,cyanAssets,sunsetVinylAssets,crimsonVinylAssets]=await loadAssetGroups([
+   ()=>loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage')),
+   ()=>loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters')),
+   ()=>loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette')),
+   ()=>loadLakePersonAsset(base,presets.find(p=>p.id==='14-lake')),
+   ()=>loadChristmasArt(base,presets.find(p=>p.id==='15-christmas')),
+   ()=>loadChromeDjArt(base,presets.find(p=>p.id==='23-chrome-dj')),
+   ()=>loadSunsetWater(base,presets.find(p=>p.id==='02-sunset')),
+   ()=>loadClubDriver(base,presets.find(p=>p.id==='04-club')),
+   ()=>loadHudBackground(base,presets.find(p=>p.id==='06-hud')),
+   ()=>loadSilverOrbitAsset(base,presets.find(p=>p.id==='22-silver-orbit')),
+   ()=>loadTurbineAtlas(base,presets.find(p=>p.id==='24-turbine-corridor')),
+   ()=>loadNightDriveArt(base,presets.find(p=>p.id==='25-night-drive')),
+   ()=>loadMoonDriftArt(base,presets.find(p=>p.id==='26-moon-drift')),
+   ()=>loadMidnightArt(base,presets.find(p=>p.id==='27-midnight-lyrics')),
+   ()=>loadMoonlitArt(base,presets.find(p=>p.id==='28-moonlit-resonance')),
+   ()=>loadAlpineArt(base,presets.find(p=>p.id==='29-alpine-resonance')),
+   ()=>loadStormArt(base,presets.find(p=>p.id==='30-storm-haze')),
+   ()=>loadMysticAssets(base,presets.find(p=>p.id==='31-mystic-candle')),
+   ()=>loadBlueRockArt(base,presets.find(p=>p.id==='32-blue-rock')),
+   ()=>loadNeonHexAssets(base,presets.find(p=>p.id==='33-neon-hex')),
+   ()=>loadRetroArt(base,presets.find(p=>p.id==='34-retro-lights')),
+   ()=>loadCyanCrowdArt(base,presets.find(p=>p.id==='37-cyan-crowd')),
+   ()=>loadVinylAssets(base,presets.find(p=>p.id==='35-sunset-vinyl')),
+   ()=>loadVinylAssets(base,presets.find(p=>p.id==='36-crimson-vinyl'))
+  ]);
  const {cyanCrowdDetailClean:cleanJointSource,cyanCrowdDetailTone}=await import('../web/engine.js'),jointSource=cyanAssets['cyan-crowd-detail.webp'],jointProbe=new Canvas(768,512).getContext('2d');
  // All 256 alpha values must survive tinting exactly.
  const toneFixture=new Uint8ClampedArray(256*4);
@@ -478,8 +503,8 @@ try {
  for(let a=0;a<256;a++){const i=a*4;assert.equal(shadowTone[i+3],a);assert.equal(lightTone[i+3],a);if(a){assert(shadowTone[i]<toneFixture[i]);assert(lightTone[i]>toneFixture[i]);}}
  jointProbe.drawImage(jointSource,0,0);const jointRaw=readRaster(jointProbe,0,0,768,512).data,jointClean=cleanJointSource(jointProbe,jointSource);
  assert.equal(jointClean,cleanJointSource(jointProbe,jointSource));const jointPixels=readRaster(jointClean.getContext('2d'),0,0,768,512).data;
- for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;assert(jointPixels[i]<=jointRaw[i]);if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}
- const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d'),rawSnapshot=captureRaster(rawCtx),cleanSnapshot=captureRaster(cleanCtx);for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=rawSnapshot(col*160,row*160,160,160).data,b=cleanSnapshot(col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);const detailSourceSnapshot=captureRaster(detailCtx);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=detailSourceSnapshot(col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;if(rgba[other]!==rgba[mid])assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
+ for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;if(!(jointPixels[i]<=jointRaw[i]))assert(jointPixels[i]<=jointRaw[i],'Joint alpha at pixel '+(i>>2));if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}
+ const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d'),rawSnapshot=captureRaster(rawCtx),cleanSnapshot=captureRaster(cleanCtx);for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=rawSnapshot(col*160,row*160,160,160).data,b=cleanSnapshot(col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){if(!(b[i]<=a[i]))assert(b[i]<=a[i],'Crowd alpha at pixel '+(i>>2));if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);const detailSourceSnapshot=captureRaster(detailCtx);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=detailSourceSnapshot(col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;if(rgba[other]!==rgba[mid])assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
  const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia=await loadVioletAssets(base,violetPreset);
   const alienMedia=await loadAlienChamberAssets(base,presets.find(p=>p.id==='41-alien-chamber'));
   const filmMedia=await loadFilmDollsAssets(base,presets.find(p=>p.id==='42-film-dolls'));
@@ -505,7 +530,7 @@ try {
   for(const points of anchors.values())for(const [x,y] of points){const k=(Math.floor((y-rect.y)*224/rect.h)*448+Math.floor((x-rect.x)*448/rect.w))*4;assert(treePixels[k+3]>=192&&treePixels[k]>=50&&treePixels[k+2]>=80&&treePixels[k+2]-treePixels[k+1]>=20&&treePixels[k+2]>=treePixels[k]*1.04,'Leaf begins on a real violet blossom');}
   for(let i=0;i<55;i++)for(const time of [0,1,17,600]){const a=violetArt.violetTreeLeafFlight(i,time,true,anchors);assert.deepEqual(a,violetArt.violetTreeLeafFlight(i,time,true,anchors));assert(Number.isFinite(a.startX)&&Number.isFinite(a.startY));}
   const flatWater=new Canvas(320,180),fw=flatWater.getContext('2d'),waveWater=new Canvas(320,180),ww=waveWater.getContext('2d');fw.fillStyle='#b954e1';fw.fillRect(0,0,320,180);
-  for(const time of [0,.1,1,15,600])for(const e of [0,.5,1]){ww.setTransform(1,0,0,1,0,0);ww.clearRect(0,0,320,180);for(let i=0;i<16;i++){const q=violetArt.violetTreeWaterTextureTransform(i,16,time,e,1),h=Math.min(180-q.sy,q.sourceH+.75);ww.setTransform(q.scale,0,q.shear,1,q.translate,0);ww.drawImage(flatWater,0,q.sy,320,h,0,q.sy,320,h);}ww.setTransform(1,0,0,1,0,0);const d=readRaster(ww,0,0,320,180).data;for(let j=3;j<d.length;j+=4)assert(d[j]>=250,'No transparent seam in generated water');}
+  for(const time of [0,.1,1,15,600])for(const e of [0,.5,1]){ww.setTransform(1,0,0,1,0,0);ww.clearRect(0,0,320,180);for(let i=0;i<16;i++){const q=violetArt.violetTreeWaterTextureTransform(i,16,time,e,1),h=Math.min(180-q.sy,q.sourceH+.75);ww.setTransform(q.scale,0,q.shear,1,q.translate,0);ww.drawImage(flatWater,0,q.sy,320,h,0,q.sy,320,h);}ww.setTransform(1,0,0,1,0,0);const d=readRaster(ww,0,0,320,180).data;for(let j=3;j<d.length;j+=4)if(!(d[j]>=250))assert(d[j]>=250,'No transparent seam in generated water at pixel '+(j>>2));}
   const leafCanvas=new Canvas(360,24),leafCtx=leafCanvas.getContext('2d');leafCtx.drawImage(leafImage,0,0);
   const uniqueLeaves=new Set(),leafSnapshot=captureRaster(leafCtx);
   for(let i=0;i<15;i++){const d=leafSnapshot(i*24,0,24,24).data;let visible=0,clear=0;
@@ -4543,7 +4568,7 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  // even with the water and music layers held fixed.
  const source=new Canvas(200,200),s=source.getContext('2d'),out=new Canvas(200,60),g=out.getContext('2d');s.fillStyle='#ff0000';s.fillRect(0,0,200,100);s.fillStyle='#0000ff';s.fillRect(0,100,200,100);
  V.paintVioletTreeReflection(g,source,200,60,200,0,0,0,0);const a=readRaster(g,100,3,1,1).data,b=readRaster(g,100,54,1,1).data;assert(a[2]>a[0]&&b[0]>b[2]&&b[3]>0,'Both reflected roots and crown must be visible, in reverse order');
- for(const time of [0,1.5,600]){V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);const d=readRaster(g,0,0,200,60).data;for(let i=3;i<d.length;i+=4)assert(d[i]>0,'No empty reflection strips or side edges');const png=out.toBufferSync('png');V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);assert(png.equals(out.toBufferSync('png')),'Same absolute time produces the same reflection');}
+ for(const time of [0,1.5,600]){V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);const d=readRaster(g,0,0,200,60).data;for(let i=3;i<d.length;i+=4)if(!(d[i]>0))assert(d[i]>0,'No empty reflection strips or side edges at pixel '+(i>>2));const png=out.toBufferSync('png');V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);assert(png.equals(out.toBufferSync('png')),'Same absolute time produces the same reflection');}
  console.log('Violet tree: complete perspective reflection, continuous opacity and native edge coverage PASS');
 }
 
