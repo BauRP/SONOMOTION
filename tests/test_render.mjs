@@ -7,7 +7,7 @@ import {loadThunderAssets} from './thunder_asset.mjs';
 import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
-import {sunsetWater} from '../web/engine.js';
+import {sunsetWater,clubRoomArt} from '../web/engine.js';
 import {haloLightBufferSize,layoutText,invalidateTextMetrics,electricLayout,whiteReliefLayout} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster,captureRaster,captureFrame} from './raster_snapshot.mjs';
@@ -550,6 +550,25 @@ for(const [w,h] of [[640,360],[360,640]]){
  }
 }
 console.log('Club six spectral lights and deterministic output: PASS');
+
+// Static cabinet cache must follow the decoded speaker texture, even at equal dimensions.
+{
+ const ctx=new Canvas(640,360).getContext('2d');
+ const source=color=>{const c=new Canvas(128,128),g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,128,128);return c;};
+ const red=source('#ff0000'),blue=source('#0000ff');
+ const first=clubRoomArt(ctx,640,358,red),pixels=first.toBufferSync('png');
+ assert.strictEqual(clubRoomArt(ctx,640,358,red),first);
+ const changed=clubRoomArt(ctx,640,358,blue);
+ assert.notStrictEqual(changed,first);assert(!pixels.equals(changed.toBufferSync('png')));
+ assert.strictEqual(clubRoomArt(ctx,640,358,red),first);
+ assert(pixels.equals(first.toBufferSync('png')));
+ const resized=clubRoomArt(ctx,640,360,red);
+ assert.equal(resized.height,360);assert.notStrictEqual(resized,first);
+ const fallback=clubRoomArt(ctx,640,358,null);
+ assert.strictEqual(clubRoomArt(ctx,640,358,new Canvas(32,32)),fallback);
+}
+console.log('Club cabinet source identity, dimensions and fallback cache: PASS');
+
 
 for(const [w,h] of [[640,360],[360,640]])for(const scene of ['boombox','cassette']){
  const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),p={scene},m={artist:'Әнші',track:'Ғажап'};

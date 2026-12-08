@@ -1706,8 +1706,9 @@ function clubRing(c,q,d,index,signal,ports,im=null,t=0){
  }
  c.restore();
 }
-function clubRoomArt(c,rw,rh,im=null){
- const key=rw+':'+(im?.width===128&&im?.height===128?'photo':'fallback');if(clubArt.has(key))return clubArt.get(key);
+export function clubRoomArt(c,rw,rh,im=null){
+ const source=im?.width===128&&im?.height===128?im:null;
+ const key=rw+':'+rh+':'+rasterSourceId(source);if(clubArt.has(key))return clubArt.get(key);
  const a=stageCanvas(c,rw,rh),g=a.getContext('2d');g.scale(rw/1074,rh/600);
  rect(g,0,0,1074,600,grad(g,0,0,0,600,[[0,'#14151d'],[.3,'#24232c'],[.79,'#171823'],[1,'#100b14']]));
  poly(g,[[160,0],[914,0],[783,137],[292,137]],grad(g,0,0,0,137,[[0,'#0b111c'],[.42,'#22232c'],[1,'#191c25']]));
