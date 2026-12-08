@@ -8,7 +8,7 @@ import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {sunsetWater} from '../web/engine.js';
-import {haloLightBufferSize,layoutText} from '../web/engine.js';
+import {haloLightBufferSize,layoutText,invalidateTextMetrics,electricLayout,whiteReliefLayout} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster,captureRaster,captureFrame} from './raster_snapshot.mjs';
 import {loadMissingReviewImages} from './review_bitmap.mjs';
@@ -59,6 +59,23 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
  console.log('Native typography: baseline-specific ink cache PASS');
 }
 
+// Font loading invalidates painted titles, not only text measurements.
+{
+ for(const [scene,layout] of [['electric',electricLayout],['whiteRelief',whiteReliefLayout]]){
+  const w=1280,h=720,c=new Canvas(w,h),g=c.getContext('2d'),b=layout(w,h).title;
+  const draw=g.drawImage.bind(g),model={title:'Қазақ Artist '+scene},s=emptySignal();
+  let surfaces=[];
+  g.drawImage=(...args)=>{const [im,x,y]=args;if(args.length===3&&Math.abs(x-(b.x-im.width/2))<1e-7&&Math.abs(y-(b.y-im.height/2))<1e-7)surfaces.push(im);return draw(...args);};
+  const frame=()=>{surfaces=[];render(g,{scene},model,s,0,w,h);assert(surfaces.length>0,scene+' painted title');return surfaces.at(-1);};
+  const first=frame(),pixels=captureFrame(g);
+  assert.equal(frame(),first,scene+' reuses unchanged title surface');
+  invalidateTextMetrics();
+  assert.notEqual(frame(),first,scene+' rebuilds title after font invalidation');
+  assert(captureFrame(g).equals(pixels),scene+' unchanged fonts must preserve frame pixels');
+ }
+ console.log('Native typography: raster title caches follow font invalidation PASS');
+}
+
 // Real native raster regression: exporting PNG and reading multiple regions
 // must not change semitransparent pixels or compare different composited frames.
 {
@@ -107,7 +124,7 @@ const home=mkdtempSync(join(tmpdir(),'sono-render-'));
 const child=startTestServer(home);
 try {
   const base=await child.ready;
-  const response=await fetch(base+'/api/presets'); assert(response.ok);
+  const response=await fetch(base+'/api/presets',{signal:AbortSignal.timeout(60000)}); assert(response.ok);
   const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
   const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
@@ -151,16 +168,16 @@ try {
   const violetTreePreset=presets.find(p=>p.id==='46-violet-tree'),leafName='violet-tree-leaves.png';
   const waterName='violet-tree-water.webp',treeName='violet-tree-art.webp',rootName='violet-tree-roots.webp';
   assert.deepEqual(violetTreePreset.assets,[leafName,waterName,treeName,rootName]);
-  const leafResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+leafName+'?rev='+encodeURIComponent(violetTreePreset._revision));
+  const leafResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+leafName+'?rev='+encodeURIComponent(violetTreePreset._revision),{signal:AbortSignal.timeout(60000)});
   assert(leafResponse.ok,'packaged neural leaf atlas must be served');
   const leafImage=await loadImage(Buffer.from(await leafResponse.arrayBuffer())),violetTreeMedia={[leafName]:leafImage};
   assert.deepEqual([leafImage.width,leafImage.height],[360,24]);
-  const waterResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+waterName+'?rev='+encodeURIComponent(violetTreePreset._revision));
+  const waterResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+waterName+'?rev='+encodeURIComponent(violetTreePreset._revision),{signal:AbortSignal.timeout(60000)});
   assert(waterResponse.ok,'packaged neural water must be served');
   const waterImage=await loadImage(Buffer.from(await waterResponse.arrayBuffer()));assert.deepEqual([waterImage.width,waterImage.height],[320,180]);violetTreeMedia[waterName]=waterImage;
-  const treeResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+treeName+'?rev='+encodeURIComponent(violetTreePreset._revision));assert(treeResponse.ok,'packaged neural tree must be served');
+  const treeResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+treeName+'?rev='+encodeURIComponent(violetTreePreset._revision),{signal:AbortSignal.timeout(60000)});assert(treeResponse.ok,'packaged neural tree must be served');
   const treeImage=await loadImage(Buffer.from(await treeResponse.arrayBuffer()));assert.deepEqual([treeImage.width,treeImage.height],[448,224]);violetTreeMedia[treeName]=treeImage;
-  const rootResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+rootName+'?rev='+encodeURIComponent(violetTreePreset._revision));assert(rootResponse.ok,'packaged neural roots must be served');
+  const rootResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+rootName+'?rev='+encodeURIComponent(violetTreePreset._revision),{signal:AbortSignal.timeout(60000)});assert(rootResponse.ok,'packaged neural roots must be served');
   const rootImage=await loadImage(Buffer.from(await rootResponse.arrayBuffer()));assert.deepEqual([rootImage.width,rootImage.height],[192,64]);violetTreeMedia[rootName]=rootImage;
   const rootCanvas=new Canvas(192,64),rootCtx=rootCanvas.getContext('2d');rootCtx.drawImage(rootImage,0,0);const rootPixels=readRaster(rootCtx,0,0,192,64).data;let rootClear=0,rootVisible=0;for(let j=3;j<rootPixels.length;j+=4){if(rootPixels[j]===0)rootClear++;if(rootPixels[j]>=128)rootVisible++;}assert(rootClear>4000&&rootVisible>1000,'root filaments and transparent background');
   const treeCanvas=new Canvas(448,224),treeCtx=treeCanvas.getContext('2d');treeCtx.drawImage(treeImage,0,0);const treePixels=readRaster(treeCtx,0,0,448,224).data;let clearTree=0,opaqueTree=0;for(let j=3;j<treePixels.length;j+=4){if(treePixels[j]===0)clearTree++;if(treePixels[j]>=200)opaqueTree++;}assert(clearTree>8000&&opaqueTree>20000,'tree image retains transparent exterior and visible artwork');
@@ -261,7 +278,7 @@ try {
     if(total%catalogLayouts.length===0)console.log('Catalog raster '+total+'/'+(presets.length*catalogLayouts.length)+': '+p.id+' PASS');
   }
   assert.equal(total,presets.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
-} finally {await child.stop();rmSync(home,{recursive:true,force:true});}
+} finally {try{await child.stop();}finally{rmSync(home,{recursive:true,force:true});}}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const {pw,sw,cabinets}=clubCabinetLayout(w,h);
