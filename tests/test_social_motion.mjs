@@ -6,6 +6,7 @@ import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {loadVioletAssets} from './violet_assets.mjs';
 import {readRaster} from './raster_snapshot.mjs';
+import {installBitmapCanvasSources,loadMissingReviewImages} from './review_bitmap.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
 import {loadRetroArt} from './retro_art.mjs';
@@ -44,7 +45,8 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
-const {Canvas,FontLibrary}=createRequire(import.meta.url)('skia-canvas');
+const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-canvas');
+const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const shape=process.argv[2],group=Number(process.argv[3]);
 assert(['square','social','landscape'].includes(shape)&&(shape==='landscape'?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]:[0,1]).includes(group));
 const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group===35?15.5:group===34?476/30:group===33?16:group===32?16.067:group===31?15:group===30?15:group===29?15.3:group===28?16:group===27?14.9:group===26?14.866666666666667:group===25?15.2:group===24?16.67:group===23?14.87:group===22?15.3:group===21?17.4:group===20?15.4:group===19?15.8:group===18?15.6:group===17?15.37:group===16?15.27:group===15?MOON_DRIFT_CAMERA_CYCLE:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.3:group===1?16.5:15.3):3,sr=24000;
@@ -136,20 +138,22 @@ try{
   const model=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка\n[00:01.50] Жаңа ән / New song':f.default||'Әуен / Music']));
   if(landscape){model.artist='ARTIST NAME';model.track='SONG NAME';if(p.id==='12-prism')model.title='MUSIC';if(p.id==='15-christmas'){model.title='Christmas';model.subtitle='Wish';}if(p.id==='17-backstage'){model.artist='AUTHOR NAME';model.title='SONG NAME';model.extra='REMIX';}}
   const images=landscape?{}:Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='45-beam-title')Object.assign(images,await loadBeamTitleAssets(base,p));if(p.id==='17-backstage')images[BACKSTAGE_ASSET]=await loadBackstageAsset(base,p);if(p.id==='19-dark-waters')Object.assign(images,await loadDarkWatersAssets(base,p));if(p.id==='09-cassette')images[CASSETTE_ASSET]=await loadCassetteAsset(base,p);if(p.id==='14-lake')images[LAKE_PERSON_ASSET]=await loadLakePersonAsset(base,p);if(p.id==='15-christmas')images[CHRISTMAS_ART_ASSET]=await loadChristmasArt(base,p);if(p.id==='23-chrome-dj')images[CHROME_DJ_ASSET]=await loadChromeDjArt(base,p);if(p.id==='02-sunset')images[SUNSET_WATER_ASSET]=await loadSunsetWater(base,p);if(p.id==='04-club')images[CLUB_DRIVER_ASSET]=await loadClubDriver(base,p);if(p.id==='06-hud')images[HUD_BACKGROUND_ASSET]=await loadHudBackground(base,p);if(p.id==='22-silver-orbit'){delete images.cover;delete images.background;images[SILVER_ORBIT_ASSET]=await loadSilverOrbitAsset(base,p);}if(p.id==='24-turbine-corridor')images[TURBINE_ATLAS_ASSET]=await loadTurbineAtlas(base,p);if(p.id==='25-night-drive')images[NIGHT_DRIVE_ASSET]=await loadNightDriveArt(base,p);if(p.id==='26-moon-drift')images[MOON_DRIFT_ASSET]=await loadMoonDriftArt(base,p);if(p.id==='27-midnight-lyrics')images[MIDNIGHT_ASSET]=await loadMidnightArt(base,p);if(p.id==='28-moonlit-resonance')images[MOONLIT_ASSET]=await loadMoonlitArt(base,p);if(p.id==='29-alpine-resonance')images[ALPINE_ASSET]=await loadAlpineArt(base,p);if(p.id==='30-storm-haze')images[STORM_ASSET]=await loadStormArt(base,p);if(p.id==='31-mystic-candle')Object.assign(images,await loadMysticAssets(base,p));if(p.id==='32-blue-rock'){delete images.cover;images[BLUE_ROCK_ASSET]=await loadBlueRockArt(base,p);}if(p.id==='33-neon-hex'){delete images.cover;Object.assign(images,await loadNeonHexAssets(base,p));}if(p.id==='34-retro-lights')Object.assign(images,await loadRetroArt(base,p));if(p.id==='40-digital-floor')Object.assign(images,await loadDigitalFloorArt(base,p));if(p.id==='41-alien-chamber')Object.assign(images,await loadAlienChamberAssets(base,p));if(p.id==='42-film-dolls')Object.assign(images,await loadFilmDollsAssets(base,p));if(p.id==='43-neon-dance')Object.assign(images,await loadNeonDanceAssets(base,p));if(p.id==='44-thunder-letters')Object.assign(images,await loadThunderAssets(base,p));if(p.id==='38-violet-orbit')Object.assign(images,await loadVioletAssets(base,p));if(p.id==='37-cyan-crowd'){delete images.background;Object.assign(images,await loadCyanCrowdArt(base,p));}if(p.id==='35-sunset-vinyl'||p.id==='36-crimson-vinyl'){delete images.cover;delete images.background;Object.assign(images,await loadVinylAssets(base,p));}
+  await loadMissingReviewImages(base,p,images,loadImage,reviewImages);
   const frame=new Canvas(w,h),ctx=frame.getContext('2d');
+  const renderFrame=(signal,time)=>{ctx.reset();render(ctx,p,model,signal,time,w,h,images);};
   if(p.scene==='stage')await prepareStageTextures(ctx);
   const filename=join(out,p.id+'-60fps.mp4');
   const encoder=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','60','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-af',audioPad(60),'-c:a','aac','-y',filename],{stdio:['pipe','ignore','inherit']});
   const done=once(encoder,'close');encoder.stdin.on('error',()=>{});let previous=null,identical=0;const deltas=[],samplesAt={},reference=new Map();
   try{
    for(let i=0;i<frameCount(fps);i++){
-    const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
+    const t=i/fps;renderFrame(sceneSignal(p,t),t);
     const bytes=Buffer.from(readRaster(ctx,0,0,w,h).data);
     if(previous){const delta=difference(previous,bytes);deltas.push(delta);if(previous.equals(bytes))identical++;}
     if(i%2===0||i===frameCount(fps)-1)reference.set(i,hash(bytes));
     if(i%120===0)console.log(p.id+' 60fps '+i+'/'+frameCount(60));
     if([30,60,90,120].includes(i)){
-     const quiet=emptySignal();quiet.duration=seconds;render(ctx,p,model,quiet,t,w,h,images);
+     const quiet=emptySignal();quiet.duration=seconds;renderFrame(quiet,t);
      samplesAt[i]=difference(bytes,readRaster(ctx,0,0,w,h).data);
     }
     previous=bytes;
@@ -160,7 +164,7 @@ try{
   assert(identical<deltas.length*.9,p.id+' almost entirely frozen');
   assert(Object.values(samplesAt).some(x=>x>0),p.id+' no measured audio response');
   for(const [i,expected] of [...reference].filter(([i])=>[0,30,60,90,120,frameCount(fps)-1].includes(i)).reverse()){
-   const t=i/fps;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
+   const t=i/fps;renderFrame(sceneSignal(p,t),t);
    assert.equal(hash(readRaster(ctx,0,0,w,h).data),expected,p.id+' seek frame '+i);
   }
   // Render 30 FPS independently at the same absolute timestamps; verify
@@ -169,7 +173,7 @@ try{
   const halfDone=once(half,'close');half.stdin.on('error',()=>{});
   try{
    for(let i=0;i<frameCount(30);i++){
-    const t=i/30;render(ctx,p,model,sceneSignal(p,t),t,w,h,images);
+    const t=i/30;renderFrame(sceneSignal(p,t),t);
     const bytes=Buffer.from(readRaster(ctx,0,0,w,h).data);
     assert.equal(hash(bytes),reference.get(i*2),p.id+' 30/60 FPS mismatch '+i);
     if(i%120===0)console.log(p.id+' 30fps '+i+'/'+frameCount(30));
@@ -182,4 +186,4 @@ try{
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
  }
  assert.equal(report.length,landscape?1:presets.filter((_,i)=>i%2===group).length);
-}finally{child.kill();rmSync(home,{recursive:true,force:true});}
+}finally{child.kill();rmSync(home,{recursive:true,force:true});console.log('Native bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}
