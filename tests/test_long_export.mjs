@@ -1,9 +1,10 @@
+import {startTestServer} from './test_server_process.mjs';
 // Opt-in release check: node tests/test_long_export.mjs [composition seconds]
 // Requires installed Playwright Chromium, FFmpeg, ffprobe and generated presets.
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync, readdirSync, rmSync, statSync} from 'node:fs';
+import {copyFileSync, mkdtempSync, readdirSync, rmSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,7 +16,6 @@ assert(Number.isSafeInteger(duration) && duration >= 30 && duration <= 21600,
 const sampleRate = 24000;
 const frames = duration * 60;
 const python = process.env.PYTHON || 'python';
-const serverPath = fileURLToPath(new URL('../server.py', import.meta.url));
 const home = mkdtempSync(join(tmpdir(), 'sono-long-export-'));
 const sourceFile = join(home, 'long-render.flac');
 const presetFile = join(home, 'extended-render.mvpreset');
@@ -60,13 +60,8 @@ try {
     assert(statSync(sourceFile).size <= 512 * 1024 * 1024, 'Fixture exceeds the audio upload limit');
     execFileSync(python, ['-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.close()',
         presetFile, JSON.stringify(preset)]);
-    server = spawn(python, [serverPath, '--no-browser'], {
-        env: {...process.env, SONOMOTION_HOME: home},
-        stdio: ['ignore', 'pipe', 'inherit'],
-    });
-    const [chunk] = await once(server.stdout, 'data', {signal: AbortSignal.timeout(30000)});
-    const base = chunk.toString().trim().split(/\r?\n/)[0];
-    assert.match(base, /^http:\/\/127\.0\.0\.1:\d+\/?$/);
+    server = startTestServer(home);
+    const base = await server.ready;
     const info = await (await fetch(new URL('/api/info', base))).json();
     assert(info.ffmpeg, 'The installed FFmpeg must support H.264 and AAC');
     browser = await chromium.launch({
@@ -77,9 +72,12 @@ try {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // The import button was intentionally removed. Load the real user preset
+    // through the existing watched library, just as the current browser test does.
+    copyFileSync(presetFile, join(info.folder, 'extended-render.mvpreset'));
     await page.goto(base);
-    await page.locator('#catalog button[data-id="05-halo"]').waitFor();
-    await page.locator('#presetFile').setInputFiles(presetFile);
+    await page.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
+    await page.locator('#catalogAll').click();
     await page.locator('#catalog button[data-id="extended-render"]').click();
     await page.locator('#aspect').selectOption('landscape');
     await page.locator('#res').selectOption('720');
@@ -132,11 +130,9 @@ try {
     console.log(`End-to-end export passed: ${duration} seconds, ${frames} frames, H.264/AAC, 60 FPS (${Math.round((Date.now() - started) / 1000)} s export check)`);
 } finally {
     clearInterval(report);
-    if (browser) await browser.close();
-    if (server && server.exitCode === null && server.signalCode === null) {
-        const stopped = once(server, 'exit');
-        server.kill();
-        await stopped;
+    try { if (browser) await browser.close(); }
+    finally {
+        if (server) await server.stop();
+        rmSync(home, {recursive: true, force: true});
     }
-    rmSync(home, {recursive: true, force: true});
 }

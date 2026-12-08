@@ -1,3 +1,4 @@
+import {startTestServer} from './test_server_process.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createConnection} from 'node:net';
@@ -9,9 +10,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const home=mkdtempSync(join(tmpdir(),'sono-audio-test-'));
-const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const child=startTestServer(home);
 try {
-  const [chunk]=await once(child.stdout,'data');const base=chunk.toString().trim().replace(/\/$/,'');assert(base.startsWith('http://127.0.0.1:'));
+  const base=await child.ready;
   const {token}=await (await fetch(base+'/api/info')).json();
   const post=(path,body)=>fetch(base+path,{method:'POST',headers:{'X-MVS-Token':token},body});
   const src=fs.readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8');
@@ -133,4 +134,4 @@ try {
   console.log('Real native stereo PCM: opposite-phase rescue, ordinary mono mix and original files preserved PASS');
   assert.equal((await post('/api/audio/prepare',Buffer.from('invalid audio'))).status,400);
   console.log('Native WAV/MP3/FLAC/M4A decode, block boundary exact FFT/wave, auth, bounds, release and invalid input: PASS');
-} finally {const closed=once(child,'exit');child.kill();await closed;rmSync(home,{recursive:true,force:true});}
+} finally {await child.stop();rmSync(home,{recursive:true,force:true});}

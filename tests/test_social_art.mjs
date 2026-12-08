@@ -1,3 +1,4 @@
+import {startTestServer} from './test_server_process.mjs';
 import {loadBeamTitleAssets} from './beam_title_asset.mjs';
 import {loadThunderAssets} from './thunder_asset.mjs';
 import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
@@ -43,11 +44,11 @@ import {render,emptySignal,clubPhotoLayout,hudCoverLayout,hudCaptionBoxes,haloLa
 const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const home=mkdtempSync(join(tmpdir(),'sono-art-'));
-const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const child=startTestServer(home);
 const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
- const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
+ const base=await child.ready;
  const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
@@ -177,4 +178,4 @@ try{
  const film=presets.find(p=>p.id==='42-film-dolls');assert(film);const fc=new Canvas(1280,720),fg=fc.getContext('2d');for(const [time,sig] of [[0,quiet],[2,loud],[4,quiet],[6,loud],[10,loud],[15,quiet]]){render(fg,film,{track:'SONG NAME',artist:'Artist'},sig,time,1280,720,filmMedia);writeFileSync(join(out,'landscape-42-film-dolls-'+time+'.png'),fc.toBufferSync('png'));}
  const alien=presets.find(p=>p.id==='41-alien-chamber');assert(alien);const ac=new Canvas(1280,720),ag=ac.getContext('2d');for(const [time,sig] of [[0,quiet],[2,loud],[4,quiet],[6,loud],[10,loud],[15,quiet]]){render(ag,alien,{},sig,time,1280,720,alienMedia);writeFileSync(join(out,'landscape-41-alien-chamber-'+time+'.png'),ac.toBufferSync('png'));}
  assert.equal(samples,presets.length*4);console.log('Social artwork: '+samples+' rendered samples plus landscape frames, 4 full-size geometry sets PASS');
-}finally{child.kill();rmSync(home,{recursive:true,force:true});console.log('Native artwork bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}
+}finally{try{await child.stop();rmSync(home,{recursive:true,force:true});}finally{console.log('Native artwork bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}}

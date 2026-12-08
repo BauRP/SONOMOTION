@@ -1,3 +1,4 @@
+import {startTestServer} from '../tests/test_server_process.mjs';
 // Opt-in release evidence: native 6-hour decoding, actual disk worker,
  // and exact first/middle/last block reads without loading all PCM in JS.
 import assert from 'node:assert/strict';
@@ -30,11 +31,8 @@ try{
   '-filter_complex','[0:a][1:a]concat=n=2:v=0:a=1','-c:a','flac','-sample_fmt','s16',source],{stdio:'inherit'});
  const sourceBytes=statSync(source).size;
  assert(sourceBytes>0&&sourceBytes<=512*1024*1024,'Compressed fixture exceeds upload limit');
- child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],
-  {env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
- const [chunk]=await once(child.stdout,'data',{signal:AbortSignal.timeout(45000)});
- base=chunk.toString().trim().split(/\r?\n/)[0].replace(/\/$/,'');
- assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/);
+ child=startTestServer(home);
+ base=await child.ready;
  const info=await (await fetch(base+'/api/info')).json();
  assert(info.audioDecode&&info.ffmpeg);
  token=info.token;
@@ -89,6 +87,6 @@ try{
  console.log('Long native disk analysis PASS '+JSON.stringify({duration,samples,frames,sections:result.tempoSections.sections.length,early,before,after,late,finalStart,finalCount,elapsedSeconds:Math.round((Date.now()-started)/1000)}));
 }finally{
  if(meta&&base&&token)try{await post('/api/audio/release?id='+meta.id,undefined,AbortSignal.timeout(10000));}catch{}
- if(child&&child.exitCode===null&&child.signalCode===null){const stopped=once(child,'exit');child.kill();await stopped;}
+ if(child)await child.stop();
  rmSync(home,{recursive:true,force:true});
 }

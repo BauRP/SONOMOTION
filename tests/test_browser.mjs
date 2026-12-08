@@ -1,3 +1,4 @@
+import {startTestServer} from './test_server_process.mjs';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
@@ -8,11 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {exportDeadlineError,HARD_LIMIT_MS} from './export_test_deadline.mjs';
 const home=mkdtempSync(join(tmpdir(),'sono-browser-'));
-const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const child=startTestServer(home);
 let browser;
 async function openCategory(page,id){const preset=page.locator('#catalog button[data-id="'+id+'"]');await preset.waitFor({state:'attached'});const section=preset.locator('xpath=ancestor::section[contains(@class,"catalog-category")]');const toggle=section.locator('.category-toggle');if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}
 try{
- const [chunk]=await once(child.stdout,'data');const base=chunk.toString().trim().replace(/\/$/,'');assert(base.startsWith('http://127.0.0.1:'));
+ const base=await child.ready;
  const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);
  browser=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
@@ -1097,4 +1098,4 @@ try{
   assert.deepEqual(fallbackErrors,[]);
  }finally{await fallbackPage.close();}
  console.log('Browser: local stereo analysis works without the output device and suppresses aliasing PASS');
-}finally{if(browser)await browser.close();const done=once(child,'exit');child.kill();await done;rmSync(home,{recursive:true,force:true});}
+}finally{try{if(browser)await browser.close();}finally{await child.stop();rmSync(home,{recursive:true,force:true});}}

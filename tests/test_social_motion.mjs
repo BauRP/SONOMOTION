@@ -1,3 +1,4 @@
+import {startTestServer} from './test_server_process.mjs';
 import {violetTreeEvents} from '../web/violet_tree.js';
 import {loadBeamTitleAssets} from './beam_title_asset.mjs';
 import {loadThunderAssets} from './thunder_asset.mjs';
@@ -124,12 +125,12 @@ function sceneSignal(p,t){
  if(p.scene==='neonDance')s.neonDanceMusic=neonDanceMusicAt(data,t);
  return s;
 }
-const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const child=startTestServer(home);
 const report=[];
 function hash(bytes){return createHash('sha256').update(bytes).digest('hex');}
 function difference(a,b){let sum=0,n=0;for(let i=0;i<a.length;i+=4*11){sum+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);n+=3;}return sum/n;}
 try{
- const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
+ const base=await child.ready;
  const response=await fetch(base+'/api/presets');assert(response.ok);
  const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
@@ -191,4 +192,4 @@ try{
  }
  assert.equal(report.length,landscape?1:Math.floor((presets.length+groupCount-1-group)/groupCount));
  assert.deepEqual(report.map(item=>item.id),selected.map(p=>p.id),'Each selected scene must produce its own checked movies');
-}finally{child.kill();rmSync(home,{recursive:true,force:true});console.log('Native bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}
+}finally{try{await child.stop();rmSync(home,{recursive:true,force:true});}finally{console.log('Native bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}}

@@ -136,6 +136,7 @@ jobs:
           node --check web/audio-worker.js
           node --check web/audio-mix.js
           node --check web/export-pipeline.js
+          node tests/test_server_process_regression.mjs
           node tests/test_export_pipeline.mjs
           node tests/test_export_test_deadline.mjs
           python server.py --self-test

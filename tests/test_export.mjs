@@ -1,3 +1,4 @@
+import {startTestServer} from './test_server_process.mjs';
 import {loadVioletAssets} from './violet_assets.mjs';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
@@ -22,9 +23,9 @@ function assertSameFolder(actual,expected){
   assert.equal(realpathSync.native(actual),realpathSync.native(expected),'Output folder identity');
 }
 const home=mkdtempSync(join(tmpdir(),'sono-export-'));
-const py=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{env:{...process.env,SONOMOTION_HOME:home},stdio:['ignore','pipe','inherit']});
+const py=startTestServer(home);
 try {
-  const [chunk]=await once(py.stdout,'data');const base=chunk.toString().trim().replace(/\/$/,'');assert(base.startsWith('http://127.0.0.1:'));
+  const base=await py.ready;
   const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);
   const {presets}=await (await fetch(base+'/api/presets')).json();
   async function post(path,body=Buffer.alloc(0)){const r=await fetch(base+path,{method:'POST',headers:{'X-MVS-Token':info.token},body});const data=await r.json();assert(r.ok,JSON.stringify(data));return data;}
@@ -164,4 +165,4 @@ try {
   const storedOutput=JSON.parse(readFileSync(join(home,'.output-folder.json'),'utf8')).path;
   assertSameFolder(storedOutput,chosen);assert.equal(storedOutput,setOutput.output);
   console.log('Extended 1201-frame HTTP export: chosen destination contains only 11 new MP4 files, original intact, private workspace cleaned PASS');
-} finally {const closed=once(py,'exit');py.kill();await closed;rmSync(home,{recursive:true,force:true});}
+} finally {await py.stop();rmSync(home,{recursive:true,force:true});}

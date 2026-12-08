@@ -1,3 +1,7 @@
+import {startTestServer} from './test_server_process.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {loadBeamTitleAssets} from './beam_title_asset.mjs';
 import {loadThunderAssets} from './thunder_asset.mjs';
 import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
@@ -62,11 +66,10 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
  const edge=readRaster(g,-1,-1,2,2).data;assert.deepEqual([...edge.slice(0,12)],Array(12).fill(0));assert.deepEqual([...edge.slice(12)],[...whole.slice(0,4)]);
  console.log('Native RGBA snapshot preserves all translucent pixels across PNG export and repeated reads: PASS');
 }
-const child=spawn(process.env.PYTHON||'python',[fileURLToPath(new URL('../server.py',import.meta.url)),'--no-browser'],{stdio:['ignore','pipe','inherit']});
+const home=mkdtempSync(join(tmpdir(),'sono-render-'));
+const child=startTestServer(home);
 try {
-  const [chunk]=await once(child.stdout,'data');
-  const base=chunk.toString().trim().replace(/\/$/,'');
-  assert(base.startsWith('http://127.0.0.1:'));
+  const base=await child.ready;
   const response=await fetch(base+'/api/presets'); assert(response.ok);
   const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
@@ -220,7 +223,7 @@ try {
     total++;
   }
   assert.equal(total,presets.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
-} finally {child.kill();}
+} finally {await child.stop();rmSync(home,{recursive:true,force:true});}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const {pw,sw,cabinets}=clubCabinetLayout(w,h);
