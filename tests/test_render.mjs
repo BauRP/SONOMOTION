@@ -115,7 +115,8 @@ try {
   const quiet=emptySignal(), loud=emptySignal(); loud.bass=.9; loud.energy=.8; loud.beat=1; loud.mid=.65; loud.high=.7; loud.onset=.9; loud.bands.fill(.7); loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6);
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
-  for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
+  const catalogLayouts=[[640,360],[360,640],[480,480],[480,600]];
+  for(const p of presets) for(const [w,h] of catalogLayouts) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
     const sceneMedia=p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
     // Summer Vinyl intentionally hides the spectrum during opening in narrow layouts.
@@ -183,7 +184,7 @@ try {
     if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),context+' no field style reaction');delete m[APPEARANCE];}
     total++;
   }
-  assert.equal(total,164); console.log('164 layouts: audio response and deterministic frame PASS');
+  assert.equal(total,presets.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
 } finally {child.kill();}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
@@ -3926,4 +3927,20 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  assert.equal(V.violetTreeBarStyle(1,1,100).haloAlpha,.33);
  for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){const l=V.violetTreeLayout(w,h);let edge=l.ground;for(let i=0;i<64;i++){const q=V.violetTreeWaterRow(i,64,l.ground,h-l.ground,w,3,.7,l.ground,.8);assert(Math.abs(q.sy+q.sourceH-edge)<1e-7);assert(q.alpha>=0&&q.alpha<=1);edge=q.sy;}assert(Math.abs(l.ground-edge-Math.min(l.ground*.98,(h-l.ground)*1.08))<1e-7);}
  console.log('Violet tree: curved inner branches and calibrated water projection PASS');
+}
+
+ // Violet tree: continuous sheared strips, shore lock and time-varying surface glints.
+{
+ const V=await import('../web/violet_tree.js');
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){
+  const l=V.violetTreeLayout(w,h),depth=h-l.ground;
+  for(const t of [0,.016,2.3,3600]) {
+   let edge=null;
+   for(let i=0;i<28;i++){const p=V.violetTreeSwayStrip(i,28,t,l.treeW,l.treeH,l.top);assert(Object.values(p).every(Number.isFinite));if(edge!==null)assert(Math.abs(p.offset-edge)<1e-9,'Adjacent sway strips share endpoints');edge=p.offset+p.shear*p.height;}
+   assert(Math.abs(edge)<1e-9,'Trunk base remains anchored');
+   for(const energy of [0,.5,1]){const shore=V.violetTreeWaterRow(0,64,l.ground,depth,w,t,energy,l.ground,.8);assert.equal(shore.dx,0);assert(Math.abs(shore.alpha-V.violetTreeWaterRow(0,64,l.ground,depth,w,t+1,energy,l.ground,.8).alpha)<1e-12);for(let i=0;i<38;i++){const p=V.violetTreeWaterGlint(i,38,w,l.ground,depth,t,energy,.8,Array(128).fill(.5));assert(p.x-p.len>=0&&p.x+p.len<=w+1e-9&&p.y>l.ground&&p.y<h&&p.alpha>=0&&p.alpha<=1);}}
+  }
+  assert.notDeepEqual(V.violetTreeWaterGlint(17,38,w,l.ground,depth,0,.7,.8,[]),V.violetTreeWaterGlint(17,38,w,l.ground,depth,1,.7,.8,[]));
+ }
+ console.log('Violet tree: continuous sway boundaries, anchored shoreline and bounded moving glints PASS');
 }
