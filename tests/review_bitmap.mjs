@@ -28,10 +28,10 @@ export function installBitmapCanvasSources(Canvas,Image){
 // Existing specialized loaders retain their stricter geometry checks.
 export async function loadMissingReviewImages(base,preset,images,loadImage,cache=new Map()){
  for(const name of preset.assets||[]){
-  if(!/\.(png|webp|jpe?g|ico)$/i.test(name)||images[name])continue;
+  if(!/\.(png|webp|jpe?g|ico)$/i.test(name)||(Object.hasOwn(images,name)&&images[name]))continue;
   const key=JSON.stringify([preset.id,preset._revision,name]);let im=cache.get(key);
   if(!im){
-   const r=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+encodeURIComponent(name)+'?rev='+encodeURIComponent(preset._revision));assert(r.ok,preset.id+' missing packaged review image '+name);
+   const r=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name.split('/').map(encodeURIComponent).join('/')+'?rev='+encodeURIComponent(preset._revision),{signal:AbortSignal.timeout(60000)});assert(r.ok,preset.id+' missing packaged review image '+name);
    im=await loadImage(Buffer.from(await r.arrayBuffer()));assert(im.width>0&&im.height>0,preset.id+' invalid review image '+name);cache.set(key,im);
   }
   images[name]=im;

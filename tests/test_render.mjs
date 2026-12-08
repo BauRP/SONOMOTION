@@ -36,9 +36,6 @@ import {CASSETTE_ASSET,loadCassetteAsset} from './cassette_asset.mjs';
 import {loadDarkWatersAssets} from './dark_waters_assets.mjs';
 import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
-import {once} from 'node:events';
-import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -159,9 +156,22 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
  assert.equal(checked,40);
  console.log('Native PNG and raw RGBA equality agree across 40 frame pairs and five sizes: PASS');
 }
+// Compare every region of an unchanged atlas with independent native reads.
+{
+ const c=new Canvas(80,64),g=c.getContext('2d');
+ for(let i=0;i<12;i++){g.fillStyle='rgba('+(i*21)+',100,180,'+(i/12)+')';g.fillRect(i*5,i*3,24,24);}
+ const snapshot=captureRaster(g);
+ for(let row=0;row<4;row++)for(let col=0;col<5;col++){
+  const bounds=[col*16,row*16,16,16];
+  assert.deepEqual(snapshot(...bounds),readRaster(g,...bounds));
+ }
+ console.log('Unchanged atlas snapshot: all 20 regions match independent raw reads PASS');
+}
+
 const home=mkdtempSync(join(tmpdir(),'sono-render-'));
-const child=startTestServer(home);
+let child;
 try {
+  child=startTestServer(home);
   const base=await child.ready;
   const response=await fetch(base+'/api/presets',{signal:AbortSignal.timeout(60000)}); assert(response.ok);
   const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
@@ -199,7 +209,7 @@ try {
  jointProbe.drawImage(jointSource,0,0);const jointRaw=readRaster(jointProbe,0,0,768,512).data,jointClean=cleanJointSource(jointProbe,jointSource);
  assert.equal(jointClean,cleanJointSource(jointProbe,jointSource));const jointPixels=readRaster(jointClean.getContext('2d'),0,0,768,512).data;
  for(let cell=0;cell<6;cell++){let before=0,after=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(((Math.floor(cell/3)*256+y)*768)+cell%3*256+x)*4+3;assert(jointPixels[i]<=jointRaw[i]);if(jointRaw[i]>=96){before++;if(jointPixels[i]>0)after++;}}assert(before>0&&after/before>=.90,'retain connected original detail silhouette');}
- const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d');for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=readRaster(rawCtx,col*160,row*160,160,160).data,b=readRaster(cleanCtx,col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=readRaster(detailCtx,col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
+ const {cyanCrowdPeopleMip,cyanCrowdPeopleClean}=await import('../web/engine.js'),crowdAtlas=cyanAssets['cyan-crowd-people.webp'],crowdProbe=new Canvas(400,320),crowdMip=cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(crowdMip.width,400);assert.equal(crowdMip.height,320);assert.equal(cyanCrowdPeopleMip(crowdProbe.getContext('2d'),crowdAtlas),crowdMip);crowdProbe.getContext('2d').drawImage(crowdMip,0,0);assert(crowdProbe.toBufferSync('png').length>1000);const cleanedCrowd=cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas);assert.equal(cleanedCrowd.width,800);assert.equal(cleanedCrowd.height,640);assert.equal(cyanCrowdPeopleClean(crowdProbe.getContext('2d'),crowdAtlas),cleanedCrowd);const rawCrowd=new Canvas(800,640),rawCtx=rawCrowd.getContext('2d');rawCtx.drawImage(crowdAtlas,0,0);const cleanCtx=cleanedCrowd.getContext('2d'),rawSnapshot=captureRaster(rawCtx),cleanSnapshot=captureRaster(cleanCtx);for(let row=0;row<4;row++)for(let col=0;col<5;col++){const a=rawSnapshot(col*160,row*160,160,160).data,b=cleanSnapshot(col*160,row*160,160,160).data;let old=0,now=0;for(let i=3;i<a.length;i+=4){assert(b[i]<=a[i]);if(a[i])old++;if(b[i])now++;}assert(now>0&&now>=old*.60);}const detailArt=cyanAssets['cyan-crowd-detail.webp'],detailCtx=new Canvas(768,512).getContext('2d');detailCtx.drawImage(detailArt,0,0);const detailSourceSnapshot=captureRaster(detailCtx);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const d=detailSourceSnapshot(col*256,row*256,256,256).data;let visible=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i]>0)visible++;else clear++;}assert(visible>1500&&clear>1000,'independent generated detail sprite');}const {cyanCrowdDetailAtlas:detailAtlas,cyanCrowdDjArt:detailDj}=await import('../web/engine.js');const generated=detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt);assert.equal(generated.width,1280);assert.equal(generated.height,768);assert.equal(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt),generated);assert(!generated.toBufferSync('png').equals(detailAtlas(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));const rgba=readRaster(generated.getContext('2d')).data;for(let k=0;k<5;k++)for(const tone of [0,2])for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mid=((256+y)*1280+k*256+x)*4+3,other=((tone*256+y)*1280+k*256+x)*4+3;if(rgba[other]!==rgba[mid])assert.equal(rgba[other],rgba[mid],'detail alpha cell '+k+' tone '+tone+' pixel '+(y*256+x));}assert(!detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp'],detailArt).toBufferSync('png').equals(detailDj(detailCtx,cyanAssets['cyan-crowd-art.webp']).toBufferSync('png')));
  const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia=await loadVioletAssets(base,violetPreset);
   const alienMedia=await loadAlienChamberAssets(base,presets.find(p=>p.id==='41-alien-chamber'));
   const filmMedia=await loadFilmDollsAssets(base,presets.find(p=>p.id==='42-film-dolls'));
@@ -317,7 +327,7 @@ try {
     if(total%catalogLayouts.length===0)console.log('Catalog raster '+total+'/'+(presets.length*catalogLayouts.length)+': '+p.id+' PASS');
   }
   assert.equal(total,presets.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
-} finally {try{await child.stop();}finally{rmSync(home,{recursive:true,force:true});}}
+} finally {try{if(child)await child.stop();}finally{rmSync(home,{recursive:true,force:true});}}
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const {pw,sw,cabinets}=clubCabinetLayout(w,h);
