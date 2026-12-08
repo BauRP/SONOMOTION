@@ -10,7 +10,7 @@ import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {sunsetWater} from '../web/engine.js';
 import {haloLightBufferSize} from '../web/engine.js';
 import {loadVioletAssets} from './violet_assets.mjs';
-import {readRaster,captureRaster} from './raster_snapshot.mjs';
+import {readRaster,captureRaster,captureFrame} from './raster_snapshot.mjs';
 import {loadMissingReviewImages} from './review_bitmap.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
@@ -68,6 +68,26 @@ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,100
  assert(c.toBufferSync('png').equals(png),'Raster reads must not alter encoded frame');
  const edge=readRaster(g,-1,-1,2,2).data;assert.deepEqual(snapshot(-1,-1,2,2).data,edge);assert.deepEqual([...edge.slice(0,12)],Array(12).fill(0));assert.deepEqual([...edge.slice(12)],[...whole.slice(0,4)]);
  console.log('Native RGBA snapshot preserves all translucent pixels across PNG export and repeated reads: PASS');
+}
+// The catalog compares complete lossless pixels; PNG size checks stay separate.
+// Verify the old and new equality decisions with actual Skia, including alpha.
+{
+ let checked=0;
+ for(const [w,h] of [[32,24],[640,360],[360,640],[480,480],[480,600]]){
+  const c=new Canvas(w,h),g=c.getContext('2d');
+  const paint=n=>{g.clearRect(0,0,w,h);for(let i=0;i<80;i++){g.fillStyle=`rgba(${(i*13+n)%256},${i*37%256},${i*77%256},${i%9/8})`;g.fillRect((i*19)%w,(i*31)%h,Math.max(1,w/3),Math.max(1,h/4));}g.fillStyle=`rgba(0,0,0,${n/255})`;g.fillRect(w-1,h-1,1,1);};
+  let p,raw;
+  for(const n of [0,0,1,1,100,100,255,255,0]){
+   paint(n);const png=c.toBufferSync('png'),frame=captureFrame(g);
+   assert(frame.equals(captureFrame(g)));assert(png.equals(c.toBufferSync('png')));
+   if(p){assert.equal(p.equals(png),raw.equals(frame));checked++;}
+   const image=await loadImage(png),d=new Canvas(w,h),dg=d.getContext('2d');dg.drawImage(image,0,0);
+   const decoded=captureFrame(dg);for(let i=3;i<frame.length;i+=4)assert.equal(decoded[i],frame[i]);
+   p=png;raw=frame;
+  }
+ }
+ assert.equal(checked,40);
+ console.log('Native PNG and raw RGBA equality agree across 40 frame pairs and five sizes: PASS');
 }
 const home=mkdtempSync(join(tmpdir(),'sono-render-'));
 const child=startTestServer(home);
@@ -160,70 +180,71 @@ try {
     const sampleTime=p.id==='35-sunset-vinyl'?3.2:1;
     const context=p.id+' '+w+'x'+h+' t='+sampleTime;
     if(p.id==='35-sunset-vinyl'){
-      render(ctx,p,m,quiet,0,w,h,sceneMedia);const intro=canvas.toBufferSync('png');
-      render(ctx,p,m,loud,0,w,h,sceneMedia);assert(intro.equals(canvas.toBufferSync('png')),context+' hidden intro spectrum must not overlap artwork');
+      render(ctx,p,m,quiet,0,w,h,sceneMedia);const intro=captureFrame(ctx);
+      render(ctx,p,m,loud,0,w,h,sceneMedia);assert(intro.equals(captureFrame(ctx)),context+' hidden intro spectrum must not overlap artwork');
     }
-    render(ctx,p,m,quiet,sampleTime,w,h,sceneMedia); const a=canvas.toBufferSync('png');
-    render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); const b=canvas.toBufferSync('png');
-    assert(a.length>1000&&b.length>1000,context); assert(!a.equals(b),context+' no audio reaction');
-    render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),context+' non-deterministic');
+    render(ctx,p,m,quiet,sampleTime,w,h,sceneMedia); const aPngLength=canvas.toBufferSync('png').length,a=captureFrame(ctx);
+    render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); const bPngLength=canvas.toBufferSync('png').length,b=captureFrame(ctx);
+    assert(aPngLength>1000&&bPngLength>1000,context); assert(!a.equals(b),context+' no audio reaction');
+    render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(captureFrame(ctx)),context+' non-deterministic');
     if(p.id==='46-violet-tree'){
-      for(const key of [leafName,waterName,treeName,rootName]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),'Independent neural contribution '+key);}
-      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Neural tree preview/export mismatch');
-      const rootOnly={...quiet,violetTreeEvents:[{age:.15,strength:1}]};render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);const rootOn=canvas.toBufferSync('png');const noRoot={...sceneMedia};delete noRoot[rootName];render(ctx,p,m,rootOnly,sampleTime,w,h,noRoot);assert(!rootOn.equals(canvas.toBufferSync('png')),'Animated root texture contributes to early attack');render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);assert(rootOn.equals(canvas.toBufferSync('png')),'Root cache rebuild is deterministic');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
+      for(const key of [leafName,waterName,treeName,rootName]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),'Independent neural contribution '+key);}
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Neural tree preview/export mismatch');
+      const rootOnly={...quiet,violetTreeEvents:[{age:.15,strength:1}]};render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);const rootOn=captureFrame(ctx);const noRoot={...sceneMedia};delete noRoot[rootName];render(ctx,p,m,rootOnly,sampleTime,w,h,noRoot);assert(!rootOn.equals(captureFrame(ctx)),'Animated root texture contributes to early attack');render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);assert(rootOn.equals(captureFrame(ctx)),'Root cache rebuild is deterministic');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
     if(p.id==='45-beam-title'){
-      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Beam title preview/export mismatch');
-      render(ctx,p,{...m,title:'English Русский Қазақша ӘҒҚҢӨҰҮҺІ'},loud,sampleTime,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'Editable title must change pixels');
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Beam title preview/export mismatch');
+      render(ctx,p,{...m,title:'English Русский Қазақша ӘҒҚҢӨҰҮҺІ'},loud,sampleTime,w,h,sceneMedia);assert(!b.equals(captureFrame(ctx)),'Editable title must change pixels');
       const beamModel={title:'SONOMOTION',artist:'Artist Name'};
-      render(ctx,p,beamModel,loud,1.2,w,h,sceneMedia);const beamFrame=canvas.toBufferSync('png');
-      for(const key of Object.keys(beamMedia)){const partial={...beamMedia};delete partial[key];render(ctx,p,beamModel,loud,1.2,w,h,partial);assert(!beamFrame.equals(canvas.toBufferSync('png')),'Missing visual contribution '+key);}
+      render(ctx,p,beamModel,loud,1.2,w,h,sceneMedia);const beamFrame=captureFrame(ctx);
+      for(const key of Object.keys(beamMedia)){const partial={...beamMedia};delete partial[key];render(ctx,p,beamModel,loud,1.2,w,h,partial);assert(!beamFrame.equals(captureFrame(ctx)),'Missing visual contribution '+key);}
       for(const value of ['SONOMOTION','ӘҒҚҢӨҰҮҺІ Қазақша Русский English','A','']){
-        const model={title:value,artist:'Artist Name'};render(ctx,p,model,quiet,1,w,h,sceneMedia);const off=canvas.toBufferSync('png');
-        render(ctx,p,model,loud,1,w,h,sceneMedia);const on=canvas.toBufferSync('png');assert(!off.equals(on),'Measured audio response');
-        render(ctx,p,model,loud,2,w,h,sceneMedia);if(value)assert(!on.equals(canvas.toBufferSync('png')),'Moving title');
-        render(ctx,p,{...model,track:'ignored footer',subtitle:'ignored footer'},loud,1,w,h,sceneMedia);assert(on.equals(canvas.toBufferSync('png')),'No unrequested lower label; seek is deterministic');
+        const model={title:value,artist:'Artist Name'};render(ctx,p,model,quiet,1,w,h,sceneMedia);const off=captureFrame(ctx);
+        render(ctx,p,model,loud,1,w,h,sceneMedia);const on=captureFrame(ctx);assert(!off.equals(on),'Measured audio response');
+        render(ctx,p,model,loud,2,w,h,sceneMedia);if(value)assert(!on.equals(captureFrame(ctx)),'Moving title');
+        render(ctx,p,{...model,track:'ignored footer',subtitle:'ignored footer'},loud,1,w,h,sceneMedia);assert(on.equals(captureFrame(ctx)),'No unrequested lower label; seek is deterministic');
       }
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
     if(p.id==='44-thunder-letters'){
-      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Thunder preview/export mismatch');
-      for(const key of Object.keys(thunderMedia)){const partial={...thunderMedia};delete partial[key];render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,partial);const removed=canvas.toBufferSync('png');render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,sceneMedia);assert(!removed.equals(canvas.toBufferSync('png')),key+' missing independent contribution');}
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Thunder preview/export mismatch');
+      for(const key of Object.keys(thunderMedia)){const partial={...thunderMedia};delete partial[key];render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,partial);const removed=captureFrame(ctx);render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,sceneMedia);assert(!removed.equals(captureFrame(ctx)),key+' missing independent contribution');}
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
-    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){const partial={...danceMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Unrequested text');}
-    if(p.id==='42-film-dolls'){for(const key of Object.keys(filmMedia)){const partial={...filmMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Film dolls preview/export mismatch');}
+    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){const partial={...danceMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Unrequested text');}
+    if(p.id==='42-film-dolls'){for(const key of Object.keys(filmMedia)){const partial={...filmMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Film dolls preview/export mismatch');}
     if(p.id==='41-alien-chamber'){
       const l=alienChamberLayout(w,h);assert(l.edge>l.outer&&l.inner.x>0&&l.inner.x+l.inner.w<w&&l.inner.y+l.inner.h<h);
       for(let j=0;j<12;j++)for(let i=0;i<8;i++){const v=alienChamberVertex(i/7,j/11,2.4);assert(v.every(x=>x>=0&&x<=1));}
       for(const side of [0,1]){const p0=alienChamberSteam(1,side,l),p1=alienChamberSteam(1.05,side,l);for(let i=0;i<3;i++)assert(p1[i].y>p0[i].y);}
-      for(const key of Object.keys(alienMedia)){const partial={...alienMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing contribution');}
-      render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Alien chamber frozen in silence');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Alien preview/export mismatch');
+      for(const key of Object.keys(alienMedia)){const partial={...alienMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}
+      render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Alien chamber frozen in silence');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Alien preview/export mismatch');
     }
-    if(p.id==='37-cyan-crowd'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated crowd ignored');const oldCrowd={...sceneMedia};delete oldCrowd['cyan-crowd-people.webp'];render(ctx,p,m,loud,1,w,h,oldCrowd);assert(!b.equals(canvas.toBufferSync('png')),'Unique generated identities ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Crowd frozen in silence');render(ctx,p,m,quiet,1,w,h,{...sceneMedia,background:cover});assert(!a.equals(canvas.toBufferSync('png')),'Personal background ignored');const custom={...sceneMedia,background:cover},plainModel={...m};render(ctx,p,plainModel,loud,1,w,h,sceneMedia);const stock=canvas.toBufferSync('png');plainModel[APPEARANCE]={photo:{background:{opacity:0}}};render(ctx,p,plainModel,loud,1,w,h,custom);assert(stock.equals(canvas.toBufferSync('png')),'Transparent custom image must restore live scene');
-      render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});const fast=canvas.toBufferSync('png');assert(fast.length>1000);render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});assert(fast.equals(canvas.toBufferSync('png')),'Preview cache must be deterministic');render(ctx,p,m,loud,1.4,w,h,sceneMedia,{preview:true});assert(!fast.equals(canvas.toBufferSync('png')),'Preview must remain animated');render(ctx,p,m,quiet,1,w,h,sceneMedia,{preview:true});assert(!fast.equals(canvas.toBufferSync('png')),'Preview must react to sound');render(ctx,p,m,loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Preview must not change export rendering');}
+    if(p.id==='37-cyan-crowd'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated crowd ignored');const oldCrowd={...sceneMedia};delete oldCrowd['cyan-crowd-people.webp'];render(ctx,p,m,loud,1,w,h,oldCrowd);assert(!b.equals(captureFrame(ctx)),'Unique generated identities ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Crowd frozen in silence');render(ctx,p,m,quiet,1,w,h,{...sceneMedia,background:cover});assert(!a.equals(captureFrame(ctx)),'Personal background ignored');const custom={...sceneMedia,background:cover},plainModel={...m};render(ctx,p,plainModel,loud,1,w,h,sceneMedia);const stock=captureFrame(ctx);plainModel[APPEARANCE]={photo:{background:{opacity:0}}};render(ctx,p,plainModel,loud,1,w,h,custom);assert(stock.equals(captureFrame(ctx)),'Transparent custom image must restore live scene');
+      render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});const fastPngLength=canvas.toBufferSync('png').length,fast=captureFrame(ctx);assert(fastPngLength>1000);render(ctx,p,m,loud,1,w,h,sceneMedia,{preview:true});assert(fast.equals(captureFrame(ctx)),'Preview cache must be deterministic');render(ctx,p,m,loud,1.4,w,h,sceneMedia,{preview:true});assert(!fast.equals(captureFrame(ctx)),'Preview must remain animated');render(ctx,p,m,quiet,1,w,h,sceneMedia,{preview:true});assert(!fast.equals(captureFrame(ctx)),'Preview must react to sound');render(ctx,p,m,loud,1,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Preview must not change export rendering');}
     if(p.id==='38-violet-orbit'){
-      for(const key of Object.keys(violetMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' must affect live frame');}
-      render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Violet optics must move in silence');
-      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Violet preview/export must match');
+      for(const key of Object.keys(violetMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' must affect live frame');}
+      render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Violet optics must move in silence');
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Violet preview/export must match');
     }
-    if(p.id==='34-retro-lights'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated retro layers ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet star animation ignored');}
-    if(p.id==='33-neon-hex'){for(const key of Object.keys(hexAssets)){const partial={...hexAssets};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' must affect raster');}render(ctx,p,m,loud,1,w,h,{...hexAssets,cover});assert(!b.equals(canvas.toBufferSync('png')),'Personal cover ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet stars not moving');}
-    if(p.id==='32-blue-rock'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated rock photograph missing');render(ctx,p,m,loud,1,w,h,{cover});const userPhoto=canvas.toBufferSync('png');assert(!b.equals(userPhoto),'User avatar ignored');render(ctx,p,m,loud,1,w,h,{...sceneMedia,cover});assert(userPhoto.equals(canvas.toBufferSync('png')),'User avatar must override generated image');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Atmospheric motion missing');}
-    if(p.id==='31-mystic-candle'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated candle layers missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet flame/cloud motion missing');for(const key of Object.keys(sceneMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing independent contribution');}}
-    if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Alpine atmosphere motion in silence missing');}
-    if(p.id==='28-moonlit-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moonlit sea missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Moonlit sea motion in silence missing');}
-    if(p.id==='26-moon-drift'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated moon drift art missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet drift motion missing');}
-    if(p.id==='25-night-drive'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated night drive art missing');render(ctx,p,{...m,extra:'REMOVED'},loud,1,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Removed credit still rendered');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Road motion in silence missing');}
-    if(p.id==='24-turbine-corridor'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated turbine textures missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(canvas.toBufferSync('png')),'Quiet turbine motion missing');}
-    if(p.id==='22-silver-orbit'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated silver orbit cover missing');render(ctx,p,m,loud,1,w,h,{cover});const custom=canvas.toBufferSync('png');assert(!b.equals(custom),'Custom silver orbit cover ignored');render(ctx,p,m,loud,1,w,h,{cover,[SILVER_ORBIT_ASSET]:silverOrbitImage});assert(custom.equals(canvas.toBufferSync('png')),'User cover must take precedence');}
-    if(p.id==='06-hud'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated HUD background missing');render(ctx,p,m,loud,2,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'HUD atmospheric animation missing');const custom={cover,background:cover};render(ctx,p,m,loud,1,w,h,custom);const override=canvas.toBufferSync('png');render(ctx,p,m,loud,1,w,h,{...custom,[HUD_BACKGROUND_ASSET]:hudBackgroundImage});assert(override.equals(canvas.toBufferSync('png')),'HUD custom background must take precedence');}
-    if(p.id==='14-lake'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated lake figure was not drawn');render(ctx,p,m,loud,1.3,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'Lake figure motion absent');}
-    if(p.id==='09-cassette'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated cassette props were not drawn');}
-    if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(canvas.toBufferSync('png')),'Generated background was not drawn');}
-    if(p.id==='23-chrome-dj'){render(ctx,p,{artist:'IGNORED',track:'IGNORED'},loud,1,w,h,{...sceneMedia,cover});assert(b.equals(canvas.toBufferSync('png')),'Removed DJ fields rendered');render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Generated DJ not drawn');}
-    if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),context+' no field style reaction');delete m[APPEARANCE];}
+    if(p.id==='34-retro-lights'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated retro layers ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet star animation ignored');}
+    if(p.id==='33-neon-hex'){for(const key of Object.keys(hexAssets)){const partial={...hexAssets};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' must affect raster');}render(ctx,p,m,loud,1,w,h,{...hexAssets,cover});assert(!b.equals(captureFrame(ctx)),'Personal cover ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet stars not moving');}
+    if(p.id==='32-blue-rock'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated rock photograph missing');render(ctx,p,m,loud,1,w,h,{cover});const userPhoto=captureFrame(ctx);assert(!b.equals(userPhoto),'User avatar ignored');render(ctx,p,m,loud,1,w,h,{...sceneMedia,cover});assert(userPhoto.equals(captureFrame(ctx)),'User avatar must override generated image');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Atmospheric motion missing');}
+    if(p.id==='31-mystic-candle'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated candle layers missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet flame/cloud motion missing');for(const key of Object.keys(sceneMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing independent contribution');}}
+    if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Alpine atmosphere motion in silence missing');}
+    if(p.id==='28-moonlit-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated moonlit sea missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Moonlit sea motion in silence missing');}
+    if(p.id==='26-moon-drift'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated moon drift art missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet drift motion missing');}
+    if(p.id==='25-night-drive'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated night drive art missing');render(ctx,p,{...m,extra:'REMOVED'},loud,1,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Removed credit still rendered');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Road motion in silence missing');}
+    if(p.id==='24-turbine-corridor'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated turbine textures missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet turbine motion missing');}
+    if(p.id==='22-silver-orbit'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated silver orbit cover missing');render(ctx,p,m,loud,1,w,h,{cover});const custom=captureFrame(ctx);assert(!b.equals(custom),'Custom silver orbit cover ignored');render(ctx,p,m,loud,1,w,h,{cover,[SILVER_ORBIT_ASSET]:silverOrbitImage});assert(custom.equals(captureFrame(ctx)),'User cover must take precedence');}
+    if(p.id==='06-hud'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(captureFrame(ctx)),'Generated HUD background missing');render(ctx,p,m,loud,2,w,h,sceneMedia);assert(!b.equals(captureFrame(ctx)),'HUD atmospheric animation missing');const custom={cover,background:cover};render(ctx,p,m,loud,1,w,h,custom);const override=captureFrame(ctx);render(ctx,p,m,loud,1,w,h,{...custom,[HUD_BACKGROUND_ASSET]:hudBackgroundImage});assert(override.equals(captureFrame(ctx)),'HUD custom background must take precedence');}
+    if(p.id==='14-lake'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(captureFrame(ctx)),'Generated lake figure was not drawn');render(ctx,p,m,loud,1.3,w,h,sceneMedia);assert(!b.equals(captureFrame(ctx)),'Lake figure motion absent');}
+    if(p.id==='09-cassette'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(captureFrame(ctx)),'Generated cassette props were not drawn');}
+    if(p.id==='17-backstage'){render(ctx,p,m,loud,1,w,h,{cover});assert(!b.equals(captureFrame(ctx)),'Generated background was not drawn');}
+    if(p.id==='23-chrome-dj'){render(ctx,p,{artist:'IGNORED',track:'IGNORED'},loud,1,w,h,{...sceneMedia,cover});assert(b.equals(captureFrame(ctx)),'Removed DJ fields rendered');render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated DJ not drawn');}
+    if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);assert(!b.equals(captureFrame(ctx)),context+' no field style reaction');delete m[APPEARANCE];}
     total++;
+    if(total%catalogLayouts.length===0)console.log('Catalog raster '+total+'/'+(presets.length*catalogLayouts.length)+': '+p.id+' PASS');
   }
   assert.equal(total,presets.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
 } finally {await child.stop();rmSync(home,{recursive:true,force:true});}

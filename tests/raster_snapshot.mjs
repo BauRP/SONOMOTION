@@ -33,3 +33,6 @@ export function captureRaster(ctx){
  const canvas=ctx.canvas,cw=canvas.width,ch=canvas.height,full=pixels(canvas,cw,ch);
  return (x=0,y=0,w=cw,h=ch)=>region(full,cw,ch,...bounds(x,y,w,h),true);
 }
+
+// Full-frame comparisons need lossless pixels, not repeated PNG compression.
+export function captureFrame(ctx){const {canvas}=ctx,raw=canvas.toBufferSync('raw',{colorType:'rgba'});if(raw.byteLength!==canvas.width*canvas.height*4)throw Error('Unexpected raw RGBA raster length');return raw;}
