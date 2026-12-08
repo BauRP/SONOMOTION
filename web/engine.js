@@ -115,9 +115,11 @@ function shade(c,w,h){let g=c.createRadialGradient(w/2,h*.46,h*.13,w/2,h*.46,Mat
 let textMeasureCaches=new WeakMap();
 let textLayoutCaches=new WeakMap();
 export function invalidateTextMetrics(){textMeasureCaches=new WeakMap();textLayoutCaches=new WeakMap();glitchTitleFontEpoch++;}
+// These Canvas settings can change text advances independently of the font.
+function textMetricState(c){return [c.direction,c.letterSpacing,c.wordSpacing,c.fontKerning,c.fontStretch,c.fontVariantCaps,c.textRendering];}
 function fittedSize(c,txt,sz,max,prefix,weight,family){
  let cache=textMeasureCaches.get(c);if(!cache){cache=new Map();textMeasureCaches.set(c,cache);}
- const key=JSON.stringify([txt,sz,max,prefix,weight,family]);
+ const key=JSON.stringify([txt,sz,max,prefix,weight,family,...textMetricState(c)]);
  if(cache.has(key)){const size=cache.get(key);cache.delete(key);cache.set(key,size);return size;}
  let size=sz;c.font=`${prefix}${weight} ${size}px ${family}`;
  if(c.measureText(txt).width>max&&size>10){let lo=10,hi=size;for(let i=0;i<10;i++){let mid=(lo+hi)/2;c.font=`${prefix}${weight} ${mid}px ${family}`;if(c.measureText(txt).width<=max)lo=mid;else hi=mid;}size=lo;}
@@ -136,7 +138,7 @@ export function* textClusters(value){
 export function layoutText(c,value,w,h,maxSize,options={}){
  const txt=String(value),lineHeight=options.lineHeight??1.2,family=options.font||'Arial,sans-serif',weight=options.weight||'600',prefix=options.italic?'italic ':'',wrap=options.wrap!==false;
  let cache=textLayoutCaches.get(c);if(!cache){cache=new Map();textLayoutCaches.set(c,cache);}
- const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap,options.ink?c.textAlign:null,options.ink?c.textBaseline:null]);
+ const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap,!!options.ink,options.ink?c.textAlign:null,options.ink?c.textBaseline:null,...textMetricState(c)]);
  if(cache.has(key)){const result=cache.get(key);cache.delete(key);cache.set(key,result);return result;}
  const paragraphs=txt.split(/\r\n|\r|\n/);
  function at(size){
@@ -4026,18 +4028,33 @@ function particleSeedPlan(seed,count){
  for(let i=plan.length;i<count;i++)plan.push(particleSeedValues(i+seed*181));
  return plan;
 }
+// One direction plan per live seed plan: no extra unbounded cache.
+const particleDirectionPlans=new WeakMap();
+function particleDirections(plan,angle,spread,count){
+ if(!plan)return null;
+ let p=particleDirectionPlans.get(plan);
+ if(!p||p.angle!==angle||p.spread!==spread){p={angle,spread,values:[]};particleDirectionPlans.set(plan,p);}
+ for(let i=p.values.length;i<count;i++){const heading=angle+(plan[i].heading-.5)*spread;p.values.push({heading,cos:Math.cos(heading),sin:Math.sin(heading)});}
+ return p.values;
+}
+function boundedEffectAmount(rule,s){
+ if(!rule)return 0;
+ const gain=rule.gain??1;
+ return Number.isFinite(gain)?clamp(reactionValue(rule,s)*gain):0;
+}
 export function particlePositions(s,t,w,h,o,count){
+ if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isSafeInteger(count)||count<=0)return [];
  const speed=o.speed??.04,angle=o.angle??-Math.PI/2,seed=o.seed??0;
- const amount=o.response?clamp(reactionValue(o.response,s)*(o.response.gain??1)):0;
+ const amount=boundedEffectAmount(o.response,s);
  const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4;
  const wrap=v=>v-Math.floor(v);
- const out=[],plan=particleSeedPlan(seed,count),pulse=amount*(o.travel??.035)*span;
+ const out=[],plan=particleSeedPlan(seed,count),directions=particleDirections(plan,angle,spread,count),pulse=amount*(o.travel??.035)*span;
  for(let i=0;i<count;i++){
-  const q=plan?plan[i]:particleSeedValues(i+seed*181),heading=angle+(q.heading-.5)*spread;
+  const q=plan?plan[i]:particleSeedValues(i+seed*181),direction=directions?.[i],heading=direction?.heading??angle+(q.heading-.5)*spread;
   const travel=t*speed*span*(.65+.7*q.travel);
   // A bounded oscillating offset reacts to sound, without integrating frame history.
-  const x=wrap(q.x+(travel+pulse)*Math.cos(heading)/w)*w;
-  const y=wrap(q.y+(travel+pulse)*Math.sin(heading)/h)*h;
+  const x=wrap(q.x+(travel+pulse)*(direction?.cos??Math.cos(heading))/w)*w;
+  const y=wrap(q.y+(travel+pulse)*(direction?.sin??Math.sin(heading))/h)*h;
   const r=Math.max(.25,size*span*(.65+.7*q.size)*(1+(o.sizeGain??1)*amount));
   const alpha=clamp((o.opacity??.4)*(.65+.35*q.alpha)+(o.opacityGain??.45)*amount);
   out.push({x,y,r,alpha,heading});
@@ -4070,7 +4087,7 @@ function legacyLayerParticles(c,s,t,w,h,col,count,ratio){
  }finally{c.restore();}
 }
 function styledLight(c,s,w,h,col,o){
- const amount=o.response?clamp(reactionValue(o.response,s)*(o.response.gain??1)):0;
+ const amount=boundedEffectAmount(o.response,s);
  const power=clamp((o.intensity??.7)+(o.intensityGain??.3)*amount);
  const r=1+(o.radiusGain??.25)*amount;
  c.save();try{
@@ -4083,19 +4100,22 @@ function styledLight(c,s,w,h,col,o){
 }
 export function layerMotion(a,s,t){
  const clip=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
- const level=key=>typeof s[key]==='number'&&Number.isFinite(s[key])?clip(s[key]):0;
- const legacy=level(a.signal);
+ const level=key=>clip(finiteSignalValue(s?.[key]));
+ const finite=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
+ const time=finite(t),legacy=level(a.signal);
  function reaction(name,fallback){
-  const r=a.modulations?.[name];if(!r)return legacy*(a[fallback]??0);
-  return reactionValue(r,s)*r.gain;
+  const r=a.modulations?.[name];if(!r)return legacy*finite(a[fallback]);
+  return reactionValue(r,s)*finite(r.gain);
  }
  function idle(name){
-  const r=a.animation?.[name];if(!r)return 0;
-  const cycles=t/r.period+(r.phase??0),phase=cycles-Math.floor(cycles);
+  const r=a.animation?.[name];if(!r||!Number.isFinite(r.period)||r.period<=0||!Number.isFinite(r.amplitude))return 0;
+  const cycles=time/r.period+finite(r.phase);
+  if(!Number.isFinite(cycles))return 0;
+  const phase=cycles-Math.floor(cycles);
   const v=r.wave==='triangle'?1-4*Math.abs(phase-.5):r.wave==='cosine'?Math.cos(phase*TAU):Math.sin(phase*TAU);
   return v*r.amplitude;
  }
- return {scale:clip(1+reaction('scale','scaleGain')+idle('scale'),.2,3),opacity:clip((a.opacity??1)+reaction('opacity','opacityGain')+idle('opacity')),x:reaction('moveX','moveX')+idle('moveX'),y:reaction('moveY','moveY')+idle('moveY'),rotation:(a.rotation??0)+(a.spin??0)*t+reaction('rotation','rotationGain')+idle('rotation'),signal:legacy};
+ return {scale:clip(1+reaction('scale','scaleGain')+idle('scale'),.2,3),opacity:clip(finite(a.opacity,1)+reaction('opacity','opacityGain')+idle('opacity')),x:reaction('moveX','moveX')+idle('moveX'),y:reaction('moveY','moveY')+idle('moveY'),rotation:finite(a.rotation)+finite(a.spin)*time+reaction('rotation','rotationGain')+idle('rotation'),signal:legacy};
 }
 function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal,style=a.type==='text'?textStyle(m,a.field):null;if(style){x+=(style.x??0)*ww/100;y+=(style.y??0)*hh/100;motion.scale*=clamp((style.size??100)/100,.5,2);motion.opacity*=clamp((style.opacity??100)/100);a.font=appearanceFont(style.font)||a.font;}c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=layerMedia(a,imgs);if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout||/[\r\n]/.test(value))drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else if((a.h!==undefined&&(a.size??.05)*h*1.2>hh)||((a.w!==undefined||a.h!==undefined||a.aspectRatio)&&!legacyTextFits(c,value,a,ww,hh,(a.size??.05)*h)))drawLayerText(c,value,{...a,textLayout:{wrap:false}},ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}spectrumLayer(c,s,{...a,spectrum:{reach:.24,thickness:2}},ww,hh,col);break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else legacyLayerLight(c,ww,hh,col,a.aspectRatio);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else legacyLayerParticles(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)),a.aspectRatio);break;}}finally{c.restore();}}}
 

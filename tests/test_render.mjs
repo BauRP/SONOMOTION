@@ -70,6 +70,28 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Finite rhythm and waveform geometry PASS');
 }
 
+// Text metric settings, invalid layer inputs and cached particle directions.
+{
+ const M=await import('../web/engine.js');
+ const metric={font:'',textAlign:'center',textBaseline:'middle',direction:'ltr',letterSpacing:'0px',measureText(text){return {width:text.length*(10+parseFloat(this.letterSpacing)),actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*(10+parseFloat(this.letterSpacing)),actualBoundingBoxAscent:7,actualBoundingBoxDescent:3};}};
+ const opts={wrap:false,ink:true},first=M.layoutText(metric,'ABCDE',100,100,12,opts);
+ metric.letterSpacing='4px';const spaced=M.layoutText(metric,'ABCDE',100,100,12,opts);
+ assert.notEqual(first,spaced);assert.equal(spaced.ink.lines[0].advance,70);assert.equal(M.layoutText(metric,'ABCDE',100,100,12,opts),spaced);
+ metric.letterSpacing='0px';assert.equal(M.layoutText(metric,'ABCDE',100,100,12,opts),first);
+ const simple=M.layoutText(metric,'ABCDE',100,100,12,{wrap:false});assert.equal(simple.ink,undefined);
+ const neutral={scale:1,opacity:1,x:0,y:0,rotation:0,signal:0};
+ assert.deepEqual(M.layerMotion({},null,NaN),neutral);
+ const bad={signal:'bass',opacity:NaN,rotation:Infinity,spin:NaN,scaleGain:Infinity,modulations:{moveX:{channel:'bass',gain:NaN}},animation:{rotation:{period:0,amplitude:1},moveY:{period:2,amplitude:Infinity}}};
+ assert.deepEqual(M.layerMotion(bad,{bass:0},NaN),neutral);
+ const o={seed:9,angle:-1.4,spread:.6,response:{channel:'bass',gain:NaN}};
+ const s={bass:1};
+ assert.deepEqual(M.particlePositions(s,2,640,360,o,40),M.particlePositions(s,2,640,360,{...o,response:{channel:'bass',gain:0}},40));
+ for(const [t,w,h,n] of [[NaN,640,360,40],[0,0,360,40],[0,640,Infinity,40],[0,640,360,Infinity]])assert.deepEqual(M.particlePositions(s,t,w,h,o,n),[]);
+ const valid={...o,response:{channel:'bass',gain:.8}};
+ for(const n of [1,40,180,12,181]){const a=M.particlePositions(s,2,640,360,valid,n);assert.deepEqual(a,M.particlePositions(s,2,640,360,valid,n));assert(a.every(p=>Object.values(p).every(Number.isFinite)));}
+ console.log('Text metric state, finite layers and cached particle directions PASS');
+}
+
 // A disk-analysis boundary must not discard still-visible measured pulses.
 {
  const M=await import('../web/engine.js'),stride=71,n=1237,frames=new Float32Array(n*stride),wave=new Float32Array(n*64);
