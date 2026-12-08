@@ -61,6 +61,15 @@ export function violetTreeGeneratedGraph(){
  return {edges,segments,clusters};
 }
 const GENERATED_G=violetTreeGeneratedGraph();
+// Sample actual visible purple blossoms once, at the decoded image's pixel
+// centers. A wider search is used only if a branch endpoint lands in a gap.
+export function violetTreeBlossomAnchors(rgba,w,h,clusters=GENERATED_G.clusters){
+ const rect=VIOLET_TREE_ART_RECT,out=new Map();if(!rgba||rgba.length!==w*h*4||w<=0||h<=0)return out;
+ for(const o of clusters){let points=[];for(const scale of [1,2,3]){const radius=o.r*scale;
+  for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){if(i*i+j*j>25)continue;const x=o.x+i*radius/5,y=o.y+j*radius*.65/5,px=Math.floor((x-rect.x)*w/rect.w),py=Math.floor((y-rect.y)*h/rect.h);if(px<0||px>=w||py<0||py>=h)continue;const k=(py*w+px)*4,r=rgba[k],g=rgba[k+1],b=rgba[k+2],a=rgba[k+3];if(a>=192&&r>=50&&b>=80&&b-g>=20&&b>=r*1.04)points.push([rect.x+(px+.5)*rect.w/w,rect.y+(py+.5)*rect.h/h]);}
+  if(points.length)break;
+ }if(points.length)out.set(o,points);}return out;
+}
 const ROOT_EDGES=GENERATED_G.edges.filter(e=>e.kind==='root');
 // The raster texture uses the same exact travel time as its nearest traced
 // root, with smooth interpolation between two adjacent cached delay layers.
@@ -137,8 +146,13 @@ export function violetTreeWaterRipples(events,w,ground,depth,treeW){
 }
 // A photograph of the water surface is deformed independently of the
 // reflection. Guarded horizontal sampling keeps every source pixel valid.
+export function violetTreeWaterTextureShift(f,t,energy=0,high=0){const a=(.007+.025*f)*(1+.45*C(energy));return a*Math.sin(t*1.9+f*12)+.008*C(high)*f*Math.sin(t*3.1+f*25);}
+export function violetTreeWaterTextureTransform(i,n,t,energy=0,high=0){
+ const sy=180*i/n,sourceH=180/n,s=1/.88,offset=f=>-320*s*(.06+violetTreeWaterTextureShift(f,t,energy,high)),x0=offset(i/n),x1=offset((i+1)/n),shear=(x1-x0)/sourceH;
+ return {sy,sourceH,scale:s,shear,translate:x0-shear*sy};
+}
 export function violetTreeWaterTextureRow(i,n,w,ground,depth,t,energy=0,high=0){
- const f=i/n,end=(i+1)/n,mid=(f+end)*.5,amp=(.007+.025*mid)*(1+.45*C(energy)),shift=amp*Math.sin(t*1.9+mid*12)+.008*C(high)*mid*Math.sin(t*3.1+mid*25),sourceW=320*.88;
+ const f=i/n,end=(i+1)/n,mid=(f+end)*.5,shift=violetTreeWaterTextureShift(mid,t,energy,high),sourceW=320*.88;
  return {sx:320*(.06+shift),sy:180*f,sourceW,sourceH:180*(end-f),x:0,y:ground+depth*f,w,h:depth*(end-f)};
 }
 export function violetTreeWaterStrip(row,nextDx){const shear=-(nextDx-row.dx)/row.height;return {shear,translate:row.dx+shear*row.y};}
@@ -149,10 +163,10 @@ function leafSeed(i,clusters=G.clusters){const R=rng(793+i*4321),o=clusters[Math
 const LEAF_PLANS=Array.from({length:55},(_,i)=>leafSeed(i)),LEAF_ORDER=LEAF_PLANS.slice().sort((a,b)=>a.depth-b.depth),GENERATED_LEAF_PLANS=Array.from({length:55},(_,i)=>leafSeed(i,GENERATED_G.clusters)),GENERATED_LEAF_ORDER=GENERATED_LEAF_PLANS.slice().sort((a,b)=>a.depth-b.depth);
 function getLeafPlan(i,generated){return generated?(GENERATED_LEAF_PLANS[i]??leafSeed(i,GENERATED_G.clusters)):(LEAF_PLANS[i]??leafSeed(i));}
 // Each deterministic flight has its own release point, breeze, flutter and spin.
-export function violetTreeLeafFlight(i,t,generated=false){const p=getLeafPlan(i,generated),cycle=Math.floor((t+p.phase)/p.life),age=((t+p.phase)%p.life+p.life)%p.life,R=rng(Math.imul(i+1,1640531527)^Math.imul(cycle|0,2246822519)),a=R()*TAU,r=.18+.47*R(),x=p.o.x+Math.cos(a)*p.o.r*r,y=p.o.y+Math.sin(a)*p.o.r*r*.55;
+export function violetTreeLeafFlight(i,t,generated=false,anchors=null){const p=getLeafPlan(i,generated),cycle=Math.floor((t+p.phase)/p.life),age=((t+p.phase)%p.life+p.life)%p.life,R=rng(Math.imul(i+1,1640531527)^Math.imul(cycle|0,2246822519)),a=R()*TAU,r=.18+.47*R(),points=generated?anchors?.get(p.o):null,anchor=points?.length?points[Math.floor(a/TAU*points.length)]:null,x=anchor?anchor[0]:p.o.x+Math.cos(a)*p.o.r*r,y=anchor?anchor[1]:p.o.y+Math.sin(a)*p.o.r*r*.55;
  const strip=Math.min(27,Math.max(0,Math.floor(y*28/H))),pose=violetTreeSwayStrip(strip,28,t-age,W,H,0),startX=x+pose.offset+pose.shear*(y-pose.dy),targetX=Math.max(44,Math.min(W-44,startX+p.dx+(R()-.5)*70));
  return {cycle,age,f:age/p.life,startX,startY:y,targetX,phase:R()*TAU,flutter:.75+R()*.5,spinGain:.75+R()*.5,sizeGain:.9+R()*.2};}
-export function violetTreeLeafPose(i,t,generated=false){const {depth,spin,rate,size,drift,tilt}=getLeafPlan(i,generated),p=violetTreeLeafFlight(i,t,generated),{age,f,phase}=p,travel=mix(p.startX,p.targetX,smooth(f)),margin=Math.max(0,Math.min(travel-12,W-12-travel)),wind=Math.sin(age*rate*p.flutter+phase)*Math.min(drift,margin)*Math.sin(Math.PI*f)**.7,drop=C(Math.pow(f,1.05+depth*.24)+.009*Math.sin(age*2.1+phase)*Math.sin(Math.PI*f));
+export function violetTreeLeafPose(i,t,generated=false,anchors=null){const {depth,spin,rate,size,drift,tilt}=getLeafPlan(i,generated),p=violetTreeLeafFlight(i,t,generated,anchors),{age,f,phase}=p,travel=mix(p.startX,p.targetX,smooth(f)),margin=Math.max(0,Math.min(travel-12,W-12-travel)),wind=Math.sin(age*rate*p.flutter+phase)*Math.min(drift,margin)*Math.sin(Math.PI*f)**.7,drop=C(Math.pow(f,1.05+depth*.24)+.009*Math.sin(age*2.1+phase)*Math.sin(Math.PI*f));
  return {x:travel+wind,y:mix(p.startY,548,drop),angle:phase+spin*p.spinGain*age+Math.sin(age*2+phase)*.8,alpha:smooth(f*10)*smooth((1-f)*9)*(.42+.53*depth),size:size*p.sizeGain,type:i%15,flip:.20+.80*Math.abs(Math.cos(age*(1.4+depth)*tilt*p.flutter+phase)),depth};}
 function line(g,a,b){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}
 function rad(g,x,y,r,a,b){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,a);q.addColorStop(1,b);return q;}
@@ -190,7 +204,7 @@ function paintBarkGrain(g,e,index){g.save();barkRibbonPath(g,e,-.88,.88);g.clip(
 function paintBlossoms(g,clusters){const R=rng(934851);for(const o of clusters){const spread=o.r;for(let k=0;k<24;k++){const a=R()*TAU,f=Math.sqrt(R()),x=o.x+Math.cos(a)*spread*f*1.10,y=o.y+Math.sin(a)*spread*f*.55;g.fillStyle=colors[Math.floor(R()*3)];g.beginPath();g.ellipse(x,y,2+R()*8,1.5+R()*5,a,0,TAU);g.fill();}for(let k=0;k<174;k++){const a=R()*TAU,f=Math.sqrt(R()),j=.83+.17*Math.sin(a*5+o.x*.03),x=o.x+Math.cos(a)*spread*f*1.17*j,y=o.y+Math.sin(a)*spread*f*.65*j,r=.65+R()*2.8,p=4+(k%3===0?1:0),shade=Math.min(7,Math.floor(2+R()*4.6+(1-f)*1.0+(y<o.y?1.0:0)));g.fillStyle=colors[shade];g.beginPath();for(let i=0;i<p;i++){const z=a+i*TAU/p,px=x+Math.cos(z)*r*.59,py=y+Math.sin(z)*r*.59;g.moveTo(px+Math.cos(z)*r*.64,py+Math.sin(z)*r*.64);g.ellipse(px,py,r*.64,r*(.28+.035*((i+k)%4)),z,0,TAU);}g.fill();if(k%6===0){g.fillStyle=shade>4?'#ffe2ff':'#c58de5';g.beginPath();g.ellipse(x,y,.32+r*.10,.23+r*.07,a,0,TAU);g.fill();}}}}
 export {barkSection as violetTreeBarkSection};
 export function createVioletTreeRenderer({stageCanvas}){
- const layer=(c,w=W,h=H)=>stageCanvas(c,w,h);let art=null,lit=null,scene=null,crownLight=null,generated=null;
+ const layer=(c,w=W,h=H)=>stageCanvas(c,w,h);let art=null,lit=null,scene=null,crownLight=null,generated=null,waterMotion=null;
  function make(c){
   const tree=layer(c),g=tree.getContext('2d'),roots=layer(c),rg=roots.getContext('2d'),crown=layer(c),cg=crown.getContext('2d'),water=layer(c,900,220),wg=water.getContext('2d'),sky=layer(c),sg=sky.getContext('2d'),leaves=layer(c,720,48),lg=leaves.getContext('2d'),bars=layer(c,20,160),bg=bars.getContext('2d'),glow=layer(c,128,128),gg=glow.getContext('2d'),R=rng(49871);
   let a=sg.createLinearGradient(0,0,0,H);a.addColorStop(0,'#030207');a.addColorStop(.62,'#090411');a.addColorStop(1,'#1a0b29');sg.fillStyle=a;sg.fillRect(0,0,W,H);sg.fillStyle=rad(sg,450,425,370,'#7140a27a','#00000000');sg.fillRect(0,0,W,H);sg.fillStyle=rad(sg,450,300,190,'#a65cf23a','#00000000');sg.fillRect(0,0,W,H);
@@ -248,8 +262,10 @@ export function createVioletTreeRenderer({stageCanvas}){
   m.drawImage(image,r.x,r.y,r.w,r.h);g.drawImage(art.island,0,0);g.drawImage(mask,0,0);
   generatedGlow(mask,[],{},true);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();
   const root=rootImage?rootTexture(c,rootImage,mask):null;
+  const source=layer(c,image.width,image.height),pixels=source.getContext('2d');pixels.drawImage(image,0,0);
+  const anchors=violetTreeBlossomAnchors(pixels.getImageData(0,0,image.width,image.height).data,image.width,image.height);
   if(root){const rr=VIOLET_TREE_ROOT_RECT;g.save();g.globalCompositeOperation='screen';g.globalAlpha=.13;g.drawImage(root.source,rr.x,rr.y,rr.w,rr.h);g.restore();}
-  generated={image,rootImage,mask,rest,root};return generated;
+  generated={image,rootImage,mask,rest,root,anchors};return generated;
  }
  return function(c,w,h,s,t,_model,images){
   if(!art){art=make(c);lit=layer(c);crownLight=layer(c);art.bark=layer(c);const bark=art.bark.getContext('2d');bark.drawImage(art.tree,0,0);bark.drawImage(art.roots,0,0);art.rest=layer(c);const rest=art.rest.getContext('2d');rest.drawImage(art.bark,0,0);rest.drawImage(art.crown,0,0);}
@@ -277,7 +293,7 @@ export function createVioletTreeRenderer({stageCanvas}){
   }
   const generatedLeaves=violetTreeLeafAtlas(images),leafAtlas=generatedLeaves||art.leaves,leafTile=generatedLeaves?VIOLET_TREE_LEAF_TILE:48;
   const drawLeaf=p=>{if(p.alpha<=.001)return;const z=p.size*treeW/W*.86;q.save();q.translate(left+p.x/W*treeW,top+p.y/H*treeH);q.rotate(p.angle);q.globalAlpha=p.alpha;q.scale(p.flip,1);q.drawImage(leafAtlas,p.type*leafTile,0,leafTile,leafTile,-z,-z,z*2,z*2);q.restore();};
-  const poses=(gen?GENERATED_LEAF_ORDER:LEAF_ORDER).map(p=>violetTreeLeafPose(p.i,t,!!gen));
+  const poses=(gen?GENERATED_LEAF_ORDER:LEAF_ORDER).map(p=>violetTreeLeafPose(p.i,t,!!gen,gen?.anchors));
   for(const p of poses)if(p.depth<.37)drawLeaf(p);
   const sx=sw/w,sy=sh/h;
   for(let i=0;i<28;i++){const p=violetTreeSwayStrip(i,28,t,treeW,treeH,top);q.setTransform(sx,0,sx*p.shear,sy,sx*(p.offset-p.shear*p.dy),0);q.drawImage(treeFrame,0,p.y,W,p.sourceH,left,p.dy,treeW,p.height+.35);}
@@ -286,7 +302,14 @@ export function createVioletTreeRenderer({stageCanvas}){
   c.drawImage(scene,0,0,w,h);c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();c.drawImage(art.water,0,ground,w,depth);
   const gy=ground*sh/h,steps=64,waterEnergy=violetTreeWaterEnergy(events,s.energy);
   const waterAsset=violetTreeWaterAsset(images);
-  if(waterAsset){c.save();c.globalAlpha=.84;for(let i=0;i<16;i++){const p=violetTreeWaterTextureRow(i,16,w,ground,depth,t,waterEnergy,s.high);c.drawImage(waterAsset,p.sx,p.sy,p.sourceW,p.sourceH,p.x,p.y,p.w,p.h+.25);}c.restore();}
+  if(waterAsset){
+   // Deform a small opaque texture first, then blend once: no double-opacity
+   // seams where neighboring strips overlap. Shared boundaries are affine.
+   if(!waterMotion)waterMotion=layer(c,320,180);
+   const z=waterMotion.getContext('2d');z.setTransform(1,0,0,1,0,0);z.clearRect(0,0,320,180);
+   for(let i=0;i<16;i++){const p=violetTreeWaterTextureTransform(i,16,t,waterEnergy,s.high),height=Math.min(180-p.sy,p.sourceH+.75);z.setTransform(p.scale,0,p.shear,1,p.translate,0);z.drawImage(waterAsset,0,p.sy,320,height,0,p.sy,320,height);}
+   z.setTransform(1,0,0,1,0,0);c.save();c.globalAlpha=.84;c.drawImage(waterMotion,0,ground,w,depth);c.restore();
+  }
   c.globalCompositeOperation='screen';
   c.save();c.scale(1,-1);const m=c.getTransform();
   const getRow=i=>violetTreeWaterRow(i,steps,gy,depth,w,t,waterEnergy,ground,s.high);let row=getRow(0);

@@ -123,6 +123,12 @@ try {
   const rootImage=await loadImage(Buffer.from(await rootResponse.arrayBuffer()));assert.deepEqual([rootImage.width,rootImage.height],[192,64]);violetTreeMedia[rootName]=rootImage;
   const rootCanvas=new Canvas(192,64),rootCtx=rootCanvas.getContext('2d');rootCtx.drawImage(rootImage,0,0);const rootPixels=readRaster(rootCtx,0,0,192,64).data;let rootClear=0,rootVisible=0;for(let j=3;j<rootPixels.length;j+=4){if(rootPixels[j]===0)rootClear++;if(rootPixels[j]>=128)rootVisible++;}assert(rootClear>4000&&rootVisible>1000,'root filaments and transparent background');
   const treeCanvas=new Canvas(448,224),treeCtx=treeCanvas.getContext('2d');treeCtx.drawImage(treeImage,0,0);const treePixels=readRaster(treeCtx,0,0,448,224).data;let clearTree=0,opaqueTree=0;for(let j=3;j<treePixels.length;j+=4){if(treePixels[j]===0)clearTree++;if(treePixels[j]>=200)opaqueTree++;}assert(clearTree>8000&&opaqueTree>20000,'tree image retains transparent exterior and visible artwork');
+  const violetArt=await import('../web/violet_tree.js'),anchors=violetArt.violetTreeBlossomAnchors(treePixels,448,224),rect=violetArt.VIOLET_TREE_ART_RECT;
+  assert.equal(anchors.size,16,'All leaf emission zones contain visible blossoms');
+  for(const points of anchors.values())for(const [x,y] of points){const k=(Math.floor((y-rect.y)*224/rect.h)*448+Math.floor((x-rect.x)*448/rect.w))*4;assert(treePixels[k+3]>=192&&treePixels[k]>=50&&treePixels[k+2]>=80&&treePixels[k+2]-treePixels[k+1]>=20&&treePixels[k+2]>=treePixels[k]*1.04,'Leaf begins on a real violet blossom');}
+  for(let i=0;i<55;i++)for(const time of [0,1,17,600]){const a=violetArt.violetTreeLeafFlight(i,time,true,anchors);assert.deepEqual(a,violetArt.violetTreeLeafFlight(i,time,true,anchors));assert(Number.isFinite(a.startX)&&Number.isFinite(a.startY));}
+  const flatWater=new Canvas(320,180),fw=flatWater.getContext('2d'),waveWater=new Canvas(320,180),ww=waveWater.getContext('2d');fw.fillStyle='#b954e1';fw.fillRect(0,0,320,180);
+  for(const time of [0,.1,1,15,600])for(const e of [0,.5,1]){ww.setTransform(1,0,0,1,0,0);ww.clearRect(0,0,320,180);for(let i=0;i<16;i++){const q=violetArt.violetTreeWaterTextureTransform(i,16,time,e,1),h=Math.min(180-q.sy,q.sourceH+.75);ww.setTransform(q.scale,0,q.shear,1,q.translate,0);ww.drawImage(flatWater,0,q.sy,320,h,0,q.sy,320,h);}ww.setTransform(1,0,0,1,0,0);const d=readRaster(ww,0,0,320,180).data;for(let j=3;j<d.length;j+=4)assert(d[j]>=250,'No transparent seam in generated water');}
   const leafCanvas=new Canvas(360,24),leafCtx=leafCanvas.getContext('2d');leafCtx.drawImage(leafImage,0,0);
   const uniqueLeaves=new Set();
   for(let i=0;i<15;i++){const d=readRaster(leafCtx,i*24,0,24,24).data;let visible=0,clear=0;
@@ -4112,4 +4118,17 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const l=(age)=>V.violetTreeRootLevels([{age,strength:1}]);assert(l(.12)[0]>.99&&l(.12).at(-1)===0);assert(l(.22*.99+.12).at(-1)>.99&&l(.22*.99+.12)[0]===0);assert(V.violetTreeRootLevels([]).every(v=>!v));assert(l(1).every(v=>!v));
  const im={width:192,height:64};assert.equal(V.violetTreeRootAsset({[V.VIOLET_TREE_ROOT_ASSET]:im}),im);assert.equal(V.violetTreeRootAsset({}),null);assert.equal(V.violetTreeRootAsset({[V.VIOLET_TREE_ROOT_ASSET]:{width:192,height:63}}),null);
  console.log('Violet tree: independent generated root texture, spatial pulse interpolation and silence PASS');
+}
+
+{
+ const V=await import('../web/violet_tree.js');
+ for(const t of [0,.1,1,15,600,9000])for(const e of [0,.5,1])for(const high of [0,.5,1]){
+  let prev=null;for(let i=0;i<16;i++){const p=V.violetTreeWaterTextureTransform(i,16,t,e,high);const x0=p.shear*p.sy+p.translate,x1=p.shear*(p.sy+p.sourceH)+p.translate;
+   assert(Object.values(p).every(Number.isFinite));assert(x0<=0&&x1<=0&&x0+320*p.scale>=320&&x1+320*p.scale>=320);if(prev!==null)assert(Math.abs(prev-x0)<1e-9,'Adjacent water strips share a boundary');prev=x1;
+  }
+ }
+ assert.equal(V.violetTreeBlossomAnchors(new Uint8ClampedArray(8),448,224).size,0);
+ const data=new Uint8ClampedArray(448*224*4);for(let i=0;i<data.length;i+=4){data[i]=160;data[i+1]=80;data[i+2]=210;data[i+3]=255;}const anchors=V.violetTreeBlossomAnchors(data,448,224);assert.equal(anchors.size,16);
+ for(let i=0;i<55;i++)for(const t of [0,1.1,15,600,9000]){const a=V.violetTreeLeafFlight(i,t,true,anchors),b=V.violetTreeLeafFlight(i,t,true,anchors);assert.deepEqual(a,b);assert(Number.isFinite(a.startX)&&Number.isFinite(a.startY));}
+ console.log('Violet tree: visible blossom emission and continuous independent water texture PASS');
 }
