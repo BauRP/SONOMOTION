@@ -112,6 +112,24 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Safe audio history bounds, compact and padded parity, finite render bindings PASS');
 }
 
+// Reusable textures retain their original accounting even if a caller resizes one.
+{
+ const M=await import('../web/engine.js'),c=new Canvas(32,32),g=c.getContext('2d'),paint=(d,i)=>{d[i]=35;d[i+1]=90;d[i+2]=180;d[i+3]=255;};
+ const before=M.stageTextureMemory(),a=M.stageTexture(g,'test:resized-texture',8,4,paint);
+ const first=M.stageTextureMemory();assert.equal(first.bytes-before.bytes,128);
+ a.width=16;
+ const b=M.stageTexture(g,'test:resized-texture',8,4,paint);
+ assert.notEqual(a,b);assert.equal(b.width,8);assert.equal(b.height,4);
+ assert.deepEqual(M.stageTextureMemory(),first);
+ assert.equal(M.stageTexture(g,'test:resized-texture',8,4,paint),b);
+ assert.deepEqual(Array.from(readRaster(b.getContext('2d'),0,0,1,1).data),[35,90,180,255]);
+ for(const key of ['car','road','sky','city','lamp','shoulder']){
+  const x=M.nightDriveAtlasRect(key),original=x.slice();x[0]=-999;
+  assert.deepEqual(M.nightDriveAtlasRect(key),original);
+ }
+ console.log('Native texture resize accounting and atlas isolation PASS');
+}
+
 // A disk-analysis boundary must not discard still-visible measured pulses.
 {
  const M=await import('../web/engine.js'),stride=71,n=1237,frames=new Float32Array(n*stride),wave=new Float32Array(n*64);

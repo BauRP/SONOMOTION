@@ -478,16 +478,23 @@ function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)
 function stageNoise(x,y,seed){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);const A=stageHash(i,j,seed),B=stageHash(i+1,j,seed),C=stageHash(i,j+1,seed),D=stageHash(i+1,j+1,seed);return (A+(B-A)*u)*(1-v)+(C+(D-C)*u)*v;}
 export function stageTexture(c,key,w,h,paint){
  key=JSON.stringify([key,w,h]);
- if(stageTextureCache.has(key)){const a=stageTextureCache.get(key);stageTextureCache.delete(key);stageTextureCache.set(key,a);return a;}
+ const entry=stageTextureCache.get(key);
+ if(entry){
+  stageTextureCache.delete(key);
+  if(entry.canvas.width===w&&entry.canvas.height===h){stageTextureCache.set(key,entry);return entry.canvas;}
+  // A returned canvas can be resized by its caller. Debit the original
+  // allocation, not its mutated dimensions, and rebuild the original size.
+  stageTextureBytes-=entry.bytes;
+ }
  const a=stageCanvas(c,w,h),g=a.getContext('2d'),im=g.createImageData(w,h),d=im.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)paint(d,(y*w+x)*4,(x+.5)/w,(y+.5)/h);
  g.putImageData(im,0,0);
  const bytes=w*h*4;
  if(bytes<=STAGE_TEXTURE_BYTES){
-  stageTextureCache.set(key,a);stageTextureBytes+=bytes;
+  stageTextureCache.set(key,{canvas:a,bytes});stageTextureBytes+=bytes;
   while(stageTextureCache.size>256||stageTextureBytes>STAGE_TEXTURE_BYTES){
    const first=stageTextureCache.keys().next().value,old=stageTextureCache.get(first);
-   stageTextureBytes-=old.width*old.height*4;stageTextureCache.delete(first);
+   stageTextureBytes-=old.bytes;stageTextureCache.delete(first);
   }
  }
  return a;
@@ -4754,7 +4761,7 @@ function christmasForestTree(c,art,x,y,height,width,seed,warm=false){
 const rasterSourceIds=new WeakMap();
 let nextRasterSourceId=0;
 function rasterSourceId(source){
- if(!source)return 0;
+ if(!source||(typeof source!=='object'&&typeof source!=='function'))return 0;
  let id=rasterSourceIds.get(source);
  if(id===undefined){id=++nextRasterSourceId;rasterSourceIds.set(source,id);}
  return id;
@@ -6380,9 +6387,8 @@ export function recoveryAtlasRect(art,w,h,rect){
 }
 function recoveryAtlasDraw(c,art,w,h,sx,sy,sw,sh,x,y,dw,dh){c.drawImage(art,...recoveryAtlasRect(art,w,h,[sx,sy,sw,sh]),x,y,dw,dh);}
 
-export function nightDriveAtlasRect(key){
- return ownField({car:[0,0,256,155],road:[0,160,128,96],sky:[256,0,256,128],city:[128,160,128,96],lamp:[256,128,128,128],shoulder:[384,128,128,128]},key)||null;
-}
+const nightDriveRects={car:[0,0,256,155],road:[0,160,128,96],sky:[256,0,256,128],city:[128,160,128,96],lamp:[256,128,128,128],shoulder:[384,128,128,128]};
+export function nightDriveAtlasRect(key){return ownField(nightDriveRects,key)?.slice()||null;}
 // Real logarithmic FFT bands: approximately 25–250 Hz, 250–2000 Hz, 2000–12000 Hz.
 // Each side weights opposite halves of its own frequency range, not invented stereo channels.
 const nightDriveTailRows=[
@@ -6447,7 +6453,7 @@ export function nightDriveTailSegments(s){
  return out;
 }
 function nightDriveArtImage(c,art,key,x,y,w,h){
- const rect=nightDriveAtlasRect(key);if(art&&rect&&w>0&&h>0)c.drawImage(art,...recoveryAtlasRect(art,512,256,rect),x,y,w,h);
+ const rect=ownField(nightDriveRects,key);if(art&&rect&&w>0&&h>0)c.drawImage(art,...recoveryAtlasRect(art,512,256,rect),x,y,w,h);
 }
 export function nightDriveLayout(w,h,t,s={}){
  const u=Math.min(w,h),compact=w/h<1.4,bass=clamp(s.bass||0),beat=clamp(s.beat||0),time=Number.isFinite(t)?Math.max(0,t):0;
@@ -7243,7 +7249,7 @@ const midnightArtRects=Object.freeze({side:[0,0,224,144],rear:[224,0,224,144],fr
 export function midnightArtRect(key){return ownField(midnightArtRects,key)?.slice()||null;}
 const midnightArtCache=new WeakMap();
 function midnightArtTile(c,art,key){
- const rect=midnightArtRect(key);if(!rect||!recoveryAtlasSize(art,448,576))return null;
+ const rect=ownField(midnightArtRects,key);if(!rect||!recoveryAtlasSize(art,448,576))return null;
  let cache=midnightArtCache.get(art);if(!cache){cache=new Map();midnightArtCache.set(art,cache);}if(cache.has(key))return cache.get(key);
  const [x,y,sw,sh]=recoveryAtlasRect(art,448,576,rect),w=Math.max(1,Math.round(sw)),h=Math.max(1,Math.round(sh)),tile=stageCanvas(c,w,h),ctx=tile.getContext('2d');ctx.drawImage(art,x,y,sw,sh,0,0,w,h);
  if(!/^(road|shop[012]|sky)$/.test(key)){
