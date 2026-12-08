@@ -4146,3 +4146,22 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(const time of [0,1.5,600]){V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);const d=readRaster(g,0,0,200,60).data;for(let i=3;i<d.length;i+=4)assert(d[i]>0,'No empty reflection strips or side edges');const png=out.toBufferSync('png');V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);assert(png.equals(out.toBufferSync('png')),'Same absolute time produces the same reflection');}
  console.log('Violet tree: complete perspective reflection, continuous opacity and native edge coverage PASS');
 }
+
+// Generated tree: separate flower illumination and lazy legacy graphics.
+{
+ const V=await import('../web/violet_tree.js');
+ assert.equal(V.violetTreePetalOpacity(180,80,220,0),0);
+ assert.equal(V.violetTreePetalOpacity(60,45,30,255),0);
+ assert.equal(V.violetTreePetalOpacity(130,130,130,255),0);
+ assert(V.violetTreePetalOpacity(150,65,210,255)>200);
+ const m=V.violetTreePetalMask(Uint8ClampedArray.from([150,65,210,255,60,45,30,255,150,65,210,0]));
+ assert.deepEqual(Array.from(m),[255,255,255,255,255,255,255,0,255,255,255,0]);
+ const full=Object.fromEntries([['violet-tree-art.webp',[448,224]],['violet-tree-roots.webp',[192,64]],['violet-tree-water.webp',[320,180]],['violet-tree-leaves.png',[360,24]]].map(([name,[w,h]])=>{const a=new Canvas(w,h),g=a.getContext('2d');g.fillStyle='#9641d2';g.fillRect(0,0,w,h);return [name,a];}));
+ let ellipses=0;const stage=(_c,w,h)=>{const a=new Canvas(w,h),g=a.getContext('2d'),ellipse=g.ellipse.bind(g);g.ellipse=(...args)=>{ellipses++;return ellipse(...args);};return a;};
+ const render=V.createVioletTreeRenderer({stageCanvas:stage}),c=new Canvas(640,360),g=c.getContext('2d'),s={bands:new Float32Array(64),violetTreeEvents:[]};
+ render(g,640,360,s,3,{},full);const first=ellipses;
+ assert(first<2000,'Generated preset must not construct the procedural tree');
+ render(g,640,360,s,3,{},{});assert(ellipses-first>10000,'Legacy graphics remain available');
+ const second=ellipses;render(g,640,360,s,3,{},{});assert(ellipses-second<2000,'Legacy graphics are cached');
+ console.log('Violet tree: petal-only mask and lazy legacy rendering PASS');
+}
