@@ -156,6 +156,26 @@ export function violetTreeWaterTextureRow(i,n,w,ground,depth,t,energy=0,high=0){
  return {sx:320*(.06+shift),sy:180*f,sourceW,sourceH:180*(end-f),x:0,y:ground+depth*f,w,h:depth*(end-f)};
 }
 export function violetTreeWaterStrip(row,nextDx){const shear=-(nextDx-row.dx)/row.height;return {shear,translate:row.dx+shear*row.y};}
+// Perspective compresses the distant crown into the remaining water depth
+// while preserving the near-shore root detail and common strip boundaries.
+export function violetTreeReflectionRow(i,n,ground,top,w,h,t,energy=0,high=0){
+ const f=C(i/n),end=C((i+1)/n),span=Math.max(0,ground-Math.max(0,Math.min(ground,top))),near=Math.min(span,h*1.08),dist=u=>near*u**1.16+(span-near)*u**1.75,a=dist(f),b=dist(end),row=violetTreeWaterRow(i,n,ground,h,w,t,energy,0,high);
+ return {...row,sy:ground-b,sourceH:b-a,alpha:C(row.alpha)};
+}
+// Build the warped reflection once, then apply continuous opacity once.
+// Overlap is opaque before the fade, so it cannot produce bright seams.
+export function paintVioletTreeReflection(g,scene,w,h,ground,top,t,energy=0,high=0){
+ const n=64,pad=Math.ceil(8*w/900)+1;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);
+ const get=i=>violetTreeReflectionRow(i,n,ground,top,w,h,t,energy,high);let row=get(0);const fade=g.createLinearGradient(0,0,0,h);fade.addColorStop(0,`rgba(255,255,255,${row.alpha})`);
+ for(let i=0;i<n;i++){const next=get(i+1),p=violetTreeWaterStrip(row,next.dx),y=-row.y-row.height,dh=row.height+.8;g.setTransform(1,0,p.shear,-1,p.translate,0);
+  if(row.sourceH>0){g.drawImage(scene,0,row.sy,w,row.sourceH,0,y,w,dh);
+   // Extend edge pixels only when the shear would expose an empty edge.
+   if(Math.max(row.dx,next.dx)>0)g.drawImage(scene,0,row.sy,1,row.sourceH,-pad,y,pad+1,dh);
+   if(Math.min(row.dx,next.dx)<0)g.drawImage(scene,w-1,row.sy,1,row.sourceH,w-1,y,pad+1,dh);}
+  fade.addColorStop((i+1)/n,`rgba(255,255,255,${next.alpha})`);row=next;
+ }
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h);g.restore();
+}
 // Horizontal glints are optically strongest near the center of their own reflection.
 export function violetTreeWaterGlint(i,n,w,ground,depth,t,energy,high,bands){const f=(i+.5)/n,y=ground+depth*f,phase=i*9.91,x=w*(.5+.32*Math.sin(phase)+.024*f*Math.sin(t*.72+phase)),len=w*(.012+.09*f)*(.72+.28*Math.sin(t*1.8+i)),local=C(bands?.[Math.min(127,Math.floor(x/w*128))]);return {x,y,len:Math.min(len,x,w-x),alpha:.025+.085*(1-f)*C(energy)+.055*(1-f)*C(high)*local,width:.6+f*1.2};}
 export function violetTreeBarStyle(value,shape,maxH){const v=C(value),h=Math.max(.7,maxH*v*shape);return {height:h,alpha:.32+.68*v,haloAlpha:v*.33,haloWidth:1.6+v*1.1};}
@@ -204,7 +224,7 @@ function paintBarkGrain(g,e,index){g.save();barkRibbonPath(g,e,-.88,.88);g.clip(
 function paintBlossoms(g,clusters){const R=rng(934851);for(const o of clusters){const spread=o.r;for(let k=0;k<24;k++){const a=R()*TAU,f=Math.sqrt(R()),x=o.x+Math.cos(a)*spread*f*1.10,y=o.y+Math.sin(a)*spread*f*.55;g.fillStyle=colors[Math.floor(R()*3)];g.beginPath();g.ellipse(x,y,2+R()*8,1.5+R()*5,a,0,TAU);g.fill();}for(let k=0;k<174;k++){const a=R()*TAU,f=Math.sqrt(R()),j=.83+.17*Math.sin(a*5+o.x*.03),x=o.x+Math.cos(a)*spread*f*1.17*j,y=o.y+Math.sin(a)*spread*f*.65*j,r=.65+R()*2.8,p=4+(k%3===0?1:0),shade=Math.min(7,Math.floor(2+R()*4.6+(1-f)*1.0+(y<o.y?1.0:0)));g.fillStyle=colors[shade];g.beginPath();for(let i=0;i<p;i++){const z=a+i*TAU/p,px=x+Math.cos(z)*r*.59,py=y+Math.sin(z)*r*.59;g.moveTo(px+Math.cos(z)*r*.64,py+Math.sin(z)*r*.64);g.ellipse(px,py,r*.64,r*(.28+.035*((i+k)%4)),z,0,TAU);}g.fill();if(k%6===0){g.fillStyle=shade>4?'#ffe2ff':'#c58de5';g.beginPath();g.ellipse(x,y,.32+r*.10,.23+r*.07,a,0,TAU);g.fill();}}}}
 export {barkSection as violetTreeBarkSection};
 export function createVioletTreeRenderer({stageCanvas}){
- const layer=(c,w=W,h=H)=>stageCanvas(c,w,h);let art=null,lit=null,scene=null,crownLight=null,generated=null,waterMotion=null;
+ const layer=(c,w=W,h=H)=>stageCanvas(c,w,h);let art=null,lit=null,scene=null,crownLight=null,generated=null,waterMotion=null,reflection=null;
  function make(c){
   const tree=layer(c),g=tree.getContext('2d'),roots=layer(c),rg=roots.getContext('2d'),crown=layer(c),cg=crown.getContext('2d'),water=layer(c,900,220),wg=water.getContext('2d'),sky=layer(c),sg=sky.getContext('2d'),leaves=layer(c,720,48),lg=leaves.getContext('2d'),bars=layer(c,20,160),bg=bars.getContext('2d'),glow=layer(c,128,128),gg=glow.getContext('2d'),R=rng(49871);
   let a=sg.createLinearGradient(0,0,0,H);a.addColorStop(0,'#030207');a.addColorStop(.62,'#090411');a.addColorStop(1,'#1a0b29');sg.fillStyle=a;sg.fillRect(0,0,W,H);sg.fillStyle=rad(sg,450,425,370,'#7140a27a','#00000000');sg.fillRect(0,0,W,H);sg.fillStyle=rad(sg,450,300,190,'#a65cf23a','#00000000');sg.fillRect(0,0,W,H);
@@ -300,7 +320,7 @@ export function createVioletTreeRenderer({stageCanvas}){
   q.setTransform(sx,0,0,sy,0,0);
   for(const p of poses)if(p.depth>=.37)drawLeaf(p);
   c.drawImage(scene,0,0,w,h);c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();c.drawImage(art.water,0,ground,w,depth);
-  const gy=ground*sh/h,steps=64,waterEnergy=violetTreeWaterEnergy(events,s.energy);
+  const gy=Math.floor(ground*sh/h),rh=Math.max(1,Math.ceil(depth*sh/h)),waterEnergy=violetTreeWaterEnergy(events,s.energy);
   const waterAsset=violetTreeWaterAsset(images);
   if(waterAsset){
    // Deform a small opaque texture first, then blend once: no double-opacity
@@ -310,11 +330,9 @@ export function createVioletTreeRenderer({stageCanvas}){
    for(let i=0;i<16;i++){const p=violetTreeWaterTextureTransform(i,16,t,waterEnergy,s.high),height=Math.min(180-p.sy,p.sourceH+.75);z.setTransform(p.scale,0,p.shear,1,p.translate,0);z.drawImage(waterAsset,0,p.sy,320,height,0,p.sy,320,height);}
    z.setTransform(1,0,0,1,0,0);c.save();c.globalAlpha=.84;c.drawImage(waterMotion,0,ground,w,depth);c.restore();
   }
-  c.globalCompositeOperation='screen';
-  c.save();c.scale(1,-1);const m=c.getTransform();
-  const getRow=i=>violetTreeWaterRow(i,steps,gy,depth,w,t,waterEnergy,ground,s.high);let row=getRow(0);
-  for(let i=0;i<steps;i++){const next=getRow(i+1),p=violetTreeWaterStrip(row,next.dx);c.setTransform(m.a,m.b,m.a*p.shear+m.c,m.b*p.shear+m.d,m.a*p.translate+m.e,m.b*p.translate+m.f);c.globalAlpha=C(row.alpha);c.drawImage(scene,0,row.sy,sw,row.sourceH,0,-row.y-row.height,w,row.height+.45);row=next;}
-  c.restore();c.globalCompositeOperation='screen';c.strokeStyle='#d7a0ff';
+  if(!reflection||reflection.width!==sw||reflection.height!==rh)reflection=layer(c,sw,rh);
+  paintVioletTreeReflection(reflection.getContext('2d'),scene,sw,rh,gy,top*sh/h,t,waterEnergy,s.high);
+  c.globalCompositeOperation='screen';c.globalAlpha=1;c.drawImage(reflection,0,ground,w,depth);c.strokeStyle='#d7a0ff';
   // Subtle lower elliptical arcs resemble outward-moving lake ripples.
   for(const p of violetTreeWaterRipples(events,w,ground,depth,treeW)){c.globalAlpha=p.alpha;c.lineWidth=p.width;c.beginPath();c.ellipse(p.x,p.y,p.rx,p.ry,0,.13,Math.PI-.13);c.stroke();}
   for(let i=0;i<38;i++){const p=violetTreeWaterGlint(i,38,w,ground,depth,t,waterEnergy,s.high,a);c.globalAlpha=p.alpha*.42;c.lineWidth=p.width;line(c,[p.x-p.len,p.y],[p.x+p.len,p.y]);c.globalAlpha=p.alpha*.74;c.lineWidth=Math.max(.4,p.width*.48);line(c,[p.x-p.len*.38,p.y],[p.x+p.len*.38,p.y]);}c.restore();

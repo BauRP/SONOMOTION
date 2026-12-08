@@ -4132,3 +4132,17 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(let i=0;i<55;i++)for(const t of [0,1.1,15,600,9000]){const a=V.violetTreeLeafFlight(i,t,true,anchors),b=V.violetTreeLeafFlight(i,t,true,anchors);assert.deepEqual(a,b);assert(Number.isFinite(a.startX)&&Number.isFinite(a.startY));}
  console.log('Violet tree: visible blossom emission and continuous independent water texture PASS');
 }
+
+{
+ const V=await import('../web/violet_tree.js');
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){
+  const l=V.violetTreeLayout(w,h),sw=Math.min(1280,Math.max(720,Math.round(w*.8))),sh=Math.round(sw*h/w),gy=Math.floor(l.ground*sh/h),top=l.top*sh/h,rh=Math.ceil((h-l.ground)*sh/h);
+  for(const [t,e,hi] of [[0,0,0],[1.5,1,1],[600,.5,.7]]){let prev=gy;for(let i=0;i<64;i++){const a=V.violetTreeReflectionRow(i,64,gy,top,sw,rh,t,e,hi);assert(a.sourceH>0&&a.sy>=0&&a.alpha>=0&&a.alpha<=1);assert(Math.abs(a.sy+a.sourceH-prev)<1e-7);prev=a.sy;}assert(Math.abs(prev-top)<1e-7,'Reflection must reach the top of the tree in every layout');}
+ }
+ // A red crown and a blue root band expose a reversed or truncated source,
+ // even with the water and music layers held fixed.
+ const source=new Canvas(200,200),s=source.getContext('2d'),out=new Canvas(200,60),g=out.getContext('2d');s.fillStyle='#ff0000';s.fillRect(0,0,200,100);s.fillStyle='#0000ff';s.fillRect(0,100,200,100);
+ V.paintVioletTreeReflection(g,source,200,60,200,0,0,0,0);const a=readRaster(g,100,3,1,1).data,b=readRaster(g,100,54,1,1).data;assert(a[2]>a[0]&&b[0]>b[2]&&b[3]>0,'Both reflected roots and crown must be visible, in reverse order');
+ for(const time of [0,1.5,600]){V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);const d=readRaster(g,0,0,200,60).data;for(let i=3;i<d.length;i+=4)assert(d[i]>0,'No empty reflection strips or side edges');const png=out.toBufferSync('png');V.paintVioletTreeReflection(g,source,200,60,200,0,time,1,1);assert(png.equals(out.toBufferSync('png')),'Same absolute time produces the same reflection');}
+ console.log('Violet tree: complete perspective reflection, continuous opacity and native edge coverage PASS');
+}
