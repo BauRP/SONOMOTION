@@ -1,7 +1,7 @@
 import {startTestServer} from './test_server_process.mjs';
 import {loadVioletAssets} from './violet_assets.mjs';
 import assert from 'node:assert/strict';
-import {spawn,execFileSync} from 'node:child_process';
+import {runMedia} from './test_media_process.mjs';
 import {once} from 'node:events';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -64,7 +64,7 @@ try {
     await rejectBatch(new Canvas(64,64).toBufferSync('jpg'),1);
     const incomplete=await fetch(base+'/api/export/finish?id='+j.id,{method:'POST',headers:{'X-MVS-Token':info.token},body:Buffer.alloc(0)});assert.equal(incomplete.status,400);await incomplete.text();
     for(let start=0;start<frames;start+=6){const batch=[];for(let i=start;i<start+6;i++){s.beat=i%12===0?1:0;render(ctx,p,{artist:'Artist',track:'Track'},s,i/60,w,h,{});batch.push(c.toBufferSync('jpg',{quality:.92}));}await post(`/api/export/frames?id=${j.id}&count=6&start=${start}`,Buffer.concat(batch));}
-    const done=await post(`/api/export/finish?id=${j.id}`);const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)]));
+    const done=await post(`/api/export/finish?id=${j.id}`);const probe=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)]));
     const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,frames);assert(Math.abs(+probe.format.duration-frames/60)<.07);console.log(id,w,h,'MP4 H264/AAC 60 FPS PASS');
     const stale=await fetch(base+'/api/export/touch?id='+j.id,{method:'POST',headers:{'X-MVS-Token':info.token}});assert.equal(stale.status,400);await stale.text();
   }
@@ -72,7 +72,7 @@ try {
     const fps=30,count=12,p=presets.find(x=>x.id==='05-halo'),c=new Canvas(w,h),ctx=c.getContext('2d');
     const j=await post('/api/export/start?w='+w+'&h='+h+'&frames='+count+'&fps='+fps+'&quality='+quality+'&title=social-test',wav);
     for(let start=0;start<count;start+=6){const batch=[];for(let i=start;i<start+6;i++){render(ctx,p,{artist:'Әнші',track:'Музыка'},emptySignal(),i/fps,w,h,{});batch.push(c.toBufferSync('jpg',{quality:.94}));}await post('/api/export/frames?id='+j.id+'&count=6&start='+start,Buffer.concat(batch));}
-    const done=await post('/api/export/finish?id='+j.id),probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)])),v=probe.streams.find(x=>x.codec_type==='video');
+    const done=await post('/api/export/finish?id='+j.id),probe=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,done.file)])),v=probe.streams.find(x=>x.codec_type==='video');
     assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,'30/1');assert.equal(+v.nb_frames,count);assert.equal(v.codec_name,'h264');assert.equal(probe.streams.find(x=>x.codec_type==='audio').codec_name,'aac');assert(Math.abs(+probe.format.duration-count/fps)<.07);
     console.log('Social format',w,h,quality,'30 FPS MP4 PASS');
   }
@@ -96,11 +96,11 @@ try {
     assert(!first.equals(last),'live concert must change during actual export');
     const done=await post('/api/export/finish?id='+job.id),movie=join(info.output,done.file);
     assert.deepEqual(readdirSync(info.output).filter(x=>!filesBefore.includes(x)),[done.file],'one final MP4 per export');
-    const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',movie]));
+    const probe=JSON.parse(runMedia('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',movie]));
     const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');
     assert.equal(probe.streams.length,2);assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,fps+'/1');assert.equal(+v.nb_read_frames,count);assert(Math.abs(+probe.format.duration-count/fps)<.07);
-    execFileSync('ffmpeg',['-v','error','-xerror','-i',movie,'-f','null','-']);
-    const pcm=execFileSync('ffmpeg',['-v','error','-i',movie,'-map','0:a:0','-ac','1','-ar',String(sr),'-f','s16le','pipe:1']);
+    runMedia('ffmpeg',['-v','error','-xerror','-i',movie,'-f','null','-']);
+    const pcm=runMedia('ffmpeg',['-v','error','-i',movie,'-map','0:a:0','-ac','1','-ar',String(sr),'-f','s16le','pipe:1']);
     assert(pcm.length>=n*2*.95&&pcm.length<=n*2*1.25,'complete decoded audio duration');
     let maxSample=0;for(let i=0;i+1<pcm.length;i+=2)maxSample=Math.max(maxSample,Math.abs(pcm.readInt16LE(i)));
     assert(maxSample>1000,'decoded audio is not silent');
@@ -134,11 +134,11 @@ try {
     assert(!first.equals(last),'Violet live music must animate during export');
     const done=await post('/api/export/finish?id='+job.id),movie=join(info.output,done.file);
     assert.deepEqual(readdirSync(info.output).filter(x=>!filesBefore.includes(x)),[done.file],'one final Violet MP4');
-    const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',movie]));
+    const probe=JSON.parse(runMedia('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',movie]));
     const v=probe.streams.find(x=>x.codec_type==='video'),a=probe.streams.find(x=>x.codec_type==='audio');
     assert.equal(probe.streams.length,2);assert.equal(v.codec_name,'h264');assert.equal(a.codec_name,'aac');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.r_frame_rate,fps+'/1');assert.equal(+v.nb_read_frames,count);assert(Math.abs(+probe.format.duration-count/fps)<.07);
-    execFileSync('ffmpeg',['-v','error','-xerror','-i',movie,'-f','null','-']);
-    const decoded=execFileSync('ffmpeg',['-v','error','-i',movie,'-map','0:a:0','-ac','1','-ar',String(sr),'-f','s16le','pipe:1']);
+    runMedia('ffmpeg',['-v','error','-xerror','-i',movie,'-f','null','-']);
+    const decoded=runMedia('ffmpeg',['-v','error','-i',movie,'-map','0:a:0','-ac','1','-ar',String(sr),'-f','s16le','pipe:1']);
     assert(decoded.length>=violetN*2*.95&&decoded.length<=violetN*2*1.25,'complete Violet audio');
     let peak=0;for(let i=0;i+1<decoded.length;i+=2)peak=Math.max(peak,Math.abs(decoded.readInt16LE(i)));assert(peak>1000,'Violet audio is not silent');
     console.log('Violet Orbit: actual PCM analysis, three stock assets, one MP4, complete audio/video',w,h,fps,'FPS PASS');
@@ -154,7 +154,7 @@ try {
     assert.equal(ack.written,start+count);
   }
   const longDone=await post('/api/export/finish?id='+longJob.id);
-  const longProbe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,longDone.file)]));
+  const longProbe=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,longDone.file)]));
   const lv=longProbe.streams.find(x=>x.codec_type==='video'),la=longProbe.streams.find(x=>x.codec_type==='audio');
   assert.equal(lv.codec_name,'h264');assert.equal(la.codec_name,'aac');assert.equal(lv.r_frame_rate,'60/1');assert.equal(+lv.nb_frames,longFrames);assert(Math.abs(+longProbe.format.duration-longFrames/60)<.08);
   assert.equal(readFileSync(sentinel,'utf8'),'original');

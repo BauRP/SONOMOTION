@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createConnection} from 'node:net';
 import vm from 'node:vm';
-import {spawn,execFileSync} from 'node:child_process';
+import {runMedia} from './test_media_process.mjs';
 import {once} from 'node:events';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -88,7 +88,7 @@ try {
   assert.equal((await post(playbackStart)).status,400);
   assert.equal((await post(cachedStart)).status,400);assert.equal((await post('/api/audio/chunk?id='+meta.id+'&start=0&count=1')).status,400);
   const input=join(home,'test.wav');fs.writeFileSync(input,wav);
-  for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);execFileSync('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-duration)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}
+  for(const [ext,codec] of [['mp3','libmp3lame'],['flac','flac'],['m4a','aac']]){const file=join(home,'test.'+ext);runMedia('ffmpeg',['-v','error','-i',input,'-c:a',codec,file]);r=await post('/api/audio/prepare',readFileSync(file));assert(r.ok,await r.clone().text());const m=await r.json();assert(Math.abs(m.duration-duration)<.15);assert((await post('/api/audio/release?id='+m.id)).ok);}
   // Real native FFmpeg decode: normal tracks keep the original mono mix,
   // while a nearly silent opposite-phase track recovers its audible side.
   for(const mode of ['inphase','opposed','near','silent','leftOnly','mixed','mixedLoud','short','mixedSilence','weakSide']){
@@ -104,7 +104,7 @@ try {
       stereo.writeInt16LE(v,44+i*4);stereo.writeInt16LE(other,46+i*4);
     }
     const source=join(home,'stereo-'+mode+'.wav');fs.writeFileSync(source,stereo);
-    const baseline=execFileSync('ffmpeg',['-v','error','-i',source,'-map','0:a:0','-vn','-ac','1','-ar',String(sr),'-f','f32le','-']);
+    const baseline=runMedia('ffmpeg',['-v','error','-i',source,'-map','0:a:0','-vn','-ac','1','-ar',String(sr),'-f','f32le','-']);
     const response=await post('/api/audio/prepare',stereo);assert(response.ok,await response.clone().text());
     const metadata=await response.json();assert.equal(metadata.samples,count);assert.equal(metadata.duration,2);
     try{

@@ -8,3 +8,13 @@ assert.equal(check({...state,finishing:true,now:419000+FINALIZE_IDLE_MS-1}),null
 assert.match(check({...state,finishing:true,now:419000+FINALIZE_IDLE_MS}),/stopped/);
 assert.match(check({...state,advanced:HARD_LIMIT_MS-1,now:HARD_LIMIT_MS}),/hard limit/);
 console.log('Export test deadline: slow progress allowed, stalls and absolute limit rejected PASS');
+
+import {runMedia,MEDIA_TIMEOUT_MS} from './test_media_process.mjs';
+assert.equal(MEDIA_TIMEOUT_MS,180000);
+assert.equal(runMedia(process.execPath,['-e','process.stdout.write("fixture")']).toString(),'fixture');
+assert.throws(()=>runMedia(process.execPath,['-e','process.exit(7)']),error=>error.status===7);
+const started=Date.now();
+assert.throws(()=>runMedia(process.execPath,['-e','setInterval(()=>{},1000)'],{timeout:150}),error=>error.code==='ETIMEDOUT');
+assert(Date.now()-started<5000,'Timed-out process must terminate promptly');
+for(const timeout of [0,-1,NaN,Infinity,1.5])assert.throws(()=>runMedia(process.execPath,[],{timeout}),RangeError);
+console.log('Media subprocess deadline: successful output, nonzero status, forced timeout, invalid deadlines PASS');
