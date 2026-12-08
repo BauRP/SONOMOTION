@@ -70,17 +70,21 @@ export function localRhythm(beat,data,frame){
 }
 // History readers share the same finite, complete frame contract.
 function validHistoryBlock(data,stride=71){
- return !!data?.frames&&Number.isInteger(data.n)&&data.n>0&&Number.isInteger(data.stride)&&data.stride>=stride&&Number.isInteger(data.frameOffset??0)&&(data.frameOffset??0)>=0;
+ const offset=data?.frameOffset??0;
+ return !!data?.frames&&Number.isSafeInteger(data.n)&&data.n>0&&Number.isSafeInteger(data.stride)&&data.stride>=stride&&Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(offset+data.n)&&Number.isSafeInteger(data.n*data.stride);
 }
 function audioHistoryReader(data,previous){
- const offset=data.frameOffset??0,prior=validHistoryBlock(previous)?previous:null;
+ // Snapshot the immutable block metadata once, including the number of
+ // complete records. Every audio channel then shares the same bounds.
+ const describe=block=>{const start=block.frameOffset??0,stride=block.stride,frames=block.frames,length=frames.length;
+  const count=Number.isSafeInteger(length)&&length>=71?Math.min(block.n,Math.floor((length-71)/stride)+1):0;
+  return {start,end:start+count,stride,frames};
+ };
+ const current=describe(data),prior=validHistoryBlock(previous)?describe(previous):null;
  return (at,k)=>{
-  if(at<0)return 0;
-  const block=at>=offset?data:prior;
-  if(!block)return 0;
-  const i=at-(block.frameOffset??0),index=i*block.stride+k;
-  if(i<0||i>=block.n||i*block.stride+71>block.frames.length)return 0;
-  const value=Number(block.frames[index]);return Number.isFinite(value)?clamp(value):0;
+  const block=at>=current.start?current:prior;
+  if(!block||at<block.start||at>=block.end||!Number.isSafeInteger(at))return 0;
+  const value=Number(block.frames[(at-block.start)*block.stride+k]);return Number.isFinite(value)?clamp(value):0;
  };
 }
 // Keep the zero-copy path for real analysis. Only corrupted lanes need a copy.
@@ -413,15 +417,16 @@ export function stageEventsAt(data,t,previous=null){
  const offset=data.frameOffset??0,end=offset+data.n;
  // Only the actual end of the track clamps fractional time. The last
  // half-frame of an intermediate disk block is still part of the timeline.
- const timelineEnd=Number.isInteger(data.timelineFrames)&&data.timelineFrames>=end?data.timelineFrames:end;
+ const timelineEnd=Number.isSafeInteger(data.timelineFrames)&&data.timelineFrames>=end?data.timelineFrames:end;
  const absolute=Math.round(clamp(offset+t*60,0,timelineEnd-1)*1e6)/1e6;
- const frame=Math.floor(absolute),read=audioHistoryReader(data,previous);
- const out=[];
+ const frame=Math.floor(absolute);if(!Number.isSafeInteger(frame))return [];
+ const read=audioHistoryReader(data,previous),out=[],first=Math.max(0,frame-44);
  // Audio analysis already detects and debounces real accents (>=9 frames).
  // Do not suppress the second measured beat merely because both share a cell.
- for(let at=Math.max(0,frame-44);at<=frame;at++){
-  const beat=read(at,70);
-  if(beat<.94||read(at-1,70)>=.94)continue;
+ let previousBeat=read(first-1,70);
+ for(let at=first;at<=frame;at++){
+  const beat=read(at,70),before=previousBeat;previousBeat=beat;
+  if(beat<.94||before>=.94)continue;
   const energy=read(at,68),onset=read(at,69),bass=read(at,65),high=read(at,67);
   const strength=clamp(.29+.40*onset+.25*bass+.19*energy);
   const count=strength>.60?5:3;
@@ -900,7 +905,7 @@ export function sunsetPulseAt(data,t){
  const clock=clamp(t*60,0,data.n-.5),frame=Math.floor(clock+1e-7);
  let best=null;
  for(let i=frame;i>=Math.max(0,frame-13);i--){
-  const strength=data.sunsetAttacks[i]/255;if(!strength)continue;
+  const strength=clamp(finiteSignalValue(Number(data.sunsetAttacks[i]))/255);if(!strength)continue;
   const age=Math.max(0,clock-i),u=age/13;
   if(u>=1)continue;
   const amount=strength*(1-u)*(1-u);
@@ -10948,8 +10953,10 @@ export function filmDollMotionAt(data,t,previous=null){
   let last=null,prior=null;
   for(let slot=start;slot<=absolute;slot+=filmDollSlot){
    for(let at=Math.max(0,slot);at<=Math.min(absolute,slot+filmDollSlot-1);at+=filmDollStride){
-    const v=read(at,k),before=Math.max(read(at-3,k),read(at-6,k)),floor=filmDollThreshold[side];
-    if(v>=floor&&(before<floor*.72||v-before>=Math.max(.016,v*.13))){
+    const v=read(at,k),floor=filmDollThreshold[side];
+    if(v<floor)continue;
+    const before=Math.max(read(at-3,k),read(at-6,k));
+    if(before<floor*.72||v-before>=Math.max(.016,v*.13)){
      const serial=Math.floor(slot/filmDollSlot),index=1+(serial*[7,11,13][side]+[2,5,8][side]+Math.floor(serial/15))%15;
      prior=last;last={index,at,strength:clamp(.35+v*.65)};break;
     }
@@ -11357,9 +11364,12 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
  let baseH=720,baseW=width/height*baseH;
  if(width<height){baseW=720;baseH=height/width*720;}
  const adjusted={...signal,previewPerformance:options.preview===true};
- for(const k of renderSignalChannels)adjusted[k]=clamp(finiteSignalValue(signal?.[k])*(preset.reactivity?.[k]??1));
- adjusted.fx={};
- for(const [key,rule] of Object.entries(preset.bindings||{}))adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));
+ for(const k of renderSignalChannels){
+  const gain=ownField(preset.reactivity,k)??1;
+  adjusted[k]=clamp(finiteSignalValue(signal?.[k])*finiteSignalValue(gain));
+ }
+ adjusted.fx=Object.create(null);
+ for(const [key,rule] of Object.entries(preset.bindings||{}))adjusted.fx[key]=boundedEffectAmount(rule,adjusted);
  const previousOpacity=activePhotoOpacity,opacity=renderPhotoOpacity(model,images);
  // Save before publishing the frame's opacity state. A failed save must not
  // contaminate a surrounding render; a failed restore must not leak it either.

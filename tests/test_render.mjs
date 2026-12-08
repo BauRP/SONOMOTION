@@ -92,6 +92,26 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Text metric state, finite layers and cached particle directions PASS');
 }
 
+// Shared history must reject unsafe counters and preserve complete padded records.
+{
+ const M=await import('../web/engine.js'),n=80,stride=74,frames=new Float32Array(n*stride-3),wave=new Float32Array(n*64);
+ for(let f=0;f<n;f++)if(f%12===0){frames[f*stride+65]=.8;frames[f*stride+68]=.8;frames[f*stride+69]=.8;frames[f*stride+70]=1;}
+ const padded={n,stride,frames,wave},compact={n,stride:71,frames:Float32Array.from({length:n*71},(_,i)=>frames[Math.floor(i/71)*stride+i%71]),wave};
+ for(const fn of [M.stageEventsAt,M.filmDollMotionAt,M.neonDanceMusicAt,M.thunderEventsAt,M.neonHexPulseHistory,M.nightDriveTailLevelsAt]){
+  for(let f=0;f<n;f++)assert.deepEqual(fn(padded,f/60),fn(compact,f/60));
+  for(const bad of [{...padded,frameOffset:Number.MAX_SAFE_INTEGER},{...padded,n:Number.MAX_SAFE_INTEGER},{...padded,stride:Number.MAX_SAFE_INTEGER},{...padded,frameOffset:2**54}])assert.deepEqual(fn(bad,0),fn(null,0));
+ }
+ assert.deepEqual(M.signalAt(padded,79/60),M.signalAt(compact,79/60));
+ for(const sunsetAttacks of [[NaN],[Infinity],[-255]])assert.equal(M.sunsetPulseAt({n:1,sunsetAttacks},0),null);
+ assert.deepEqual(M.sunsetPulseAt({n:1,sunsetAttacks:[255]},0),M.sunsetPulseAt({n:1,sunsetAttacks:[500]},0));
+ const normal={scene:'layers',layers:[{type:'background',color:'#112233',colorReaction:{channel:'bass',from:'#112233',to:'#ffffff',gain:1}}]};
+ const c=new Canvas(64,36),g=c.getContext('2d'),signal=M.emptySignal();signal.bass=1;
+ M.render(g,normal,{},M.emptySignal(),0,64,36);const expected=captureFrame(g);
+ M.render(g,{...normal,reactivity:{bass:NaN},bindings:{bad:null,constructor:{channel:'bass',gain:NaN}}},{},signal,0,64,36);
+ assert(expected.equals(captureFrame(g)),'Invalid gain must not invent a reaction');
+ console.log('Safe audio history bounds, compact and padded parity, finite render bindings PASS');
+}
+
 // A disk-analysis boundary must not discard still-visible measured pulses.
 {
  const M=await import('../web/engine.js'),stride=71,n=1237,frames=new Float32Array(n*stride),wave=new Float32Array(n*64);
