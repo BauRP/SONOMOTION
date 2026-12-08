@@ -4008,3 +4008,33 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const a=capture(2),b=capture(3);assert(!a.equals(b));assert(a.equals(capture(2)));
  console.log('Violet tree: deterministic layered blossom and bark detail, exact 64-band mirroring and native repeatability PASS');
 }
+
+// Violet tree: parent-synchronized side veins, measured water pulses and full history.
+{
+ const V=await import('../web/violet_tree.js'),ok=(v,m)=>assert(v,m);
+ 
+ const sizes=[[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]];
+ for(const [w,h] of sizes){const l=V.violetTreeLayout(w,h),depth=h-l.ground,r=a=>V.violetTreeWaterRipples([{age:a,strength:1}],w,l.ground,depth,l.treeW);
+  ok(r(0).length===0&&r(1.2).length===0,'zero outside actual pulse');
+  ok(V.violetTreeWaterRipples([],w,l.ground,depth,l.treeW).length===0,'silence');
+  ok(r(.6).length===3&&r(.6)[0].rx>r(.3)[0].rx,'outward propagation');
+  for(let i=0;i<=120;i++){const a=i/100,ps=r(a);ok(JSON.stringify(ps)===JSON.stringify(r(a)),'repeatable ripples');for(const p of ps){ok(Object.values(p).every(Number.isFinite)&&p.x-p.rx>=0&&p.x+p.rx<=w&&p.y-p.ry>=l.ground-1e-9&&p.y+p.ry<=h&&p.alpha>=0&&p.alpha<=.25,'ripple bounds');}}
+ }
+ let veinCount=0;for(const e of V.violetTreeLightBins([{age:.3,strength:1},{age:.5,strength:1},{age:.8,strength:1},{age:1.02,strength:1}]).flat()){
+  const veins=V.violetTreeVeins(e);ok(veins.length===(e.width>=9&&e.kind!=='twig'?2:0),'eligible veins');
+  for(const p of veins){veinCount++;ok(p.delay===e.delay&&p.kind===e.kind&&Math.hypot(p.a[0]-e.a[0],p.a[1]-e.a[1])<=e.width*.18&&Math.hypot(p.b[0]-e.b[0],p.b[1]-e.b[1])<=e.width*.18,'veins stay near original conductor');}
+ }ok(veinCount>0,'actual vein detail');
+ // Previous-block data must be supplied for all 83 frames where a peak can depend on it.
+ const n=1800,stride=71,frames=new Float32Array(n*stride);let seed=48321;
+ for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=seed/4294967296;frames[i*stride+65]=v;frames[i*stride+68]=.7;frames[i*stride+69]=(v>.74?v:0);frames[i*stride+70]=(v>.87?v:0);}
+ const full={n,stride,frames};let compared=0;ok(V.VIOLET_TREE_HISTORY===83,'history length');
+ for(const start of [600,1200]){const block={n:600,stride,frameOffset:start,frames:frames.subarray(start*stride,(start+600)*stride)},previous={n:600,stride,frameOffset:start-600,frames:frames.subarray((start-600)*stride,start*stride)};
+  for(let i=0;i<100;i++){const a=V.violetTreeEvents(full,(start+i)/60),b=V.violetTreeEvents(block,i/60,i<V.VIOLET_TREE_HISTORY?previous:null);ok(JSON.stringify(a)===JSON.stringify(b),'block boundary '+start+' '+i);compared++;}
+ }ok(compared===200,'all boundary cases');
+
+ const renderer=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),canvas=new Canvas(640,360),g=canvas.getContext('2d');
+ const silent={bands:new Float32Array(64),violetTreeEvents:[]};
+ const capture=s=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,2);return canvas.toBufferSync('png');};
+ const a=capture(silent),b=capture({...silent,violetTreeEvents:[{age:.5,strength:1}]});assert(!a.equals(b));assert(a.equals(capture(silent)));
+ console.log('Violet tree: synchronized side veins, expanding water fronts and previous-block continuity PASS');
+}

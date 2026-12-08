@@ -8,7 +8,8 @@ function edgeControl(a,b,kind){const dx=b[0]-a[0],dy=b[1]-a[1],bend=(kind==='tru
 function edgePath(g,e,dx=0){g.beginPath();g.moveTo(e.a[0]+dx,e.a[1]);g.quadraticCurveTo(e.c[0]+dx*.8,e.c[1],e.b[0]+dx*.6,e.b[1]);g.stroke();}
 const smooth=x=>{x=C(x);return x*x*(3-2*x);};
 function rng(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);}
-export const VIOLET_TREE_HISTORY=82,VIOLET_TREE_LEAVES=15;
+// 73 visible frames + four peak-deduplication frames + six attack lookback frames.
+export const VIOLET_TREE_HISTORY=83,VIOLET_TREE_LEAVES=15;
 export function violetTreeEvents(data,t,previous=null){
  if(!data?.n)return [];const off=data.frameOffset??0,end=off+Math.max(0,Math.min(data.n-1,Math.round(t*60)));
  const read=(i,k)=>{const b=i>=off?data:previous;if(!b)return 0;const j=i-(b.frameOffset??0);return j>=0&&j<b.n?C(b.frames[j*b.stride+k]):0;};
@@ -36,6 +37,9 @@ export function violetTreeGraph(){
 }
 const G=violetTreeGraph();
 const SEGMENTS=G.edges.flatMap(e=>{const n=Math.max(4,Math.ceil(Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1])/12));return Array.from({length:n},(_,i)=>({a:violetTreePoint(e,i/n),b:violetTreePoint(e,(i+1)/n),delay:mix(e.start,e.end,(i+.5)/n),width:e.width,kind:e.kind}));});
+// Preserve the central conductor, with fine side filaments in thick bark.
+export function violetTreeVeins(e){if(e.width<9||e.kind==='twig')return [];const dx=e.b[0]-e.a[0],dy=e.b[1]-e.a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;return [-1,1].map(side=>{const shift=e.width*(.12+.055*Math.sin(e.delay*31+side))*side,end=shift*(.82+.12*Math.cos(e.delay*27));return {a:[e.a[0]+nx*shift,e.a[1]+ny*shift],b:[e.b[0]+nx*end,e.b[1]+ny*end],delay:e.delay,width:e.width,kind:e.kind};});}
+const VEINS=new Map(SEGMENTS.filter(e=>e.width>=9&&e.kind!=='twig').map(e=>[e,violetTreeVeins(e)]));
 export const VIOLET_TREE_LIGHT_BINS=16;
 function visitVioletTreeLight(events,mid,emit){if(!events?.length)return;const branchGain=1+.22*C(mid);for(const e of SEGMENTS){const v=C(violetTreePulse(events,e.delay)*(e.kind==='branch'||e.kind==='twig'?branchGain:1));if(v>.012)emit(Math.min(VIOLET_TREE_LIGHT_BINS-1,Math.floor(v*VIOLET_TREE_LIGHT_BINS)),e);}}
 export function violetTreeLightBins(events,mid=0){const bins=Array.from({length:VIOLET_TREE_LIGHT_BINS},()=>[]);visitVioletTreeLight(events,mid,(i,e)=>bins[i].push(e));return bins;}
@@ -51,6 +55,13 @@ export function violetTreeWaterRow(i,n,ground,depth,w,t,energy=0,destGround=grou
  return {sy,sourceH:(farSource-nearSource)*source,y:destGround+depth*f,height:depth/n,dx:(Math.sin(t*2.25+z*.26)*motion+Math.sin(t*1.3+z*.89)*f*1.45+Math.sin(t*3.1+z*1.8)*f*.65*hi)*w/900,alpha:(.81*Math.pow(1-f,.92)+.038)*(1-modulation*Math.sin(z*2.3+t*3)**2)*(1+.11*e)};
 }
 // Continuous reflection geometry at the shared boundaries of neighboring rows.
+// Music-triggered wavefronts originate below the root line. All positions
+// depend only on measured events, so seeking and export remain reproducible.
+export function violetTreeWaterRipples(events,w,ground,depth,treeW){
+ const out=[];for(const e of events||[]){const age=e.age-.045;if(age<=0||age>=1.1)continue;const f=age/1.1,energy=C(e.strength),alpha=.25*energy*smooth(f/.10)*smooth((1-f)/.45);if(alpha<=.001)continue;
+  for(let i=0;i<3;i++){const u=f-i*.075;if(u<=0)continue;const y=ground+depth*(.06+.74*u),rx=Math.min(w*.46,treeW*(.055+.45*u)),ry=Math.min(y-ground,depth*(.014+.09*u)),a=alpha*(1-i*.24)*smooth(u/.08);out.push({x:w*.5,y,rx,ry,alpha:a,width:.55+1.15*u});}
+ }return out;
+}
 export function violetTreeWaterStrip(row,nextDx){const shear=-(nextDx-row.dx)/row.height;return {shear,translate:row.dx+shear*row.y};}
 // Horizontal glints are optically strongest near the center of their own reflection.
 export function violetTreeWaterGlint(i,n,w,ground,depth,t,energy,high,bands){const f=(i+.5)/n,y=ground+depth*f,phase=i*9.91,x=w*(.5+.32*Math.sin(phase)+.024*f*Math.sin(t*.72+phase)),len=w*(.012+.09*f)*(.72+.28*Math.sin(t*1.8+i)),local=C(bands?.[Math.min(127,Math.floor(x/w*128))]);return {x,y,len:Math.min(len,x,w-x),alpha:.025+.085*(1-f)*C(energy)+.055*(1-f)*C(high)*local,width:.6+f*1.2};}
@@ -130,7 +141,8 @@ export function createVioletTreeRenderer({stageCanvas}){
   const bins=events.length?violetTreeLightGroups(events,s.mid):[];
   if(events.length){g.save();g.globalCompositeOperation='screen';g.lineCap='round';
    for(let i=0;i<bins.length;i++){const v=(i+.5)/bins.length;for(const group of bins[i]){if(!group.length)continue;const widths=violetTreeLightWidths(group[0]);g.beginPath();for(const e of group){g.moveTo(...e.a);g.lineTo(...e.b);}
-    g.strokeStyle='#aa48fb';g.lineWidth=widths[0];g.globalAlpha=v*.20;g.stroke();g.strokeStyle='#ce79ff';g.lineWidth=widths[1];g.globalAlpha=v*.64;g.stroke();g.strokeStyle='#fff0ff';g.lineWidth=widths[2];g.globalAlpha=v*.95;g.stroke();}}
+    g.strokeStyle='#aa48fb';g.lineWidth=widths[0];g.globalAlpha=v*.20;g.stroke();g.strokeStyle='#ce79ff';g.lineWidth=widths[1];g.globalAlpha=v*.64;g.stroke();g.strokeStyle='#fff0ff';g.lineWidth=widths[2];g.globalAlpha=v*.95;g.stroke();
+    if(group.some(e=>VEINS.has(e))){g.beginPath();for(const e of group)for(const vein of VEINS.get(e)||[]){g.moveTo(...vein.a);g.lineTo(...vein.b);}g.strokeStyle='#d887ff';g.lineWidth=widths[2]*.72;g.globalAlpha=v*.38;g.stroke();}}}
    g.restore();}
   g.drawImage(art.crown,0,0);
   // Illuminate only existing blossom pixels, rather than floating disks in the sky.
@@ -151,6 +163,8 @@ export function createVioletTreeRenderer({stageCanvas}){
   const getRow=i=>violetTreeWaterRow(i,steps,gy,depth,w,t,waterEnergy,ground,s.high);let row=getRow(0);
   for(let i=0;i<steps;i++){const next=getRow(i+1),p=violetTreeWaterStrip(row,next.dx);c.setTransform(m.a,m.b,m.a*p.shear+m.c,m.b*p.shear+m.d,m.a*p.translate+m.e,m.b*p.translate+m.f);c.globalAlpha=C(row.alpha);c.drawImage(scene,0,row.sy,sw,row.sourceH,0,-row.y-row.height,w,row.height+.45);row=next;}
   c.restore();c.globalCompositeOperation='screen';c.strokeStyle='#d7a0ff';
+  // Subtle lower elliptical arcs resemble outward-moving lake ripples.
+  for(const p of violetTreeWaterRipples(events,w,ground,depth,treeW)){c.globalAlpha=p.alpha;c.lineWidth=p.width;c.beginPath();c.ellipse(p.x,p.y,p.rx,p.ry,0,.13,Math.PI-.13);c.stroke();}
   for(let i=0;i<38;i++){const p=violetTreeWaterGlint(i,38,w,ground,depth,t,waterEnergy,s.high,a);c.globalAlpha=p.alpha*.42;c.lineWidth=p.width;line(c,[p.x-p.len,p.y],[p.x+p.len,p.y]);c.globalAlpha=p.alpha*.74;c.lineWidth=Math.max(.4,p.width*.48);line(c,[p.x-p.len*.38,p.y],[p.x+p.len*.38,p.y]);}c.restore();
  };
 }
