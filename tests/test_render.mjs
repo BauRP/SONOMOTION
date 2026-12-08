@@ -108,11 +108,15 @@ try {
   const filmMedia=await loadFilmDollsAssets(base,presets.find(p=>p.id==='42-film-dolls'));
   const beamMedia=await loadBeamTitleAssets(base,presets.find(p=>p.id==='45-beam-title'));
   const violetTreePreset=presets.find(p=>p.id==='46-violet-tree'),leafName='violet-tree-leaves.png';
-  assert.deepEqual(violetTreePreset.assets,[leafName]);
+  const waterName='violet-tree-water.webp';
+  assert.deepEqual(violetTreePreset.assets,[leafName,waterName]);
   const leafResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+leafName+'?rev='+encodeURIComponent(violetTreePreset._revision));
   assert(leafResponse.ok,'packaged neural leaf atlas must be served');
   const leafImage=await loadImage(Buffer.from(await leafResponse.arrayBuffer())),violetTreeMedia={[leafName]:leafImage};
   assert.deepEqual([leafImage.width,leafImage.height],[360,24]);
+  const waterResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+waterName+'?rev='+encodeURIComponent(violetTreePreset._revision));
+  assert(waterResponse.ok,'packaged neural water must be served');
+  const waterImage=await loadImage(Buffer.from(await waterResponse.arrayBuffer()));assert.deepEqual([waterImage.width,waterImage.height],[320,180]);violetTreeMedia[waterName]=waterImage;
   const leafCanvas=new Canvas(360,24),leafCtx=leafCanvas.getContext('2d');leafCtx.drawImage(leafImage,0,0);
   const uniqueLeaves=new Set();
   for(let i=0;i<15;i++){const d=readRaster(leafCtx,i*24,0,24,24).data;let visible=0,clear=0;
@@ -144,7 +148,8 @@ try {
     assert(a.length>1000&&b.length>1000,context); assert(!a.equals(b),context+' no audio reaction');
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),context+' non-deterministic');
     if(p.id==='46-violet-tree'){
-      render(ctx,p,m,loud,sampleTime,w,h,{});assert(!b.equals(canvas.toBufferSync('png')),'Neural leaf atlas must contribute actual pixels');
+      render(ctx,p,m,loud,sampleTime,w,h,{[waterName]:waterImage});assert(!b.equals(canvas.toBufferSync('png')),'Neural leaf atlas must contribute actual pixels');
+      render(ctx,p,m,loud,sampleTime,w,h,{[leafName]:leafImage});assert(!b.equals(canvas.toBufferSync('png')),'Neural water must contribute actual pixels');
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Neural leaves preview/export mismatch');
     }
     if(p.id==='45-beam-title'){
@@ -4053,4 +4058,29 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const capture=s=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,2);return canvas.toBufferSync('png');};
  const a=capture(silent),b=capture({...silent,violetTreeEvents:[{age:.5,strength:1}]});assert(!a.equals(b));assert(a.equals(capture(silent)));
  console.log('Violet tree: synchronized side veins, expanding water fronts and previous-block continuity PASS');
+}
+
+// Violet tree: neural water source bounds, time and measured-energy deformation.
+{
+ const V=await import('../web/violet_tree.js'),ok=(v,m)=>assert(v,m);
+ 
+ const sizes=[[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]];
+ for(const [w,h] of sizes){const l=V.violetTreeLayout(w,h),depth=h-l.ground;
+  for(const t of [0,.01,1.5,600,9000])for(const energy of [0,.5,1]){
+   let edge=l.ground;
+   for(let i=0;i<16;i++){const p=V.violetTreeWaterTextureRow(i,16,w,l.ground,depth,t,energy,.8);
+    ok(Object.values(p).every(Number.isFinite)&&p.sx>=0&&p.sx+p.sourceW<=320+1e-8&&p.sy>=0&&p.sy+p.sourceH<=180+1e-8,'valid source texture');
+    ok(Math.abs(p.y-edge)<1e-8&&p.x===0&&p.w===w&&p.h>0,'continuous destination');edge=p.y+p.h;
+    ok(JSON.stringify(p)===JSON.stringify(V.violetTreeWaterTextureRow(i,16,w,l.ground,depth,t,energy,.8)),'deterministic');
+   }ok(Math.abs(edge-h)<1e-8,'whole water region');
+  }
+  const get=(t,e)=>V.violetTreeWaterTextureRow(12,16,w,l.ground,depth,t,e,.8);
+  ok(get(.5,0).sx!==get(1,0).sx,'time movement');ok(get(.5,0).sx!==get(.5,1).sx,'music movement');
+ }
+ const a={width:320,height:180};
+ ok(V.violetTreeWaterAsset({[V.VIOLET_TREE_WATER_ASSET]:a})===a,'actual asset');
+ ok(V.violetTreeWaterAsset({})===null,'legacy fallback');
+ ok(V.violetTreeWaterAsset({[V.VIOLET_TREE_WATER_ASSET]:{width:319,height:180}})===null,'invalid dimensions');
+
+ console.log('Violet tree: independent neural water texture motion and valid source sampling PASS');
 }

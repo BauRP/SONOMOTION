@@ -11,6 +11,8 @@ function rng(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+101390422
 // 73 visible frames + four peak-deduplication frames + six attack lookback frames.
 export const VIOLET_TREE_HISTORY=83,VIOLET_TREE_LEAVES=15;
 export const VIOLET_TREE_LEAF_ASSET='violet-tree-leaves.png',VIOLET_TREE_LEAF_TILE=24;
+export const VIOLET_TREE_WATER_ASSET='violet-tree-water.webp';
+export function violetTreeWaterAsset(images){const a=images?.[VIOLET_TREE_WATER_ASSET];return a&&a.width===320&&a.height===180?a:null;}
 export function violetTreeLeafAtlas(images){const a=images?.[VIOLET_TREE_LEAF_ASSET];return a&&a.width===VIOLET_TREE_LEAVES*VIOLET_TREE_LEAF_TILE&&a.height===VIOLET_TREE_LEAF_TILE?a:null;}
 export function violetTreeEvents(data,t,previous=null){
  if(!data?.n)return [];const off=data.frameOffset??0,end=off+Math.max(0,Math.min(data.n-1,Math.round(t*60)));
@@ -63,6 +65,12 @@ export function violetTreeWaterRipples(events,w,ground,depth,treeW){
  const out=[];for(const e of events||[]){const age=e.age-.045;if(age<=0||age>=1.1)continue;const f=age/1.1,energy=C(e.strength),alpha=.25*energy*smooth(f/.10)*smooth((1-f)/.45);if(alpha<=.001)continue;
   for(let i=0;i<3;i++){const u=f-i*.075;if(u<=0)continue;const y=ground+depth*(.06+.74*u),rx=Math.min(w*.46,treeW*(.055+.45*u)),ry=Math.min(y-ground,depth*(.014+.09*u)),a=alpha*(1-i*.24)*smooth(u/.08);out.push({x:w*.5,y,rx,ry,alpha:a,width:.55+1.15*u});}
  }return out;
+}
+// A photograph of the water surface is deformed independently of the
+// reflection. Guarded horizontal sampling keeps every source pixel valid.
+export function violetTreeWaterTextureRow(i,n,w,ground,depth,t,energy=0,high=0){
+ const f=i/n,end=(i+1)/n,mid=(f+end)*.5,amp=(.007+.025*mid)*(1+.45*C(energy)),shift=amp*Math.sin(t*1.9+mid*12)+.008*C(high)*mid*Math.sin(t*3.1+mid*25),sourceW=320*.88;
+ return {sx:320*(.06+shift),sy:180*f,sourceW,sourceH:180*(end-f),x:0,y:ground+depth*f,w,h:depth*(end-f)};
 }
 export function violetTreeWaterStrip(row,nextDx){const shear=-(nextDx-row.dx)/row.height;return {shear,translate:row.dx+shear*row.y};}
 // Horizontal glints are optically strongest near the center of their own reflection.
@@ -161,7 +169,10 @@ export function createVioletTreeRenderer({stageCanvas}){
   q.setTransform(sx,0,0,sy,0,0);
   for(const p of poses)if(p.depth>=.37)drawLeaf(p);
   c.drawImage(scene,0,0,w,h);c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();c.drawImage(art.water,0,ground,w,depth);
-  const gy=ground*sh/h,steps=64,waterEnergy=violetTreeWaterEnergy(events,s.energy);c.globalCompositeOperation='screen';
+  const gy=ground*sh/h,steps=64,waterEnergy=violetTreeWaterEnergy(events,s.energy);
+  const waterAsset=violetTreeWaterAsset(images);
+  if(waterAsset){c.save();c.globalAlpha=.84;for(let i=0;i<16;i++){const p=violetTreeWaterTextureRow(i,16,w,ground,depth,t,waterEnergy,s.high);c.drawImage(waterAsset,p.sx,p.sy,p.sourceW,p.sourceH,p.x,p.y,p.w,p.h+.25);}c.restore();}
+  c.globalCompositeOperation='screen';
   c.save();c.scale(1,-1);const m=c.getTransform();
   const getRow=i=>violetTreeWaterRow(i,steps,gy,depth,w,t,waterEnergy,ground,s.high);let row=getRow(0);
   for(let i=0;i<steps;i++){const next=getRow(i+1),p=violetTreeWaterStrip(row,next.dx);c.setTransform(m.a,m.b,m.a*p.shear+m.c,m.b*p.shear+m.d,m.a*p.translate+m.e,m.b*p.translate+m.f);c.globalAlpha=C(row.alpha);c.drawImage(scene,0,row.sy,sw,row.sourceH,0,-row.y-row.height,w,row.height+.45);row=next;}
