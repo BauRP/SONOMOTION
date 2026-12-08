@@ -175,6 +175,37 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Shared spectrum and colour input guards PASS');
 }
 
+// Nested render failures must not leak one frame's photo opacity into another.
+{
+ const M=await import('../web/engine.js'),image={width:8,height:8},images={photo:image,alias:image};
+ const preset={scene:'layers',layers:[{type:'image',asset:'photo'},{type:'image',asset:'photo'}]};
+ const model=opacity=>({[M.APPEARANCE]:{photo:{photo:{opacity}}}});
+ function context(draw){
+  const stack=[];
+  return {globalAlpha:1,save(){stack.push(this.globalAlpha);},restore(){this.globalAlpha=stack.pop();},
+   setTransform(){},clearRect(){},translate(){},rotate(){},scale(){},beginPath(){},roundRect(){},clip(){},
+   createLinearGradient(){return {addColorStop(){}};},fillRect(){},drawImage(){draw?.(this.globalAlpha);}};
+ }
+ for(const failure of ['save','restore','draw']){
+  const seen=[],inner=context(()=>{if(failure==='draw')throw Error('inner draw');});
+  if(failure==='save')inner.save=()=>{throw Error('inner save');};
+  if(failure==='restore')inner.restore=()=>{throw Error('inner restore');};
+  const outer=context(alpha=>{
+   seen.push(alpha);
+   if(seen.length===1)assert.throws(()=>M.render(inner,preset,model(90),M.emptySignal(),0,64,36,images),/inner/);
+  });
+  M.render(outer,preset,model(30),M.emptySignal(),0,64,36,images);
+  assert.deepEqual(seen,[.3,.3]);
+  assert.equal(outer.globalAlpha,1);
+ }
+ for(const [photo,expected] of [[{},1],[{photo:{opacity:100}},1],[{photo:{opacity:20}},.2],[{photo:{opacity:20},alias:{opacity:100}},1],[{photo:{opacity:100},alias:{opacity:20}},.2],[{photo:null},1]]){
+  const seen=[],g=context(v=>seen.push(v));
+  M.render(g,preset,{[M.APPEARANCE]:{photo}},M.emptySignal(),0,64,36,images);
+  assert.deepEqual(seen,[expected,expected]);
+ }
+ console.log('Render opacity scope and nested failure recovery PASS');
+}
+
 // A non-adjacent or shortened analysis block must never be treated as adjacent.
 {
  const M=await import('../web/engine.js'),stride=71,n=130,frames=new Float32Array(n*stride);

@@ -3905,9 +3905,10 @@ export function reactionValue(rule,s){
 // Musical colour mixing is deterministic, with no mutable per-frame state.
 const reactionColorCache=new Map();
 function reactionColorChannels(hex){
- if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))return null;
+ if(typeof hex!=='string')return null;
  let channels=reactionColorCache.get(hex);
  if(channels){reactionColorCache.delete(hex);reactionColorCache.set(hex,channels);return channels;}
+ if(!/^#[0-9a-f]{6}$/i.test(hex))return null;
  channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));reactionColorCache.set(hex,channels);
  if(reactionColorCache.size>128)reactionColorCache.delete(reactionColorCache.keys().next().value);
  return channels;
@@ -11306,4 +11307,39 @@ const beamTitle=createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch:()=>
 
 const violetTree=createVioletTreeRenderer({stageCanvas});
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
-export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(ownField(scenes,preset.scene)||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
+const renderSignalChannels=['sub','bass','mid','high','energy','onset','beat','rhythm'];
+// Default photos need no per-frame opacity map. Preserve last-field-wins
+// semantics when multiple fields refer to the same decoded image.
+function renderPhotoOpacity(model,images){
+ const photos=model?.[APPEARANCE]?.photo;
+ let map=null;
+ if(photos)for(const key in photos){
+  if(!Object.hasOwn(photos,key))continue;
+  const image=ownField(images,key);if(!image)continue;
+  const value=photos[key]?.opacity??100,opacity=Number.isFinite(value)?clamp(value/100):1;
+  if(opacity===1){map?.delete(image);continue;}
+  if(!map)map=new Map();
+  map.set(image,opacity);
+ }
+ return map?.size?map:null;
+}
+export function render(ctx,preset,model,signal,t,width,height,images={},options={}){
+ let baseH=720,baseW=width/height*baseH;
+ if(width<height){baseW=720;baseH=height/width*720;}
+ const adjusted={...signal,previewPerformance:options.preview===true};
+ for(const k of renderSignalChannels)adjusted[k]=clamp(finiteSignalValue(signal?.[k])*(preset.reactivity?.[k]??1));
+ adjusted.fx={};
+ for(const [key,rule] of Object.entries(preset.bindings||{}))adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));
+ const previousOpacity=activePhotoOpacity,opacity=renderPhotoOpacity(model,images);
+ // Save before publishing the frame's opacity state. A failed save must not
+ // contaminate a surrounding render; a failed restore must not leak it either.
+ ctx.save();
+ try{
+  activePhotoOpacity=opacity;
+  ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);
+  (ownField(scenes,preset.scene)||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);
+ }finally{
+  activePhotoOpacity=previousOpacity;
+  ctx.restore();
+ }
+}
