@@ -12,6 +12,51 @@ function rng(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+101390422
 export const VIOLET_TREE_HISTORY=83,VIOLET_TREE_LEAVES=15;
 export const VIOLET_TREE_LEAF_ASSET='violet-tree-leaves.png',VIOLET_TREE_LEAF_TILE=24;
 export const VIOLET_TREE_WATER_ASSET='violet-tree-water.webp';
+export const VIOLET_TREE_ART_ASSET='violet-tree-art.webp';
+export function violetTreeArtAsset(images){const a=images?.[VIOLET_TREE_ART_ASSET];return a&&a.width===448&&a.height===224?a:null;}
+export const VIOLET_TREE_ART_RECT=Object.freeze({x:12,y:32,w:876,h:516});
+function artPoint(p){const r=VIOLET_TREE_ART_RECT;return [r.x+p[0]*r.w/896,r.y+p[1]*r.h/448];}
+// Image-traced paths share the same point and time at every fork.
+export function violetTreeGeneratedGraph(){
+ const roots=[
+ [[185,417],[265,400],[323,387],[374,371],[421,367]],
+ [[250,424],[314,410],[372,390],[421,367]],
+ [[319,424],[354,409],[399,388],[421,367]],
+ [[386,425],[406,403],[416,387],[421,367]],
+ [[459,426],[448,406],[433,387],[421,367]],
+ [[527,422],[490,410],[463,390],[421,367]],
+ [[600,419],[547,402],[481,383],[421,367]],
+ [[694,416],[601,407],[531,395],[475,377],[421,367]]];
+ const trunk=[[421,367],[410,344],[407,323],[418,302],[439,282],[464,258],[488,235],[505,205]];
+ const branches=[
+ [4,[[439,282],[415,258],[378,244],[345,234],[291,228],[249,215],[207,198],[170,180],[143,165]]],
+ [5,[[464,258],[433,238],[408,215],[377,190],[346,167],[319,143],[304,119]]],
+ [5,[[464,258],[447,227],[441,202],[438,175],[430,144],[411,119],[395,93]]],
+ [6,[[488,235],[501,195],[506,160],[504,135],[522,109],[552,80]]],
+ [5,[[464,258],[516,244],[555,221],[598,210],[649,206],[699,194],[749,177]]],
+ [4,[[439,282],[485,272],[531,251],[580,238],[628,237],[682,245],[737,249]]],
+ [6,[[488,235],[531,201],[566,180],[599,158],[625,132],[647,112]]],
+ [6,[[488,235],[475,202],[463,166],[465,126],[476,95],[479,65]]]];
+ const edges=[],segments=[],clusters=[];
+ const add=(raw,start,end,w0,w1,kind)=>{
+  const points=raw.map(artPoint),dist=[0];for(let i=1;i<points.length;i++)dist.push(dist[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  const total=dist.at(-1),delays=dist.map(v=>mix(start,end,v/total));delays[0]=start;delays[delays.length-1]=end;
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],e={a,b,start:delays[i-1],end:delays[i],width:mix(w0,w1,(dist[i-1]+dist[i])/(2*total)),kind};edges.push(e);
+   const n=Math.max(1,Math.ceil((dist[i]-dist[i-1])/7));for(let j=0;j<n;j++){const lo=j/n,hi=(j+1)/n;segments.push({a:pt(a,b,lo),b:pt(a,b,hi),delay:mix(e.start,e.end,(lo+hi)*.5),width:e.width,kind});}
+  }return delays;
+ };
+ roots.forEach(raw=>add(raw,0,.22,3,12,'root'));
+ const times=add(trunk,.22,.71,29,11,'trunk');
+ branches.forEach(([node,raw],i)=>{
+  const end=.90+.10*((i*3)%8)/7,delays=add(raw,times[node],end,13,2.2,'branch'),tip=artPoint(raw.at(-1));clusters.push({x:tip[0],y:tip[1],r:26,delay:end});
+  const j=raw.length-3,o=raw[j],v=raw[j+1],dx=v[0]-o[0],dy=v[1]-o[1],length=Math.hypot(dx,dy)||1,side=i%2?-1:1;
+  const t=[Math.max(85,Math.min(810,o[0]+dx/length*25-side*dy/length*26)),Math.max(48,Math.min(255,o[1]+dy/length*25+side*dx/length*26))],m=pt(o,t,.55),arrival=Math.min(1,Math.max(delays[j]+.06,end+.035));
+  add([o,m,t],delays[j],arrival,4.3,1.5,'twig');const b=artPoint(t);clusters.push({x:b[0],y:b[1],r:21,delay:arrival});
+ });
+ return {edges,segments,clusters};
+}
+const GENERATED_G=violetTreeGeneratedGraph();
 export function violetTreeWaterAsset(images){const a=images?.[VIOLET_TREE_WATER_ASSET];return a&&a.width===320&&a.height===180?a:null;}
 export function violetTreeLeafAtlas(images){const a=images?.[VIOLET_TREE_LEAF_ASSET];return a&&a.width===VIOLET_TREE_LEAVES*VIOLET_TREE_LEAF_TILE&&a.height===VIOLET_TREE_LEAF_TILE?a:null;}
 export function violetTreeEvents(data,t,previous=null){
@@ -45,10 +90,10 @@ const SEGMENTS=G.edges.flatMap(e=>{const n=Math.max(4,Math.ceil(Math.hypot(e.b[0
 export function violetTreeVeins(e){if(e.width<9||e.kind==='twig')return [];const dx=e.b[0]-e.a[0],dy=e.b[1]-e.a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;return [-1,1].map(side=>{const shift=e.width*(.12+.055*Math.sin(e.delay*31+side))*side,end=shift*(.82+.12*Math.cos(e.delay*27));return {a:[e.a[0]+nx*shift,e.a[1]+ny*shift],b:[e.b[0]+nx*end,e.b[1]+ny*end],delay:e.delay,width:e.width,kind:e.kind};});}
 const VEINS=new Map(SEGMENTS.filter(e=>e.width>=9&&e.kind!=='twig').map(e=>[e,violetTreeVeins(e)]));
 export const VIOLET_TREE_LIGHT_BINS=16;
-function visitVioletTreeLight(events,mid,emit){if(!events?.length)return;const branchGain=1+.22*C(mid);for(const e of SEGMENTS){const v=C(violetTreePulse(events,e.delay)*(e.kind==='branch'||e.kind==='twig'?branchGain:1));if(v>.012)emit(Math.min(VIOLET_TREE_LIGHT_BINS-1,Math.floor(v*VIOLET_TREE_LIGHT_BINS)),e);}}
+function visitVioletTreeLight(events,mid,emit,segments=SEGMENTS){if(!events?.length)return;const branchGain=1+.22*C(mid);for(const e of segments){const v=C(violetTreePulse(events,e.delay)*(e.kind==='branch'||e.kind==='twig'?branchGain:1));if(v>.012)emit(Math.min(VIOLET_TREE_LIGHT_BINS-1,Math.floor(v*VIOLET_TREE_LIGHT_BINS)),e);}}
 export function violetTreeLightBins(events,mid=0){const bins=Array.from({length:VIOLET_TREE_LIGHT_BINS},()=>[]);visitVioletTreeLight(events,mid,(i,e)=>bins[i].push(e));return bins;}
 export function violetTreeLightWidths(e){return e.width>=24?[12,5.8,2.1]:e.width>=6?[7.5,3.8,1.35]:[3.8,1.9,.75];}
-export function violetTreeLightGroups(events,mid=0){const groups=Array.from({length:VIOLET_TREE_LIGHT_BINS},()=>[[],[],[]]);visitVioletTreeLight(events,mid,(i,e)=>groups[i][e.width>=24?2:e.width>=6?1:0].push(e));return groups;}
+export function violetTreeLightGroups(events,mid=0,segments=SEGMENTS){const groups=Array.from({length:VIOLET_TREE_LIGHT_BINS},()=>[[],[],[]]);visitVioletTreeLight(events,mid,(i,e)=>groups[i][e.width>=24?2:e.width>=6?1:0].push(e),segments);return groups;}
 export function violetTreeSway(y,t,treeW=900){return Math.sin(t*.85+y*.013)*treeW*.005*Math.pow(C(1-y/548),1.6);}
 // Linear shear between shared strip boundaries prevents staircase artifacts.
 export function violetTreeSwayStrip(i,n,t,treeW,treeH,top){const y=i*H/n,end=(i+1)*H/n,dy=top+y/H*treeH,height=(end-y)/H*treeH,offset=violetTreeSway(y,t,treeW),next=violetTreeSway(end,t,treeW);return {y,sourceH:end-y,dy,height,offset,shear:(next-offset)/height};}
@@ -76,13 +121,14 @@ export function violetTreeWaterStrip(row,nextDx){const shear=-(nextDx-row.dx)/ro
 // Horizontal glints are optically strongest near the center of their own reflection.
 export function violetTreeWaterGlint(i,n,w,ground,depth,t,energy,high,bands){const f=(i+.5)/n,y=ground+depth*f,phase=i*9.91,x=w*(.5+.32*Math.sin(phase)+.024*f*Math.sin(t*.72+phase)),len=w*(.012+.09*f)*(.72+.28*Math.sin(t*1.8+i)),local=C(bands?.[Math.min(127,Math.floor(x/w*128))]);return {x,y,len:Math.min(len,x,w-x),alpha:.025+.085*(1-f)*C(energy)+.055*(1-f)*C(high)*local,width:.6+f*1.2};}
 export function violetTreeBarStyle(value,shape,maxH){const v=C(value),h=Math.max(.7,maxH*v*shape);return {height:h,alpha:.32+.68*v,haloAlpha:v*.33,haloWidth:1.6+v*1.1};}
-function leafSeed(i){const R=rng(793+i*4321),o=G.clusters[Math.floor(R()*G.clusters.length)],depth=R(),life=6.5+R()*6.4-depth*2.1;return {i,o,depth,life,phase:R()*life,dx:(R()-.5)*155,spin:(R()-.5)*4.4,rate:.65+R()*.85,size:3.5+depth*7+R()*2.5,drift:9+R()*18,tilt:.7+R()*.6};}
-const LEAF_PLANS=Array.from({length:55},(_,i)=>leafSeed(i)),LEAF_ORDER=LEAF_PLANS.slice().sort((a,b)=>a.depth-b.depth);
+function leafSeed(i,clusters=G.clusters){const R=rng(793+i*4321),o=clusters[Math.floor(R()*clusters.length)],depth=R(),life=6.5+R()*6.4-depth*2.1;return {i,o,depth,life,phase:R()*life,dx:(R()-.5)*155,spin:(R()-.5)*4.4,rate:.65+R()*.85,size:3.5+depth*7+R()*2.5,drift:9+R()*18,tilt:.7+R()*.6};}
+const LEAF_PLANS=Array.from({length:55},(_,i)=>leafSeed(i)),LEAF_ORDER=LEAF_PLANS.slice().sort((a,b)=>a.depth-b.depth),GENERATED_LEAF_PLANS=Array.from({length:55},(_,i)=>leafSeed(i,GENERATED_G.clusters)),GENERATED_LEAF_ORDER=GENERATED_LEAF_PLANS.slice().sort((a,b)=>a.depth-b.depth);
+function getLeafPlan(i,generated){return generated?(GENERATED_LEAF_PLANS[i]??leafSeed(i,GENERATED_G.clusters)):(LEAF_PLANS[i]??leafSeed(i));}
 // Each deterministic flight has its own release point, breeze, flutter and spin.
-export function violetTreeLeafFlight(i,t){const p=LEAF_PLANS[i]??leafSeed(i),cycle=Math.floor((t+p.phase)/p.life),age=((t+p.phase)%p.life+p.life)%p.life,R=rng(Math.imul(i+1,1640531527)^Math.imul(cycle|0,2246822519)),a=R()*TAU,r=.18+.47*R(),x=p.o.x+Math.cos(a)*p.o.r*r,y=p.o.y+Math.sin(a)*p.o.r*r*.55;
+export function violetTreeLeafFlight(i,t,generated=false){const p=getLeafPlan(i,generated),cycle=Math.floor((t+p.phase)/p.life),age=((t+p.phase)%p.life+p.life)%p.life,R=rng(Math.imul(i+1,1640531527)^Math.imul(cycle|0,2246822519)),a=R()*TAU,r=.18+.47*R(),x=p.o.x+Math.cos(a)*p.o.r*r,y=p.o.y+Math.sin(a)*p.o.r*r*.55;
  const strip=Math.min(27,Math.max(0,Math.floor(y*28/H))),pose=violetTreeSwayStrip(strip,28,t-age,W,H,0),startX=x+pose.offset+pose.shear*(y-pose.dy),targetX=Math.max(44,Math.min(W-44,startX+p.dx+(R()-.5)*70));
  return {cycle,age,f:age/p.life,startX,startY:y,targetX,phase:R()*TAU,flutter:.75+R()*.5,spinGain:.75+R()*.5,sizeGain:.9+R()*.2};}
-export function violetTreeLeafPose(i,t){const {depth,spin,rate,size,drift,tilt}=LEAF_PLANS[i]??leafSeed(i),p=violetTreeLeafFlight(i,t),{age,f,phase}=p,travel=mix(p.startX,p.targetX,smooth(f)),margin=Math.max(0,Math.min(travel-12,W-12-travel)),wind=Math.sin(age*rate*p.flutter+phase)*Math.min(drift,margin)*Math.sin(Math.PI*f)**.7,drop=C(Math.pow(f,1.05+depth*.24)+.009*Math.sin(age*2.1+phase)*Math.sin(Math.PI*f));
+export function violetTreeLeafPose(i,t,generated=false){const {depth,spin,rate,size,drift,tilt}=getLeafPlan(i,generated),p=violetTreeLeafFlight(i,t,generated),{age,f,phase}=p,travel=mix(p.startX,p.targetX,smooth(f)),margin=Math.max(0,Math.min(travel-12,W-12-travel)),wind=Math.sin(age*rate*p.flutter+phase)*Math.min(drift,margin)*Math.sin(Math.PI*f)**.7,drop=C(Math.pow(f,1.05+depth*.24)+.009*Math.sin(age*2.1+phase)*Math.sin(Math.PI*f));
  return {x:travel+wind,y:mix(p.startY,548,drop),angle:phase+spin*p.spinGain*age+Math.sin(age*2+phase)*.8,alpha:smooth(f*10)*smooth((1-f)*9)*(.42+.53*depth),size:size*p.sizeGain,type:i%15,flip:.20+.80*Math.abs(Math.cos(age*(1.4+depth)*tilt*p.flutter+phase)),depth};}
 function line(g,a,b){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}
 function rad(g,x,y,r,a,b){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,a);q.addColorStop(1,b);return q;}
@@ -120,7 +166,7 @@ function paintBarkGrain(g,e,index){g.save();barkRibbonPath(g,e,-.88,.88);g.clip(
 function paintBlossoms(g,clusters){const R=rng(934851);for(const o of clusters){const spread=o.r;for(let k=0;k<24;k++){const a=R()*TAU,f=Math.sqrt(R()),x=o.x+Math.cos(a)*spread*f*1.10,y=o.y+Math.sin(a)*spread*f*.55;g.fillStyle=colors[Math.floor(R()*3)];g.beginPath();g.ellipse(x,y,2+R()*8,1.5+R()*5,a,0,TAU);g.fill();}for(let k=0;k<174;k++){const a=R()*TAU,f=Math.sqrt(R()),j=.83+.17*Math.sin(a*5+o.x*.03),x=o.x+Math.cos(a)*spread*f*1.17*j,y=o.y+Math.sin(a)*spread*f*.65*j,r=.65+R()*2.8,p=4+(k%3===0?1:0),shade=Math.min(7,Math.floor(2+R()*4.6+(1-f)*1.0+(y<o.y?1.0:0)));g.fillStyle=colors[shade];g.beginPath();for(let i=0;i<p;i++){const z=a+i*TAU/p,px=x+Math.cos(z)*r*.59,py=y+Math.sin(z)*r*.59;g.moveTo(px+Math.cos(z)*r*.64,py+Math.sin(z)*r*.64);g.ellipse(px,py,r*.64,r*(.28+.035*((i+k)%4)),z,0,TAU);}g.fill();if(k%6===0){g.fillStyle=shade>4?'#ffe2ff':'#c58de5';g.beginPath();g.ellipse(x,y,.32+r*.10,.23+r*.07,a,0,TAU);g.fill();}}}}
 export {barkSection as violetTreeBarkSection};
 export function createVioletTreeRenderer({stageCanvas}){
- const layer=(c,w=W,h=H)=>stageCanvas(c,w,h);let art=null,lit=null,scene=null,crownLight=null;
+ const layer=(c,w=W,h=H)=>stageCanvas(c,w,h);let art=null,lit=null,scene=null,crownLight=null,generated=null;
  function make(c){
   const tree=layer(c),g=tree.getContext('2d'),roots=layer(c),rg=roots.getContext('2d'),crown=layer(c),cg=crown.getContext('2d'),water=layer(c,900,220),wg=water.getContext('2d'),sky=layer(c),sg=sky.getContext('2d'),leaves=layer(c,720,48),lg=leaves.getContext('2d'),bars=layer(c,20,160),bg=bars.getContext('2d'),glow=layer(c,128,128),gg=glow.getContext('2d'),R=rng(49871);
   let a=sg.createLinearGradient(0,0,0,H);a.addColorStop(0,'#030207');a.addColorStop(.62,'#090411');a.addColorStop(1,'#1a0b29');sg.fillStyle=a;sg.fillRect(0,0,W,H);sg.fillStyle=rad(sg,450,425,370,'#7140a27a','#00000000');sg.fillRect(0,0,W,H);sg.fillStyle=rad(sg,450,300,190,'#a65cf23a','#00000000');sg.fillRect(0,0,W,H);
@@ -129,6 +175,7 @@ export function createVioletTreeRenderer({stageCanvas}){
   for(let i=0;i<800;i++){const y=R()*220,x=R()*900,len=4+R()*(12+y*.31);wg.globalAlpha=.018+R()*.085;wg.strokeStyle=i%3?'#a579c8':'#efb5ff';wg.lineWidth=.3+y*.008;line(wg,[x,y],[x+len,y+(R()-.5)*.8]);}wg.globalAlpha=1;
   const soil=g.createRadialGradient(450,522,18,450,532,260);soil.addColorStop(0,'#38213f');soil.addColorStop(.55,'#22132c');soil.addColorStop(1,'#09070e');g.fillStyle=soil;g.beginPath();g.moveTo(175,542);for(let j=0;j<=56;j++){const u=j/56,x=175+550*u,m=Math.sin(Math.PI*u),y=542-m*(12+12*Math.pow(m,4)+2.5*Math.sin(j*.91)+1.5*Math.cos(j*1.91));g.lineTo(x,y);}g.quadraticCurveTo(450,554,175,542);g.fill();
   for(let i=0;i<620;i++){const x=185+R()*530,m=Math.sin(Math.PI*(x-175)/550),y=542-R()*m*(11+11*Math.pow(m,4));g.fillStyle=i%5?'#281731':'#704378';g.globalAlpha=.28+R()*.55;g.beginPath();g.ellipse(x,y,1+R()*3,.4+R()*1.1,0,0,TAU);g.fill();}g.globalAlpha=1;
+  const island=layer(c);island.getContext('2d').drawImage(tree,0,0);
   // Dark connected underpainting closes fork junctions before tapered bark ribbons.
   for(const e of G.edges){g.lineCap='round';g.strokeStyle='#100917';g.lineWidth=e.width*.72+2;edgePath(g,e);}
   for(let i=0;i<G.edges.length;i++){const e=G.edges[i];paintBark(g,e);paintBarkGrain(g,e,i);rg.strokeStyle='#b16bfa32';rg.lineWidth=Math.max(.55,e.width*.070);rg.lineCap='round';edgePath(rg,e);}
@@ -136,7 +183,28 @@ export function createVioletTreeRenderer({stageCanvas}){
   for(let i=0;i<15;i++){const R=rng(127+i*171),a=8+R()*9,b=4+R()*5;lg.save();lg.translate(i*48+24,24);lg.rotate((R()-.5)*.9);const grad=lg.createLinearGradient(-a,-b,a,b);grad.addColorStop(0,'#f3c1ff');grad.addColorStop(.45,colors[4+i%3]);grad.addColorStop(1,'#68358f');lg.fillStyle=grad;lg.beginPath();lg.moveTo(-a,0);lg.bezierCurveTo(-a*(.25+.035*i),-b*(.8+R()),a*(i%3===0?.22:.78),-b*(i%5===0?1.6:1),a,0);lg.bezierCurveTo(a*(i%4===0?.78:.23),b*(.8+R()),-a*.65,b*(.65+.11*(i%5)),-a,0);lg.fill();lg.save();lg.clip();lg.strokeStyle='#54245c55';lg.lineWidth=.65;for(let k=1;k<=4;k++){const x=-a+2*a*k/5,span=b*(.35+.48*Math.sin(Math.PI*k/5));lg.beginPath();lg.moveTo(x,0);lg.quadraticCurveTo(x+a*.18,-span*.45,x+a*.27,-span);lg.moveTo(x,0);lg.quadraticCurveTo(x+a*.15,span*.45,x+a*.23,span);lg.stroke();}lg.strokeStyle='#f7d6fa77';lg.lineWidth=.65;lg.beginPath();lg.moveTo(-a*.75,0);lg.quadraticCurveTo(0,b*.10,a*.7,0);lg.stroke();lg.restore();lg.restore();}
   a=bg.createLinearGradient(0,0,20,0);a.addColorStop(0,'#bc6bec00');a.addColorStop(.27,'#d99affbd');a.addColorStop(.39,'#f9dfff');a.addColorStop(.5,'#fff8ff');a.addColorStop(.61,'#f9dfff');a.addColorStop(.73,'#d99affbd');a.addColorStop(1,'#bc6bec00');bg.fillStyle=a;bg.fillRect(0,0,20,160);
   gg.fillStyle=rad(gg,64,64,64,'#f3c5ff','#e1a6ff00');gg.fillRect(0,0,128,128);
-  return {tree,roots,crown,water,sky,leaves,bars,glow};
+  return {tree,roots,crown,water,sky,leaves,bars,glow,island};
+ }
+ function generatedGlow(mask,events,s,ambient=false){
+  const z=crownLight.getContext('2d');z.clearRect(0,0,W,H);z.save();z.lineCap='round';z.lineJoin='round';z.globalCompositeOperation='screen';
+  if(ambient){z.beginPath();for(const e of GENERATED_G.segments){z.moveTo(...e.a);z.lineTo(...e.b);}z.strokeStyle='#bc70f3';z.lineWidth=1.0;z.globalAlpha=.13;z.stroke();}
+  else{
+   const bins=violetTreeLightGroups(events,s.mid,GENERATED_G.segments);
+   for(let i=0;i<bins.length;i++){const v=(i+.5)/bins.length;for(const group of bins[i]){
+    if(!group.length)continue;const widths=violetTreeLightWidths(group[0]);z.beginPath();for(const e of group){z.moveTo(...e.a);z.lineTo(...e.b);}
+    z.strokeStyle='#9b42e9';z.lineWidth=widths[0]*.80;z.globalAlpha=v*.26;z.stroke();z.strokeStyle='#d482ff';z.lineWidth=widths[1]*.78;z.globalAlpha=v*.66;z.stroke();z.strokeStyle='#ffecff';z.lineWidth=widths[2]*.8;z.globalAlpha=v*.95;z.stroke();
+    const thick=group.filter(e=>e.width>=9&&e.kind!=='twig');if(thick.length){z.beginPath();for(const e of thick)for(const f of violetTreeVeins(e)){z.moveTo(...f.a);z.lineTo(...f.b);}z.strokeStyle='#df9bff';z.lineWidth=.65;z.globalAlpha=v*.4;z.stroke();}
+   }}
+   GENERATED_G.clusters.forEach((o,i)=>{const v=violetTreeCrownLevel(o,events,s,i);if(v>.012){z.globalAlpha=v*.66;z.drawImage(art.glow,o.x-o.r*1.45,o.y-o.r*1.45,o.r*2.9,o.r*2.9);}});
+  }z.restore();
+  z.save();z.globalCompositeOperation='destination-in';z.drawImage(mask,0,0);z.restore();
+ }
+ function generatedTree(c,image){
+  if(generated?.image===image)return generated;
+  const mask=layer(c),rest=layer(c),r=VIOLET_TREE_ART_RECT,m=mask.getContext('2d'),g=rest.getContext('2d');
+  m.drawImage(image,r.x,r.y,r.w,r.h);g.drawImage(art.island,0,0);g.drawImage(mask,0,0);
+  generatedGlow(mask,[],{},true);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();
+  generated={image,mask,rest};return generated;
  }
  return function(c,w,h,s,t,_model,images){
   if(!art){art=make(c);lit=layer(c);crownLight=layer(c);art.bark=layer(c);const bark=art.bark.getContext('2d');bark.drawImage(art.tree,0,0);bark.drawImage(art.roots,0,0);art.rest=layer(c);const rest=art.rest.getContext('2d');rest.drawImage(art.bark,0,0);rest.drawImage(art.crown,0,0);}
@@ -147,7 +215,9 @@ export function createVioletTreeRenderer({stageCanvas}){
   q.save();q.globalCompositeOperation='screen';q.fillStyle='#d6a3ec';q.globalAlpha=.55;q.fillRect(0,barGround-1,w,1);
   for(let i=0;i<128;i++){const x=(i+.5)*bw,bar=violetTreeBarStyle(a[i],BAR_SHAPE[i],maxH);if(bar.haloAlpha>.006){q.globalAlpha=bar.haloAlpha;q.drawImage(art.bars,x-bw*bar.haloWidth/2,barGround-bar.height,bw*bar.haloWidth,bar.height);}q.globalAlpha=bar.alpha;q.drawImage(art.bars,x-bw*.43,barGround-bar.height,bw*.86,bar.height);}q.restore();
   const strength=C(Math.max(s.bass||0,s.beat||0,s.onset||0)),events=s.violetTreeEvents??(strength>.15?[{age:.16,strength},{age:.64,strength:strength*.7}]:[]);let treeFrame=art.rest;
-  if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(art.bark,0,0);
+  const generatedImage=violetTreeArtAsset(images),gen=generatedImage?generatedTree(c,generatedImage):null;
+  if(gen){treeFrame=gen.rest;if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(gen.rest,0,0);generatedGlow(gen.mask,events,s);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();}}
+  else if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(art.bark,0,0);
   const bins=events.length?violetTreeLightGroups(events,s.mid):[];
   if(events.length){g.save();g.globalCompositeOperation='screen';g.lineCap='round';
    for(let i=0;i<bins.length;i++){const v=(i+.5)/bins.length;for(const group of bins[i]){if(!group.length)continue;const widths=violetTreeLightWidths(group[0]);g.beginPath();for(const e of group){g.moveTo(...e.a);g.lineTo(...e.b);}
@@ -162,7 +232,7 @@ export function createVioletTreeRenderer({stageCanvas}){
   }
   const generatedLeaves=violetTreeLeafAtlas(images),leafAtlas=generatedLeaves||art.leaves,leafTile=generatedLeaves?VIOLET_TREE_LEAF_TILE:48;
   const drawLeaf=p=>{if(p.alpha<=.001)return;const z=p.size*treeW/W*.86;q.save();q.translate(left+p.x/W*treeW,top+p.y/H*treeH);q.rotate(p.angle);q.globalAlpha=p.alpha;q.scale(p.flip,1);q.drawImage(leafAtlas,p.type*leafTile,0,leafTile,leafTile,-z,-z,z*2,z*2);q.restore();};
-  const poses=LEAF_ORDER.map(p=>violetTreeLeafPose(p.i,t));
+  const poses=(gen?GENERATED_LEAF_ORDER:LEAF_ORDER).map(p=>violetTreeLeafPose(p.i,t,!!gen));
   for(const p of poses)if(p.depth<.37)drawLeaf(p);
   const sx=sw/w,sy=sh/h;
   for(let i=0;i<28;i++){const p=violetTreeSwayStrip(i,28,t,treeW,treeH,top);q.setTransform(sx,0,sx*p.shear,sy,sx*(p.offset-p.shear*p.dy),0);q.drawImage(treeFrame,0,p.y,W,p.sourceH,left,p.dy,treeW,p.height+.35);}
