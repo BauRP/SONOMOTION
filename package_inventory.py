@@ -7,7 +7,7 @@ import sys
 import os
 import tempfile
 import zipfile
-import struct
+from windows_payload import DESKTOP_REQUIRED, verify_desktop_payload, verify_windows_executable
 import candidate_bundle
 from server import read_preset
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, ffmpeg_upstream_identity, REQUIRED_NOTICE_PACKAGES, NOTICE_SCHEMA
@@ -17,7 +17,7 @@ STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'clu
          '05-halo':'halo','06-hud':'hud','07-miami':'miami','08-avatar':'avatar',
          '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch',
          '11-paper':'paper','12-prism':'prism','14-lake':'lake','15-christmas':'christmas','16-snow-forest':'snowForest','17-backstage':'backstage','18-electric':'electric','19-dark-waters':'darkWaters','20-white-relief':'whiteRelief','21-amber-tunnel':'amberTunnel','22-silver-orbit':'silverOrbit','23-chrome-dj':'chromeDj','24-turbine-corridor':'turbineCorridor','25-night-drive':'nightDrive','26-moon-drift':'moonDrift','27-midnight-lyrics':'midnightLyrics','28-moonlit-resonance':'moonlitResonance','29-alpine-resonance':'alpineResonance','30-storm-haze':'stormHaze','31-mystic-candle':'mysticCandle','32-blue-rock':'blueRock','33-neon-hex':'neonHex','34-retro-lights':'retroLights','35-sunset-vinyl':'sunsetVinyl','36-crimson-vinyl':'crimsonVinyl','37-cyan-crowd':'cyanCrowd','38-violet-orbit':'violetOrbit','39-santa-beat':'santaBeat','40-digital-floor':'digitalFloor','41-alien-chamber':'alienChamber','42-film-dolls':'filmDolls','43-neon-dance':'neonDance','44-thunder-letters':'thunderLetters','45-beam-title':'beamTitle','46-violet-tree':'violetTree'}
-REQUIRED = ('SONOMOTION.exe', '_internal/ffmpeg.exe', '_internal/web/index.html',
+REQUIRED = DESKTOP_REQUIRED + ('_internal/ffmpeg.exe', '_internal/web/index.html',
             '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/beam_title.js', '_internal/web/violet_tree.js', '_internal/web/audio-worker.js',
             '_internal/web/export-pipeline.js', '_internal/web/audio-mix.js', '_internal/web/style.css', '_internal/web/sonomotion.png',
             'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'THIRD-PARTY-NOTICES/ffmpeg-provenance.json', 'README.md')
@@ -104,37 +104,14 @@ def verify_ffmpeg_provenance(root):
         raise ValueError('Invalid FFmpeg provenance: ' + str(exc)) from exc
 
 
-def verify_windows_executable(path):
-    # PE/COFF header and optional header must describe an AMD64 executable,
-    # not a DLL, a 32-bit program, or a truncated/renamed payload.
-    size = path.stat().st_size
-    with path.open('rb') as stream:
-        dos = stream.read(64)
-        if len(dos) != 64 or dos[:2] != b'MZ':
-            raise ValueError('Invalid Windows executable: ' + path.name)
-        offset = struct.unpack_from('<I', dos, 60)[0]
-        if offset < 64 or offset > min(size - 26, 1024 * 1024):
-            raise ValueError('Invalid PE header offset: ' + path.name)
-        stream.seek(offset)
-        pe = stream.read(26)
-        if len(pe) != 26 or pe[:4] != bytes((80, 69, 0, 0)):
-            raise ValueError('Invalid PE signature: ' + path.name)
-        machine, sections, _, _, _, optional_size, flags = struct.unpack_from('<HHIIIHH', pe, 4)
-        magic = struct.unpack_from('<H', pe, 24)[0]
-        if (machine != 0x8664 or magic != 0x20b or not 1 <= sections <= 96
-                or optional_size < 112 or not flags & 0x0002 or flags & 0x2000
-                or offset + 24 + optional_size + sections * 40 > size):
-            raise ValueError('Expected complete Windows x64 executable: ' + path.name)
-
-
 def inventory(root):
     root = Path(root)
     for name in REQUIRED:
         path = root / name
-        if not path.is_file() or path.stat().st_size == 0:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
             raise ValueError('Missing or empty portable file: ' + name)
-    for name in ('SONOMOTION.exe', '_internal/ffmpeg.exe'):
-        verify_windows_executable(root / name)
+    verify_desktop_payload(root)
+    verify_windows_executable(root / '_internal/ffmpeg.exe')
     verify_notice_references(root)
     verify_ffmpeg_provenance(root)
     presets = list((root / '_internal/Визуализации').glob('*.mvpreset'))

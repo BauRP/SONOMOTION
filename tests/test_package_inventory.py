@@ -8,6 +8,7 @@ import hashlib
 import base64
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from candidate_bundle import PUBLIC_SOURCE_EVIDENCE, PUBLIC_SOURCE_NOTICE
+from windows_payload import DESKTOP_REQUIRED
 from package_inventory import REQUIRED, MANIFEST, STOCK, verify_ffmpeg_provenance, write_inventory, verify_inventory
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, FFMPEG_UPSTREAM, ffmpeg_upstream_identity
 
@@ -44,8 +45,8 @@ with tempfile.TemporaryDirectory() as tmp:
         struct.pack_into('<H', result, 88, magic)
         assert len(result) == 512 and result[64:68].hex() == '50450000'
         return bytes(result)
-    for name in ('SONOMOTION.exe', '_internal/ffmpeg.exe'):
-        (root / name).write_bytes(pe_fixture())
+    for name in (*DESKTOP_REQUIRED, '_internal/ffmpeg.exe'):
+        (root / name).write_bytes(pe_fixture(flags=0x2002 if name.endswith('.dll') else 2))
     notices = root / 'THIRD-PARTY-NOTICES'
     for name in ('pyinstaller', 'imageio-ffmpeg'):
         (notices / name).mkdir()
@@ -76,6 +77,22 @@ with tempfile.TemporaryDirectory() as tmp:
         stock(preset)
     original = write_inventory(root)
     verify_inventory(root)
+    # Rebuilding a manifest must never certify a missing or damaged launcher dependency.
+    for name in DESKTOP_REQUIRED:
+        component = root / name
+        saved = component.read_bytes()
+        for invalid in (None, b'', b'not PE'):
+            if invalid is None: component.unlink()
+            else: component.write_bytes(invalid)
+            try:
+                write_inventory(root)
+            except ValueError as exc:
+                assert name in str(exc), exc
+            else:
+                raise AssertionError('Certified invalid desktop component: ' + name)
+            finally:
+                component.write_bytes(saved)
+        verify_inventory(root)
     (notices / PUBLIC_SOURCE_NOTICE).write_text('Another binary', encoding='utf-8')
     (notices / PUBLIC_SOURCE_EVIDENCE).write_text('{}', encoding='utf-8')
     reject_origin(root, 'Missing or incompatible public source notice and evidence')

@@ -25,6 +25,7 @@ on:
       - 'prepare_fonts.py'
       - 'collect_notices.py'
       - 'package_inventory.py'
+      - 'windows_payload.py'
       - 'candidate_bundle.py'
       - 'requirements-windows-ffmpeg.txt'
       - 'licenses/FFmpeg-LICENSE.txt'
@@ -132,7 +133,7 @@ jobs:
           sha256sum Визуализации/*.mvpreset > /tmp/sono-presets.sha256
           python make_presets.py
           sha256sum -c /tmp/sono-presets.sha256
-          python -m compileall -q server.py make_presets.py audio_preview.py upload_stream.py export_frames.py disk_budget.py collect_notices.py package_inventory.py candidate_bundle.py profile_lock.py
+          python -m compileall -q server.py make_presets.py audio_preview.py upload_stream.py export_frames.py disk_budget.py collect_notices.py package_inventory.py windows_payload.py candidate_bundle.py profile_lock.py
           node --check web/engine.js
           node --check web/app.js
           node --check web/audio-worker.js
@@ -165,6 +166,7 @@ jobs:
           python tests/test_upload_stream.py
           python tests/test_export_cancel.py
           python tests/test_ffmpeg_status.py
+          python tests/test_windows_payload.py
           python tests/test_package_inventory.py
           python tests/test_candidate_bundle.py
       - name: Real MP4 and browser workflow
@@ -285,6 +287,8 @@ jobs:
           if ($sdkNotices.Count -eq 0) { throw 'WebView2 SDK notices missing' }
           New-Item -ItemType Directory -Path dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2 -Force | Out-Null
           $sdkNotices | Copy-Item -Destination dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2
+          python tests/test_windows_payload.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py write dist/SONOMOTION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py verify dist/SONOMOTION
