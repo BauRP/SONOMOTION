@@ -3792,3 +3792,31 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  }
  console.log('Beam metal: measured smooth spectrum, live title gap, optical profiles and contact shadow PASS');
 }
+
+{
+ const {beamTitleEnvelope,beamTitleCellPlan,beamTitleLayout,createBeamTitleGlyphCache}=await import('../web/beam_title.js');
+ const {FontLibrary}=createRequire(import.meta.url)('skia-canvas');
+ if(process.env.CI)assert(FontLibrary.has('SonoFont-oswald'),'Native shipped font must have been registered');
+ for(let k=0;k<64;k++){
+  const a=Array(64).fill(0);a[k]=.8;const b=beamTitleEnvelope(a);assert.equal(b[k],.8);
+  for(let i=0;i<64;i++){assert(b[i]>=a[i]&&b[i]<=.8);assert(Math.abs(i-k)>4?b[i]===0:b[i]>0);}
+ }
+ assert(beamTitleEnvelope(Array(64).fill(0)).every(x=>!x));
+ const glyphs=createBeamTitleGlyphCache({stageCanvas:(_c,w,h)=>new Canvas(w,h),fontEpoch:()=>0});
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){
+  const l=beamTitleLayout(w,h),aspect=l.title.w/l.title.h;
+  for(const r of [.1,.2,.35,.65,.8,1,1.6,2,3,4,5,8,12]){
+   const a=Math.min(aspect,r*1.22),p=beamTitleCellPlan(960,240,a);assert(Math.abs(p.halfX*a/4/p.halfY-1)<.001);assert(p.stepX>p.rimX*2);
+  }
+  for(const text of ['SONOMOTION','SonoMotion','Русский текст','Қазақша ӘҒҚҢӨҰҮҺІ','I','A','Один длинный текст English Қазақша','']){
+   const g=glyphs(null,text,'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif',null,aspect);
+   if(!text){assert.equal(g,null);continue;}
+   assert(g);assert(g.emitters.length<=28);if(text==='SONOMOTION')assert(g.emitters.length>0);
+   const back=g.back.getContext('2d').getImageData(0,0,960,240).data,front=g.front.getContext('2d').getImageData(0,0,960,240).data,holes=g.holes.getContext('2d').getImageData(0,0,960,240).data;
+   for(let i=3;i<holes.length;i+=4)if(holes[i]>220){assert(back[i]>220,'Hole remains in opaque glyph');assert(front[i]<=35,'Bevel cannot cover hole');}
+   for(const p of g.emitters){const i=(Math.floor(p.y*240)*960+Math.floor(p.x*960))*4+3;assert(holes[i]>220,'Emitter corresponds to real opening');}
+   assert.equal(glyphs(null,text,'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif',null,aspect),g,'Cached identical mask');
+  }
+ }
+ console.log('Beam metal: native perforated glyphs, physical cell proportions and broad measured spectrum PASS');
+}

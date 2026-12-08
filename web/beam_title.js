@@ -29,8 +29,20 @@ export function beamTitleFloorProjection(l,v){
 }
 // Preserve measured peak heights while removing the sharp polygonal joints.
 // Both ends return to the horizon; the editable title determines the actual gap.
+export function beamTitleEnvelope(a){
+ const weights=[1,.82,.50,.23,.075];
+ return Array.from({length:64},(_,i)=>{
+  let v=0;for(let j=Math.max(0,i-4);j<=Math.min(63,i+4);j++)v=Math.max(v,C(a[j])*weights[Math.abs(j-i)]);
+  return v;
+ });
+}
+// A physical square in the displayed title, even for short words and narrow layouts.
+export function beamTitleCellPlan(w,h,displayAspect){
+ const stretch=Math.max(.5,Math.min(40,(w/h)/Math.max(.1,displayAspect)));
+ return {stepX:18*stretch,stepY:17,halfX:4.2*stretch,halfY:4.2,rimX:5.4*stretch,rimY:5.4};
+}
 export function beamTitleSpectrumPaths(l,s,span=null){
- const a=beamTitleSpectrum(s),{w,h,ground}=l;
+ const a=beamTitleEnvelope(beamTitleSpectrum(s)),{w,h,ground}=l;
  const left=span?Math.max(0,Math.min(w,span.left)):w*.5,right=span?Math.max(0,Math.min(w,span.right)):w*.5;
  return [-1,1].map(side=>{
   const start=side<0?left:right,end=side<0?0:w,range=Math.abs(end-start);
@@ -57,38 +69,55 @@ export function beamTitleContactShadow(l,span){
  const lift=Math.max(0,l.ground-span.base),alpha=.64*Math.exp(-lift/Math.max(1,l.u*.08))*C(span.opacity);
  return {x:span.left,y:l.ground+l.u*.002,width:span.width,height:l.u*(.038+.07*C(lift/(l.u*.2))),alpha};
 }
-export function createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch,textStyle,appearanceFont,withTextField,sceneCaption}){
- const W=960,H=240,cache=new Map(),tints=new WeakMap(),ids=new WeakMap();let serial=0;
+const W=960,H=240;
+export function createBeamTitleGlyphCache({stageCanvas,fontEpoch}){
+ const cache=new Map(),ids=new WeakMap();let serial=0;
  function layer(c,w=W,h=H){return stageCanvas(c,w,h);}
  function textureId(im){if(!im)return 0;if(!ids.has(im))ids.set(im,++serial);return ids.get(im);}
- function glyphs(c,value,font,texture){
-  const key=JSON.stringify([value,font,fontEpoch(),textureId(texture)]);if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}
-  const raw=layer(c,1200,320),r=raw.getContext('2d'),letters=[...textClusters(value.replace(/\s+/gu,' ').trim())];
+ function glyphs(c,value,font,texture,maxAspect){
+  const key=JSON.stringify([value,font,fontEpoch(),textureId(texture),maxAspect]);if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}
+  const raw=layer(c,1200,320),r=raw.getContext('2d'),label=value.replace(/\s+/gu,' ').trim();
   r.font='700 248px '+font;r.textAlign='left';r.textBaseline='alphabetic';
-  const widths=letters.map(ch=>r.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0),sx=Math.min(1,1150/Math.max(1,total));let x=(1200-total*sx)/2/sx;
-  r.save();r.scale(sx,1);r.fillStyle='#fff';for(let i=0;i<letters.length;i++){r.fillText(letters[i],x,268);x+=widths[i];}r.restore();
+  const total=r.measureText(label).width,sx=Math.min(1,1100/Math.max(1,total)),x=(1200-total*sx)/2/sx;
+  r.save();r.scale(sx,1);r.fillStyle='#fff';r.fillText(label,x,268);r.restore();
   const p=r.getImageData(0,0,1200,320).data;let x0=1200,y0=320,x1=-1,y1=-1;
   for(let y=0;y<320;y++)for(let x=0;x<1200;x++)if(p[(y*1200+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   if(x1<x0)return null;const iw=x1-x0+1,ih=y1-y0+1,ratio=iw/ih;
   const mask=layer(c),g=mask.getContext('2d');g.drawImage(raw,x0,y0,iw,ih,10,8,W-20,H-16);const ink=g.getImageData(0,0,W,H).data;
   const holes=layer(c),hg=holes.getContext('2d'),rim=layer(c),rg=rim.getContext('2d'),points=[];
   const solid=(x,y)=>ink[(y*W+x)*4+3]>220;
-  hg.fillStyle='#fff';rg.fillStyle='#a5a8aa';
-  for(let y=15;y<H-12;y+=17)for(let x=15+(Math.floor(y/17)%2)*6;x<W-12;x+=18){if(![-5,0,5].every(dx=>[-5,0,5].every(dy=>solid(x+dx,y+dy))))continue;hg.fillRect(x-4.2,y-4.2,8.4,8.4);rg.fillRect(x-5.4,y-5.4,10.8,10.8);points.push({x:x/W,y:y/H});}
+  hg.fillStyle='#fff';
+  const cell=beamTitleCellPlan(W,H,Math.min(maxAspect,ratio*1.22));
+  // Check every pixel of the actual opening, not just a handful of samples.
+  const fullySolid=(x,y)=>{for(let yy=Math.floor(y-cell.rimY);yy<=Math.ceil(y+cell.rimY);yy++)for(let xx=Math.floor(x-cell.rimX);xx<=Math.ceil(x+cell.rimX);xx++)if(!solid(xx,yy))return false;return true;};
+  for(let y=15;y<H-12;y+=cell.stepY)for(let x=10+cell.rimX+(Math.floor(y/cell.stepY)%2)*cell.stepX/3;x<W-10-cell.rimX;x+=cell.stepX){
+   if(!fullySolid(x,y))continue;hg.fillRect(x-cell.halfX,y-cell.halfY,2*cell.halfX,2*cell.halfY);
+   rg.fillStyle='#a5a8aa';rg.fillRect(x-cell.rimX,y-cell.rimY,2*cell.rimX,2*cell.rimY);
+   rg.fillStyle='#4c4f52';rg.fillRect(x-cell.rimX,y+cell.halfY,2*cell.rimX,cell.rimY-cell.halfY);
+   points.push({x:x/W,y:y/H});
+  }
+  hg.globalCompositeOperation='destination-in';hg.drawImage(mask,0,0);hg.globalCompositeOperation='source-over';
   const front=layer(c),fg=front.getContext('2d'),gr=fg.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#9a9da0');gr.addColorStop(.18,'#43464a');gr.addColorStop(.64,'#303337');gr.addColorStop(1,'#85888a');fg.fillStyle=gr;fg.fillRect(0,0,W,H);
   if(texture){fg.globalAlpha=.56;fg.drawImage(texture,0,0,W,H);fg.globalAlpha=1;}
   fg.globalCompositeOperation='destination-in';fg.drawImage(mask,0,0);fg.globalCompositeOperation='source-over';rg.globalCompositeOperation='destination-in';rg.drawImage(mask,0,0);rg.globalCompositeOperation='source-over';fg.globalAlpha=.78;fg.drawImage(rim,0,0);fg.globalAlpha=1;fg.globalCompositeOperation='destination-out';fg.drawImage(holes,0,0);fg.globalCompositeOperation='source-over';
   // Thin bevel from opposing offsets of the true glyph silhouette.
-  const bevel=layer(c),bg=bevel.getContext('2d');bg.drawImage(mask,0,-2);bg.globalCompositeOperation='destination-out';bg.drawImage(mask,0,2);bg.globalCompositeOperation='source-in';bg.fillStyle='#b0b3b6';bg.fillRect(0,0,W,H);bg.globalCompositeOperation='source-over';fg.drawImage(bevel,0,0);const edge=layer(c),eg=edge.getContext('2d'),inner=layer(c),ig=inner.getContext('2d');ig.drawImage(mask,0,0);ig.globalCompositeOperation='destination-in';for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]])ig.drawImage(mask,dx,dy);eg.drawImage(mask,0,0);eg.globalCompositeOperation='destination-out';eg.drawImage(inner,0,0);eg.globalCompositeOperation='source-in';eg.fillStyle='#b6b9bd';eg.fillRect(0,0,W,H);eg.globalCompositeOperation='source-over';fg.globalAlpha=.66;fg.drawImage(edge,0,0);fg.globalAlpha=1;
+  const bevel=layer(c),bg=bevel.getContext('2d');bg.drawImage(mask,0,-2);bg.globalCompositeOperation='destination-out';bg.drawImage(mask,0,2);bg.globalCompositeOperation='source-in';bg.fillStyle='#b0b3b6';bg.fillRect(0,0,W,H);bg.globalCompositeOperation='source-over';fg.drawImage(bevel,0,0);const edge=layer(c),eg=edge.getContext('2d'),inner=layer(c),ig=inner.getContext('2d');ig.drawImage(mask,0,0);ig.globalCompositeOperation='destination-in';for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]])ig.drawImage(mask,dx,dy);eg.drawImage(mask,0,0);eg.globalCompositeOperation='destination-out';eg.drawImage(inner,0,0);eg.globalCompositeOperation='source-in';eg.fillStyle='#b6b9bd';eg.fillRect(0,0,W,H);eg.globalCompositeOperation='source-over';fg.globalAlpha=.66;fg.drawImage(edge,0,0);fg.globalAlpha=1;fg.globalCompositeOperation='destination-out';fg.drawImage(holes,0,0);fg.globalCompositeOperation='source-over';
   const depth=layer(c),dg=depth.getContext('2d');dg.drawImage(mask,0,0);dg.globalCompositeOperation='source-in';dg.fillStyle='#45474a';dg.fillRect(0,0,W,H);dg.globalCompositeOperation='source-over';
   const back=layer(c),bk=back.getContext('2d');bk.fillStyle='#08090a';bk.fillRect(0,0,W,H);bk.globalCompositeOperation='destination-in';bk.drawImage(mask,0,0);bk.globalCompositeOperation='source-over';
   // Two actual openings per horizontal sector, at different heights.
   const emitters=[];for(let j=0;j<14;j++)for(const ty of [.25,.72]){let best=null,d=Infinity;for(const q of points){if(q.x<j/14||q.x>=(j+1)/14)continue;const v=(q.x-(j+.5)/14)**2*4+(q.y-ty)**2;if(v<d){best=q;d=v;}}if(best&&!emitters.some(q=>q===best))emitters.push(best);}
   const hit={front,depth,back,holes,emitters,ratio,lit:layer(c)};cache.set(key,hit);while(cache.size>4)cache.delete(cache.keys().next().value);return hit;
  }
+ return glyphs;
+}
+export function createBeamTitleRenderer({stageCanvas,fontEpoch,textStyle,appearanceFont,withTextField,sceneCaption}){
+ const glyphs=createBeamTitleGlyphCache({stageCanvas,fontEpoch}),tints=new WeakMap();
+ function layer(c,w=W,h=H){return stageCanvas(c,w,h);}
  function tint(c,img,col){if(!img)return null;let m=tints.get(img);if(!m){m=new Map();tints.set(img,m);}if(m.has(col))return m.get(col);const a=layer(c,img.width,img.height),g=a.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,a.width,a.height);g.globalCompositeOperation='source-over';m.set(col,a);return a;}
  function rays(c,img,variant,x,y,width,height,col,power,angle=0,down=false){if(power<=0)return;c.save();c.translate(x,y);if(down)c.scale(1,-1);c.rotate(angle);c.globalCompositeOperation='screen';c.globalAlpha*=C(power);
   if(img){const a=tint(c,img,col),sw=img.width/4,sh=img.height/3;c.drawImage(a,variant%4*sw,Math.floor(variant/4)*sh,sw,sh,-width*.5,-height,width,height);}
+  // Soft volumetric skirt around the existing optical profile, fading into the air/floor.
+  const fan=c.createLinearGradient(0,0,0,-height);fan.addColorStop(0,col+'70');fan.addColorStop(.24,col+'3d');fan.addColorStop(.62,col+'15');fan.addColorStop(1,col+'00');c.fillStyle=fan;c.beginPath();c.moveTo(-width*.012,0);c.lineTo(-width*.22,-height);c.lineTo(width*.22,-height);c.lineTo(width*.012,0);c.closePath();c.fill();
   c.scale(1,height/Math.max(1,width));const g=c.createRadialGradient(0,0,0,0,0,width*.22);g.addColorStop(0,col+'c9');g.addColorStop(.16,col+'63');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(-width*.22,-width*.22,width*.44,width*.44);c.restore();}
  function floorDraw(c,l,im,atlas,p,q,light,points,shadow,back){const {w,h,ground,u}=l,depth=h-ground;c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();const gr=c.createLinearGradient(0,ground,0,h);gr.addColorStop(0,'#333438');gr.addColorStop(1,'#101112');c.fillStyle=gr;c.fillRect(0,ground,w,depth);if(im){c.globalAlpha=.92;c.drawImage(im,0,ground,w,depth);c.globalAlpha=1;}
   const pool=(x,y,r,col,alpha)=>{c.save();c.translate(x,y);c.scale(1,.38);const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,col+'b0');g.addColorStop(.25,col+'48');g.addColorStop(1,col+'00');c.globalCompositeOperation='screen';c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();};
@@ -104,7 +133,7 @@ export function createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch,text
 
  return function beamTitle(c,w,h,s,t,m,images={}){
   const l=beamTitleLayout(w,h),b=l.title,light=beamTitleLight(s,t),p=BEAM_TITLE_COLORS[light.variant],q=BEAM_TITLE_COLORS[light.next],col=beamTitleColor(p,q,light.mix),atlas=images['beam-title-rays.png'],metal=images['beam-title-metal.png'],floor=images['beam-title-floor.png'],wave=images['beam-title-spectrum.png'];
-  const style=textStyle(m,'title')||{},opacity=C((style.opacity??100)/100),size=Math.max(.5,Math.min(2,(style.size??100)/100)),font=appearanceFont(style.font)||'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif',value=String(m.title??'SONOMOTION').trim(),g=value&&opacity?glyphs(c,value,font,metal):null;
+  const style=textStyle(m,'title')||{},opacity=C((style.opacity??100)/100),size=Math.max(.5,Math.min(2,(style.size??100)/100)),font=appearanceFont(style.font)||'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif',value=String(m.title??'SONOMOTION').trim(),g=value&&opacity?glyphs(c,value,font,metal,b.w/b.h):null;
   const tw=Math.min(b.w,b.h*(g?.ratio||4)*1.22)*size,th=b.h*size,cx=b.x+(style.x??0)*b.w/100,base=b.y+b.h*.5+(style.y??0)*b.h/100,left=cx-tw*.5;
   const pose=x=>beamTitlePose(x,t,s.mid),project=(x,y)=>{const v=pose(x);return [left+x*tw,base-th*v.scale*(1-y)+v.rise*th];};
   const lights=g?beamTitleEmitters(g.emitters,s,t,opacity).map(v=>{const [x,y]=project(v.x,v.y);return {...v,mx:v.x,my:v.y,x,y};}):[];
