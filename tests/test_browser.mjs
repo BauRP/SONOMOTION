@@ -29,6 +29,31 @@ try{
  const brandResponse=await fetch(base+'/sonomotion.png');assert(brandResponse.ok);assert(['image/png','image/webp'].includes(brandResponse.headers.get('content-type')));
  const brandBounds=await page.locator('.brand img.mark').boundingBox();assert(brandBounds.width===40&&brandBounds.height===40);
  await page.locator('#catalog button[data-id="05-halo"]').waitFor({state:'attached'});
+ // Project opening must unlock the UI and revoke an unadopted photo URL
+ // when image decoding never settles. Shorten only this injected test deadline.
+ const projectPreset=stockCatalog.find(p=>p.images?.length);
+ assert(projectPreset);
+ const projectPng=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=8;return c.toDataURL('image/png').split(',')[1];});
+ const projectPhoto=Buffer.from(projectPng,'base64');
+ const projectHeader=Buffer.from(JSON.stringify({version:1,preset:projectPreset.id,revision:projectPreset._revision,options:{aspect:'landscape',resolution:'1080',fps:'60',quality:'high'},texts:[],media:[{kind:'photo',id:projectPreset.id,revision:projectPreset._revision,field:projectPreset.images[0].id,type:'image/png',size:projectPhoto.length}],appearance:[]}));
+ const projectLength=Buffer.alloc(4);projectLength.writeUInt32BE(projectHeader.length);
+ const projectFile=Buffer.concat([Buffer.from('SONOPROJECT1\n'),projectLength,projectHeader,projectPhoto]);
+ const beforeProjectScene=await page.locator('#sceneName').textContent();
+ await page.evaluate(()=>{
+  const decode=HTMLImageElement.prototype.decode, timer=window.setTimeout, revoke=URL.revokeObjectURL;
+  window.__projectPhotoProbe={decode,timer,revoke,url:null,revoked:false};
+  HTMLImageElement.prototype.decode=function(){if(!this.src.startsWith('blob:'))return decode.call(this);window.__projectPhotoProbe.url=this.src;return new Promise(()=>{});};
+  window.setTimeout=function(fn,ms,...args){return timer.call(window,fn,ms===60000&&String(fn).includes('Ресурс не отвечает')?50:ms,...args);};
+  URL.revokeObjectURL=function(url){if(url===window.__projectPhotoProbe.url)window.__projectPhotoProbe.revoked=true;return revoke.call(URL,url);};
+ });
+ try{
+  await page.locator('#projectFile').setInputFiles({name:'stalled.sonoproject',mimeType:'application/octet-stream',buffer:projectFile});
+  await page.waitForFunction(()=>window.__projectPhotoProbe.revoked&&!document.getElementById('projectFile').disabled,{},{timeout:5000});
+  assert.match(await page.locator('#status').textContent(),/Не удалось открыть проект: Ресурс не отвечает/);
+  assert.equal(await page.locator('#sceneName').textContent(),beforeProjectScene);
+  assert(!await page.locator('#refresh').isDisabled());
+ }finally{await page.evaluate(()=>{const p=window.__projectPhotoProbe;HTMLImageElement.prototype.decode=p.decode;window.setTimeout=p.timer;URL.revokeObjectURL=p.revoke;delete window.__projectPhotoProbe;});}
+ console.log('Project photo decode deadline: original scene retained, URL revoked, UI unlocked PASS');
  // Compact header, no duplicate music or import controls. Keep the only
  // music chooser and existing catalog refresh semantics.
  assert.equal(await page.locator('#chooseMusicTop,#choosePreset,#presetFile,.catalog-import').count(),0);

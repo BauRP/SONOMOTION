@@ -478,6 +478,12 @@ const PROJECT_MAGIC='SONOPROJECT1\n',PROJECT_LIMIT=768*1024*1024;
 function projectBusy(){return exporting||resettingProject||preparePending||playbackPending||pendingPhoto()||fontPending>0;}
 function projectOptions(){return {aspect:$('aspect').value,resolution:$('res').value,fps:$('fps').value,quality:$('videoQuality').value};}
 function projectFailure(){return Error('Неверный файл проекта');}
+// A stalled photo read or decode must not leave the whole project UI locked.
+async function projectPhotoOperation(work){
+ const controller=new AbortController();
+ try{return await waitAsset(Promise.resolve().then(()=>work(controller.signal)),controller.signal,60000);}
+ finally{controller.abort();}
+}
 async function saveProject(){
  if(projectBusy()||!selected)return;
  resettingProject=true;updateControls();
@@ -486,7 +492,7 @@ async function saveProject(){
   for(const [id,edits] of textEdits){const p=all.find(x=>x.id===id);if(p)manifest.texts.push({id,revision:p._revision,values:[...edits]});}
   for(const [id,style] of appearances){const p=all.find(x=>x.id===id);if(p)manifest.appearance.push({id,revision:p._revision,style});}
   if(musicFile){manifest.media.push({kind:'audio',name:musicFile.name,type:musicFile.type,size:musicFile.size});chunks.push(musicFile);}
-  for(const [id,entry] of images){const p=all.find(x=>x.id===id);if(!p)continue;for(const [field,im] of Object.entries(entry)){if(!im?.src?.startsWith('blob:'))continue;const blob=await (await fetch(im.src)).blob();manifest.media.push({kind:'photo',id,revision:p._revision,field,type:blob.type,size:blob.size});chunks.push(blob);}}
+  for(const [id,entry] of images){const p=all.find(x=>x.id===id);if(!p)continue;for(const [field,im] of Object.entries(entry)){if(!im?.src?.startsWith('blob:'))continue;const blob=await projectPhotoOperation(async signal=>{const response=await fetch(im.src,{signal});if(!response.ok)throw projectFailure();return response.blob();});manifest.media.push({kind:'photo',id,revision:p._revision,field,type:blob.type,size:blob.size});chunks.push(blob);}}
   const header=new TextEncoder().encode(JSON.stringify(manifest));if(header.length>2*1024*1024)throw projectFailure();const length=new Uint8Array(4);new DataView(length.buffer).setUint32(0,header.length);
   const blob=new Blob([PROJECT_MAGIC,length,header,...chunks],{type:'application/octet-stream'});if(blob.size>PROJECT_LIMIT)throw projectFailure();
   const address=URL.createObjectURL(blob),link=document.createElement('a');link.href=address;link.download='SONOMOTION-'+new Date().toISOString().replace(/[:.]/g,'-')+'.sonoproject';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(address),60000);
@@ -517,7 +523,7 @@ async function parseProject(file){
   }
   for(const item of m.media){if(!item||!Number.isInteger(item.size)||item.size<=0||offset+item.size>file.size||typeof item.type!=='string'||item.type.length>100)throw projectFailure();const bytes=file.slice(offset,offset+item.size,item.type);offset+=item.size;
    if(item.kind==='audio'){if(restoredMusic||item.size>512*1024*1024||typeof item.name!=='string'||!item.name||item.name.length>255||/[\\/\u0000]/.test(item.name))throw projectFailure();restoredMusic=new File([bytes],item.name,{type:item.type});}
-   else if(item.kind==='photo'){const p=all.find(x=>x.id===item.id&&x._revision===item.revision);if(!p||!p.images?.some(x=>x.id===item.field)||item.size>30*1024*1024||!['image/png','image/jpeg','image/webp'].includes(item.type))throw projectFailure();let entry=restoredPhotos.get(p.id);if(!entry){entry=Object.create(null);restoredPhotos.set(p.id,entry);}if(entry[item.field])throw projectFailure();const im=new Image();im.src=URL.createObjectURL(bytes);entry[item.field]=im;await im.decode();if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>16000000)throw projectFailure();}
+   else if(item.kind==='photo'){const p=all.find(x=>x.id===item.id&&x._revision===item.revision);if(!p||!p.images?.some(x=>x.id===item.field)||item.size>30*1024*1024||!['image/png','image/jpeg','image/webp'].includes(item.type))throw projectFailure();let entry=restoredPhotos.get(p.id);if(!entry){entry=Object.create(null);restoredPhotos.set(p.id,entry);}if(entry[item.field])throw projectFailure();const im=new Image();im.src=URL.createObjectURL(bytes);entry[item.field]=im;await projectPhotoOperation(()=>im.decode());if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>16000000)throw projectFailure();}
    else throw projectFailure();
   }
   if(offset!==file.size)throw projectFailure();return {preset,options:o,texts:restoredTexts,photos:restoredPhotos,music:restoredMusic,appearance:restoredAppearance};
