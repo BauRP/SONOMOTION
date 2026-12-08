@@ -52,6 +52,7 @@ rows=[
  ('43-neon-dance','43 · Неоновый танец','neonDance',[field('artist','Исполнитель','Author Name')],[],{},'Взрослая аниме-танцовщица, 30 танцевальных связок, 10 движений головы, волосы с инерцией, ночной неоновый город, отражения и живой симметричный спектр.','Screen5000.mp4'),
  ('44-thunder-letters','44 · Грозовые буквы','thunderLetters',[field('title','Главный текст','SONOMOTION'),field('artist','Исполнитель','Artist Name')],[],{},'Грозовое небо, десять вариантов молний, локальные удары и отскоки по буквам SONOMOTION, гаснущая при разряде подпись и живая электрическая волна.','Screen6000.mp4'),
  ('45-beam-title','45 · Световой металл','beamTitle',[field('artist','Исполнитель','Artist Name'),field('title','Главный текст','SONOMOTION')],[],{},'Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.','Screen7000.mp4'),
+ ('46-violet-tree','46 · Фиолетовое дерево','violetTree',[],[],{},'Фиолетовое цветущее дерево над водой, световая волна от корней к веткам на бас и бит, 15 видов падающих листьев и отражённый эквалайзер.','Screenshot_6(3).webp'),
 ]
 
 def build_presets(destination):
@@ -152,6 +153,8 @@ def build_presets(destination):
         elif scene == 'alienChamber':
             manifest['assets'] = ["alien-chamber-liquid.webp","alien-chamber-person.webp","alien-chamber-room.webp","alien-chamber-shell.webp","alien-chamber-steam-left.webp","alien-chamber-steam-right.webp"]
             manifest['status'] = 'original generated room, vessel, liquid, adult alien and two steam layers; deterministic mesh and mirrored spectrum'
+        elif scene == 'violetTree':
+            manifest['status'] = 'original procedurally generated independent sky, bark, crown, root network, water, spectrum and fifteen leaf sprites; musical travelling wave and live reflections'
         elif scene == 'beamTitle':
             manifest['assets'] = ["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png"]
             manifest['status'] = 'original generated concrete, perforated metal, twelve optical profiles, spectrum texture and editable multilingual titles'

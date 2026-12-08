@@ -1,3 +1,4 @@
+import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
 import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareCyanCrowdTextures,prepareVinylTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
@@ -45,12 +46,14 @@ translations.set('Ночная мокрая трасса, ретрофутури
 translations.set('41 · Инопланетная капсула',['41 · Alien chamber','41 · Бөгдеғаламдық капсула']);
 translations.set('Взрослая инопланетянка в позе эмбриона внутри жидкостной капсулы, нисходящий пар и симметричный частотный эквалайзер.',['Adult alien woman curled inside a liquid-filled chamber, descending steam and a mirrored spectrum.','Сұйықтық толтырылған капсуладағы ересек бөгдеғаламдық әйел, төмен ағатын бу және симметриялы жиілік эквалайзері.']);
 translations.set('42 · Куклы киноплёнки',['42 · Film dolls','42 · Кинотаспадағы қуыршақтар']);
+translations.set('46 · Фиолетовое дерево',['46 · Violet tree','46 · Күлгін ағаш']);
+translations.set('Фиолетовое цветущее дерево над водой, световая волна от корней к веткам на бас и бит, 15 видов падающих листьев и отражённый эквалайзер.',['Violet blossom tree above water, light travelling from roots to branches on bass and beats, fifteen falling leaf designs and reflected spectrum.','Су үстіндегі күлгін гүлдеген ағаш, бас пен ырғаққа сай тамырдан бұтаққа тарайтын жарық, түсетін жапырақтың 15 түрі және шағылған эквалайзер.']);
 translations.set('45 · Световой металл',['45 · Beam metal','45 · Жарық металл']);
 translations.set('Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.',['Perforated three-dimensional letters, twelve transmitted light variations, textured floor reflections and a mirrored frequency wave.','Тесікті көлемді әріптер, өтетін жарықтың 12 түрі, бедерлі едендегі шағылыс және айналы жиілік толқыны.']);
 translations.set('44 · Грозовые буквы',['44 · Thunder letters','44 · Найзағайлы әріптер']);
 translations.set('43 · Неоновый танец',['43 · Neon dance','43 · Неонды би']);
 translations.set('Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.',['Three jointed ballerinas in old film: mids on the left, bass in the center, highs on the right, stepped poses and monochrome spectrum next to the credits.','Ескі кинотаспаға түскен үш буынды балерина: орта жиіліктер сол жақта, бас ортада, жоғары жиіліктер оң жақта, сатылы қалыптар және жазулар жанындағы монохромды спектр.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit','39-santa-beat','40-digital-floor','41-alien-chamber','42-film-dolls','43-neon-dance','44-thunder-letters','45-beam-title']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit','39-santa-beat','40-digital-floor','41-alien-chamber','42-film-dolls','43-neon-dance','44-thunder-letters','45-beam-title','46-violet-tree']);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
 function translatedStatus(s){
@@ -628,9 +631,10 @@ function nightDriveSignal(d,t,previous=null){
  const s=signalAt(d,t);s.nightDriveTailLevels=nightDriveTailLevelsAt(d,t,previous);return s;
 }
 function sceneHistoryFrames(scene){
- return scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:0;
+ return scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
 }
 function sceneAnalysisSignal(d,t,scene,previous=null){
+ if(scene==='violetTree'){const s=signalAt(d,t);s.violetTreeEvents=violetTreeEvents(d,t,previous);return s;}
  if(scene==='thunderLetters'){const s=signalAt(d,t);s.thunderEvents=thunderEventsAt(d,t,previous);return s;}
  if(scene==='neonDance'){const s=signalAt(d,t);s.neonDanceMusic=neonDanceMusicAt(d,t,previous);return s;}
  if(scene==='filmDolls'){const s=signalAt(d,t);s.filmDollMotion=filmDollMotionAt(d,t,previous);return s;}
@@ -926,7 +930,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
 function localizeCategories(){for(const [id,entry] of categoryElements){entry.label.textContent=tr(categoryDefinitions.find(x=>x[0]===id)[1]);entry.toggle.setAttribute('aria-label',entry.label.textContent);}}

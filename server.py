@@ -33,7 +33,7 @@ OUTPUT_FOLDER_LOCK=threading.Lock()
 EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
 STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8','sonomotion.png':'image/png',
-              **dict.fromkeys(('app.js','engine.js','beam_title.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
+              **dict.fromkeys(('app.js','engine.js','beam_title.js','violet_tree.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
 ASSET_TYPES={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
              '.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'}
 
@@ -569,7 +569,7 @@ def read_preset(p,*,check_resources=False):
         if type(m.get('version')) is not int or m['version']!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
         if m.get('id') == '13-skull' or m.get('scene') == 'skull': raise RetiredPresetError('Визуализатор удалён из SONOMOTION')
         if len(m['name'])>160: raise ValueError('Слишком длинное название')
-        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','retroLights','sunsetVinyl','crimsonVinyl','cyanCrowd','violetOrbit','santaBeat','digitalFloor','alienChamber','filmDolls','neonDance','thunderLetters','beamTitle','layers'): raise ValueError('Неизвестная сцена')
+        if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','retroLights','sunsetVinyl','crimsonVinyl','cyanCrowd','violetOrbit','santaBeat','digitalFloor','alienChamber','filmDolls','neonDance','thunderLetters','beamTitle','violetTree','layers'): raise ValueError('Неизвестная сцена')
         for key in ['texts','images']:
             fields=m.get(key,[])
             if not isinstance(fields,list) or len(fields)>12 or any(not isinstance(f,dict) or not isinstance(f.get('id'),str) or not SAFE_ID.fullmatch(f['id']) or f['id'] in RESERVED_IDS or not isinstance(f.get('label'),str) for f in fields): raise ValueError('Некорректные поля')

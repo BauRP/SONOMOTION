@@ -67,7 +67,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,45);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
   const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
   const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
@@ -3819,4 +3819,28 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
   }
  }
  console.log('Beam metal: native perforated glyphs, physical cell proportions and broad measured spectrum PASS');
+}
+
+// Violet tree: actual native raster with separately generated layers; exact seek and audio tests.
+{
+ const V=await import('../web/violet_tree.js');
+ const graph=V.violetTreeGraph();assert.equal(graph.edges.length,175);assert.equal(graph.clusters.length,63);
+ const kinds=new Set(graph.edges.map(e=>e.kind));assert.deepEqual([...kinds],['root','trunk','branch','twig']);
+ for(const e of graph.edges)assert(e.start<e.end&&e.width>0);
+ assert.equal(V.VIOLET_TREE_LEAVES,15);assert.equal(new Set(Array.from({length:55},(_,i)=>V.violetTreeLeafPose(i,2).type)).size,15);
+ for(let k=0;k<64;k++){const b=new Float32Array(64);b[k]=.6;const a=V.violetTreeBands({bands:b});assert.equal(a.filter(v=>v>0).length,2);assert.equal(a[63-k],a[64+k]);}
+ assert(V.violetTreeBands({}).every(v=>!v));
+ for(const d of [0,.22,.5,.85,1]){assert(V.violetTreePulse([{age:d*.99+.12,strength:1}],d)>.99);if(d)assert.equal(V.violetTreePulse([{age:d*.99-.01,strength:1}],d),0);}
+ const n=1200,stride=71,frames=new Float32Array(n*stride);for(const f of [590,610,650]){frames[f*stride+65]=.9;frames[f*stride+68]=.8;frames[f*stride+70]=1;}
+ const data={n,stride,frames},before={n:600,stride,frameOffset:0,frames:frames.subarray(0,600*stride)},after={n:600,stride,frameOffset:600,frames:frames.subarray(600*stride)};
+ for(let f=600;f<680;f++)assert.deepEqual(V.violetTreeEvents(data,f/60),V.violetTreeEvents(after,(f-600)/60,before));
+ const preset={id:'46-violet-tree',scene:'violetTree',texts:[],images:[]};
+ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
+  const l=V.violetTreeLayout(w,h);assert(l.left>=0&&l.top>=0&&l.ground<h);
+  const c=new Canvas(w,h),g=c.getContext('2d'),silent=emptySignal(),active={...emptySignal(),bass:.9,energy:.7,bands:Float32Array.from({length:64},()=>.5),violetTreeEvents:[{age:.5,strength:1}]};
+  render(g,preset,{},silent,1,w,h);const a=c.toBufferSync('png');render(g,preset,{},active,1,w,h);const b=c.toBufferSync('png');assert(!a.equals(b));
+  render(g,preset,{},active,2,w,h);assert(!b.equals(c.toBufferSync('png')));render(g,preset,{},active,1,w,h,{}, {preview:true});assert(b.equals(c.toBufferSync('png')));
+  const pixels=readRaster(g,0,0,w,h).data;assert(pixels.some((v,i)=>i%4!==3&&v>160));
+ }
+ console.log('Violet tree: connected geometry, 15 leaf designs, 64 measured bands, history across blocks, native raster and deterministic preview/export PASS');
 }

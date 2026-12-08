@@ -46,7 +46,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,45);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,46);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
  const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
