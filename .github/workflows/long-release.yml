@@ -21,8 +21,7 @@ jobs:
           node-version: '22'
       - name: Prepare actual decoder and stock presets
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          python release_checks/ensure_ci_ffmpeg.py
           python make_presets.py
       - name: Analyze six-hour composition and verify distant blocks
         shell: bash
@@ -56,8 +55,7 @@ jobs:
           node-version: '22'
       - name: Prepare actual browser and encoders
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          python release_checks/ensure_ci_ffmpeg.py
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           python make_presets.py

@@ -99,7 +99,7 @@ jobs:
       - name: Prepare renderer and encoder
         run: |
           set -euo pipefail
-          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python release_checks/ensure_ci_ffmpeg.py
           npm install --no-save --package-lock=false skia-canvas@3.0.8
           python prepare_fonts.py oswald
           python make_presets.py

@@ -106,7 +106,7 @@ jobs:
       contents: read
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -117,8 +117,8 @@ jobs:
           node-version: '22'
       - name: Install test dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          python release_checks/test_ensure_ci_ffmpeg.py
+          python release_checks/ensure_ci_ffmpeg.py
           python -m pip install Pillow==12.3.0 PyYAML==6.0.2
           python tests/test_prepare_fonts.py
           python prepare_branding.py
