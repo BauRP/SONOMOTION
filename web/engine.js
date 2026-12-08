@@ -42,17 +42,26 @@ function measuredTempoAt(tempo,absolute){
  return {...tempo,periodFrames,bpm:Math.round(36000/periodFrames)/10};
 }
 export function tempoAtFrame(data,frame){
- const local=data.tempoSections;
- if(!local||!Array.isArray(local.sections)||local.sectionFrames!==1200)return data.tempo;
- const index=Math.floor((frame+(data.frameOffset??0))/local.sectionFrames);
+ const offset=data?.frameOffset??0;
+ if(!Number.isFinite(frame)||frame<0||!Number.isFinite(offset)||offset<0)return null;
+ const absolute=frame+offset;
+ if(!Number.isFinite(absolute))return null;
+ const local=data?.tempoSections;
+ if(!local||!Array.isArray(local.sections)||local.sectionFrames!==1200)return data?.tempo??null;
+ const index=Math.floor(absolute/local.sectionFrames);
  // Uncertain sections deliberately use the observed beat envelope, not a guessed tempo.
- return measuredTempoAt(local.sections[index]??null,frame+(data.frameOffset??0));
+ return measuredTempoAt(local.sections[index]??null,absolute);
 }
 // Blend two measured envelopes across a section boundary. Do not generate beats.
 export function localRhythm(beat,data,frame){
- const local=data.tempoSections,primary=rhythmEnvelope(beat,tempoAtFrame(data,frame));
- if(!local||local.sectionFrames!==1200||!Array.isArray(local.sections)||!beat)return primary;
- const absolute=frame+(data.frameOffset??0),boundary=Math.round(absolute/1200)*1200;
+ // Silence and a full measured beat are independent of tempo.
+ if(!Number.isFinite(beat)||beat<=0)return 0;
+ if(beat>=1)return 1;
+ const offset=data?.frameOffset??0,absolute=frame+offset;
+ if(!Number.isFinite(frame)||frame<0||!Number.isFinite(offset)||offset<0||!Number.isFinite(absolute))return beat;
+ const local=data?.tempoSections,primary=rhythmEnvelope(beat,tempoAtFrame(data,frame));
+ if(!local||local.sectionFrames!==1200||!Array.isArray(local.sections))return primary;
+ const boundary=Math.round(absolute/1200)*1200;
  const index=boundary/1200;
  if(index<1||index>=local.sections.length||Math.abs(absolute-boundary)>=30)return primary;
  const a=rhythmEnvelope(beat,measuredTempoAt(local.sections[index-1],absolute)),b=rhythmEnvelope(beat,measuredTempoAt(local.sections[index],absolute));
@@ -2620,6 +2629,7 @@ export function avatarSpectrumLayout(w,h,r){
  return [-1,1].map(side=>({side,inner:cx+side*r,outer:cx+side*cx,edge:cx+side*cx}));
 }
 export function interpolatedWave(s,f){
+ if(!Number.isFinite(f))return 0;
  const pos=clamp(f)*63,i=Math.floor(pos),mix=pos-i;
  const a=visualWaveSample(s,i),b=visualWaveSample(s,Math.min(63,i+1));
  return a+(b-a)*mix;
@@ -3921,7 +3931,7 @@ export function reactionColor(base,rule,s){
  return '#'+a.map((x,i)=>Math.round(x+(b[i]-x)*v).toString(16).padStart(2,'0')).join('');
 }
 export function waveformPoints(s,w,h,options={}){
- const gain=options.gain??1,count=64,points=[];
+ const inputGain=options.gain??1,gain=Number.isFinite(inputGain)?inputGain:0,count=64,points=[];
  for(let i=0;i<count;i++){
   const index=options.direction==='reverse'?count-1-i:i;
   const v=visualWaveSample(s,index),value=options.rectified?Math.abs(v):v;

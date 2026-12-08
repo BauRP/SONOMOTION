@@ -40,6 +40,36 @@ import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 
+// Non-finite time and gain must not reach Canvas geometry or invent beats.
+{
+ const M=await import('../web/engine.js');
+ const measured={periodFrames:60,confidence:.9};
+ const data={tempo:measured,tempoSections:{sectionFrames:1200,sections:[measured,{periodFrames:30,confidence:.9}]}};
+ for(const frame of [NaN,Infinity,-Infinity,-1,undefined]){
+  assert.equal(M.tempoAtFrame(data,frame),null);
+  assert.equal(M.localRhythm(.4,data,frame),.4);
+ }
+ for(const frameOffset of [NaN,Infinity,-Infinity,-1]){
+  const bad={...data,frameOffset};
+  assert.equal(M.tempoAtFrame(bad,1200),null);
+  assert.equal(M.localRhythm(.4,bad,1200),.4);
+ }
+ assert.equal(M.tempoAtFrame(null,0),null);
+ assert.equal(M.localRhythm(.4,null,0),.4);
+ for(const beat of [NaN,Infinity,-Infinity,-1,0,1,2]){
+  for(const frame of [0,1199,1200,1201,NaN]){
+   assert.equal(M.localRhythm(beat,data,frame),Number.isFinite(beat)&&beat>=1?1:0);
+  }
+ }
+ let reads=0;const watched={get tempoSections(){reads++;return data.tempoSections;}};
+ for(let i=0;i<100;i++){assert.equal(M.localRhythm(0,watched,i),0);assert.equal(M.localRhythm(1,watched,i),1);}
+ assert.equal(reads,0,'Silence and full beats must not recalculate tempo');
+ const s={wave:Float32Array.from({length:64},(_,i)=>i/63)};
+ for(const f of [NaN,Infinity,-Infinity,undefined])assert.equal(M.interpolatedWave(s,f),0);
+ for(const gain of [NaN,Infinity,-Infinity])for(const [x,y] of M.waveformPoints(s,640,360,{gain})){assert(Number.isFinite(x));assert.equal(y,0);}
+ console.log('Finite rhythm and waveform geometry PASS');
+}
+
 // A disk-analysis boundary must not discard still-visible measured pulses.
 {
  const M=await import('../web/engine.js'),stride=71,n=1237,frames=new Float32Array(n*stride),wave=new Float32Array(n*64);
