@@ -3944,3 +3944,38 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  }
  console.log('Violet tree: continuous sway boundaries, anchored shoreline and bounded moving glints PASS');
 }
+
+// Violet tree: continuous reflected geometry and independent deterministic leaf flights.
+{
+ const V=await import('../web/violet_tree.js'),ok=(condition,message)=>assert(condition,message);
+
+ for(const d of [0,.22,.5,.85,1]){
+  const p=a=>V.violetTreePulse([{age:d*.99+a,strength:1}],d);
+  ok(p(.001)<.001&&p(.239)<.001&&p(.12)>.9999,'pulse edge and maximum');
+  ok(Math.abs(p(.02)-p(.22))<1e-9,'symmetric pulse');
+  const e={age:d*.99+.12,strength:.5};ok(Math.abs(V.violetTreePulse([e,e],d)-.75)<1e-9,'overlap');
+ }
+ for(let i=0;i<55;i++){
+  let prior=null,changes=0;
+  for(let j=0;j<=1200;j++){const t=j/30,p=V.violetTreeLeafPose(i,t),f=V.violetTreeLeafFlight(i,t);
+   ok(Object.values(p).every(Number.isFinite)&&p.x>=12&&p.x<=888&&p.y<=548&&p.alpha>=0&&p.alpha<=1,'leaf bounds');
+   ok(JSON.stringify(p)===JSON.stringify(V.violetTreeLeafPose(i,t)),'repeatable');
+   if(prior&&prior.flight.cycle===f.cycle){ok(p.y>=prior.pose.y-1e-7,'monotonic fall '+i+' '+t);ok(Math.abs(p.x-prior.pose.x)<15,'horizontal continuity');}
+   if(prior&&prior.flight.cycle!==f.cycle){changes++;ok(p.alpha<.025&&prior.pose.alpha<.025,'invisible loop seam '+i+' '+t+' '+p.alpha+' '+prior.pose.alpha);ok(f.phase!==prior.flight.phase,'flight variation');}
+   prior={pose:p,flight:f};
+  }
+  ok(changes>=2,'cycles');
+ }
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){
+  const l=V.violetTreeLayout(w,h),depth=h-l.ground;
+  for(const t of [0,.016,2,3600])for(const energy of [0,.5,1]){
+   const get=i=>V.violetTreeWaterRow(i,64,l.ground,depth,w,t,energy,l.ground,.8);
+   for(let i=0;i<64;i++){const row=get(i),next=get(i+1),p=V.violetTreeWaterStrip(row,next.dx);ok(Math.abs(-row.y*p.shear+p.translate-row.dx)<1e-8,'near reflection');ok(Math.abs(-(row.y+row.height)*p.shear+p.translate-next.dx)<1e-8,'far reflection');}
+  }
+ }
+
+ const renderer=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),canvas=new Canvas(640,360),g=canvas.getContext('2d'),s={bands:new Float32Array(64),violetTreeEvents:[{age:.4,strength:1}]};
+ const capture=t=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,t);return canvas.toBufferSync('png');};
+ const a=capture(2),b=capture(2.5);assert(!a.equals(b));assert(a.equals(capture(2)));assert.deepEqual([g.getTransform().a,g.getTransform().d,g.getTransform().e,g.getTransform().f],[1,1,0,0]);
+ console.log('Violet tree: soft pulse, variable leaf flights, continuous reflection shear and deterministic native raster PASS');
+}
