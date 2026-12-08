@@ -114,3 +114,39 @@ with tempfile.TemporaryDirectory() as tmp:
     retired.write_bytes(old+b'custom'); ledger.write_text(json.dumps({retired.name:'0'*64}))
     assert sync_stock_presets(built,lib,ledger)==[] and retired.read_bytes()==old+b'custom'
 print('Retired stock cleanup and rejection preserve modified user bytes: PASS')
+
+# Stock package publication must not damage an existing generated archive.
+import make_presets
+import zipfile
+with tempfile.TemporaryDirectory() as tmp:
+    root=pathlib.Path(tmp); (root/'web').mkdir(); out=root/'out'; out.mkdir()
+    asset=root/'web'/'art.webp'; asset.write_bytes(b'fixture asset')
+    manifest={'id':'test','name':'Қазақша','assets':['art.webp']}
+    target=out/'test.mvpreset'
+    with patch.object(make_presets,'ROOT',root):
+        make_presets.write_stock_package(out,manifest); original=target.read_bytes()
+        with zipfile.ZipFile(target) as archive:
+            assert json.loads(archive.read('manifest.json'))==manifest
+            assert archive.read('art.webp')==b'fixture asset'
+        make_presets.write_stock_package(out,manifest); assert target.read_bytes()==original
+        asset.unlink()
+        try: make_presets.write_stock_package(out,manifest)
+        except FileNotFoundError: pass
+        else: raise AssertionError('Missing asset accepted')
+        assert target.read_bytes()==original and list(out.iterdir())==[target]
+        asset.write_bytes(b'new asset')
+        with patch('make_presets.os.replace',side_effect=PermissionError('locked destination')):
+            try: make_presets.write_stock_package(out,manifest)
+            except PermissionError: pass
+            else: raise AssertionError('Locked destination accepted')
+        assert target.read_bytes()==original and list(out.iterdir())==[target]
+        make_presets.write_stock_package(out,manifest)
+        with zipfile.ZipFile(target) as archive: assert archive.read('art.webp')==b'new asset'
+        assert list(out.iterdir())==[target]
+        legacy=root/'legacy.zip'
+        with zipfile.ZipFile(legacy,'w') as archive:
+            for filename,data in [('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2).encode('utf-8')),('art.webp',b'new asset')]:
+                info=zipfile.ZipInfo(filename,date_time=(2026,1,1,0,0,0)); info.create_system=3; info.external_attr=0o100644<<16; info.compress_type=zipfile.ZIP_STORED
+                archive.writestr(info,data)
+        assert target.read_bytes()==legacy.read_bytes()
+print('Stock archive atomic replacement: reproducibility, missing asset, locked target and successful retry PASS')

@@ -1,6 +1,6 @@
 """Build original stock presets and assets. No media copied from reference videos."""
 from pathlib import Path
-import json, zipfile
+import json, zipfile, os, tempfile
 ROOT=Path(__file__).resolve().parent
 def field(id,label,default='',**kw):return dict(id=id,label=label,default=default,**kw)
 def image(id,label):return dict(id=id,label=label)
@@ -54,6 +54,31 @@ rows=[
  ('45-beam-title','45 · Световой металл','beamTitle',[field('artist','Исполнитель','Artist Name'),field('title','Главный текст','SONOMOTION')],[],{},'Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.','Screen7000.mp4'),
  ('46-violet-tree','46 · Фиолетовое дерево','violetTree',[],[],{},'Фиолетовое цветущее дерево над водой, световая волна от корней к веткам на бас и бит, 15 видов падающих листьев и отражённый эквалайзер.','Screenshot_6(3).webp'),
 ]
+
+def write_stock_package(destination, manifest):
+    target = destination / (manifest['id'] + '.mvpreset')
+    fd, name = tempfile.mkstemp(prefix='.stock-build-', suffix='.tmp', dir=destination)
+    pending = Path(name)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            with zipfile.ZipFile(stream, 'w') as archive:
+                info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                info.compress_type = zipfile.ZIP_STORED
+                archive.writestr(info, json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8'))
+                for asset in manifest['assets']:
+                    picture = zipfile.ZipInfo(asset, date_time=(2026, 1, 1, 0, 0, 0))
+                    picture.create_system = 3
+                    picture.external_attr = 0o100644 << 16
+                    picture.compress_type = zipfile.ZIP_STORED
+                    archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(pending, target)
+    finally:
+        pending.unlink(missing_ok=True)
+
 
 def build_presets(destination):
     destination.mkdir(exist_ok=True)
@@ -171,19 +196,7 @@ def build_presets(destination):
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'
-        # Fixed metadata keeps unchanged stock packages byte-identical.
-        info = zipfile.ZipInfo('manifest.json', date_time=(2026, 1, 1, 0, 0, 0))
-        info.create_system = 3
-        info.external_attr = 0o100644 << 16
-        info.compress_type = zipfile.ZIP_STORED
-        with zipfile.ZipFile(destination / (preset_id + '.mvpreset'), 'w') as archive:
-            archive.writestr(info, json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8'))
-            for asset in manifest['assets']:
-                picture = zipfile.ZipInfo(asset, date_time=(2026, 1, 1, 0, 0, 0))
-                picture.create_system = 3
-                picture.external_attr = 0o100644 << 16
-                picture.compress_type = zipfile.ZIP_STORED
-                archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
+        write_stock_package(destination, manifest)
 
 
 if __name__ == '__main__':
