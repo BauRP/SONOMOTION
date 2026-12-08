@@ -1,0 +1,91 @@
+"""Exercise the real inventory command against isolated Git indexes."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT=Path(__file__).with_name('repository_inventory.py').resolve()
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name)/'checkout'
+        self.root.mkdir()
+        self.output=Path(self.tmp.name)/'inventory.json'
+        self.git('init','-q')
+        self.git('config','core.ignorecase','false')
+
+    def git(self,*args,input=None):
+        return subprocess.run(['git',*args],cwd=self.root,input=input,
+                              capture_output=True,text=True,check=True).stdout.strip()
+
+    def track(self,name,content='valid text\n'):
+        p=self.root/name
+        p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_text(content,encoding='utf-8')
+        self.git('add','--',name)
+        return p
+
+    def inventory(self):
+        return subprocess.run([sys.executable,str(SCRIPT),'--output',str(self.output)],
+                              cwd=self.root,capture_output=True,text=True,timeout=20)
+
+    def rejected(self,message):
+        result=self.inventory()
+        self.assertNotEqual(result.returncode,0,result.stdout)
+        self.assertIn(message,result.stderr)
+        self.assertFalse(self.output.exists())
+
+    def test_regular_files_and_module(self):
+        p=self.track('plain.txt')
+        self.track('web/module.js','export const value=1;\n')
+        self.track('web/main.js',"import {value} from './module.js';\n")
+        result=self.inventory()
+        self.assertEqual(result.returncode,0,result.stderr)
+        entries={x['path']:x for x in json.loads(self.output.read_text())}
+        self.assertEqual(set(entries),{'plain.txt','web/module.js','web/main.js'})
+        self.assertEqual(entries['plain.txt']['sha256'],hashlib.sha256(p.read_bytes()).hexdigest())
+
+    def test_tracked_symlink(self):
+        self.track('target.txt')
+        (self.root/'link.txt').symlink_to('target.txt')
+        self.git('add','link.txt')
+        self.rejected('Unsupported tracked entry: link.txt')
+
+    def test_replaced_working_file(self):
+        self.track('target.txt')
+        p=self.track('regular.txt')
+        p.unlink()
+        p.symlink_to('target.txt')
+        self.rejected('Missing or non-regular working tree file: regular.txt')
+
+    def test_replaced_parent_directory(self):
+        self.track('web/module.js','export const value=1;\n')
+        (self.root/'web').rename(self.root/'outside')
+        (self.root/'web').symlink_to('outside',target_is_directory=True)
+        self.rejected('Missing or non-regular working tree file: web/module.js')
+
+    def test_windows_case_collisions(self):
+        self.track('Folder/one.txt')
+        self.track('folder/two.txt')
+        self.rejected('Windows path case collision: Folder / folder')
+
+    def test_unmerged_index(self):
+        self.track('conflict.txt')
+        sha=self.git('rev-parse',':conflict.txt')
+        self.git('update-index','--force-remove','conflict.txt')
+        self.git('update-index','--index-info',input=f'100644 {sha} 1\tconflict.txt\n100644 {sha} 2\tconflict.txt\n')
+        self.rejected('Unsupported tracked entry: conflict.txt')
+
+    def test_missing_module_still_rejected(self):
+        self.track('web/main.js',"import './missing.js';\n")
+        self.rejected('Missing tracked web module:')
+
+
+if __name__=='__main__':
+    unittest.main()

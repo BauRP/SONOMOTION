@@ -126,7 +126,9 @@ jobs:
           npm install --no-save --package-lock=false skia-canvas@3.0.8 playwright@1.51.1
           npx playwright install --with-deps chromium
       - name: Inventory and syntax-check every tracked file
-        run: python release_checks/repository_inventory.py --output /tmp/sono-repository-inventory.json
+        run: |
+          python release_checks/test_repository_inventory.py
+          python release_checks/repository_inventory.py --output /tmp/sono-repository-inventory.json
       - name: Generate presets and check startup
         run: |
           python make_presets.py

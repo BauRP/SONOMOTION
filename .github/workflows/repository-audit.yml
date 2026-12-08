@@ -22,6 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install PyYAML==6.0.2 Pillow==12.3.0
+          python release_checks/test_repository_inventory.py
           python release_checks/repository_inventory.py --output /tmp/repo-inventory.json
           git archive --format=zip --output=/tmp/sonomotion-source.zip HEAD
       - name: Пояснение и переход к установщику SONOMOTION

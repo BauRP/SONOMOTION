@@ -5,10 +5,28 @@ from PIL import Image
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=pathlib.Path,required=True)
 args=parser.parse_args()
-files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+# A path in the index is not necessarily a regular file. Do not certify
+# symlinks, gitlinks, unresolved merges or Windows-incompatible case aliases.
+entries=subprocess.check_output(['git','ls-files','--stage','-z']).decode().split('\0')
+files=[]
+seen={}
+for entry in filter(None,entries):
+    metadata,name=entry.split('\t',1)
+    mode,_,stage=metadata.split()
+    if mode not in ('100644','100755') or stage!='0':
+        raise ValueError(f'Unsupported tracked entry: {name} ({mode}, stage {stage})')
+    path=pathlib.PurePosixPath(name)
+    for part in (path,*path.parents):
+        spelling=part.as_posix()
+        prior=seen.setdefault(spelling.casefold(),spelling)
+        if prior!=spelling:
+            raise ValueError(f'Windows path case collision: {prior} / {spelling}')
+    files.append(name)
 inventory=[]
-for name in filter(None,files):
+for name in files:
     p=pathlib.Path(name)
+    if any(part.is_symlink() for part in (p,*p.parents)) or not p.is_file():
+        raise ValueError(f'Missing or non-regular working tree file: {name}')
     b=p.read_bytes()
     suffix=p.suffix.lower()
     if suffix in ('.webp','.png','.ico','.jpg','.jpeg'):
