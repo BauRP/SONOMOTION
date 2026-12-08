@@ -42,6 +42,27 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
+
+// Common renderer contracts: invalid dictionary keys use the documented fallback.
+{
+ const M=await import('../web/engine.js');
+ for(const get of [M.nightDriveAtlasRect,M.moonDriftAtlasRect,M.midnightArtRect]){
+  for(const key of ['__proto__','constructor','toString','hasOwnProperty','missing',null,123])assert.equal(get(key),null);
+ }
+ const c=new Canvas(64,36),g=c.getContext('2d'),p={scene:'layers',layers:[{type:'text',text:'SONO',x:.5,y:.5,width:.7,height:.3,color:'#ffffff'}]},m={},s=emptySignal();
+ render(g,p,m,s,0,64,36);const expected=captureFrame(g);
+ for(const scene of ['__proto__','constructor','toString','hasOwnProperty','missing']){
+  render(g,{...p,scene},m,s,0,64,36);
+  assert(expected.equals(captureFrame(g)),'Unknown scene must use the same layer renderer');
+ }
+ const paint=(d,i)=>{d[i]=30;d[i+1]=80;d[i+2]=170;d[i+3]=255;},key='test:dimension-aware-texture';
+ const a=M.stageTexture(g,key,8,4,paint),b=M.stageTexture(g,key,4,8,paint);
+ assert.equal(a.width,8);assert.equal(a.height,4);assert.equal(b.width,4);assert.equal(b.height,8);
+ assert.notEqual(a,b);assert.equal(M.stageTexture(g,key,8,4,paint),a);assert.equal(M.stageTexture(g,key,4,8,paint),b);
+ assert(M.stageTextureMemory().bytes<=M.stageTextureMemory().limit);
+ console.log('Native renderer: dictionary fallback and dimension-aware material cache PASS');
+}
+
 // Near-social preview sizes must reuse integer-sized light buffers.
 for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900],[799,999],[999,1000],[1080,1350]]){const a=haloLightBufferSize(w,h);assert(Number.isInteger(a.width)&&Number.isInteger(a.height)&&a.width>0&&a.height>0);assert.deepEqual(a,haloLightBufferSize(w,h));}
 

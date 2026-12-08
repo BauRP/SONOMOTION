@@ -433,7 +433,8 @@ function stageCanvas(c,w,h){
 }
 function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function stageNoise(x,y,seed){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);const A=stageHash(i,j,seed),B=stageHash(i+1,j,seed),C=stageHash(i,j+1,seed),D=stageHash(i+1,j+1,seed);return (A+(B-A)*u)*(1-v)+(C+(D-C)*u)*v;}
-function stageTexture(c,key,w,h,paint){
+export function stageTexture(c,key,w,h,paint){
+ key=JSON.stringify([key,w,h]);
  if(stageTextureCache.has(key)){const a=stageTextureCache.get(key);stageTextureCache.delete(key);stageTextureCache.set(key,a);return a;}
  const a=stageCanvas(c,w,h),g=a.getContext('2d'),im=g.createImageData(w,h),d=im.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)paint(d,(y*w+x)*4,(x+.5)/w,(y+.5)/h);
@@ -2561,7 +2562,7 @@ export function miamiPaneGlass(p,q,t){const f=.5+.5*Math.sin(t*.72+q.index*.39+p
 export function miamiBuildingReflections(buildings,w,h,hy,s,t){const out=[],depth=h-hy;for(const layer of buildings.slice(1))for(const b of layer){const x=b.x+b.bw*.5,band=Math.min(63,Math.max(0,Math.floor(clamp(x/w)*63))),v=clamp(Number(s.bands?.[band])||0),reach=Math.min(depth*.78,b.bh*.32);if(!v||reach<=0||x<0||x>w)continue;for(let i=0;i<5;i++){const f=(i+.5)/5,span=b.bw*(.22+.43*f),shift=Math.sin(t*1.2+i*.91+b.i)*b.bw*.25*f;out.push({x:x+shift,y:hy+reach*f,span,alpha:.29*v*(1-f),band});}}return out;}
 export function miamiWindowWaterPlan(buildings,w,h,hy,s,t){const d=h-hy,out=[];for(const layer of buildings.slice(1))for(const b of layer){const panes=b.windows.filter(p=>p.lit);if(!panes.length)continue;const stride=Math.max(1,Math.ceil(panes.length/4));for(let i=0;i<panes.length;i+=stride){const p=panes[i],v=miamiPaneLight(p,w,h,s).alpha;if(v<=0)continue;const z=clamp((hy-p.y)/Math.max(1,b.bh)),y=hy+Math.min(d*.72,b.bh*.27)*z,x=p.x+p.w*.5+Math.sin(t*1.3+i*.71+b.i)*b.bw*.16*z;out.push({x,y,span:p.w*(.7+z*.65),alpha:v*.55*(1-.6*z)});}}return out;}
 function miamiWindowWaterInk(c,buildings,w,h,hy,s,t){const p=miamiWindowWaterPlan(buildings,w,h,hy,s,t);c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();c.globalCompositeOperation='screen';c.strokeStyle='#ffe4b6';c.lineWidth=Math.max(.55,Math.min(w,h)*.0012);for(let bin=0;bin<3;bin++){let sum=0,n=0;c.beginPath();for(const q of p){if(Math.min(2,Math.floor(q.alpha/.187*3))!==bin)continue;c.moveTo(q.x-q.span,q.y);c.lineTo(q.x+q.span,q.y);sum+=q.alpha;n++;}if(n){c.globalAlpha=sum/n;c.stroke();}}c.restore();}
-function miamiBuildingReflectionInk(c,buildings,w,h,hy,s,t){c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();c.globalCompositeOperation='screen';c.strokeStyle='#ffd6b7';c.lineWidth=Math.max(.6,Math.min(w,h)*.0017);for(let bin=0;bin<3;bin++){let n=0,sum=0;c.beginPath();for(const p of miamiBuildingReflections(buildings,w,h,hy,s,t)){if(Math.min(2,Math.floor(p.alpha/.29*3))!==bin)continue;c.moveTo(p.x-p.span,p.y);c.lineTo(p.x+p.span,p.y);n++;sum+=p.alpha;}if(n){c.globalAlpha=sum/n;c.stroke();}}c.restore();}
+function miamiBuildingReflectionInk(c,buildings,w,h,hy,s,t){c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();c.globalCompositeOperation='screen';c.strokeStyle='#ffd6b7';c.lineWidth=Math.max(.6,Math.min(w,h)*.0017);const reflections=miamiBuildingReflections(buildings,w,h,hy,s,t);for(let bin=0;bin<3;bin++){let n=0,sum=0;c.beginPath();for(const p of reflections){if(Math.min(2,Math.floor(p.alpha/.29*3))!==bin)continue;c.moveTo(p.x-p.span,p.y);c.lineTo(p.x+p.span,p.y);n++;sum+=p.alpha;}if(n){c.globalAlpha=sum/n;c.stroke();}}c.restore();}
 const miamiSkylineCache=new Map();
 export function miamiSkylineBuffer(w,h){const {hy}=miamiLayout(w,h),scale=Math.min(1,1600/Math.max(w,h));return {width:Math.max(1,Math.ceil(w*scale)),height:Math.max(1,Math.ceil((hy+2)*scale)),logicalHeight:hy+2};}
 function miamiStaticSkyline(c,w,h,buildings){const key=w+':'+h;if(miamiSkylineCache.has(key))return miamiSkylineCache.get(key);const u=Math.min(w,h),b=miamiSkylineBuffer(w,h),layers=[];for(let depth=0;depth<3;depth++){const a=stageCanvas(c,b.width,b.height),g=a.getContext('2d');g.scale(b.width/w,b.height/b.logicalHeight);for(const {i,bw,x,bh,y,windows:panes} of buildings[depth]){const colors=[['#dca3a4','#eab5ad'],['#f1c1af','#c28da3'],['#f5c4b2','#bd8da0']][depth];rect(g,x,y,bw,bh,grad(g,x,y,x+bw,y,[[0,colors[0]],[.72,colors[0]],[1,colors[1]]]));rect(g,x+bw*.07,y-2,bw*.87,Math.max(.9,u*.004),'#ffe5cf90');if(depth>0&&i%3===1){rect(g,x+bw*.12,y-u*.021,bw*.71,u*.021,'#d59fa6');rect(g,x+bw*.08,y-u*.024,bw*.79,u*.004,'#ffdbc6b0');}if(depth>0){for(const p of panes)rect(g,p.x,p.y,p.w,p.h,p.lit?'rgba(255,242,205,.55)':'#9e6e8b9e');if(i%3===0){g.save();g.shadowColor='#ffbae8';g.shadowBlur=u*.009;line(g,[[x,y+bh*.46],[x+bw,y+bh*.46]],'#ffe4e2cc',Math.max(.7,u*.0017));g.restore();}}}layers.push(a);}const result={layers,logicalHeight:b.logicalHeight};miamiSkylineCache.set(key,result);while(miamiSkylineCache.size>3)miamiSkylineCache.delete(miamiSkylineCache.keys().next().value);return result;}
@@ -6307,7 +6308,7 @@ export function recoveryAtlasRect(art,w,h,rect){
 function recoveryAtlasDraw(c,art,w,h,sx,sy,sw,sh,x,y,dw,dh){c.drawImage(art,...recoveryAtlasRect(art,w,h,[sx,sy,sw,sh]),x,y,dw,dh);}
 
 export function nightDriveAtlasRect(key){
- return ({car:[0,0,256,155],road:[0,160,128,96],sky:[256,0,256,128],city:[128,160,128,96],lamp:[256,128,128,128],shoulder:[384,128,128,128]})[key]||null;
+ return ownField({car:[0,0,256,155],road:[0,160,128,96],sky:[256,0,256,128],city:[128,160,128,96],lamp:[256,128,128,128],shoulder:[384,128,128,128]},key)||null;
 }
 // Real logarithmic FFT bands: approximately 25–250 Hz, 250–2000 Hz, 2000–12000 Hz.
 // Each side weights opposite halves of its own frequency range, not invented stereo channels.
@@ -6583,7 +6584,7 @@ const moonDriftRects={
  moon:[414,123,75,86],fog:[0,224,128,112],road:[194,224,62,112],
  pole:[258,224,69,112],sign:[330,273,48,62],lightning:[384,224,128,112]
 };
-export function moonDriftAtlasRect(key){return moonDriftRects[key]?.slice()||null;}
+export function moonDriftAtlasRect(key){return ownField(moonDriftRects,key)?.slice()||null;}
 // Approximate a powered turn with rear slip, independent wheel speeds and countersteering.
 // Absolute-time integration keeps rotation and motion consistent at 30/60 FPS and on seeking.
 export function moonDriftPose(t){
@@ -7159,7 +7160,7 @@ function midnightLyricsCity(c,l,t){
 
 // Midnight lyrics: original generated photographic layers, no source frames.
 const midnightArtRects=Object.freeze({side:[0,0,224,144],rear:[224,0,224,144],front:[0,144,224,144],top:[224,144,224,144],wheel:[0,288,112,96],headlight:[112,288,112,96],taillight:[224,288,112,96],cabin:[336,288,112,96],road:[0,384,112,96],shop0:[112,384,112,96],shop1:[224,384,112,96],shop2:[336,384,112,96],pole:[0,480,38,96],lantern:[38,480,37,96],signal:[75,480,37,96],peopleA:[112,480,56,96],peopleB:[168,480,56,96],treeA:[224,480,56,96],treeB:[280,480,56,96],sky:[336,480,112,96]});
-export function midnightArtRect(key){return midnightArtRects[key]?.slice()||null;}
+export function midnightArtRect(key){return ownField(midnightArtRects,key)?.slice()||null;}
 const midnightArtCache=new WeakMap();
 function midnightArtTile(c,art,key){
  const rect=midnightArtRect(key);if(!rect||!recoveryAtlasSize(art,448,576))return null;
@@ -11252,4 +11253,4 @@ const beamTitle=createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch:()=>
 
 const violetTree=createVioletTreeRenderer({stageCanvas});
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
-export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
+export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(ownField(scenes,preset.scene)||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}
