@@ -1,3 +1,5 @@
+import {createBeamTitleRenderer,beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS} from './beam_title.js';
+export {beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS};
 export const APPEARANCE=Symbol('appearance');
 export function appearanceFont(id){return id==='bad-script'?'"Bad Script"':id&&id!=='original'&&/^[a-z0-9-]+$/.test(id)?'"SonoFont-'+id+'"':null;}
 function textStyle(m,k){return m?.[APPEARANCE]?.text?.[k];}
@@ -11234,76 +11236,8 @@ function thunderLetters(c,w,h,s,t,m,images={}){
 }
 
 
-// Screen7000: independently generated concrete, metal, 12 optical profiles
-// and spectrum material. All movement follows absolute time and measured audio.
-export const BEAM_TITLE_COLORS=Object.freeze(['#e8edf5','#d9e6ff','#badbff','#a6e8eb','#c1efdc','#d8edb4','#f3e5b2','#f6d0ad','#f2b9b3','#e6c3ed','#c6bff5','#b6cce5']);
-export function beamTitleLayout(w,h){const u=Math.min(w,h),tw=Math.min(w*.53,h*1.20),th=Math.min(h*.205,tw*.31);return {w,h,u,ground:h*.596,title:{x:w*.5,y:h*.596-th*.34,w:tw,h:th,size:th},artist:{x:w*.5,y:h*.16,w:Math.min(w*.52,h*1.1),h:h*.13,size:Math.min(u*.095,h*.095),safeInk:true}};}
-export function beamTitleSpectrum(s){const a=s.bands||[],out=[];for(let i=0;i<64;i++){const v=clamp(Number(a[i])||0),f=i/63,g=f<.22?1.12:f<.65?2.25:3.35;out.push(clamp(Math.pow(v,.72)*g));}return out;}
-export function beamTitleLight(s,t){const strength=clamp(Math.max((s.onset||0)*1.15,(s.beat||0)*.85,(s.bass||0)*.92,(s.mid||0)*.55,(s.high||0)*.50)),p=Math.max(0,t)*1.7,k=Math.floor(p),f=p-k;return {strength,variant:k%12,next:(k+1)%12,mix:f*f*(3-2*f)};}
-const beamTitleCache=new Map(),beamTintCache=new WeakMap();
-function beamTitleGlyphs(c,value,font,texture){
- const key=JSON.stringify([value,font,glitchTitleFontEpoch,!!texture]);if(beamTitleCache.has(key))return beamTitleCache.get(key);
- const w=1200,h=300,mask=stageCanvas(c,w,h),g=mask.getContext('2d'),glyphs=[...textClusters(value.replace(/\s+/gu,' ').trim())];
- g.font='700 246px '+font;g.textAlign='left';g.textBaseline='alphabetic';
- const widths=glyphs.map(x=>g.measureText(x).width),sum=widths.reduce((a,b)=>a+b,0),sx=Math.min(1.18,(w-50)/Math.max(1,sum)),offset=(w-sum*sx)/2,ranges=[];
- g.fillStyle='#fff';g.save();g.scale(sx,1);let x=offset/sx;
- for(let i=0;i<glyphs.length;i++){g.fillText(glyphs[i],x,252);if(!/^\s+$/u.test(glyphs[i]))ranges.push([x*sx,(x+widths[i])*sx]);x+=widths[i];}g.restore();
- const holes=stageCanvas(c,w,h),hg=holes.getContext('2d');hg.fillStyle='#fff';for(let y=22;y<278;y+=21)for(let x=12;x<w;x+=21){hg.beginPath();hg.arc(x+(Math.floor(y/21)%2)*5,y,4.6,0,TAU);hg.fill();}hg.globalCompositeOperation='destination-in';hg.drawImage(mask,0,0);hg.globalCompositeOperation='source-over';
- const pix=hg.getImageData(0,0,w,h).data,positions=[];
- for(const [a,b] of ranges){let best=Infinity,pt=null;for(let y=16;y<260;y+=2)for(let x=Math.max(0,Math.floor(a));x<Math.min(w,Math.ceil(b));x++){if(pix[(y*w+x)*4+3]<170)continue;const d=(x-(a+b)/2)**2+(y-106)**2*.55;if(d<best){best=d;pt={x:(x+.5)/w,y:(y+.5)/h};}}if(pt)positions.push(pt);}
- const face=stageCanvas(c,w,h),fg=face.getContext('2d'),gr=fg.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#82858a');gr.addColorStop(.35,'#303337');gr.addColorStop(.72,'#45484b');gr.addColorStop(1,'#9a9c9f');fg.fillStyle=gr;fg.fillRect(0,0,w,h);
- if(texture){fg.globalAlpha=.72;fg.drawImage(texture,0,0,w,h);fg.globalAlpha=1;}
- fg.globalCompositeOperation='destination-in';fg.drawImage(mask,0,0);fg.globalCompositeOperation='destination-out';fg.drawImage(holes,0,0);fg.globalCompositeOperation='source-over';
- const outline=stageCanvas(c,w,h),og=outline.getContext('2d');og.font=g.font;og.textBaseline='alphabetic';og.textAlign='left';og.strokeStyle='#a0a3a5';og.lineWidth=3.2;og.save();og.scale(sx,1);x=offset/sx;for(let i=0;i<glyphs.length;i++){og.strokeText(glyphs[i],x,252);x+=widths[i];}og.restore();
- const depth=stageCanvas(c,w,h),dg=depth.getContext('2d');dg.fillStyle='#171719';dg.fillRect(0,0,w,h);dg.globalCompositeOperation='destination-in';dg.drawImage(mask,0,0);dg.globalCompositeOperation='source-over';
- const result={mask,holes,face,outline,depth,positions};beamTitleCache.set(key,result);while(beamTitleCache.size>6)beamTitleCache.delete(beamTitleCache.keys().next().value);return result;
-}
-function beamTint(c,img,color){if(!img)return null;let map=beamTintCache.get(img);if(!map){map=new Map();beamTintCache.set(img,map);}if(map.has(color))return map.get(color);
- const a=stageCanvas(c,img.width,img.height),g=a.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,a.width,a.height);g.globalCompositeOperation='source-over';map.set(color,a);return a;}
-function beamTitleRays(c,img,variant,x,y,w,h,color,power,down=false){
- if(power<.004)return;c.save();c.translate(x,y);if(down)c.scale(1,-1);c.globalCompositeOperation='screen';c.globalAlpha*=power;
- if(img){const tile=beamTint(c,img,color),sw=img.width/4,sh=img.height/3;c.drawImage(tile,variant%4*sw,Math.floor(variant/4)*sh,sw,sh,-w*.5,-h,w,h);}
- const g=c.createRadialGradient(0,0,0,0,0,Math.max(1,w*.42));g.addColorStop(0,color+'b0');g.addColorStop(.18,color+'46');g.addColorStop(1,color+'00');c.fillStyle=g;c.scale(1,h/Math.max(w,.01));c.fillRect(-w*.5,-w,w,w);c.restore();
-}
-function beamTitleFloor(c,l,im,palette,next,light,center,atlas){
- const {w,h,ground}=l,depth=h-ground;
- c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();
- const grad=c.createLinearGradient(0,ground,0,h);grad.addColorStop(0,'#363638');grad.addColorStop(1,'#0a0a0b');c.fillStyle=grad;c.fillRect(0,ground,w,depth);
- if(im){c.globalAlpha=.88;c.drawImage(im,0,ground,w,depth);c.globalAlpha=1;}
- for(const p of center){beamTitleRays(c,atlas,light.variant,p.x,ground,w*.65,depth*.99,palette,p.power*.48*(1-light.mix),true);beamTitleRays(c,atlas,light.next,p.x,ground,w*.65,depth*.99,next,p.power*.48*light.mix,true);
-  const g=c.createRadialGradient(p.x,ground+depth*.10,1,p.x,ground+depth*.10,w*.18);g.addColorStop(0,palette+'83');g.addColorStop(.22,palette+'20');g.addColorStop(1,palette+'00');c.save();c.globalCompositeOperation='screen';c.globalAlpha=p.power;c.translate(p.x,ground+depth*.10);c.scale(1,.38);c.translate(-p.x,-ground-depth*.10);c.fillStyle=g;c.fillRect(p.x-w*.18,ground+depth*.10-w*.18,w*.36,w*.36);c.restore();}
- if(im){c.globalCompositeOperation='multiply';c.globalAlpha=.25;c.drawImage(im,0,ground,w,depth);}c.restore();
-}
-function beamTitleLine(c,l,s,texture){
- const levels=beamTitleSpectrum(s),{w,h,ground}=l;
- c.save();c.lineJoin='round';c.lineCap='round';
- for(const side of [-1,1]){const pts=[];for(let i=0;i<64;i++){const f=i/63,ix=63-i,v=levels[ix],neighbor=(levels[Math.max(0,ix-1)]+levels[Math.min(63,ix+1)])*.12,amp=clamp(v*.76+neighbor),edge=l.title.w*.48;pts.push([w*.5+side*(edge+f*(w*.49-edge)),ground-amp*h*.31]);}
- c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];c.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}c.lineTo(...pts.at(-1));c.strokeStyle='#e1e2e5';c.globalAlpha=.16+.33*clamp(s.energy||0);c.lineWidth=Math.max(.8,l.u*.0032);c.shadowColor='#b9c2ce';c.shadowBlur=l.u*.007;c.stroke();c.shadowBlur=0;c.globalAlpha=.36;c.lineWidth=Math.max(.55,l.u*.0012);c.stroke();
- if(texture){c.globalAlpha=.12;for(let i=2;i<pts.length;i+=2){const p=pts[i];c.drawImage(texture,p[0]-l.u*.004,p[1]-l.u*.004,l.u*.008,l.u*.008);}}}c.restore();
-}
-function beamTitle(c,w,h,s,t,m,images={}){
- const l=beamTitleLayout(w,h),b=l.title,light=beamTitleLight(s,t),atlas=images['beam-title-rays.png'],metal=images['beam-title-metal.png'],floor=images['beam-title-floor.png'],wave=images['beam-title-spectrum.png'];
- const raw=String(m.title??'SONOMOTION'),style=textStyle(m,'title')||{},opacity=clamp((style.opacity??100)/100),scale=clamp((style.size??100)/100,.5,2),font=appearanceFont(style.font)||'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif';
- const value=raw.trim(),glyph=value&&opacity?beamTitleGlyphs(c,value,font,metal):null;
- const tw=b.w*scale,th=b.h*scale,cx=b.x+(style.x??0)*b.w/100,cy=b.y+(style.y??0)*b.h/100,top=cy-th*.5,left=cx-tw*.5;
- const palette=BEAM_TITLE_COLORS[light.variant],next=BEAM_TITLE_COLORS[light.next],power=light.strength*opacity,dy=x=>Math.sin(x*TAU*1.25-t*4.4)*th*(.009+.023*clamp(s.mid||0));
- const centers=[];if(glyph)for(let i=0;i<glyph.positions.length;i+=Math.max(1,Math.ceil(glyph.positions.length/18))){const p=glyph.positions[i],a=Math.sin(i*1.9-t*7.4),local=clamp((.26+.74*Math.pow(Math.max(0,a),2))*power);if(local>.018)centers.push({x:left+p.x*tw,y:top+p.y*th+dy(p.x),power:local});}
- const sky=c.createLinearGradient(0,0,0,l.ground);sky.addColorStop(0,'#171718');sky.addColorStop(1,'#232326');c.fillStyle=sky;c.fillRect(0,0,w,h);
- const haze=c.createRadialGradient(w*.5,l.ground,1,w*.5,l.ground,Math.max(w,h)*.66);haze.addColorStop(0,'#88898b28');haze.addColorStop(1,'#0000');c.fillStyle=haze;c.fillRect(0,0,w,h);
- beamTitleFloor(c,l,floor,palette,next,light,centers,atlas);beamTitleLine(c,l,s,wave);
- for(const p of centers){beamTitleRays(c,atlas,light.variant,p.x,p.y,l.u*.50,l.u*.35,palette,p.power*(1-light.mix));beamTitleRays(c,atlas,light.next,p.x,p.y,l.u*.46,l.u*.32,next,p.power*light.mix);}
- if(glyph){
-  const lit=glyph.lit||(glyph.lit=stageCanvas(c,1200,300)),g=lit.getContext('2d');if(glyph.litColor!==palette){g.clearRect(0,0,1200,300);g.fillStyle=palette;g.fillRect(0,0,1200,300);g.globalCompositeOperation='destination-in';g.drawImage(glyph.holes,0,0);g.globalCompositeOperation='source-over';glyph.litColor=palette;}
-  c.save();c.globalAlpha*=opacity;const strips=48;
-  for(let i=0;i<strips;i++){const x=(i+.5)/strips,sw=1200/strips,dw=tw/strips;c.drawImage(glyph.depth,i*sw,0,sw,300,left+i*dw+th*.025,top+dy(x)+th*.035,dw+.4,th);}
-  for(let i=0;i<strips;i++){const x=(i+.5)/strips,sw=1200/strips,dw=tw/strips,dx=left+i*dw,y=top+dy(x);
-   c.drawImage(glyph.face,i*sw,0,sw,300,dx,y,dw+.4,th);c.globalAlpha=opacity*.76;c.drawImage(glyph.outline,i*sw,0,sw,300,dx,y,dw+.4,th);
-   const sweep=Math.pow(Math.max(0,Math.cos(x*TAU*1.8-t*6.0)),5);c.globalAlpha=power*(.12+.88*sweep);c.drawImage(lit,i*sw,0,sw,300,dx,y,dw+.4,th);c.globalAlpha=opacity;
-  }c.restore();
- }
- if(m.artist)withTextField(c,m,'artist',l.artist,f=>sceneCaption(c,m.artist,l.artist,[{font:f||'"Bad Script", "Segoe Script", cursive',italic:true,weight:'400',color:'#f5f4f2',glow:'#d9d9d9',blur:l.u*.008}]));
- const vignette=c.createRadialGradient(w*.5,h*.52,l.u*.19,w*.5,h*.52,Math.hypot(w,h)*.57);vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#0009');c.fillStyle=vignette;c.fillRect(0,0,w,h);
-}
+// Screen7000 renderer is isolated, with the shared typography and canvas helpers.
+const beamTitle=createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch:()=>glitchTitleFontEpoch,textStyle,appearanceFont,withTextField,sceneCaption});
 
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

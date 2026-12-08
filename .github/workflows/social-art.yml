@@ -18,6 +18,7 @@ jobs:
           node-version: '22'
       - run: |
           npm install --no-save --package-lock=false skia-canvas@3.0.8
+          python prepare_fonts.py oswald
           python make_presets.py
           node tests/test_social_art.mjs
       - uses: actions/upload-artifact@v4

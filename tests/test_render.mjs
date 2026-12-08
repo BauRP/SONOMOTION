@@ -133,6 +133,15 @@ try {
     if(p.id==='45-beam-title'){
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Beam title preview/export mismatch');
       render(ctx,p,{...m,title:'English Русский Қазақша ӘҒҚҢӨҰҮҺІ'},loud,sampleTime,w,h,sceneMedia);assert(!b.equals(canvas.toBufferSync('png')),'Editable title must change pixels');
+      const beamModel={title:'SONOMOTION',artist:'Artist Name'};
+      render(ctx,p,beamModel,loud,1.2,w,h,sceneMedia);const beamFrame=canvas.toBufferSync('png');
+      for(const key of Object.keys(beamMedia)){const partial={...beamMedia};delete partial[key];render(ctx,p,beamModel,loud,1.2,w,h,partial);assert(!beamFrame.equals(canvas.toBufferSync('png')),'Missing visual contribution '+key);}
+      for(const value of ['SONOMOTION','ӘҒҚҢӨҰҮҺІ Қазақша Русский English','A','']){
+        const model={title:value,artist:'Artist Name'};render(ctx,p,model,quiet,1,w,h,sceneMedia);const off=canvas.toBufferSync('png');
+        render(ctx,p,model,loud,1,w,h,sceneMedia);const on=canvas.toBufferSync('png');assert(!off.equals(on),'Measured audio response');
+        render(ctx,p,model,loud,2,w,h,sceneMedia);if(value)assert(!on.equals(canvas.toBufferSync('png')),'Moving title');
+        render(ctx,p,{...model,track:'ignored footer',subtitle:'ignored footer'},loud,1,w,h,sceneMedia);assert(on.equals(canvas.toBufferSync('png')),'No unrequested lower label; seek is deterministic');
+      }
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
     if(p.id==='44-thunder-letters'){
@@ -3725,5 +3734,9 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const zero=M.beamTitleSpectrum({bands:new Float32Array(64)});assert(zero.every(x=>x===0));
  const flat=M.beamTitleSpectrum({bands:Float32Array.from({length:64},()=>.13)});assert(flat[25]>flat[5]&&flat[60]>flat[25]);
  for(let i=0;i<12;i++){const p=M.beamTitleLight({bass:.8},(i+.01)/1.7);assert.equal(p.variant,i);assert(p.strength>0);}
- console.log('Beam metal: 12 colors, 4 layouts, enhanced mid/high bands, silence PASS');
+ for(const a of [.05,.13,.30,.8]){const v=M.beamTitleSpectrum({bands:Float32Array.from({length:64},()=>a)});assert(v[60]>v[30]&&v[30]>v[2]);}
+ for(let i=0;i<64;i++){const bands=new Float32Array(64);bands[i]=.6;const v=M.beamTitleSpectrum({bands});assert.equal(v.filter(x=>x>0).length,1);assert(v[i]>0);}
+ assert(M.beamTitlePose(.5,0).scale>M.beamTitlePose(0,0).scale);
+ for(let i=0;i<12;i++){const a=M.BEAM_TITLE_COLORS[i],b=M.BEAM_TITLE_COLORS[(i+1)%12];assert.equal(M.beamTitleColor(a,b,0),a);assert.equal(M.beamTitleColor(a,b,1),b);}
+ console.log('Beam metal: 12 colors, 4 layouts, enhanced mid/high bands, silence, individual frequencies and perspective PASS');
 }

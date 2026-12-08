@@ -39,7 +39,9 @@ def get(path):
         except OSError:
             if attempt==2:raise
             time.sleep(attempt+1)
-def main():
+def main(ids=None):
+    selected=[f for f in SPEC['fonts'] if not ids or f['id'] in ids]
+    if ids and set(ids)!={f['id'] for f in selected}:raise ValueError('Unknown font identifier')
     out=WEB/'fonts';out.mkdir(exist_ok=True)
     def prepare(font):
         data=get(font['path']);verify_glyphs(data)
@@ -47,6 +49,8 @@ def main():
         if b'SIL OPEN FONT LICENSE' not in notice.upper():raise ValueError('Missing OFL: '+font['id'])
         (out/(font['id']+'.ttf')).write_bytes(data)
         (out/(font['id']+'-OFL.txt')).write_bytes(notice)
-    with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(prepare,SPEC['fonts']))
-    print('Verified bundled fonts:',len(SPEC['fonts']), 'plus embedded Bad Script')
-if __name__=='__main__':main()
+    with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(prepare,selected))
+    print('Verified bundled fonts:',len(selected), 'plus embedded Bad Script')
+if __name__=='__main__':
+    import sys
+    main(sys.argv[1:] or None)

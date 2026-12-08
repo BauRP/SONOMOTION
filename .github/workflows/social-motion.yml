@@ -98,6 +98,7 @@ jobs:
           set -euo pipefail
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           npm install --no-save --package-lock=false skia-canvas@3.0.8
+          python prepare_fonts.py oswald
           python make_presets.py
           node --check tests/test_social_motion.mjs
       - name: Render actual sequences and check musical response
