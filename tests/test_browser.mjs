@@ -1162,6 +1162,60 @@ try{
   const result=await fallbackPage.evaluate(()=>window.__decodedAudio);
   assert.equal(result.rate,24000);assert.equal(result.samples,48000);
   assert(result.signal>.18&&result.alias<.01,JSON.stringify(result));
+  // A stalled local file read or decoder must preserve the previous song.
+  const previousSource=await fallbackPage.locator('#audio').getAttribute('src');
+  const previousTrack=await fallbackPage.locator('#trackFile').textContent();
+  assert(previousSource&&previousTrack==='native-decoder-unavailable.wav');
+  for(const mode of ['read','decode']){
+   await fallbackPage.evaluate(mode=>{
+    const read=Blob.prototype.arrayBuffer,decode=OfflineAudioContext.prototype.decodeAudioData,timer=window.setTimeout;
+    const probe=window.__localAudioProbe={read,decode,timer,hit:false,resolve:null,decodeCalls:0};
+    const stall=()=>{probe.hit=true;return new Promise(resolve=>{probe.resolve=resolve;});};
+    Blob.prototype.arrayBuffer=function(){if(mode==='read'&&this instanceof File&&this.name==='stalled-local.wav')return stall();return read.call(this);};
+    OfflineAudioContext.prototype.decodeAudioData=function(...args){probe.decodeCalls++;return mode==='decode'?stall():decode.apply(this,args);};
+    window.setTimeout=function(fn,ms,...args){return timer.call(window,fn,ms===(mode==='read'?120000:300000)&&String(fn).includes('Ресурс не отвечает')?50:ms,...args);};
+   },mode);
+   try{
+    await fallbackPage.locator('#music').setInputFiles({name:'stalled-local.wav',mimeType:'audio/wav',buffer:stereo});
+    await fallbackPage.waitForFunction(()=>window.__localAudioProbe.hit&&!document.getElementById('music').disabled,{},{timeout:10000});
+    assert.match(await fallbackPage.locator('#status').textContent(),/Не удалось открыть аудио: Ресурс не отвечает.*Предыдущая песня сохранена/);
+    assert.equal(await fallbackPage.locator('#audio').getAttribute('src'),previousSource);
+    assert.equal(await fallbackPage.locator('#trackFile').textContent(),previousTrack);
+    await fallbackPage.evaluate(async mode=>{const p=window.__localAudioProbe;p.resolve(mode==='read'?new ArrayBuffer(0):null);await Promise.resolve();await Promise.resolve();},mode);
+    assert.equal(await fallbackPage.evaluate(()=>window.__localAudioProbe.decodeCalls),mode==='read'?0:1);
+    assert.equal(await fallbackPage.locator('#audio').getAttribute('src'),previousSource);
+   }finally{await fallbackPage.evaluate(()=>{const p=window.__localAudioProbe;Blob.prototype.arrayBuffer=p.read;OfflineAudioContext.prototype.decodeAudioData=p.decode;window.setTimeout=p.timer;delete window.__localAudioProbe;});}
+  }
+  await fallbackPage.locator('#music').setInputFiles({name:'local-retry.wav',mimeType:'audio/wav',buffer:stereo});
+  await fallbackPage.waitForFunction(()=>!document.getElementById('music').disabled&&document.getElementById('trackFile').textContent==='local-retry.wav',{},{timeout:30000});
+  assert.match(await fallbackPage.locator('#status').textContent(),/Музыка готова/);
+  assert.notEqual(await fallbackPage.locator('#audio').getAttribute('src'),previousSource);
+  console.log('Local audio read/decode deadlines: old song preserved, late callbacks ignored, actual retry PASS');
+  // The same lock that disables the seek slider must guard keyboard seeking.
+  await fallbackPage.waitForFunction(()=>{const a=document.getElementById('audio');return Number.isFinite(a.duration)&&a.duration>1&&!a.seeking&&!document.getElementById('snapshot').disabled;});
+  await fallbackPage.evaluate(()=>{document.getElementById('audio').currentTime=.2;});
+  await fallbackPage.waitForFunction(()=>!document.getElementById('audio').seeking);
+  await fallbackPage.evaluate(()=>{
+   const read=Blob.prototype.text;
+   const probe=window.__seekLockProbe={read,hit:false,reject:null};
+   Blob.prototype.text=function(){if(this.size===13){probe.hit=true;return new Promise((resolve,reject)=>{probe.reject=reject;});}return read.call(this);};
+  });
+  try{
+   fallbackPage.once('dialog',dialog=>dialog.accept());
+   await fallbackPage.locator('#projectFile').setInputFiles({name:'seek-lock.sonoproject',mimeType:'application/octet-stream',buffer:projectFile});
+   await fallbackPage.waitForFunction(()=>window.__seekLockProbe.hit&&document.getElementById('seek').disabled,{},{timeout:5000});
+   const lockedSeek=await fallbackPage.evaluate(()=>{
+    const a=document.getElementById('audio'),before=a.currentTime;
+    for(const key of ['ArrowRight','ArrowLeft'])document.dispatchEvent(new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true}));
+    return {before,after:a.currentTime};
+   });
+   assert.equal(lockedSeek.after,lockedSeek.before);
+   await fallbackPage.evaluate(()=>window.__seekLockProbe.reject(Error('injected project read failure')));
+   await fallbackPage.waitForFunction(()=>!document.getElementById('seek').disabled,{},{timeout:5000});
+   const unlockedSeek=await fallbackPage.evaluate(()=>{const a=document.getElementById('audio'),before=a.currentTime;document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',code:'ArrowRight',bubbles:true,cancelable:true}));return {before,after:a.currentTime};});
+   assert(unlockedSeek.after>unlockedSeek.before);
+  }finally{await fallbackPage.evaluate(()=>{const p=window.__seekLockProbe;Blob.prototype.text=p.read;delete window.__seekLockProbe;});}
+  console.log('Keyboard seeking follows project lock and resumes on failure PASS');
   // Reuse this isolated page for a font timeout and actual retry.
   await fallbackPage.waitForFunction(()=>!document.getElementById('snapshot').disabled);
   const fontSelect=fallbackPage.locator('#fields select[data-appearance-key="font"]').first();

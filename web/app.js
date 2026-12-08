@@ -627,7 +627,7 @@ async function finishPreviewSeek(intent){
  try{await audio.play()}catch(e){status('Не удалось продолжить воспроизведение: '+e.message+'. Нажмите ▶.',true);}
 }
 function seekPreview(t,commit=false){
- if(!data||!readyAssets||exporting||preparePending||playbackPending||!Number.isFinite(t))return;
+ if(!data||!readyAssets||exporting||resettingProject||preparePending||playbackPending||!Number.isFinite(t))return;
  if(!audio.paused&&!seekResume){
   seekResume={data,generation:assetGen,load:loadGeneration,portrait:cv.width<cv.height};
   audio.pause();
@@ -1157,6 +1157,16 @@ async function fallbackPlayback(resume=false){
 }
 $('chooseMusic').onclick=()=>{if(!$('music').disabled)$('music').click()};
 $('music').onchange=()=>{const f=$('music').files[0];$('music').value='';void loadMusicFile(f);};
+// Native browser decoding is a fallback, not a reason to lock the editor forever.
+// A browser Blob read/decode cannot be cancelled; ignore late completion.
+async function decodeLocalAudio(file){
+ const controller=new AbortController();
+ try{
+  const bytes=await waitAsset(Promise.resolve().then(()=>file.arrayBuffer()),controller.signal,120000);
+  const decoder=new OfflineAudioContext(1,1,24000);
+  return await waitAsset(Promise.resolve().then(()=>decoder.decodeAudioData(bytes)),controller.signal,300000);
+ }finally{controller.abort();}
+}
 async function loadMusicFile(f,record=true){
  if(!f||exporting||preparePending||playbackPending)return;
  if(!f.size||f.size>512*1024*1024){status(f.size?'Максимальный размер аудио — 512 МБ':'Пустой аудиофайл',true);return;}
@@ -1203,8 +1213,7 @@ async function loadMusicFile(f,record=true){
   }else{
    // Analysis does not need a playback device. The decoder resamples at
    // 24 kHz and retains the source channels for the analysis mix.
-   const decoder=new OfflineAudioContext(1,1,24000);
-   const decoded=await decoder.decodeAudioData(await f.arrayBuffer());
+   const decoded=await decodeLocalAudio(f);
    duration=decoded.duration;if(duration>3600)throw Error('Без FFmpeg максимальная длительность — 60 минут');
    const rate=decoded.sampleRate,mono=mixAnalysisChannels(decoded);
    payload={samples:mono,rate,duration};transfer=[mono.buffer];
