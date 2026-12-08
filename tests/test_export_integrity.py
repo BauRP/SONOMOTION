@@ -14,6 +14,19 @@ with tempfile.TemporaryDirectory() as temp:
         try: verify_encoded_frames(path,24)
         except ValueError: pass
         else: raise AssertionError('Invalid encoder record accepted')
+    for data in [
+        b'frame=24\nprogress=end', b'frame=24\nprogress=end\ntruncated',
+        b'frame=24\nprogress=end\ncorrupt\n', b'frame=23\nframe=24\nprogress=end\n',
+        b'frame=24\nbroken\nprogress=end\n', b'frame=24\nfoo=\xff\nprogress=end\n',
+        b'frame=+24\nprogress=end\n', b'frame=24\nprogress=end\nframe=24\nprogress=end\n',
+    ]:
+        path.write_bytes(data)
+        try: verify_encoded_frames(path,24)
+        except ValueError: pass
+        else: raise AssertionError('Corrupted final encoder record accepted')
+    for data in (good.replace(b'\n',b'\r\n'), b'frame=  24\nprogress=end\n'):
+        path.write_bytes(data)
+        verify_encoded_frames(path,24)
     path.unlink()
     try: verify_encoded_frames(path,24)
     except ValueError: pass
@@ -27,8 +40,9 @@ exe=shutil.which('ffmpeg')
 assert exe, 'FFmpeg required by CI'
 with tempfile.TemporaryDirectory() as temp:
     root=pathlib.Path(temp); valid=root/'valid.mp4'; silent=root/'noaudio.mp4'
-    subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t','0.4','-movflags','+faststart',str(valid)],check=True,timeout=30)
+    subprocess.run([exe,'-v','error','-f','lavfi','-i','color=c=black:s=64x64:r=60:d=0.4','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-t','0.4','-movflags','+faststart','-progress',str(root/'real-progress.txt'),str(valid)],check=True,timeout=30)
     verify_mp4(valid,24,64,64)
+    verify_encoded_frames(root/'real-progress.txt',24)
     def reject(path,frames=24,w=64,h=64):
         try: verify_mp4(path,frames,w,h)
         except ValueError: pass

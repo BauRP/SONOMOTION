@@ -61,19 +61,30 @@ def verify_encoded_frames(path, expected):
         with path.open('rb') as stream:
             stream.seek(0,2)
             size=stream.tell()
-            stream.seek(max(0,size-65536))
-            data=stream.read().decode('ascii',errors='replace')
-        # Only trust the final complete record, never an earlier intermediate count.
-        current={}
-        final=None
-        for line in data.splitlines():
-            key,sep,value=line.partition('=')
-            if not sep: continue
-            current[key.strip()]=value.strip()
-            if key.strip()=='progress':
-                final=current
-                current={}
-        if current or not final or final.get('progress')!='end' or int(final.get('frame','-1'))!=expected:
+            start=max(0,size-65536)
+            stream.seek(start)
+            data=stream.read()
+        # The writer terminates every progress line with a newline. Only the
+        # final complete record is evidence; earlier records may be outside
+        # the bounded read or begin with a truncated line.
+        if not data.endswith(b'\n'):
+            raise ValueError('Неполная запись FFmpeg')
+        lines=data.splitlines()
+        if not lines or lines[-1]!=b'progress=end':
+            raise ValueError('Отсутствует итоговая запись FFmpeg')
+        boundary=next((i for i in range(len(lines)-2,-1,-1)
+                       if lines[i]==b'progress=continue'),None)
+        if boundary is None and start:
+            raise ValueError('Не найдена граница итоговой записи FFmpeg')
+        final={}
+        for line in lines[0 if boundary is None else boundary+1:]:
+            key,sep,value=line.decode('ascii').partition('=')
+            key=key.strip()
+            if not sep or not key or key in final:
+                raise ValueError('Повреждена итоговая запись FFmpeg')
+            final[key]=value.strip()
+        frame=final.get('frame','')
+        if not frame.isdecimal() or int(frame)!=expected:
             raise ValueError('Количество закодированных кадров не совпадает')
     except (OSError,ValueError) as exc:
         raise ValueError('Не подтверждена целостность кадров MP4') from exc
