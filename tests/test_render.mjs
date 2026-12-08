@@ -79,6 +79,30 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Fractional particle timeline and incomplete analysis PASS');
 }
 
+// Shared history readers must preserve all valid cues and reject malformed analysis.
+{
+ const M=await import('../web/engine.js'),n=1260,stride=71,frames=new Float32Array(n*stride);
+ const full={n,stride,frames};
+ for(let f=0;f<n;f++)for(let k=64;k<71;k++)frames[f*stride+k]=(f%17===0||f%29===0)?(k-63)/8:((f*7+k*3)%37)/180;
+ const block=start=>({n:Math.min(600,n-start),stride,frameOffset:start,frames:frames.subarray(start*stride,Math.min(start+600,n)*stride)});
+ for(const fn of [M.filmDollMotionAt,M.neonDanceMusicAt,M.thunderEventsAt,M.nightDriveTailLevelsAt]){
+  for(const boundary of [600,1200])for(let i=-4;i<48;i++){
+   const frame=boundary+i,start=Math.floor(frame/600)*600;
+   assert.deepEqual(fn(block(start),(frame-start)/60,start?block(start-600):null),fn(full,frame/60));
+  }
+  const neutral=fn(null,0);
+  for(const bad of [{n:1,stride:71},{...full,stride:1},{...full,n:0}])assert.deepEqual(fn(bad,0),neutral);
+  assert.deepEqual(fn(full,NaN),neutral);assert.deepEqual(fn(full,Infinity),neutral);
+  const incomplete={n:1,stride,frames:new Float32Array(0)};
+  const silent={n:1,stride,frames:new Float32Array(stride)};
+  assert.deepEqual(fn(incomplete,0),fn(silent,0));
+ }
+ const cue={n:2,sunsetAttacks:new Uint8Array([255,0])};
+ assert.equal(M.sunsetPulseAt(cue,Infinity),null);
+ assert.equal(M.sunsetPulseAt(cue,NaN),null);
+ console.log('Shared music history and bounded transient search PASS');
+}
+
 // Common renderer contracts: invalid dictionary keys use the documented fallback.
 {
  const M=await import('../web/engine.js');

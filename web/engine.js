@@ -59,6 +59,21 @@ export function localRhythm(beat,data,frame){
  const u=clamp((absolute-boundary+30)/60),v=u*u*(3-2*u);
  return a+(b-a)*v;
 }
+// History readers share the same finite, complete frame contract.
+function validHistoryBlock(data,stride=71){
+ return !!data?.frames&&Number.isInteger(data.n)&&data.n>0&&Number.isInteger(data.stride)&&data.stride>=stride&&Number.isInteger(data.frameOffset??0)&&(data.frameOffset??0)>=0;
+}
+function audioHistoryReader(data,previous){
+ const offset=data.frameOffset??0,prior=validHistoryBlock(previous)?previous:null;
+ return (at,k)=>{
+  if(at<0)return 0;
+  const block=at>=offset?data:prior;
+  if(!block)return 0;
+  const i=at-(block.frameOffset??0),index=i*block.stride+k;
+  if(i<0||i>=block.n||index>=block.frames.length)return 0;
+  const value=Number(block.frames[index]);return Number.isFinite(value)?clamp(value):0;
+ };
+}
 export function signalAt(data,t){
  if(!data||!Number.isFinite(t)||!Number.isInteger(data.n)||data.n<1||!Number.isInteger(data.stride)||data.stride<71)return emptySignal();
  const f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames,w=data.wave;
@@ -864,7 +879,7 @@ function sunsetDeck(c,cx,cy,w,h,s,t=0){
 // Absolute, compact camera cue track from the raw PCM analysis. The same
 // measured event and fractional time produce the same preview/export pose.
 export function sunsetPulseAt(data,t){
- if(!data?.n||data.sunsetAttacks?.length!==data.n)return null;
+ if(!Number.isFinite(t)||!Number.isInteger(data?.n)||data.n<1||data.sunsetAttacks?.length!==data.n)return null;
  const clock=clamp(t*60,0,data.n-.5),frame=Math.floor(clock+1e-7);
  let best=null;
  for(let i=frame;i>=Math.max(0,frame-13);i--){
@@ -6349,11 +6364,11 @@ function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0){
 // Pure function: no render-order dependency, no artificial sine modulation, seek/export stable.
 export function nightDriveTailLevelsAt(data,t,previous=null){
  const levels=[0,0,0,0,0,0];
- if(!data?.frames||!data.n||data.stride<68)return levels;
- const frame=clamp(Math.round(t*60),0,data.n-1);
+ if(!validHistoryBlock(data,68)||!Number.isFinite(t))return levels;
+ const frame=clamp(Math.round(t*60),0,data.n-1),prior=validHistoryBlock(previous,68)?previous:null;
  for(let i=frame-NIGHT_DRIVE_TAIL_HISTORY+1;i<=frame;i++){
-  const d=i<0?previous:data,j=i<0?(previous?.n||0)+i:i;
-  if(!d?.frames||j<0||j>=d.n)continue;
+  const d=i<0?prior:data,j=i<0?(prior?.n||0)+i:i;
+  if(!d||j<0||j>=d.n||(j*d.stride+68)>d.frames.length)continue;
   const off=j*d.stride,a=d.frames;
   const target=nightDriveTailTargets(a,off,a[off+64],a[off+65],a[off+66],a[off+67]);
   for(let k=0;k<6;k++){const row=nightDriveTailRows[k%3],rate=target[k]>levels[k]?row.attack:row.release;levels[k]+=(target[k]-levels[k])*rate;}
@@ -10873,9 +10888,9 @@ export const FILM_DOLL_HISTORY_FRAMES=540;
 const filmDollChannels=[66,65,67],filmDollThreshold=[.035,.065,.026],filmDollStride=3,filmDollSlot=27;
 // Deterministic causal cues, one per slot per frequency; no beat leakage between dolls.
 export function filmDollMotionAt(data,t,previous=null){
- if(!data||!data.n)return filmDollKeys.map(()=>({index:0,from:0,age:0,strength:0}));
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return filmDollKeys.map(()=>({index:0,from:0,age:0,strength:0}));
  const offset=data.frameOffset??0,absolute=Math.floor(clamp(offset+t*60,0,offset+data.n-1)+1e-7);
- const read=(at,k)=>{if(at<0)return 0;const block=at>=offset?data:previous;if(!block)return 0;const i=at-(block.frameOffset??0);return i>=0&&i<block.n?clamp(Number(block.frames[i*block.stride+k])||0):0;};
+ const read=audioHistoryReader(data,previous);
  return filmDollChannels.map((k,side)=>{
   const min=Math.max(0,absolute-FILM_DOLL_HISTORY_FRAMES+filmDollSlot+9),start=Math.floor(min/filmDollSlot)*filmDollSlot;
   let last=null,prior=null;
@@ -11029,13 +11044,16 @@ const ndClamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ndMix=(a,b,t)=>a+(b-a)*t,nd
 // Causal, bounded analysis of actual music. All times are derived from the
 // same 60-Hz offline analysis for export, preview, seeking and chunked playback.
 export function neonDanceMusicAt(data,t,previous=null){
- if(!data?.n)return {power:0,pulse:0,phase:0,period:.5};
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return {power:0,pulse:0,phase:0,period:.5};
  const offset=data.frameOffset??0,now=Math.max(0,Math.min(offset+data.n-1,Math.round(offset+t*60)));
- const read=(at,k)=>{const b=at>=offset?data:previous;if(!b)return 0;const i=at-(b.frameOffset??0);return i>=0&&i<b.n?ndClamp(Number(b.frames[i*b.stride+k])||0):0;};
+ const read=audioHistoryReader(data,previous);
  let sum=0,weights=0,pulse=0;
  for(let i=0;i<=30;i++){const wt=1-i/31,at=now-i,v=.35*read(at,65)+.26*read(at,66)+.20*read(at,67)+.19*read(at,68);sum+=wt*v;weights+=wt;pulse+=wt*Math.max(read(at,69),read(at,70));}
- const events=[];for(let i=Math.max(1,now-210);i<=now;i++){
-  const v=Math.max(read(i,70),.8*read(i,69));if(v<.19||v<Math.max(read(i-1,70),.8*read(i-1,69)))continue;
+ const events=[],first=Math.max(1,now-210);let previousScore=null;
+ for(let i=first;i<=now;i++){
+  const v=Math.max(read(i,70),.8*read(i,69)),before=previousScore;
+  previousScore=v;
+  if(v<.19||v<(before??Math.max(read(i-1,70),.8*read(i-1,69))))continue;
   if(events.length&&i-events.at(-1)<15)continue;events.push(i);
  }
  const intervals=[];for(let i=1;i<events.length;i++){const d=(events[i]-events[i-1])/60;if(d>=.32&&d<=.85)intervals.push(d);}
@@ -11137,16 +11155,18 @@ const thEase=x=>{x=thClamp(x);return x*x*(3-2*x);};
 // Measured transients, without fixed 600 ms bins. A short neighbourhood
 // suppresses multiple detections of the same rising edge.
 export function thunderEventsAt(data,t,previous=null){
- if(!data?.n)return [];
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return [];
  const offset=data.frameOffset??0,end=Math.max(0,Math.min(offset+data.n-1,offset+Math.round(t*60)));
- const read=(i,k)=>{if(i<0)return 0;const b=i>=offset?data:previous;if(!b)return 0;const j=i-(b.frameOffset??0);return j>=0&&j<b.n?thClamp(Number(b.frames[j*b.stride+k])||0):0;};
+ const read=audioHistoryReader(data,previous),first=Math.max(0,end-32),cacheStart=first-4,peaks=new Float64Array(end-cacheStart+1);
+ peaks.fill(-1);
  const peak=f=>{
+  const index=f-cacheStart;if(peaks[index]>=0)return peaks[index];
   const onset=read(f,69),beat=read(f,70),bass=read(f,65),mid=read(f,66),high=read(f,67);
   const rise=onset-Math.max(read(f-2,69),read(f-5,69)),beatRise=beat-Math.max(read(f-2,70),read(f-5,70)),bassRise=bass-Math.max(read(f-3,65),read(f-6,65));
-  return read(f,68)>.012&&((onset>.13&&rise>.035)||(beat>.22&&beatRise>.06)||(bass>.16&&bassRise>.08))?Math.max(.32,thClamp(Math.max(onset*.9,beat*.86,bassRise*2.4,high*.42+mid*.25))):0;
+  return peaks[index]=read(f,68)>.012&&((onset>.13&&rise>.035)||(beat>.22&&beatRise>.06)||(bass>.16&&bassRise>.08))?Math.max(.32,thClamp(Math.max(onset*.9,beat*.86,bassRise*2.4,high*.42+mid*.25))):0;
  };
  const events=[];
- for(let f=Math.max(0,end-32);f<=end;f++){
+ for(let f=first;f<=end;f++){
   const strength=peak(f);if(!strength)continue;
   let duplicate=false;for(let j=1;j<5;j++)if(peak(f-j)){duplicate=true;break;}
   if(!duplicate)events.push({id:f,age:(end-f)/60,strength});
