@@ -17,7 +17,7 @@ const TAU=Math.PI*2;
 export function rhythmEnvelope(beat,tempo){
  if(!Number.isFinite(beat)||beat<=0)return 0;
  const b=Math.min(1,beat);
- if(!tempo||tempo.confidence<.65||!Number.isFinite(tempo.periodFrames)||tempo.periodFrames<20||tempo.periodFrames>90)return b;
+ if(!tempo||!Number.isFinite(tempo.confidence)||tempo.confidence<.65||!Number.isFinite(tempo.periodFrames)||tempo.periodFrames<20||tempo.periodFrames>90)return b;
  return Math.pow(b,30/tempo.periodFrames);
 }
 export const emptySignal=()=>({bands:new Float32Array(64),wave:new Float32Array(64),sub:0,bass:0,mid:0,high:0,energy:0,onset:0,beat:0,rhythm:0});
@@ -59,7 +59,12 @@ export function localRhythm(beat,data,frame){
  const u=clamp((absolute-boundary+30)/60),v=u*u*(3-2*u);
  return a+(b-a)*v;
 }
-export function signalAt(data,t){if(!data)return emptySignal();let f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames;return {bands:a.subarray(o,o+64),wave:data.wave.subarray(f*64,f*64+64),sub:a[o+64],bass:a[o+65],mid:a[o+66],high:a[o+67],energy:a[o+68],onset:a[o+69],beat:a[o+70],rhythm:localRhythm(a[o+70],data,f)};}
+export function signalAt(data,t){
+ if(!data||!Number.isFinite(t)||!Number.isInteger(data.n)||data.n<1||!Number.isInteger(data.stride)||data.stride<71)return emptySignal();
+ const f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames,w=data.wave;
+ if(!a?.subarray||!w?.subarray||o+71>a.length||(f+1)*64>w.length)return emptySignal();
+ return {bands:a.subarray(o,o+64),wave:w.subarray(f*64,f*64+64),sub:a[o+64],bass:a[o+65],mid:a[o+66],high:a[o+67],energy:a[o+68],onset:a[o+69],beat:a[o+70],rhythm:localRhythm(a[o+70],data,f)};
+}
 function fx(s,key,fallback=0){return s.fx?.[key]??fallback;}
 function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
 function grad(c,x,y,x2,y2,stops){let g=c.createLinearGradient(x,y,x2,y2);for(const [p,v] of stops)g.addColorStop(p,v);return g;}
@@ -253,7 +258,7 @@ function musicalBands(c,s,x,y,w,h,color,n){
 }
 // Audio decoders may return floating-point PCM beyond full scale.
 export function visualWaveSample(s,index){
- const value=Number(s.wave[index]);return Number.isFinite(value)?clamp(value,-1,1):0;
+ const value=Number(s?.wave?.[index]);return Number.isFinite(value)?clamp(value,-1,1):0;
 }
 function wave(c,s,x,y,w,h,color,mirror=false){
  const pts=Array.from({length:64},(_,i)=>[x+i/63*w,y+visualWaveSample(s,i)*h]);
@@ -8442,18 +8447,24 @@ export function neonHexLayout(w,h){
 }
 // Propagate real past attacks through the perspective tunnel, independent of render FPS.
 const neonHexHistoryDecay=Array.from({length:7},(_,q)=>Math.exp(-q*.25));
-export function neonHexPulseHistory(data,t){
+export const NEON_HEX_HISTORY_FRAMES=37;
+export function neonHexPulseHistory(data,t,previous=null){
  const out=new Float32Array(11);
- if(!data?.frames||!(data.n>0)||!(data.stride>=71)||!Number.isFinite(t)||t<0)return out;
- const now=Math.min(data.n-1,Math.floor(t*60+1e-7)),a=data.frames,history=new Float64Array(37);
+ if(!data?.frames||!(data.n>0)||!(data.stride>=71)||!Number.isFinite(t))return out;
+ const offset=data.frameOffset??0,absolute=offset+t*60;
+ if(absolute<0||(!previous&&t<0))return out;
+ const now=Math.min(offset+data.n-1,Math.floor(absolute+1e-7)),history=new Float64Array(NEON_HEX_HISTORY_FRAMES);
  // The eleven overlapping windows cover only 37 distinct analysis frames.
- for(let i=0;i<37;i++){
-  const frame=now-i;if(frame<0||frame>=data.n)continue;
-  const o=frame*data.stride,hit=clamp(.60*(a[o+69]||0)+.40*(a[o+70]||0)),bass=clamp(.70*(a[o+65]||0)+.30*(a[o+64]||0));
+ // Read the previous block by absolute frame, including a fractional clock
+ // immediately before a boundary whose rounded display frame is in this block.
+ for(let i=0;i<NEON_HEX_HISTORY_FRAMES;i++){
+  const at=now-i;if(at<0)continue;
+  const block=at>=offset?data:previous;if(!block?.frames||!(block.stride>=71))continue;
+  const frame=at-(block.frameOffset??0);if(frame<0||frame>=block.n)continue;
+  const a=block.frames,o=frame*block.stride,hit=clamp(.60*(a[o+69]||0)+.40*(a[o+70]||0)),bass=clamp(.70*(a[o+65]||0)+.30*(a[o+64]||0));
   history[i]=clamp((hit-.12)/.88)*(.58+.42*bass);
  }
  for(let j=0;j<11;j++)for(let q=0;q<7;q++){
-  const frame=now-j*3-q;if(frame<0||frame>=data.n)continue;
   out[j]=Math.max(out[j],history[j*3+q]*neonHexHistoryDecay[q]);
  }return out;
 }

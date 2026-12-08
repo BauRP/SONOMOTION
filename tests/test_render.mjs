@@ -40,6 +40,28 @@ import {createRequire} from 'node:module';
 import {APPEARANCE,render,emptySignal,tempoAtFrame,localRhythm,clubCabinetLayout,avatarSpectrumLayout,avatarSpectrumBars,interpolatedWave,spectrumLevels,plasmaPeaks,walkLayout,hudTextTerrainLayout,sunsetDeckLayout,sunsetPuddleGeometry,sunsetPools,sunsetWaterRings,sunsetWaterShift,sunsetMotion,sunsetPulseAt,sunsetFlash,sunsetLyricPhase,sunsetWordProgress,speakerPulse,glitchWaveLayout,haloLayout,avatarPortraitLayout,stageBurstLayout,radioLayout,cassetteHeadphoneLayout,miamiLayout,hudCoverLayout,hudTerrainRows,hudPeakProfile,hudCurveSegments,hudGlyphAvailable,walkerArmPose,perspectiveWater,featherPalm,haloSpectrum,stageFloorStroke,avatarSpectrumAmplitude,cityWindowLevels,miamiWindowLevels,foregroundWalkerLevels,cassettePalmLevels,avatarCrowdLevels,sunsetCloudLevels,clubPortLevels,cassetteHeadphoneLevels,hudTitleLines,walkLyricLayout,glitchRippleY,glitchTitleLayout,haloCaptionBoxes,miamiCaptionBoxes,avatarCaptionBox,clubCaptionBoxes,radioCaptionBoxes,stageCaptionBoxes,hudCaptionBoxes,walkCreditBoxes,glitchCreditBox} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 
+// A disk-analysis boundary must not discard still-visible measured pulses.
+{
+ const M=await import('../web/engine.js'),stride=71,n=1237,frames=new Float32Array(n*stride),wave=new Float32Array(n*64);
+ const full={n,stride,frames,wave};
+ for(const at of [575,598,600,601,1179,1198,1200]){frames[at*stride+65]=.9;frames[at*stride+69]=1;frames[at*stride+70]=1;}
+ const block=start=>({n:Math.min(600,n-start),stride,frameOffset:start,frames:frames.subarray(start*stride,Math.min(start+600,n)*stride),wave:wave.subarray(start*64,Math.min(start+600,n)*64)});
+ assert.equal(M.NEON_HEX_HISTORY_FRAMES,37);
+ for(const boundary of [600,1200])for(let i=-1;i<40;i++)for(const fraction of [-.49,0,.49]){
+  const clock=(boundary+i+fraction)/60,frame=Math.min(n-1,Math.max(0,Math.round(clock*60))),start=Math.floor(frame/600)*600;
+  assert.deepEqual(M.neonHexPulseHistory(block(start),clock-start/60,start?block(start-600):null),M.neonHexPulseHistory(full,clock),'Pulse history across block '+boundary+' at '+clock);
+ }
+ assert(M.neonHexPulseHistory(block(600),0,block(0)).some(x=>x>0));
+ const silence=M.emptySignal();
+ for(const invalid of [null,{...full,n:0},{...full,stride:70},{...full,frames:new Float32Array(2)},{...full,wave:new Float32Array(2)}])assert.deepEqual(M.signalAt(invalid,0),silence);
+ assert.deepEqual(M.signalAt(full,NaN),silence);
+ assert.deepEqual(M.signalAt(full,Infinity),silence);
+ assert.equal(M.signalAt(full,10).beat,1);
+ assert.equal(M.visualWaveSample({},0),0);
+ assert.equal(M.rhythmEnvelope(.5,{periodFrames:60}),.5);
+ console.log('Disk audio history parity and incomplete analysis safety PASS');
+}
+
 // Common renderer contracts: invalid dictionary keys use the documented fallback.
 {
  const M=await import('../web/engine.js');
