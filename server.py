@@ -4,7 +4,7 @@ import functools, hashlib, http.server, json, os, re, secrets, shutil, subproces
 from pathlib import Path
 from array import array
 from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
-from export_frames import validate_frames, verify_encoded_frames, verify_mp4
+from export_frames import validate_frames, verify_encoded_frames, verify_mp4, ffmpeg_error_tail
 from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
@@ -1517,8 +1517,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         require_space(j['tmp'],max(8*1024*1024,len(data)*2))
                         try: write_export_batch(j,data)
                         except OSError:
-                            try: msg=(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:]
-                            except OSError: msg=''
+                            msg=ffmpeg_error_tail(j['tmp']/'ffmpeg.log')
                             clean_job(j)
                             with LOCK: JOBS.pop(jid,None)
                             if j.get('cancelled'): raise ValueError('Экспорт отменён')
@@ -1540,7 +1539,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             if rc:
                                 if j.get('encoder','libx264')!='libx264':
                                     raise HardwareEncodeFailed('Аппаратный кодировщик остановился')
-                                raise ValueError('FFmpeg: '+(j['tmp']/'ffmpeg.log').read_text(errors='replace')[-1200:])
+                                raise ValueError('FFmpeg: '+ffmpeg_error_tail(j['tmp']/'ffmpeg.log'))
                             validate_finished_export(j,part)
                             pending=prepare_export_publication(part,j['target'],j)
                             with LOCK:

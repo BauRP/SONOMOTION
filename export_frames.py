@@ -55,6 +55,18 @@ def validate_frames(data, count, width, height):
     if pos != size:
         raise ValueError('Количество JPEG-кадров не совпадает')
 
+def ffmpeg_error_tail(path):
+    """Read only a bounded UTF-8 diagnostic tail, even for a huge encoder log."""
+    try:
+        with path.open('rb') as stream:
+            stream.seek(0, 2)
+            stream.seek(max(0, stream.tell() - 8192))
+            data = stream.read(8192)
+    except OSError:
+        return ''
+    return data.decode('utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n')[-1200:]
+
+
 def verify_encoded_frames(path, expected):
     """Require a final FFmpeg progress record with the expected encoded frame count."""
     try:

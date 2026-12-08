@@ -1,6 +1,6 @@
 import {startTestServer} from './test_server_process.mjs';
 import assert from 'node:assert/strict';
-import {spawn,execFileSync} from 'node:child_process';
+import {runMedia} from './test_media_process.mjs';
 import {once} from 'node:events';
 import {mkdtempSync,rmSync,readdirSync,readFileSync,copyFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -791,24 +791,24 @@ try{
   reportExportProgress();
  }
  const files=readdirSync(info.output).filter(x=>x.endsWith('.mp4'));assert.equal(files.length,1);
- const p=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,files[0])]));
+ const p=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-show_format','-of','json',join(info.output,files[0])]));
  const v=p.streams.find(x=>x.codec_type==='video'),a=p.streams.find(x=>x.codec_type==='audio');
  assert.equal(v.width,720);assert.equal(v.height,1280);assert.equal(v.codec_name,'h264');assert.equal(v.r_frame_rate,'60/1');assert.equal(+v.nb_frames,3601);assert.equal(a.codec_name,'aac');assert(Math.abs(+p.format.duration-longDuration)<.08);assert.deepEqual(errors,[]);
  {
   const longMovie=join(info.output,files[0]);
   function toneAt(time,hz){
-   const pcm=execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',longMovie,'-t','0.25','-vn','-ac','1','-ar','24000','-f','s16le','pipe:1']);
+   const pcm=runMedia('ffmpeg',['-v','error','-ss',String(time),'-i',longMovie,'-t','0.25','-vn','-ac','1','-ar','24000','-f','s16le','pipe:1']);
    assert(pcm.length>=10000);let re=0,im=0;for(let i=0;i<pcm.length/2;i++){const v=pcm.readInt16LE(i*2),angle=2*Math.PI*hz*i/sr;re+=v*Math.cos(angle);im+=v*Math.sin(angle);}return Math.hypot(re,im)/(pcm.length/2);
   }
   assert(toneAt(10,440)>4*toneAt(10,880));assert(toneAt(45,880)>4*toneAt(45,440));
-  const imageAt=time=>execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',longMovie,'-frames:v','1','-vf','scale=64:64','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
+  const imageAt=time=>runMedia('ffmpeg',['-v','error','-ss',String(time),'-i',longMovie,'-frames:v','1','-vf','scale=64:64','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
   const early=imageAt(10.05),late=imageAt(45.25);assert.equal(early.length,64*64*3);assert.equal(late.length,early.length);assert(!early.equals(late));
  }
  console.log('Browser: full 3601-frame cached-source export, early/late audio and distinct video, H264/AAC 60 FPS PASS');
  const video=join(home,'loop.webm'),presetFile=join(home,'video-loop.mvpreset');
- execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=red:s=160x90:r=30:d=0.3','-f','lavfi','-i','color=c=blue:s=160x90:r=30:d=0.3','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-pix_fmt','yuv420p',video]);
+ runMedia('ffmpeg',['-v','error','-f','lavfi','-i','color=c=red:s=160x90:r=30:d=0.3','-f','lavfi','-i','color=c=blue:s=160x90:r=30:d=0.3','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0','-c:v','libvpx','-pix_fmt','yuv420p',video]);
  const manifest={version:1,id:'video-loop-test',name:'Video loop test',scene:'layers',assets:['loop.webm'],texts:[{id:'track',label:'Название',default:'Video loop test'}],images:[{id:'toString',label:'Фото вместо видео'}],layers:[{type:'video',field:'toString',asset:'loop.webm',w:1,h:1,fit:'cover'}]};
- execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
+ runMedia(process.env.PYTHON||'python',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.close()',presetFile,JSON.stringify(manifest),video]);
  // Existing .mvpreset packages in the library remain supported after the import UI is removed.
  copyFileSync(presetFile,join(info.folder,'video-loop.mvpreset'));
  await page.locator('#refresh').click();await page.locator('#catalog button[data-id="video-loop-test"]').waitFor({state:'attached'});
@@ -856,7 +856,7 @@ try{
  const output=readdirSync(info.output).filter(x=>x.endsWith('.mp4')&&!files.includes(x));assert.equal(output.length,1);
  const movie=join(info.output,output[0]);
  for(const [time,blue] of [[.1,false],[.4,true],[.7,false]]){
-   const rgb=execFileSync('ffmpeg',['-v','error','-ss',String(time),'-i',movie,'-frames:v','1','-vf','scale=1:1','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
+   const rgb=runMedia('ffmpeg',['-v','error','-ss',String(time),'-i',movie,'-frames:v','1','-vf','scale=1:1','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
    assert.equal(rgb.length,3);assert(blue?rgb[2]>rgb[0]+80:rgb[0]>rgb[2]+80,'Wrong video frame at '+time);
  }
  assert.deepEqual(errors,[]);
@@ -888,7 +888,7 @@ try{
  const revision={...manifest,assets:['loop.webm','unused.webm','portrait.webm'],layers:[{...manifest.layers[0],portrait:{asset:'portrait.webm'}}],texts:[{id:'track',label:'Название',default:'Changed default'},{id:'newtext',label:'Новая строка',default:'Новый текст'},{id:'multiline',label:'Подпись',default:'Әнші\nРусский\nEnglish'}]};
  const mediaRequests=[];page.on('request',req=>{if(req.url().includes('/asset/video-loop-test/'))mediaRequests.push(new URL(req.url()).pathname);});
  const installed=join(info.folder,'video-loop.mvpreset');
- function replacePreset(){execFileSync(process.env.PYTHON||'python',['-c','import sys,zipfile,os; p=sys.argv[1]; z=zipfile.ZipFile(p+".pending","w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.write(sys.argv[3],"unused.webm"); z.write(sys.argv[3],"portrait.webm"); z.close(); os.replace(p+".pending",p)',installed,JSON.stringify(revision),video]);}
+ function replacePreset(){runMedia(process.env.PYTHON||'python',['-c','import sys,zipfile,os; p=sys.argv[1]; z=zipfile.ZipFile(p+".pending","w"); z.writestr("manifest.json",sys.argv[2]); z.write(sys.argv[3],"loop.webm"); z.write(sys.argv[3],"unused.webm"); z.write(sys.argv[3],"portrait.webm"); z.close(); os.replace(p+".pending",p)',installed,JSON.stringify(revision),video]);}
  replacePreset();
  await page.locator('#refresh').click();
  await page.waitForFunction(()=>document.querySelector('[data-field="newtext"]')?.value==='Новый текст'&&!document.getElementById('export').disabled);

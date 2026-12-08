@@ -1,6 +1,36 @@
 import pathlib, sys, tempfile
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from export_frames import verify_encoded_frames
+from export_frames import verify_encoded_frames, ffmpeg_error_tail
+import unittest
+from unittest.mock import patch
+
+class DiagnosticTailTests(unittest.TestCase):
+    def test_text_and_unicode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = pathlib.Path(tmp) / 'ошибка.log'
+            for raw in (b'', b'error\r\nnext\rline', ('Жаңалық 🎵' * 2000).encode('utf-8'), b'\xffbad\n'):
+                with self.subTest(length=len(raw)):
+                    log.write_bytes(raw)
+                    expected = raw.decode('utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n')[-1200:]
+                    self.assertEqual(ffmpeg_error_tail(log), expected)
+
+    def test_large_sparse_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = pathlib.Path(tmp) / 'huge.log'
+            tail = 'ошибка 🎵' * 200
+            with log.open('wb') as stream:
+                stream.seek(256 * 1024 * 1024)
+                stream.write(tail.encode('utf-8'))
+            self.assertEqual(ffmpeg_error_tail(log), tail[-1200:])
+            self.assertGreater(log.stat().st_size, 256 * 1024 * 1024)
+
+    def test_missing_or_unreadable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(ffmpeg_error_tail(pathlib.Path(tmp) / 'missing.log'), '')
+            with patch.object(pathlib.Path, 'open', side_effect=PermissionError('denied')):
+                self.assertEqual(ffmpeg_error_tail(pathlib.Path(tmp) / 'error.log'), '')
+
+assert unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(DiagnosticTailTests)).wasSuccessful()
 
 with tempfile.TemporaryDirectory() as temp:
     path=pathlib.Path(temp)/'progress.txt'
