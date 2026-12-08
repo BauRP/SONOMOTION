@@ -148,6 +148,33 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Finite render signal and zero-copy valid audio PASS');
 }
 
+// Shared spectral layers and colour bindings also receive signals directly.
+{
+ const M=await import('../web/engine.js'),s=M.emptySignal();
+ s.bands.fill(.25);
+ for(const bad of [NaN,Infinity,-Infinity]){
+  const damaged={...s,bands:s.bands.slice()},clean={...s,bands:s.bands.slice()};
+  damaged.bands[17]=bad;clean.bands[17]=0;
+  for(const count of [8,13,64,128])for(const mirror of [false,true]){
+   assert.deepEqual(M.spectrumLevels(damaged,{curve:'soft'},count,mirror),M.spectrumLevels(clean,{curve:'soft'},count,mirror));
+  }
+  assert.equal(M.reactionValue({channel:'band',band:[0,63]},damaged),M.reactionValue({channel:'band',band:[0,63]},clean));
+ }
+ assert.deepEqual(M.spectrumLevels({}, {}, 13),new Float32Array(13));
+ for(const band of [null,[],[4,3],[-1,4],[0,64],[0,Infinity]]){
+  assert.equal(M.reactionValue({channel:'band',band},s),0);
+  if(band!==null)assert.deepEqual(M.spectrumLevels(s,{band},8),new Float32Array(8));
+ }
+ for(const threshold of [1,NaN,Infinity,-.2]){
+  assert.equal(M.reactionValue({channel:'band',band:[0,63],threshold},s),0);
+  assert.deepEqual(M.spectrumLevels(s,{threshold},8),new Float32Array(8));
+ }
+ for(const rule of [{from:null,to:'#ffffff'},{from:'#gggggg',to:'#ffffff'},{from:'#000000',to:'#ffffff',gain:NaN}]){
+  assert.equal(M.reactionColor('#123456',{...rule,channel:'bass'},s),'#123456');
+ }
+ console.log('Shared spectrum and colour input guards PASS');
+}
+
 // A non-adjacent or shortened analysis block must never be treated as adjacent.
 {
  const M=await import('../web/engine.js'),stride=71,n=130,frames=new Float32Array(n*stride);

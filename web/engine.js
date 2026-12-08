@@ -3888,11 +3888,16 @@ export function layerText(p,a,m,t){
  const value=ownField(m,a.field)??a.text??'';
  return p.texts?.some(field=>field.id===a.field&&field.type==='lyrics')?activeLyric(value,t):value;
 }
+function validBandRange(band){
+ return Array.isArray(band)&&band.length===2&&Number.isInteger(band[0])&&Number.isInteger(band[1])&&band[0]>=0&&band[0]<=band[1]&&band[1]<64;
+}
+function finiteBandValue(bands,i){return clamp(finiteSignalValue(Number(bands?.[i])));}
 export function reactionValue(rule,s){
+ if(!rule)return 0;
  let v=0;
- if(rule.channel==='band'){const [lo,hi]=rule.band;for(let i=lo;i<=hi;i++)v+=clamp(Number(s.bands?.[i])||0);v/=hi-lo+1;}
- else if(typeof s[rule.channel]==='number'&&Number.isFinite(s[rule.channel]))v=clamp(s[rule.channel]);
- const threshold=rule.threshold??0;
+ if(rule.channel==='band'){if(!validBandRange(rule.band))return 0;const [lo,hi]=rule.band,bands=s?.bands;for(let i=lo;i<=hi;i++)v+=finiteBandValue(bands,i);v/=hi-lo+1;}
+ else if(typeof s?.[rule.channel]==='number'&&Number.isFinite(s[rule.channel]))v=clamp(s[rule.channel]);
+ const threshold=rule.threshold??0;if(!Number.isFinite(threshold)||threshold<0||threshold>=1)return 0;
  if(threshold)v=clamp((v-threshold)/(1-threshold));
  switch(rule.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
  return v;
@@ -3900,7 +3905,7 @@ export function reactionValue(rule,s){
 // Musical colour mixing is deterministic, with no mutable per-frame state.
 const reactionColorCache=new Map();
 function reactionColorChannels(hex){
- if(typeof hex!=='string')return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))return null;
  let channels=reactionColorCache.get(hex);
  if(channels){reactionColorCache.delete(hex);reactionColorCache.set(hex,channels);return channels;}
  channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));reactionColorCache.set(hex,channels);
@@ -3909,7 +3914,9 @@ function reactionColorChannels(hex){
 }
 export function reactionColor(base,rule,s){
  if(!rule)return base;
- const a=reactionColorChannels(rule.from),b=reactionColorChannels(rule.to),v=clamp(reactionValue(rule,s)*(rule.gain??1));
+ const a=reactionColorChannels(rule.from),b=reactionColorChannels(rule.to),gain=rule.gain??1;
+ if(!a||!b||!Number.isFinite(gain))return base;
+ const v=clamp(reactionValue(rule,s)*gain);
  return '#'+a.map((x,i)=>Math.round(x+(b[i]-x)*v).toString(16).padStart(2,'0')).join('');
 }
 export function waveformPoints(s,w,h,options={}){
@@ -3959,14 +3966,17 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
  return plan;
 }
 export function spectrumLevels(s,options,count,mirror=false){
- const [lo,hi]=options.band??[0,63],values=new Float32Array(count),threshold=options.threshold??0,gain=options.gain??1;
+ const values=new Float32Array(count),band=options.band??[0,63],threshold=options.threshold??0,gain=options.gain??1;
+ if(!validBandRange(band)||!Number.isFinite(threshold)||threshold<0||threshold>=1||!Number.isFinite(gain))return values;
+ const [lo,hi]=band,bands=s?.bands;
+ if(!bands)return values;
  const plan=spectrumPlan(lo,hi,count,mirror,options.direction==='reverse');
  for(let i=0;i<count;i++){
   // Mirrored cells are identical; retain the exact rounded Float32 result.
   if(mirror&&i>=Math.ceil(count/2)){values[i]=values[count-1-i];continue;}
   const cell=plan[i];let v=0;
-  if(cell.index!==undefined)v=clamp(Number(s.bands[cell.index])||0);
-  else{for(const [index,weight] of cell.bins)v+=clamp(Number(s.bands[index])||0)*weight;v/=cell.divisor;}
+  if(cell.index!==undefined)v=finiteBandValue(bands,cell.index);
+  else{for(const [index,weight] of cell.bins)v+=finiteBandValue(bands,index)*weight;v/=cell.divisor;}
   if(threshold)v=clamp((v-threshold)/(1-threshold));
   switch(options.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
   values[i]=clamp(v*gain);
