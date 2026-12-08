@@ -50,7 +50,7 @@ rows=[
  ('41-alien-chamber','41 · Инопланетная капсула','alienChamber',[],[],{},'Взрослая инопланетянка в позе эмбриона внутри жидкостной капсулы, нисходящий пар и симметричный частотный эквалайзер.','Screenshot_15(2).webp'),
  ('42-film-dolls','42 · Куклы киноплёнки','filmDolls',[field('track','Название песни','SONG NAME'),field('artist','Исполнитель','Artist')],[],{},'Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.','Screenshot_36.webp'),
  ('43-neon-dance','43 · Неоновый танец','neonDance',[field('artist','Исполнитель','Author Name')],[],{},'Взрослая аниме-танцовщица, 30 танцевальных связок, 10 движений головы, волосы с инерцией, ночной неоновый город, отражения и живой симметричный спектр.','Screen5000.mp4'),
- ('44-thunder-letters','44 · Грозовые буквы','thunderLetters',[field('artist','Исполнитель','Artist Name')],[],{},'Грозовое небо, десять вариантов молний, локальные удары и отскоки по буквам SONOMOTION, гаснущая при разряде подпись и живая электрическая волна.','Screen6000.mp4'),
+ ('44-thunder-letters','44 · Грозовые буквы','thunderLetters',[field('title','Главный текст','SONOMOTION'),field('artist','Исполнитель','Artist Name')],[],{},'Грозовое небо, десять вариантов молний, локальные удары и отскоки по буквам SONOMOTION, гаснущая при разряде подпись и живая электрическая волна.','Screen6000.mp4'),
 ]
 
 def build_presets(destination):
@@ -153,7 +153,7 @@ def build_presets(destination):
             manifest['status'] = 'original generated room, vessel, liquid, adult alien and two steam layers; deterministic mesh and mirrored spectrum'
         elif scene == 'thunderLetters':
             manifest['assets'] = ['thunder-artist.webp','thunder-bolts.webp','thunder-cloud.webp','thunder-sky.webp','thunder-title.webp']
-            manifest['status'] = 'original generated storm layers, ten discharge variants, alpha-sampled letter contacts, deterministic music-triggered sequential rebounds and dimmed editable artist caption'
+            manifest['status'] = 'original generated storm layers, ten discharge variants, editable multilingual metallic title with alpha-sampled contacts, generated main filaments, rapid measured transients and dimmed editable artist caption'
         elif scene == 'neonDance':
             manifest['assets'] = ['neon-dance-city.webp','neon-dance-floor.webp','neon-dance-rig.webp','neon-dance-spectrum.webp']
             manifest['status'] = 'original generated articulated adult anime dancer, independent city and floor, 30 choreographic phrases, 10 head patterns and measured music response'

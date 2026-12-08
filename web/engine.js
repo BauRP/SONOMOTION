@@ -11108,45 +11108,94 @@ export const THUNDER_HISTORY_FRAMES=120;
 const thClamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:a));
 const thHash=(n,k)=>{let v=Math.imul((n|0)^Math.imul(k+19,0x9e3779b1),0x85ebca6b);v=Math.imul(v^(v>>>13),0xc2b2ae35);return ((v^(v>>>16))>>>0)/4294967296;};
 const thEase=x=>{x=thClamp(x);return x*x*(3-2*x);};
-const thSlot=36;
-// One transient per fixed 600ms slot. Absolute indices give reproducible random
-// choices and identical frames after seek, block boundary, preview and export.
+// Measured transients, without fixed 600 ms bins. A short neighbourhood
+// suppresses multiple detections of the same rising edge.
 export function thunderEventsAt(data,t,previous=null){
  if(!data?.n)return [];
  const offset=data.frameOffset??0,end=Math.max(0,Math.min(offset+data.n-1,offset+Math.round(t*60)));
  const read=(i,k)=>{if(i<0)return 0;const b=i>=offset?data:previous;if(!b)return 0;const j=i-(b.frameOffset??0);return j>=0&&j<b.n?thClamp(Number(b.frames[j*b.stride+k])||0):0;};
+ const peak=f=>{
+  const onset=read(f,69),beat=read(f,70),bass=read(f,65),mid=read(f,66),high=read(f,67);
+  const rise=onset-Math.max(read(f-2,69),read(f-5,69)),beatRise=beat-Math.max(read(f-2,70),read(f-5,70)),bassRise=bass-Math.max(read(f-3,65),read(f-6,65));
+  return read(f,68)>.012&&((onset>.13&&rise>.035)||(beat>.22&&beatRise>.06)||(bass>.16&&bassRise>.08))?Math.max(.32,thClamp(Math.max(onset*.9,beat*.86,bassRise*2.4,high*.42+mid*.25))):0;
+ };
  const events=[];
- for(let slot=Math.max(0,Math.floor((end-THUNDER_HISTORY_FRAMES+thSlot)/thSlot));slot<=Math.floor(end/thSlot);slot++){
-  for(let f=slot*thSlot;f<=Math.min(end,(slot+1)*thSlot-1);f++){
-   const onset=read(f,69),beat=read(f,70),bass=read(f,65),mid=read(f,66),high=read(f,67),energy=read(f,68);
-   const rise=onset-Math.max(read(f-2,69),read(f-5,69));
-   const beatRise=beat-Math.max(read(f-2,70),read(f-5,70));
-   const bassRise=bass-Math.max(read(f-3,65),read(f-6,65));
-   const strength=thClamp(Math.max(onset*.9,beat*.86,bassRise*2.4,high*.42+mid*.25));
-   if(energy>.012&&((onset>.13&&rise>.035)||(beat>.22&&beatRise>.06)||(bass>.16&&bassRise>.08))){
-    const age=(end-f)/60;if(age<.55)events.push({id:slot,age,strength:Math.max(.32,strength)});break;
-   }
-  }
+ for(let f=Math.max(0,end-32);f<=end;f++){
+  const strength=peak(f);if(!strength)continue;
+  let duplicate=false;for(let j=1;j<5;j++)if(peak(f-j)){duplicate=true;break;}
+  if(!duplicate)events.push({id:f,age:(end-f)/60,strength});
  }
- return events.slice(-2);
+ return events;
 }
-function thunderFallback(s,t){const e=thClamp(s.energy||0),strength=thClamp(Math.max(s.onset||0,s.beat||0,(s.bass||0)*.65));if(e<.015||strength<.16)return [];const id=Math.floor(Math.max(0,t)*60/thSlot),age=Math.max(0,t)-id*thSlot/60;return age<.55?[{id,age,strength}]:[];}
+function thunderFallback(s,t){const e=thClamp(s.energy||0),strength=thClamp(Math.max(s.onset||0,s.beat||0,(s.bass||0)*.65));if(e<.015||strength<.16)return [];const frame=Math.floor(Math.max(0,t)*60),id=Math.floor(frame/12)*12;return [{id,age:(frame-id)/60,strength}];}
 export function thunderLayout(w,h){const tw=Math.min(w*.73,h*1.42),th=Math.min(h*.224,tw*.209),u=Math.min(w,h);return {w,h,u,title:{x:(w-tw)/2,y:h*.385,w:tw,h:th},artist:{x:w*.5,y:h*.65,w:tw*.77,h:Math.min(h*.145,tw*.24),size:Math.min(u*.093,tw*.13),safeInk:true},wave:{x:w*.5-tw*.32,y:h*.805,w:tw*.64,h:Math.min(h*.079,tw*.14)}};}
-function thPoint(l,i,j){const p=thunderAnchors[i][j%6],b=l.title;return [b.x+p[0]*b.w,b.y+p[1]*b.h];}
+const thTitleCache=new Map();
+// Select contacts only on actual visible glyph ink. Preserve default artwork;
+// custom text uses the same metal palette and samples the original material.
+export function thunderTitle(c,m,l,texture){
+ const value=String(m.title??'SONOMOTION').replace(/\s+/gu,' ').trim(),style=textStyle(m,'title')||{},opacity=thClamp((style.opacity??100)/100),scale=thClamp((style.size??100)/100,.5,2),b=l.title;
+ const box={x:b.x+b.w*((style.x??0)/100+(1-scale)/2),y:b.y+b.h*((style.y??0)/100+(1-scale)/2),w:b.w*scale,h:b.h*scale};
+ if(!value||!opacity)return {box,anchors:[],image:null,opacity};
+ if(value==='SONOMOTION'&&(!style.font||style.font==='original')&&texture)return {box,anchors:thunderAnchors,image:texture,opacity};
+ const font=appearanceFont(style.font)||'"SonoFont-notoserifdisplay", "Noto Serif", Georgia, serif',key=JSON.stringify([value,font,glitchTitleFontEpoch,!!texture]);
+ if(thTitleCache.has(key))return {...thTitleCache.get(key),box,opacity};
+ const w=1214,h=250,mask=stageCanvas(c,w,h),g=mask.getContext('2d');
+ const clusters=[...textClusters(value)];g.font='400 200px '+font;g.textBaseline='middle';g.textAlign='left';
+ const widths=clusters.map(ch=>Math.max(0,g.measureText(ch).width)),total=widths.reduce((a,b)=>a+b,0),sx=Math.min(1,(w-32)/Math.max(1,total));
+ let x=(w-total*sx)/2;const ranges=[];g.fillStyle='#fff';g.save();g.scale(sx,1);
+ for(let i=0;i<clusters.length;i++){const start=x;g.fillText(clusters[i],x/sx,h/2);x+=widths[i]*sx;if(!/^\s+$/u.test(clusters[i]))ranges.push([start,x]);}g.restore();
+ const pixels=g.getImageData(0,0,w,h).data,anchors=[];
+ for(const [left,right] of ranges){
+  const x0=Math.max(0,Math.floor(left)),x1=Math.min(w,Math.ceil(right));if(x1<=x0)continue;
+  const points=[];for(const [tx,ty] of [[.25,.18],[.75,.18],[.16,.5],[.84,.5],[.25,.82],[.75,.82]]){
+   let best=Infinity,point=null;const px=left+(right-left)*tx,py=h*ty;
+   for(let yy=0;yy<h;yy+=2)for(let xx=x0;xx<x1;xx++)if(pixels[(yy*w+xx)*4+3]>170){const d=(xx-px)**2+(yy-py)**2;if(d<best){best=d;point=[(xx+.5)/w,(yy+.5)/h];}}
+   if(point)points.push(point);
+  }
+  if(points.length)anchors.push(points);
+ }
+ const metal=stageCanvas(c,w,h),z=metal.getContext('2d'),gradient=z.createLinearGradient(0,0,0,h);
+ for(const [p,col] of [[0,'#b2c0c9'],[.24,'#536571'],[.49,'#899aa4'],[.53,'#354653'],[.83,'#63737d'],[1,'#202e38']])gradient.addColorStop(p,col);
+ z.fillStyle=gradient;z.fillRect(0,0,w,h);
+ if(texture){z.globalAlpha=.38;z.drawImage(texture,0,0,w,h);z.globalAlpha=1;}
+ z.globalCompositeOperation='destination-in';z.drawImage(mask,0,0);z.globalCompositeOperation='source-over';
+ const result={anchors,image:metal};thTitleCache.set(key,result);while(thTitleCache.size>6)thTitleCache.delete(thTitleCache.keys().next().value);
+ return {...result,box,opacity};
+}
+function thPoint(l,i,j){const a=(l.anchors??thunderAnchors)[i],p=a[j%a.length],b=l.title;return [b.x+p[0]*b.w,b.y+p[1]*b.h];}
 // Ten unique jagged paths; each route begins at the edge and ends on real letter ink.
 const thRoutes=Object.freeze(Array.from({length:10},(_,i)=>Object.freeze(Array.from({length:23},(_,j)=>j===0||j===22?0:(thHash(i+283,j)*2-1)*(.38+.62*Math.sin(Math.PI*j/22))))));
 function thPath(a,b,id,variant,branch=false){const n=branch?12:22,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,spread=len*(branch?.17:.105),points=[];for(let j=0;j<=n;j++){const f=j/n,q=j===0||j===n?0:thRoutes[variant][Math.round(f*22)]*spread*Math.sin(Math.PI*f)+((thHash(id,j+61)-.5)*spread*.28);points.push([a[0]+dx*f-dy/len*q,a[1]+dy*f+dx/len*q]);}points[0]=a.slice();points[n]=b.slice();return points;}
 export function thunderStrike(l,e){
- const id=e.id,side=thHash(id,1)<.5?-1:1,variant=(id*7+Math.floor(id/10)*3)%10;
- // Different left/right target sets overlap in the middle; repeat visits allowed.
- const first=side<0?Math.floor(thHash(id,2)*7):3+Math.floor(thHash(id,2)*7);
- const second=Math.max(0,Math.min(9,first+(first===0?1:first===9?-1:thHash(id,3)<.5?-1:1)));
- const third=Math.max(0,Math.min(9,second+(second>first?1:-1)));
- const letters=[first,second,third===second?first:third],contacts=letters.map((i,j)=>thPoint(l,i,(Math.floor(thHash(id,j+6)*6)+j)%6));
- const origin=[side<0?-l.w*.03:l.w*1.03,l.h*(.015+thHash(id,13)*.20)],segments=[thPath(origin,contacts[0],id,variant)];
+ const id=e.id,side=thHash(id,1)<.5?-1:1,variant=(id*7+Math.floor(id/10)*3)%10,anchors=l.anchors??thunderAnchors,n=anchors.length;
+ if(!n)return {side,variant,letters:[],contacts:[],segments:[],forks:[]};
+ const reach=Math.max(1,Math.ceil(n*.7)),first=side<0?Math.floor(thHash(id,2)*reach):n-reach+Math.floor(thHash(id,2)*reach);
+ const count=Math.min(n,4+Math.floor(thClamp(e.strength)*2.99)),letters=[first];
+ while(letters.length<count){
+  const last=letters.at(-1),available=Array.from({length:n},(_,i)=>i).filter(i=>!letters.includes(i));
+  available.sort((a,b)=>Math.abs(a-last)-Math.abs(b-last)||a-b);
+  letters.push(available[Math.floor(thHash(id,letters.length+21)*Math.min(available.length,3))]);
+ }
+ const contacts=letters.map((i,j)=>thPoint(l,i,Math.floor(thHash(id,j+6)*6)+j));
+ const origin=[side<0?-l.w*.03:l.w*1.03,l.h*(.07+thHash(id,13)*.28)],segments=[thPath(origin,contacts[0],id,variant)];
  for(let j=1;j<contacts.length;j++)segments.push(thPath(contacts[j-1],contacts[j],id+j,(variant+j*3)%10,true));
  const forks=[];for(let j=0;j<5;j++){const q=segments[0][3+j*3],sign=j%2?1:-1,tip=[q[0]+sign*l.u*(.045+thHash(id,j+30)*.105),q[1]+l.u*(.035+thHash(id,j+38)*.13)];forks.push(thPath(q,tip,id+j+100,(variant+j)%10,true));}
  return {side,variant,letters,contacts,segments,forks};
+}
+const thBoltCache=new WeakMap();
+function thSpriteInfo(c,img){
+ let result=thBoltCache.get(img);if(result)return result;
+ const a=stageCanvas(c,800,320),g=a.getContext('2d');g.drawImage(img,0,0,800,320);const data=g.getImageData(0,0,800,320).data;
+ result=thunderSpriteCenters.map(([cx,cy],j)=>{let best=-1,point=[cx,cy>80?0:159];const ox=j%5*160,oy=Math.floor(j/5)*160;for(let y=0;y<160;y++)for(let x=0;x<160;x++){const i=((oy+y)*800+ox+x)*4;if(data[i+3]<90||Math.max(data[i],data[i+1],data[i+2])<90)continue;const d=(x-cx)**2+(y-cy)**2;if(d>best){best=d;point=[x,y];}}return {start:point,end:[cx,cy]};});thBoltCache.set(img,result);return result;
+}
+function thGeneratedBolt(c,img,variant,a,b,front,power){
+ if(!img||front<=0||power<.01)return;
+ const info=thSpriteInfo(c,img)[variant],dx=b[0]-a[0],dy=b[1]-a[1],sx=info.end[0]-info.start[0],sy=info.end[1]-info.start[1],length=Math.hypot(dx,dy),source=Math.hypot(sx,sy);
+ if(length<1||source<1)return;
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha*=thClamp(power)*.9;c.translate(a[0],a[1]);c.rotate(Math.atan2(dy,dx));
+ c.beginPath();c.rect(-length*.12,-length*.48,length*(front+.12),length*.96);c.clip();
+ c.scale(length/source,length/source*.62);c.rotate(-Math.atan2(sy,sx));c.translate(-info.start[0],-info.start[1]);
+ c.drawImage(img,variant%5*160,Math.floor(variant/5)*160,160,160,0,0,160,160);c.restore();
 }
 function thTrace(c,pts,f){if(f<=0)return false;const n=pts.length-1,q=thClamp(f)*n,k=Math.floor(q);c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<=k;i++)c.lineTo(...pts[i]);if(k<n){const a=pts[k],b=pts[k+1],v=q-k;c.lineTo(a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v);}return true;}
 function thBolt(c,p,f,power,width){if(power<.005||f<=0)return;c.save();c.globalAlpha*=thClamp(power);c.lineCap='round';c.lineJoin='round';if(thTrace(c,p,f)){c.strokeStyle='#75c8fa';c.lineWidth=width*4.8;c.shadowColor='#72c5ff';c.shadowBlur=width*8;c.globalAlpha*=.27;c.stroke();c.globalAlpha=thClamp(power)*.82;c.lineWidth=width*1.65;c.strokeStyle='#ade6ff';c.shadowBlur=width*3;c.stroke();c.globalAlpha=thClamp(power);c.shadowBlur=0;c.strokeStyle='#f2fcff';c.lineWidth=width*.57;c.stroke();}c.restore();}
@@ -11167,15 +11216,16 @@ function thArtist(c,m,l,power,active,texture){const b=l.artist;if(!m.artist)retu
  });}
 export function thunderWave(s,l){const b=l.wave;return Array.from({length:64},(_,i)=>{const v=Number(s.wave?.[i])||0,band=thClamp(Number(s.bands?.[i])||0),a=Math.max(Math.abs(v),Math.pow(band,.82)*.62),sign=v===0?(i%2?1:-1):Math.sign(v),envelope=Math.sin(Math.PI*(i+.2)/63.4)**.55;return [b.x+b.w*i/63,b.y+sign*thClamp(a)*b.h*envelope];});}
 function thunderLetters(c,w,h,s,t,m,images={}){
- const l=thunderLayout(w,h),b=l.title,events=s.thunderEvents??thunderFallback(s,t),active=events.length>0,energy=thClamp((s.energy||0)*.55+(s.mid||0)*.25+(s.high||0)*.2),title=images['thunder-title.webp'],sky=images['thunder-sky.webp'],cloud=images['thunder-cloud.webp'],bolts=images['thunder-bolts.webp'];
+ const l=thunderLayout(w,h),energy=thClamp((s.energy||0)*.55+(s.mid||0)*.25+(s.high||0)*.2),title=images['thunder-title.webp'],sky=images['thunder-sky.webp'],cloud=images['thunder-cloud.webp'],bolts=images['thunder-bolts.webp'];
+ const heading=thunderTitle(c,m,l,title);l.title=heading.box;l.anchors=heading.anchors;const events=heading.anchors.length?(s.thunderEvents??thunderFallback(s,t)):[],active=events.length>0;
  c.fillStyle='#101f29';c.fillRect(0,0,w,h);thImageCover(c,sky,w,h);
  if(cloud){c.save();c.globalAlpha=.21;thImageCover(c,cloud,w,h,Math.sin(t*.09)*w*.038,Math.sin(t*.062+.4)*h*.025,1.17);c.restore();}
- const impacts=[],draw=[];for(const e of events){const q=thunderStrike(l,e),a=e.age,power=thClamp(e.strength)*Math.pow(thClamp((.55-a)/.37),.72),front=thEase(a/.075);draw.push({q,a,power,front});for(let i=0;i<3;i++){const age=a-(.075+i*.055);if(age<0)continue;const v=power*thEase(age/.022)*(i===0?1:.72**i);if(v>.006)impacts.push({x:q.contacts[i][0],y:q.contacts[i][1],power:v,variant:(q.variant+i*3)%10});}}
+ const impacts=[],draw=[];for(const e of events){const q=thunderStrike(l,e),a=e.age,power=thClamp(e.strength)*Math.pow(thClamp((.55-a)/.37),.72),front=thEase(a/.075);draw.push({q,a,power,front});for(let i=0;i<q.contacts.length;i++){const age=a-(.075+i*.045);if(age<0)continue;const v=power*thEase(age/.022)*(i===0?1:.72**i);if(v>.006)impacts.push({x:q.contacts[i][0],y:q.contacts[i][1],power:v,variant:(q.variant+i*3)%10});}}
  // Light the clouds locally, rather than flashing the entire frame.
  for(const p of impacts){const r=l.u*.23,g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(132,207,255,'+p.power*.21+')');g.addColorStop(1,'#7ec7ff00');c.fillStyle=g;c.fillRect(p.x-r,p.y-r,r*2,r*2);}
- if(title)thMetal(c,title,impacts,l);else sceneCaption(c,'SONOMOTION',{x:w*.5,y:b.y+b.h/2,w:b.w,h:b.h,size:b.h*.86,safeInk:true},[{font:'Georgia, serif',weight:'500',color:'#253b48'}]);
+ if(heading.image){c.save();c.globalAlpha*=heading.opacity;thMetal(c,heading.image,impacts,l);c.restore();}
  const width=Math.max(.7,l.u*.0020);
- for(const d of draw){thBolt(c,d.q.segments[0],d.front,d.power,width);for(let j=0;j<d.q.forks.length;j++)thBolt(c,d.q.forks[j],thEase((d.a-.02-j*.008)/.10),d.power*.36,width*.58);for(let j=1;j<3;j++)thBolt(c,d.q.segments[j],thEase((d.a-.075-(j-1)*.055)/.055),d.power*.78**j,width*.72);}
+ for(const d of draw){for(let j=0;j<d.q.segments.length;j++){const path=d.q.segments[j],front=j?thEase((d.a-.075-(j-1)*.045)/.045):d.front,power=d.power*.85**j,variant=(d.q.variant+j*3)%10;thGeneratedBolt(c,bolts,variant,path[0],path.at(-1),front,power);thBolt(c,path,front,power*(bolts?.width ? .52:1),width*(j?.58:.8));}for(let j=0;j<d.q.forks.length;j++)thBolt(c,d.q.forks[j],thEase((d.a-.02-j*.008)/.10),d.power*.25,width*.42);}
  // Generated ten variants are used as secondary filament sprites anchored precisely at the impacts.
  if(bolts){for(const p of impacts){const j=p.variant,cc=thunderSpriteCenters[j],size=l.u*.17,scale=size/160;c.save();c.globalCompositeOperation='screen';c.globalAlpha=p.power*.55;c.drawImage(bolts,j%5*160,Math.floor(j/5)*160,160,160,p.x-cc[0]*scale,p.y-cc[1]*scale,size,size);c.restore();}}
  thArtist(c,m,l,energy,active,images['thunder-artist.webp']);

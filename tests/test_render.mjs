@@ -3696,12 +3696,18 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
 // Letter impacts, ten variants, two origins and seek-safe measured events.
 {
  const M=await import('../web/engine.js'),variants=new Set(),letters=new Set(),sides=new Set();
- for(let id=0;id<1000;id++){const q=M.thunderStrike(M.thunderLayout(1280,720),{id,age:.2,strength:.8});variants.add(q.variant);sides.add(q.side);for(let j=0;j<3;j++){letters.add(q.letters[j]);assert.deepEqual(q.segments[j].at(-1),q.contacts[j]);if(j)assert.deepEqual(q.segments[j][0],q.contacts[j-1]);}}
+ for(let id=0;id<1000;id++){const q=M.thunderStrike(M.thunderLayout(1280,720),{id,age:.2,strength:.8});variants.add(q.variant);sides.add(q.side);assert(q.contacts.length>=4&&q.contacts.length<=6);assert.equal(new Set(q.letters).size,q.letters.length);assert(q.segments[0][0][0]<0||q.segments[0][0][0]>1280);for(let j=0;j<q.contacts.length;j++){letters.add(q.letters[j]);assert.deepEqual(q.segments[j].at(-1),q.contacts[j]);if(j)assert.deepEqual(q.segments[j][0],q.contacts[j-1]);}}
  assert.equal(variants.size,10);assert.equal(letters.size,10);assert.equal(sides.size,2);
  const data={n:1200,stride:71,frames:new Float32Array(1200*71)};
  for(let f=0;f<data.n;f++){const i=f*71;data.frames[i+68]=.4;if(f%45===0){data.frames[i+65]=.85;data.frames[i+69]=.9;data.frames[i+70]=.9;}}
  const prev={n:600,stride:71,frameOffset:0,frames:data.frames.subarray(0,600*71)},block={n:600,stride:71,frameOffset:600,frames:data.frames.subarray(600*71)};
  for(let f=600;f<1200;f++)assert.deepEqual(M.thunderEventsAt(data,f/60),M.thunderEventsAt(block,(f-600)/60,prev));
  assert.deepEqual(M.thunderEventsAt({n:600,stride:71,frames:new Float32Array(600*71)},5),[]);
+ const rapid={n:100,stride:71,frames:new Float32Array(7100)};
+ for(let f=0;f<100;f++){rapid.frames[f*71+68]=.4;if([60,68,76,84,92].includes(f)){rapid.frames[f*71+69]=.95;rapid.frames[f*71+65]=.85;}}
+ assert.deepEqual(M.thunderEventsAt(rapid,92/60).map(e=>e.id),[60,68,76,84,92]);
+ const cg=new Canvas(640,360).getContext('2d'),layout=M.thunderLayout(640,360);
+ for(const value of ['A','AB','Қазақ ӘҒҚҢӨҰҮҺІ','Русский текст','Artist Әнші','']){const head=M.thunderTitle(cg,{title:value},layout,null);assert.equal(head.anchors.length,[...M.textClusters(value)].filter(x=>!/\s/u.test(x)).length);const local={...layout,title:head.box,anchors:head.anchors};const q=M.thunderStrike(local,{id:8,age:.2,strength:.95});assert.equal(q.contacts.length,Math.min(head.anchors.length,6));for(const [j,pt] of q.contacts.entries()){assert(pt.every(Number.isFinite));assert.deepEqual(q.segments[j].at(-1),pt);}}
+
  console.log('Thunder letters: contacts, branching variants, silence, analysis block parity PASS');
 }
