@@ -10959,5 +10959,147 @@ function filmDollCaption(c,m,key,b,size,color,ital){
  if(typeof withTextField==='function')withTextField(c,m,key,b,draw);else draw(null);
 }
 
-const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,layers};
+// Independent generated figure atlas (source coordinates), city, floor and spectrum.
+const neonDanceParts={"hairBack":[2,2,103,98,64,19],"hairTip":[108,2,52,80,51,74],"head":[163,2,65,72,102,19],"neck":[231,2,37,37,117,69],"body":[271,2,63,88,111,75],"pelvis":[337,2,87,62,91,143],"armL0":[427,2,47,78,78,81],"armL1":[2,103,43,51,65,133],"handL":[48,103,33,50,54,170],"armR0":[84,103,39,80,149,80],"armR1":[126,103,36,52,163,133],"handR":[165,103,30,51,183,169],"legL0":[198,103,58,97,81,179],"legL1":[259,103,54,105,56,250],"footL":[316,103,30,76,52,334],"legR0":[349,103,44,101,137,177],"legR1":[396,103,46,106,154,249],"footR":[445,103,36,76,175,334]};
+// Thirty deliberately distinct dance phrases, each returning through a neutral
+// transfer pose. Values: weight shift, bend, trunk, shoulder/elbow L/R,
+// foot travel/lift L/R, shoulder counter-roll. Angles in degrees.
+const neonDanceMoves=[
+ ['side-step-left',-15,7,-8,30,18,-38,-36,-20,6,0,0,5],
+ ['side-step-right',15,8,8,38,38,-32,-18,0,0,20,6,-5],
+ ['double-arm-wave',0,5,0,60,35,-60,-35,0,0,0,0,9],
+ ['right-overhead',9,6,-6,13,15,-112,-32,0,0,8,12,-8],
+ ['left-overhead',-9,6,6,112,32,-13,-15,-8,12,0,0,8],
+ ['chest-pop',0,12,-4,27,-42,-27,42,0,0,0,0,-6],
+ ['cross-step-left',-10,7,-5,42,-52,-15,-20,25,14,0,0,3],
+ ['cross-step-right',10,7,5,15,20,-42,52,0,0,-25,14,-3],
+ ['left-knee-lift',11,3,5,42,30,-25,-30,13,48,0,0,4],
+ ['right-knee-lift',-11,3,-5,25,30,-42,-30,0,0,-13,48,-4],
+ ['low-groove',0,29,5,17,-16,-17,16,-9,0,9,0,3],
+ ['left-reach',-12,7,-11,83,12,-25,-38,-9,0,0,0,4],
+ ['right-reach',12,7,11,25,38,-83,-12,0,0,9,0,-4],
+ ['diagonal-left',-13,7,-9,98,12,-23,30,-12,9,0,0,7],
+ ['diagonal-right',13,7,9,23,-30,-98,-12,0,0,12,9,-7],
+ ['shoulder-shimmy',0,5,0,36,44,-36,-44,0,0,0,0,14],
+ ['hands-up',0,7,0,119,-15,-119,15,-7,0,7,0,2],
+ ['hip-roll-left',-16,10,7,14,35,-40,-35,0,0,0,0,-9],
+ ['hip-roll-right',16,10,-7,40,35,-14,-35,0,0,0,0,9],
+ ['left-kick',9,5,6,27,15,-45,-25,-32,35,0,0,4],
+ ['right-kick',-9,5,-6,45,25,-27,-15,0,0,32,35,-4],
+ ['wide-lunge-left',-19,18,-12,42,10,-33,25,-25,0,0,0,5],
+ ['wide-lunge-right',19,18,12,33,-25,-42,-10,0,0,25,0,-5],
+ ['wrist-flourish-left',-5,4,-4,56,66,-12,-10,0,0,0,0,3],
+ ['wrist-flourish-right',5,4,4,12,10,-56,-66,0,0,0,0,-3],
+ ['two-step',-8,11,3,35,15,-45,-15,-13,19,12,0,7],
+ ['heel-toe',7,8,-4,17,34,-37,-12,8,10,-9,4,-5],
+ ['body-wave',0,18,-13,35,-32,-35,32,0,0,0,0,6],
+ ['overhead-sweep',-7,8,8,105,22,-98,-32,6,13,0,0,-7],
+ ['final-open',0,8,0,72,8,-72,-8,-13,0,13,0,3]
+];
+export const NEON_DANCE_MOVES=Object.freeze(neonDanceMoves.map(row=>row[0]));
+export const NEON_DANCE_HEADS=Object.freeze(['nod','double-nod','tilt-left','tilt-right','sway','look-left','look-right','chin-up','chin-down','roll']);
+export const NEON_DANCE_HISTORY_FRAMES=240;
+const ndClamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ndMix=(a,b,t)=>a+(b-a)*t,ndEase=x=>{x=ndClamp(x);return x*x*(3-2*x);},ndRad=Math.PI/180;
+// Causal, bounded analysis of actual music. All times are derived from the
+// same 60-Hz offline analysis for export, preview, seeking and chunked playback.
+export function neonDanceMusicAt(data,t,previous=null){
+ if(!data?.n)return {power:0,pulse:0,phase:0,period:.5};
+ const offset=data.frameOffset??0,now=Math.max(0,Math.min(offset+data.n-1,Math.round(offset+t*60)));
+ const read=(at,k)=>{const b=at>=offset?data:previous;if(!b)return 0;const i=at-(b.frameOffset??0);return i>=0&&i<b.n?ndClamp(Number(b.frames[i*b.stride+k])||0):0;};
+ let sum=0,weights=0,pulse=0;
+ for(let i=0;i<=30;i++){const wt=1-i/31,at=now-i,v=.35*read(at,65)+.26*read(at,66)+.20*read(at,67)+.19*read(at,68);sum+=wt*v;weights+=wt;pulse+=wt*Math.max(read(at,69),read(at,70));}
+ const events=[];for(let i=Math.max(1,now-210);i<=now;i++){
+  const v=Math.max(read(i,70),.8*read(i,69));if(v<.19||v<Math.max(read(i-1,70),.8*read(i-1,69)))continue;
+  if(events.length&&i-events.at(-1)<15)continue;events.push(i);
+ }
+ const intervals=[];for(let i=1;i<events.length;i++){const d=(events[i]-events[i-1])/60;if(d>=.32&&d<=.85)intervals.push(d);}
+ intervals.sort((a,b)=>a-b);const period=intervals.length?intervals[Math.floor(intervals.length/2)]:.5;
+ const age=events.length?(now-events.at(-1))/60:10;
+ return {power:ndClamp(sum/weights*1.75),pulse:ndClamp(pulse/weights*2.2),phase:Math.exp(-age*5),period};
+}
+function neonDanceFallback(s){return {power:ndClamp(.62*(s.bass||0)+.47*(s.mid||0)+.40*(s.high||0)+.22*(s.energy||0)),pulse:ndClamp((s.onset||0)*.5+(s.beat||0)*.5),phase:0,period:.5};}
+// Permutation visits all 30 phrases before repeating; each four-beat phrase
+// uses smooth interpolation with zero displacement and velocity at boundaries.
+export function neonDancePose(s,t){
+ t=Math.max(0,Number(t)||0);const m=s.neonDanceMusic||neonDanceFallback(s),phrase=Math.floor(t/2.4),index=(phrase*13+7+Math.floor(phrase/30)*7)%30,headIndex=(phrase*7+3+Math.floor(phrase/10))%10;
+ const u=(t/2.4)%1,gate=Math.sin(Math.PI*u)**2,cycle=2*Math.PI*u;
+ const a=neonDanceMoves[index].slice(1),power=ndClamp(m.power),amp=.95*ndEase(power/.26),beat=ndClamp(m.pulse),local=.85+.15*Math.cos(cycle*2),phaseOffset=.045*ndClamp(m.phase)*Math.sin(cycle);
+ const v=ndClamp(u+phaseOffset),x=Math.sin(Math.PI*v)**2,osc=Math.sin(2*Math.PI*v),counter=Math.sin(4*Math.PI*v),envelope=gate*amp;
+ const p=a.map((q,i)=>q*amp*x*(i===1?.74+.26*local:i===2?.80+.20*osc:1));
+ // Distinct motion accents and weight transfers, not a pose swap.
+ p[0]+=envelope*(index%2?1:-1)*6*osc;p[1]+=envelope*(2.7+3.3*beat)*(1-Math.cos(cycle*4))/2;
+ const tempoAccent=Math.sin((t%2.4)*2*Math.PI/ndClamp(m.period,.32,.85));
+ p[3]+=envelope*(8*osc+5*counter+2.5*beat*tempoAccent);p[5]-=envelope*(8*osc-5*counter);p[4]+=envelope*12*counter;p[6]-=envelope*12*counter;
+ p[7]*=.70+.30*Math.cos(cycle);p[9]*=.70+.30*Math.cos(cycle);p[8]=Math.max(0,p[8]);p[10]=Math.max(0,p[10]);
+ // Raise a travelling foot during transfer, then plant it at the middle pose.
+ const travel=Math.sin(Math.PI*u)**2*Math.abs(Math.sin(cycle));
+ const leftTravel=Math.abs(a[7])>1?amp*travel*5:0,rightTravel=Math.abs(a[9])>1?amp*travel*5:0;
+ if(p[8]>0||leftTravel>=rightTravel&&p[10]===0)p[8]+=leftTravel;else p[10]+=rightTravel;
+ if(p[8]>0&&p[10]>0){if(p[8]>=p[10])p[10]=0;else p[8]=0;}
+ const q=cycle,headModes=[[0,Math.sin(q*2)*3,1],[Math.sin(q*2)*4,Math.sin(q*4)*4,1],[-12*x,-2,1],[12*x,-2,1],[10*Math.sin(q),0,1],[-8*x,1,.86],[8*x,1,.86],[3,-5*x,1.03],[-3,5*x,.97],[8*Math.sin(q),3*Math.cos(q),.95]][headIndex];
+ const tilt=headModes[0]*envelope+envelope*2*Math.sin(q*2),nod=headModes[1]*envelope,faceScale=1+(headModes[2]-1)*envelope;
+ // Secondary hair motion lags head and shoulder, with independent tip flex.
+ const hairRoot=(tilt*.65+envelope*4*Math.sin(q-.40))*ndRad,hairTip=(tilt*.35+envelope*(8*Math.sin(q-.85)+3*Math.sin(q*2-.7)))*ndRad;
+ return {index,headIndex,p,tilt:tilt*ndRad,nod,faceScale,hairRoot,hairTip,power,beat,period:m.period};
+}
+const ndWaist=[139,150],ndNeck=[135,81],ndArms=[[[112,91],[93,144],[75,180]],[[162,94],[178,146],[190,179]]],ndLegs=[[[116,187],[94,260],[67,345]],[[157,187],[170,260],[188,345]]];
+const ndTurn=(p,origin,at,a)=>{const x=p[0]-origin[0],y=p[1]-origin[1],c=Math.cos(a),s=Math.sin(a);return [at[0]+x*c-y*s,at[1]+x*s+y*c];};
+const ndLen=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const ndAngle=(a,b,c,d)=>Math.atan2(d[1]-c[1],d[0]-c[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);
+// Two-link IK: solve the knee from hip and ankle, preserving limb lengths.
+// Clamp unreachable targets instead of stretching or moving the floor.
+function neonDanceIK(src,hip,goal,side){
+ const a=ndLen(src[0],src[1]),b=ndLen(src[1],src[2]),dx=goal[0]-hip[0],dy=goal[1]-hip[1],distance=Math.max(.001,Math.hypot(dx,dy)),d=ndClamp(distance,Math.abs(a-b)+.001,a+b-.001),ux=dx/distance,uy=dy/distance,along=(a*a-b*b+d*d)/(2*d),off=Math.sqrt(Math.max(0,a*a-along*along));
+ // Choose the knee side present in the source rest pose, preventing flips.
+ const cross=(src[2][0]-src[0][0])*(src[1][1]-src[0][1])-(src[2][1]-src[0][1])*(src[1][0]-src[0][0]);const sign=cross>=0?1:-1;
+ return [hip,[hip[0]+ux*along-uy*off*sign,hip[1]+uy*along+ux*off*sign],[hip[0]+ux*d,hip[1]+uy*d]];
+}
+export function neonDanceSkeleton(pose){
+ const p=pose.p,parts={},waist=[ndWaist[0]+p[0],ndWaist[1]+p[1]],lean=p[2]*ndRad,roll=p[11]*ndRad;
+ const add=(name,src,at,angle,sx=1,sy=1)=>{parts[name]={src,at,angle,sx,sy};};
+ add('pelvis',ndWaist,waist,roll*.27);add('body',ndWaist,waist,lean);
+ const neck=ndTurn(ndNeck,ndWaist,waist,lean),headAt=[neck[0],neck[1]+pose.nod];
+ add('neck',ndNeck,neck,lean);add('head',ndNeck,headAt,lean+pose.tilt,pose.faceScale,1);
+ add('hairBack',ndNeck,headAt,lean+pose.hairRoot);const hairPivot=[100,83],hairAt=ndTurn(hairPivot,ndNeck,headAt,lean+pose.hairRoot);add('hairTip',hairPivot,hairAt,lean+pose.hairRoot+pose.hairTip);
+ for(let i=0;i<2;i++){
+  const name=i?'R':'L',chain=ndArms[i],at=ndTurn(chain[0],ndWaist,waist,lean),ang=lean+(i?-1:1)*roll*.35+p[i?5:3]*ndRad,elbow=ndTurn(chain[1],chain[0],at,ang),ang2=ang+p[i?6:4]*ndRad,wrist=ndTurn(chain[2],chain[1],elbow,ang2);
+  add('arm'+name+'0',chain[0],at,ang);add('arm'+name+'1',chain[1],elbow,ang2);add('hand'+name,chain[2],wrist,ang2+Math.sin(p[i?6:4]*ndRad)*.22);
+ }
+ const feet=[];
+ for(let i=0;i<2;i++){
+  const name=i?'R':'L',src=ndLegs[i],hip=ndTurn(src[0],ndWaist,waist,roll*.27),lift=p[i?10:8],goal=[src[2][0]+p[i?9:7],src[2][1]-lift],chain=neonDanceIK(src,hip,goal,i),ankle=chain[2];
+  add('leg'+name+'0',src[0],hip,ndAngle(src[0],src[1],hip,chain[1]));add('leg'+name+'1',src[1],chain[1],ndAngle(src[1],src[2],chain[1],ankle));add('foot'+name,src[2],ankle,(i?1:-1)*lift*.006);feet.push({x:ankle[0],y:ankle[1],lift});
+ }
+ // Preserve at least one supporting sole, even when the requested ankle lies
+ // beyond the IK reach. Correct the whole rig only vertically, never stretch.
+ const shift=345-Math.max(...feet.map(f=>f.y));for(const q of Object.values(parts))q.at=[q.at[0],q.at[1]+shift];for(const f of feet)f.y+=shift;
+ return {parts,feet};
+}
+export function neonDanceLayout(w,h){const u=Math.min(w,h),size=Math.min(h*.71,w*.78*390/241),k=size/390,foot=h*.91;return {w,h,u,horizon:h*.63,k,foot,x:w*.5-133*k,y:foot-409*k,author:{x:w*.5,y:h*.095,w:w*.88,h:h*.10,size:Math.min(u*.065,w*.095),safeInk:true}};}
+function neonDancePart(c,im,name,tr){const [x,y,w,h,ox,oy]=neonDanceParts[name];c.save();c.translate(...tr.at);c.rotate(tr.angle);c.scale(tr.sx,tr.sy);c.drawImage(im,x,y,w,h,ox-tr.src[0],oy-tr.src[1],w,h);c.restore();}
+const ndOrder=['hairBack','hairTip','legL0','legR0','legL1','legR1','footL','footR','armL0','armR0','armL1','armR1','handL','handR','pelvis','body','neck','head'];
+function neonDanceFigure(c,im,l,sk){if(!im)return;c.save();c.translate(l.x,l.y);c.scale(l.k,l.k);for(const name of ndOrder)neonDancePart(c,im,name,sk.parts[name]);c.restore();}
+const ndTintCache=new WeakMap();
+function neonDanceTint(c,img,color){if(!img)return null;let cache=ndTintCache.get(img);if(!cache){cache=new Map();ndTintCache.set(img,cache);}if(cache.has(color))return cache.get(color);const a=stageCanvas(c,img.width,img.height),g=a.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,a.width,a.height);cache.set(color,a);return a;}
+export function neonDanceSpectrum(s){return Array.from({length:128},(_,i)=>{const j=i<64?63-i:i-64,v=ndClamp(Number(s.bands?.[j])||0),boost=j<12?1:j<38?1.28:1.52;return {band:j,value:ndClamp(Math.pow(v,.76)*boost),group:i<22||i>105?0:i<47||i>80?1:2};});}
+function neonDance(c,w,h,s,t,m,images={}){
+ const l=neonDanceLayout(w,h),pose=neonDancePose(s,t),sk=neonDanceSkeleton(pose),city=images['neon-dance-city.webp'],floor=images['neon-dance-floor.webp'],rig=images['neon-dance-rig.webp'],spectrum=images['neon-dance-spectrum.webp'];
+ c.fillStyle='#080b21';c.fillRect(0,0,w,h);
+ if(city){const r=Math.max(w/city.width,l.horizon/city.height),cw=city.width*r,ch=city.height*r;c.save();c.beginPath();c.rect(0,0,w,l.horizon+2);c.clip();c.drawImage(city,(w-cw)/2,l.horizon-ch,cw,ch);c.restore();}
+ if(floor){c.drawImage(floor,0,l.horizon,w,h-l.horizon);c.save();c.globalAlpha=.08+.06*pose.power;c.globalCompositeOperation='screen';c.drawImage(floor,0,l.horizon,w,h-l.horizon);c.restore();}
+ const seam=c.createLinearGradient(0,l.horizon-h*.025,0,l.horizon+h*.04);seam.addColorStop(0,'#06081900');seam.addColorStop(.45,'#08091b75');seam.addColorStop(1,'#06081900');c.fillStyle=seam;c.fillRect(0,l.horizon-h*.025,w,h*.065);
+ const bars=neonDanceSpectrum(s),colors=['#43f1ff','#5378ff','#f778ff'],gap=w/128,bw=Math.max(.65,gap*.47),amp=Math.min(h*.15,w*.18);
+ const sprites=colors.map(x=>neonDanceTint(c,spectrum,x));
+ // Spectrum is drawn behind the dancer; use every frequency twice, mirror the reflections.
+ c.save();c.lineCap='round';for(let i=0;i<bars.length;i++){const b=bars[i],x=(i+.5)*gap,hh=Math.max(1.4,amp*b.value);c.strokeStyle=colors[b.group];c.globalAlpha=.45+.50*b.value;c.lineWidth=bw;c.beginPath();c.moveTo(x,l.horizon-hh*.5);c.lineTo(x,l.horizon+hh*.5);c.stroke();const im=sprites[b.group];if(im&&b.value>.002){c.globalAlpha=.55+.40*b.value;c.drawImage(im,x-bw*.95,l.horizon-hh*.50,bw*1.9,hh);}}
+ c.globalAlpha=.22;c.fillStyle='#c0dfff';c.fillRect(0,l.horizon-.45,w,.9);c.restore();
+ // Soft light pools stay physically attached to supporting shoes.
+ for(const f of sk.feet){const x=l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);gr.addColorStop(0,'rgba(244,95,237,'+(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
+ if(rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;neonDanceFigure(c,rig,l,sk);c.restore();neonDanceFigure(c,rig,l,sk);}
+ const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
+ // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
+ if(m.artist)withTextField(c,m,'artist',l.author,font=>sceneCaption(c,m.artist,l.author,[{font:font||'"Segoe UI", Arial, sans-serif',weight:'700',color:'#f5d9ff',shadowColor:'#cf39f9',shadowBlur:l.u*.011}]));
+}
+
+const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,layers};
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){let baseH=720,baseW=width/height*baseH; if(width<height){baseW=720;baseH=height/width*720;}let adjusted={...signal,previewPerformance:options.preview===true};for(let k of ['sub','bass','mid','high','energy','onset','beat','rhythm'])adjusted[k]=clamp((signal[k]||0)*(preset.reactivity?.[k]??1));adjusted.fx={};for(let [key,rule] of Object.entries(preset.bindings||{})){adjusted.fx[key]=clamp(reactionValue(rule,adjusted)*(rule.gain??1));}const previousOpacity=activePhotoOpacity;activePhotoOpacity=new Map();for(const [key,value] of Object.entries(model?.[APPEARANCE]?.photo||{}))if(images[key])activePhotoOpacity.set(images[key],clamp((value.opacity??100)/100));ctx.save();try{ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);(scenes[preset.scene]||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);}finally{ctx.restore();activePhotoOpacity=previousOpacity;}}

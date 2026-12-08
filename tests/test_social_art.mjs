@@ -1,3 +1,4 @@
+import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {loadVioletAssets} from './violet_assets.mjs';
@@ -43,7 +44,7 @@ const out='social-art-review';mkdirSync(out,{recursive:true});
 const fits=(w,h,b)=>assert(b.x-b.w/2>=-1e-7&&b.x+b.w/2<=w+1e-7&&b.y-b.h/2>=-1e-7&&b.y+b.h/2<=h+1e-7,JSON.stringify(b));
 try{
  const [chunk]=await once(child.stdout,'data'),base=chunk.toString().trim().replace(/\/$/,'');
- const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,42);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+ const {presets}=await(await fetch(base+'/api/presets')).json();assert.equal(presets.length,43);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
  const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
  const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
@@ -68,6 +69,7 @@ try{
  const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia=await loadVioletAssets(base,violetPreset);
  const alienMedia=await loadAlienChamberAssets(base,presets.find(p=>p.id==='41-alien-chamber'));
   const filmMedia=await loadFilmDollsAssets(base,presets.find(p=>p.id==='42-film-dolls'));
+  const danceMedia=await loadNeonDanceAssets(base,presets.find(p=>p.id==='43-neon-dance'));
  const quiet=emptySignal(),loud=emptySignal();Object.assign(loud,{bass:.86,sub:.75,mid:.62,high:.73,energy:.81,beat:.95,onset:.8,rhythm:.7,duration:180});loud.bands.fill(.67);loud.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.45)*.7);
  const cover=new Canvas(200,200),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,200,200);grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,200,200);g.fillStyle='#f5d09f';g.beginPath();g.arc(100,79,44,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(35,139,130,46);
  for(const [w,h] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
@@ -82,7 +84,7 @@ try{
  for(const [name,w,h] of [['square',320,320],['social',320,400]]){
   for(let i=0;i<presets.length;i++){
    const p=presets[i],m=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка':f.default||'Әуен / Music']));
-   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;if(p.id==='14-lake')im[LAKE_PERSON_ASSET]=lakePersonImage;if(p.id==='15-christmas')im[CHRISTMAS_ART_ASSET]=christmasArtImage;if(p.id==='23-chrome-dj')im[CHROME_DJ_ASSET]=chromeDjArt;if(p.id==='02-sunset')im[SUNSET_WATER_ASSET]=sunsetWaterImage;if(p.id==='04-club')im[CLUB_DRIVER_ASSET]=clubDriverImage;if(p.id==='06-hud')im[HUD_BACKGROUND_ASSET]=hudBackgroundImage;if(p.id==='22-silver-orbit'){delete im.cover;delete im.background;im[SILVER_ORBIT_ASSET]=silverOrbitImage;}if(p.id==='24-turbine-corridor')im[TURBINE_ATLAS_ASSET]=turbineAtlas;if(p.id==='25-night-drive')im[NIGHT_DRIVE_ASSET]=nightDriveArt;if(p.id==='26-moon-drift')im[MOON_DRIFT_ASSET]=moonDriftArt;if(p.id==='27-midnight-lyrics')im[MIDNIGHT_ASSET]=midnightArt;if(p.id==='28-moonlit-resonance')im[MOONLIT_ASSET]=moonlitArt;if(p.id==='29-alpine-resonance')im[ALPINE_ASSET]=alpineArt;if(p.id==='30-storm-haze')im[STORM_ASSET]=stormArt;if(p.id==='31-mystic-candle')Object.assign(im,mysticAssets);if(p.id==='32-blue-rock'){delete im.cover;im[BLUE_ROCK_ASSET]=rockArt;}if(p.id==='33-neon-hex'){delete im.cover;Object.assign(im,hexAssets);}if(p.id==='34-retro-lights')Object.assign(im,retroAssets);if(p.id==='38-violet-orbit')Object.assign(im,violetMedia);if(p.id==='41-alien-chamber')Object.assign(im,alienMedia);if(p.id==='42-film-dolls')Object.assign(im,filmMedia);
+   const im=Object.fromEntries((p.images||[]).map(f=>[f.id,cover]));if(p.id==='17-backstage')im[BACKSTAGE_ASSET]=backstageImage;if(p.id==='19-dark-waters')Object.assign(im,darkWatersImages);if(p.id==='09-cassette')im[CASSETTE_ASSET]=cassetteImage;if(p.id==='14-lake')im[LAKE_PERSON_ASSET]=lakePersonImage;if(p.id==='15-christmas')im[CHRISTMAS_ART_ASSET]=christmasArtImage;if(p.id==='23-chrome-dj')im[CHROME_DJ_ASSET]=chromeDjArt;if(p.id==='02-sunset')im[SUNSET_WATER_ASSET]=sunsetWaterImage;if(p.id==='04-club')im[CLUB_DRIVER_ASSET]=clubDriverImage;if(p.id==='06-hud')im[HUD_BACKGROUND_ASSET]=hudBackgroundImage;if(p.id==='22-silver-orbit'){delete im.cover;delete im.background;im[SILVER_ORBIT_ASSET]=silverOrbitImage;}if(p.id==='24-turbine-corridor')im[TURBINE_ATLAS_ASSET]=turbineAtlas;if(p.id==='25-night-drive')im[NIGHT_DRIVE_ASSET]=nightDriveArt;if(p.id==='26-moon-drift')im[MOON_DRIFT_ASSET]=moonDriftArt;if(p.id==='27-midnight-lyrics')im[MIDNIGHT_ASSET]=midnightArt;if(p.id==='28-moonlit-resonance')im[MOONLIT_ASSET]=moonlitArt;if(p.id==='29-alpine-resonance')im[ALPINE_ASSET]=alpineArt;if(p.id==='30-storm-haze')im[STORM_ASSET]=stormArt;if(p.id==='31-mystic-candle')Object.assign(im,mysticAssets);if(p.id==='32-blue-rock'){delete im.cover;im[BLUE_ROCK_ASSET]=rockArt;}if(p.id==='33-neon-hex'){delete im.cover;Object.assign(im,hexAssets);}if(p.id==='34-retro-lights')Object.assign(im,retroAssets);if(p.id==='38-violet-orbit')Object.assign(im,violetMedia);if(p.id==='41-alien-chamber')Object.assign(im,alienMedia);if(p.id==='42-film-dolls')Object.assign(im,filmMedia);if(p.id==='43-neon-dance')Object.assign(im,danceMedia);
    const frame=new Canvas(w,h),ctx=frame.getContext('2d'),sheet=new Canvas(w*2,h+24),sc=sheet.getContext('2d');sc.fillStyle='#141820';sc.fillRect(0,0,w*2,h+24);
    render(ctx,p,m,quiet,.8,w,h,im);sc.drawImage(frame,0,24);
    render(ctx,p,m,loud,2.4,w,h,im);sc.drawImage(frame,w,24);

@@ -1,3 +1,4 @@
+import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {sunsetWater} from '../web/engine.js';
@@ -64,7 +65,7 @@ try {
   const base=chunk.toString().trim().replace(/\/$/,'');
   assert(base.startsWith('http://127.0.0.1:'));
   const response=await fetch(base+'/api/presets'); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,42);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,43);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const backstageImage=await loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage'));
   const darkWatersImages=await loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters'));
   const cassetteImage=await loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette'));
@@ -103,6 +104,7 @@ try {
  const violetPreset=presets.find(p=>p.id==='38-violet-orbit'),violetMedia=await loadVioletAssets(base,violetPreset);
   const alienMedia=await loadAlienChamberAssets(base,presets.find(p=>p.id==='41-alien-chamber'));
   const filmMedia=await loadFilmDollsAssets(base,presets.find(p=>p.id==='42-film-dolls'));
+  const danceMedia=await loadNeonDanceAssets(base,presets.find(p=>p.id==='43-neon-dance'));
   const {alienChamberBands,alienChamberMotion,alienChamberLayout,alienChamberVertex,alienChamberSteam}=await import('../web/engine.js');
   const motionVariants={};for(let t=0;t<70;t+=.1)for(const [key,v] of Object.entries(alienChamberMotion(t))){(motionVariants[key]??=new Set()).add(v.index);assert(v.envelope>=0&&v.envelope<=1);}assert.equal(Object.keys(motionVariants).length,7);for(const set of Object.values(motionVariants))assert.equal(set.size,5);
   for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=.3;const v=alienChamberBands(s);assert.equal(v.filter(x=>x>0).length,1);assert(v[Math.floor(i/2)]>(i>=16?.48:.30));}assert(alienChamberBands(emptySignal()).every(x=>x===0));
@@ -111,7 +113,7 @@ try {
   let total=0;
   for(const p of presets) for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
+    const sceneMedia=p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
     // Summer Vinyl intentionally hides the spectrum during opening in narrow layouts.
     // Compare at the same fully revealed phase; retain a separate strict intro check.
     const sampleTime=p.id==='35-sunset-vinyl'?3.2:1;
@@ -124,6 +126,7 @@ try {
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); const b=canvas.toBufferSync('png');
     assert(a.length>1000&&b.length>1000,context); assert(!a.equals(b),context+' no audio reaction');
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(canvas.toBufferSync('png')),context+' non-deterministic');
+    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){const partial={...danceMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(canvas.toBufferSync('png')),'Unrequested text');}
     if(p.id==='42-film-dolls'){for(const key of Object.keys(filmMedia)){const partial={...filmMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(canvas.toBufferSync('png')),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(canvas.toBufferSync('png')),'Film dolls preview/export mismatch');}
     if(p.id==='41-alien-chamber'){
       const l=alienChamberLayout(w,h);assert(l.edge>l.outer&&l.inner.x>0&&l.inner.x+l.inner.w<w&&l.inner.y+l.inner.h<h);
@@ -3670,4 +3673,14 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const a=cleaned.getContext('2d').getImageData(275,160,1,1).data;assert(a[1]<100&&a[2]<100&&a[3]===255,'old cyan symbol removed');
  assert.deepEqual(Array.from(cleaned.getContext('2d').getImageData(0,0,1,1).data),Array.from(g.getImageData(0,0,1,1).data),'outer material unchanged');
  console.log('Official SONOMOTION emblem: eight scene palettes, 24 raster size checks, violet cleanup/cache PASS');
+}
+
+{
+ const M=await import('../web/engine.js'),s=M.emptySignal();Object.assign(s,{bass:.8,mid:.6,high:.7,energy:.7,beat:.8,onset:.5});s.bands.fill(.7);
+ const moves=new Set(),heads=new Set();for(let i=0;i<30;i++){const p=M.neonDancePose(s,i*2.4+1.2);moves.add(p.index);heads.add(p.headIndex);assert(p.p.some(v=>Math.abs(v)>3));}assert.equal(moves.size,30);assert.equal(heads.size,10);
+ for(let i=0;i<4320;i++){const p=M.neonDancePose(s,i/60),sk=M.neonDanceSkeleton(p);assert(Object.values(sk.parts).every(q=>[...q.at,...q.src,q.angle,q.sx,q.sy].every(Number.isFinite)));assert(Math.abs(Math.max(...sk.feet.map(f=>f.y))-345)<1e-7);assert(M.neonDancePose(M.emptySignal(),i/60).p.every(v=>v===0));}
+ for(let j=0;j<64;j++){const s=M.emptySignal();s.bands[j]=.8;const b=M.neonDanceSpectrum(s);assert.equal(b.filter(x=>x.value>0).length,2);assert(b.every((v,i)=>v.value===b[127-i].value));}
+ const data={n:300,stride:71,frames:new Float32Array(300*71)};for(let i=0;i<300;i++){data.frames[i*71+65]=.5;data.frames[i*71+68]=.5;if(i%30===0)data.frames[i*71+70]=1;}
+ const whole=M.neonDanceMusicAt(data,4.7),old={n:180,stride:71,frameOffset:0,frames:data.frames.subarray(0,180*71)},next={n:120,stride:71,frameOffset:180,frames:data.frames.subarray(180*71)};assert.deepEqual(whole,M.neonDanceMusicAt(next,1.7,old));
+ console.log('Neon Dance: 30 full-body and 10 head patterns, supporting feet, quiet, symmetric frequencies, chunk history PASS');
 }
