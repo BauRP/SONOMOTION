@@ -3844,3 +3844,36 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  }
  console.log('Violet tree: connected geometry, 15 leaf designs, 64 measured bands, history across blocks, native raster and deterministic preview/export PASS');
 }
+
+{
+ const V=await import('../web/violet_tree.js'),graph=V.violetTreeGraph();
+ for(const e of graph.edges){assert.deepEqual(V.violetTreePoint(e,0),e.a);assert.deepEqual(V.violetTreePoint(e,1),e.b);assert(e.start<e.end);}
+ for(const o of graph.clusters){
+  assert(o.x-o.r*1.2-12>=0&&o.x+o.r*1.2+12<=900&&o.y-o.r*.64-12>=0,'Crown must remain inside art');
+  assert(graph.edges.some(e=>e.kind==='twig'&&e.end===o.delay&&e.b[0]===o.x&&e.b[1]===o.y),'Connected blossom');
+ }
+ assert.equal(V.violetTreeLightBins([]).flat().length,0);
+ const roots=V.violetTreeLightBins([{age:.10,strength:1}]).flat(),tips=V.violetTreeLightBins([{age:1.04,strength:1}]).flat();
+ assert(roots.length>0&&roots.every(e=>e.delay<.102));assert(tips.length>0&&tips.every(e=>e.delay>.8));
+ for(const [w,h] of [[1280,720],[1920,1080],[720,1280],[1080,1920],[720,720],[1080,1080],[720,900],[1080,1350]]){
+  const l=V.violetTreeLayout(w,h),sw=Math.min(1280,Math.max(720,Math.round(w*.8))),sh=Math.round(sw*h/w),gy=l.ground*sh/h;
+  assert(l.left>=0&&l.top>=0&&l.ground<h);
+  assert(Math.abs(l.top+l.treeH*548/560-l.ground)<1e-8);
+  for(let i=0;i<64;i++){
+   const row=V.violetTreeWaterRow(i,64,gy,h-l.ground,w,2,.7,l.ground);
+   assert(row.sy>=0&&row.sy+row.sourceH<=gy+1e-7);
+   assert(row.y>=l.ground&&row.y+row.height<=h+1e-7,'Use output coordinates, not source coordinates for water');
+   assert(row.alpha>=0&&row.alpha<=1);
+  }
+ }
+ // Real raster: isolate a musical travelling pulse with the spectrum held silent.
+ const renderTree=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)});
+ const c=new Canvas(640,360),g=c.getContext('2d'),t=3,quiet={bands:new Float32Array(64),violetTreeEvents:[]};
+ const capture=signal=>{g.clearRect(0,0,640,360);renderTree(g,640,360,signal,t);return Buffer.from(readRaster(g,0,0,640,360).data);};
+ const a=capture(quiet),b=capture({...quiet,violetTreeEvents:[{age:.12,strength:1}]}),d=capture({...quiet,violetTreeEvents:[{age:1.04,strength:1}]});
+ assert(!a.equals(b)&&!a.equals(d)&&!b.equals(d),'Root and canopy pulses must be distinct');
+ assert(b.equals(capture({...quiet,violetTreeEvents:[{age:.12,strength:1}]})),'Absolute-time pulse is repeatable');
+ const y=Math.ceil(V.violetTreeLayout(640,360).ground),offset=y*640*4;
+ assert(!a.subarray(offset).equals(b.subarray(offset)),'Root light must also reach water reflection');
+ console.log('Violet tree: curved connections, safe crown, progressive light and reflected native root pulse PASS');
+}
