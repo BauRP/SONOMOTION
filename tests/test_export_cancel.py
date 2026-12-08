@@ -1,7 +1,7 @@
 """Exercise cancellation lock ordering and no-clobber publication."""
 import pathlib, sys, tempfile, threading
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
-from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, release_audio, write_export_batch, stop_stalled_writers, close_export_input
+from server import AUDIO, JOBS, LOCK, cancel_export, publish_no_replace, copy_export_audio, copy_prepared_audio, copy_audio_fallback, release_audio, write_export_batch, stop_stalled_writers, close_export_input
 
 class Process:
     def __init__(self): self.stopped=threading.Event(); self.stdin=None
@@ -150,7 +150,7 @@ with tempfile.TemporaryDirectory() as temp:
         folder.mkdir(); (folder/'input').write_bytes(b'music')
         AUDIO['copy-test']={'tmp':folder,'samples':800,'normalized_written':2,'last':0}
         entered=threading.Event(); proceed=threading.Event(); errors=[]; results=[]
-        original=shutil.copyfile
+        original=copy_audio_fallback
         def slow(src,dst):
             entered.set(); assert proceed.wait(5)
             if fail: raise OSError('simulated copy failure')
@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory() as temp:
         def work():
             try: results.append(copy_prepared_audio('copy-test',root/('fail' if fail else 'ok'),2))
             except Exception as exc: errors.append(exc)
-        with patch('server.os.link',side_effect=OSError('different volume')),patch('server.shutil.copyfile',side_effect=slow):
+        with patch('server.os.link',side_effect=OSError('different volume')),patch('server.copy_audio_fallback',side_effect=slow):
             thread=threading.Thread(target=work,daemon=True);thread.start()
             try:
                 assert entered.wait(2)
@@ -172,6 +172,37 @@ with tempfile.TemporaryDirectory() as temp:
         if fail: assert len(errors)==1 and not results
         else: assert not errors and results==[800/24000] and (root/'ok').read_bytes()==b'music'
 print('Cross-volume source copying: nonblocking lock, deferred cleanup, failed copy PASS')
+
+# A failed or interrupted cross-volume copy must leave no partial input
+# and must never erase a pre-existing destination.
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp)
+    src=root/'музыка'; dst=root/'copy'
+    data=bytes(range(256))*10000
+    src.write_bytes(data)
+    copy_audio_fallback(src,dst)
+    assert dst.read_bytes()==data
+    try: copy_audio_fallback(src,dst)
+    except FileExistsError: pass
+    else: raise AssertionError('Existing audio destination overwritten')
+    assert dst.read_bytes()==data
+    dst.unlink()
+    with patch('server.require_running',side_effect=[None,None,ValueError('shutdown')]):
+        try: copy_audio_fallback(src,dst)
+        except ValueError: pass
+        else: raise AssertionError('Interrupted copy completed')
+    assert not dst.exists() and src.read_bytes()==data
+    copy_audio_fallback(src,dst)
+    assert dst.read_bytes()==data
+    dst.unlink()
+    def changed_size(parent,size):
+        src.write_bytes(b'changed size')
+    with patch('server.require_space',side_effect=changed_size):
+        try: copy_audio_fallback(src,dst)
+        except ValueError: pass
+        else: raise AssertionError('Changed source size accepted')
+    assert not dst.exists() and src.read_bytes()==b'changed size'
+print('Bounded cross-volume copy: exact bytes, no overwrite, interruption, retry and size change PASS')
 
 from server import Handler, EXPORT_WRITE_TIMEOUT
 

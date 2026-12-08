@@ -832,8 +832,33 @@ def release_audio(session):
     if cleanup is not None: shutil.rmtree(cleanup,ignore_errors=True)
 
 
+def copy_audio_fallback(source,target):
+    # Cross-volume fallback: stop on shutdown, preserve the original and
+    # never remove an existing destination that we did not create.
+    size=source.stat().st_size
+    require_space(target.parent,size)
+    created=False
+    try:
+        require_running()
+        with source.open('rb') as inp,target.open('xb') as out:
+            created=True
+            copied=0
+            while True:
+                require_running()
+                block=inp.read(1024*1024)
+                if not block: break
+                if out.write(block)!=len(block): raise OSError('Неполная запись аудиофайла')
+                copied+=len(block)
+            if copied!=size: raise ValueError('Исходный аудиофайл изменился при копировании')
+        require_running()
+    except BaseException:
+        if created: target.unlink(missing_ok=True)
+        raise
+
+
 def copy_prepared_audio(session,target,frames=None,fps=60):
     with LOCK:
+        require_running()
         j=AUDIO.get(session)
         if not j: raise ValueError('Музыкальный анализ недоступен. Загрузите песню заново.')
         n=(j['samples']+399)//400
@@ -846,8 +871,7 @@ def copy_prepared_audio(session,target,frames=None,fps=60):
     try:
         try: os.link(source,target)
         except OSError:
-            require_space(target.parent,source.stat().st_size)
-            shutil.copyfile(source,target)
+            copy_audio_fallback(source,target)
         return j['samples']/AUDIO_RATE
     finally:
         cleanup=None
