@@ -74,11 +74,23 @@ function audioHistoryReader(data,previous){
   const value=Number(block.frames[index]);return Number.isFinite(value)?clamp(value):0;
  };
 }
+// Keep the zero-copy path for real analysis. Only corrupted lanes need a copy.
+function finiteSignalValue(value){return Number.isFinite(value)?value:0;}
+function finiteSignalView(values,start,end){
+ const view=values.subarray(start,end);
+ let clean=null;
+ for(let i=0;i<view.length;i++)if(!Number.isFinite(view[i])){
+  if(!clean)clean=new Float32Array(view);
+  clean[i]=0;
+ }
+ return clean||view;
+}
 export function signalAt(data,t){
- if(!data||!Number.isFinite(t)||!Number.isInteger(data.n)||data.n<1||!Number.isInteger(data.stride)||data.stride<71)return emptySignal();
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return emptySignal();
  const f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames,w=data.wave;
- if(!a?.subarray||!w?.subarray||o+71>a.length||(f+1)*64>w.length)return emptySignal();
- return {bands:a.subarray(o,o+64),wave:w.subarray(f*64,f*64+64),sub:a[o+64],bass:a[o+65],mid:a[o+66],high:a[o+67],energy:a[o+68],onset:a[o+69],beat:a[o+70],rhythm:localRhythm(a[o+70],data,f)};
+ if(typeof a.subarray!=='function'||typeof w?.subarray!=='function'||o+71>a.length||(f+1)*64>w.length)return emptySignal();
+ const beat=finiteSignalValue(a[o+70]);
+ return {bands:finiteSignalView(a,o,o+64),wave:finiteSignalView(w,f*64,f*64+64),sub:finiteSignalValue(a[o+64]),bass:finiteSignalValue(a[o+65]),mid:finiteSignalValue(a[o+66]),high:finiteSignalValue(a[o+67]),energy:finiteSignalValue(a[o+68]),onset:finiteSignalValue(a[o+69]),beat,rhythm:localRhythm(beat,data,f)};
 }
 function fx(s,key,fallback=0){return s.fx?.[key]??fallback;}
 function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
@@ -6345,12 +6357,12 @@ function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0,out=new 
   const d=nightDriveTailRows[row],left=nightDriveTailPlan[row],right=nightDriveTailPlan[3+row];
   let peakL=0,peakR=0,sumL=0,sumR=0;
   for(let i=d.lo;i<d.hi;i++){
-   const v=clamp(Number(bands?.[offset+i])||0),j=i-d.lo;
+   const v=clamp(finiteSignalValue(Number(bands?.[offset+i]))),j=i-d.lo;
    const a=v*left.weights[j],b=v*right.weights[j];
    peakL=Math.max(peakL,a);sumL+=a;peakR=Math.max(peakR,b);sumR+=b;
   }
   // Group signal comes from the same frequency range; no beat/onset injection into unrelated rows.
-  const group=clamp(Number(row===0?high:row===1?mid:Math.max(sub,bass))||0);
+  const group=clamp(row===0?finiteSignalValue(Number(high)):row===1?finiteSignalValue(Number(mid)):Math.max(finiteSignalValue(Number(sub)),finiteSignalValue(Number(bass))));
   const a=clamp(1.16*(.67*peakL+.23*sumL/left.weight+.10*group));
   const b=clamp(1.16*(.67*peakR+.23*sumR/right.weight+.10*group));
   out[row]=a<.012?0:Math.pow(a,d.gamma);

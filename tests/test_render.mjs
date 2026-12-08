@@ -121,6 +121,33 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Complete finite audio history frames PASS');
 }
 
+// The render-facing signal must not leak non-finite samples, while valid
+// analysis keeps its original zero-copy typed-array views.
+{
+ const M=await import('../web/engine.js'),stride=71,n=3;
+ const frames=new Float32Array(n*stride).fill(.25),wave=new Float32Array(n*64).fill(-.5);
+ const data={n,stride,frames,wave};
+ const good=M.signalAt(data,0);
+ assert.equal(good.bands.buffer,frames.buffer);
+ assert.equal(good.wave.buffer,wave.buffer);
+ for(const bad of [NaN,Infinity,-Infinity]){
+  const damagedFrames=frames.slice(),damagedWave=wave.slice();
+  damagedFrames[stride+3]=bad;damagedFrames[stride+65]=bad;damagedFrames[stride+70]=bad;damagedWave[64+9]=bad;
+  const damaged={...data,frames:damagedFrames,wave:damagedWave};
+  const cleanFrames=damagedFrames.slice(),cleanWave=damagedWave.slice();
+  cleanFrames[stride+3]=0;cleanFrames[stride+65]=0;cleanFrames[stride+70]=0;cleanWave[64+9]=0;
+  const clean={...data,frames:cleanFrames,wave:cleanWave};
+  assert.deepEqual(M.signalAt(damaged,1/60),M.signalAt(clean,1/60));
+  assert.deepEqual(M.nightDriveTailLevelsAt(damaged,2/60),M.nightDriveTailLevelsAt(clean,2/60));
+  assert(Object.is(damagedFrames[stride+3],bad));
+  assert(Object.is(damagedWave[64+9],bad));
+  assert.equal(M.signalAt(damaged,0).bands.buffer,damagedFrames.buffer);
+  assert.equal(M.signalAt(damaged,0).wave.buffer,damagedWave.buffer);
+ }
+ assert.deepEqual(M.signalAt({...data,frameOffset:NaN},0),M.emptySignal());
+ console.log('Finite render signal and zero-copy valid audio PASS');
+}
+
 // A non-adjacent or shortened analysis block must never be treated as adjacent.
 {
  const M=await import('../web/engine.js'),stride=71,n=130,frames=new Float32Array(n*stride);
