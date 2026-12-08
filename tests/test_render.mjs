@@ -3877,3 +3877,20 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  assert(!a.subarray(offset).equals(b.subarray(offset)),'Root light must also reach water reflection');
  console.log('Violet tree: curved connections, safe crown, progressive light and reflected native root pulse PASS');
 }
+
+// Violet tree: reference composition, detached leaves, overlapping travelling light and continuous water mapping.
+{
+ const V=await import('../web/violet_tree.js');
+ for(const d of [0,.22,.5,.85,1]){const e={age:d*.99+.12,strength:.5};assert(Math.abs(V.violetTreePulse([e,e],d)-.75)<1e-9);}
+ assert.equal(V.violetTreeWaterEnergy([{age:0,strength:1}],0),0);
+ assert(V.violetTreeWaterEnergy([{age:.3,strength:1}],0)>.7);
+ assert.equal(V.violetTreeWaterEnergy([{age:1,strength:1}],0),0);
+ assert.equal(V.violetTreeSway(548,100),0);
+ const graph=V.violetTreeGraph();for(let i=0;i<63;i++){const b=new Float32Array(64);b[42+i%22]=1;assert.equal(V.violetTreeCrownLevel(graph.clusters[i],[],{high:1,bands:b},i),.14);assert.equal(V.violetTreeCrownLevel(graph.clusters[i],[],{high:0,bands:b},i),0);}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=V.violetTreeLayout(w,h);assert(l.top>=0&&l.left>=0);assert(l.ground/h<.70);let edge=l.ground;for(let i=0;i<64;i++){const r=V.violetTreeWaterRow(i,64,l.ground,h-l.ground,w,3,.7,l.ground,.8);assert(Math.abs(r.sy+r.sourceH-edge)<1e-7);assert(r.alpha>=0&&r.alpha<=1);edge=r.sy;}}
+ for(let i=0;i<55;i++)for(const t of [-23,0,1,9.75,30,9000]){const a=V.violetTreeLeafPose(i,t);assert.deepEqual(a,V.violetTreeLeafPose(i,t));assert(Object.values(a).every(Number.isFinite));assert(a.alpha>=0&&a.alpha<=1&&a.y<=548);}
+ const renderTree=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),c=new Canvas(640,360),g=c.getContext('2d'),quiet={bands:new Float32Array(64),violetTreeEvents:[]};
+ const capture=s=>{g.clearRect(0,0,640,360);renderTree(g,640,360,s,3);return Buffer.from(readRaster(g,0,0,640,360).data);};
+ const a=capture(quiet),b=capture({...quiet,high:1,bands:Float32Array.from({length:64},(_,i)=>i>=42?.8:0)});assert(!a.equals(b));assert(a.equals(capture(quiet)));
+ console.log('Violet tree: detached leaves, overlapping pulses, water continuity and high-band raster PASS');
+}
