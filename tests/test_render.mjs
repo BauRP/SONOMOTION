@@ -3887,10 +3887,22 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  assert.equal(V.violetTreeWaterEnergy([{age:1,strength:1}],0),0);
  assert.equal(V.violetTreeSway(548,100),0);
  const graph=V.violetTreeGraph();for(let i=0;i<63;i++){const b=new Float32Array(64);b[42+i%22]=1;assert.equal(V.violetTreeCrownLevel(graph.clusters[i],[],{high:1,bands:b},i),.14);assert.equal(V.violetTreeCrownLevel(graph.clusters[i],[],{high:0,bands:b},i),0);}
- for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=V.violetTreeLayout(w,h);assert(l.top>=0&&l.left>=0);assert(l.ground/h<.70);let edge=l.ground;for(let i=0;i<64;i++){const r=V.violetTreeWaterRow(i,64,l.ground,h-l.ground,w,3,.7,l.ground,.8);assert(Math.abs(r.sy+r.sourceH-edge)<1e-7);assert(r.alpha>=0&&r.alpha<=1);edge=r.sy;}}
+ for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=V.violetTreeLayout(w,h);assert(l.top>=0&&l.left>=0);assert(l.ground/h>=.65&&l.ground/h<=.785+1e-9);let edge=l.ground;for(let i=0;i<64;i++){const r=V.violetTreeWaterRow(i,64,l.ground,h-l.ground,w,3,.7,l.ground,.8);assert(Math.abs(r.sy+r.sourceH-edge)<1e-7);assert(r.alpha>=0&&r.alpha<=1);edge=r.sy;}}
  for(let i=0;i<55;i++)for(const t of [-23,0,1,9.75,30,9000]){const a=V.violetTreeLeafPose(i,t);assert.deepEqual(a,V.violetTreeLeafPose(i,t));assert(Object.values(a).every(Number.isFinite));assert(a.alpha>=0&&a.alpha<=1&&a.y<=548);}
  const renderTree=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),c=new Canvas(640,360),g=c.getContext('2d'),quiet={bands:new Float32Array(64),violetTreeEvents:[]};
  const capture=s=>{g.clearRect(0,0,640,360);renderTree(g,640,360,s,3);return Buffer.from(readRaster(g,0,0,640,360).data);};
  const a=capture(quiet),b=capture({...quiet,high:1,bands:Float32Array.from({length:64},(_,i)=>i>=42?.8:0)});assert(!a.equals(b));assert(a.equals(capture(quiet)));
  console.log('Violet tree: detached leaves, overlapping pulses, water continuity and high-band raster PASS');
+}
+
+// Violet tree: tapered material and composition measured from the still reference.
+{
+ const V=await import('../web/violet_tree.js'),graph=V.violetTreeGraph();
+ assert.equal(V.violetTreeLayout(1280,720).ground/720,.785);
+ for(const e of graph.edges){const a=V.violetTreeBarkSection(e,0),b=V.violetTreeBarkSection(e,1);assert(e.kind==='root'?b.r>a.r:b.r<a.r);for(let i=0;i<=16;i++){const q=V.violetTreeBarkSection(e,i/16);assert(q.r>0&&Object.values(q).flat().every(Number.isFinite));}}
+ assert(V.violetTreeLightWidths({width:30})[2]>V.violetTreeLightWidths({width:2})[2]);assert.equal(V.violetTreeLightBins([]).length,16);
+ const renderer=V.createVioletTreeRenderer({stageCanvas:(_c,w,h)=>new Canvas(w,h)}),c=new Canvas(640,360),g=c.getContext('2d'),quiet={bands:new Float32Array(64),violetTreeEvents:[]};
+ const capture=s=>{g.clearRect(0,0,640,360);renderer(g,640,360,s,5);return Buffer.from(readRaster(g,0,0,640,360).data);};
+ const a=capture(quiet),b=capture({...quiet,violetTreeEvents:[{age:.5,strength:1}]});assert(!a.equals(b));assert(a.equals(capture(quiet)));
+ console.log('Violet tree: tapered bark, layered blossoms and thickness-scaled light PASS');
 }
