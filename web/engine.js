@@ -6344,19 +6344,23 @@ const nightDriveTailPlan=[-1,1].flatMap(side=>nightDriveTailRows.map(d=>{
  for(let i=d.lo;i<d.hi;i++){const position=(i-d.lo+.5)/(d.hi-d.lo),w=.55+.45*(side<0?1-position:position);weights.push(w);weight+=w;}
  return {weights,weight};
 }));
-function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0){
- const out=[];
- const groups=[high,mid,Math.max(sub,bass)],values=Array.from({length:64},(_,i)=>clamp(Number(bands?.[offset+i])||0));
- for(let side=0;side<2;side++)for(let row=0;row<3;row++){
-  const d=nightDriveTailRows[row],{weights,weight}=nightDriveTailPlan[side*3+row];let peak=0,sum=0;
+function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0,out=new Array(6)){
+ // Accumulate both sides together: read each FFT bin once, with the
+ // original per-side summation order and weighting. No 64-bin temporary array.
+ for(let row=0;row<3;row++){
+  const d=nightDriveTailRows[row],left=nightDriveTailPlan[row],right=nightDriveTailPlan[3+row];
+  let peakL=0,peakR=0,sumL=0,sumR=0;
   for(let i=d.lo;i<d.hi;i++){
-   const weighted=values[i]*weights[i-d.lo];
-   peak=Math.max(peak,weighted);sum+=weighted;
+   const v=clamp(Number(bands?.[offset+i])||0),j=i-d.lo;
+   const a=v*left.weights[j],b=v*right.weights[j];
+   peakL=Math.max(peakL,a);sumL+=a;peakR=Math.max(peakR,b);sumR+=b;
   }
   // Group signal comes from the same frequency range; no beat/onset injection into unrelated rows.
-  const group=clamp(Number(groups[row])||0);
-  const raw=clamp(1.16*(.67*peak+.23*sum/weight+.10*group));
-  out.push(raw<.012?0:Math.pow(raw,d.gamma));
+  const group=clamp(Number(row===0?high:row===1?mid:Math.max(sub,bass))||0);
+  const a=clamp(1.16*(.67*peakL+.23*sumL/left.weight+.10*group));
+  const b=clamp(1.16*(.67*peakR+.23*sumR/right.weight+.10*group));
+  out[row]=a<.012?0:Math.pow(a,d.gamma);
+  out[row+3]=b<.012?0:Math.pow(b,d.gamma);
  }
  return out;
 }
@@ -6365,12 +6369,15 @@ function nightDriveTailTargets(bands,offset=0,sub=0,bass=0,mid=0,high=0){
 export function nightDriveTailLevelsAt(data,t,previous=null){
  const levels=[0,0,0,0,0,0];
  if(!validHistoryBlock(data,68)||!Number.isFinite(t))return levels;
- const frame=clamp(Math.round(t*60),0,data.n-1),prior=validHistoryBlock(previous,68)?previous:null;
+ const frame=clamp(Math.round(t*60),0,data.n-1),prior=validHistoryBlock(previous,68)?previous:null,target=new Array(6);
  for(let i=frame-NIGHT_DRIVE_TAIL_HISTORY+1;i<=frame;i++){
-  const d=i<0?prior:data,j=i<0?(prior?.n||0)+i:i;
+  const d=i<0?prior:data;
+  // With explicit offsets, use actual timeline coordinates. Legacy callers
+  // without offsets supply an adjacent block and retain the same behaviour.
+  const j=i<0?(data.frameOffset!=null&&prior?.frameOffset!=null?data.frameOffset+i-prior.frameOffset:(prior?.n||0)+i):i;
   if(!d||j<0||j>=d.n||(j*d.stride+68)>d.frames.length)continue;
   const off=j*d.stride,a=d.frames;
-  const target=nightDriveTailTargets(a,off,a[off+64],a[off+65],a[off+66],a[off+67]);
+  nightDriveTailTargets(a,off,a[off+64],a[off+65],a[off+66],a[off+67],target);
   for(let k=0;k<6;k++){const row=nightDriveTailRows[k%3],rate=target[k]>levels[k]?row.attack:row.release;levels[k]+=(target[k]-levels[k])*rate;}
  }
  return levels.map(v=>v<.012?0:clamp(v));

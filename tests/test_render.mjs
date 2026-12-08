@@ -103,6 +103,20 @@ const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
  console.log('Shared music history and bounded transient search PASS');
 }
 
+// A non-adjacent or shortened analysis block must never be treated as adjacent.
+{
+ const M=await import('../web/engine.js'),stride=71,n=130,frames=new Float32Array(n*stride);
+ for(let f=0;f<65;f++)for(let k=0;k<68;k++)frames[f*stride+k]=.8;
+ const full={n,stride,frames};
+ const block=(start,end)=>({n:end-start,stride,frameOffset:start,frames:frames.subarray(start*stride,end*stride)});
+ const previous=block(0,65),next=block(100,130);
+ for(let i=0;i<30;i++)assert.deepEqual(M.nightDriveTailLevelsAt(next,i/60,previous),M.nightDriveTailLevelsAt(full,(100+i)/60));
+ // A short previous block with real non-zero absolute offset is also valid.
+ const prior=block(55,65),current=block(65,100);
+ for(let i=0;i<35;i++)assert.deepEqual(M.nightDriveTailLevelsAt(current,i/60,prior),M.nightDriveTailLevelsAt({n:45,stride,frames:frames.subarray(55*stride,100*stride)},(i+10)/60));
+ console.log('Explicit audio history offsets and missing block coverage PASS');
+}
+
 // Common renderer contracts: invalid dictionary keys use the documented fallback.
 {
  const M=await import('../web/engine.js');
