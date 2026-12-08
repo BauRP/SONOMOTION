@@ -1,4 +1,5 @@
 import io, json, os, pathlib, subprocess, sys, tempfile, urllib.request, urllib.error, zipfile
+from test_engine_process import running_test_engine
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as td:
     home=pathlib.Path(td); lib=home/'Визуализации'; lib.mkdir()
@@ -6,9 +7,7 @@ with tempfile.TemporaryDirectory() as td:
     with zipfile.ZipFile(lib/'range.mvpreset','w',compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr('manifest.json',json.dumps(dict(version=1,id='range',name='Range',scene='layers',texts=[],images=[],layers=[],assets=['clip.mp4'])))
         z.writestr('clip.mp4',payload)
-    p=subprocess.Popen([sys.executable,str(ROOT/'server.py'),'--no-browser'],env={**os.environ,'SONOMOTION_HOME':td},stdout=subprocess.PIPE,text=True)
-    try:
-        base=p.stdout.readline().strip().rstrip('/'); assert base.startswith('http://127.0.0.1:')
+    with running_test_engine(ROOT,td) as base:
         def get(path,headers=None): return urllib.request.urlopen(urllib.request.Request(base+path,headers=headers or {}),timeout=10)
         with get('/api/presets') as r: assert any(x['id']=='range' for x in json.load(r)['presets'])
         # Every shipped JavaScript module must be available through the same
@@ -141,6 +140,4 @@ with tempfile.TemporaryDirectory() as td:
         except urllib.error.HTTPError as e: assert e.code==409; e.close()
         else: raise AssertionError('Stale revision served new resource')
         with get('/asset/range/clip.mp4?'+urlencode({'rev':updated})) as r: assert r.read()==b'new-resource'
-    finally:
-        p.terminate(); p.wait(timeout=10)
 print('HTTP streaming, explicit and suffix ranges, invalid range: PASS')

@@ -142,6 +142,7 @@ jobs:
           node --check web/audio-worker.js
           node --check web/audio-mix.js
           node --check web/export-pipeline.js
+          python tests/test_engine_process_regression.py
           node tests/test_server_process_regression.mjs
           node tests/test_export_pipeline.mjs
           node tests/test_export_test_deadline.mjs
@@ -230,6 +231,8 @@ jobs:
           Copy-Item retained-candidate/binary/SHA256SUMS.json ffmpeg-binary-manifest.json
           $candidate = (Resolve-Path retained-candidate/binary).Path
           $candidate | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          python tests/test_engine_process_regression.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_streaming.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_profile_lock.py

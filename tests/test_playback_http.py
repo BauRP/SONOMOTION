@@ -1,14 +1,12 @@
 import json, os, pathlib, subprocess, sys, tempfile, urllib.request, urllib.error, wave
+from test_engine_process import running_test_engine
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as td:
     home=pathlib.Path(td)
     source=home/'audio.wav'
     with wave.open(str(source),'wb') as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(24000); f.writeframes(b'\0\0'*24000)
-    child=subprocess.Popen([sys.executable,str(ROOT/'server.py'),'--no-browser'],env={**os.environ,'SONOMOTION_HOME':td},stdout=subprocess.PIPE,text=True)
-    try:
-        base=child.stdout.readline().strip().rstrip('/')
-        assert base.startswith('http://127.0.0.1:')
+    with running_test_engine(ROOT,td) as base:
         token=json.load(urllib.request.urlopen(base+'/api/info',timeout=10))['token']
         def post(path,body=b''):
             return urllib.request.urlopen(urllib.request.Request(base+path,data=body,headers={'X-MVS-Token':token}),timeout=30)
@@ -27,6 +25,4 @@ with tempfile.TemporaryDirectory() as td:
         try: urllib.request.urlopen(base+meta['url'],timeout=10)
         except urllib.error.HTTPError as e: assert e.code==404; e.close()
         else: raise AssertionError('Released resource accessible')
-    finally:
-        child.terminate(); child.wait(timeout=10)
 print('Playback HTTP prepare, range, cross-origin denial, touch, release: PASS')
