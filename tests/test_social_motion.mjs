@@ -6,7 +6,7 @@ import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {loadVioletAssets} from './violet_assets.mjs';
-import {readRaster} from './raster_snapshot.mjs';
+import {readRaster,captureFrame} from './raster_snapshot.mjs';
 import {installBitmapCanvasSources,loadMissingReviewImages} from './review_bitmap.mjs';
 import {loadVinylAssets} from './vinyl_assets.mjs';
 import {loadCyanCrowdArt} from './cyan_crowd_art.mjs';
@@ -36,8 +36,7 @@ import {BACKSTAGE_ASSET,loadBackstageAsset} from './backstage_asset.mjs';
 // offline audio worker and absolute output time. The clips are evidence, not
 // an automatic verdict on artistic similarity to a reference or target-PC FPS.
 import assert from 'node:assert/strict';
-import {spawn,execFileSync} from 'node:child_process';
-import {once} from 'node:events';
+import {startMediaEncoder,runMedia} from './test_media_process.mjs';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {mkdirSync,writeFileSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -75,7 +74,7 @@ for(const [width,height] of [[720,720],[1080,1080],[720,900],[1080,1350]]){
  }
 }
 function checkMovie(filename,fps){
- const {streams}=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',filename],{encoding:'utf8'}));
+ const {streams}=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-of','json',filename]).toString('utf8'));
  const v=streams.find(s=>s.codec_type==='video'),a=streams.find(s=>s.codec_type==='audio');
  assert(v&&a,filename+' missing stream');assert.equal(v.width,w);assert.equal(v.height,h);assert.equal(v.codec_name,'h264');
  const [num,den]=v.avg_frame_rate.split('/').map(Number);assert.equal(num/den,fps);
@@ -148,12 +147,12 @@ try{
   const renderFrame=(signal,time)=>{ctx.reset();render(ctx,p,model,signal,time,w,h,images);};
   if(p.scene==='stage')await prepareStageTextures(ctx);
   const filename=join(out,p.id+'-60fps.mp4');
-  const encoder=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','60','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-af',audioPad(60),'-c:a','aac','-y',filename],{stdio:['pipe','ignore','inherit']});
-  const done=once(encoder,'close');encoder.stdin.on('error',()=>{});let previous=null,identical=0;const deltas=[],samplesAt={},reference=new Map();
+  const encoder=startMediaEncoder('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','60','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-af',audioPad(60),'-c:a','aac','-y',filename],{label:p.id+' 60fps'});
+  let previous=null,identical=0;const deltas=[],samplesAt={},reference=new Map();
   try{
    for(let i=0;i<frameCount(fps);i++){
     const t=i/fps;renderFrame(sceneSignal(p,t),t);
-    const bytes=Buffer.from(readRaster(ctx,0,0,w,h).data);
+    const bytes=captureFrame(ctx);
     if(previous){const delta=difference(previous,bytes);deltas.push(delta);if(previous.equals(bytes))identical++;}
     if(i%2===0||i===frameCount(fps)-1)reference.set(i,hash(bytes));
     if(i%120===0)console.log(p.id+' 60fps '+i+'/'+frameCount(60));
@@ -162,10 +161,10 @@ try{
      samplesAt[i]=difference(bytes,readRaster(ctx,0,0,w,h).data);
     }
     previous=bytes;
-    await new Promise((resolve,reject)=>encoder.stdin.write(bytes,e=>e?reject(e):resolve()));
+    await encoder.write(bytes);
    }
-   encoder.stdin.end();const [code]=await done;assert.equal(code,0,p.id+' encoder failed');
-  }finally{if(encoder.exitCode===null)encoder.kill();}
+   await encoder.finish();
+  }finally{await encoder.close();}
   assert(identical<deltas.length*.9,p.id+' almost entirely frozen');
   assert(Object.values(samplesAt).some(x=>x>0),p.id+' no measured audio response');
   for(const [i,expected] of [...reference].filter(([i])=>[0,30,60,90,120,frameCount(fps)-1].includes(i)).reverse()){
@@ -174,18 +173,17 @@ try{
   }
   // Render 30 FPS independently at the same absolute timestamps; verify
   // every even frame against the original 60 FPS sequence before encoding.
-  const half=spawn('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','30','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-af',audioPad(30),'-c:a','aac','-y',join(out,p.id+'-30fps.mp4')],{stdio:['pipe','ignore','inherit']});
-  const halfDone=once(half,'close');half.stdin.on('error',()=>{});
+  const half=startMediaEncoder('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate','30','-i','pipe:0','-i',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-af',audioPad(30),'-c:a','aac','-y',join(out,p.id+'-30fps.mp4')],{label:p.id+' 30fps'});
   try{
    for(let i=0;i<frameCount(30);i++){
     const t=i/30;renderFrame(sceneSignal(p,t),t);
-    const bytes=Buffer.from(readRaster(ctx,0,0,w,h).data);
+    const bytes=captureFrame(ctx);
     assert.equal(hash(bytes),reference.get(i*2),p.id+' 30/60 FPS mismatch '+i);
     if(i%120===0)console.log(p.id+' 30fps '+i+'/'+frameCount(30));
-    await new Promise((resolve,reject)=>half.stdin.write(bytes,e=>e?reject(e):resolve()));
+    await half.write(bytes);
    }
-   half.stdin.end();assert.equal((await halfDone)[0],0);
-  }finally{if(half.exitCode===null)half.kill();}
+   await half.finish();
+  }finally{await half.close();}
   checkMovie(filename,60);checkMovie(join(out,p.id+'-30fps.mp4'),30);
   const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:frameCount(fps),identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true,matching30FpsFrames:frameCount(30)};
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
