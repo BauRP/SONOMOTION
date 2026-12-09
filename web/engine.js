@@ -491,7 +491,15 @@ function stageCanvas(c,w,h){
 }
 function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function stageNoise(x,y,seed){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);const A=stageHash(i,j,seed),B=stageHash(i+1,j,seed),C=stageHash(i,j+1,seed),D=stageHash(i+1,j+1,seed);return (A+(B-A)*u)*(1-v)+(C+(D-C)*u)*v;}
+function makeStageTextureRoom(bytes){
+ while(stageTextureCache.size&&(stageTextureCache.size>=256||stageTextureBytes+bytes>STAGE_TEXTURE_BYTES)){
+  const first=stageTextureCache.keys().next().value,old=stageTextureCache.get(first);
+  stageTextureBytes-=old.bytes;stageTextureCache.delete(first);
+ }
+}
 export function stageTexture(c,key,w,h,paint){
+ const bytes=w*h*4;
+ if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<=0||h<=0||!Number.isSafeInteger(bytes))throw new RangeError('Invalid texture dimensions');
  key=JSON.stringify([key,w,h]);
  const entry=stageTextureCache.get(key);
  if(entry){
@@ -501,16 +509,24 @@ export function stageTexture(c,key,w,h,paint){
   // allocation, not its mutated dimensions, and rebuild the original size.
   stageTextureBytes-=entry.bytes;
  }
+ // Drop cache-owned references before allocating a new raster, not after.
+ // Oversized one-off textures do not displace reusable cached textures.
+ const cacheable=bytes<=STAGE_TEXTURE_BYTES;
+ if(cacheable)makeStageTextureRoom(bytes);
  const a=stageCanvas(c,w,h),g=a.getContext('2d'),im=g.createImageData(w,h),d=im.data;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)paint(d,(y*w+x)*4,(x+.5)/w,(y+.5)/h);
+ const xs=new Float64Array(w);for(let x=0;x<w;x++)xs[x]=(x+.5)/w;
+ for(let y=0;y<h;y++){
+  const ny=(y+.5)/h;let i=y*w*4;
+  for(let x=0;x<w;x++,i+=4)paint(d,i,xs[x],ny);
+ }
  g.putImageData(im,0,0);
- const bytes=w*h*4;
- if(bytes<=STAGE_TEXTURE_BYTES){
+ if(cacheable){
+  // A paint callback can generate a second texture. Reconcile its cache
+  // entries before publishing this one, including a nested identical key.
+  const nested=stageTextureCache.get(key);
+  if(nested){stageTextureCache.delete(key);stageTextureBytes-=nested.bytes;}
+  makeStageTextureRoom(bytes);
   stageTextureCache.set(key,{canvas:a,bytes});stageTextureBytes+=bytes;
-  while(stageTextureCache.size>256||stageTextureBytes>STAGE_TEXTURE_BYTES){
-   const first=stageTextureCache.keys().next().value,old=stageTextureCache.get(first);
-   stageTextureBytes-=old.bytes;stageTextureCache.delete(first);
-  }
  }
  return a;
 }

@@ -145,6 +145,15 @@ async function loadAssetGroups(tasks,limit=4){
  assert.notEqual(a,b);assert.equal(b.width,8);assert.equal(b.height,4);
  assert.deepEqual(M.stageTextureMemory(),first);
  assert.equal(M.stageTexture(g,'test:resized-texture',8,4,paint),b);
+ let nested=false;const beforeNested=M.stageTextureMemory();
+ const outer=M.stageTexture(g,'test:nested-texture-accounting',8,4,(d,i,x,y)=>{
+  if(!nested){nested=true;M.stageTexture(g,'test:nested-texture-accounting',8,4,paint);}
+  paint(d,i,x,y);
+ });
+ const afterNested=M.stageTextureMemory();
+ assert.equal(afterNested.bytes-beforeNested.bytes,128);assert.equal(afterNested.entries-beforeNested.entries,1);
+ assert.equal(M.stageTexture(g,'test:nested-texture-accounting',8,4,paint),outer);
+ for(const [w,h] of [[0,4],[4,-1],[2.5,4],[Infinity,4],[Number.MAX_SAFE_INTEGER,4]])assert.throws(()=>M.stageTexture(g,'test:bad-size',w,h,paint),RangeError);
  assert.deepEqual(Array.from(readRaster(b.getContext('2d'),0,0,1,1).data),[35,90,180,255]);
  for(const key of ['car','road','sky','city','lamp','shoulder']){
   const x=M.nightDriveAtlasRect(key),original=x.slice();x[0]=-999;
