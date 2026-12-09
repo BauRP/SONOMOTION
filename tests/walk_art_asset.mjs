@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -45,6 +45,15 @@ export async function loadWalkArt(base,preset){
       const i=(y*brow.w+x)*4;assert.equal(moved[i+3],255);
       if(!x||!y||x===brow.w-1||y===brow.h-1)assert.deepEqual(moved.slice(i,i+4),brow.pixels.slice(i,i+4));
       if(k!==0)assert(moved[i]===moved[i+1]&&moved[i]===moved[i+2]);
+     }
+    }
+    const mouth=walkArtMouthPatch(cell,k,pose);
+    if(mouth){
+     const changed=walkArtMouthPixels(mouth,{curve:.5});
+     for(let y=0;y<mouth.h;y++)for(let x=0;x<mouth.w;x++){
+      const i=(y*mouth.w+x)*4;assert.equal(changed[i+3],255);
+      if(!x||!y||x===mouth.w-1||y===mouth.h-1)assert.deepEqual(changed.slice(i,i+4),mouth.pixels.slice(i,i+4));
+      if(k!==0)assert(changed[i]===changed[i+1]&&changed[i]===changed[i+2]);
      }
     }
     const visible=walkArtArmVisibility(cell,k,pose);
@@ -348,6 +357,31 @@ export async function loadWalkArt(base,preset){
    }
    assert(browActive>0);
    assert.deepEqual(walkArtBrowMotion(0,k),walkArtBrowMotion(22,k));
+   const lips=new Uint8ClampedArray(160*260*4);
+   for(let i=0;i<lips.length;i+=4){lips.set(face.skin,i);lips[i+3]=255;}
+   assert.equal(walkArtMouthPatch(lips,k,pose),null);
+   const lipMark=(x,y)=>{const i=(y*160+x)*4;lips[i]=lips[i+1]=lips[i+2]=40;};
+   for(let x=face.x-8;x<=face.x-4;x++)lipMark(x,face.y+11);
+   if(face.y+15<=64){
+    const mouth=walkArtMouthPatch(lips,k,pose);assert(mouth);
+    assert.deepEqual(walkArtMouthPixels(mouth,{curve:0}),mouth.pixels);
+    for(const curve of [-.5,.5]){
+     const changed=walkArtMouthPixels(mouth,{curve});assert(changed.some((v,i)=>v!==mouth.pixels[i]));
+     for(let y=0;y<mouth.h;y++)for(let x=0;x<mouth.w;x++){
+      const i=(y*mouth.w+x)*4;assert.equal(changed[i+3],255);
+      if(!x||!y||x===mouth.w-1||y===mouth.h-1)assert.deepEqual(changed.slice(i,i+4),mouth.pixels.slice(i,i+4));
+     }
+    }
+    for(let x=face.x-8;x<=face.x-4;x++)lipMark(x,face.y+16);
+    assert.equal(walkArtMouthPatch(lips,k,pose),null);
+   }
+   let lipPrev=null,lipActive=0;
+   for(let f=0;f<=2200;f++){
+    const m=walkArtMouthMotion(f/100,k);assert(Math.abs(m.curve)<=.55);
+    if(lipPrev)assert(Math.abs(m.curve-lipPrev.curve)<.04);
+    if(Math.abs(m.curve)>.005)lipActive++;lipPrev=m;
+   }
+   assert(lipActive>0);assert.deepEqual(walkArtMouthMotion(0,k),walkArtMouthMotion(22,k));
    const solid=new Uint8ClampedArray(160*260*4).fill(255);
    for(let f=0;f<480;f++){
     const t=f*1.12/480,p=walkArtPose(t,k),plan=walkArtArmPlan(t,k,p,walkArtArmVisibility(solid,k,p));if(!plan)continue;

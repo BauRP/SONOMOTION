@@ -1630,7 +1630,7 @@ export function walkArtBlink(time,kind,offset=0){
 export function walkArtFacePlan(time,kind,pose,offset=0){
  if(!walkArtGait(kind)||!pose)return null;
  const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
- return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset),brow:walkArtBrowMotion(time,kind,offset)};
+ return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset),brow:walkArtBrowMotion(time,kind,offset),mouth:walkArtMouthMotion(time,kind,offset)};
 }
 // Animate the original eye pixels only in a fully opaque, contrast-checked patch.
 const walkEyePatchW=9,walkEyePatchH=7;
@@ -1738,6 +1738,78 @@ export function walkArtBrowPixels(patch,motion,out){
   if(!weight||(!lift&&!tilt)){for(let c=0;c<4;c++)dst[idx+c]=pixels[idx+c];continue;}
   const v=clamp(y+(lift+tilt*(x-4)/4)*weight,0,h-1),a=Math.floor(v),b=Math.min(h-1,a+1),f=v-a;
   for(let c=0;c<4;c++)dst[idx+c]=Math.round(pixels[(a*w+x)*4+c]*(1-f)+pixels[(b*w+x)*4+c]*f);
+ }
+ return dst;
+}
+// Profile mouth candidate: a single short dark stroke below and in front
+// of the annotated eye, fully surrounded by opaque skin. Never invent lips
+// on an ambiguous, occluded or transparent contour.
+export function walkArtMouthPatch(rgba,kind,pose){
+ const eye=walkArtEyes[kind]?.[pose?.frame];
+ if(!eye||!rgba||rgba.length!==160*260*4)return null;
+ const skin=eye.skin,w=walkEyePatchW,h=walkEyePatchH;
+ const near=i=>rgba[i+3]===255&&skin.every((v,c)=>Math.abs(rgba[i+c]-v)<=38);
+ const dark=i=>rgba[i+3]===255&&skin.every((v,c)=>v-rgba[i+c]>=45);
+ const candidates=new Map();
+ for(let cy=eye.y+9;cy<=eye.y+16;cy++)for(let cx=eye.x-10;cx<=eye.x-3;cx++){
+  const x=cx-4,y=cy-3;if(x<0||y<=eye.y+3||x+w>160||y+h>64)continue;
+  let valid=true,marks=[],light=0;
+  for(let j=0;j<h&&valid;j++)for(let i=0;i<w;i++){
+   const p=((y+j)*160+x+i)*4;
+   if(near(p)){light++;continue;}
+   if(i>=1&&i<w-1&&j>=2&&j<=4&&dark(p)){marks.push([x+i,y+j]);continue;}
+   valid=false;break;
+  }
+  if(!valid||marks.length<3||marks.length>14||light<40)continue;
+  const xs=marks.map(p=>p[0]),ys=marks.map(p=>p[1]);
+  const lo=Math.min(...xs),hi=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  if(hi-lo<2||hi-lo>5||bottom-top>2||hi-lo<bottom-top)continue;
+  if(cx!==Math.round((lo+hi)/2)||cy!==Math.round((top+bottom)/2))continue;
+  const keys=new Set(marks.map(([a,b])=>b*160+a)),seen=new Set([marks[0][1]*160+marks[0][0]]),queue=[marks[0]];
+  for(let q=0;q<queue.length;q++){
+   const [a,b]=queue[q];
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const key=(b+dy)*160+a+dx;
+    if(keys.has(key)&&!seen.has(key)){seen.add(key);queue.push([a+dx,b+dy]);}
+   }
+  }
+  if(seen.size!==marks.length)continue;
+  // Do not animate a fragment of a larger stroke just outside the tile.
+  let clear=true;
+  for(let j=top-1;j<=bottom+1&&clear;j++)for(let i=lo-1;i<=hi+1;i++){
+   if(!keys.has(j*160+i)&&!near((j*160+i)*4)){clear=false;break;}
+  }
+  if(!clear)continue;
+  candidates.set(marks.map(p=>p.join(',')).join(';'),{x,y,w,h});
+ }
+ if(candidates.size!==1)return null;
+ const patch=candidates.values().next().value,pixels=new Uint8ClampedArray(w*h*4);
+ for(let j=0;j<h;j++)pixels.set(rgba.subarray(((patch.y+j)*160+patch.x)*4,((patch.y+j)*160+patch.x+w)*4),j*w*4);
+ return {...patch,pixels};
+}
+// A subtle closed-mouth expression, independent of walking phase and bass.
+// No speech, jaw opening or synthetic mouth color.
+const walkMouthEvents=[[2.1,1.8,.46],[7.3,1.4,-.28],[12.4,2.1,.54],[18.2,1.6,-.32]];
+export function walkArtMouthMotion(time,kind,offset=0){
+ if(!walkArtGait(kind))return {curve:0};
+ const raw=(Number.isFinite(time)?Math.max(0,time):0)+(Number.isFinite(offset)?offset:0)+kind*1.83;
+ const phase=raw-22*Math.floor(raw/22),style=[.85,.70,.92,.64,.78,.90][kind];
+ for(const [start,duration,curve] of walkMouthEvents){
+  const q=(phase-start)/duration;if(q<=0||q>=1)continue;
+  return {curve:curve*style*walkSmooth(q/.35)*walkSmooth((1-q)/.40)};
+ }
+ return {curve:0};
+}
+export function walkArtMouthPixels(patch,motion,out){
+ if(!patch||!motion||patch.w!==walkEyePatchW||patch.h!==walkEyePatchH||patch.pixels?.length!==walkEyePatchW*walkEyePatchH*4)return null;
+ const {w,h,pixels}=patch,curve=clamp(Number.isFinite(motion.curve)?motion.curve:0,-.55,.55);
+ const dst=out?.length===pixels.length&&out!==pixels?out:new Uint8ClampedArray(pixels.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,weight=walkSmooth(Math.min(x,w-1-x)/2)*walkSmooth(Math.min(y,h-1-y)/2);
+  if(!weight||!curve){for(let c=0;c<4;c++)dst[i+c]=pixels[i+c];continue;}
+  // The visible corner bends slightly, the central line and tile edge stay put.
+  const v=clamp(y+curve*((x-4)/3)**2*weight,0,h-1),a=Math.floor(v),b=Math.min(h-1,a+1),f=v-a;
+  for(let c=0;c<4;c++)dst[i+c]=Math.round(pixels[(a*w+x)*4+c]*(1-f)+pixels[(b*w+x)*4+c]*f);
  }
  return dst;
 }
@@ -2396,7 +2468,7 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,forearms=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -2415,15 +2487,16 @@ function walkArtCachedCell(c,image,kind,pose){
    if(arms){try{const regions=walkArtForearmRegions(rgba,arms,walkArtBodyTracks[kind].byFrame[pose.frame][1]);forearms=walkArtForearmSurfaces(c,rgba,regions);}catch{/* Retain the original arm mesh. */}}
    eye=walkArtEyePatch(rgba,kind,pose);
    brow=walkArtBrowPatch(rgba,kind,pose);
+   mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,forearms});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms});
  }
  return cache.get(pose.frame);
 }
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
@@ -2498,6 +2571,19 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
   }
  }
  if(independent.length)walkArtDrawForearms(g,pose,bands,independent);
+ // The mouth reuses the existing expression tile, in the same head transform.
+ if(face&&mouthPatch&&Math.abs(face.mouth.curve)>.005){
+  try{
+   if(!scratch.eye){
+    const surface=stageCanvas(c,walkEyePatchW,walkEyePatchH),g=surface.getContext('2d');
+    scratch.eye={surface,g,im:g.createImageData(walkEyePatchW,walkEyePatchH)};
+   }
+   const tile=scratch.eye,band=body.bands[0];
+   walkArtMouthPixels(mouthPatch,face.mouth,tile.im.data);tile.g.putImageData(tile.im,0,0);
+   g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
+   g.drawImage(tile.surface,mouthPatch.x,mouthPatch.y);
+  }catch{/* Retain the original mouth when canvas updates are unsupported. */}
+ }
  // Reuse the small expression tile; the eyebrow has its own timing and
  // never overwrites the eye, hair or alpha outline.
  if(face&&browPatch&&(Math.abs(face.brow.lift)>.005||Math.abs(face.brow.tilt)>.005)){
@@ -2557,7 +2643,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const cell=blur>1.5?null:walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
   const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow,cell?.forearms),-112*unit,-262*unit,224*unit,280*unit);
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow,cell?.forearms,cell?.mouth),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
