@@ -2011,6 +2011,71 @@ export function walkArtSwingSplit(rgba,pose){
  }
  return null;
 }
+// Estimate joint anchors from the visible silhouette, not a universal X
+// coordinate. These are 2D contour estimates, not recovered hidden bones.
+export function walkArtLegJoints(rgba,split){
+ if(!rgba||rgba.length!==160*260*4||!split||![0,1].includes(split.swing)||!Number.isInteger(split.y)||!Number.isInteger(split.ankleY))return null;
+ const {y,swing}=split,bottom=split.ankleY;
+ if(y<174||bottom>259||bottom-y<24)return null;
+ const row=v=>{
+  let lo=160,hi=-1,sum=0,n=0;
+  for(let x=0;x<160;x++){
+   const belongs=split.layered?split.labels?.[(v-split.origin)*160+x]===split.ids?.[swing]:(x<split.x?0:1)===swing;
+   if(belongs&&rgba[(v*160+x)*4+3]>=128){lo=Math.min(lo,x);hi=Math.max(hi,x);sum+=x;n++;}
+  }
+  return n>=4&&n>=.7*(hi-lo+1)?{x:sum/n,y:v,width:hi-lo+1}:null;
+ };
+ const center=v=>{
+  const rows=[row(v-1),row(v),row(v+1)];
+  if(rows.some(r=>!r))return null;
+  return {x:rows.reduce((s,r)=>s+r.x,0)/3,y:v,width:rows.reduce((s,r)=>s+r.width,0)/3};
+ };
+ const root=center(y+1);if(!root)return null;
+ // The ankle sits above the sole. Prefer the narrowest plausible contour
+ // in a small window; never use the tip of the shoe as the joint.
+ let ankle=null;
+ for(let v=bottom-11;v<=bottom-6;v++){
+  if(v<y+12)continue;
+  const r=center(v);if(!r)continue;
+  const score=r.width+.15*Math.abs(v-(bottom-8));
+  if(!ankle||score<ankle.score)ankle={...r,score};
+ }
+ if(!ankle)return null;
+ let knee=null;
+ if(split.kneeY!==null&&Number.isFinite(split.kneeY)){
+  let best=-Infinity;
+  for(let v=split.kneeY-4;v<=split.kneeY+4;v++){
+   if(v<y+12||v>ankle.y-12)continue;
+   const a=center(v-4),b=center(v),c=center(v+4);if(!a||!b||!c)continue;
+   const bend=Math.abs(a.x-2*b.x+c.x),score=bend-.12*Math.abs(v-split.kneeY);
+   if(score>best){best=score;knee=b;}
+  }
+ }
+ return {root:[root.x,y],knee:knee?[knee.x,knee.y]:null,ankle:[ankle.x,ankle.y],bottom};
+}
+// Scale the CMU correction as a unit to preserve authored segment lengths,
+// attachment and shoe shape. Checking every point analytically via a
+// conservative displacement/length bound also prevents intermediate strain.
+export function walkArtConstrainLeg(joints,knee,ankle){
+ if(!joints||!Array.isArray(ankle)||ankle.length!==2||!ankle.every(Number.isFinite))return null;
+ const hasKnee=Boolean(joints.knee&&knee);
+ const points=[joints.root,...(hasKnee?[joints.knee]:[]),joints.ankle];
+ const offsets=[[0,0],...(hasKnee?[knee]:[]),ankle];
+ let weight=1;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],u=offsets[i-1],v=offsets[i];
+  if(![...a,...b,...u,...v].every(Number.isFinite))return null;
+  const dy=b[1]-a[1],length=Math.hypot(b[0]-a[0],dy);
+  if(dy<10||length<10)return null;
+  const dx=v[0]-u[0],rise=v[1]-u[1],change=Math.hypot(dx,rise);
+  // Reverse triangle inequality: any scaled displacement <= 8% of
+  // segment length guarantees no more than 8% shortening or stretching.
+  if(change>0)weight=Math.min(weight,.08*length/change);
+  if(Math.abs(rise)>0)weight=Math.min(weight,.12*dy/Math.abs(rise));
+  if(Math.abs(dx)>0)weight=Math.min(weight,.22*dy/Math.abs(dx));
+ }
+ return {ankle:ankle.map(v=>v*weight),knee:hasKnee?knee.map(v=>v*weight):null,weight};
+}
 export function walkArtSwingAdjustments(time,kind,pose,split){
  const gait=walkArtGait(kind);
  if(!gait||!pose||pose.soles.length!==1||!split||!Number.isFinite(split.width)||split.width<10)return null;
@@ -2027,6 +2092,10 @@ export function walkArtSwingAdjustments(time,kind,pose,split){
  const delta=(key,axis)=>clamp(-(b[key][axis]-a[key][axis])*scale,-limit,limit)*weight;
  const ankle=[delta('ankle',0),clamp(delta('ankle',1),-3,Math.min(3,Math.max(0,pose.ground-split.ankleY-2)))];
  const knee=split.kneeY===null?null:[delta('knee',0),clamp(delta('knee',1),-2,2)];
+ if(split.joints){
+  const limited=walkArtConstrainLeg(split.joints,knee,ankle);
+  if(limited)return {...split,swingDelta:true,ankleY:split.joints.ankle[1],kneeY:limited.knee?split.joints.knee[1]:null,ankle:limited.ankle,knee:limited.knee};
+ }
  return {...split,swingDelta:true,ankle,knee};
 }
 // Continuous offsets, zero at the attachment, constant below the ankle.
@@ -2132,13 +2201,14 @@ function walkArtCachedCell(c,image,kind,pose){
    split=pose.soles.length===2?walkArtFootSplit(rgba,pose):walkArtSwingSplit(rgba,pose);
    // Prefer a higher, genuinely separated leg layer when available.
    const regions=walkArtLegRegions(rgba,pose);
-   if(regions&&(!split||regions.y<split.y)){
+   if(regions&&(!split||regions.y<=split.y)){
     try{
      const parts=walkArtRegionSurfaces(c,rgba,regions);
-     const {labels,ids,...meta}=regions;
-     split={...meta,parts};
+     const joints=walkArtLegJoints(rgba,regions),{labels,ids,...meta}=regions;
+     split={...meta,parts,joints};
     }catch{/* Keep the original straight split if surface creation fails. */}
    }
+   if(split&&!split.layered&&pose.soles.length===1)split.joints=walkArtLegJoints(rgba,split);
    arms=walkArtArmVisibility(rgba,kind,pose);
    eye=walkArtEyePatch(rgba,kind,pose);
    brow=walkArtBrowPatch(rgba,kind,pose);

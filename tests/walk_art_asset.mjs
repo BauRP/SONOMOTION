@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -77,6 +77,12 @@ export async function loadWalkArt(base,preset){
     if(a)assert(split.ids.includes(split.labels[i]));
    }
    assert(split.centers[0]<split.centers[1]);
+   const joints=walkArtLegJoints(rgba,split);
+   if(joints){
+    assert(joints.ankle[1]<=split.ankleY-6&&joints.ankle[1]>=split.y+12);
+    assert(joints.root[1]===split.y);
+    if(joints.knee)assert(joints.knee[1]>=split.y+12&&joints.knee[1]<=joints.ankle[1]-12);
+   }
   }
   // Inspect each real single-support cell once, without guessing an occluded leg.
   const swingSeen=new Set();for(let f=0;f<2400;f+=4){
@@ -300,16 +306,31 @@ export async function loadWalkArt(base,preset){
     for(let i=0;i<v.labels.length;i++){
      const alpha=rgba[(v.origin*160+i)*4+3];assert.equal(Boolean(alpha),Boolean(v.labels[i]));if(alpha)assert(v.ids.includes(v.labels[i]));
     }
-    if(mode===1)assert(v.swing===1&&v.kneeY===194&&v.ankleY===228);
+    if(mode===1){
+     assert(v.swing===1&&v.kneeY===194&&v.ankleY===228);
+     const joints=walkArtLegJoints(rgba,v);assert(joints&&joints.knee);
+     assert(joints.ankle[1]>=217&&joints.ankle[1]<=222);
+     for(const knee of [[-4,-2],[0,0],[4,2]])for(const ankle of [[-4,3],[0,0],[4,-3]]){
+      const p=walkArtConstrainLeg(joints,knee,ankle);assert(p&&p.weight>0&&p.weight<=1);
+      const pts=[joints.root,joints.knee,joints.ankle],ds=[[0,0],p.knee,p.ankle];
+      for(let i=1;i<pts.length;i++){
+       const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1],a=ds[i][0]-ds[i-1][0],b=ds[i][1]-ds[i-1][1];
+       const ratio=Math.hypot(dx+a,dy+b)/Math.hypot(dx,dy);assert(ratio>=.92-1e-9&&ratio<=1.08+1e-9);assert(Math.abs(b)<=.12*dy+1e-9);
+      }
+     }
+    }
     assert.equal(walkArtLegRegions(rgba,{...pose,support:140,soles:mode===1?[140]:[0,159]}),null);
    }
    const merged=make(1,false);for(let y=173;y<=252;y++)for(let x=30;x<=78;x++)merged[(y*160+x)*4+3]=255;
    assert.equal(walkArtLegRegions(merged,{soles:[35],support:35,ground:252}),null);
-   const curved=walkArtLegRegions(make(1,true),{soles:[35],support:35,ground:252});
+   const pixels=make(1,true),curved=walkArtLegRegions(pixels,{soles:[35],support:35,ground:252});
+   curved.joints=walkArtLegJoints(pixels,curved);assert(curved.joints);
    let active=0;
    for(let f=0;f<480;f++){
     const t=f*1.12/480,pose=walkArtPose(t,k),a=walkArtSwingAdjustments(t,k,pose,curved);
     if(!a)continue;active++;assert(a.layered&&a.ankle.every(v=>Number.isFinite(v)&&Math.abs(v)<=4));
+    assert.equal(a.ankleY,curved.joints.ankle[1]);assert.deepEqual(walkArtSwingOffset(a,a.y),[0,0]);
+    assert.deepEqual(walkArtSwingOffset(a,a.ankleY+4),a.ankle);
    }
    assert(active>0);
   }
