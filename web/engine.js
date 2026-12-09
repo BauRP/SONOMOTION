@@ -1630,7 +1630,7 @@ export function walkArtBlink(time,kind,offset=0){
 export function walkArtFacePlan(time,kind,pose,offset=0){
  if(!walkArtGait(kind)||!pose)return null;
  const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
- return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset)};
+ return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset),brow:walkArtBrowMotion(time,kind,offset)};
 }
 // Animate the original eye pixels only in a fully opaque, contrast-checked patch.
 const walkEyePatchW=9,walkEyePatchH=7;
@@ -1676,6 +1676,68 @@ export function walkArtEyePixels(patch,motion,out){
   const u=clamp(x-look*weight,0,w-1),v=clamp(y+(y-(h-1)/2)*narrow*.55*weight,0,h-1);
   const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),fx=u-x0,fy=v-y0;
   for(let c=0;c<4;c++)dst[idx+c]=Math.round((pixels[(y0*w+x0)*4+c]*(1-fx)+pixels[(y0*w+x1)*4+c]*fx)*(1-fy)+(pixels[(y1*w+x0)*4+c]*(1-fx)+pixels[(y1*w+x1)*4+c]*fx)*fy);
+ }
+ return dst;
+}
+// Independent expression on an original visible eyebrow. Hair, transparency and
+// ambiguous strokes are deliberately excluded. The 9x7 tile never overlaps the eye.
+export function walkArtBrowPatch(rgba,kind,pose){
+ const eye=walkArtEyes[kind]?.[pose?.frame];
+ if(!eye||!rgba||rgba.length!==160*260*4)return null;
+ const w=walkEyePatchW,h=walkEyePatchH,x=eye.x-4,y=eye.y-10;
+ if(x<0||y<0||x+w>160||y+h>64)return null;
+ const pixels=new Uint8ClampedArray(w*h*4),skin=eye.skin;
+ let count=0,minX=w,maxX=-1,minY=h,maxY=-1,light=0;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const src=((y+j)*160+x+i)*4,dst=(j*w+i)*4;
+  if(rgba[src+3]!==255)return null;
+  for(let c=0;c<4;c++)pixels[dst+c]=rgba[src+c];
+  const near=skin.every((v,c)=>Math.abs(rgba[src+c]-v)<=38);
+  const dark=skin.every((v,c)=>v-rgba[src+c]>=45);
+  const edge=i===0||i===w-1||j===0||j===h-1;
+  if(edge&&!near)return null;
+  if(near)light++;
+  else if(dark&&j>=2&&j<=4){
+   count++;minX=Math.min(minX,i);maxX=Math.max(maxX,i);
+   minY=Math.min(minY,j);maxY=Math.max(maxY,j);
+  }else return null;
+ }
+ if(count<3||count>15||maxX-minX<2||maxY-minY>2||light<38)return null;
+ // Reject disconnected dots and likely unrelated marks; one connected stroke.
+ const pending=[[minX,0]],seen=new Set();pending.length=0;
+ const darkAt=(i,j)=>i>=1&&i<w-1&&j>=2&&j<=4&&skin.every((v,c)=>v-pixels[(j*w+i)*4+c]>=45);
+ for(let j=2;j<=4&&!pending.length;j++)for(let i=1;i<w-1;i++)if(darkAt(i,j)){pending.push([i,j]);seen.add(j*w+i);break;}
+ for(let q=0;q<pending.length;q++){
+  const [i,j]=pending[q];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const a=i+dx,b=j+dy,key=b*w+a;
+   if(darkAt(a,b)&&!seen.has(key)){seen.add(key);pending.push([a,b]);}
+  }
+ }
+ if(seen.size!==count)return null;
+ return {x,y,w,h,pixels};
+}
+const walkBrowEvents=[[.8,1.6,.72,.18],[6.1,1.2,-.48,-.14],[10.8,1.7,.56,-.2],[16.3,1.4,-.38,.16],[19.5,1.2,.64,.12]];
+export function walkArtBrowMotion(time,kind,offset=0){
+ if(!walkArtGait(kind))return {lift:0,tilt:0};
+ const raw=(Number.isFinite(time)?Math.max(0,time):0)+(Number.isFinite(offset)?offset:0)+kind*2.11;
+ const phase=raw-22*Math.floor(raw/22),style=[.88,.70,.93,.64,.80,.86][kind];
+ for(const [start,duration,lift,tilt] of walkBrowEvents){
+  const q=(phase-start)/duration;if(q<=0||q>=1)continue;
+  const a=walkSmooth(q/.32)*walkSmooth((1-q)/.35);
+  return {lift:lift*a*style,tilt:tilt*a*style};
+ }
+ return {lift:0,tilt:0};
+}
+export function walkArtBrowPixels(patch,motion,out){
+ if(!patch||!motion||patch.w!==walkEyePatchW||patch.h!==walkEyePatchH||patch.pixels?.length!==walkEyePatchW*walkEyePatchH*4)return null;
+ const {w,h,pixels}=patch,lift=clamp(Number.isFinite(motion.lift)?motion.lift:0,-.8,.8),tilt=clamp(Number.isFinite(motion.tilt)?motion.tilt:0,-.2,.2);
+ const dst=out?.length===pixels.length&&out!==pixels?out:new Uint8ClampedArray(pixels.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const idx=(y*w+x)*4,weight=walkSmooth(Math.min(x,w-1-x)/2)*walkSmooth(Math.min(y,h-1-y)/2);
+  if(!weight||(!lift&&!tilt)){for(let c=0;c<4;c++)dst[idx+c]=pixels[idx+c];continue;}
+  const v=clamp(y+(lift+tilt*(x-4)/4)*weight,0,h-1),a=Math.floor(v),b=Math.min(h-1,a+1),f=v-a;
+  for(let c=0;c<4;c++)dst[idx+c]=Math.round(pixels[(a*w+x)*4+c]*(1-f)+pixels[(b*w+x)*4+c]*f);
  }
  return dst;
 }
@@ -2063,7 +2125,7 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null;
+  let split=null,arms=null,eye=null,brow=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -2079,15 +2141,16 @@ function walkArtCachedCell(c,image,kind,pose){
    }
    arms=walkArtArmVisibility(rgba,kind,pose);
    eye=walkArtEyePatch(rgba,kind,pose);
+   brow=walkArtBrowPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye});
+  cache.set(pose.frame,{split,arms,eye,brow});
  }
  return cache.get(pose.frame);
 }
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
@@ -2138,6 +2201,20 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    }
   }
  }
+ // Reuse the small expression tile; the eyebrow has its own timing and
+ // never overwrites the eye, hair or alpha outline.
+ if(face&&browPatch&&(Math.abs(face.brow.lift)>.005||Math.abs(face.brow.tilt)>.005)){
+  try{
+   if(!scratch.eye){
+    const surface=stageCanvas(c,walkEyePatchW,walkEyePatchH),g=surface.getContext('2d');
+    scratch.eye={surface,g,im:g.createImageData(walkEyePatchW,walkEyePatchH)};
+   }
+   const tile=scratch.eye,band=body.bands[0];
+   walkArtBrowPixels(browPatch,face.brow,tile.im.data);tile.g.putImageData(tile.im,0,0);
+   g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
+   g.drawImage(tile.surface,browPatch.x,browPatch.y);
+  }catch{/* Preserve the original eyebrow on unsupported canvases. */}
+ }
  // Fade gaze out as the blink closes; the existing eyelid remains the top layer.
  if(face&&eyePatch&&face.close<1&&(Math.abs(face.motion.look)>.005||face.motion.narrow>.005)){
   try{
@@ -2183,7 +2260,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const cell=blur>1.5?null:walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
   const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye),-112*unit,-262*unit,224*unit,280*unit);
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
