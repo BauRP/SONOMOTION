@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -41,7 +41,27 @@ export async function loadWalkArt(base,preset){
   assert.deepEqual(walkArtPose(1.12,k),walkArtPose(0,k));assert.deepEqual(walkArtBodyPlan(1.12,k),walkArtBodyPlan(0,k));
   assert.deepEqual(walkArtRecordedMotion(1.12,k),walkArtRecordedMotion(0,k));
   for(const frame of WALK_ART_SAFE_FRAMES[k]){const face=walkArtFacePlan(0,k,{frame});assert(face&&face.x>20&&face.x<100&&face.y>20&&face.y<55);assert(k===0||new Set(face.skin).size===1);}
+  const period=1.12,split=66/131,eps=1e-7,scale=180/244;
+  for(const boundary of [split*period,period]){
+   const before=walkArtContactPlan(boundary-eps,k).sort((a,b)=>a.x-b.x),after=walkArtContactPlan(boundary+eps,k).sort((a,b)=>a.x-b.x);
+   assert.equal(before.length,2);assert.equal(after.length,2);
+   for(let j=0;j<2;j++){assert(Math.abs(before[j].x-after[j].x)<1e-3);assert(before[j].alpha>.999&&after[j].alpha>.999);}
+  }
+  for(let i=0;i<2400;i++){
+   const t=i*period/2400,p=walkArtContactPlan(t,k),b=walkArtBodyPlan(t,k);
+   assert(p.length===1||p.length===2);assert(Math.abs(p[0].x-b.target)<1e-8);
+   assert(p.every(q=>Number.isFinite(q.x)&&q.x>=0&&q.x<=160&&q.alpha>=0&&q.alpha<=1));
+   const dt=1e-6,next=walkArtContactPlan(t+dt,k);
+   for(const q of p.filter(v=>v.alpha>.001)){
+    const match=next.find(v=>Math.abs(v.x-q.x-gait.stride*dt/period)<1e-5);
+    assert(match,'continuous planted shoe shadow');
+    assert(Math.abs(gait.unitSpeed*dt-(match.x-q.x)*scale)<1e-5);
+    assert(Math.abs(match.alpha-q.alpha)<.001);
+   }
+  }
+  assert.deepEqual(walkArtContactPlan(NaN,k),walkArtContactPlan(0,k));
+  assert.deepEqual(walkArtContactPlan(period,k),walkArtContactPlan(0,k));
   let peak=0,prev=0;for(let f=0;f<=16000;f++){const b=walkArtBlink(f/1000,k);assert(b>=0&&b<=1);if(f)assert(Math.abs(b-prev)<.025);prev=b;peak=Math.max(peak,b);}assert.equal(peak,1);
  }
- assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
+ assert.deepEqual(walkArtContactPlan(0,6),[]);assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
 }

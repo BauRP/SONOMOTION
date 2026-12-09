@@ -1632,6 +1632,24 @@ export function walkArtFacePlan(time,kind,pose,offset=0){
  const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
  return {...eye,close:walkArtBlink(time,kind,offset)};
 }
+// Ground-space contacts are independent of the discrete artwork.
+export function walkArtContactPlan(time,kind){
+ const gait=walkArtGait(kind);if(!gait)return [];
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),second=phase>=walkArtHalf;
+ const startPhase=second?walkArtHalf:0,endPhase=second?1:walkArtHalf;
+ const imbalance=gait.stride*walkArtHalf-gait.halves[0].distance;
+ const starts=[gait.halves[0].start,gait.halves[1].start+imbalance];
+ const elapsed=phase-startPhase,remaining=endPhase-phase,window=.055;
+ const contacts=[{x:starts[second?1:0]+gait.stride*elapsed,alpha:1}];
+ // Preserve both stationary world contacts through the transfer of weight.
+ if(elapsed<window){
+  const previousEnd=starts[second?0:1]+gait.stride*(second?walkArtHalf:1-walkArtHalf);
+  contacts.push({x:previousEnd+gait.stride*elapsed,alpha:1-walkSmooth(elapsed/window)});
+ }else if(remaining<window){
+  contacts.push({x:starts[second?0:1]-gait.stride*remaining,alpha:1-walkSmooth(remaining/window)});
+ }
+ return contacts;
+}
 export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
  const gait=walkArtGait(kind),track=walkArtBodyTracks[kind];if(!gait||!track||!pose)return null;
  const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),keys=track.keys;
@@ -1693,9 +1711,9 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
  if(!image){const steps=walkStepPair(t);walkContactInk(c,steps,x,y,k,dir,shadowAlpha);streetWalker(c,x,y,k,t,hero,dir,kind,accent,alpha,blur,steps);return;}
  if(alpha<=0)return;
  const pose=walkArtPose(t,identity),unit=k*walkArtUnit,body=walkArtBodyPlan(t,identity,pose);
- for(const contact of pose.contacts){
+ for(const contact of walkArtContactPlan(t,identity)){
   if(contact.alpha<=0)continue;
-  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80+body.footShift)*unit),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
+  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80)*unit),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
  }
  c.save();try{
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
