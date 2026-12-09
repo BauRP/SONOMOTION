@@ -1654,9 +1654,22 @@ export function walkArtExpressionPlan(time,kind,offset=0){
   brow:{lift:clamp(brow.lift*.78+affect*.30,-.8,.8),tilt:clamp(brow.tilt*.82-affect*.08,-.2,.2)},
   mouth};
 }
-// Fade only an expression whose corresponding patch is absent in the adjacent
-// drawing. Walking time selects the drawing, not the independent face clock.
-// Shared patches retain the expression; blink timing is unchanged.
+// Compare visible landmarks relative to the eye, not absolute atlas offsets.
+// A mouth identified on a different stroke must not inherit a live gesture.
+// Boolean patch flags are supported by older callers; real cached patches
+// supply measured origins, dimensions and source pixels.
+function walkArtFacePatchMatch(a,b,anchor,nextAnchor,key){
+ if(!a||!b)return false;
+ if(![a.x,a.y,b.x,b.y].every(Number.isFinite))return true;
+ if(!anchor||!nextAnchor||a.w!==b.w||a.h!==b.h)return false;
+ const dx=(a.x-anchor.x)-(b.x-nextAnchor.x),dy=(a.y-anchor.y)-(b.y-nextAnchor.y);
+ // The eye and eyebrow windows are registered to the annotated eye. Mouth
+ // search can select a different dark line between drawings, so use the
+ // tighter measured center criterion and retain neutral art at a mismatch.
+ return Math.abs(dx)<=(key==='mouth'?2:1)&&Math.abs(dy)<=(key==='mouth'?2:1);
+}
+// Fade local gestures only at missing or incompatible neighboring patches.
+// Walking time selects artwork; the expression and blink clocks stay independent.
 export function walkArtFaceTransition(time,kind,pose,face,cell,getCell){
  if(!face||!cell||!Number.isFinite(time)||typeof getCell!=='function')return face;
  const gait=walkArtGait(kind);if(!gait||!pose)return face;
@@ -1677,7 +1690,8 @@ export function walkArtFaceTransition(time,kind,pose,face,cell,getCell){
   const other=walkArtPose(walkFrac(base+edge*span+dir*1e-7)*walkPeriod,kind);
   if(!other||other.frame===pose.frame)continue;
   const next=getCell(other);
-  for(const key of ['eye','brow','mouth'])if(active[key]&&!next?.[key])weights[key]=Math.min(weights[key],walkSmooth(distance/fade));
+  const anchor=walkArtEyes[kind][pose.frame],nextAnchor=walkArtEyes[kind][other.frame];
+  for(const key of ['eye','brow','mouth'])if(active[key]&&!walkArtFacePatchMatch(cell[key],next?.[key],anchor,nextAnchor,key))weights[key]=Math.min(weights[key],walkSmooth(distance/fade));
  }
  return {...face,motion:{look:face.motion.look*weights.eye,narrow:face.motion.narrow*weights.eye},
   brow:{lift:face.brow.lift*weights.brow,tilt:face.brow.tilt*weights.brow},mouth:{curve:face.mouth.curve*weights.mouth}};
@@ -1875,8 +1889,12 @@ export function walkArtMouthPixels(patch,motion,out){
   if(!weight||!curve){for(let c=0;c<4;c++)dst[i+c]=pixels[i+c];continue;}
   // Couple corner curvature to a slight horizontal lip compression or
   // relaxation, keeping the closed central line and the tile boundary fixed.
-  const u=clamp(x-(x-4)*curve*.12*weight,0,w-1);
-  const v=clamp(y+curve*((x-4)/3)**2*weight,0,h-1);
+  // A closed-mouth expression also tensions the surrounding cheek on the
+  // upper side of the stroke. The correction is local to the validated
+  // opaque skin tile, zero at its edges and zero in the neutral expression.
+  const corner=(x-4)/3,cheek=walkSmooth(Math.max(0,(3-y)/3));
+  const u=clamp(x-(x-4)*curve*(.12+.04*cheek)*weight,0,w-1);
+  const v=clamp(y+curve*(corner*corner+.18*cheek*Math.abs(corner))*weight,0,h-1);
   const x0=Math.floor(u),x1=Math.min(w-1,x0+1),y0=Math.floor(v),y1=Math.min(h-1,y0+1),fx=u-x0,fy=v-y0;
   for(let c=0;c<4;c++)dst[i+c]=Math.round((pixels[(y0*w+x0)*4+c]*(1-fx)+pixels[(y0*w+x1)*4+c]*fx)*(1-fy)+(pixels[(y1*w+x0)*4+c]*(1-fx)+pixels[(y1*w+x1)*4+c]*fx)*fy);
  }

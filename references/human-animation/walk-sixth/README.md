@@ -49,3 +49,7 @@ CMU source terms checked on 2026-12-09 at https://mocap.cs.cmu.edu/: commercial 
 ## Seventh art pass
 
 Run `node references/human-animation/walk-sixth/build-art-pass7.mjs` (append `--write` to regenerate). Five PNGs are prepared using the same measured contact and facial tile positions as pass6, with shape-local tonal modeling and added anchored clothing/face detail. `art-pass7.json` is raster metrics, not a replacement for source metadata or the old blink-only atlas. The full-scene engineering preview selects pass7 by default; `?art=6` restores the previous candidate. The production scene still uses the previous WebP. The first new page was inspected, but native rendering, FPS and final artwork approval remain unconfirmed.
+
+## Eighth art pass
+
+Run `node references/human-animation/walk-sixth/build-art-pass8.mjs` (append `--write` to regenerate). Each hand has four authored tapered two-segment digits and a separate thumb; their movement is derived from the existing bounded wrist-relative secondary response, not recorded finger MoCap. The face has a coordinated cheek and eyelid response. The 96 body frames and all facial states are regenerated; original measured contacts, floor bounds and facial tile positions are preserved. The engineering full-scene preview defaults to pass8, with pass6 and pass7 still available. The production atlas is not replaced pending final art approval. Standalone native Node/Canvas execution and actual FPS remain unconfirmed.

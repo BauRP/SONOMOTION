@@ -6,18 +6,19 @@
 <label>Формат <select id="format"><option value="1280,720">16:9</option><option value="720,1280">9:16</option><option value="720,720">1:1</option><option value="864,1080">4:5</option></select></label>
 <label><input id="candidate" type="checkbox" checked> Новый персонаж</label><label><input id="beat" type="checkbox"> Демонстрационные акценты</label><button id="pause" disabled>Пауза</button><button id="reset" disabled>Сначала</button>
 <label>Позиция <input id="seek" type="range" min="0" max="60" step=".01" value="0"></label>
-<canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="?art=6">Проход 6</a> · <a href="?art=7">Проход 7</a> · <a href="./preview-lanes.html">Отдельные полосы</a>
+<canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="?art=6">Проход 6</a> · <a href="?art=7">Проход 7</a> · <a href="?art=8">Проход 8</a> · <a href="./preview-lanes.html">Отдельные полосы</a>
 <script type="module">
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS} from '../../../web/engine.js';
 import {loadCandidateBundle} from './candidate-bundle.mjs';
-const artPass=new URLSearchParams(location.search).get('art')==='6'?6:7;
+const requestedArt=Number(new URLSearchParams(location.search).get('art'));
+const artPass=requestedArt===6||requestedArt===7?requestedArt:8;
 const el=id=>document.getElementById(id),scene=el('scene'),ctx=scene.getContext('2d');
 const load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(src));i.src=src;});
 try{
  const pairs=await Promise.all(WALK_ART_ASSETS.map(async name=>[name,await load('../../../web/'+name)])),images=Object.fromEntries(pairs);
  const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
  let review=null,reason='';
- try{review=await loadCandidateBundle({readJSON:async name=>{const r=await fetch('./'+name);if(!r.ok)throw Error(name);return r.json();},loadImage:name=>load('./'+(artPass===7?name.replace('pass6','pass7'):name)),makeCanvas});}
+ try{review=await loadCandidateBundle({readJSON:async name=>{const r=await fetch('./'+name);if(!r.ok)throw Error(name);return r.json();},loadImage:name=>load('./'+name.replace('pass6','pass'+artPass)),makeCanvas});}
  catch(e){reason=' · новый ресурс недоступен: '+e.message;el('candidate').checked=false;el('candidate').disabled=true;}
  const preset={id:'03-walk',scene:'walk',bindings:{walk:{channel:'beat',gain:.6}}},text={title:'Один среди толпы',artist:'Artist',track:'Track',lyrics:''};
  let elapsed=0,last=null,running=true;

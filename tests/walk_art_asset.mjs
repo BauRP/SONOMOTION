@@ -214,6 +214,17 @@ export async function loadWalkArt(base,preset){
      assert.deepEqual(walkArtFaceTransition(time,k,pose,face,all,()=>all),face);
      const only=walkArtFaceTransition(time,k,pose,face,all,()=>({eye:true,mouth:true}));
      assert.equal(only.motion.look,face.motion.look);assert.equal(only.mouth.curve,face.mouth.curve);assert(only.brow.lift<.001);
+     // Relative registration follows a moving head. A remote detected lip
+     // stroke must not receive the preceding drawing's expression.
+     const before=walkArtFacePlan(0,k,pose),other=walkArtFacePlan(0,k,walkArtPose(t-dir*1e-6,k));
+     if(before&&other){
+      const p={x:before.x-10,y:before.y+9,w:9,h:7},q={x:other.x-10,y:other.y+9,w:9,h:7};
+      const registered=walkArtFaceTransition(time,k,pose,face,{...all,mouth:p},()=>({...all,mouth:q}));
+      assert.equal(registered.mouth.curve,face.mouth.curve);
+      const misplaced=walkArtFaceTransition(time,k,pose,face,{...all,mouth:p},()=>({...all,mouth:{...q,x:q.x+4}}));
+      assert(misplaced.mouth.curve<.001);
+      assert.equal(misplaced.close,face.close);
+     }
     }
    }
   }
