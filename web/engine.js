@@ -1722,6 +1722,101 @@ export function walkArtSleeveBands(time,kind,pose,body){
  }
  return out;
 }
+// Visible front/rear wrist guides, reviewed on the actual six atlases.
+// Only mark clearly visible wrists. A null point means no independent warp.
+// Source artwork faces left; these are screen-side guides, not anatomical IDs.
+const walkArtArmGuides=[
+ {0:[[46,143],[102,150]],1:[[45,143],[97,150]],2:[[44,137],[97,149]],3:[[41,136],[89,147]],4:[[43,137],[87,148]],5:[[40,137],[87,146]],6:[[42,137],[86,145]],12:[[40,137],[113,148]],15:[[39,142],[89,150]],16:[[42,143],[88,148]],17:[[52,144],[91,149]],18:[null,[92,151]],21:[[41,136],[104,146]]},
+ {0:[[49,149],[105,150]],3:[null,[65,146]],6:[null,[94,146]],12:[[39,146],[109,151]],15:[[42,146],[89,150]],16:[[44,146],[98,150]],17:[[47,147],[98,150]],18:[null,[84,149]]},
+ {0:[null,[104,142]],3:[null,[76,142]],6:[[47,138],null],12:[null,[105,143]],15:[[42,140],null],16:[null,[81,144]],17:[null,[84,145]],21:[null,[113,142]]},
+ {0:[[49,149],[105,150]],3:[null,[65,146]],6:[null,[94,146]],12:[[39,146],[109,151]],15:[[42,146],[89,150]],16:[[44,146],[98,150]],17:[[47,147],[98,150]],18:[null,[84,149]]},
+ {0:[[48,140],null],3:[null,[65,144]],6:[[44,137],null],9:[[55,133],null],12:[[45,141],null],15:[null,[67,145]],18:[[51,141],null],21:[[54,137],null]},
+ {0:[[48,146],[102,149]],3:[null,[89,146]],6:[null,[65,135]],12:[[42,142],[116,146]],13:[[43,143],[111,147]],14:[[43,143],[99,147]],15:[[40,144],[96,148]],16:[[44,145],[90,148]],17:[[47,145],[94,147]],18:[null,[69,147]]}
+];
+// CMU 07_01.bvh, frames 55..186, projected global elbow/wrist positions
+// relative to their own shoulder. [left elbow X/Y, left wrist X/Y,
+// right elbow X/Y, right wrist X/Y]. Endpoint drift is removed for looping.
+const walkArtArmSamples=[[-1.99,-4.54,-3.03,-7.69,.58,-5.02,3.10,-7.18],[-2.15,-4.46,-3.38,-7.56,.68,-5.01,3.24,-7.13],[-2.19,-4.45,-3.48,-7.53,.55,-5.04,3.05,-7.23],[-2.07,-4.51,-3.24,-7.64,.33,-5.08,2.72,-7.43],[-1.76,-4.64,-2.63,-7.86,.12,-5.12,2.30,-7.68],[-1.35,-4.78,-1.83,-8.07,.02,-5.15,1.98,-7.88],[-.78,-4.90,-.68,-8.22,-.23,-5.16,1.46,-8.07],[-.24,-4.95,.48,-8.21,-.49,-5.14,1,-8.16],[.39,-4.93,1.86,-7.95,-.87,-5.09,.43,-8.20],[.90,-4.85,2.84,-7.59,-1.21,-5.02,-.04,-8.18],[1.48,-4.69,3.92,-6.98,-1.55,-4.94,-.61,-8.17],[1.83,-4.56,4.52,-6.51,-1.77,-4.88,-1.08,-8.17],[2.08,-4.46,4.97,-6.07,-1.99,-4.80,-1.56,-8.13],[2.06,-4.47,5.03,-5.89,-1.95,-4.83,-1.84,-8.18],[1.92,-4.53,4.91,-5.89,-1.79,-4.90,-1.96,-8.23],[1.55,-4.66,4.45,-6.19,-1.55,-4.98,-1.86,-8.29],[1.27,-4.75,4.03,-6.56,-1.38,-5.03,-1.62,-8.34],[.94,-4.84,3.37,-7.11,-1.19,-5.08,-1.19,-8.40],[.66,-4.90,2.69,-7.56,-1.02,-5.11,-.66,-8.42],[.21,-4.94,1.77,-7.91,-.60,-5.16,.17,-8.41],[-.26,-4.94,.83,-8.11,-.37,-5.16,.87,-8.28],[-.84,-4.88,-.36,-8.18,-.01,-5.14,1.75,-8.01],[-1.27,-4.78,-1.29,-8.11,.30,-5.10,2.39,-7.74],[-1.67,-4.66,-2.28,-7.92,.58,-5.05,2.99,-7.38],[-1.90,-4.58,-2.81,-7.77,.78,-5.01,3.35,-7.15]];
+export function walkArtArmSample(phase){
+ if(!Number.isFinite(phase))return null;
+ const p=walkFrac(phase),f=p*24,i=Math.min(23,Math.floor(f)),u=f-i,rows=walkArtArmSamples;
+ return rows[i].map((v,j)=>v+(rows[i+1][j]-v)*u-p*(rows[24][j]-rows[0][j]));
+}
+export function walkArtArmVisibility(rgba,kind,pose){
+ const guides=walkArtArmGuides[kind]?.[pose?.frame];
+ if(!guides||!rgba||rgba.length!==160*260*4)return null;
+ // Approximate annotations must land near actual visible attached artwork.
+ const visible=guides.map(point=>{
+  if(!point)return null;const [x,y]=point;let wrist=0,upper=0;
+  for(let v=y-4;v<=y+4;v++)for(let u=x-4;u<=x+4;u++)if(rgba[(v*160+u)*4+3]>=128)wrist++;
+  for(let v=y-15;v<y-4;v++)for(let u=x-7;u<=x+7;u++)if(rgba[(v*160+u)*4+3]>=128)upper++;
+  return wrist>=12&&upper>=20?point:null;
+ });
+ return visible.some(Boolean)?visible:null;
+}
+export function walkArtArmPlan(time,kind,pose,visible){
+ const gait=walkArtGait(kind),src=walkArtBodyTracks[kind]?.byFrame[pose?.frame];
+ if(!gait||!src||!visible)return null;
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),half=phase>=walkArtHalf?1:0;
+ const span=half?1-walkArtHalf:walkArtHalf,base=half?walkArtHalf:0,q=clamp((phase-base)/span);
+ const entries=gait.halves[half].entries,i=entries.findIndex(e=>e.frame===pose.frame);if(i<0)return null;
+ const e=entries[i],lo=i?(entries[i-1].at+e.at)/2:0,hi=i+1<entries.length?(entries[i+1].at+e.at)/2:1;
+ const weight=walkSmooth(Math.min(q-lo,hi-q)/.035),a=walkArtArmSample(base+e.at*span),b=walkArtArmSample(phase);
+ // Do not assign an anatomical side when the measured wrists overlap.
+ if(weight<=0||Math.abs(a[2]-a[6])<.65)return null;
+ const lead=a[2]>a[6]?0:4,pivot=src[1],top=78,bottom=173;
+ const arms=visible.map((point,side)=>{
+  if(!point)return null;const [x,y]=point,distance=side?x-pivot:pivot-x;
+  if(distance<12||y<120||y>157)return null;
+  const k=side?4-lead:lead,width=side?160-pivot:pivot,style=[.90,.85,.72,.80,.68,.78][kind];
+  const elbow=clamp(-(b[k]-a[k])*6*style,-2,2)*weight,wrist=clamp(-(b[k+2]-a[k+2])*6*style,-3.5,3.5)*weight;
+  // At the annotated wrist, horizontal displacement is independent of
+  // the opposite arm. Limit outer-edge scale to avoid deforming clothes.
+  const edge=(v,d)=>clamp(v*width/d,-width*.12,width*.12);
+  return {x,y,elbowY:Math.round((top+y)/2),elbow:edge(elbow,Math.max(12,distance*.72)),wrist:edge(wrist,distance)};
+ });
+ if(!arms.some(Boolean))return null;
+ return {pivot,top,bottom,arms,knots:[...new Set([top,bottom,...arms.filter(Boolean).flatMap(a=>[a.elbowY,a.y])])].sort((a,b)=>a-b)};
+}
+export function walkArtArmOffset(plan,x,y){
+ if(!plan||y<=plan.top||y>=plan.bottom||!Number.isFinite(x)||!Number.isFinite(y))return 0;
+ const side=x<plan.pivot?0:1,a=plan.arms[side];if(!a)return 0;
+ const edge=y<=a.elbowY?a.elbow*(y-plan.top)/(a.elbowY-plan.top):y<=a.y?a.elbow+(a.wrist-a.elbow)*(y-a.elbowY)/(a.y-a.elbowY):a.wrist*(plan.bottom-y)/(plan.bottom-a.y);
+ return edge*clamp(side?(x-plan.pivot)/(160-plan.pivot):(plan.pivot-x)/plan.pivot);
+}
+// Exact piecewise affine mesh: each triangle shares its boundary positions
+// with the neighbouring triangle and the unmodified torso center.
+export function walkArtArmMesh(plan,start,end){
+ if(!plan||end<=start)return [];
+ const cuts=[start,...plan.knots.filter(y=>y>start&&y<end),end],out=[];
+ for(let i=1;i<cuts.length;i++){
+  const y0=cuts[i-1],y1=cuts[i],h=y1-y0;
+  for(const [x0,x1] of [[0,plan.pivot],[plan.pivot,160]]){
+   const w=x1-x0,a=walkArtArmOffset(plan,x0,y0),b=walkArtArmOffset(plan,x1,y0),c=walkArtArmOffset(plan,x0,y1),d=walkArtArmOffset(plan,x1,y1);
+   const append=(sx,sy,triangle)=>out.push({x0,x1,y0,y1,sx,sy,offset:a-sx*x0-sy*y0,triangle});
+   if(Math.abs((b-a)-(d-c))<1e-10)append((b-a)/w,(c-a)/h,0);
+   else{append((b-a)/w,(d-b)/h,1);append((d-c)/w,(c-a)/h,2);}
+  }
+ }
+ return out;
+}
+function walkArtDrawArmMesh(g,image,pose,band,plan,start,end){
+ for(const m of walkArtArmMesh(plan,start,end)){
+  const {x0,x1,y0,y1,sx,sy,offset,triangle}=m;
+  // One source-pixel overlap avoids antialias cracks at triangle joins.
+  // All transforms agree at the mathematical seam; no separate limb image.
+  const l=Math.max(0,x0-.5),r=Math.min(160,x1+.5),top=Math.max(0,y0-1),bottom=Math.min(260,y1+1);
+  g.save();try{
+   g.setTransform(1+sx,0,band.shear+sy,band.scaleY,32+band.xOffset+offset,262-pose.ground+band.yOffset);
+   g.beginPath();
+   if(triangle===1){g.moveTo(l,top);g.lineTo(r,top);g.lineTo(r,bottom);g.lineTo(l,Math.min(bottom,y0+1));}
+   else if(triangle===2){g.moveTo(l,Math.max(top,y0-1));g.lineTo(r,Math.max(top,y1-1));g.lineTo(r,bottom);g.lineTo(l,bottom);}
+   else{g.rect(l,top,r-l,bottom-top);}
+   g.closePath();g.clip();
+   g.drawImage(image,pose.sx+l,pose.sy+top,r-l,bottom-top,l,top,r-l,bottom-top);
+  }finally{g.restore();}
+ }
+}
 // Find a genuinely transparent corridor between the two shoes of a contact
 // drawing. Scan once per image/cell, not once per frame.
 export function walkArtFootSplit(rgba,pose){
@@ -1829,36 +1924,44 @@ export function walkArtSwingOffset(plan,y){
  return [...plan.ankle];
 }
 const walkArtFootCache=new WeakMap();
-function walkArtCachedFootSplit(c,image,pose){
+function walkArtCachedCell(c,image,kind,pose){
  if(pose.soles.length!==1&&pose.soles.length!==2)return null;
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null;
+  let split=null,arms=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
    split=pose.soles.length===2?walkArtFootSplit(rgba,pose):walkArtSwingSplit(rgba,pose);
+   arms=walkArtArmVisibility(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,split);
+  cache.set(pose.frame,{split,arms});
  }
  return cache.get(pose.frame);
 }
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
  for(const band of bands){
   // Preserve continuous transforms at band boundaries. For a verified gap
   // below the knees, use two independently translated shoe regions.
-  const draw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
+  const rawDraw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
    if(end<=start||w<=0)return;
    const top=Math.max(0,start-1),bottom=Math.min(260,end+1),h=bottom-top;
    g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,262-pose.ground+band.yOffset+dy);
    g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+  };
+  const draw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
+   if(arms&&x===0&&w===160&&!shear&&!dx&&!vertical&&!dy&&start<arms.bottom&&end>arms.top){
+    if(start<arms.top)rawDraw(x,w,start,arms.top);
+    walkArtDrawArmMesh(g,image,pose,band,arms,Math.max(start,arms.top),Math.min(end,arms.bottom));
+    if(end>arms.bottom)rawDraw(x,w,arms.bottom,end);
+   }else rawDraw(x,w,start,end,shear,dx,vertical,dy);
   };
   const end=band.y+band.h;
   if(!feet||end<=feet.y)draw(0,160,band.y,end);
@@ -1914,9 +2017,10 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.translate(x,y);c.scale(-dir,1);
   const face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
   const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
-  const split=blur>1.5?null:walkArtCachedFootSplit(c,image,pose);
+  const cell=blur>1.5?null:walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet),-112*unit,-262*unit,224*unit,280*unit);
+  const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();

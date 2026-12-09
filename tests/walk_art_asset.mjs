@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
  assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,WALK_ART_ASSETS);
- const out={};let separatedCells=0;
+ const out={};let separatedCells=0,armCells=0,dualArmCells=0;
  // Decode sequentially so all six atlases are never simultaneously being decoded.
  for(let k=0;k<WALK_ART_ASSETS.length;k++){
   const name=WALK_ART_ASSETS[k],res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision),{signal:AbortSignal.timeout(60000)});
@@ -23,6 +23,25 @@ export async function loadWalkArt(base,preset){
    assert(visible>3000&&clear>10000,name+' transparent cell '+f);
    assert(k===0?color>100:color===0,name+' color identity '+f);unique.add(hash.digest('hex'));
   }assert.equal(unique.size,24,name+' poses');
+  // Gate the arm warp on the decoded source alpha, not just a hand annotation.
+  const armVisibility=new Map();
+  for(let f=0;f<480;f++){
+   const t=f*1.12/480,pose=walkArtPose(t,k);
+   if(!armVisibility.has(pose.frame)){
+    const cell=ctx.getImageData(pose.sx,pose.sy,160,260).data;
+    const visible=walkArtArmVisibility(cell,k,pose);
+    armVisibility.set(pose.frame,visible);if(visible)armCells++;
+    if(visible?.every(Boolean))dualArmCells++;
+   }
+   const plan=walkArtArmPlan(t,k,pose,armVisibility.get(pose.frame));
+   if(!plan)continue;
+   assert(Math.abs(walkArtArmOffset(plan,plan.pivot,140))<1e-9);
+   for(const m of walkArtArmMesh(plan,plan.top,plan.bottom)){
+    assert(m.sx>=-.121&&m.sx<=.121);
+    const corners=m.triangle===1?[[m.x0,m.y0],[m.x1,m.y0],[m.x1,m.y1]]:m.triangle===2?[[m.x0,m.y0],[m.x1,m.y1],[m.x0,m.y1]]:[[m.x0,m.y0],[m.x1,m.y0],[m.x0,m.y1],[m.x1,m.y1]];
+    for(const [x,y] of corners)assert(Math.abs(m.sx*x+m.sy*y+m.offset-walkArtArmOffset(plan,x,y))<1e-8);
+   }
+  }
   // Inspect each real single-support cell once, without guessing an occluded leg.
   const swingSeen=new Set();for(let f=0;f<2400;f+=4){
    const time=f*1.12/2400,pose=walkArtPose(time,k);
@@ -45,6 +64,8 @@ export async function loadWalkArt(base,preset){
   }
  }
  assert(separatedCells>0,'at least one actual contact drawing has separate shoes');
+ assert(armCells>0&&dualArmCells>0,'actual atlas contains visible single and paired wrist guides');
+ assert.deepEqual(walkArtArmSample(0),walkArtArmSample(1));assert.equal(walkArtArmSample(NaN),null);
  for(let k=0;k<6;k++){
   assert.equal(walkArtImage(out,k),out[WALK_ART_ASSETS[k]]);
   const gait=walkArtGait(k),seen=new Set();let previous=null,previousBody=null;
@@ -154,6 +175,21 @@ export async function loadWalkArt(base,preset){
    }
    assert(active>0&&nonzero>0);assert.equal(walkArtSwingSample(2,0),null);
    assert.equal(walkArtSwingSample(0,NaN),null);
+  }
+  {
+   const rgba=new Uint8ClampedArray(160*260*4).fill(255),empty=new Uint8ClampedArray(160*260*4);
+   let active=0;
+   for(let f=0;f<480;f++){
+    const t=f*1.12/480,p=walkArtPose(t,k),v=walkArtArmVisibility(rgba,k,p);
+    assert.equal(walkArtArmVisibility(empty,k,p),null);
+    const plan=walkArtArmPlan(t,k,p,v);if(!plan)continue;active++;
+    for(const y of [plan.top,plan.bottom])for(const x of [0,plan.pivot,160])assert(Math.abs(walkArtArmOffset(plan,x,y))<1e-9);
+    for(const y of plan.knots){
+     assert(Math.abs(walkArtArmOffset(plan,plan.pivot,y))<1e-9);
+     for(const x of [0,160])assert(Math.abs(walkArtArmOffset(plan,x,y))<=20);
+    }
+   }
+   assert(active>0);
   }
   let peak=0,prev=0;for(let f=0;f<=16000;f++){const b=walkArtBlink(f/1000,k);assert(b>=0&&b<=1);if(f)assert(Math.abs(b-prev)<.025);prev=b;peak=Math.max(peak,b);}assert.equal(peak,1);
  }
