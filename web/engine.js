@@ -1678,7 +1678,14 @@ export function walkArtEyePatch(rgba,kind,pose){
   if(v>skin-30&&v<skin+32){light++;if(i===0||i===w-1||j===0||j===h-1)edgeLight++;}
  }
  if(dark<3||core<2||dark>35||light<12||edgeLight<7)return null;
- return {x,y,w,h,pixels};
+ // Source-pixel blinking requires a skin-colored rim, not hair or a contour.
+ let blinkSafe=true;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  if(i&&i<w-1&&j&&j<h-1)continue;
+  const p=(j*w+i)*4,v=(pixels[p]+pixels[p+1]+pixels[p+2])/3;
+  if(v<skin-35||v>skin+38)blinkSafe=false;
+ }
+ return {x,y,w,h,pixels,blinkSafe};
 }
 // Sparse glance and eye-narrowing events independent of step phase and bass.
 const walkEyeEvents=[[1.4,1.1,-.60,.20],[5.1,1.5,.75,.35],[9.8,.9,-.42,.55],[14.2,1.8,.48,.18],[19.1,1.3,-.62,.38]];
@@ -1697,11 +1704,20 @@ export function walkArtEyeMotion(time,kind,offset=0){
 export function walkArtEyePixels(patch,motion,out){
  if(!patch||!motion||patch.w!==walkEyePatchW||patch.h!==walkEyePatchH||patch.pixels?.length!==walkEyePatchW*walkEyePatchH*4)return null;
  const {w,h,pixels}=patch,look=clamp(Number.isFinite(motion.look)?motion.look:0,-.8,.8),narrow=clamp(Number.isFinite(motion.narrow)?motion.narrow:0,0,.6);
+ const close=patch.blinkSafe?clamp(Number.isFinite(motion.close)?motion.close:0):0;
  const dst=out?.length===pixels.length&&out!==pixels?out:new Uint8ClampedArray(pixels.length);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const idx=(y*w+x)*4,weight=walkSmooth(Math.min(x,w-1-x)/2)*walkSmooth(Math.min(y,h-1-y)/2);
-  if(!weight||(!look&&!narrow)){for(let c=0;c<4;c++)dst[idx+c]=pixels[idx+c];continue;}
-  const u=clamp(x-look*weight,0,w-1),v=clamp(y+(y-(h-1)/2)*narrow*.55*weight,0,h-1);
+  const idx=(y*w+x)*4,xWeight=walkSmooth(Math.min(x,w-1-x)/2),weight=xWeight*walkSmooth(Math.min(y,h-1-y)/2);
+  if(!weight||(!look&&!narrow&&!close)){for(let c=0;c<4;c++)dst[idx+c]=pixels[idx+c];continue;}
+  const u=clamp(x-look*weight,0,w-1);
+  let v=clamp(y+(y-(h-1)/2)*narrow*.55*weight,0,h-1);
+  if(close){
+   // Compress the central eye band with a monotone inverse map; fix the rim.
+   const center=(h-1)/2,core=center*.5,target=core*(1-.82*close*xWeight);
+   const d=v-center,a=Math.abs(d);
+   const source=a<=target?a*core/target:core+(a-target)*(center-core)/(center-target);
+   v=clamp(center+Math.sign(d)*source,0,h-1);
+  }
   const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),fx=u-x0,fy=v-y0;
   for(let c=0;c<4;c++)dst[idx+c]=Math.round((pixels[(y0*w+x0)*4+c]*(1-fx)+pixels[(y0*w+x1)*4+c]*fx)*(1-fy)+(pixels[(y1*w+x0)*4+c]*(1-fx)+pixels[(y1*w+x1)*4+c]*fx)*fy);
  }
@@ -3000,22 +3016,25 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    g.drawImage(tile.surface,browPatch.x,browPatch.y);
   }catch{/* Preserve the original eyebrow on unsupported canvases. */}
  }
- // Fade gaze out as the blink closes; the existing eyelid remains the top layer.
- if(face&&eyePatch&&face.close<1&&(Math.abs(face.motion.look)>.005||face.motion.narrow>.005)){
+ // Use source pixels when the cached eye rim is safe; retain the old
+ // eyelid overlay on uncertain artwork or unsupported canvases.
+ let sourceBlinkDrawn=false;
+ if(face&&eyePatch&&((eyePatch.blinkSafe&&face.close>0)||(face.close<1&&(Math.abs(face.motion.look)>.005||face.motion.narrow>.005)))){
   try{
    if(!scratch.eye){
     const surface=stageCanvas(c,walkEyePatchW,walkEyePatchH),g=surface.getContext('2d');
     scratch.eye={surface,g,im:g.createImageData(walkEyePatchW,walkEyePatchH)};
    }
    const tile=scratch.eye,band=body.bands[0],weight=1-walkSmooth(face.close);
-   walkArtEyePixels(eyePatch,{look:face.motion.look*weight,narrow:face.motion.narrow*weight},tile.im.data);tile.g.putImageData(tile.im,0,0);
+   walkArtEyePixels(eyePatch,{look:face.motion.look*weight,narrow:face.motion.narrow*weight,close:face.close},tile.im.data);tile.g.putImageData(tile.im,0,0);
    g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
    g.drawImage(tile.surface,eyePatch.x,eyePatch.y);
+   sourceBlinkDrawn=eyePatch.blinkSafe&&face.close>0;
   }catch{/* Keep the original eye if this canvas cannot update its pixels. */}
  }
  // The eyelid is drawn in the same coordinates and transform as the face.
  // It covers only the visible iris area, retaining eyebrows, nose and hair.
- if(face&&face.close>0){
+ if(face&&face.close>0&&!sourceBlinkDrawn){
   const band=body.bands[0],{x,y,skin,close}=face;
   g.save();try{
    g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);

@@ -4,6 +4,20 @@ import {createRequire} from 'node:module';
 import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
+// The real monochrome WebP can contain slight RGB deviations. Test against
+// decoded source channel bounds and pairwise differences, not assumed gray.
+function assertWalkPatchPalette(patch,moved,mono){
+ const src=patch.pixels,lo=[255,255,255],hi=[0,0,0],pairs=[[0,1],[0,2],[1,2]],min=[255,255,255],max=[-255,-255,-255];
+ for(let i=0;i<src.length;i+=4){
+  for(let c=0;c<3;c++){lo[c]=Math.min(lo[c],src[i+c]);hi[c]=Math.max(hi[c],src[i+c]);}
+  pairs.forEach(([a,b],p)=>{const d=src[i+a]-src[i+b];min[p]=Math.min(min[p],d);max[p]=Math.max(max[p],d);});
+ }
+ for(let i=0;i<moved.length;i+=4){
+  for(let c=0;c<3;c++)assert(moved[i+c]>=lo[c]&&moved[i+c]<=hi[c]);
+  if(mono)pairs.forEach(([a,b],p)=>{const d=moved[i+a]-moved[i+b];assert(d>=min[p]-1&&d<=max[p]+1);});
+  assert.equal(moved[i+3],255);
+ }
+}
 export async function loadWalkArt(base,preset){
  assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,WALK_ART_ASSETS);
  const out={};let separatedCells=0,armCells=0,dualArmCells=0;
@@ -32,28 +46,35 @@ export async function loadWalkArt(base,preset){
     const eyePatch=walkArtEyePatch(cell,k,pose);
     if(eyePatch){
      const changed=walkArtEyePixels(eyePatch,{look:.7,narrow:.4});
+     assertWalkPatchPalette(eyePatch,changed,k!==0);
+     if(eyePatch.blinkSafe)for(const close of [.25,.5,.75,1]){
+      const shut=walkArtEyePixels(eyePatch,{close});assertWalkPatchPalette(eyePatch,shut,k!==0);
+      for(let y=0;y<eyePatch.h;y++)for(let x=0;x<eyePatch.w;x++){
+       if(x&&y&&x<eyePatch.w-1&&y<eyePatch.h-1)continue;
+       const i=(y*eyePatch.w+x)*4;assert.deepEqual(shut.slice(i,i+4),eyePatch.pixels.slice(i,i+4));
+      }
+     }
      for(let y=0;y<eyePatch.h;y++)for(let x=0;x<eyePatch.w;x++){
       const i=(y*eyePatch.w+x)*4;assert.equal(changed[i+3],255);
       if(!x||!y||x===eyePatch.w-1||y===eyePatch.h-1)assert.deepEqual(changed.slice(i,i+4),eyePatch.pixels.slice(i,i+4));
-      if(k!==0)assert(changed[i]===changed[i+1]&&changed[i]===changed[i+2]);
      }
     }
     const brow=walkArtBrowPatch(cell,k,pose);
     if(brow){
      const moved=walkArtBrowPixels(brow,{lift:.7,tilt:.16});
+     assertWalkPatchPalette(brow,moved,k!==0);
      for(let y=0;y<brow.h;y++)for(let x=0;x<brow.w;x++){
       const i=(y*brow.w+x)*4;assert.equal(moved[i+3],255);
       if(!x||!y||x===brow.w-1||y===brow.h-1)assert.deepEqual(moved.slice(i,i+4),brow.pixels.slice(i,i+4));
-      if(k!==0)assert(moved[i]===moved[i+1]&&moved[i]===moved[i+2]);
      }
     }
     const mouth=walkArtMouthPatch(cell,k,pose);
     if(mouth){
      const changed=walkArtMouthPixels(mouth,{curve:.5});
+     assertWalkPatchPalette(mouth,changed,k!==0);
      for(let y=0;y<mouth.h;y++)for(let x=0;x<mouth.w;x++){
       const i=(y*mouth.w+x)*4;assert.equal(changed[i+3],255);
       if(!x||!y||x===mouth.w-1||y===mouth.h-1)assert.deepEqual(changed.slice(i,i+4),mouth.pixels.slice(i,i+4));
-      if(k!==0)assert(changed[i]===changed[i+1]&&changed[i]===changed[i+2]);
      }
     }
     const visible=walkArtArmVisibility(cell,k,pose);
@@ -481,8 +502,18 @@ export async function loadWalkArt(base,preset){
    for(let i=0;i<rgba.length;i+=4){rgba.set(face.skin,i);rgba[i+3]=255;}
    assert.equal(walkArtEyePatch(rgba,k,pose),null);
    for(let y=face.y-1;y<=face.y+1;y++)for(let x=face.x-1;x<=face.x+1;x++){const i=(y*160+x)*4;rgba[i]=rgba[i+1]=rgba[i+2]=40;}
-   const patch=walkArtEyePatch(rgba,k,pose);assert(patch);
-   assert.deepEqual(walkArtEyePixels(patch,{look:0,narrow:0}),patch.pixels);
+   const patch=walkArtEyePatch(rgba,k,pose);assert(patch&&patch.blinkSafe);
+   assert.deepEqual(walkArtEyePixels(patch,{look:0,narrow:0,close:0}),patch.pixels);
+   const shut=walkArtEyePixels(patch,{close:1});
+   assertWalkPatchPalette(patch,shut,k!==0);
+   const darkCount=bytes=>{let count=0;for(let i=0;i<bytes.length;i+=4)if(bytes[i]<90)count++;return count;};
+   assert(darkCount(shut)<darkCount(patch.pixels));
+   assert(shut[(3*patch.w+4)*4]<90);
+   const unsafe={...patch,blinkSafe:false};
+   assert.deepEqual(walkArtEyePixels(unsafe,{close:1}),patch.pixels);
+   const tinted={...patch,pixels:new Uint8ClampedArray(patch.pixels)};
+   for(let i=0;i<tinted.pixels.length;i+=4)tinted.pixels[i]=Math.min(255,tinted.pixels[i]+2);
+   assertWalkPatchPalette(tinted,walkArtEyePixels(tinted,{look:.7,narrow:.4,close:.5}),true);
    const moved=walkArtEyePixels(patch,{look:.7,narrow:.4});assert(moved.some((v,i)=>v!==patch.pixels[i]));
    for(let y=0;y<patch.h;y++)for(let x=0;x<patch.w;x++){
     const i=(y*patch.w+x)*4;assert.equal(moved[i+3],255);
