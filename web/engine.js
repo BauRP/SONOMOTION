@@ -1754,16 +1754,91 @@ export function walkArtFootAdjustments(time,kind,pose,body,split){
  const delta=soles.map((x,i)=>clamp(targets[i].x-x-body.footShift,-limit,limit)*weight);
  return {x:split.x,y:split.y,ground:pose.ground,delta};
 }
+// CMU Graphics Lab 07_01.bvh, Z-Y-X forward kinematics, frames 55..186.
+// [support ankle X/Y, swing knee X/Y, swing ankle X/Y], X along travel.
+// Relative changes preserve the authored proportions rather than imposing a new rig.
+const walkArtSwingSamples=[
+ [[6.89,1.38,-2.15,8.03,-4.79,1.44],[6.29,1.10,-2.62,8.16,-5.72,1.76],[5.40,1.04,-3.05,8.35,-6.58,2.18],[4.49,1.06,-1.93,7.88,-6.79,2.70],[3.31,1.07,-.52,7.60,-6.32,3.54],[2.39,1.05,.63,7.71,-5.44,4.13],[1.33,1.05,1.89,8.05,-4.02,4.22],[.41,1.06,2.81,8.33,-2.65,3.85],[-.61,1.07,3.73,8.53,-.69,2.99],[-1.46,1.08,4.22,8.58,1.16,2.16],[-2.55,1.08,4.44,8.58,3.57,1.50],[-3.51,1.20,4.63,8.62,5.29,1.52],[-4.69,1.50,5,8.71,6.25,1.70]],
+ [[6.25,1.70,-2.05,8.38,-4.69,1.50],[5.71,1.42,-2.48,8.46,-5.62,1.78],[5.02,1.35,-2.89,8.63,-6.53,2.20],[3.84,1.38,-2.36,8.37,-7.21,2.82],[2.76,1.40,-1.05,7.97,-6.92,3.59],[1.58,1.41,.43,7.99,-5.80,4.24],[.66,1.45,1.53,8.28,-4.54,4.27],[-.43,1.51,2.77,8.62,-2.66,3.74],[-1.22,1.57,3.61,8.85,-.82,3.01],[-2.27,1.68,4.24,9.11,1.76,2.16],[-3.15,1.74,4.35,9.07,4,1.68],[-4.24,1.87,4.48,8.98,6.32,1.81],[-5.15,2.12,4.70,9.01,6.98,1.97]]
+];
+export function walkArtSwingSample(half,q){
+ if((half!==0&&half!==1)||!Number.isFinite(q))return null;
+ const f=clamp(q)*12,i=Math.min(11,Math.floor(f)),u=f-i,rows=walkArtSwingSamples[half],a=rows[i],b=rows[i+1];
+ const v=a.map((x,j)=>x+(b[j]-x)*u);
+ return {knee:[v[2]-v[0],v[3]-v[1]],ankle:[v[4]-v[0],v[5]-v[1]]};
+}
+// Require a transparent corridor and two attached, identifiable leg regions.
+// Never guess the far leg when the drawing is occluded.
+export function walkArtSwingSplit(rgba,pose){
+ if(!rgba||rgba.length!==160*260*4||!pose||pose.soles.length!==1||!Number.isFinite(pose.ground))return null;
+ for(const y of [174,184,194,204,214]){
+  if(y>=pose.ground-26)continue;
+  const blocked=new Uint8Array(160),top=new Uint16Array(160),bottom=new Int16Array(160).fill(-1);
+  for(let v=y-1;v<260;v++)for(let x=0;x<160;x++){
+   const a=rgba[(v*160+x)*4+3];if(a)blocked[x]=1;
+   if(a>=128){if(v<=y+5)top[x]++;bottom[x]=v;}
+  }
+  let best=null;
+  for(let x=1;x<159;){
+   if(blocked[x]){x++;continue;}const lo=x;while(x<159&&!blocked[x])x++;
+   const width=x-lo;if(width<10)continue;const cut=Math.floor((lo+x)/2);
+   const ends=[-1,-1],tops=[0,0];
+   for(let j=0;j<160;j++){const side=j<cut?0:1;ends[side]=Math.max(ends[side],bottom[j]);tops[side]+=top[j];}
+   if(tops.some(n=>n<12)||ends.some(n=>n<y+12))continue;
+   const plant=ends[0]>ends[1]?0:1,swing=1-plant,lift=ends[plant]-ends[swing];
+   if(Math.abs(ends[plant]-pose.ground)>3||lift<4||lift>48)continue;
+   let sum=0,n=0;
+   for(let j=0;j<160;j++)if((j<cut?0:1)===plant&&bottom[j]>=ends[plant]-3){sum+=j;n++;}
+   if(!n||Math.abs(sum/n-pose.support)>14)continue;
+   const ankleY=ends[swing],kneeY=y<=184&&ankleY>=211?194:null;
+   const candidate={x:cut,y,width,swing,ankleY,kneeY};
+   if(!best||width>best.width)best=candidate;
+  }
+  if(best)return best;
+ }
+ return null;
+}
+export function walkArtSwingAdjustments(time,kind,pose,split){
+ const gait=walkArtGait(kind);
+ if(!gait||!pose||pose.soles.length!==1||!split||!Number.isFinite(split.width)||split.width<10)return null;
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),half=phase>=walkArtHalf?1:0;
+ const q=clamp(half?(phase-walkArtHalf)/(1-walkArtHalf):phase/walkArtHalf),entry=gait.halves[half].entries.find(e=>e.frame===pose.frame);
+ if(!entry||entry.at===0||entry.at===1)return null;
+ const a=walkArtSwingSample(half,entry.at),b=walkArtSwingSample(half,q);
+ // Fade to zero at drawing boundaries as well as at support transfer.
+ const entries=gait.halves[half].entries,i=entries.indexOf(entry);
+ const lo=(entries[i-1].at+entry.at)/2,hi=(entry.at+entries[i+1].at)/2;
+ const weight=walkSmooth((Math.min(q,1-q)-.055)/.11)*walkSmooth(Math.min(q-lo,hi-q)/.035);
+ const limit=Math.min(4,Math.floor(split.width/2)-2),scale=gait.stride/26.415;
+ if(weight<=0||limit<=0)return null;
+ const delta=(key,axis)=>clamp(-(b[key][axis]-a[key][axis])*scale,-limit,limit)*weight;
+ const ankle=[delta('ankle',0),clamp(delta('ankle',1),-3,Math.min(3,Math.max(0,pose.ground-split.ankleY-2)))];
+ const knee=split.kneeY===null?null:[delta('knee',0),clamp(delta('knee',1),-2,2)];
+ return {...split,swingDelta:true,ankle,knee};
+}
+// Continuous offsets, zero at the attachment, constant below the ankle.
+export function walkArtSwingOffset(plan,y){
+ if(!plan||!Number.isFinite(y)||y<=plan.y)return [0,0];
+ const knots=[[plan.y,0,0]];
+ if(plan.knee)knots.push([plan.kneeY,...plan.knee]);
+ knots.push([plan.ankleY,...plan.ankle]);
+ for(let i=1;i<knots.length;i++){
+  const a=knots[i-1],b=knots[i];if(y===b[0])return [b[1],b[2]];
+  if(y<b[0]){const u=(y-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];}
+ }
+ return [...plan.ankle];
+}
 const walkArtFootCache=new WeakMap();
 function walkArtCachedFootSplit(c,image,pose){
- if(pose.soles.length!==2)return null;
+ if(pose.soles.length!==1&&pose.soles.length!==2)return null;
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
   let split=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
-   split=walkArtFootSplit(g.getImageData(0,0,160,260).data,pose);
+   const rgba=g.getImageData(0,0,160,260).data;
+   split=pose.soles.length===2?walkArtFootSplit(rgba,pose):walkArtSwingSplit(rgba,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
   cache.set(pose.frame,split);
  }
@@ -1779,10 +1854,10 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null){
  for(const band of bands){
   // Preserve continuous transforms at band boundaries. For a verified gap
   // below the knees, use two independently translated shoe regions.
-  const draw=(x,w,start,end,shear=0,dx=0)=>{
+  const draw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
    if(end<=start||w<=0)return;
    const top=Math.max(0,start-1),bottom=Math.min(260,end+1),h=bottom-top;
-   g.setTransform(1,0,band.shear+shear,band.scaleY,32+band.xOffset+dx,262-pose.ground+band.yOffset);
+   g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,262-pose.ground+band.yOffset+dy);
    g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
   };
   const end=band.y+band.h;
@@ -1790,6 +1865,19 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null){
   else{
    if(band.y<feet.y)draw(0,160,band.y,feet.y);
    const start=Math.max(band.y,feet.y),pivot=feet.ground;
+   if(feet.swingDelta){
+    for(let i=0;i<2;i++){
+     const x=i?feet.x:0,w=i?160-feet.x:feet.x;
+     if(i!==feet.swing){draw(x,w,start,end);continue;}
+     const cuts=[start,...[feet.knee?feet.kneeY:null,feet.ankleY].filter(y=>y!==null&&y>start&&y<end),end];
+     for(let j=1;j<cuts.length;j++){
+      const a=cuts[j-1],b=cuts[j],h=b-a,p=walkArtSwingOffset(feet,a),q=walkArtSwingOffset(feet,b);
+      const sx=(q[0]-p[0])/h,sy=(q[1]-p[1])/h;
+      draw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a);
+     }
+    }
+    continue;
+   }
    for(let i=0;i<2;i++){
     const x=i?feet.x:0,w=i?160-feet.x:feet.x,d=feet.delta[i],shear=d/Math.max(1,pivot-feet.y);
     draw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y);
@@ -1826,7 +1914,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.translate(x,y);c.scale(-dir,1);
   const face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
   const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
-  const feet=blur>1.5?null:walkArtFootAdjustments(t,identity,pose,body,walkArtCachedFootSplit(c,image,pose));
+  const split=blur>1.5?null:walkArtCachedFootSplit(c,image,pose);
+  const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
   c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
