@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,walkArtPose,walkArtImage} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -26,11 +26,16 @@ export async function loadWalkArt(base,preset){
  }
  for(let k=0;k<6;k++){
   assert.equal(walkArtImage(out,k),out[WALK_ART_ASSETS[k]]);
-  const seen=new Set();for(let f=0;f<600;f++){
-   const p=walkArtPose(f*1.12/600,k);seen.add(p.frame);
+  const gait=walkArtGait(k),seen=new Set();let previous=null;
+  assert(gait.stride>140&&gait.stride<190);assert(Math.abs(gait.unitSpeed*1.12-gait.stride*180/244)<1e-8);
+  for(let f=0;f<=2400;f++){
+   const p=walkArtPose(f*1.12/2400,k);seen.add(p.frame);assert(WALK_ART_SAFE_FRAMES[k].includes(p.frame));
    assert(p.sx>=0&&p.sx+160<=960&&p.sy>=0&&p.sy+260<=1040);
-   assert(p.ground>=247&&p.ground<=256&&p.soles.every(x=>x>=0&&x<=160));assert(p.shift>=0&&p.shift<5);
-  }assert.equal(seen.size,24);assert.deepEqual(walkArtPose(NaN,k),walkArtPose(0,k));
+   assert(p.ground>=247&&p.ground<=256&&p.soles.every(x=>x>=0&&x<=160));assert(Number.isFinite(p.shift)&&Math.abs(p.shift)<25);
+   assert(p.soles.includes(p.support));assert(p.contacts.some(q=>q.x===p.support&&q.alpha===1));assert(p.contacts.every(q=>q.alpha>=0&&q.alpha<=1));
+   if(previous!==null)assert(Math.abs(p.shift-previous)<.2,'continuous root correction');previous=p.shift;
+  }assert.deepEqual([...seen].sort((a,b)=>a-b),WALK_ART_SAFE_FRAMES[k]);assert.deepEqual(walkArtPose(NaN,k),walkArtPose(0,k));
+  assert.deepEqual(walkArtPose(1.12,k),walkArtPose(0,k));
  }
  assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
 }

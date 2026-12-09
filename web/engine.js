@@ -1534,31 +1534,66 @@ export function walkProfile(c,t,hero,kind,accent,steps=null){
 // scene's original clock and apply the measured phase split to the authored keys.
 // Source BVH stays in references; only compact, original drawn images are shipped.
 export const WALK_ART_ASSETS=Object.freeze(["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"]);
-const walkArtUnit=180/244,walkArtUnitSpeed=124*walkArtUnit/walkPeriod,walkArtHalf=66/131;
+const walkArtUnit=180/244,walkArtHalf=66/131;
 const walkArtSoles=[[[252,33,111.5],[252,44],[253,48.5],[252,51.5],[252,56.5],[252,60.5],[252,65.5],[252,70.5],[252,76.5],[252,81.5],[251,91.5],[247,105.5],[252,40.5,119],[252,49],[252,57.5],[252,61.5],[252,66],[252,71],[252,72],[256,105.5],[256,97],[252,87],[256,101],[253,105]],[[252,32.5,113],[252,45],[256,50],[252,47.5],[252,53],[252,59],[252,63.5],[252,68.5],[252,73.5],[252,78.5],[252,63.5],[252,121],[252,34.5,120.5],[252,44.5],[254,58],[252,59],[252,61],[252,63],[252,65],[252,70],[252,75],[252,81],[252,93],[252,101]],[[252,37.5,117],[252,45],[252,56],[252,61.5],[252,64],[252,67],[252,69],[252,74],[252,79.5],[252,84.5],[254,91],[256,97],[252,39,116],[252,53],[252,70.5],[252,66.5],[252,68.5],[252,72],[252,70.5],[252,75.5],[252,80.5],[252,85.5],[252,97.5],[252,109]],[[252,32.5,113],[252,41],[252,42.5],[252,47.5],[252,52.5],[252,59],[252,63.5],[252,68.5],[252,73.5],[252,78.5],[252,58.5],[252,58],[252,34.5,120.5],[252,41.5],[255,61],[252,59],[252,61],[252,63],[252,65],[252,70],[252,75],[252,81],[252,93],[252,101]],[[252,27.5,117],[252,34.5],[252,38],[252,44.5],[252,49.5],[252,56],[252,61],[252,65.5],[252,70.5],[252,74.5],[252,75],[252,75.5],[252,32.5,123.5],[252,40.5],[254,47.5],[252,50],[252,54],[252,59],[252,63],[252,68.5],[252,74],[252,79],[252,78.5],[252,77]],[[253,32,110.5],[252,43.5],[256,56],[253,52],[252,57.5],[252,63],[253,66],[252,70],[252,74.5],[253,78.5],[256,95.5],[256,105.5],[251,38,122],[252,45],[252,48],[252,53.5],[252,58.5],[252,64],[252,69],[252,74],[252,79.5],[253,84.5],[252,94.5],[256,116.5]]];
+// Visually screened decoded drawings. Exclude optical-flow in-betweens
+// with duplicate shoes, split knees or fragments of a third leg.
+export const WALK_ART_SAFE_FRAMES=Object.freeze([
+ [0,1,2,3,4,5,6,9,12,15,16,17,18,21],
+ [0,3,6,7,8,9,12,15,16,17,18,21],
+ [0,3,4,5,6,9,12,15,16,17,21],
+ [0,3,6,7,8,9,12,15,16,17,18,21],
+ [0,3,6,9,12,15,16,17,18,21],
+ [0,3,6,7,8,9,12,13,14,15,16,17,18,21]
+].map(a=>Object.freeze(a)));
+const walkArtGaits=WALK_ART_SAFE_FRAMES.map((safe,kind)=>{
+ const rows=walkArtSoles[kind];
+ const halves=[0,12].map(first=>{
+  const end=first+12;
+  const entries=[...safe.filter(f=>f>=first&&f<end),end].map(f=>{
+   const soles=rows[f%24].slice(1);
+   return {frame:f%24,support:f===first?Math.min(...soles):f===end?Math.max(...soles):soles[0],key:(f-first)/12};
+  });
+  const start=entries[0].support,distance=entries.at(-1).support-start;
+  for(const a of entries){
+   a.at=.55*a.key+.45*(a.support-start)/distance;
+   Object.freeze(a);
+  }
+  return Object.freeze({start,distance,entries:Object.freeze(entries)});
+ });
+ const stride=halves[0].distance+halves[1].distance;
+ return Object.freeze({stride,unitSpeed:stride*walkArtUnit/walkPeriod,halves:Object.freeze(halves)});
+});
+export function walkArtGait(kind){return Number.isInteger(kind)?walkArtGaits[kind]||null:null;}
 export function walkArtImage(images,kind){
  if(!Number.isInteger(kind)||kind<0||kind>=WALK_ART_ASSETS.length)return null;
  const im=images?.[WALK_ART_ASSETS[kind]];return im?.width===960&&im?.height===1040?im:null;
 }
 export function walkArtPose(time,kind){
- if(!Number.isInteger(kind)||kind<0||kind>=WALK_ART_ASSETS.length)return null;
- const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod);
- const key=phase<walkArtHalf?.5*phase/walkArtHalf:.5+.5*(phase-walkArtHalf)/(1-walkArtHalf);
- const frame=Math.min(23,Math.floor(key*24)),p=frame/24;
- const sampled=p<.5?p*2*walkArtHalf:walkArtHalf+(p-.5)*2*(1-walkArtHalf);
- const [ground,...soles]=walkArtSoles[kind][frame];
- // Compensate the subframe translation of the planted shoe. No alpha-blended
- // copies of limbs; all intermediate drawings are prepared offline.
- const shift=Math.max(0,phase-sampled)*walkPeriod*walkArtUnitSpeed;
- return {frame,sx:(frame%6)*160,sy:Math.floor(frame/6)*260,ground,soles,shift};
+ const gait=walkArtGait(kind);if(!gait)return null;
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),second=phase>=walkArtHalf;
+ const q=clamp(second?(phase-walkArtHalf)/(1-walkArtHalf):phase/walkArtHalf),plan=gait.halves[second?1:0],entries=plan.entries;
+ let i=0;while(i+1<entries.length&&q>(entries[i].at+entries[i+1].at)/2)i++;
+ const entry=entries[i],frame=entry.frame,[ground,...soles]=walkArtSoles[kind][frame];
+ const lo=i?(entries[i-1].at+entry.at)/2:0,hi=i+1<entries.length?(entry.at+entries[i+1].at)/2:1;
+ // Match the unequal step lengths without a horizontal jump at transfer.
+ const imbalance=gait.stride*walkArtHalf-gait.halves[0].distance,base=imbalance*(second?1-q:q);
+ const target=plan.start+plan.distance*q;
+ // Bounded subframe adjustment vanishes at drawing boundaries. Discrete
+ // artwork cannot guarantee full foot locking without independent legs.
+ const ease=walkSmooth(Math.min(q-lo,hi-q)/.045),correction=clamp(target-entry.support,-4,4)*ease;
+ const shift=(base+correction)*walkArtUnit;
+ const secondary=soles.length>1?1-walkSmooth(Math.min(q,1-q)/.14):0;
+ return {frame,sx:(frame%6)*160,sy:Math.floor(frame/6)*260,ground,soles,shift,support:entry.support,contacts:soles.map(x=>({x,alpha:x===entry.support?1:secondary}))};
 }
 function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,shadowAlpha=alpha){
  const identity=hero?0:kind,image=walkArtImage(images,identity);
  if(!image){const steps=walkStepPair(t);walkContactInk(c,steps,x,y,k,dir,shadowAlpha);streetWalker(c,x,y,k,t,hero,dir,kind,accent,alpha,blur,steps);return;}
  if(alpha<=0)return;
  const pose=walkArtPose(t,identity),unit=k*walkArtUnit;
- for(const sole of pose.soles){
-  c.save();c.globalAlpha=clamp(shadowAlpha)*.30;c.translate(x-dir*((sole-80)*unit+pose.shift*k),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
+ for(const contact of pose.contacts){
+  if(contact.alpha<=0)continue;
+  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80)*unit+pose.shift*k),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
  }
  c.save();try{
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
@@ -1653,7 +1688,7 @@ function walk(c,w,h,s,t,m,img,p){
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
  const floor=grad(c,0,h*.70,0,h,[[0,'#22476e00'],[.65,'#22476e24'],[1,'#102b4b55']]);rect(c,0,h*.70,w,h*.30,floor);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
- const people=walkLanes.map((lane,i)=>walkTraffic(w,h,t,i,leadScale,walkArtImage(img,lane.kind)?walkArtUnitSpeed:walkUnitSpeed)).filter(a=>a.alpha>0);
+ const people=walkLanes.map((lane,i)=>walkTraffic(w,h,t,i,leadScale,walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed)).filter(a=>a.alpha>0);
  // Occlusion is determined by ground/depth, never by direction or list order.
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
