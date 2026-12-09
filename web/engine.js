@@ -3939,6 +3939,7 @@ export function reactionValue(rule,s){
 }
 // Musical colour mixing is deterministic, with no mutable per-frame state.
 const reactionColorCache=new Map();
+const reactionHexBytes=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,'0'));
 function reactionColorChannels(hex){
  if(typeof hex!=='string')return null;
  let channels=reactionColorCache.get(hex);
@@ -3953,7 +3954,7 @@ export function reactionColor(base,rule,s){
  const a=reactionColorChannels(rule.from),b=reactionColorChannels(rule.to),gain=rule.gain??1;
  if(!a||!b||!Number.isFinite(gain))return base;
  const v=clamp(reactionValue(rule,s)*gain);
- return '#'+a.map((x,i)=>Math.round(x+(b[i]-x)*v).toString(16).padStart(2,'0')).join('');
+ return '#'+reactionHexBytes[Math.round(a[0]+(b[0]-a[0])*v)]+reactionHexBytes[Math.round(a[1]+(b[1]-a[1])*v)]+reactionHexBytes[Math.round(a[2]+(b[2]-a[2])*v)];
 }
 export function waveformPoints(s,w,h,options={}){
  const inputGain=options.gain??1,gain=Number.isFinite(inputGain)?inputGain:0,count=64,points=[];
@@ -4088,19 +4089,22 @@ function visitParticlePositions(s,t,w,h,o,count,visit){
  if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isSafeInteger(count)||count<=0)return;
  const speed=o.speed??.04,angle=o.angle??-Math.PI/2,seed=o.seed??0;
  const amount=boundedEffectAmount(o.response,s);
- const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4;
+ const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4,travelGain=o.travel??.035,sizeGain=o.sizeGain??1,opacity=o.opacity??.4,opacityGain=o.opacityGain??.45;
+ if(![speed,angle,seed,size,spread,travelGain,sizeGain,opacity,opacityGain].every(Number.isFinite))return;
  const wrap=v=>v-Math.floor(v);
- const plan=particleSeedPlan(seed,count),directions=particleDirections(plan,angle,spread,count),pulse=amount*(o.travel??.035)*span;
+ const travelBase=t*speed*span,pulse=amount*travelGain*span,sizeBase=size*span,sizeResponse=1+sizeGain*amount,opacityResponse=opacityGain*amount;
+ if(![travelBase,pulse,sizeBase,sizeResponse,opacityResponse,seed*181].every(Number.isFinite))return;
+ const plan=particleSeedPlan(seed,count),directions=particleDirections(plan,angle,spread,count);
  for(let i=0;i<count;i++){
   const q=plan?plan[i]:particleSeedValues(i+seed*181),direction=directions?.[i],heading=direction?.heading??angle+(q.heading-.5)*spread;
-  const travel=t*speed*span*(.65+.7*q.travel);
+  const travel=travelBase*(.65+.7*q.travel);
   // A bounded oscillating offset reacts to sound, without integrating frame history.
   const cos=direction?.cos??Math.cos(heading),sin=direction?.sin??Math.sin(heading);
   const x=wrap(q.x+(travel+pulse)*cos/w)*w;
   const y=wrap(q.y+(travel+pulse)*sin/h)*h;
-  const r=Math.max(.25,size*span*(.65+.7*q.size)*(1+(o.sizeGain??1)*amount));
-  const alpha=clamp((o.opacity??.4)*(.65+.35*q.alpha)+(o.opacityGain??.45)*amount);
-  visit(x,y,r,alpha,heading,cos,sin);
+  const r=Math.max(.25,sizeBase*(.65+.7*q.size)*sizeResponse);
+  const alpha=clamp(opacity*(.65+.35*q.alpha)+opacityResponse);
+  if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(r)&&Number.isFinite(alpha)&&Number.isFinite(heading))visit(x,y,r,alpha,heading,cos,sin);
  }
 }
 export function particlePositions(s,t,w,h,o,count){
@@ -4162,7 +4166,7 @@ export function layerMotion(a,s,t){
   const v=r.wave==='triangle'?1-4*Math.abs(phase-.5):r.wave==='cosine'?Math.cos(phase*TAU):Math.sin(phase*TAU);
   return v*r.amplitude;
  }
- return {scale:clip(1+reaction('scale','scaleGain')+idle('scale'),.2,3),opacity:clip(finite(a.opacity,1)+reaction('opacity','opacityGain')+idle('opacity')),x:reaction('moveX','moveX')+idle('moveX'),y:reaction('moveY','moveY')+idle('moveY'),rotation:finite(a.rotation)+finite(a.spin)*time+reaction('rotation','rotationGain')+idle('rotation'),signal:legacy};
+ return {scale:clip(finite(1+reaction('scale','scaleGain')+idle('scale'),1),.2,3),opacity:clip(finite(finite(a.opacity,1)+reaction('opacity','opacityGain')+idle('opacity'),1)),x:finite(reaction('moveX','moveX')+idle('moveX')),y:finite(reaction('moveY','moveY')+idle('moveY')),rotation:finite(finite(a.rotation)+finite(a.spin)*time+reaction('rotation','rotationGain')+idle('rotation')),signal:legacy};
 }
 function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal,style=a.type==='text'?textStyle(m,a.field):null;if(style){x+=(style.x??0)*ww/100;y+=(style.y??0)*hh/100;motion.scale*=clamp((style.size??100)/100,.5,2);motion.opacity*=clamp((style.opacity??100)/100);a.font=appearanceFont(style.font)||a.font;}c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=layerMedia(a,imgs);if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout||/[\r\n]/.test(value))drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else if((a.h!==undefined&&(a.size??.05)*h*1.2>hh)||((a.w!==undefined||a.h!==undefined||a.aspectRatio)&&!legacyTextFits(c,value,a,ww,hh,(a.size??.05)*h)))drawLayerText(c,value,{...a,textLayout:{wrap:false}},ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}spectrumLayer(c,s,{...a,spectrum:{reach:.24,thickness:2}},ww,hh,col);break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else legacyLayerLight(c,ww,hh,col,a.aspectRatio);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else legacyLayerParticles(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)),a.aspectRatio);break;}}finally{c.restore();}}}
 
@@ -11405,7 +11409,8 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new RangeError('Invalid render dimensions');
  let baseH=720,baseW=width/height*baseH;
  if(width<height){baseW=720;baseH=height/width*720;}
- if(!Number.isFinite(baseW)||!Number.isFinite(baseH))throw new RangeError('Invalid render aspect ratio');
+ const scaleX=width/baseW,scaleY=height/baseH;
+ if(!Number.isFinite(baseW)||!Number.isFinite(baseH)||!Number.isFinite(scaleX)||!Number.isFinite(scaleY)||scaleX<=0||scaleY<=0)throw new RangeError('Invalid render aspect ratio');
  const adjusted={...signal,previewPerformance:options.preview===true};
  for(const k of renderSignalChannels){
   const gain=ownField(preset.reactivity,k)??1;
@@ -11419,7 +11424,7 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
  ctx.save();
  try{
   activePhotoOpacity=opacity;
-  ctx.setTransform(width/baseW,0,0,height/baseH,0,0);ctx.clearRect(0,0,baseW,baseH);
+  ctx.setTransform(scaleX,0,0,scaleY,0,0);ctx.clearRect(0,0,baseW,baseH);
   (ownField(scenes,preset.scene)||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);
  }finally{
   activePhotoOpacity=previousOpacity;

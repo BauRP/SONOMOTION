@@ -320,6 +320,20 @@ async function loadAssetGroups(tasks,limit=4){
  console.log('Shared caption metric reuse and render dimension guards PASS');
 }
 
+// Invalid shared effects must not feed NaN/Infinity into Canvas.
+{
+ const M=await import('../web/engine.js'),s=M.emptySignal();
+ for(const key of ['speed','angle','seed','size','spread','travel','sizeGain','opacity','opacityGain']){
+  for(const value of [NaN,Infinity,-Infinity])assert.deepEqual(M.particlePositions(s,1,640,360,{[key]:value},40),[]);
+ }
+ assert.deepEqual(M.particlePositions(s,1e308,640,360,{speed:1e308},40),[]);
+ const motion=M.layerMotion({spin:1e308,signal:'bass',moveX:1e308,animation:{moveX:{period:4,amplitude:1e308,wave:'cosine'}}},{bass:1},1e308);
+ assert(Object.values(motion).every(Number.isFinite));
+ assert.throws(()=>M.render({}, {}, {}, s,0,Number.MIN_VALUE,Number.MIN_VALUE),RangeError);
+ for(const v of [0,.1,.5,.999,1]){s.bass=v;assert.equal(M.reactionColor('#ffffff',{from:'#ABCDEF',to:'#123456',channel:'bass'},s),'#'+[171,205,239].map((a,i)=>Math.round(a+([18,52,86][i]-a)*v).toString(16).padStart(2,'0')).join(''));}
+ console.log('Shared finite effects and colour conversion PASS');
+}
+
 // Nested render failures must not leak one frame's photo opacity into another.
 {
  const M=await import('../web/engine.js'),image={width:8,height:8},images={photo:image,alias:image};
