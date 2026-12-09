@@ -1632,6 +1632,34 @@ export function walkArtFacePlan(time,kind,pose,offset=0){
  const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
  return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset),brow:walkArtBrowMotion(time,kind,offset),mouth:walkArtMouthMotion(time,kind,offset)};
 }
+// Fade only an expression whose corresponding patch is absent in the adjacent
+// drawing. Walking time selects the drawing, not the independent face clock.
+// Shared patches retain the expression; blink timing is unchanged.
+export function walkArtFaceTransition(time,kind,pose,face,cell,getCell){
+ if(!face||!cell||!Number.isFinite(time)||typeof getCell!=='function')return face;
+ const gait=walkArtGait(kind);if(!gait||!pose)return face;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
+ const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
+ const q=clamp((phase-base)/span),entries=gait.halves[half].entries;
+ const i=entries.findIndex(e=>e.frame===pose.frame);if(i<0)return face;
+ const e=entries[i],lo=i?(entries[i-1].at+e.at)/2:0,hi=i+1<entries.length?(entries[i+1].at+e.at)/2:1;
+ const weights={eye:1,brow:1,mouth:1},active={
+  eye:cell.eye&&(Math.abs(face.motion.look)>.005||face.motion.narrow>.005),
+  brow:cell.brow&&(Math.abs(face.brow.lift)>.005||Math.abs(face.brow.tilt)>.005),
+  mouth:cell.mouth&&Math.abs(face.mouth.curve)>.005
+ };
+ if(!Object.values(active).some(Boolean))return face;
+ for(const [edge,dir] of [[lo,-1],[hi,1]]){
+  const distance=Math.abs(q-edge)*span*walkPeriod,fade=.024;
+  if(distance>=fade)continue;
+  const other=walkArtPose(walkFrac(base+edge*span+dir*1e-7)*walkPeriod,kind);
+  if(!other||other.frame===pose.frame)continue;
+  const next=getCell(other);
+  for(const key of ['eye','brow','mouth'])if(active[key]&&!next?.[key])weights[key]=Math.min(weights[key],walkSmooth(distance/fade));
+ }
+ return {...face,motion:{look:face.motion.look*weights.eye,narrow:face.motion.narrow*weights.eye},
+  brow:{lift:face.brow.lift*weights.brow,tilt:face.brow.tilt*weights.brow},mouth:{curve:face.mouth.curve*weights.mouth}};
+}
 // Animate the original eye pixels only in a fully opaque, contrast-checked patch.
 const walkEyePatchW=9,walkEyePatchH=7;
 export function walkArtEyePatch(rgba,kind,pose){
@@ -1918,10 +1946,20 @@ const walkArtArmGuides=[
 // relative to their own shoulder. [left elbow X/Y, left wrist X/Y,
 // right elbow X/Y, right wrist X/Y]. Endpoint drift is removed for looping.
 const walkArtArmSamples=[[-1.99,-4.54,-3.03,-7.69,.58,-5.02,3.10,-7.18],[-2.15,-4.46,-3.38,-7.56,.68,-5.01,3.24,-7.13],[-2.19,-4.45,-3.48,-7.53,.55,-5.04,3.05,-7.23],[-2.07,-4.51,-3.24,-7.64,.33,-5.08,2.72,-7.43],[-1.76,-4.64,-2.63,-7.86,.12,-5.12,2.30,-7.68],[-1.35,-4.78,-1.83,-8.07,.02,-5.15,1.98,-7.88],[-.78,-4.90,-.68,-8.22,-.23,-5.16,1.46,-8.07],[-.24,-4.95,.48,-8.21,-.49,-5.14,1,-8.16],[.39,-4.93,1.86,-7.95,-.87,-5.09,.43,-8.20],[.90,-4.85,2.84,-7.59,-1.21,-5.02,-.04,-8.18],[1.48,-4.69,3.92,-6.98,-1.55,-4.94,-.61,-8.17],[1.83,-4.56,4.52,-6.51,-1.77,-4.88,-1.08,-8.17],[2.08,-4.46,4.97,-6.07,-1.99,-4.80,-1.56,-8.13],[2.06,-4.47,5.03,-5.89,-1.95,-4.83,-1.84,-8.18],[1.92,-4.53,4.91,-5.89,-1.79,-4.90,-1.96,-8.23],[1.55,-4.66,4.45,-6.19,-1.55,-4.98,-1.86,-8.29],[1.27,-4.75,4.03,-6.56,-1.38,-5.03,-1.62,-8.34],[.94,-4.84,3.37,-7.11,-1.19,-5.08,-1.19,-8.40],[.66,-4.90,2.69,-7.56,-1.02,-5.11,-.66,-8.42],[.21,-4.94,1.77,-7.91,-.60,-5.16,.17,-8.41],[-.26,-4.94,.83,-8.11,-.37,-5.16,.87,-8.28],[-.84,-4.88,-.36,-8.18,-.01,-5.14,1.75,-8.01],[-1.27,-4.78,-1.29,-8.11,.30,-5.10,2.39,-7.74],[-1.67,-4.66,-2.28,-7.92,.58,-5.05,2.99,-7.38],[-1.90,-4.58,-2.81,-7.77,.78,-5.01,3.35,-7.15]];
+// Correct endpoint drift once and use periodic, shape-preserving Hermite
+// interpolation. The measured keys stay exact and velocities agree at the loop.
+const walkArtArmLoop=walkArtArmSamples.slice(0,24).map((row,i)=>row.map((v,j)=>v-i/24*(walkArtArmSamples[24][j]-walkArtArmSamples[0][j])));
+const walkArtArmTangents=walkArtArmLoop.map((row,i)=>row.map((v,j)=>{
+ const before=v-walkArtArmLoop[(i+23)%24][j],after=walkArtArmLoop[(i+1)%24][j]-v;
+ return before*after>0?2*before*after/(before+after):0;
+}));
 export function walkArtArmSample(phase){
  if(!Number.isFinite(phase))return null;
- const p=walkFrac(phase),f=p*24,i=Math.min(23,Math.floor(f)),u=f-i,rows=walkArtArmSamples;
- return rows[i].map((v,j)=>v+(rows[i+1][j]-v)*u-p*(rows[24][j]-rows[0][j]));
+ const f=walkFrac(phase)*24,i=Math.min(23,Math.floor(f)),n=(i+1)%24,u=f-i,u2=u*u,u3=u2*u;
+ return walkArtArmLoop[i].map((a,j)=>{
+  const b=walkArtArmLoop[n][j],m=walkArtArmTangents[i][j],q=walkArtArmTangents[n][j];
+  return clamp((2*u3-3*u2+1)*a+(u3-2*u2+u)*m+(-2*u3+3*u2)*b+(u3-u2)*q,Math.min(a,b),Math.max(a,b));
+ });
 }
 export function walkArtArmVisibility(rgba,kind,pose){
  const guides=walkArtArmGuides[kind]?.[pose?.frame];
@@ -2856,9 +2894,10 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
  c.save();try{
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
   c.translate(x,y);c.scale(-dir,1);
-  const face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
+  let face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
   const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
   const cell=blur>1.5?null:walkArtCachedCell(c,image,identity,pose),split=cell?.split;
+  if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
   const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
   c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow,cell?.forearms,cell?.mouth,faceTime,identity,faceOffset),-112*unit,-262*unit,224*unit,280*unit);

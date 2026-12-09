@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -139,6 +139,34 @@ export async function loadWalkArt(base,preset){
  assert(separatedCells>0,'at least one actual contact drawing has separate shoes');
  assert(armCells>0&&dualArmCells>0,'actual atlas contains visible single and paired wrist guides');
  assert.deepEqual(walkArtArmSample(0),walkArtArmSample(1));assert.equal(walkArtArmSample(NaN),null);
+ // Measured arm bounds and continuous velocity, including the cycle seam.
+ for(let i=0;i<24;i++){
+  const a=walkArtArmSample(i/24),b=walkArtArmSample((i+1)/24),h=1e-7,t=i/24;
+  const l=walkArtArmSample(t-h),r=walkArtArmSample(t+h);
+  for(let j=0;j<8;j++)assert(Math.abs((a[j]-l[j])/h-(r[j]-a[j])/h)<.01);
+  for(let f=0;f<=20;f++)walkArtArmSample((i+f/20)/24).forEach((v,j)=>assert(v>=Math.min(a[j],b[j])-1e-9&&v<=Math.max(a[j],b[j])+1e-9));
+ }
+ // Only a disappearing expression is faded; the blink remains independent.
+ for(let k=0;k<6;k++){
+  const gait=walkArtGait(k),all={eye:true,brow:true,mouth:true};
+  const face={close:.6,motion:{look:.5,narrow:.3},brow:{lift:.4,tilt:.1},mouth:{curve:.4}};
+  for(let half=0;half<2;half++){
+   const base=half?66/131:0,span=half?65/131:66/131,entries=gait.halves[half].entries;
+   for(let i=0;i<entries.length-1;i++){
+    if(entries[i].frame===entries[i+1].frame)continue;
+    const t=(base+span*(entries[i].at+entries[i+1].at)/2)*1.12;
+    for(const dir of [-1,1]){
+     const time=t+dir*1e-6,pose=walkArtPose(time,k);
+     const faded=walkArtFaceTransition(time,k,pose,face,all,()=>({}));
+     assert(faded.motion.look<.001&&faded.brow.lift<.001&&faded.mouth.curve<.001);
+     assert.equal(faded.close,face.close);
+     assert.deepEqual(walkArtFaceTransition(time,k,pose,face,all,()=>all),face);
+     const only=walkArtFaceTransition(time,k,pose,face,all,()=>({eye:true,mouth:true}));
+     assert.equal(only.motion.look,face.motion.look);assert.equal(only.mouth.curve,face.mouth.curve);assert(only.brow.lift<.001);
+    }
+   }
+  }
+ }
  for(let k=0;k<6;k++){
   assert.equal(walkArtImage(out,k),out[WALK_ART_ASSETS[k]]);
   const gait=walkArtGait(k),seen=new Set();let previous=null,previousBody=null;
