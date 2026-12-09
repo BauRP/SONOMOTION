@@ -1965,10 +1965,26 @@ export function walkArtArmPlan(time,kind,pose,visible){
 }
 function walkArtArmAxis(plan,x,y,vertical){
  if(!plan||y<=plan.top||y>=plan.bottom||!Number.isFinite(x)||!Number.isFinite(y))return 0;
- const side=x<plan.pivot?0:1,a=plan.arms[side];if(!a)return 0;
+ const side=x<plan.pivot?0:1,a=plan.arms[side];if(!a||y>= (a.stopY??plan.bottom))return 0;
  const elbow=vertical?a.elbowV:a.elbow,wrist=vertical?a.wristV:a.wrist;
  const edge=y<=a.elbowY?elbow*(y-plan.top)/(a.elbowY-plan.top):y<=a.y?elbow+(wrist-elbow)*(y-a.elbowY)/(a.y-a.elbowY):wrist*(plan.bottom-y)/(plan.bottom-a.y);
- return edge*clamp(side?(x-plan.pivot)/(160-plan.pivot):(plan.pivot-x)/plan.pivot);
+ const taper=Number.isFinite(a.stopY)?clamp((a.stopY-y)/Math.max(1,a.stopY-a.taperY)):1;
+ return edge*taper*clamp(side?(x-plan.pivot)/(160-plan.pivot):(plan.pivot-x)/plan.pivot);
+}
+// Retain bounded upper-arm motion above the isolated forearm attachment.
+// Its offset is exactly zero at the attachment and on the torso centre.
+export function walkArtUpperArmPlan(plan,independent){
+ if(!plan||!Array.isArray(independent)||!independent.length)return plan;
+ const arms=plan.arms.map((a,side)=>{
+  const r=independent.find(p=>p.side===side);
+  if(!r||!a)return a;
+  if(!Number.isFinite(r.y)||r.y<=plan.top+8||r.y>=plan.bottom)return null;
+  const taperY=Math.max(plan.top+4,r.y-12);
+  return {...a,stopY:r.y,taperY};
+ });
+ if(!arms.some(Boolean))return null;
+ const knots=[...new Set([...plan.knots,...arms.filter(Boolean).flatMap(a=>Number.isFinite(a.stopY)?[a.taperY,a.stopY]:[])])].sort((a,b)=>a-b);
+ return {...plan,arms,knots};
 }
 export function walkArtArmOffset(plan,x,y){return walkArtArmAxis(plan,x,y,false);}
 export function walkArtArmVertical(plan,x,y){return walkArtArmAxis(plan,x,y,true);}
@@ -2707,8 +2723,7 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
   image=forearms.base;pose={...pose,sx:0,sy:0};
   // Every removed region must be drawn, including an inactive opposite arm.
   for(const r of forearms.layers)if(!independent.some(p=>p.side===r.side))independent.push({...r,dx:0,v:0});
-  arms={...arms,arms:arms.arms.map((a,i)=>independent.some(p=>p.side===i)?null:a)};
-  if(!arms.arms.some(Boolean))arms=null;
+  arms=walkArtUpperArmPlan(arms,independent);
  }
  for(const band of bands){
   // Preserve continuous transforms at band boundaries. For a verified gap
@@ -2722,18 +2737,18 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
     if(part)g.drawImage(part,x,top-feet.origin,w,h,x,top,w,h);
     else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
    };
-   if(part){
+   {
     const rows=walkArtStripRows(start,end,band.scaleY+vertical,offset);
-    // Use the same joint displacement at both sides of each seam.
-    if(rows&&feet.swingDelta&&part===feet.parts?.[feet.swing]){
+    // Use the same joint displacement at both sides of each seam, including
+    // the transparent straight split. Every ordinary band owns its rows too.
+    const swing=feet?.swingDelta&&start>=feet.y&&(part?part===feet.parts?.[feet.swing]:w<160&&(feet.swing===0?x===0:x===feet.x));
+    if(rows&&swing){
      const base=262-pose.ground+band.yOffset;
      rows[0]=walkArtRoundRow(start*band.scaleY+base+walkArtSwingOffset(feet,start)[1]);
      rows[1]=walkArtRoundRow(end*band.scaleY+base+walkArtSwingOffset(feet,end)[1]);
     }
     walkArtStripClip(g,rows,paint);
-   }else if(feet?.parts&&end===feet.y){
-    walkArtStripClip(g,walkArtStripRows(start,end,band.scaleY+vertical,offset),paint,false,true);
-   }else paint();
+   }
   };
   const draw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
    if(arms&&x===0&&w===160&&!shear&&!dx&&!vertical&&!dy&&start<arms.bottom&&end>arms.top){

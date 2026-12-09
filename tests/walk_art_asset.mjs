@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -322,6 +322,22 @@ export async function loadWalkArt(base,preset){
    assert.equal(regions.length,2);
    for(const r of regions)assert(r.y===110&&r.gap>=6);
    const arm={elbowY:110,y:143,elbow:2,wrist:5,elbowV:1,wristV:2};
+   // Detached forearm keeps the exact shared attachment while its upper
+   // arm still follows the original motion above it.
+   const upper=walkArtUpperArmPlan({pivot:80,top:78,bottom:173,arms:[arm,arm],knots:[78,110,143,173]},[{side:0,y:110}]);
+   assert(upper&&upper.arms[0].stopY===110&&upper.arms[1]===arm);
+   assert(Math.abs(walkArtArmOffset(upper,40,95))>0);
+   assert.equal(walkArtArmOffset(upper,40,110),0);
+   assert.equal(walkArtArmVertical(upper,40,110),0);
+   assert.equal(walkArtArmOffset(upper,40,130),0);
+   assert.equal(walkArtArmOffset(upper,80,95),0);
+   for(const m of walkArtArmMesh(upper,78,173)){
+    const corners=m.triangle===1?[[m.x0,m.y0],[m.x1,m.y0],[m.x1,m.y1]]:m.triangle===2?[[m.x0,m.y0],[m.x1,m.y1],[m.x0,m.y1]]:[[m.x0,m.y0],[m.x1,m.y0],[m.x0,m.y1],[m.x1,m.y1]];
+    for(const [x,y] of corners){
+     assert(Math.abs(m.sx*x+m.sy*y+m.offset-walkArtArmOffset(upper,x,y))<1e-8);
+     assert(Math.abs(m.vx*x+m.vy*y+m.vOffset-walkArtArmVertical(upper,x,y))<1e-8);
+    }
+   }
    const plans=walkArtForearmPlan({pivot:80,top:78,bottom:173,arms:[arm,arm]},regions);
    assert.equal(plans.length,2);
    for(const p of plans){
