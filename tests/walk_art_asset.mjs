@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -61,7 +61,29 @@ export async function loadWalkArt(base,preset){
   }
   assert.deepEqual(walkArtContactPlan(NaN,k),walkArtContactPlan(0,k));
   assert.deepEqual(walkArtContactPlan(period,k),walkArtContactPlan(0,k));
+  let beforeError=0,afterError=0,beforeJump=0,afterJump=0,previousCuff=null,changes=0;
+  for(let f=0;f<=2400;f++){
+   const time=f*1.12/2400,pose=walkArtPose(time,k),body=walkArtBodyPlan(time,k,pose),cuff=walkArtCuffPlan(time,k,pose,body),bands=walkArtSleeveBands(time,k,pose,body);
+   assert(cuff&&cuff.y>88&&cuff.y<183&&Math.abs(cuff.delta)<=9);assert(bands.length>=6&&bands.length<=7);
+   assert(Math.abs(cuff.corrected-cuff.target)<=Math.abs(cuff.original-cuff.target)+1e-9);
+   beforeError+=Math.abs(cuff.original-cuff.target);afterError+=Math.abs(cuff.corrected-cuff.target);
+   for(let j=0;j<bands.length;j++){
+    const a=bands[j];assert(a.h>0&&Number.isFinite(a.shear)&&Math.abs(a.shear)<.85);
+    if(j){const b=bands[j-1],y=a.y;assert(Math.abs(b.y+b.h-y)<1e-9);assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);}
+   }
+   assert.equal(bands[0].y,0);assert.equal(bands.at(-1).y+bands.at(-1).h,260);
+   const wrist=bands.find(a=>cuff.y>=a.y&&cuff.y<=a.y+a.h);
+   assert(Math.abs(cuff.x+wrist.shear*cuff.y+wrist.xOffset-cuff.corrected)<1e-8);
+   for(const y of [32,220,pose.ground]){
+    const a=bands.find(v=>y>=v.y&&y<=v.y+v.h),b=body.bands.find(v=>y>=v.y&&y<=v.y+v.h);
+    assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);
+   }
+   if(previousCuff&&previousCuff.frame!==pose.frame){beforeJump+=Math.abs(cuff.original-previousCuff.original);afterJump+=Math.abs(cuff.corrected-previousCuff.corrected);changes++;}
+   previousCuff={...cuff,frame:pose.frame};
+  }
+  assert(afterError<beforeError);assert(afterJump<beforeJump);assert(changes>0);
+  assert.deepEqual(walkArtCuffPlan(1.12,k),walkArtCuffPlan(0,k));
   let peak=0,prev=0;for(let f=0;f<=16000;f++){const b=walkArtBlink(f/1000,k);assert(b>=0&&b<=1);if(f)assert(Math.abs(b-prev)<.025);prev=b;peak=Math.max(peak,b);}assert.equal(peak,1);
  }
- assert.deepEqual(walkArtContactPlan(0,6),[]);assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
+ assert.equal(walkArtCuffPlan(0,6),null);assert.deepEqual(walkArtContactPlan(0,6),[]);assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
 }

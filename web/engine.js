@@ -1677,14 +1677,59 @@ export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
  }
  return {bands,footShift,target,support:pose.support,source:src,goal,recorded};
 }
+// Approximate visible sleeve/cuff anchor coordinates hand-annotated on the
+// existing 160x260 cells, in the exact order of WALK_ART_SAFE_FRAMES.
+// Follow the rear/near cuff; when occluded, use the visible sleeve endpoint.
+// These are image-registration guides, not independently rigged hand bones.
+const walkArtCuffs=[
+ [[102,148],[97,148],[97,148],[89,148],[87,149],[87,146],[86,145],[74,129],[113,148],[89,150],[88,148],[91,149],[92,151],[104,146]],
+ [[105,150],[65,146],[94,146],[69,136],[75,135],[75,129],[109,151],[96,149],[98,150],[98,150],[84,149],[76,130]],
+ [[104,142],[76,142],[78,142],[82,143],[64,138],[116,139],[105,143],[70,143],[81,144],[84,145],[113,142]],
+ [[105,150],[65,146],[94,146],[69,136],[75,135],[75,129],[109,151],[96,149],[98,150],[98,150],[84,149],[76,130]],
+ [[48,140],[65,144],[69,145],[55,133],[45,141],[67,145],[69,146],[71,146],[70,145],[54,137]],
+ [[102,149],[89,146],[65,135],[69,133],[70,131],[78,129],[116,146],[111,147],[99,147],[96,148],[90,148],[94,147],[69,147],[76,130]]
+];
+const walkArtCuffTracks=walkArtCuffs.map((points,kind)=>{
+ const track=walkArtBodyTracks[kind],byFrame=Object.fromEntries(WALK_ART_SAFE_FRAMES[kind].map((f,i)=>[f,points[i]]));
+ return {byFrame,keys:track.keys.map((key,i)=>{
+  const f=i===track.keys.length-1?WALK_ART_SAFE_FRAMES[kind][0]:WALK_ART_SAFE_FRAMES[kind][i];
+  const [x,y]=byFrame[f];return {at:key.at,x:x-track.byFrame[f][1],y};
+ })};
+});
+export function walkArtCuffPlan(time,kind,pose=walkArtPose(time,kind),body=walkArtBodyPlan(time,kind,pose)){
+ const track=walkArtCuffTracks[kind];if(!track||!pose||!body||!track.byFrame[pose.frame])return null;
+ const [x,y]=track.byFrame[pose.frame],phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),keys=track.keys;
+ let i=0;while(i+1<keys.length-1&&phase>keys[i+1].at)i++;
+ const a=keys[i],b=keys[i+1],u=walkSmooth((phase-a.at)/(b.at-a.at));
+ const band=body.bands.find(v=>y>=v.y&&y<=v.y+v.h);
+ const original=x+band.shear*y+band.xOffset,target=body.goal[1]+a.x+(b.x-a.x)*u;
+ // A bounded continuous deformation, zero at shoulder/upper leg.
+ // Keep the existing silhouette and all original artwork opaque.
+ const delta=clamp(target-original,-9,9);
+ return {x,y,original,target,delta,corrected:original+delta};
+}
+export function walkArtSleeveBands(time,kind,pose,body){
+ const cuff=walkArtCuffPlan(time,kind,pose,body);if(!cuff)return body.bands;
+ const {y,delta}=cuff,top=88,bottom=183;
+ const offset=v=>v<=top||v>=bottom?0:v<=y?delta*(v-top)/(y-top):delta*(bottom-v)/(bottom-y);
+ const out=[];
+ for(const band of body.bands){
+  const start=band.y,end=start+band.h,cuts=[start,...[top,y,bottom].filter(v=>v>start&&v<end),end];
+  for(let i=0;i+1<cuts.length;i++){
+   const p=cuts[i],q=cuts[i+1],h=q-p,d0=offset(p),d1=offset(q),shear=(d1-d0)/h;
+   out.push({...band,y:p,h,shear:band.shear+shear,xOffset:band.xOffset+d0-shear*p});
+  }
+ }
+ return out;
+}
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
- for(const band of body.bands){
+ for(const band of bands){
   g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
   // Identical endpoints on adjacent bands; extend the source by one row
   // at the join to avoid a raster crack, without crossing the atlas cell.
@@ -1719,7 +1764,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
   c.translate(x,y);c.scale(-dir,1);
   const face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face),-112*unit,-262*unit,224*unit,280*unit);
+  const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
