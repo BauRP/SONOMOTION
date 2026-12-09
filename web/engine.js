@@ -2430,7 +2430,43 @@ export function walkArtDigitOffset(plan,y){
  return [d[0]*q||0,d[1]*q||0];
 }
 
-export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
+// Fade optional local gestures when neighboring artwork loses visible
+// geometry. Preserve the ordinary wrist/forearm gait.
+export function walkArtHandTransition(time,kind,pose,layers,getLayers){
+ if(!Number.isFinite(time)||!pose||!layers?.length||typeof getLayers!=='function')return null;
+ const gait=walkArtGait(kind);if(!gait||!layers.some(r=>r.hand))return null;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),fade=.024;
+ let weights=null;
+ for(let half=0;half<2;half++){
+  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,entries=gait.halves[half].entries;
+  for(let i=1;i<entries.length;i++){
+   const a=entries[i-1],b=entries[i];if(a.frame===b.frame)continue;
+   const edge=base+span*(a.at+b.at)/2,distance=Math.abs(phase-edge)*walkPeriod;
+   if(distance>=fade||(pose.frame!==a.frame&&pose.frame!==b.frame))continue;
+   const other=walkArtPose((edge+(pose.frame===a.frame?1:-1)*1e-7)*walkPeriod,kind);
+   if(!other||other.frame===pose.frame)continue;
+   const adjacent=getLayers(other)||[],w=walkSmooth(distance/fade);
+   weights??=[{hand:1,digits:1},{hand:1,digits:1}];
+   for(const r of layers){
+    const target=weights[r.side];if(!target||!r.hand)continue;
+    const n=adjacent.find(q=>q.side===r.side&&q.hand);
+    if(!n){target.hand=Math.min(target.hand,w);target.digits=Math.min(target.digits,w);continue;}
+    const p=r.digits||(r.digit?[r.digit]:[]),q=n.digits||(n.digit?[n.digit]:[]);
+    const matches=p.length===q.length&&p.every((g,j)=>{
+     const h=q[j];
+     return Boolean(g.mid)===Boolean(h.mid)&&
+      Math.abs((g.root[0]-r.wrist[0])-(h.root[0]-n.wrist[0]))<=3&&
+      Math.abs((g.root[1]-r.wrist[1])-(h.root[1]-n.wrist[1]))<=2&&
+      Math.abs((g.tip.y-g.root[1])-(h.tip.y-h.root[1]))<=2;
+    });
+    if(!matches)target.digits=Math.min(target.digits,w);
+   }
+  }
+ }
+ return weights;
+}
+
+export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0,detailWeights=null){
  if(!plan||!regions?.length)return [];
  const out=[];
  for(const r of regions){
@@ -2444,14 +2480,15 @@ export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
   if(!rigid)continue;
   [dx,v]=rigid;
   // A radial target may be rejected without falling back to torso stretching.
-  const angle=walkArtHandMotion(time,kind,r.side,offset)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
+  const detail=detailWeights?.[r.side];
+  const angle=walkArtHandMotion(time,kind,r.side,offset)*clamp(Number.isFinite(plan.weight)?plan.weight:0)*(detail?.hand??1);
   const handDelta=walkArtHandDelta(r.wrist,r.hand,angle,r.gap-3-Math.hypot(dx,v));
   const parent={...r,dx,v,handDelta},guides=r.digits|| (r.digit?[r.digit]:[]);
   const clearance=r.gap-3-Math.hypot(dx,v)-(handDelta?Math.hypot(...handDelta):0);
   // Each branch has a separate phase, while its displacement and neighboring
   // clearance are constrained after the common wrist deformation.
   const digitBends=[],digitDeltas=guides.map((g,i)=>{
-   const angle=walkArtHandMotion(time,kind,r.side,offset+1.31+i*2.07)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
+   const angle=walkArtHandMotion(time,kind,r.side,offset+1.31+i*2.07)*clamp(Number.isFinite(plan.weight)?plan.weight:0)*(detail?.digits??1);
    const bend=walkArtDigitBend(g,angle,clearance,parent);digitBends.push(bend);
    return bend?bend.tip:walkArtDigitInheritedDelta(g,angle,clearance,parent);
   });
@@ -2939,11 +2976,11 @@ function walkArtCachedCell(c,image,kind,pose){
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null,handTime=NaN,handKind=-1,handOffset=0){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null,handTime=NaN,handKind=-1,handOffset=0,detailWeights=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
- const independent=walkArtForearmPlan(arms,forearms?.layers,handTime,handKind,handOffset);
+ const independent=walkArtForearmPlan(arms,forearms?.layers,handTime,handKind,handOffset,detailWeights);
  if(independent.length){
   image=forearms.base;pose={...pose,sx:0,sy:0};
   // Every removed region must be drawn, including an inactive opposite arm.
@@ -3090,7 +3127,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
   const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow,cell?.forearms,cell?.mouth,faceTime,identity,faceOffset),-112*unit,-262*unit,224*unit,280*unit);
+  const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow,cell?.forearms,cell?.mouth,faceTime,identity,faceOffset,detailWeights),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
