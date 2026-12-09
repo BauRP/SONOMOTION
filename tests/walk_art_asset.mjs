@@ -553,7 +553,9 @@ export async function loadWalkArt(base,preset){
     if(Math.abs(m.lift)>.005)browActive++;browPrev=m;
    }
    assert(browActive>0);
-   assert.deepEqual(walkArtBrowMotion(0,k),walkArtBrowMotion(22,k));
+   // Decimal offsets need not round identically after subtracting one period.
+   const browStart=walkArtBrowMotion(0,k),browEnd=walkArtBrowMotion(22,k);
+   for(const key of ['lift','tilt'])assert(Math.abs(browStart[key]-browEnd[key])<1e-12);
    const lips=new Uint8ClampedArray(160*260*4);
    for(let i=0;i<lips.length;i+=4){lips.set(face.skin,i);lips[i+3]=255;}
    assert.equal(walkArtMouthPatch(lips,k,pose),null);
@@ -578,7 +580,7 @@ export async function loadWalkArt(base,preset){
     if(lipPrev)assert(Math.abs(m.curve-lipPrev.curve)<.04);
     if(Math.abs(m.curve)>.005)lipActive++;lipPrev=m;
    }
-   assert(lipActive>0);assert.deepEqual(walkArtMouthMotion(0,k),walkArtMouthMotion(22,k));
+   assert(lipActive>0);assert(Math.abs(walkArtMouthMotion(0,k).curve-walkArtMouthMotion(22,k).curve)<1e-12);
    // Linked expression follows the same absolute clock and closed-mouth
    // event, rather than a second unrelated facial animation.
    let previous=null,linked=0;

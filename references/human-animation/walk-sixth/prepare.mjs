@@ -72,6 +72,56 @@ export function prepare(source){
  const endpointError=round(Math.max(...keys.map(k=>Math.hypot(endpoint[k][0]-closure[k][0],endpoint[k][1]-closure[k][1]))));
  return {schema:1,source:'../cmu/07_01.bvh',sourceAttribution:'CMU Graphics Lab Motion Capture Database, NSF EIA-0196217',sourceFrames:count,channelCount:channels,frameTime:dt,firstFrame:first,lastFrame:last,contactFrame:121,contactSplit:66/131,rootTravel:round(distance),heading:u.map(round),floor:round(floor),scale,cell:[160,260],grid:[6,4],boneChecks,maxBoneError,endpointError,samples};
 }
+// Close the measured side-view cycle and retarget the two projected legs.
+// No runtime or source BVH changes. The toe marker is not a raster sole.
+export function closeWalkCycle(data){
+ const N=24,src=data.samples,scale=data.scale,keys=Object.keys(src[0].joints),round=x=>Math.round(x*10000)/10000;
+ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+ const lerp=(a,b,t)=>a+(b-a)*t,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const median=a=>{a=a.slice().sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.ceil((a.length-1)/2)])/2;};
+ const drift=Object.fromEntries(keys.map(k=>[k,src[N].joints[k].map((v,i)=>v-src[0].joints[k][i])]));
+ const samples=src.map((s,j)=>({phase:j/N,sourceFrame:s.sourceFrame,rootTravel:s.rootTravel,joints:Object.fromEntries(keys.map(k=>[k,s.joints[k].map((v,i)=>v-drift[k][i]*j/N)])),contacts:{}}));
+ const lengths={},metrics={};
+ for(const side of ['Left','Right']){
+  const upper=side+'UpLeg',knee=side+'Leg',ankle=side+'Foot',toe=side+'ToeBase';
+  const l1=median(samples.slice(0,N).map(s=>dist(s.joints[upper],s.joints[knee])));
+  const l2=median(samples.slice(0,N).map(s=>dist(s.joints[knee],s.joints[ankle])));
+  const foot=median(samples.slice(0,N).map(s=>dist(s.joints[ankle],s.joints[toe])));
+  lengths[side]=[l1,l2,foot];
+  // Flat stance excludes heel strike and toe-off. Feather into the swing.
+  const [start,end]=side==='Left'?[3,10]:[15,22];
+  const anchorX=median(samples.slice(start,end+1).map(s=>s.joints[toe][0]-s.rootTravel*scale));
+  const anchorY=median(samples.slice(start,end+1).map(s=>s.joints[toe][1]));
+  let before=0,after=0,maxReachError=0,maxBoneError=0,maxCorrection=0;
+  for(let j=0;j<=N;j++){
+   const s=samples[j],p=s.joints,H=p[upper],K=p[knee],A=p[ankle],T=p[toe];
+   const w=smooth((j-start+2)/2)*smooth((end+2-j)/2);
+   const fdx=T[0]-A[0],fdy=T[1]-A[1],fl=Math.hypot(fdx,fdy);
+   if(fl<1e-8)throw Error('Invalid foot');
+   const fx=fdx*foot/fl,fy=fdy*foot/fl;
+   const tx=lerp(T[0],anchorX+s.rootTravel*scale,w),ty=lerp(T[1],anchorY,w);
+   const ax=tx-fx,ay=ty-fy,dx=ax-H[0],dy=ay-H[1],r=Math.hypot(dx,dy);
+   if(r<1e-8)throw Error('Invalid leg');
+   const reach=Math.max(Math.abs(l1-l2)+1e-6,Math.min(l1+l2-1e-6,r));
+   const ux=dx/r,uy=dy/r,newA=[H[0]+ux*reach,H[1]+uy*reach];
+   const along=(l1*l1-l2*l2+reach*reach)/(2*reach),height=Math.sqrt(Math.max(0,l1*l1-along*along));
+   const sign=((K[0]-H[0])*(-uy)+(K[1]-H[1])*ux)>=0?1:-1;
+   const newK=[H[0]+ux*along-uy*height*sign,H[1]+uy*along+ux*height*sign];
+   const newT=[newA[0]+fx,newA[1]+fy];
+   maxReachError=Math.max(maxReachError,Math.abs(r-reach));
+   maxCorrection=Math.max(maxCorrection,dist(A,newA));
+   maxBoneError=Math.max(maxBoneError,Math.abs(dist(H,newK)-l1),Math.abs(dist(newK,newA)-l2),Math.abs(dist(newA,newT)-foot));
+   if(w===1){before=Math.max(before,Math.hypot(T[0]-s.rootTravel*scale-anchorX,T[1]-anchorY));after=Math.max(after,Math.hypot(newT[0]-s.rootTravel*scale-anchorX,newT[1]-anchorY));}
+   p[knee]=[...newK,K[2]];p[ankle]=[...newA,A[2]];p[toe]=[...newT,T[2]];
+   s.contacts[side]={weight:w,anchor:[round(anchorX),round(anchorY)]};
+  }
+  metrics[side]={anchor:[round(anchorX),round(anchorY)],stance:[start,end],before:round(before),after:round(after),maxReachError:round(maxReachError),maxCorrection:round(maxCorrection),maxBoneError};
+ }
+ const endpointError=Math.max(...keys.map(k=>dist(samples[0].joints[k],samples[N].joints[k])));
+ if(endpointError>1e-8)throw Error('Cycle did not close');
+ for(const s of samples)for(const k of keys)s.joints[k]=s.joints[k].map(round);
+ return {...data,schema:2,sourceEndpointError:data.endpointError,endpointError:round(endpointError),lengths,metrics,samples};
+}
 // Editable original drawing draft. Each segment is attached to the measured
 // joints; this is an offline vector prototype, not the approved raster style.
 export function draftAtlas(data){
@@ -112,6 +162,8 @@ export function draftAtlas(data){
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
  const here=dirname(fileURLToPath(import.meta.url)),data=prepare(readFileSync(join(here,'../cmu/07_01.bvh'),'utf8'));
  writeFileSync(join(here,'poses.json'),JSON.stringify(data,null,2)+'\n');
- writeFileSync(join(here,'draft-atlas.svg'),draftAtlas(data));
- console.log('Prepared',data.samples.length-1,'frames; bone checks',data.boneChecks,'endpoint discrepancy',data.endpointError);
+ const closed=closeWalkCycle(data);
+ writeFileSync(join(here,'cycle.json'),JSON.stringify(closed,null,2)+'\n');
+ writeFileSync(join(here,'draft-atlas.svg'),draftAtlas(closed));
+ console.log('Prepared',data.samples.length-1,'frames; bone checks',data.boneChecks,'endpoint discrepancy',closed.endpointError);
 }
