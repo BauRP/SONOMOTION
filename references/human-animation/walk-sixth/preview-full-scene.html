@@ -9,20 +9,15 @@
 <canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="./preview-lanes.html">Отдельные полосы</a>
 <script type="module">
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS} from '../../../web/engine.js';
-import {prepareCandidate,validateImages,prepareCandidateExpression} from './candidate-player.mjs';
-import {createCandidateReview} from './candidate-lanes.mjs';
-const el=id=>document.getElementById(id),scene=el('scene'),ctx=scene.getContext('2d'),scratch=document.createElement('canvas');
-scratch.width=160;scratch.height=260;
+import {loadCandidateBundle} from './candidate-bundle.mjs';
+const el=id=>document.getElementById(id),scene=el('scene'),ctx=scene.getContext('2d');
 const load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(src));i.src=src;});
 try{
- const res=await fetch('./art-pass6.json');if(!res.ok)throw Error('Метаданные');
- const meta=await res.json(),model=prepareCandidate(meta);
- const [pages,patch,pairs]=await Promise.all([Promise.all(Array.from({length:4},(_,i)=>load('./art-pass6-'+i+'.png'))),load('./art-pass6-blink.png'),Promise.all(WALK_ART_ASSETS.map(async name=>[name,await load('../../../web/'+name)]))]);
- validateImages(pages,patch);
- const faceRes=await fetch('./expression-pass6.json');if(!faceRes.ok)throw Error('Мимика');
- const face=prepareCandidateExpression(model,await faceRes.json(),await load('./expression-pass6.png'));
- const faceScratch=document.createElement('canvas');faceScratch.width=24;faceScratch.height=32;
- const images=Object.fromEntries(pairs),review=createCandidateReview(model,meta.markers,pages,patch,scratch,face,faceScratch);
+ const pairs=await Promise.all(WALK_ART_ASSETS.map(async name=>[name,await load('../../../web/'+name)])),images=Object.fromEntries(pairs);
+ const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+ let review=null,reason='';
+ try{review=await loadCandidateBundle({readJSON:async name=>{const r=await fetch('./'+name);if(!r.ok)throw Error(name);return r.json();},loadImage:name=>load('./'+name),makeCanvas});}
+ catch(e){reason=' · новый ресурс недоступен: '+e.message;el('candidate').checked=false;el('candidate').disabled=true;}
  const preset={id:'03-walk',scene:'walk',bindings:{walk:{channel:'beat',gain:.6}}},text={title:'Один среди толпы',artist:'Artist',track:'Track',lyrics:''};
  let elapsed=0,last=null,running=true;
  el('pause').disabled=el('reset').disabled=false;
@@ -34,8 +29,8 @@ try{
   if(running&&last!==null)elapsed=(elapsed+Math.min(.1,(now-last)/1000))%60;last=running?now:null;
   const signal=emptySignal();if(el('beat').checked){const v=Math.exp(-8*(elapsed%.5));signal.beat=v;signal.rhythm=v;signal.bands.fill(.25+.4*v);}
   const args=[ctx,preset,text,signal,elapsed,scene.width,scene.height,images];
-  if(el('candidate').checked)renderWalkCandidatePreview(...args,review);else render(...args);
-  el('seek').value=elapsed;el('status').textContent=elapsed.toFixed(2)+' с · '+(el('candidate').checked?'Новый персонаж':'Текущий персонаж');requestAnimationFrame(tick);
+  if(review&&el('candidate').checked)renderWalkCandidatePreview(...args,review);else render(...args);
+  el('seek').value=elapsed;el('status').textContent=elapsed.toFixed(2)+' с · '+(el('candidate').checked?'Новый персонаж':'Текущий персонаж')+reason;requestAnimationFrame(tick);
  }requestAnimationFrame(tick);
 }catch(e){el('status').textContent='Не удалось загрузить: '+e.message+'. Запустите локальный HTTP-сервер из корня репозитория.';}
 </script></html>
