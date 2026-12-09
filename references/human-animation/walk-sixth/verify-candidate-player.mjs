@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {prepareCandidate,candidateBlink,candidatePose,validateImages,drawCandidateFrame} from './candidate-player.mjs';
-const versions=['art-pass4','art-pass5'];
+const versions=['art-pass4','art-pass5','art-pass6'];
 function check(meta){
  const model=prepareCandidate(meta);let checks=0,previous=-Infinity,maxStep=0;const ok=v=>{checks++;if(!v)throw Error('Candidate playback check '+checks);};
  const pages=Array.from({length:4},(_,id)=>({id,width:960,height:1040})),patch={id:4,width:96,height:512};
