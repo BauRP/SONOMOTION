@@ -1,0 +1,7 @@
+# Sixth independent walk character — preparation draft
+
+This offline source prepares a distinct gray-clothed male vector rig with original shapes for hair, face, jacket, hands, trousers and shoes. It does not reuse the existing male atlas. It is a preliminary editable drawing, not approved anime raster art. The existing production sweater-male WebP remains unchanged.
+
+Run `node references/human-animation/walk-sixth/prepare.mjs` from the repository. It reads the saved CMU 07_01 BVH and reconstructs the joint hierarchy in the listed rotation order, samples frames 55–186, projects side-view joints relative to the horizontal root, retains vertical motion and records 24 display poses plus the measured endpoint. `poses.json` and `draft-atlas.svg` are reproducible outputs. Foot and hand shapes are prototype geometry, not manually painted final art. Source attribution: CMU Graphics Lab Motion Capture Database, https://mocap.cs.cmu.edu/, NSF EIA-0196217; the source BVH is already in the reference library. No new dependency or runtime resource.
+
+Measured endpoint discrepancy: 5.887 px (largest projected joint difference); do not loop this draft unchanged. Before production integration: original anime raster artwork matching the existing identity, verified foot contact and seamless loop, then remeasure all atlas anchors, masks and safe poses, check layer order and performance, replace only the sixth asset and update its hash. No claim of visual or native rendering validation.
