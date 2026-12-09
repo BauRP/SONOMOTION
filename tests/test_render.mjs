@@ -115,6 +115,28 @@ async function loadAssetGroups(tasks,limit=4){
  console.log('Text metric state, finite layers and cached particle directions PASS');
 }
 
+// Reuse text measurements within each font trial; sparse tempo data must
+// fall back to the single validated change instead of throwing.
+{
+ const M=await import('../web/engine.js');
+ const seen=new Set();let font='',reads=0;
+ const metric={textAlign:'center',textBaseline:'middle',get font(){return font;},set font(value){font=value;seen.clear();},measureText(text){
+  assert(!seen.has(text),'Repeated short measurement in the same font trial');seen.add(text);reads++;
+  const size=Number(font.match(/([\d.]+)px/)?.[1]||12),width=[...text].length*size*.6;
+  return {width,actualBoundingBoxLeft:width/2,actualBoundingBoxRight:width/2,actualBoundingBoxAscent:size*.75,actualBoundingBoxDescent:size*.25};
+ }};
+ const layout=M.layoutText(metric,'Сәлем мир '.repeat(12),90,60,40,{ink:true});
+ assert(layout.fits);assert(reads>0);assert.equal(layout.lines.join(''),'Сәлем мир '.repeat(12));
+ const change={frame:200,beforePeriodFrames:30,afterPeriodFrames:50},fallback={confidence:.9,periodFrames:30,change};
+ const make=tempo=>({tempoSections:{sectionFrames:1200,sections:[tempo]}});
+ const sparse={...fallback,changes:[,change]};
+ for(let frame=0;frame<1200;frame+=15){
+  assert.equal(M.tempoAtFrame(make(sparse),frame).periodFrames,M.tempoAtFrame(make(fallback),frame).periodFrames);
+  assert.equal(M.localRhythm(.45,make(sparse),frame),M.localRhythm(.45,make(fallback),frame));
+ }
+ console.log('Text trial reuse and sparse tempo fallback PASS');
+}
+
 // Shared history must reject unsafe counters and preserve complete padded records.
 {
  const M=await import('../web/engine.js'),n=80,stride=74,frames=new Float32Array(n*stride-3),wave=new Float32Array(n*64);

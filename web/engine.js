@@ -22,15 +22,24 @@ export function rhythmEnvelope(beat,tempo){
  return Math.pow(b,30/tempo.periodFrames);
 }
 export const emptySignal=()=>({bands:new Float32Array(64),wave:new Float32Array(64),sub:0,bass:0,mid:0,high:0,energy:0,onset:0,beat:0,rhythm:0});
+function validTempoChange(c){
+ return !!c&&Number.isFinite(c.frame)&&Number.isFinite(c.beforePeriodFrames)&&Number.isFinite(c.afterPeriodFrames)&&c.frame>=0&&c.beforePeriodFrames>=20&&c.beforePeriodFrames<=90&&c.afterPeriodFrames>=20&&c.afterPeriodFrames<=90;
+}
 function measuredTempoAt(tempo,absolute){
- const validChange=c=>c&&[c.frame,c.beforePeriodFrames,c.afterPeriodFrames].every(Number.isFinite)&&c.frame>=0&&c.beforePeriodFrames>=20&&c.beforePeriodFrames<=90&&c.afterPeriodFrames>=20&&c.afterPeriodFrames<=90;
  const changes=tempo?.changes;
  let change=tempo?.change;
- if(Array.isArray(changes)&&changes.length>=2&&changes.length<=3&&changes.every((c,i)=>validChange(c)&&(!i||(c.frame-changes[i-1].frame>=60&&c.beforePeriodFrames===changes[i-1].afterPeriodFrames)))){
-  // Before, between and after changes use the appropriate measured period.
-  change=changes.find(c=>absolute<=c.frame+30)||changes.at(-1);
+ if(Array.isArray(changes)&&changes.length>=2&&changes.length<=3){
+  // Check each index, including holes, before selecting a boundary.
+  let previous=null,selected=null,valid=true;
+  for(let i=0;i<changes.length;i++){
+   const c=changes[i];
+   if(!validTempoChange(c)||(previous&&(c.frame-previous.frame<60||c.beforePeriodFrames!==previous.afterPeriodFrames))){valid=false;break;}
+   if(!selected&&absolute<=c.frame+30)selected=c;
+   previous=c;
+  }
+  if(valid)change=selected||previous;
  }
- if(validChange(change)){
+ if(validTempoChange(change)){
   // Blend only the envelope's period near the measured boundary.
   const u=clamp((absolute-change.frame+30)/60),v=u*u*(3-2*u);
   const periodFrames=change.beforePeriodFrames+(change.afterPeriodFrames-change.beforePeriodFrames)*v;
@@ -149,31 +158,42 @@ export function layoutText(c,value,w,h,maxSize,options={}){
  let cache=textLayoutCaches.get(c);if(!cache){cache=new Map();textLayoutCaches.set(c,cache);}
  const key=JSON.stringify([txt,w,h,maxSize,lineHeight,family,weight,prefix,wrap,!!options.ink,options.ink?c.textAlign:null,options.ink?c.textBaseline:null,...textMetricState(c)]);
  if(cache.has(key)){const result=cache.get(key);cache.delete(key);cache.set(key,result);return result;}
- const paragraphs=txt.split(/\r\n|\r|\n/);
+ const paragraphs=txt.split(/\r\n|\r|\n/).map(p=>wrap?(p.match(/\s+|\S+/gu)||[]):p);
+ // Tokenization and grapheme boundaries are independent of the trial size.
+ // Keep only bounded, call-local caches; no metrics survive a font change.
+ const clusters=new Map();
  function at(size){
   c.font=prefix+weight+' '+size+'px '+family;
-  const lines=[];
+  const lines=[],metricsCache=new Map();
+  function measure(text){
+   if(metricsCache.has(text))return metricsCache.get(text);
+   const metrics=c.measureText(text);
+   if(metricsCache.size<128)metricsCache.set(text,metrics);
+   return metrics;
+  }
   for(const paragraph of paragraphs){
    if(!wrap){lines.push(paragraph);continue;}
    let row='';
-   for(const word of paragraph.match(/\s+|\S+/gu)||[]){
-    if(c.measureText(row+word).width<=w){row+=word;continue;}
+   for(const word of paragraph){
+    if(measure(row+word).width<=w){row+=word;continue;}
     if(row){lines.push(row);row='';}
-    if(c.measureText(word).width<=w){row=word;continue;}
-    for(const ch of textClusters(word)){if(row&&c.measureText(row+ch).width>w){lines.push(row);row='';}row+=ch;}
+    if(measure(word).width<=w){row=word;continue;}
+    let parts=clusters.get(word);
+    if(!parts){parts=[...textClusters(word)];if(clusters.size<128)clusters.set(word,parts);}
+    for(const ch of parts){if(row&&measure(row+ch).width>w){lines.push(row);row='';}row+=ch;}
    }
    lines.push(row);
   }
   const step=size*lineHeight;
   if(!options.ink){
-   const fits=lines.length*step<=h+1e-7&&lines.every(line=>c.measureText(line).width<=w+1e-7);
+   const fits=lines.length*step<=h+1e-7&&lines.every(line=>measure(line).width<=w+1e-7);
    return {lines,size,fits,lineHeight};
   }
   const first=-(lines.length-1)*step/2;
   let fits=lines.length*step<=h+1e-7;
   const ink={lines:[],top:0,bottom:0};
   for(const [i,line] of lines.entries()){
-   const metrics=c.measureText(line);
+   const metrics=measure(line);
    const left=metrics.actualBoundingBoxLeft||0,right=metrics.actualBoundingBoxRight||0;
    const y=first+i*step;
    ink.lines.push({left,right,advance:metrics.width});
