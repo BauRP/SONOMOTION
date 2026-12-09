@@ -306,6 +306,20 @@ async function loadAssetGroups(tasks,limit=4){
  console.log('Shared spectrum upsampling and frame isolation PASS');
 }
 
+// Shared captions reuse metrics, but not dimensions or outline decisions.
+{
+ const M=await import('../web/engine.js');
+ let reads=0,advance=20;
+ const c={font:'',textAlign:'center',textBaseline:'middle',globalAlpha:1,save(){},restore(){},measureText(){reads++;return {width:advance,actualBoundingBoxLeft:advance/2,actualBoundingBoxRight:advance/2,actualBoundingBoxAscent:5,actualBoundingBoxDescent:5};},fillText(){},strokeText(){}};
+ const box={x:50,y:30,w:100,h:60,size:12},passes=[{color:'#fff'},{color:'#333',dx:2}];
+ M.invalidateTextMetrics();M.sceneCaption(c,'cache',box,passes);const first=reads;
+ M.sceneCaption(c,'cache',box,passes);assert.equal(reads,first);
+ c.letterSpacing='2px';M.sceneCaption(c,'cache',box,passes);assert(reads>first);
+ const before=reads;advance=25;M.invalidateTextMetrics();M.sceneCaption(c,'cache',box,passes);assert(reads>before);
+ for(const [w,h] of [[0,720],[720,0],[-1,720],[Infinity,720],[NaN,720],[1e308,1e-308]])assert.throws(()=>M.render({}, {}, {}, M.emptySignal(),0,w,h),RangeError);
+ console.log('Shared caption metric reuse and render dimension guards PASS');
+}
+
 // Nested render failures must not leak one frame's photo opacity into another.
 {
  const M=await import('../web/engine.js'),image={width:8,height:8},images={photo:image,alias:image};

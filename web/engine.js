@@ -118,7 +118,8 @@ function rounded(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);i
 function shade(c,w,h){let g=c.createRadialGradient(w/2,h*.46,h*.13,w/2,h*.46,Math.max(w,h)*.7);g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(0,0,0,.65)');rect(c,0,0,w,h,g)}
 let textMeasureCaches=new WeakMap();
 let textLayoutCaches=new WeakMap();
-export function invalidateTextMetrics(){textMeasureCaches=new WeakMap();textLayoutCaches=new WeakMap();glitchTitleFontEpoch++;}
+let captionMetricCaches=new WeakMap();
+export function invalidateTextMetrics(){textMeasureCaches=new WeakMap();textLayoutCaches=new WeakMap();captionMetricCaches=new WeakMap();glitchTitleFontEpoch++;}
 // These Canvas settings can change text advances independently of the font.
 function textMetricState(c){return [c.direction,c.letterSpacing,c.wordSpacing,c.fontKerning,c.fontStretch,c.fontVariantCaps,c.textRendering];}
 function fittedSize(c,txt,sz,max,prefix,weight,family){
@@ -196,7 +197,17 @@ export function layoutText(c,value,w,h,maxSize,options={}){
 // Advance width alone does not include italic overhangs or combining marks.
 // Keep the existing fast path only when the actual ink fits its region.
 function captionInkFits(c,text,w,h,dx=0,dy=0,stroke=0){
- const m=c.measureText(text);
+ // Reuse metrics, not the fit decision: each pass retains its own
+ // offsets, outline thickness and rectangle. Font loading clears this cache.
+ let cache=captionMetricCaches.get(c);if(!cache){cache=new Map();captionMetricCaches.set(c,cache);}
+ const key=JSON.stringify([text,c.font,c.textAlign,c.textBaseline,...textMetricState(c)]);
+ let m=cache.get(key);
+ if(m){cache.delete(key);cache.set(key,m);}
+ else{
+  const q=c.measureText(text);
+  m={width:q.width,actualBoundingBoxLeft:q.actualBoundingBoxLeft,actualBoundingBoxRight:q.actualBoundingBoxRight,actualBoundingBoxAscent:q.actualBoundingBoxAscent,actualBoundingBoxDescent:q.actualBoundingBoxDescent};
+  cache.set(key,m);if(cache.size>128)cache.delete(cache.keys().next().value);
+ }
  if(m.width>w)return false;
  const {actualBoundingBoxLeft:l,actualBoundingBoxRight:r,actualBoundingBoxAscent:a,actualBoundingBoxDescent:d}=m;
  if(![l,r,a,d].every(Number.isFinite))return true;
@@ -4073,36 +4084,41 @@ function boundedEffectAmount(rule,s){
  const gain=rule.gain??1;
  return Number.isFinite(gain)?clamp(reactionValue(rule,s)*gain):0;
 }
-export function particlePositions(s,t,w,h,o,count){
- if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isSafeInteger(count)||count<=0)return [];
+function visitParticlePositions(s,t,w,h,o,count,visit){
+ if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isSafeInteger(count)||count<=0)return;
  const speed=o.speed??.04,angle=o.angle??-Math.PI/2,seed=o.seed??0;
  const amount=boundedEffectAmount(o.response,s);
  const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4;
  const wrap=v=>v-Math.floor(v);
- const out=[],plan=particleSeedPlan(seed,count),directions=particleDirections(plan,angle,spread,count),pulse=amount*(o.travel??.035)*span;
+ const plan=particleSeedPlan(seed,count),directions=particleDirections(plan,angle,spread,count),pulse=amount*(o.travel??.035)*span;
  for(let i=0;i<count;i++){
   const q=plan?plan[i]:particleSeedValues(i+seed*181),direction=directions?.[i],heading=direction?.heading??angle+(q.heading-.5)*spread;
   const travel=t*speed*span*(.65+.7*q.travel);
   // A bounded oscillating offset reacts to sound, without integrating frame history.
-  const x=wrap(q.x+(travel+pulse)*(direction?.cos??Math.cos(heading))/w)*w;
-  const y=wrap(q.y+(travel+pulse)*(direction?.sin??Math.sin(heading))/h)*h;
+  const cos=direction?.cos??Math.cos(heading),sin=direction?.sin??Math.sin(heading);
+  const x=wrap(q.x+(travel+pulse)*cos/w)*w;
+  const y=wrap(q.y+(travel+pulse)*sin/h)*h;
   const r=Math.max(.25,size*span*(.65+.7*q.size)*(1+(o.sizeGain??1)*amount));
   const alpha=clamp((o.opacity??.4)*(.65+.35*q.alpha)+(o.opacityGain??.45)*amount);
-  out.push({x,y,r,alpha,heading});
+  visit(x,y,r,alpha,heading,cos,sin);
  }
+}
+export function particlePositions(s,t,w,h,o,count){
+ const out=[];
+ visitParticlePositions(s,t,w,h,o,count,(x,y,r,alpha,heading)=>out.push({x,y,r,alpha,heading}));
  return out;
 }
 function styledParticles(c,s,t,w,h,col,a){
  const o=a.particleStyle,count=Math.floor(clamp(a.count??40,1,180)),alpha=c.globalAlpha;
  c.save();try{
   c.beginPath();c.rect(0,0,w,h);c.clip();
-  for(const p of particlePositions(s,t,w,h,o,count)){
-   c.globalAlpha=alpha*p.alpha;
+  visitParticlePositions(s,t,w,h,o,count,(x,y,r,opacity,heading,cos,sin)=>{
+   c.globalAlpha=alpha*opacity;
    if(o.shape==='streak'){
-    const length=p.r*(o.length??4);
-    line(c,[[p.x-Math.cos(p.heading)*length,p.y-Math.sin(p.heading)*length],[p.x,p.y]],col,p.r*2);
-   }else circle(c,p.x,p.y,p.r,col);
-  }
+    const length=r*(o.length??4);
+    line(c,[[x-cos*length,y-sin*length],[x,y]],col,r*2);
+   }else circle(c,x,y,r,col);
+  });
  }finally{c.restore();}
 }
 // Honor explicit physical proportions even for the original light style.
@@ -11386,8 +11402,10 @@ function renderPhotoOpacity(model,images){
  return map?.size?map:null;
 }
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new RangeError('Invalid render dimensions');
  let baseH=720,baseW=width/height*baseH;
  if(width<height){baseW=720;baseH=height/width*720;}
+ if(!Number.isFinite(baseW)||!Number.isFinite(baseH))throw new RangeError('Invalid render aspect ratio');
  const adjusted={...signal,previewPerformance:options.preview===true};
  for(const k of renderSignalChannels){
   const gain=ownField(preset.reactivity,k)??1;
