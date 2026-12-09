@@ -13,3 +13,7 @@ Measured endpoint discrepancy: 5.887 px (largest projected joint difference); do
 ## Continuous motion reference
 
 Run `node references/human-animation/walk-sixth/build-continuous.mjs` (or append `--write` to regenerate). The 96 intermediate samples plus endpoint preserve the source 24-key cycle in cycle.json separately. Fixed forward knee bending prevents projection-induced branch flips. The modeled rigid shoe heel and toe are locked together in flat stance, with a shared floor at y=247 and bounded shared pelvis correction. This is a continuous mathematical reference, not painted footwear or finished native rendering. The old draft SVG and production WebP remain unchanged.
+
+## Offline raster prototype
+
+`node references/human-animation/walk-sixth/build-raster-prototype.mjs` verifies byte-identical SVG, PNG and metadata, including a Node zlib roundtrip. Add `--write` to regenerate. The offline generator creates 24 unique 160×260 cells from every fourth sample of the continuous cycle. Original grayscale layered polygons, three-times supersampling, transparent 960×1040 PNG, rigid shoe pitch and floor-safe raster contours. The PNG was generated and decoded in the preparation environment; the separate Node invocation remains unconfirmed. The atlas is a technical stylized prototype (angular contours), not final anime artwork; do not use it in the scene yet. Final character art, remeasurement of contacts and face/limb regions, source rights confirmation and production integration remain separate. The old production WebP is unchanged.
