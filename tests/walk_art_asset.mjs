@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -403,6 +403,24 @@ export async function loadWalkArt(base,preset){
     let active=0,prev=walkArtHandMotion(0,k,side);
     for(let f=1;f<=2200;f++){const a=walkArtHandMotion(f/100,k,side);assert(Math.abs(a)<=.1&&Math.abs(a-prev)<.004);if(Math.abs(a)>.001)active++;prev=a;}
     assert(active>0);assert(Math.abs(walkArtHandMotion(0,k,side)-walkArtHandMotion(22,k,side))<1e-12);
+   }
+   // Two independently visible branches flanking a broad group.
+   {
+    const px=new Uint8ClampedArray(160*260*4),m=new Uint8Array(160*63);
+    const mark=(x,y)=>{px.set([220,220,220,255],(y*160+x)*4);m[(y-110)*160+x]=1;};
+    for(let y=140;y<=145;y++)for(let x=34;x<=49;x++)mark(x,y);
+    for(let y=146;y<=150;y++)for(const [a,b] of [[34,36],[39,44],[47,49]])for(let x=a;x<=b;x++)mark(x,y);
+    const region={y:110,end:173,wrist:[42,143],hand:{x:42,y:150},mask:m};
+    const guides=walkArtDigitGuides(px,region,[220,220,220]);assert.equal(guides.length,2);
+    const union=new Uint8Array(m.length);
+    for(const g of guides){
+     assert.equal(g.space,2);assert.equal(g.root[1],146);
+     for(let i=0;i<m.length;i++)if(g.mask[i]){assert(m[i]);assert(!union[i]);union[i]=1;}
+    }
+    assert.equal(union.reduce((a,b)=>a+b,0),30);
+    // Joining the two narrow branches to the broad group removes eligibility.
+    for(let y=146;y<=150;y++)for(let x=37;x<=46;x++)mark(x,y);
+    assert.deepEqual(walkArtDigitGuides(px,region,[220,220,220]),[]);
    }
    // A narrow visible digit beside a wider group, with an actual transparent gap.
    const pixels=new Uint8ClampedArray(160*260*4),mask=new Uint8Array(160*63);
