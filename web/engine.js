@@ -2332,10 +2332,61 @@ export function walkArtDigitInheritedDelta(guide,angle,clearance,parent){
  }
  return d;
 }
+// A measured interior centerline key is eligible only when the original
+// silhouette has a connected, sufficiently long visible branch. It is a
+// raster bend guide, not an inferred anatomical joint in hidden artwork.
+export function walkArtDigitBendGuide(g,r){
+ if(!g?.mask||!Array.isArray(g.root)||!g.tip||!r||g.mask.length!==160*(r.end-r.y))return null;
+ const [x,y]=g.root,dy=g.tip.y-y;
+ if(![x,y,g.tip.x,g.tip.y].every(Number.isFinite)||!Number.isInteger(y)||dy<4||dy>7)return null;
+ const j=y+Math.floor(dy/2);let n=0,sum=0,lo=160,hi=-1;
+ for(let u=0;u<160;u++)if(g.mask[(j-r.y)*160+u]){n++;sum+=u;lo=Math.min(lo,u);hi=Math.max(hi,u);}
+ if(n<2||n!==hi-lo+1||n>4)return null;
+ const mid=[sum/n,j],expected=x+(g.tip.x-x)*(j-y)/dy;
+ if(Math.abs(mid[0]-expected)>1.5)return null;
+ return mid;
+}
+// Two-link planar solve in the parent's deformed coordinates. Preserve both
+// measured segment lengths and choose the solution closest to the existing
+// centerline. Search from the requested flex toward neutral; reject if the
+// available gap cannot accommodate the two linked segments.
+export function walkArtDigitBend(g,angle,clearance,parent){
+ if(!g?.mid||!g.root||!g.tip||!parent||
+    ![...g.root,...g.mid,g.tip.x,g.tip.y,g.space,angle,clearance].every(Number.isFinite))return null;
+ const [rx,ry]=g.root,[mx,my]=g.mid,tx=g.tip.x,ty=g.tip.y;
+ if(my-ry<2||ty-my<2||ty-ry>7)return null;
+ const cap=Math.min(.35,clearance,(g.space-1)*.25);if(cap<=0)return null;
+ const l1=Math.hypot(mx-rx,my-ry),l2=Math.hypot(tx-mx,ty-my);
+ const a=walkArtForearmOffset(parent,ry),b=walkArtForearmOffset(parent,my),c=walkArtForearmOffset(parent,ty);
+ const ux=mx+b[0]-rx-a[0],uy=my+b[1]-ry-a[1],vx=tx+c[0]-mx-b[0],vy=ty+c[1]-my-b[1];
+ if(![l1,l2,ux,uy,vx,vy].every(Number.isFinite)||l1<=0||l2<=0||uy<=0||vy<=0)return null;
+ const norm1=Math.hypot(ux,uy),norm2=Math.hypot(vx,vy);
+ if(norm1<1e-8||norm2<1e-8)return null;
+ const rotate=(x,y,l,n,t)=>{const co=Math.cos(t),si=Math.sin(t);return [(x*co-y*si)*l/n,(x*si+y*co)*l/n];};
+ // Retain natural existing curvature; flex the distal segment a little more
+ // than the proximal one, without opening a gap at the root.
+ const solve=f=>{
+  const p=rotate(ux,uy,l1,norm1,angle*f*.42),q=rotate(vx,vy,l2,norm2,angle*f);
+  const mid=[p[0]-ux,p[1]-uy],tip=[mid[0]+q[0]-vx,mid[1]+q[1]-vy];
+  return p[1]>0&&q[1]>0&&Math.hypot(...mid)<=cap+1e-10&&Math.hypot(...tip)<=cap+1e-10?{mid,tip}:null;
+ };
+ angle=clamp(angle,-.12,.12);
+ let result=solve(1);if(result)return result;
+ if(!solve(0))return null;
+ let lo=0,hi=1;
+ for(let i=0;i<12;i++){const q=(lo+hi)/2;if(solve(q))lo=q;else hi=q;}
+ return solve(lo);
+}
 export function walkArtDigitOffset(plan,y){
  const d=plan.digitDelta,g=plan.digit;
  if(!d||!g)return [0,0];
- const q=clamp((y-g.root[1])/(g.tip.y-g.root[1]));return [d[0]*q,d[1]*q];
+ const q=clamp((y-g.root[1])/(g.tip.y-g.root[1]));
+ if(plan.digitBend&&g.mid){
+  const m=plan.digitBend.mid,at=g.mid[1];
+  if(y<=at){const t=clamp((y-g.root[1])/(at-g.root[1]));return [m[0]*t,m[1]*t];}
+  const t=clamp((y-at)/(g.tip.y-at));return [m[0]+(d[0]-m[0])*t,m[1]+(d[1]-m[1])*t];
+ }
+ return [d[0]*q,d[1]*q];
 }
 
 export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
@@ -2358,11 +2409,12 @@ export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
   const clearance=r.gap-3-Math.hypot(dx,v)-(handDelta?Math.hypot(...handDelta):0);
   // Each branch has a separate phase, while its displacement and neighboring
   // clearance are constrained after the common wrist deformation.
-  const digitDeltas=guides.map((g,i)=>{
+  const digitBends=[],digitDeltas=guides.map((g,i)=>{
    const angle=walkArtHandMotion(time,kind,r.side,offset+1.31+i*2.07)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
-   return walkArtDigitInheritedDelta(g,angle,clearance,parent);
+   const bend=walkArtDigitBend(g,angle,clearance,parent);digitBends.push(bend);
+   return bend?bend.tip:walkArtDigitInheritedDelta(g,angle,clearance,parent);
   });
-  out.push({...parent,digitDeltas});
+  out.push({...parent,digitDeltas,digitBends});
  }
  return out;
 }
@@ -2426,13 +2478,13 @@ function walkArtStripClip(g,rows,draw,clipTop=true,clipBottom=true){
 }
 function walkArtDrawForearms(g,pose,bands,plans){
  for(const p of plans){
-  const active=p.rest&&p.digits?.length&&p.digitDeltas?.some(d=>d&&Math.hypot(...d)>.001);
-  const paint=(surface,digit=null,delta=null)=>{
-  const offsetAt=y=>{const a=walkArtForearmOffset(p,y);if(!digit||!delta)return a;const b=walkArtDigitOffset({digit,digitDelta:delta},y);return [a[0]+b[0],a[1]+b[1]];};
+  const active=p.rest&&p.digits?.length&&p.digitDeltas?.some((d,i)=>d&&(Math.hypot(...d)>.001||(p.digitBends?.[i]&&Math.hypot(...p.digitBends[i].mid)>.001)));
+  const paint=(surface,digit=null,delta=null,bend=null)=>{
+  const offsetAt=y=>{const a=walkArtForearmOffset(p,y);if(!digit||!delta)return a;const b=walkArtDigitOffset({digit,digitDelta:delta,digitBend:bend},y);return [a[0]+b[0],a[1]+b[1]];};
   for(const band of bands){
   const start=Math.max(p.y,band.y),end=Math.min(p.end,band.y+band.h);
   if(end<=start)continue;
-  const cuts=[start,...[...new Set([p.wrist[1],p.handDelta&&p.hand?p.hand.y:null,digit&&delta?digit.root[1]:null,digit&&delta?digit.tip.y:null].filter(y=>y!==null&&y>start&&y<end))].sort((a,b)=>a-b),end];
+  const cuts=[start,...[...new Set([p.wrist[1],p.handDelta&&p.hand?p.hand.y:null,digit&&delta?digit.root[1]:null,bend&&digit?.mid?digit.mid[1]:null,digit&&delta?digit.tip.y:null].filter(y=>y!==null&&y>start&&y<end))].sort((a,b)=>a-b),end];
   for(let i=1;i<cuts.length;i++){
    const a=cuts[i-1],b=cuts[i],u=offsetAt(a),v=offsetAt(b),sx=(v[0]-u[0])/(b-a),sy=(v[1]-u[1])/(b-a);
    const lo=Math.max(p.y,a-1),hi=Math.min(p.end,b+1);
@@ -2453,7 +2505,7 @@ function walkArtDrawForearms(g,pose,bands,plans){
   };
   paint(active?p.rest:p.surface);
   // Once separated, paint every cached branch, including inactive ones.
-  if(active)p.digits.forEach((digit,i)=>paint(digit.surface,digit,p.digitDeltas[i]));
+  if(active)p.digits.forEach((digit,i)=>paint(digit.surface,digit,p.digitDeltas[i],p.digitBends?.[i]));
  }
 }
 // Find a genuinely transparent corridor between the two shoes of a contact
@@ -2832,7 +2884,7 @@ function walkArtCachedCell(c,image,kind,pose){
    if(arms){try{
     const regions=walkArtForearmRegions(rgba,arms,walkArtBodyTracks[kind].byFrame[pose.frame][1]);
     const skin=walkArtEyes[kind]?.[pose.frame]?.skin;
-    for(const r of regions){r.hand=walkArtHandGuide(rgba,r,skin);r.digits=walkArtDigitGuides(rgba,r,skin);}
+    for(const r of regions){r.hand=walkArtHandGuide(rgba,r,skin);r.digits=walkArtDigitGuides(rgba,r,skin).map(g=>({...g,mid:walkArtDigitBendGuide(g,r)}));}
     forearms=walkArtForearmSurfaces(c,rgba,regions);
    }catch{/* Retain the original arm mesh. */}}
    eye=walkArtEyePatch(rgba,kind,pose);
