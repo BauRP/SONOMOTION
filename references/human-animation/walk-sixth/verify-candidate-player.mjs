@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {prepareCandidate,candidateBlink,candidatePose,validateImages,drawCandidateFrame} from './candidate-player.mjs';
-const meta=JSON.parse(readFileSync(fileURLToPath(new URL('./art-pass4.json',import.meta.url)),'utf8'));
+const versions=['art-pass4','art-pass5'];
 function check(meta){
  const model=prepareCandidate(meta);let checks=0,previous=-Infinity,maxStep=0;const ok=v=>{checks++;if(!v)throw Error('Candidate playback check '+checks);};
  const pages=Array.from({length:4},(_,id)=>({id,width:960,height:1040})),patch={id:4,width:96,height:512};
@@ -28,4 +28,4 @@ function check(meta){
  threw=false;try{validateImages(pages.slice(1),patch);}catch{threw=true;}ok(threw);
  return {checks,maxStep};
 }
-const result=check(meta);assert(result.checks>48000);console.log(result);
+for(const version of versions){const meta=JSON.parse(readFileSync(fileURLToPath(new URL('./'+version+'.json',import.meta.url)),'utf8'));const result=check(meta);assert(result.checks>48000);console.log(version,result);}

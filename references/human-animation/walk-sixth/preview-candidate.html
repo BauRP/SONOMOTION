@@ -2,7 +2,7 @@
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SONOMOTION — шестой персонаж, внутренний предпросмотр</title>
 <style>body{background:#18191c;color:#e8e8ea;font:15px system-ui;margin:24px;max-width:960px}canvas{width:100%;height:auto;background:#24262b;border:1px solid #50525a}button,label{margin:8px 12px 8px 0}small{color:#bbb}</style>
-<h1>Один среди толпы — шестой персонаж</h1><p>Внутренний кандидат: 96 фаз ходьбы, отдельное моргание и фиксированная опора.</p>
+<h1>Один среди толпы — шестой персонаж</h1><p>Внутренний кандидат, пятый художественный проход: 96 фаз ходьбы, уточнённые кисти, волосы и одежда, отдельное моргание и фиксированная опора.</p>
 <canvas id="scene" width="960" height="320"></canvas>
 <div><button id="pause" disabled>Пауза</button><button id="reset" disabled>Сначала</button><label><input type="checkbox" id="stationary"> Ходьба на месте</label></div>
 <p id="status" role="status">Загрузка ресурсов…</p><small>Это отдельный предпросмотр кандидата, не рабочий пресет SONOMOTION. Движения: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, NSF EIA-0196217.</small>
@@ -12,8 +12,8 @@ const status=document.getElementById('status'),scene=document.getElementById('sc
 scratch.width=160;scratch.height=260;const sc=scratch.getContext('2d'),pause=document.getElementById('pause'),reset=document.getElementById('reset'),stationary=document.getElementById('stationary');
 function load(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(src));i.src=src;});}
 try{
- const response=await fetch('./art-pass4.json');if(!response.ok)throw Error('Метаданные');const model=prepareCandidate(await response.json());
- const [pages,patch]=await Promise.all([Promise.all(Array.from({length:4},(_,i)=>load('./art-pass4-'+i+'.png'))),load('./art-pass4-blink.png')]);
+ const response=await fetch('./art-pass5.json');if(!response.ok)throw Error('Метаданные');const model=prepareCandidate(await response.json());
+ const [pages,patch]=await Promise.all([Promise.all(Array.from({length:4},(_,i)=>load('./art-pass5-'+i+'.png'))),load('./art-pass5-blink.png')]);
  validateImages(pages,patch);let running=true,elapsed=0,last=null,prior=-1;
  pause.disabled=reset.disabled=false;pause.onclick=()=>{running=!running;last=null;pause.textContent=running?'Пауза':'Продолжить';};reset.onclick=()=>{elapsed=0;last=null;prior=-1;};
  function tick(now){
