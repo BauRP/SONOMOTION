@@ -59,3 +59,6 @@ Additional distal digit highlights, garment seams and head-attached hair detail.
 
 ### Pass 10
 Three fixed-length segments per long digit, two independently oriented thumb segments, separate iris/pupil/highlight and local face planes. Run `node build-art-pass10.mjs --write` to regenerate. Full scene engineering preview defaults to pass 10; `?art=9` retains the previous variant. Source pose and floor contacts remain unchanged; production art not yet switched.
+
+### Pass 11
+Joint-relative continuous volume shading for sleeves, trousers and jacket; head-relative facial lighting. Prepared all 96 phases and facial states; unchanged measured contacts. Run `node build-art-pass11.mjs --write` to regenerate. Full scene preview defaults to pass 11. Production art not yet switched.
