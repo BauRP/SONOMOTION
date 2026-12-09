@@ -39,11 +39,40 @@ export function validateImages(pages,patch){
 }
 // Scratch is owned by the caller and reused. No pixel reads, allocations,
 // image decode or complex skeletal calculation per displayed frame.
-export function drawCandidateFrame(ctx,pages,patch,pose){
+export function drawCandidateFrame(ctx,pages,patch,pose,face=null){
  ctx.clearRect(0,0,CELL_W,CELL_H);
  ctx.drawImage(pages[pose.page],pose.sx,pose.sy,CELL_W,CELL_H,0,0,CELL_W,CELL_H);
+ if(face){drawCandidateExpression(ctx,face,pose);return;}
  if(pose.state){
   ctx.clearRect(pose.eyeX,pose.eyeY,TILE,TILE);
   ctx.drawImage(patch,pose.patchX,pose.patchY+(pose.state-1)*256,TILE,TILE,pose.eyeX,pose.eyeY,TILE,TILE);
  }
+}
+
+ // Independent, restrained expressions; no audio-driven mouth motion.
+export function candidateExpression(time,seed=17){
+ if(!Number.isFinite(time)||time<0)return 0;
+ const q=time+((seed>>>0)%97)*.137,period=17,phase=q-period*Math.floor(q/period);
+ for(const [start,duration,state] of [[1.2,3.1,1],[8.4,2.8,2],[13.5,2,1]]){
+  const x=(phase-start)/duration;
+  if(x>0&&x<1&&Math.min(x/.26,(1-x)/.26,1)>.55)return state;
+ }
+ return 0;
+}
+export function prepareCandidateExpression(model,meta,image){
+ if(meta?.schema!==1||meta.size?.join()!=='144,4096'||meta.tile?.join()!=='24,32'||meta.locations?.length!==96||image?.width!==144||image?.height!==4096)throw Error('Invalid expression atlas');
+ const locations=meta.locations.map((p,i)=>{
+  const f=model.frames[i];
+  if(!Array.isArray(p)||p.length!==2||!p.every(Number.isInteger)||p[0]<0||p[1]<0||p[0]+24>160||p[1]+32>260||f.eyeX<p[0]||f.eyeY<p[1]||f.eyeX+16>p[0]+24||f.eyeY+16>p[1]+32)throw Error('Invalid expression location');
+  return Object.freeze(p.slice());
+ });
+ return Object.freeze({image,locations:Object.freeze(locations)});
+}
+export function drawCandidateExpression(ctx,face,pose){
+ const expr=pose.expression??0,state=expr*3+pose.state;
+ if(!Number.isInteger(expr)||expr<0||expr>2||!Number.isInteger(pose.state)||pose.state<0||pose.state>2)throw Error('Invalid face state');
+ if(!state)return;
+ const [x,y]=face.locations[pose.index],sx=pose.index%6*24,sy=(Math.floor(pose.index/6)+(state-1)*16)*32;
+ ctx.clearRect(x,y,24,32);
+ ctx.drawImage(face.image,sx,sy,24,32,x,y,24,32);
 }

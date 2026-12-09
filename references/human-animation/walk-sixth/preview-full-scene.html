@@ -2,14 +2,14 @@
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SONOMOTION — сравнение целой сцены</title>
 <style>body{background:#18191c;color:#eee;font:15px system-ui;margin:24px;max-width:1050px}canvas{display:block;max-width:100%;max-height:75vh;width:auto;height:auto;background:#4485c7}button,select,input{margin:8px}a{color:#9bcaff}</style>
-<h1>Один среди толпы — сравнение в полной сцене</h1><p>Инженерный режим: настоящая композиция и все персонажи. Новый рисунок заменяет только kind=3 по выбору. Сигнал демонстрационный, не анализ музыки.</p>
+<h1>Один среди толпы — сравнение в полной сцене</h1><p>Инженерный режим: настоящая композиция и все персонажи. Новый рисунок с независимыми выражениями лица и морганием заменяет только kind=3 по выбору. Сигнал демонстрационный, не анализ музыки.</p>
 <label>Формат <select id="format"><option value="1280,720">16:9</option><option value="720,1280">9:16</option><option value="720,720">1:1</option><option value="864,1080">4:5</option></select></label>
 <label><input id="candidate" type="checkbox" checked> Новый персонаж</label><label><input id="beat" type="checkbox"> Демонстрационные акценты</label><button id="pause" disabled>Пауза</button><button id="reset" disabled>Сначала</button>
 <label>Позиция <input id="seek" type="range" min="0" max="60" step=".01" value="0"></label>
 <canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="./preview-lanes.html">Отдельные полосы</a>
 <script type="module">
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS} from '../../../web/engine.js';
-import {prepareCandidate,validateImages} from './candidate-player.mjs';
+import {prepareCandidate,validateImages,prepareCandidateExpression} from './candidate-player.mjs';
 import {createCandidateReview} from './candidate-lanes.mjs';
 const el=id=>document.getElementById(id),scene=el('scene'),ctx=scene.getContext('2d'),scratch=document.createElement('canvas');
 scratch.width=160;scratch.height=260;
@@ -19,7 +19,9 @@ try{
  const meta=await res.json(),model=prepareCandidate(meta);
  const [pages,patch,pairs]=await Promise.all([Promise.all(Array.from({length:4},(_,i)=>load('./art-pass6-'+i+'.png'))),load('./art-pass6-blink.png'),Promise.all(WALK_ART_ASSETS.map(async name=>[name,await load('../../../web/'+name)]))]);
  validateImages(pages,patch);
- const images=Object.fromEntries(pairs),review=createCandidateReview(model,meta.markers,pages,patch,scratch);
+ const faceRes=await fetch('./expression-pass6.json');if(!faceRes.ok)throw Error('Мимика');
+ const face=prepareCandidateExpression(model,await faceRes.json(),await load('./expression-pass6.png'));
+ const images=Object.fromEntries(pairs),review=createCandidateReview(model,meta.markers,pages,patch,scratch,face);
  const preset={id:'03-walk',scene:'walk',bindings:{walk:{channel:'beat',gain:.6}}},text={title:'Один среди толпы',artist:'Artist',track:'Track',lyrics:''};
  let elapsed=0,last=null,running=true;
  el('pause').disabled=el('reset').disabled=false;
