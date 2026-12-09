@@ -1835,9 +1835,12 @@ export function walkArtMouthPixels(patch,motion,out){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4,weight=walkSmooth(Math.min(x,w-1-x)/2)*walkSmooth(Math.min(y,h-1-y)/2);
   if(!weight||!curve){for(let c=0;c<4;c++)dst[i+c]=pixels[i+c];continue;}
-  // The visible corner bends slightly, the central line and tile edge stay put.
-  const v=clamp(y+curve*((x-4)/3)**2*weight,0,h-1),a=Math.floor(v),b=Math.min(h-1,a+1),f=v-a;
-  for(let c=0;c<4;c++)dst[i+c]=Math.round(pixels[(a*w+x)*4+c]*(1-f)+pixels[(b*w+x)*4+c]*f);
+  // Couple corner curvature to a slight horizontal lip compression or
+  // relaxation, keeping the closed central line and the tile boundary fixed.
+  const u=clamp(x-(x-4)*curve*.12*weight,0,w-1);
+  const v=clamp(y+curve*((x-4)/3)**2*weight,0,h-1);
+  const x0=Math.floor(u),x1=Math.min(w-1,x0+1),y0=Math.floor(v),y1=Math.min(h-1,y0+1),fx=u-x0,fy=v-y0;
+  for(let c=0;c<4;c++)dst[i+c]=Math.round((pixels[(y0*w+x0)*4+c]*(1-fx)+pixels[(y0*w+x1)*4+c]*fx)*(1-fy)+(pixels[(y1*w+x0)*4+c]*(1-fx)+pixels[(y1*w+x1)*4+c]*fx)*fy);
  }
  return dst;
 }
@@ -2248,6 +2251,32 @@ export function walkArtDigitDelta(guide,angle,clearance){
  const max=Math.min(.12,2*Math.asin(Math.min(1,cap/(2*len)))),a=clamp(angle,-max,max),c=Math.cos(a),s=Math.sin(a);
  return [x*(c-1)-y*s,x*s+y*(c-1)];
 }
+// Compose finger flex with the existing wrist/hand deformation. A child
+// must keep its measured length in the already deformed parent coordinates.
+export function walkArtDigitInheritedDelta(guide,angle,clearance,parent){
+ if(!guide||!Array.isArray(guide.root)||guide.root.length!==2||!guide.tip||
+    ![...guide.root,guide.tip.x,guide.tip.y,guide.space,angle,clearance].every(Number.isFinite)||!parent)return null;
+ const x=guide.tip.x-guide.root[0],y=guide.tip.y-guide.root[1],len=Math.hypot(x,y);
+ const cap=Math.min(.35,clearance,(guide.space-1)*.25);
+ if(y<2||y>7||Math.abs(x)>3||cap<=0)return null;
+ const a=walkArtForearmOffset(parent,guide.root[1]),b=walkArtForearmOffset(parent,guide.tip.y);
+ const u=x+b[0]-a[0],v=y+b[1]-a[1],n=Math.hypot(u,v);
+ if(!Number.isFinite(n)||n<1e-6||v<=0)return null;
+ const px=u*len/n,py=v*len/n;
+ const delta=t=>{const c=Math.cos(t),s=Math.sin(t);return [px*c-py*s-u,px*s+py*c-v];};
+ const fits=d=>Math.hypot(...d)<=cap+1e-10&&v+d[1]>0;
+ // If the parent stretch alone cannot safely be corrected, retain its
+ // original artwork instead of forcing an unsafe independent digit.
+ if(!fits(delta(0)))return null;
+ const target=clamp(angle,-.12,.12);
+ let d=delta(target);
+ if(!fits(d)){
+  let lo=0,hi=1;
+  for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(fits(delta(target*mid)))lo=mid;else hi=mid;}
+  d=delta(target*lo);
+ }
+ return d;
+}
 export function walkArtDigitOffset(plan,y){
  const d=plan.digitDelta,g=plan.digit;
  if(!d||!g)return [0,0];
@@ -2271,8 +2300,9 @@ export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
   const angle=walkArtHandMotion(time,kind,r.side,offset)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
   const handDelta=walkArtHandDelta(r.wrist,r.hand,angle,r.gap-3-Math.hypot(dx,v));
   const fingerAngle=walkArtHandMotion(time,kind,r.side,offset+1.31)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
-  const digitDelta=walkArtDigitDelta(r.digit,fingerAngle,r.gap-3-Math.hypot(dx,v)-(handDelta?Math.hypot(...handDelta):0));
-  out.push({...r,dx,v,handDelta,digitDelta});
+  const parent={...r,dx,v,handDelta};
+  const digitDelta=walkArtDigitInheritedDelta(r.digit,fingerAngle,r.gap-3-Math.hypot(dx,v)-(handDelta?Math.hypot(...handDelta):0),parent);
+  out.push({...parent,digitDelta});
  }
  return out;
 }

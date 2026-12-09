@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -419,6 +419,18 @@ export async function loadWalkArt(base,preset){
     assert(Math.abs(end[0]-d[0])<1e-9&&Math.abs(end[1]-d[1])<1e-9);
     assert(Math.abs(Math.hypot(digit.tip.x+d[0]-digit.root[0],digit.tip.y+d[1]-digit.root[1])-Math.hypot(digit.tip.x-digit.root[0],digit.tip.y-digit.root[1]))<1e-9);
    }
+   // A digit must preserve its length after the parent's wrist/hand warp.
+   for(const hx of [-.65,-.3,0,.3,.65])for(const hy of [-.35,0,.35])
+    for(const angle of [-.12,-.06,0,.06,.12])for(const cap of [.02,.1,.35,1]){
+     const parent={y:110,wrist:[42,143],dx:1,v:-.2,hand:{x:42,y:150},handDelta:[hx,hy]};
+     const d=walkArtDigitInheritedDelta(digit,angle,cap,parent);
+     const a=walkArtForearmOffset(parent,digit.root[1]),b=walkArtForearmOffset(parent,digit.tip.y);
+     const x=digit.tip.x-digit.root[0],y=digit.tip.y-digit.root[1];
+     if(!d){assert(Math.abs(Math.hypot(x+b[0]-a[0],y+b[1]-a[1])-Math.hypot(x,y))>Math.min(.35,cap,(digit.space-1)*.25)-1e-9);continue;}
+     assert(Math.hypot(...d)<=Math.min(.35,cap,(digit.space-1)*.25)+1e-9);
+     assert(Math.abs(Math.hypot(x+b[0]-a[0]+d[0],y+b[1]-a[1]+d[1])-Math.hypot(x,y))<1e-9);
+     assert.deepEqual(walkArtDigitOffset({digit,digitDelta:d},digit.root[1]),[0,0]);
+    }
    for(let y=146;y<=150;y++)for(let x=40;x<=41;x++)mark(x,y);
    assert.equal(walkArtDigitGuide(pixels,digitRegion,[220,220,220]),null);
    assert.equal(walkArtRigidForearm([0,0],[0,0],1,1,2),null);
