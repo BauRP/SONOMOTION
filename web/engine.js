@@ -1903,7 +1903,7 @@ export function walkArtFootAdjustments(time,kind,pose,body,split){
  const limit=Math.min(5,Math.max(0,Math.floor(split.width/2)-2));
  if(limit<=0)return null;
  const delta=soles.map((x,i)=>clamp(targets[i].x-x-body.footShift,-limit,limit)*weight);
- return {x:split.x,y:split.y,ground:pose.ground,delta};
+ return {x:split.x,y:split.y,ground:pose.ground,delta,layered:split.layered,origin:split.origin,parts:split.parts};
 }
 // CMU Graphics Lab 07_01.bvh, Z-Y-X forward kinematics, frames 55..186.
 // [support ankle X/Y, swing knee X/Y, swing ankle X/Y], X along travel.
@@ -1979,6 +1979,84 @@ export function walkArtSwingOffset(plan,y){
  }
  return [...plan.ankle];
 }
+// Find disconnected, genuinely visible lower-leg layers, including curved
+// gaps that cannot be cut by a single vertical line. Never invent hidden pixels.
+// Label all nonzero alpha (including antialias edges) using 8-connectivity.
+export function walkArtLegRegions(rgba,pose){
+ if(!rgba||rgba.length!==160*260*4||!pose||!Array.isArray(pose.soles)||![1,2].includes(pose.soles.length)||!Number.isFinite(pose.ground))return null;
+ const w=160;
+ for(const y of [174,184,194,204,214,224]){
+  if(y>pose.ground-24)continue;
+  const origin=y-1,h=260-origin,n=w*h,labels=new Uint8Array(n),queue=new Int32Array(n),regions=[];
+  let rejected=false;
+  for(let p=0;p<n;p++){
+   if(labels[p]||!rgba[((origin*w)+p)*4+3])continue;
+   if(regions.length===2){rejected=true;break;}
+   const id=regions.length+1,lo=new Int16Array(h).fill(w),hi=new Int16Array(h).fill(-1);
+   let read=0,write=1,top=0,bottom=-1,solid=0,xsum=0;
+   queue[0]=p;labels[p]=id;
+   while(read<write){
+    const k=queue[read++],v=Math.floor(k/w),x=k-v*w,a=rgba[(origin*w+k)*4+3];
+    lo[v]=Math.min(lo[v],x);hi[v]=Math.max(hi[v],x);
+    if(a>=128){solid++;if(v<=6){top++;xsum+=x;}bottom=Math.max(bottom,v+origin);}
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+     if(!dx&&!dy)continue;const xx=x+dx,yy=v+dy;
+     if(xx<0||xx>=w||yy<0||yy>=h)continue;
+     const q=yy*w+xx;
+     if(!labels[q]&&rgba[(origin*w+q)*4+3]){labels[q]=id;queue[write++]=q;}
+    }
+   }
+   if(top<12||solid<90||bottom<y+12){rejected=true;break;}
+   regions.push({id,lo,hi,bottom,center:xsum/top});
+  }
+  if(rejected||regions.length!==2)continue;
+  regions.sort((a,b)=>a.center-b.center);const [left,right]=regions;
+  // Check the opposite contour within +/-4 rows as well as the same row:
+  // the moving leg may rise/fall by three source pixels. Reject crossings.
+  let width=w,overlap=0;
+  for(let v=0;v<h;v++){
+   if(left.hi[v]<0)continue;
+   for(let z=Math.max(0,v-4);z<=Math.min(h-1,v+4);z++){
+    if(right.hi[z]<0)continue;
+    width=Math.min(width,right.lo[z]-left.hi[v]-1);overlap++;
+   }
+  }
+  if(overlap<10||width<10)continue;
+  const bottoms=regions.map(r=>r.bottom);
+  const soleCenter=r=>{
+   let sum=0,count=0;
+   for(let v=Math.max(0,r.bottom-origin-3);v<=r.bottom-origin;v++)for(let x=r.lo[v];x<=r.hi[v];x++){
+    const i=v*w+x;if(labels[i]===r.id&&rgba[(origin*w+i)*4+3]>=128){sum+=x;count++;}
+   }
+   return count?sum/count:NaN;
+  };
+  const centers=regions.map(soleCenter);
+  if(centers.some(x=>!Number.isFinite(x)))continue;
+  const base={y,origin,width,labels,ids:regions.map(r=>r.id),centers,bottoms,layered:true};
+  if(pose.soles.length===2){
+   const soles=[...pose.soles].sort((a,b)=>a-b);
+   if(bottoms.some(b=>Math.abs(b-pose.ground)>4)||centers.some((v,i)=>Math.abs(v-soles[i])>14))continue;
+   return base;
+  }
+  const plant=bottoms[0]>bottoms[1]?0:1,swing=1-plant,lift=bottoms[plant]-bottoms[swing];
+  if(Math.abs(bottoms[plant]-pose.ground)>3||Math.abs(centers[plant]-pose.support)>14||lift<4||lift>48)continue;
+  const ankleY=bottoms[swing],kneeY=y<=184&&ankleY>=211?194:null;
+  return {...base,swing,ankleY,kneeY};
+ }
+ return null;
+}
+// Bake the two original pixel layers once per atlas cell, not per animation frame.
+function walkArtRegionSurfaces(c,rgba,split){
+ const h=260-split.origin;
+ return split.ids.map(id=>{
+  const surface=stageCanvas(c,160,h),g=surface.getContext('2d'),im=g.createImageData(160,h);
+  for(let p=0;p<split.labels.length;p++)if(split.labels[p]===id){
+   const src=(split.origin*160+p)*4,dst=p*4;
+   im.data[dst]=rgba[src];im.data[dst+1]=rgba[src+1];im.data[dst+2]=rgba[src+2];im.data[dst+3]=rgba[src+3];
+  }
+  g.putImageData(im,0,0);return surface;
+ });
+}
 const walkArtFootCache=new WeakMap();
 function walkArtCachedCell(c,image,kind,pose){
  if(pose.soles.length!==1&&pose.soles.length!==2)return null;
@@ -1990,6 +2068,15 @@ function walkArtCachedCell(c,image,kind,pose){
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
    split=pose.soles.length===2?walkArtFootSplit(rgba,pose):walkArtSwingSplit(rgba,pose);
+   // Prefer a higher, genuinely separated leg layer when available.
+   const regions=walkArtLegRegions(rgba,pose);
+   if(regions&&(!split||regions.y<split.y)){
+    try{
+     const parts=walkArtRegionSurfaces(c,rgba,regions);
+     const {labels,ids,...meta}=regions;
+     split={...meta,parts};
+    }catch{/* Keep the original straight split if surface creation fails. */}
+   }
    arms=walkArtArmVisibility(rgba,kind,pose);
    eye=walkArtEyePatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
@@ -2007,11 +2094,12 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
  for(const band of bands){
   // Preserve continuous transforms at band boundaries. For a verified gap
   // below the knees, use two independently translated shoe regions.
-  const rawDraw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
+  const rawDraw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0,part=null)=>{
    if(end<=start||w<=0)return;
    const top=Math.max(0,start-1),bottom=Math.min(260,end+1),h=bottom-top;
    g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,262-pose.ground+band.yOffset+dy);
-   g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+   if(part)g.drawImage(part,x,top-feet.origin,w,h,x,top,w,h);
+   else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
   };
   const draw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
    if(arms&&x===0&&w===160&&!shear&&!dx&&!vertical&&!dy&&start<arms.bottom&&end>arms.top){
@@ -2027,21 +2115,26 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    const start=Math.max(band.y,feet.y),pivot=feet.ground;
    if(feet.swingDelta){
     for(let i=0;i<2;i++){
-     const x=i?feet.x:0,w=i?160-feet.x:feet.x;
-     if(i!==feet.swing){draw(x,w,start,end);continue;}
+     const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x;
+     if(i!==feet.swing){if(part)rawDraw(x,w,start,end,0,0,0,0,part);else draw(x,w,start,end);continue;}
      const cuts=[start,...[feet.knee?feet.kneeY:null,feet.ankleY].filter(y=>y!==null&&y>start&&y<end),end];
      for(let j=1;j<cuts.length;j++){
       const a=cuts[j-1],b=cuts[j],h=b-a,p=walkArtSwingOffset(feet,a),q=walkArtSwingOffset(feet,b);
       const sx=(q[0]-p[0])/h,sy=(q[1]-p[1])/h;
-      draw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a);
+      if(part)rawDraw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a,part);else draw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a);
      }
     }
     continue;
    }
    for(let i=0;i<2;i++){
-    const x=i?feet.x:0,w=i?160-feet.x:feet.x,d=feet.delta[i],shear=d/Math.max(1,pivot-feet.y);
-    draw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y);
-    draw(x,w,Math.max(start,pivot),end,0,d);
+    const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x,d=feet.delta[i],shear=d/Math.max(1,pivot-feet.y);
+    if(part){
+     rawDraw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y,0,0,part);
+     rawDraw(x,w,Math.max(start,pivot),end,0,d,0,0,part);
+    }else{
+     draw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y);
+     draw(x,w,Math.max(start,pivot),end,0,d);
+    }
    }
   }
  }
