@@ -60,6 +60,16 @@ export function candidateExpressionBlend(time,seed=17){
  }
  return {state:0,weight:0};
 }
+// Sparse, independently seeded gaze events. No link to gait or audio.
+export function candidateGaze(time,seed=17){
+ if(!Number.isFinite(time)||time<0)return 0;
+ const q=time+((seed>>>0)%89)*.173,phase=q-23*Math.floor(q/23);
+ for(const [start,duration,look] of [[.8,1.4,-.66],[5.4,1.8,.78],[11.1,1.1,-.52],[16.2,2.1,.64],[20.4,1.2,-.42]]){
+  const x=(phase-start)/duration;
+  if(x>0&&x<1)return look*smooth(Math.min(x/.22,(1-x)/.29));
+ }
+ return 0;
+}
 export function candidateExpression(time,seed=17){
  const e=candidateExpressionBlend(time,seed);return e.weight>.55?e.state:0;
 }
@@ -81,12 +91,37 @@ export function drawCandidateExpression(ctx,face,pose){
  ctx.drawImage(face.image,sx,sy,24,32,x,y,24,32);
 }
 
+// The authored eye lies inside this local face tile window. Refuse
+// ambiguous/transparent art instead of smearing the face silhouette.
+export function candidateGazeSafe(pixels){
+ if(pixels?.length!==24*32*4)return false;
+ let dark=0,light=0;
+ for(let y=8;y<=15;y++)for(let x=8;x<=16;x++){
+  const i=(y*24+x)*4;if(pixels[i+3]!==255)return false;
+  const v=(pixels[i]+pixels[i+1]+pixels[i+2])/3;
+  if(v<120)dark++;if(v>180)light++;
+ }
+ return dark>=3&&light>=3;
+}
+// Warp only a bounded, fully opaque eye interior. The surrounding skin,
+// alpha, lip, brow and frame boundary are preserved exactly.
+export function applyCandidateGaze(pixels,amount,scratch){
+ if(!Number.isFinite(amount)||!amount||scratch?.length!==24*32*4||scratch===pixels||!candidateGazeSafe(pixels))return false;
+ const shift=clamp(amount,-.8,.8);scratch.set(pixels);
+ for(let y=9;y<15;y++)for(let x=9;x<16;x++){
+  const w=smooth(Math.min(x-8,16-x)/2)*smooth(Math.min(y-8,15-y)/2);
+  const u=clamp(x-shift*w,8,16),a=Math.floor(u),b=Math.min(16,a+1),f=u-a,i=(y*24+x)*4;
+  for(let c=0;c<3;c++)pixels[i+c]=Math.round(scratch[(y*24+a)*4+c]*(1-f)+scratch[(y*24+b)*4+c]*f);
+ }
+ return true;
+}
+
 // Local RGB interpolation retains original silhouette alpha. Lazy tile cache
 // is bounded to 864 x 24 x 32 x 4 bytes; the output and scratch are reused.
 export function createCandidateFaceMixer(face,work){
  const ctx=work.getContext('2d',{willReadFrequently:true});
  if(work.width!==24||work.height!==32||!ctx?.getImageData||!ctx?.putImageData||!ctx?.createImageData)throw Error('Invalid face mixer');
- const output=ctx.createImageData(24,32),tiles=new Array(96*9),base=new Array(96);
+ const output=ctx.createImageData(24,32),gazeScratch=new Uint8ClampedArray(24*32*4),tiles=new Array(96*9),base=new Array(96);
  function capture(image,sx,sy){
   ctx.clearRect(0,0,24,32);ctx.drawImage(image,sx,sy,24,32,0,0,24,32);
   return ctx.getImageData(0,0,24,32).data;
@@ -95,7 +130,8 @@ export function createCandidateFaceMixer(face,work){
   draw(target,pages,pose){
    const expr=pose.expression??0,w=clamp(pose.expressionWeight??(expr?1:0),0,1),blink=clamp(pose.blink??pose.state/2,0,1)*2;
    if(!Number.isInteger(expr)||expr<0||expr>2||!Number.isFinite(w)||!Number.isFinite(blink))throw Error('Invalid face blend');
-   if(w===0&&blink===0)return;
+   const gaze=clamp(Number.isFinite(pose.gaze)?pose.gaze:0,-.8,.8)*(1-smooth(blink/2));
+   if(w===0&&blink===0&&!gaze)return;
    const index=pose.index,[x,y]=face.locations[index],lo=Math.floor(blink),hi=Math.min(2,lo+1),b=blink-lo;
    const get=state=>{
     if(!state)return base[index]??(base[index]=capture(pages[pose.page],pose.sx+x,pose.sy+y));
@@ -104,6 +140,7 @@ export function createCandidateFaceMixer(face,work){
    };
    const a=get(lo),z=b?get(hi):a,c=expr&&w?get(expr*3+lo):a,d=expr&&w&&b?get(expr*3+hi):c;
    blendCandidateFace(a,z,c,d,b,w,output.data);
+   if(gaze)applyCandidateGaze(output.data,gaze,gazeScratch);
    ctx.putImageData(output,0,0);
    target.clearRect(x,y,24,32);target.drawImage(work,x,y);
   }

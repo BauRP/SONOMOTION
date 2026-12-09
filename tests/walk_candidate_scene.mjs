@@ -12,7 +12,7 @@ export async function verifyWalkCandidateScene(){
  const compact=await readJSON('candidate-compact.json');
  assert.deepEqual(compact,packCandidateMetadata(await readJSON('art-pass6.json'),await readJSON('expression-pass6.json')));
  const images=Object.fromEntries(await Promise.all(WALK_ART_ASSETS.map(async name=>[name,await loadImage(fileURLToPath(new URL('../web/'+name,import.meta.url)))])));
- const opts={readJSON,loadImage:name=>loadImage(fileURLToPath(asset(name))),makeCanvas:(w,h)=>new Canvas(w,h)};
+ const opts={readJSON,loadImage:name=>loadImage(fileURLToPath(asset(name.replace('pass6','pass11')))),makeCanvas:(w,h)=>new Canvas(w,h)};
  const review=await loadCandidateBundle(opts);
  const candidateFiles=['art-pass6-0.png','art-pass6-1.png','art-pass6-2.png','art-pass6-3.png','expression-pass6.png'];
  const candidateImages={...images,...Object.fromEntries(await Promise.all(WALK_SIXTH_ASSETS.map(async(name,i)=>[name,await opts.loadImage(candidateFiles[i])])))};

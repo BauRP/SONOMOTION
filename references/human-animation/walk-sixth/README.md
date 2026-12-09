@@ -62,3 +62,5 @@ Three fixed-length segments per long digit, two independently oriented thumb seg
 
 ### Pass 11
 Joint-relative continuous volume shading for sleeves, trousers and jacket; head-relative facial lighting. Prepared all 96 phases and facial states; unchanged measured contacts. Run `node build-art-pass11.mjs --write` to regenerate. Full scene preview defaults to pass 11. Production art not yet switched.
+
+Pass 11 playback uses the regular render entry point in the full-scene engineering preview, mapping the five selected candidate images to runtime names without installing them. Added independently timed gaze with opaque eye-window validation, preserved alpha and blink attenuation. Native scene regression now uses pass 11; no default installed preset activation.

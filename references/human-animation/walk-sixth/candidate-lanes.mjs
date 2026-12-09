@@ -1,5 +1,5 @@
 // Offline rehearsal of identity 3 in the existing scene lanes, not production.
-import {candidatePose,candidateBlink,drawCandidateFrame,candidateExpressionBlend,createCandidateFaceMixer} from './candidate-player.mjs';
+import {candidatePose,candidateBlink,drawCandidateFrame,candidateExpressionBlend,candidateGaze,createCandidateFaceMixer} from './candidate-player.mjs';
 export const candidateUnit=180/244;
 export const candidateSpeed=model=>model.travel*candidateUnit/model.period;
 export function candidateLane(model,markers,traffic,faceTime){
@@ -13,7 +13,7 @@ export function candidateLane(model,markers,traffic,faceTime){
   const p=points[side][key],strength=Math.max(0,Math.min(1,1-(model.floor-p[1])/3));
   if(strength>0)contacts.push({side,key,x:x-traffic.dir*(p[0]-80)*unit,y:traffic.ground+(p[1]-model.floor)*unit,strength});
  }
- return {...traffic,x,unit,pose:{...pose,blink,state,expression:expression.state,expressionWeight:expression.weight},contacts};
+ return {...traffic,x,unit,pose:{...pose,blink,state,expression:expression.state,expressionWeight:expression.weight,gaze:candidateGaze(faceTime,17+traffic.index*97)},contacts};
 }
 export function drawCandidateLane(ctx,scratch,scratchCtx,pages,patch,lane,face=null,mixer=null){
  if(!lane||lane.alpha<=0)return;
