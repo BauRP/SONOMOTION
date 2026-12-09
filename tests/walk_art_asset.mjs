@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -276,7 +276,18 @@ export async function loadWalkArt(base,preset){
     assert.deepEqual(walkArtForearmOffset(p,p.y),[0,0]);
     assert.deepEqual(walkArtForearmOffset(p,160),[p.dx,p.v]);
     assert(Math.hypot(p.dx,p.v)<=.08*Math.hypot(p.wrist[0]-p.root[0],p.wrist[1]-p.y)+1e-9);
+    assert(Math.abs(Math.hypot(p.wrist[0]+p.dx-p.root[0],p.wrist[1]+p.v-p.root[1])-Math.hypot(p.wrist[0]-p.root[0],p.wrist[1]-p.root[1]))<1e-8);
    }
+   for(const x of [-18,-9,0,9,18])for(const y of [12,20,33,47])
+    for(const dx of [-2.5,-1,0,1,2.5])for(const dy of [-1.6,-.4,0,.4,1.6]){
+     const a=walkArtRigidForearm([0,0],[x,y],dx,dy,2);
+     assert(a&&a.every(Number.isFinite));
+     assert(Math.abs(Math.hypot(x+a[0],y+a[1])-Math.hypot(x,y))<1e-8);
+     assert(Math.hypot(...a)<=Math.min(2,Math.hypot(dx,dy),.08*Math.hypot(x,y))+1e-8);
+     assert(Math.abs(a[0])<=2.5&&Math.abs(a[1])<=Math.min(1.6,.12*y)+1e-10);
+    }
+   assert.equal(walkArtRigidForearm([0,0],[0,0],1,1,2),null);
+   assert.equal(walkArtRigidForearm([0,0],[0,20],NaN,1,2),null);
    fill(48,125,22,8);
    assert.deepEqual(walkArtForearmRegions(rgba,[[43,143],[111,143]],80).map(r=>r.side),[1]);
   }

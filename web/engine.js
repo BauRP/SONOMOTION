@@ -1987,8 +1987,31 @@ export function walkArtForearmRegions(rgba,visible,pivot){
  }
  return result;
 }
-// The correction follows the measured wrist but is zero at the attachment.
-// Limit the approximate root/wrist segment's length change to eight percent.
+// Preserve the original visible root/wrist radius, with a fixed attachment.
+export function walkArtRigidForearm(root,wrist,dx,v,limit){
+ if(!Array.isArray(root)||!Array.isArray(wrist)||root.length!==2||wrist.length!==2||
+    ![...root,...wrist,dx,v,limit].every(Number.isFinite)||limit<=0)return null;
+ const x=wrist[0]-root[0],y=wrist[1]-root[1],len=Math.hypot(x,y);
+ if(y<12||!Number.isFinite(len))return null;
+ const mag=Math.hypot(dx,v);
+ if(!mag)return [0,0];
+ const cap=Math.min(limit,mag,.08*len);
+ const scale=Math.min(1,cap/mag,.12*y/Math.max(Math.abs(v),1e-9));
+ const tx=x+dx*scale,ty=y+v*scale;
+ if(ty<=0)return null;
+ const angle=Math.atan2(x*ty-y*tx,x*tx+y*ty);
+ const point=a=>{const c=Math.cos(a),s=Math.sin(a);return [x*(c-1)-y*s,x*s+y*(c-1)];};
+ const fits=p=>Math.hypot(...p)<=cap+1e-10&&Math.abs(p[0])<=2.5&&
+  Math.abs(p[1])<=Math.min(1.6,.12*y)&&y+p[1]>0&&p[0]*dx+p[1]*v>=-1e-10;
+ let p=point(angle);
+ if(!fits(p)){
+  let lo=0,hi=1;
+  for(let i=0;i<12;i++){const q=(lo+hi)/2;if(fits(point(angle*q)))lo=q;else hi=q;}
+  p=point(angle*lo);
+ }
+ return p;
+}
+
 export function walkArtForearmPlan(plan,regions){
  if(!plan||!regions?.length)return [];
  const out=[];
@@ -1999,8 +2022,10 @@ export function walkArtForearmPlan(plan,regions){
   let dx=clamp(walkArtArmOffset(plan,x,y),-2.5,2.5),v=clamp(walkArtArmVertical(plan,x,y),-1.6,1.6);
   const mag=Math.hypot(dx,v),limit=Math.min(.08*len,r.gap-3);
   if(!mag||limit<=0)continue;
-  const scale=Math.min(1,limit/mag,.12*dy/Math.max(Math.abs(v),1e-9));
-  dx*=scale;v*=scale;
+  const rigid=walkArtRigidForearm(r.root,r.wrist,dx,v,limit);
+  if(!rigid)continue;
+  [dx,v]=rigid;
+  // A radial target may be rejected without falling back to torso stretching.
   out.push({...r,dx,v});
  }
  return out;
