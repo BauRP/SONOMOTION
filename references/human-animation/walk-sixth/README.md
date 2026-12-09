@@ -53,3 +53,6 @@ Run `node references/human-animation/walk-sixth/build-art-pass7.mjs` (append `--
 ## Eighth art pass
 
 Run `node references/human-animation/walk-sixth/build-art-pass8.mjs` (append `--write` to regenerate). Each hand has four authored tapered two-segment digits and a separate thumb; their movement is derived from the existing bounded wrist-relative secondary response, not recorded finger MoCap. The face has a coordinated cheek and eyelid response. The 96 body frames and all facial states are regenerated; original measured contacts, floor bounds and facial tile positions are preserved. The engineering full-scene preview defaults to pass8, with pass6 and pass7 still available. The production atlas is not replaced pending final art approval. Standalone native Node/Canvas execution and actual FPS remain unconfirmed.
+
+### Pass 9
+Additional distal digit highlights, garment seams and head-attached hair detail. Run `node build-art-pass9.mjs --write` to regenerate. Full-scene preview defaults to pass 9; `?art=8` retains the previous variant. Production art unchanged.
