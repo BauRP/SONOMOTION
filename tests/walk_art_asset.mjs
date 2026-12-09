@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -244,6 +244,21 @@ export async function loadWalkArt(base,preset){
     }
    }
    assert(active>0);
+  }
+  {
+   // Two-link knee correction retains the original segment lengths and bend side.
+   for(const side of [-1,1]){
+    const joints={root:[70,174],knee:[70+side*10,194],ankle:[70,218]};
+    const L=Math.hypot(10,20),M=Math.hypot(10,24);
+    for(const ax of [-3,0,3])for(const ay of [-1,0,1]){
+     const p=walkArtSolveLeg(joints,[0,0],[ax,ay]);assert(p&&p.rigid&&p.weight>=0&&p.weight<=1);
+     const K=joints.knee.map((v,i)=>v+p.knee[i]),A=joints.ankle.map((v,i)=>v+p.ankle[i]);
+     assert(Math.abs(Math.hypot(K[0]-70,K[1]-174)-L)<1e-8);
+     assert(Math.abs(Math.hypot(A[0]-K[0],A[1]-K[1])-M)<1e-8);
+     assert(Math.sign((A[0]-70)*(K[1]-174)-(A[1]-174)*(K[0]-70))===-side);
+    }
+   }
+   assert.equal(walkArtSolveLeg({root:[70,174],knee:[70,194],ankle:[70,218]},[0,0],[1,0]),null);
   }
   {
    // Isolated forearm pixels must remain disjoint from the torso.

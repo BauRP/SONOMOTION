@@ -2179,6 +2179,43 @@ export function walkArtConstrainLeg(joints,knee,ankle){
  }
  return {ankle:ankle.map(v=>v*weight),knee:hasKnee?knee.map(v=>v*weight):null,weight};
 }
+// Analytic two-link correction for an already visible, bent leg. Preserve
+// the authored segment lengths and the original side of knee flexion.
+// Near-straight, ambiguous or excessively displaced joints keep the
+// existing conservative contour deformation instead of inventing a bend.
+export function walkArtSolveLeg(joints,knee,ankle){
+ if(!joints?.knee||!Array.isArray(knee)||!Array.isArray(ankle))return null;
+ const [r,k,a]=[joints.root,joints.knee,joints.ankle];
+ if(![r,k,a,knee,ankle].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return null;
+ const ux=k[0]-r[0],uy=k[1]-r[1],vx=a[0]-r[0],vy=a[1]-r[1];
+ const L=Math.hypot(ux,uy),M=Math.hypot(a[0]-k[0],a[1]-k[1]),D=Math.hypot(vx,vy),cross=vx*uy-vy*ux;
+ if(Math.min(L,M,D)<12||Math.abs(cross)/D<2||k[1]-r[1]<12||a[1]-k[1]<12)return null;
+ const sign=Math.sign(cross),maxBend=.9*Math.PI;
+ // Keep the original knee branch; no backward bending or branch switching.
+ const solve=weight=>{
+  const tx=vx+ankle[0]*weight,ty=vy+ankle[1]*weight,d=Math.hypot(tx,ty);
+  if(d>=L+M-.02||d<=Math.abs(L-M)+.02)return null;
+  const along=(L*L-M*M+d*d)/(2*d),h=Math.sqrt(Math.max(0,L*L-along*along));
+  if(h<1)return null;
+  const kx=along*tx/d-sign*h*ty/d,ky=along*ty/d+sign*h*tx/d;
+  const bx=tx-kx,by=ty-ky,angle=Math.acos(clamp((kx*bx+ky*by)/(L*M),-1,1));
+  if(angle>maxBend||ky<10||ty-ky<10)return null;
+  const kd=[kx-ux,ky-uy],ad=ankle.map(v=>v*weight);
+  if(Math.abs(kd[0])>4||Math.abs(kd[1])>2||Math.abs(kd[1])>.12*uy||
+     Math.abs(ad[1]-kd[1])>.12*(a[1]-k[1])||
+     Math.abs(kd[0])>.22*uy||Math.abs(ad[0]-kd[0])>.22*(a[1]-k[1]))return null;
+  // The solution should follow the recorded knee, not wander away from it.
+  if(Math.hypot(kd[0]-knee[0]*weight,kd[1]-knee[1]*weight)>2.5)return null;
+  return {knee:kd,ankle:ad,weight,rigid:true};
+ };
+ // Attenuate smoothly to the feasible interval containing the source pose.
+ // Fixed iteration count keeps preview and export deterministic.
+ let lo=0,hi=1;
+ const full=solve(1);if(full)return full;
+ if(!solve(0))return null;
+ for(let i=0;i<10;i++){const mid=(lo+hi)/2;if(solve(mid))lo=mid;else hi=mid;}
+ return solve(lo);
+}
 export function walkArtSwingAdjustments(time,kind,pose,split){
  const gait=walkArtGait(kind);
  if(!gait||!pose||pose.soles.length!==1||!split||!Number.isFinite(split.width)||split.width<10)return null;
@@ -2197,7 +2234,12 @@ export function walkArtSwingAdjustments(time,kind,pose,split){
  const knee=split.kneeY===null?null:[delta('knee',0),clamp(delta('knee',1),-2,2)];
  if(split.joints){
   const limited=walkArtConstrainLeg(split.joints,knee,ankle);
-  if(limited)return {...split,swingDelta:true,ankleY:split.joints.ankle[1],kneeY:limited.knee?split.joints.knee[1]:null,ankle:limited.ankle,knee:limited.knee};
+  if(limited){
+   // A visible bent two-link leg can retain exact centreline lengths.
+   // Ambiguous geometry uses the previous conservative bounded correction.
+   const exact=walkArtSolveLeg(split.joints,limited.knee,limited.ankle),motion=exact||limited;
+   return {...split,swingDelta:true,ankleY:split.joints.ankle[1],kneeY:motion.knee?split.joints.knee[1]:null,ankle:motion.ankle,knee:motion.knee,rigid:!!exact};
+  }
  }
  return {...split,swingDelta:true,ankle,knee};
 }
