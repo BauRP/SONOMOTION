@@ -1630,7 +1630,28 @@ export function walkArtBlink(time,kind,offset=0){
 export function walkArtFacePlan(time,kind,pose,offset=0){
  if(!walkArtGait(kind)||!pose)return null;
  const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
- return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset),brow:walkArtBrowMotion(time,kind,offset),mouth:walkArtMouthMotion(time,kind,offset)};
+ const expression=walkArtExpressionPlan(time,kind,offset);
+ return {...eye,close:walkArtBlink(time,kind,offset),...expression};
+}
+// A shared low-amplitude expression coordinates the visible muscles. A
+// soft smile slightly narrows the eye and lifts the brow; concern narrows
+// the gaze and lowers the brow. The independent glance remains dominant.
+// Each identity keeps its own timing; neither gait nor bass drives the face.
+export function walkArtExpressionPlan(time,kind,offset=0){
+ const motion=walkArtEyeMotion(time,kind,offset),brow=walkArtBrowMotion(time,kind,offset),mouth=walkArtMouthMotion(time,kind,offset);
+ if(!walkArtGait(kind))return {motion,brow,mouth};
+ const raw=(Number.isFinite(time)?Math.max(0,time):0)+(Number.isFinite(offset)?offset:0)+kind*1.83;
+ const phase=raw-22*Math.floor(raw/22);
+ const style=[.85,.70,.92,.64,.78,.90][kind];
+ let affect=0;
+ // Shared timing follows the existing closed-mouth expression events.
+ for(const [start,duration,curve] of walkMouthEvents){
+  const q=(phase-start)/duration;
+  if(q>0&&q<1){affect=curve*style*walkSmooth(q/.35)*walkSmooth((1-q)/.40);break;}
+ }
+ return {motion:{look:motion.look,narrow:clamp(motion.narrow+Math.abs(affect)*.20,0,.6)},
+  brow:{lift:clamp(brow.lift*.78+affect*.30,-.8,.8),tilt:clamp(brow.tilt*.82-affect*.08,-.2,.2)},
+  mouth};
 }
 // Fade only an expression whose corresponding patch is absent in the adjacent
 // drawing. Walking time selects the drawing, not the independent face clock.
@@ -2320,7 +2341,7 @@ export function walkArtDigitDelta(guide,angle,clearance){
  const cap=Math.min(.35,clearance,(guide.space-1)*.25);
  if(y<2||y>7||Math.abs(x)>3||cap<=0)return null;
  const max=Math.min(.12,2*Math.asin(Math.min(1,cap/(2*len)))),a=clamp(angle,-max,max),c=Math.cos(a),s=Math.sin(a);
- return [x*(c-1)-y*s,x*s+y*(c-1)];
+ return [x*(c-1)-y*s||0,x*s+y*(c-1)||0];
 }
 // Compose finger flex with the existing wrist/hand deformation. A child
 // must keep its measured length in the already deformed parent coordinates.
@@ -2383,7 +2404,7 @@ export function walkArtDigitBend(g,angle,clearance,parent){
  // than the proximal one, without opening a gap at the root.
  const solve=f=>{
   const p=rotate(ux,uy,l1,norm1,angle*f*.42),q=rotate(vx,vy,l2,norm2,angle*f);
-  const mid=[p[0]-ux,p[1]-uy],tip=[mid[0]+q[0]-vx,mid[1]+q[1]-vy];
+  const mid=[p[0]-ux||0,p[1]-uy||0],tip=[mid[0]+q[0]-vx||0,mid[1]+q[1]-vy||0];
   return p[1]>0&&q[1]>0&&Math.hypot(...mid)<=cap+1e-10&&Math.hypot(...tip)<=cap+1e-10?{mid,tip}:null;
  };
  angle=clamp(angle,-.12,.12);
@@ -2396,13 +2417,16 @@ export function walkArtDigitBend(g,angle,clearance,parent){
 export function walkArtDigitOffset(plan,y){
  const d=plan.digitDelta,g=plan.digit;
  if(!d||!g)return [0,0];
- const q=clamp((y-g.root[1])/(g.tip.y-g.root[1]));
- if(plan.digitBend&&g.mid){
+ if(!Number.isFinite(y)||!Number.isFinite(g.root[1])||!Number.isFinite(g.tip.y)||g.tip.y<=g.root[1]||y<=g.root[1])return [0,0];
+ if(y>=g.tip.y)return [d[0]||0,d[1]||0];
+ const q=(y-g.root[1])/(g.tip.y-g.root[1]);
+ if(plan.digitBend&&g.mid&&g.mid[1]>g.root[1]&&g.mid[1]<g.tip.y){
   const m=plan.digitBend.mid,at=g.mid[1];
-  if(y<=at){const t=clamp((y-g.root[1])/(at-g.root[1]));return [m[0]*t,m[1]*t];}
-  const t=clamp((y-at)/(g.tip.y-at));return [m[0]+(d[0]-m[0])*t,m[1]+(d[1]-m[1])*t];
+  if(y===at)return [m[0]||0,m[1]||0];
+  if(y<at){const t=(y-g.root[1])/(at-g.root[1]);return [m[0]*t||0,m[1]*t||0];}
+  const t=(y-at)/(g.tip.y-at);return [m[0]+(d[0]-m[0])*t||0,m[1]+(d[1]-m[1])*t||0];
  }
- return [d[0]*q,d[1]*q];
+ return [d[0]*q||0,d[1]*q||0];
 }
 
 export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
