@@ -1,3 +1,4 @@
+import {walkSixthReview} from './walk_sixth.js';
 import {createVioletTreeRenderer} from './violet_tree.js';
 import {createBeamTitleRenderer,beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS} from './beam_title.js';
 export {beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS};
@@ -13064,7 +13065,8 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
   activePhotoOpacity=opacity;
   ctx.setTransform(scaleX,0,0,scaleY,0,0);ctx.clearRect(0,0,baseW,baseH);
   const scene=ownField(scenes,preset.scene)||layers;
-  if(scene===walk&&options[walkReviewKey])scene(ctx,baseW,baseH,adjusted,t,model,images,preset,options[walkReviewKey]);
+  const review=scene===walk?(options[walkReviewKey]||(preset.id==='03-walk'?walkSixthReview(images,(w,h)=>stageCanvas(ctx,w,h)):null)):null;
+  if(review)scene(ctx,baseW,baseH,adjusted,t,model,images,preset,review);
   else scene(ctx,baseW,baseH,adjusted,t,model,images,preset);
  }finally{
   activePhotoOpacity=previousOpacity;

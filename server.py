@@ -34,7 +34,7 @@ OUTPUT_FOLDER_LOCK=threading.Lock()
 EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
 STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8','sonomotion.png':'image/png',
-              **dict.fromkeys(('app.js','engine.js','beam_title.js','violet_tree.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
+              **dict.fromkeys(('app.js','engine.js','beam_title.js','violet_tree.js','walk_sixth.js','audio-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
 ASSET_TYPES={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
              '.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'}
 

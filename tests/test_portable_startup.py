@@ -65,7 +65,7 @@ def check(executable):
                 assert pathlib.Path(info['output']).samefile(expected_output),(info['output'],str(expected_output))
                 shipped=package/'_internal'/'web'
                 modules=sorted(p.name for p in (ROOT/'web').glob('*.js'))
-                assert {'beam_title.js','violet_tree.js'} <= set(modules)
+                assert {'beam_title.js','violet_tree.js','walk_sixth.js'} <= set(modules)
                 assert {p.name for p in shipped.glob('*.js')}==set(modules), 'Incorrect packaged module inventory'
                 for name,kind in [('index.html','text/html'),('style.css','text/css')]+[(name,'text/javascript') for name in modules]:
                     expected=(ROOT/'web'/name).read_bytes()
