@@ -1641,17 +1641,13 @@ export function walkArtFacePlan(time,kind,pose,offset=0){
 export function walkArtExpressionPlan(time,kind,offset=0){
  const motion=walkArtEyeMotion(time,kind,offset),brow=walkArtBrowMotion(time,kind,offset),mouth=walkArtMouthMotion(time,kind,offset);
  if(!walkArtGait(kind))return {motion,brow,mouth};
- const raw=(Number.isFinite(time)?Math.max(0,time):0)+(Number.isFinite(offset)?offset:0)+kind*1.83;
- const phase=raw-22*Math.floor(raw/22);
- const style=[.85,.70,.92,.64,.78,.90][kind];
- let affect=0;
- // Shared timing follows the existing closed-mouth expression events.
- for(const [start,duration,curve] of walkMouthEvents){
-  const q=(phase-start)/duration;
-  if(q>0&&q<1){affect=curve*style*walkSmooth(q/.35)*walkSmooth((1-q)/.40);break;}
- }
- return {motion:{look:motion.look,narrow:clamp(motion.narrow+Math.abs(affect)*.20,0,.6)},
-  brow:{lift:clamp(brow.lift*.78+affect*.30,-.8,.8),tilt:clamp(brow.tilt*.82-affect*.08,-.2,.2)},
+ // Reuse the actual mouth envelope instead of a second copy of its clock.
+ // A sideways glance recruits the brow gently, particularly on the entry
+ // and release of the independent eye event. Do not open the lips.
+ const affect=mouth.curve,glance=motion.look;
+ return {motion:{look:glance,narrow:clamp(motion.narrow+Math.abs(affect)*.20,0,.6)},
+  brow:{lift:clamp(brow.lift*.78+affect*.30+Math.abs(glance)*.09,-.8,.8),
+   tilt:clamp(brow.tilt*.82-affect*.08+glance*.07,-.2,.2)},
   mouth};
 }
 // Compare visible landmarks relative to the eye, not absolute atlas offsets.
@@ -1666,7 +1662,18 @@ function walkArtFacePatchMatch(a,b,anchor,nextAnchor,key){
  // The eye and eyebrow windows are registered to the annotated eye. Mouth
  // search can select a different dark line between drawings, so use the
  // tighter measured center criterion and retain neutral art at a mismatch.
- return Math.abs(dx)<=(key==='mouth'?2:1)&&Math.abs(dy)<=(key==='mouth'?2:1);
+ if(Math.abs(dx)>(key==='mouth'?2:1)||Math.abs(dy)>(key==='mouth'?2:1))return false;
+ // Mouth candidates can occupy the same window but be different marks.
+ // Compare the measured ink shape (cached at detection, not per frame).
+ // A lip stroke that changes extent or orientation returns to neutral
+ // before the artwork switch. Matching strokes retain the live expression.
+ if(key==='mouth'&&a.ink&&b.ink){
+  const p=a.ink,q=b.ink;
+  if(Math.abs(p.width-q.width)>1||Math.abs(p.height-q.height)>1||
+   Math.abs(p.count-q.count)>Math.max(3,Math.min(p.count,q.count)*.5)||
+   Math.abs(p.cx-q.cx)>1||Math.abs(p.cy-q.cy)>1||Math.abs(p.slope-q.slope)>.65)return false;
+ }
+ return true;
 }
 // Fade local gestures only at missing or incompatible neighboring patches.
 // Walking time selects artwork; the expression and blink clocks stay independent.
@@ -1860,7 +1867,11 @@ export function walkArtMouthPatch(rgba,kind,pose){
    if(!keys.has(j*160+i)&&!near((j*160+i)*4)){clear=false;break;}
   }
   if(!clear)continue;
-  candidates.set(marks.map(p=>p.join(',')).join(';'),{x,y,w,h});
+  const mx=xs.reduce((a,b)=>a+b,0)/marks.length,my=ys.reduce((a,b)=>a+b,0)/marks.length;
+  let variance=0,covariance=0;
+  for(const [a,b] of marks){variance+=(a-mx)*(a-mx);covariance+=(a-mx)*(b-my);}
+  const ink={width:hi-lo+1,height:bottom-top+1,count:marks.length,cx:mx-x,cy:my-y,slope:variance?covariance/variance:0};
+  candidates.set(marks.map(p=>p.join(',')).join(';'),{x,y,w,h,ink});
  }
  if(candidates.size!==1)return null;
  const patch=candidates.values().next().value,pixels=new Uint8ClampedArray(w*h*4);

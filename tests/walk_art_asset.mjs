@@ -237,6 +237,11 @@ export async function loadWalkArt(base,preset){
       const misplaced=walkArtFaceTransition(time,k,pose,face,{...all,mouth:p},()=>({...all,mouth:{...q,x:q.x+4}}));
       assert(misplaced.mouth.curve<.001);
       assert.equal(misplaced.close,face.close);
+      const ink={width:4,height:2,count:6,cx:4,cy:3,slope:.1};
+      const sameInk=walkArtFaceTransition(time,k,pose,face,{...all,mouth:{...p,ink}},()=>({...all,mouth:{...q,ink:{...ink}}}));
+      assert.equal(sameInk.mouth.curve,face.mouth.curve);
+      const wrongInk=walkArtFaceTransition(time,k,pose,face,{...all,mouth:{...p,ink}},()=>({...all,mouth:{...q,ink:{...ink,slope:-.8}}}));
+      assert(wrongInk.mouth.curve<.001);assert.equal(wrongInk.close,face.close);
      }
     }
    }
