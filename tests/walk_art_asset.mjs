@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -261,6 +261,17 @@ export async function loadWalkArt(base,preset){
    assert.equal(walkArtSolveLeg({root:[70,174],knee:[70,194],ankle:[70,218]},[0,0],[1,0]),null);
   }
   {
+   // Adjacent transformed strips own disjoint integer destination rows,
+   // even when the continuous joint position lands exactly on a half pixel.
+   for(const scale of [.88,.95,1,1.05,1.12])for(const offset of [-4,-.5,0,.5,4]){
+    const a=walkArtStripRows(110,143,scale,offset),b=walkArtStripRows(143,173,scale,offset);
+    assert.equal(a[1],b[0]);assert(a[1]>a[0]&&b[1]>b[0]);
+    const rows=walkArtStripRows(110,173,scale,offset);
+    assert.deepEqual([a[0],b[1]],rows);
+   }
+   assert.equal(walkArtStripRows(110,110,1,0),null);
+   assert.equal(walkArtStripRows(110,143,0,0),null);
+   assert.deepEqual(walkArtStripRows(110,143,1,.5-1e-12),[111,144]);
    // Isolated forearm pixels must remain disjoint from the torso.
    const rgba=new Uint8ClampedArray(160*260*4);
    const fill=(x,y,w,h)=>{for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++)rgba[(v*160+u)*4+3]=255;};

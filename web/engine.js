@@ -2020,8 +2020,8 @@ export function walkArtForearmPlan(plan,regions){
   const [x,y]=r.wrist,dy=y-r.y,len=Math.hypot(x-r.root[0],dy);
   if(dy<12||!Number.isFinite(len))continue;
   let dx=clamp(walkArtArmOffset(plan,x,y),-2.5,2.5),v=clamp(walkArtArmVertical(plan,x,y),-1.6,1.6);
-  const mag=Math.hypot(dx,v),limit=Math.min(.08*len,r.gap-3);
-  if(!mag||limit<=0)continue;
+  const limit=Math.min(.08*len,r.gap-3);
+  if(limit<=0)continue;
   const rigid=walkArtRigidForearm(r.root,r.wrist,dx,v,limit);
   if(!rigid)continue;
   [dx,v]=rigid;
@@ -2050,6 +2050,28 @@ function walkArtForearmSurfaces(c,rgba,regions){
  });
  bg.putImageData(im,0,0);return {base,layers};
 }
+// Partition the scratch raster at shared transformed row boundaries.
+// Keep source padding for filtering, but never composite the same destination
+// row twice. Integer clip edges avoid fractional-coverage double seams.
+export function walkArtStripRows(start,end,scale,offset){
+ if(![start,end,scale,offset].every(Number.isFinite)||end<=start||scale<=0)return null;
+ const a=start*scale+offset,b=end*scale+offset;
+ if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+ return [walkArtRoundRow(a),walkArtRoundRow(b)];
+}
+function walkArtRoundRow(y){
+ return Math.round(y+1e-9);
+}
+function walkArtStripClip(g,rows,draw,clipTop=true,clipBottom=true){
+ if(!rows)return;
+ const top=Math.max(0,clipTop?rows[0]:0),bottom=Math.min(280,clipBottom?rows[1]:280);
+ if(bottom<=top)return;
+ g.save();
+ try{
+  g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(0,top,224,bottom-top);g.clip();
+  draw();
+ }finally{g.restore();}
+}
 function walkArtDrawForearms(g,pose,bands,plans){
  for(const p of plans)for(const band of bands){
   const start=Math.max(p.y,band.y),end=Math.min(p.end,band.y+band.h);
@@ -2058,8 +2080,18 @@ function walkArtDrawForearms(g,pose,bands,plans){
   for(let i=1;i<cuts.length;i++){
    const a=cuts[i-1],b=cuts[i],u=walkArtForearmOffset(p,a),v=walkArtForearmOffset(p,b),sx=(v[0]-u[0])/(b-a),sy=(v[1]-u[1])/(b-a);
    const lo=Math.max(p.y,a-1),hi=Math.min(p.end,b+1);
-   g.setTransform(1,0,band.shear+sx,band.scaleY+sy,32+band.xOffset+u[0]-sx*a,262-pose.ground+band.yOffset+u[1]-sy*a);
-   g.drawImage(p.surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);
+   const offset=262-pose.ground+band.yOffset+u[1]-sy*a;
+   // Evaluate the endpoints from the common band and joint offsets, rather
+   // than separately extrapolating two affine maps at a rounded boundary.
+   const rows=walkArtStripRows(a,b,band.scaleY,262-pose.ground+band.yOffset);
+   if(rows){
+    rows[0]=walkArtRoundRow(a*band.scaleY+262-pose.ground+band.yOffset+u[1]);
+    rows[1]=walkArtRoundRow(b*band.scaleY+262-pose.ground+band.yOffset+v[1]);
+    walkArtStripClip(g,rows,()=>{
+     g.setTransform(1,0,band.shear+sx,band.scaleY+sy,32+band.xOffset+u[0]-sx*a,offset);
+     g.drawImage(p.surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);
+    });
+   }
   }
  }
 }
@@ -2409,9 +2441,24 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
   const rawDraw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0,part=null)=>{
    if(end<=start||w<=0)return;
    const top=Math.max(0,start-1),bottom=Math.min(260,end+1),h=bottom-top;
-   g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,262-pose.ground+band.yOffset+dy);
-   if(part)g.drawImage(part,x,top-feet.origin,w,h,x,top,w,h);
-   else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+   const offset=262-pose.ground+band.yOffset+dy;
+   const paint=()=>{
+    g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,offset);
+    if(part)g.drawImage(part,x,top-feet.origin,w,h,x,top,w,h);
+    else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+   };
+   if(part){
+    const rows=walkArtStripRows(start,end,band.scaleY+vertical,offset);
+    // Use the same joint displacement at both sides of each seam.
+    if(rows&&feet.swingDelta&&part===feet.parts?.[feet.swing]){
+     const base=262-pose.ground+band.yOffset;
+     rows[0]=walkArtRoundRow(start*band.scaleY+base+walkArtSwingOffset(feet,start)[1]);
+     rows[1]=walkArtRoundRow(end*band.scaleY+base+walkArtSwingOffset(feet,end)[1]);
+    }
+    walkArtStripClip(g,rows,paint);
+   }else if(feet?.parts&&end===feet.y){
+    walkArtStripClip(g,walkArtStripRows(start,end,band.scaleY+vertical,offset),paint,false,true);
+   }else paint();
   };
   const draw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0)=>{
    if(arms&&x===0&&w===160&&!shear&&!dx&&!vertical&&!dy&&start<arms.bottom&&end>arms.top){
