@@ -2129,6 +2129,77 @@ export function walkArtHandDelta(wrist,tip,angle,clearance){
  return [x*(c-1)-y*s,x*s+y*(c-1)];
 }
 
+// Detect a single genuinely separated, narrow terminal branch next to a wider
+// palm/finger group. Never invent a hidden digit or cut through visible ink.
+export function walkArtDigitGuide(rgba,r,skin){
+ if(!rgba||rgba.length!==160*260*4||!r?.hand||!r.mask||!Array.isArray(skin)||skin.length!==3||!skin.every(Number.isFinite))return null;
+ const [wx,wy]=r.wrist,w=160,h=r.end-r.y;
+ if(!Number.isInteger(wx)||!Number.isInteger(wy)||r.mask.length!==w*h)return null;
+ for(let y=wy+2;y<=Math.min(wy+6,r.hand.y-2);y++){
+  let lo=160,hi=-1;
+  for(let j=y;j<r.end;j++)for(let x=Math.max(0,wx-8);x<=Math.min(159,wx+8);x++)if(r.mask[(j-r.y)*w+x]){lo=Math.min(lo,x);hi=Math.max(hi,x);}
+  for(let gap=lo+2;gap<=hi-2;gap++){
+   if(gap-lo>8||hi-gap>8)continue;
+   let clear=true;
+   for(let j=y;j<r.end;j++)if(r.mask[(j-r.y)*w+gap]||r.mask[(j-r.y)*w+gap+1]){clear=false;break;}
+   if(!clear)continue;
+   const ranges=[[lo,gap-1],[gap+2,hi]],parts=[];
+   for(const [a,b] of ranges){
+    let count=0,near=0,solid=0,base=0,baseSum=0,tip=0,tipSum=0,last=y-1,bad=false,minX=160,maxX=-1;
+    const mask=new Uint8Array(w*h);
+    for(let j=y;j<r.end;j++){
+     let row=0,rowSum=0,alpha=0;
+     for(let x=a;x<=b;x++)if(r.mask[(j-r.y)*w+x]){
+      const p=(j-r.y)*w+x,i=(j*w+x)*4;mask[p]=1;count++;alpha++;
+      minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+      if(j===y&&r.mask[(j-1-r.y)*w+x]){base++;baseSum+=x;}
+      if(rgba[i+3]>=128){row++;rowSum+=x;solid++;if(skin.every((v,c)=>Math.abs(rgba[i+c]-v)<=48))near++;}
+     }
+     if(alpha&&j>last+1){bad=true;break;}
+     if(alpha)last=j;
+     if(row){tip=row;tipSum=rowSum;}
+    }
+    if(bad||base<1||last-y<2||last-y>7||solid<5||near<solid*.55||!tip){parts.length=0;break;}
+    // Require one connected component including every antialiased pixel.
+    const seed=mask.findIndex(Boolean),seen=new Uint8Array(w*h),queue=[seed];seen[seed]=1;
+    for(let i=0;i<queue.length;i++){
+     const p=queue[i],x=p%w,j=Math.floor(p/w);
+     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;const u=x+dx,v=j+dy;if(u<0||u>=w||v<0||v>=h)continue;
+      const q=v*w+u;if(mask[q]&&!seen[q]){seen[q]=1;queue.push(q);}
+     }
+    }
+    if(queue.length!==count){parts.length=0;break;}
+    // Compute the tip from the final solid row, not from transparent fringes.
+    let tipY=last;
+    while(tipY>=y){let n=0,sum=0;for(let x=a;x<=b;x++)if(mask[(tipY-r.y)*w+x]&&rgba[(tipY*w+x)*4+3]>=128){n++;sum+=x;}if(n){tipSum=sum;tip=n;break;}tipY--;}
+    if(tipY-y<2){parts.length=0;break;}
+    parts.push({mask,width:maxX-minX+1,root:[baseSum/base,y],tip:{x:tipSum/tip,y:tipY},minX,maxX});
+   }
+   if(parts.length!==2)continue;
+   const narrow=parts.filter(p=>p.width<=4),wide=parts.filter(p=>p.width>=5);
+   if(narrow.length!==1||wide.length!==1)continue;
+   const p=narrow[0],other=wide[0],space=Math.max(other.minX-p.maxX,p.minX-other.maxX)-1;
+   if(space<2||Math.abs(p.tip.x-p.root[0])>3)continue;
+   return {mask:p.mask,root:p.root,tip:p.tip,space};
+  }
+ }
+ return null;
+}
+export function walkArtDigitDelta(guide,angle,clearance){
+ if(!guide||!Array.isArray(guide.root)||!guide.tip||![...guide.root,guide.tip.x,guide.tip.y,guide.space,angle,clearance].every(Number.isFinite))return null;
+ const x=guide.tip.x-guide.root[0],y=guide.tip.y-guide.root[1],len=Math.hypot(x,y);
+ const cap=Math.min(.35,clearance,(guide.space-1)*.25);
+ if(y<2||y>7||Math.abs(x)>3||cap<=0)return null;
+ const max=Math.min(.12,2*Math.asin(Math.min(1,cap/(2*len)))),a=clamp(angle,-max,max),c=Math.cos(a),s=Math.sin(a);
+ return [x*(c-1)-y*s,x*s+y*(c-1)];
+}
+export function walkArtDigitOffset(plan,y){
+ const d=plan.digitDelta,g=plan.digit;
+ if(!d||!g)return [0,0];
+ const q=clamp((y-g.root[1])/(g.tip.y-g.root[1]));return [d[0]*q,d[1]*q];
+}
+
 export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
  if(!plan||!regions?.length)return [];
  const out=[];
@@ -2145,7 +2216,9 @@ export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0){
   // A radial target may be rejected without falling back to torso stretching.
   const angle=walkArtHandMotion(time,kind,r.side,offset)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
   const handDelta=walkArtHandDelta(r.wrist,r.hand,angle,r.gap-3-Math.hypot(dx,v));
-  out.push({...r,dx,v,handDelta});
+  const fingerAngle=walkArtHandMotion(time,kind,r.side,offset+1.31)*clamp(Number.isFinite(plan.weight)?plan.weight:0);
+  const digitDelta=walkArtDigitDelta(r.digit,fingerAngle,r.gap-3-Math.hypot(dx,v)-(handDelta?Math.hypot(...handDelta):0));
+  out.push({...r,dx,v,handDelta,digitDelta});
  }
  return out;
 }
@@ -2166,7 +2239,19 @@ function walkArtForearmSurfaces(c,rgba,regions){
    for(let j=0;j<4;j++){tile.data[dst+j]=rgba[src+j];im.data[src+j]=0;}
   }
   g.putImageData(tile,0,0);
-  const {mask,...meta}=r;return {...meta,surface};
+  const {mask,digit,...meta}=r;
+  if(digit){
+   const rest=stageCanvas(c,160,r.end-r.y),rg=rest.getContext('2d'),ri=rg.createImageData(160,r.end-r.y);
+   const digitSurface=stageCanvas(c,160,r.end-r.y),dg=digitSurface.getContext('2d'),di=dg.createImageData(160,r.end-r.y);
+   ri.data.set(tile.data);
+   for(let p=0;p<digit.mask.length;p++)if(digit.mask[p]){
+    const i=p*4;for(let j=0;j<4;j++){di.data[i+j]=tile.data[i+j];ri.data[i+j]=0;}
+   }
+   rg.putImageData(ri,0,0);dg.putImageData(di,0,0);
+   const {mask:digitMask,...guide}=digit;
+   return {...meta,surface,digit:guide,rest,digitSurface};
+  }
+  return {...meta,surface};
  });
  bg.putImageData(im,0,0);return {base,layers};
 }
@@ -2193,12 +2278,16 @@ function walkArtStripClip(g,rows,draw,clipTop=true,clipBottom=true){
  }finally{g.restore();}
 }
 function walkArtDrawForearms(g,pose,bands,plans){
- for(const p of plans)for(const band of bands){
+ for(const p of plans){
+  const active=p.digit&&p.digitSurface&&p.rest&&p.digitDelta&&Math.hypot(...p.digitDelta)>.001;
+  const paint=(surface,isDigit)=>{
+  const offsetAt=y=>{const a=walkArtForearmOffset(p,y);if(!isDigit)return a;const b=walkArtDigitOffset(p,y);return [a[0]+b[0],a[1]+b[1]];};
+  for(const band of bands){
   const start=Math.max(p.y,band.y),end=Math.min(p.end,band.y+band.h);
   if(end<=start)continue;
-  const cuts=[start,...[p.wrist[1],p.handDelta&&p.hand?p.hand.y:null].filter(y=>y!==null&&y>start&&y<end),end];
+  const cuts=[start,...[...new Set([p.wrist[1],p.handDelta&&p.hand?p.hand.y:null,isDigit?p.digit.root[1]:null,isDigit?p.digit.tip.y:null].filter(y=>y!==null&&y>start&&y<end))].sort((a,b)=>a-b),end];
   for(let i=1;i<cuts.length;i++){
-   const a=cuts[i-1],b=cuts[i],u=walkArtForearmOffset(p,a),v=walkArtForearmOffset(p,b),sx=(v[0]-u[0])/(b-a),sy=(v[1]-u[1])/(b-a);
+   const a=cuts[i-1],b=cuts[i],u=offsetAt(a),v=offsetAt(b),sx=(v[0]-u[0])/(b-a),sy=(v[1]-u[1])/(b-a);
    const lo=Math.max(p.y,a-1),hi=Math.min(p.end,b+1);
    const offset=262-pose.ground+band.yOffset+u[1]-sy*a;
    // Evaluate the endpoints from the common band and joint offsets, rather
@@ -2209,10 +2298,14 @@ function walkArtDrawForearms(g,pose,bands,plans){
     rows[1]=walkArtRoundRow(b*band.scaleY+262-pose.ground+band.yOffset+v[1]);
     walkArtStripClip(g,rows,()=>{
      g.setTransform(1,0,band.shear+sx,band.scaleY+sy,32+band.xOffset+u[0]-sx*a,offset);
-     g.drawImage(p.surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);
+     g.drawImage(surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);
     });
    }
   }
+  }
+  };
+  paint(active?p.rest:p.surface,false);
+  if(active)paint(p.digitSurface,true);
  }
 }
 // Find a genuinely transparent corridor between the two shoes of a contact
@@ -2535,7 +2628,7 @@ function walkArtCachedCell(c,image,kind,pose){
    if(arms){try{
     const regions=walkArtForearmRegions(rgba,arms,walkArtBodyTracks[kind].byFrame[pose.frame][1]);
     const skin=walkArtEyes[kind]?.[pose.frame]?.skin;
-    for(const r of regions)r.hand=walkArtHandGuide(rgba,r,skin);
+    for(const r of regions){r.hand=walkArtHandGuide(rgba,r,skin);r.digit=walkArtDigitGuide(rgba,r,skin);}
     forearms=walkArtForearmSurfaces(c,rgba,regions);
    }catch{/* Retain the original arm mesh. */}}
    eye=walkArtEyePatch(rgba,kind,pose);

@@ -1,4 +1,4 @@
-import argparse, ast, hashlib, json, pathlib, re, subprocess, xml.etree.ElementTree as ET, yaml
+import argparse, ast, hashlib, json, pathlib, re, struct, subprocess, xml.etree.ElementTree as ET, yaml
 from io import BytesIO
 from PIL import Image
 
@@ -9,6 +9,39 @@ def check_windows_component(part):
     if (not part or part[-1] in ' .' or any(ord(c)<32 or c in '<>:"\\|?*' for c in part)
             or WINDOWS_DEVICE.fullmatch(stem)):
         raise ValueError(f'Windows-incompatible path component: {part}')
+
+def check_motion_glb(b,name):
+    # GLB 2.0: binary container, one JSON chunk and optional BIN chunk.
+    def require(condition):
+        if not condition:
+            raise ValueError(f'Invalid motion GLB: {name}')
+    require(len(b)>=20)
+    magic,version,length=struct.unpack_from('<4sII',b)
+    require(magic==b'glTF' and version==2 and length==len(b))
+    offset=12
+    chunks=[]
+    while offset<len(b):
+        require(offset+8<=len(b))
+        size,kind=struct.unpack_from('<I4s',b,offset)
+        offset+=8
+        require(size%4==0 and offset+size<=len(b))
+        chunks.append((kind,b[offset:offset+size]))
+        offset+=size
+    require(1<=len(chunks)<=2 and chunks[0][0]==b'JSON' and (len(chunks)==1 or chunks[1][0]==b'BIN\x00'))
+    try:
+        model=json.loads(chunks[0][1].decode('utf-8'))
+    except (UnicodeDecodeError,ValueError) as exc:
+        raise ValueError(f'Invalid motion GLB: {name}') from exc
+    require(isinstance(model,dict) and isinstance(model.get('asset'),dict) and model['asset'].get('version')=='2.0')
+    require(isinstance(model.get('animations'),list) and bool(model['animations']))
+    buffers=model.get('buffers',[])
+    require(isinstance(buffers,list) and len(buffers)<=1)
+    if buffers:
+        require(len(chunks)==2 and isinstance(buffers[0],dict) and 'uri' not in buffers[0])
+        size=buffers[0].get('byteLength')
+        require(type(size) is int and 0<=len(chunks[1][1])-size<=3 and size>=0)
+    else:
+        require(len(chunks)==1)
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=pathlib.Path,required=True)
@@ -52,8 +85,14 @@ for name in files:
                 img.seek(frame)
                 img.load()
         kind='binary'
+    elif suffix=='.glb' and name.startswith('references/human-animation/'):
+        check_motion_glb(b,name)
+        kind='binary'
     else:
-        s=b.decode('utf-8')
+        try:
+            s=b.decode('utf-8')
+        except UnicodeDecodeError as exc:
+            raise ValueError(f'Invalid UTF-8 tracked file: {name}') from exc
         assert '\0' not in s, name
         if suffix=='.py': ast.parse(s,filename=name)
         elif suffix in ('.js','.mjs'): subprocess.run(['node','--check',name],check=True)

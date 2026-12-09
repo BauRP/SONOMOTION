@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -50,6 +51,36 @@ class InventoryTests(unittest.TestCase):
         entries={x['path']:x for x in json.loads(self.output.read_text())}
         self.assertEqual(set(entries),{'plain.txt','web/module.js','web/main.js'})
         self.assertEqual(entries['plain.txt']['sha256'],hashlib.sha256(p.read_bytes()).hexdigest())
+
+    def motion_glb(self,valid=True):
+        model={'asset':{'version':'2.0'},'animations':[{'channels':[],'samplers':[]}],
+               'buffers':[{'byteLength':4}]}
+        payload=json.dumps(model).encode()
+        payload+=b' '*(-len(payload)%4)
+        body=struct.pack('<I4s',len(payload),b'JSON')+payload+struct.pack('<I4s',4,b'BIN\x00')+b'\x84\x00\x01\x02'
+        return struct.pack('<4sII',b'glTF',2,12+len(body)+(0 if valid else 1))+body
+
+    def test_motion_glb_binary(self):
+        p=self.track('references/human-animation/walk.glb')
+        p.write_bytes(self.motion_glb())
+        self.git('add','--',p.relative_to(self.root).as_posix())
+        result=self.inventory()
+        self.assertEqual(result.returncode,0,result.stderr)
+        entry=json.loads(self.output.read_text())[0]
+        self.assertEqual(entry['kind'],'binary')
+        self.assertEqual(entry['sha256'],hashlib.sha256(p.read_bytes()).hexdigest())
+
+    def test_invalid_motion_glb(self):
+        p=self.track('references/human-animation/walk.glb')
+        p.write_bytes(self.motion_glb(False))
+        self.git('add','--',p.relative_to(self.root).as_posix())
+        self.rejected('Invalid motion GLB:')
+
+    def test_non_motion_binary_not_accepted_as_text(self):
+        p=self.track('other.glb')
+        p.write_bytes(self.motion_glb())
+        self.git('add','--','other.glb')
+        self.rejected('Invalid UTF-8 tracked file: other.glb')
 
     def test_tracked_symlink(self):
         self.track('target.txt')

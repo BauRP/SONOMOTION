@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -66,6 +66,11 @@ export async function loadWalkArt(base,preset){
       if(hand){
        assert(hand.y-r.wrist[1]>=4&&hand.y-r.wrist[1]<=12);
        const d=walkArtHandDelta(r.wrist,hand,.1,.8);assert(d&&Math.hypot(...d)<=.8+1e-9);
+       const digit=walkArtDigitGuide(cell,{...r,hand},walkArtFacePlan(t,k,pose)?.skin);
+       if(digit){
+        const q=walkArtDigitDelta(digit,.1,.35);assert(q&&Math.hypot(...q)<=.35+1e-9);
+        for(let i=0;i<digit.mask.length;i++)if(digit.mask[i])assert(r.mask[i]);
+       }
       }
       for(let i=0;i<r.mask.length;i++)if(r.mask[i])assert(cell[(r.y*160+i)*4+3]>0);
      }
@@ -333,6 +338,23 @@ export async function loadWalkArt(base,preset){
     for(let f=1;f<=2200;f++){const a=walkArtHandMotion(f/100,k,side);assert(Math.abs(a)<=.1&&Math.abs(a-prev)<.004);if(Math.abs(a)>.001)active++;prev=a;}
     assert(active>0);assert(Math.abs(walkArtHandMotion(0,k,side)-walkArtHandMotion(22,k,side))<1e-12);
    }
+   // A narrow visible digit beside a wider group, with an actual transparent gap.
+   const pixels=new Uint8ClampedArray(160*260*4),mask=new Uint8Array(160*63);
+   const mark=(x,y)=>{const i=(y*160+x)*4;pixels.set([220,220,220,255],i);mask[(y-110)*160+x]=1;};
+   for(let y=140;y<=145;y++)for(let x=36;x<=47;x++)mark(x,y);
+   for(let y=146;y<=150;y++){for(let x=36;x<=39;x++)mark(x,y);for(let x=42;x<=47;x++)mark(x,y);}
+   const digitRegion={y:110,end:173,wrist:[42,143],hand:{x:42,y:150},mask};
+   const digit=walkArtDigitGuide(pixels,digitRegion,[220,220,220]);assert(digit);
+   assert.equal(digit.space,2);assert.equal(digit.root[1],146);
+   for(const angle of [-.12,-.06,0,.06,.12])for(const cap of [.02,.1,.4,1]){
+    const d=walkArtDigitDelta(digit,angle,cap);assert(d&&Math.hypot(...d)<=Math.min(.35,cap)+1e-9);
+    assert.deepEqual(walkArtDigitOffset({digit,digitDelta:d},digit.root[1]),[0,0]);
+    const end=walkArtDigitOffset({digit,digitDelta:d},digit.tip.y);
+    assert(Math.abs(end[0]-d[0])<1e-9&&Math.abs(end[1]-d[1])<1e-9);
+    assert(Math.abs(Math.hypot(digit.tip.x+d[0]-digit.root[0],digit.tip.y+d[1]-digit.root[1])-Math.hypot(digit.tip.x-digit.root[0],digit.tip.y-digit.root[1]))<1e-9);
+   }
+   for(let y=146;y<=150;y++)for(let x=40;x<=41;x++)mark(x,y);
+   assert.equal(walkArtDigitGuide(pixels,digitRegion,[220,220,220]),null);
    assert.equal(walkArtRigidForearm([0,0],[0,0],1,1,2),null);
    assert.equal(walkArtRigidForearm([0,0],[0,20],NaN,1,2),null);
    fill(48,125,22,8);
