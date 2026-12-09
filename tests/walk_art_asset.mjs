@@ -192,8 +192,21 @@ export async function loadWalkArt(base,preset){
      assert(shifted[0].digits<.001);
      const noMid=walkArtHandTransition(time,k,pose,layers,()=>[{...left,digits:[{...guide,mid:null}]},right]);
      assert(noMid[0].digits<.001);
+     const palm=walkArtHandTransition(time,k,pose,layers,()=>[{...left,hand:{x:55,y:112}},right]);
+     assert(palm[0].hand<.001&&palm[0].digits<.001);
+     assert.deepEqual(palm[1],{hand:1,digits:1});
+     const bent=walkArtHandTransition(time,k,pose,layers,()=>[{...left,digits:[{...guide,tip:{x:55,y:110}}]},right]);
+     assert.equal(bent[0].hand,1);assert(bent[0].digits<.001);
      assert.deepEqual(walkArtHandTransition(time+1.12,k,pose,layers,()=>layers),same);
     }
+   }
+  }
+  for(const edge of [66/131*1.12,1.12]){
+   if(walkArtPose(edge-1e-6,k).frame===walkArtPose(edge+1e-6,k).frame)continue;
+   for(const time of [edge-1e-6,edge+1e-6]){
+    const weights=walkArtHandTransition(time,k,walkArtPose(time,k),layers,()=>[right]);
+    assert(weights[0].hand<.001&&weights[0].digits<.001);
+    assert.deepEqual(weights[1],{hand:1,digits:1});
    }
   }
  }

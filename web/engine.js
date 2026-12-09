@@ -2455,13 +2455,15 @@ export function walkArtHandTransition(time,kind,pose,layers,getLayers){
  const gait=walkArtGait(kind);if(!gait||!layers.some(r=>r.hand))return null;
  const phase=walkFrac(Math.max(0,time)/walkPeriod),fade=.024;
  let weights=null;
- for(let half=0;half<2;half++){
-  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,entries=gait.halves[half].entries;
-  for(let i=1;i<entries.length;i++){
-   const a=entries[i-1],b=entries[i];if(a.frame===b.frame)continue;
-   const edge=base+span*(a.at+b.at)/2,distance=Math.abs(phase-edge)*walkPeriod;
-   if(distance>=fade||(pose.frame!==a.frame&&pose.frame!==b.frame))continue;
-   const other=walkArtPose((edge+(pose.frame===a.frame?1:-1)*1e-7)*walkPeriod,kind);
+ // Include both half-cycle boundaries and the periodic wrap.
+ const half=phase>=walkArtHalf?1:0,base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
+ const entries=gait.halves[half].entries,i=entries.findIndex(e=>e.frame===pose.frame);
+ if(i<0)return null;
+ const e=entries[i],lo=i?(entries[i-1].at+e.at)/2:0,hi=i+1<entries.length?(e.at+entries[i+1].at)/2:1;
+ for(const [edge,dir] of [[lo,-1],[hi,1]]){
+   const distance=Math.abs((phase-base)/span-edge)*span*walkPeriod;
+   if(distance>=fade)continue;
+   const other=walkArtPose(walkFrac(base+span*edge+dir*1e-7)*walkPeriod,kind);
    if(!other||other.frame===pose.frame)continue;
    const adjacent=getLayers(other)||[],w=walkSmooth(distance/fade);
    weights??=[{hand:1,digits:1},{hand:1,digits:1}];
@@ -2469,17 +2471,22 @@ export function walkArtHandTransition(time,kind,pose,layers,getLayers){
     const target=weights[r.side];if(!target||!r.hand)continue;
     const n=adjacent.find(q=>q.side===r.side&&q.hand);
     if(!n){target.hand=Math.min(target.hand,w);target.digits=Math.min(target.digits,w);continue;}
+    const handMatch=Math.abs((r.hand.x-r.wrist[0])-(n.hand.x-n.wrist[0]))<=2&&
+     Math.abs((r.hand.y-r.wrist[1])-(n.hand.y-n.wrist[1]))<=2;
+    if(!handMatch){target.hand=Math.min(target.hand,w);target.digits=Math.min(target.digits,w);continue;}
     const p=r.digits||(r.digit?[r.digit]:[]),q=n.digits||(n.digit?[n.digit]:[]);
     const matches=p.length===q.length&&p.every((g,j)=>{
      const h=q[j];
      return Boolean(g.mid)===Boolean(h.mid)&&
       Math.abs((g.root[0]-r.wrist[0])-(h.root[0]-n.wrist[0]))<=3&&
       Math.abs((g.root[1]-r.wrist[1])-(h.root[1]-n.wrist[1]))<=2&&
-      Math.abs((g.tip.y-g.root[1])-(h.tip.y-h.root[1]))<=2;
+      Math.abs((g.tip.x-g.root[0])-(h.tip.x-h.root[0]))<=2&&
+      Math.abs((g.tip.y-g.root[1])-(h.tip.y-h.root[1]))<=2&&
+      (!g.mid||(Math.abs((g.mid[0]-g.root[0])-(h.mid[0]-h.root[0]))<=2&&
+       Math.abs((g.mid[1]-g.root[1])-(h.mid[1]-h.root[1]))<=2));
     });
     if(!matches)target.digits=Math.min(target.digits,w);
    }
-  }
  }
  return weights;
 }
