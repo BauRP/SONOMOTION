@@ -15,7 +15,11 @@ export async function verifyWalkCandidateScene(){
  const opts={readJSON,loadImage:name=>loadImage(fileURLToPath(asset(name.replace('pass6','pass17')))),makeCanvas:(w,h)=>new Canvas(w,h)};
  const review=await loadCandidateBundle(opts);
  const candidateFiles=['art-pass6-0.png','art-pass6-1.png','art-pass6-2.png','art-pass6-3.png','expression-pass6.png'];
- const candidateImages={...images,...Object.fromEntries(await Promise.all(WALK_SIXTH_ASSETS.map(async(name,i)=>[name,await opts.loadImage(candidateFiles[i])])))};
+ const candidateImages={...images,...Object.fromEntries(await Promise.all(WALK_SIXTH_ASSETS.map(async(name,i)=>{
+  const installed=new URL('../web/'+name,import.meta.url),source=asset(candidateFiles[i].replace('pass6','pass17'));
+  assert(readFileSync(installed).equals(readFileSync(source)),name+' must match final art pass');
+  return [name,await loadImage(fileURLToPath(installed))];
+ })))};
  await assert.rejects(loadCandidateBundle({...opts,loadImage:async()=>({width:0,height:0})}));
  const preset={id:'03-walk',scene:'walk',bindings:{walk:{channel:'beat',gain:.6}}},text={title:'Walk',artist:'Artist',track:'Track',lyrics:'[00:00.00]Walk\n[00:02.00]Again'},signal=emptySignal();signal.beat=.65;signal.bands.fill(.4);
  let changed=0,draws=0;

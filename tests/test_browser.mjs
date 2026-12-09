@@ -25,9 +25,9 @@ try{
  const stockCatalog=(await (await fetch(base+'/api/presets')).json()).presets;
  const stockMedia=stockCatalog.flatMap(p=>(p.assets||[]).filter(name=>/\.(png|jpe?g|webp)$/i.test(name)).map(name=>[p.id,name,p._revision]));
  const walkStock=stockMedia.filter(([id])=>id==='03-walk').map(([,name])=>name).sort();
- assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-ponytail-girl.webp','walk-sweater-male.webp'],'Expected six independent stock asset files for Walk');
+ assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-ponytail-girl.webp','walk-sixth-0.png','walk-sixth-1.png','walk-sixth-2.png','walk-sixth-3.png','walk-sixth-expression.png','walk-sweater-male.webp'],'Expected six legacy sheets plus the complete five-file independent character bundle');
  assert.equal(stockMedia.filter(([id])=>id!=='03-walk').length,68,'Expected unchanged non-Walk stock image inventory');
- assert.equal(stockMedia.length,74,'Expected stock image inventory');
+ assert.equal(stockMedia.length,79,'Expected stock image inventory');
  const pendingStock=stockMedia.map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
  await Promise.all([page.goto(base),...pendingStock]);
  console.log('Browser: every packaged stock catalog image requested at its exact revision before selection PASS');
