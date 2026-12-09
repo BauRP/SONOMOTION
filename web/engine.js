@@ -1722,19 +1722,80 @@ export function walkArtSleeveBands(time,kind,pose,body){
  }
  return out;
 }
+// Find a genuinely transparent corridor between the two shoes of a contact
+// drawing. Scan once per image/cell, not once per frame.
+export function walkArtFootSplit(rgba,pose){
+ if(!rgba||rgba.length!==160*260*4||!pose||pose.soles.length!==2)return null;
+ const lo=Math.ceil(Math.min(...pose.soles)+8),hi=Math.floor(Math.max(...pose.soles)-8);
+ for(const depth of [42,34,26]){
+  const y=Math.max(184,pose.ground-depth);let run=-1,best=null;
+  for(let x=lo;x<=hi+1;x++){
+   let clear=x<=hi;
+   for(let v=y-1;clear&&v<260;v++)if(rgba[(v*160+x)*4+3]!==0)clear=false;
+   if(clear){if(run<0)run=x;}
+   else if(run>=0){const width=x-run;if(width>=8&&(!best||width>best.width))best={x:Math.floor((run+x)/2),y,width};run=-1;}
+  }
+  if(best){
+   let left=false,right=false;
+   for(let v=y;v<260&&!(left&&right);v++)for(let x=0;x<160;x++)if(rgba[(v*160+x)*4+3]>=128){if(x<best.x)left=true;else right=true;}
+   if(left&&right)return best;
+  }
+ }
+ return null;
+}
+export function walkArtFootAdjustments(time,kind,pose,body,split){
+ if(!split||!pose||!body||pose.soles.length!==2)return null;
+ const contacts=walkArtContactPlan(time,kind);if(contacts.length!==2)return null;
+ const weight=walkSmooth(Math.min(...contacts.map(c=>c.alpha)));
+ if(weight<=0)return null;
+ const soles=[...pose.soles].sort((a,b)=>a-b),targets=[...contacts].sort((a,b)=>a.x-b.x);
+ const limit=Math.min(5,Math.max(0,Math.floor(split.width/2)-2));
+ if(limit<=0)return null;
+ const delta=soles.map((x,i)=>clamp(targets[i].x-x-body.footShift,-limit,limit)*weight);
+ return {x:split.x,y:split.y,ground:pose.ground,delta};
+}
+const walkArtFootCache=new WeakMap();
+function walkArtCachedFootSplit(c,image,pose){
+ if(pose.soles.length!==2)return null;
+ let cache=walkArtFootCache.get(image);
+ if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
+ if(!cache.has(pose.frame)){
+  let split=null;
+  try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
+   g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
+   split=walkArtFootSplit(g.getImageData(0,0,160,260).data,pose);
+  }catch{/* Unreadable images retain the original coherent silhouette. */}
+  cache.set(pose.frame,split);
+ }
+ return cache.get(pose.frame);
+}
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
  for(const band of bands){
-  g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
-  // Identical endpoints on adjacent bands; extend the source by one row
-  // at the join to avoid a raster crack, without crossing the atlas cell.
-  const top=Math.max(0,band.y-1),end=Math.min(260,band.y+band.h+1),h=end-top;
-  g.drawImage(image,pose.sx,pose.sy+top,160,h,0,top,160,h);
+  // Preserve continuous transforms at band boundaries. For a verified gap
+  // below the knees, use two independently translated shoe regions.
+  const draw=(x,w,start,end,shear=0,dx=0)=>{
+   if(end<=start||w<=0)return;
+   const top=Math.max(0,start-1),bottom=Math.min(260,end+1),h=bottom-top;
+   g.setTransform(1,0,band.shear+shear,band.scaleY,32+band.xOffset+dx,262-pose.ground+band.yOffset);
+   g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+  };
+  const end=band.y+band.h;
+  if(!feet||end<=feet.y)draw(0,160,band.y,end);
+  else{
+   if(band.y<feet.y)draw(0,160,band.y,feet.y);
+   const start=Math.max(band.y,feet.y),pivot=feet.ground;
+   for(let i=0;i<2;i++){
+    const x=i?feet.x:0,w=i?160-feet.x:feet.x,d=feet.delta[i],shear=d/Math.max(1,pivot-feet.y);
+    draw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y);
+    draw(x,w,Math.max(start,pivot),end,0,d);
+   }
+  }
  }
  // The eyelid is drawn in the same coordinates and transform as the face.
  // It covers only the visible iris area, retaining eyebrows, nose and hair.
@@ -1765,7 +1826,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.translate(x,y);c.scale(-dir,1);
   const face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
   const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands),-112*unit,-262*unit,224*unit,280*unit);
+  const feet=blur>1.5?null:walkArtFootAdjustments(t,identity,pose,body,walkArtCachedFootSplit(c,image,pose));
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();

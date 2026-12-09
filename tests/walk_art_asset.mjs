@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
  assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,WALK_ART_ASSETS);
- const out={};
+ const out={};let separatedCells=0;
  // Decode sequentially so all six atlases are never simultaneously being decoded.
  for(let k=0;k<WALK_ART_ASSETS.length;k++){
   const name=WALK_ART_ASSETS[k],res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision),{signal:AbortSignal.timeout(60000)});
@@ -23,7 +23,15 @@ export async function loadWalkArt(base,preset){
    assert(visible>3000&&clear>10000,name+' transparent cell '+f);
    assert(k===0?color>100:color===0,name+' color identity '+f);unique.add(hash.digest('hex'));
   }assert.equal(unique.size,24,name+' poses');
+  for(const time of [0,1.12*66/131]){
+   const pose=walkArtPose(time,k),cell=ctx.getImageData(pose.sx,pose.sy,160,260).data,gap=walkArtFootSplit(cell,pose);
+   if(!gap)continue;
+   separatedCells++;
+   assert(gap.width>=8&&gap.y>=184);
+   for(let y=gap.y-1;y<260;y++)for(let x=gap.x-2;x<=gap.x+2;x++)assert.equal(cell[(y*160+x)*4+3],0,'transparent shoe corridor');
+  }
  }
+ assert(separatedCells>0,'at least one actual contact drawing has separate shoes');
  for(let k=0;k<6;k++){
   assert.equal(walkArtImage(out,k),out[WALK_ART_ASSETS[k]]);
   const gait=walkArtGait(k),seen=new Set();let previous=null,previousBody=null;
@@ -83,6 +91,30 @@ export async function loadWalkArt(base,preset){
   }
   assert(afterError<beforeError);assert(afterJump<beforeJump);assert(changes>0);
   assert.deepEqual(walkArtCuffPlan(1.12,k),walkArtCuffPlan(0,k));
+  {
+  let active=0,gain=0;
+  for(let f=0;f<=2400;f++){
+   const time=f*1.12/2400,pose=walkArtPose(time,k),body=walkArtBodyPlan(time,k,pose);
+   if(pose.soles.length!==2){assert.equal(walkArtFootAdjustments(time,k,pose,body,{x:80,y:210,width:20}),null);continue;}
+   const gap={x:80,y:pose.ground-34,width:20};
+   const a=walkArtFootAdjustments(time,k,pose,body,gap);
+   if(!a)continue;
+   active++;
+   const targets=walkArtContactPlan(time,k).sort((p,q)=>p.x-q.x),soles=[...pose.soles].sort((p,q)=>p-q);
+   for(let i=0;i<2;i++){
+    const before=Math.abs(targets[i].x-soles[i]-body.footShift),after=Math.abs(targets[i].x-soles[i]-body.footShift-a.delta[i]);
+    assert(Number.isFinite(a.delta[i])&&Math.abs(a.delta[i])<=5);assert(after<=before+1e-9);gain+=before-after;
+   }
+   assert(Math.abs(a.delta[0]-a.delta[1])<=10);
+  }
+  assert(active>0&&gain>0);
+  const pose0=walkArtPose(0,k),rgba=new Uint8ClampedArray(160*260*4);
+  const [left,right]=[...pose0.soles].sort((p,q)=>p-q);
+  for(let y=210;y<253;y++)for(const cx of [left,right])for(let x=Math.ceil(cx-5);x<=Math.floor(cx+5);x++)rgba[(y*160+x)*4+3]=255;
+  const gap=walkArtFootSplit(rgba,pose0);assert(gap&&gap.width>=8&&gap.x>left&&gap.x<right);
+  rgba.fill(255);assert.equal(walkArtFootSplit(rgba,pose0),null);
+  assert.equal(walkArtFootSplit(null,pose0),null);
+  }
   let peak=0,prev=0;for(let f=0;f<=16000;f++){const b=walkArtBlink(f/1000,k);assert(b>=0&&b<=1);if(f)assert(Math.abs(b-prev)<.025);prev=b;peak=Math.max(peak,b);}assert.equal(peak,1);
  }
  assert.equal(walkArtCuffPlan(0,6),null);assert.deepEqual(walkArtContactPlan(0,6),[]);assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
