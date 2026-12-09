@@ -39,9 +39,10 @@ export function validateImages(pages,patch){
 }
 // Scratch is owned by the caller and reused. No pixel reads, allocations,
 // image decode or complex skeletal calculation per displayed frame.
-export function drawCandidateFrame(ctx,pages,patch,pose,face=null){
+export function drawCandidateFrame(ctx,pages,patch,pose,face=null,mixer=null){
  ctx.clearRect(0,0,CELL_W,CELL_H);
  ctx.drawImage(pages[pose.page],pose.sx,pose.sy,CELL_W,CELL_H,0,0,CELL_W,CELL_H);
+ if(mixer){mixer.draw(ctx,pages,pose);return;}
  if(face){drawCandidateExpression(ctx,face,pose);return;}
  if(pose.state){
   ctx.clearRect(pose.eyeX,pose.eyeY,TILE,TILE);
@@ -49,15 +50,18 @@ export function drawCandidateFrame(ctx,pages,patch,pose,face=null){
  }
 }
 
- // Independent, restrained expressions; no audio-driven mouth motion.
-export function candidateExpression(time,seed=17){
- if(!Number.isFinite(time)||time<0)return 0;
- const q=time+((seed>>>0)%97)*.137,period=17,phase=q-period*Math.floor(q/period);
+// Independent facial events with continuous easing, unrelated to the music.
+export function candidateExpressionBlend(time,seed=17){
+ if(!Number.isFinite(time)||time<0)return {state:0,weight:0};
+ const q=time+((seed>>>0)%97)*.137,phase=q-17*Math.floor(q/17);
  for(const [start,duration,state] of [[1.2,3.1,1],[8.4,2.8,2],[13.5,2,1]]){
   const x=(phase-start)/duration;
-  if(x>0&&x<1&&Math.min(x/.26,(1-x)/.26,1)>.55)return state;
+  if(x>0&&x<1)return {state,weight:smooth(Math.min(x/.26,(1-x)/.26))};
  }
- return 0;
+ return {state:0,weight:0};
+}
+export function candidateExpression(time,seed=17){
+ const e=candidateExpressionBlend(time,seed);return e.weight>.55?e.state:0;
 }
 export function prepareCandidateExpression(model,meta,image){
  if(meta?.schema!==1||meta.size?.join()!=='144,4096'||meta.tile?.join()!=='24,32'||meta.locations?.length!==96||image?.width!==144||image?.height!==4096)throw Error('Invalid expression atlas');
@@ -75,4 +79,40 @@ export function drawCandidateExpression(ctx,face,pose){
  const [x,y]=face.locations[pose.index],sx=pose.index%6*24,sy=(Math.floor(pose.index/6)+(state-1)*16)*32;
  ctx.clearRect(x,y,24,32);
  ctx.drawImage(face.image,sx,sy,24,32,x,y,24,32);
+}
+
+// Local RGB interpolation retains original silhouette alpha. Lazy tile cache
+// is bounded to 864 x 24 x 32 x 4 bytes; the output and scratch are reused.
+export function createCandidateFaceMixer(face,work){
+ const ctx=work.getContext('2d',{willReadFrequently:true});
+ if(work.width!==24||work.height!==32||!ctx?.getImageData||!ctx?.putImageData||!ctx?.createImageData)throw Error('Invalid face mixer');
+ const output=ctx.createImageData(24,32),tiles=new Array(96*9),base=new Array(96);
+ function capture(image,sx,sy){
+  ctx.clearRect(0,0,24,32);ctx.drawImage(image,sx,sy,24,32,0,0,24,32);
+  return ctx.getImageData(0,0,24,32).data;
+ }
+ return Object.freeze({
+  draw(target,pages,pose){
+   const expr=pose.expression??0,w=clamp(pose.expressionWeight??(expr?1:0),0,1),blink=clamp(pose.blink??pose.state/2,0,1)*2;
+   if(!Number.isInteger(expr)||expr<0||expr>2||!Number.isFinite(w)||!Number.isFinite(blink))throw Error('Invalid face blend');
+   if(w===0&&blink===0)return;
+   const index=pose.index,[x,y]=face.locations[index],lo=Math.floor(blink),hi=Math.min(2,lo+1),b=blink-lo;
+   const get=state=>{
+    if(!state)return base[index]??(base[index]=capture(pages[pose.page],pose.sx+x,pose.sy+y));
+    const key=index*9+state;
+    return tiles[key]??(tiles[key]=capture(face.image,index%6*24,(Math.floor(index/6)+(state-1)*16)*32));
+   };
+   const a=get(lo),z=b?get(hi):a,c=expr&&w?get(expr*3+lo):a,d=expr&&w&&b?get(expr*3+hi):c;
+   blendCandidateFace(a,z,c,d,b,w,output.data);
+   ctx.putImageData(output,0,0);
+   target.clearRect(x,y,24,32);target.drawImage(work,x,y);
+  }
+ });
+}
+export function blendCandidateFace(a,b,c,d,blink,expression,out){
+ const u=1-blink,v=1-expression;
+ for(let i=0;i<out.length;i+=4){
+  out[i+3]=a[i+3];
+  for(let k=0;k<3;k++)out[i+k]=Math.round((a[i+k]*u+b[i+k]*blink)*v+(c[i+k]*u+d[i+k]*blink)*expression);
+ }
 }

@@ -21,7 +21,8 @@ try{
  validateImages(pages,patch);
  const faceRes=await fetch('./expression-pass6.json');if(!faceRes.ok)throw Error('Мимика');
  const face=prepareCandidateExpression(model,await faceRes.json(),await load('./expression-pass6.png'));
- const images=Object.fromEntries(pairs),review=createCandidateReview(model,meta.markers,pages,patch,scratch,face);
+ const faceScratch=document.createElement('canvas');faceScratch.width=24;faceScratch.height=32;
+ const images=Object.fromEntries(pairs),review=createCandidateReview(model,meta.markers,pages,patch,scratch,face,faceScratch);
  const preset={id:'03-walk',scene:'walk',bindings:{walk:{channel:'beat',gain:.6}}},text={title:'Один среди толпы',artist:'Artist',track:'Track',lyrics:''};
  let elapsed=0,last=null,running=true;
  el('pause').disabled=el('reset').disabled=false;
