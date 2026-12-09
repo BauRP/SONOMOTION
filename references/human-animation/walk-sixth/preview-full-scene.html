@@ -6,13 +6,13 @@
 <label>Формат <select id="format"><option value="1280,720">16:9</option><option value="720,1280">9:16</option><option value="720,720">1:1</option><option value="864,1080">4:5</option></select></label>
 <label><input id="candidate" type="checkbox" checked> Новый персонаж</label><label><input id="beat" type="checkbox"> Демонстрационные акценты</label><button id="pause" disabled>Пауза</button><button id="reset" disabled>Сначала</button>
 <label>Позиция <input id="seek" type="range" min="0" max="60" step=".01" value="0"></label>
-<canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="?art=6">Проход 6</a> · <a href="?art=7">Проход 7</a> · <a href="?art=8">Проход 8</a> · <a href="?art=9">Проход 9</a> · <a href="?art=10">Проход 10</a> · <a href="?art=11">Проход 11</a> · <a href="?art=12">Проход 12</a> · <a href="./preview-lanes.html">Отдельные полосы</a>
+<canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="?art=6">Проход 6</a> · <a href="?art=7">Проход 7</a> · <a href="?art=8">Проход 8</a> · <a href="?art=9">Проход 9</a> · <a href="?art=10">Проход 10</a> · <a href="?art=11">Проход 11</a> · <a href="?art=12">Проход 12</a> · <a href="?art=13">Проход 13</a> · <a href="./preview-lanes.html">Отдельные полосы</a>
 <script type="module">
 import {render,emptySignal,WALK_ART_ASSETS} from '../../../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../../../web/walk_sixth.js';
 import {WALK_CANDIDATE_FILES} from './candidate-bundle.mjs';
 const requestedArt=Number(new URLSearchParams(location.search).get('art'));
-const artPass=[6,7,8,9,10,11].includes(requestedArt)?requestedArt:12;
+const artPass=[6,7,8,9,10,11,12].includes(requestedArt)?requestedArt:13;
 const el=id=>document.getElementById(id),scene=el('scene'),ctx=scene.getContext('2d');
 const load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(src));i.src=src;});
 try{
