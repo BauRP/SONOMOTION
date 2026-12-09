@@ -3172,19 +3172,30 @@ export function walkContactEnvelope(p){if(!p.stance)return 0;if(!Number.isFinite
 export function walkFootContacts(steps,x,y,k,dir,alpha=1){return steps.filter(p=>p.stance).map(p=>{const center=p.ankle[0]+(walkSupportCenter(p)-p.ankle[0])*.55;return {x:x+dir*center*k,y:y+Math.max(0,p.ankle[1]+8)*k,r:k*14,alpha:clamp(alpha)*.43*walkContactEnvelope(p)};});}
 export function walkSolePressure(steps,x,y,k,dir,alpha=1){return steps.filter(p=>p.stance).map(p=>{const a=clamp((p.footAngle+.28)/.58),toe=clamp((a-.48)/.52),heel=clamp((.52-a)/.52);return {x:x+dir*walkSupportCenter(p)*k,y:y+k*.8,r:k*(6+3*(1-toe-heel)),alpha:clamp(alpha)*(.28+.22*Math.max(heel,toe))*walkContactEnvelope(p)};});}
 function walkContactInk(c,steps,x,y,k,dir,alpha){for(const q of walkFootContacts(steps,x,y,k,dir,alpha)){if(q.alpha<=0)continue;c.save();c.globalAlpha=q.alpha;c.translate(q.x,q.y);c.scale(1,.12);glow(c,0,0,q.r,'#123b697f');c.restore();}for(const q of walkSolePressure(steps,x,y,k,dir,alpha)){if(q.alpha<=0)continue;c.save();c.globalAlpha=q.alpha;c.translate(q.x,q.y);c.scale(1,.15);glow(c,0,0,q.r,'#142d50c0');c.restore();}}
-function walk(c,w,h,s,t,m,img,p){
+function walk(c,w,h,s,t,m,img,p,review=null){
  const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#4d8dcc'],[.36,'#509ce5'],[.72,'#4485c7'],[1,'#224b76']]));
  const sky=c.createRadialGradient(cx,h*.27,u*.05,cx,h*.33,Math.max(w,h)*.68);
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
  const floor=grad(c,0,h*.70,0,h,[[0,'#22476e00'],[.65,'#22476e24'],[1,'#102b4b55']]);rect(c,0,h*.70,w,h*.30,floor);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
- const people=walkLanes.map((lane,i)=>walkTraffic(w,h,t,i,leadScale,walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed)).filter(a=>a.alpha>0);
+ const people=walkLanes.map((lane,i)=>{
+  const selected=review&&lane.kind===3;
+  const a=walkTraffic(w,h,t,i,leadScale,selected?review.unitSpeed:walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed);
+  if(!selected)return a;
+  const placed=review.place(a,t);
+  if(!placed)return walkTraffic(w,h,t,i,leadScale,walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed);
+  return {...placed,reviewActor:true};
+ }).filter(a=>a.alpha>0);
+ const drawActor=(a,accent,alpha,shadowAlpha)=>{
+  if(a.reviewActor)review.draw(c,a,alpha,shadowAlpha);
+  else walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
+ };
  // Occlusion is determined by ground/depth, never by direction or list order.
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
-  walkDepthShadow(c,a,level,alpha);walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur,alpha,t,a.index*.61);};
+  walkDepthShadow(c,a,level,alpha);drawActor(a,level*.3,alpha,alpha);};
  const behind=[],ahead=[],foreground=[];
  for(const a of people)(a.depth===2?foreground:a.ground<=ground?behind:ahead).push(a);
  for(const group of [behind,ahead,foreground])group.sort((a,b)=>a.ground-b.ground);
@@ -3197,7 +3208,7 @@ function walk(c,w,h,s,t,m,img,p){
  for(const a of foreground){
   const alpha=a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,social?.12:.52,.25);
   c.save();c.globalAlpha=alpha*.29;c.translate(a.x,a.ground+u*.002);c.scale(1,.12);glow(c,0,0,a.scale*33*walkContactShadow(frontBands[a.dir===1?0:1]),'#193d6660');c.restore();
-  walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,alpha,a.blur,alpha*.6,t,a.index*.61);
+  drawActor(a,0,alpha,alpha*.6);
  }
  const lyric=walkLyric(m,t),phase=sunsetLyricPhase(m.lyrics,t),fade=phase.timed&&phase.text===lyric?walkSmooth(phase.elapsed/.15)*walkSmooth(phase.remaining/.18):1;
  withTextField(c,m,lyricAt(m.lyrics,t)===null?'title':'lyrics',walkLyricLayout(w,h),font=>drawWalkLyric(c,lyric,w,h,s,lyricLineProgress(m.lyrics,t),fade,font));const credits=walkCreditBoxes(w,h);
@@ -13024,6 +13035,13 @@ function renderPhotoOpacity(model,images){
  }
  return map?.size?map:null;
 }
+// Explicit engineering-only entry point. The private symbol cannot be set by
+// a preset or project JSON, and normal preview/export never receives it.
+const walkReviewKey=Symbol('walk-review');
+export function renderWalkCandidatePreview(ctx,preset,model,signal,t,width,height,images,review){
+ if(preset?.scene!=='walk'||!Number.isFinite(review?.unitSpeed)||review.unitSpeed<=0||typeof review.place!=='function'||typeof review.draw!=='function')throw new TypeError('Invalid walk review');
+ return render(ctx,preset,model,signal,t,width,height,images,{[walkReviewKey]:review});
+}
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){
  if(!Number.isFinite(t))throw new RangeError('Invalid render time');
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new RangeError('Invalid render dimensions');
@@ -13045,7 +13063,9 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
  try{
   activePhotoOpacity=opacity;
   ctx.setTransform(scaleX,0,0,scaleY,0,0);ctx.clearRect(0,0,baseW,baseH);
-  (ownField(scenes,preset.scene)||layers)(ctx,baseW,baseH,adjusted,t,model,images,preset);
+  const scene=ownField(scenes,preset.scene)||layers;
+  if(scene===walk&&options[walkReviewKey])scene(ctx,baseW,baseH,adjusted,t,model,images,preset,options[walkReviewKey]);
+  else scene(ctx,baseW,baseH,adjusted,t,model,images,preset);
  }finally{
   activePhotoOpacity=previousOpacity;
   ctx.restore();

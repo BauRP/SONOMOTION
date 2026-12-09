@@ -25,3 +25,21 @@ export function drawCandidateLane(ctx,scratch,scratchCtx,pages,patch,lane){
   ctx.drawImage(scratch,-80*lane.unit,-247*lane.unit,160*lane.unit,260*lane.unit);
  }finally{ctx.restore();}
 }
+
+export function createCandidateReview(model,markers,pages,patch,scratch){
+ const sc=scratch.getContext('2d');
+ if(scratch.width!==160||scratch.height!==260||!sc)throw Error('Invalid candidate scratch');
+ return Object.freeze({
+  unitSpeed:candidateSpeed(model),
+  place:(traffic,time)=>candidateLane(model,markers,traffic,time),
+  draw(ctx,lane,alpha,shadowAlpha){
+   for(const q of lane.contacts){
+    ctx.save();try{
+     ctx.globalAlpha*=Math.max(0,Math.min(1,shadowAlpha))*q.strength*.24;
+     ctx.fillStyle='#163450';ctx.beginPath();ctx.ellipse(q.x,q.y+lane.unit*.6,lane.unit*8,lane.unit*1.4,0,0,Math.PI*2);ctx.fill();
+    }finally{ctx.restore();}
+   }
+   drawCandidateLane(ctx,scratch,sc,pages,patch,{...lane,alpha});
+  }
+ });
+}
