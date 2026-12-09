@@ -3,8 +3,9 @@ import {createBeamTitleRenderer,beamTitleLayout,beamTitleSpectrum,beamTitleLight
 export {beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS};
 export const APPEARANCE=Symbol('appearance');
 export function appearanceFont(id){return id==='bad-script'?'"Bad Script"':id&&id!=='original'&&/^[a-z0-9-]+$/.test(id)?'"SonoFont-'+id+'"':null;}
-function textStyle(m,k){return m?.[APPEARANCE]?.text?.[k];}
-function withTextField(c,m,k,b,fn,alpha=true){const a=textStyle(m,k);if(!a)return fn(null,1);const opacity=clamp((a.opacity??100)/100);if(!opacity)return;const scale=clamp((a.size??100)/100,.5,2);c.save();try{c.translate(b.x+(a.x??0)*b.w/100,b.y+(a.y??0)*b.h/100);c.scale(scale,scale);c.translate(-b.x,-b.y);if(alpha)c.globalAlpha*=opacity;return fn(appearanceFont(a.font),opacity);}finally{c.restore();}}
+function textStyle(m,k){return ownField(m?.[APPEARANCE]?.text,k);}
+function appearanceNumber(value,fallback){return Number.isFinite(value)?value:fallback;}
+function withTextField(c,m,k,b,fn,alpha=true){const a=textStyle(m,k);if(!a)return fn(null,1);const opacity=clamp(appearanceNumber(a.opacity,100)/100);if(!opacity)return;const scale=clamp(appearanceNumber(a.size,100)/100,.5,2);c.save();try{c.translate(b.x+appearanceNumber(a.x,0)*b.w/100,b.y+appearanceNumber(a.y,0)*b.h/100);c.scale(scale,scale);c.translate(-b.x,-b.y);if(alpha)c.globalAlpha*=opacity;return fn(appearanceFont(a.font),opacity);}finally{c.restore();}}
 function styledCaption(c,m,k,b,passes,value=m[k]){return withTextField(c,m,k,b,font=>sceneCaption(c,value,b,font?passes.map(p=>({...p,font})):passes));}
 function combinedCaption(c,m,keys,sep,b,passes){if(!keys.some(k=>textStyle(m,k)))return sceneCaption(c,keys.map(k=>m[k]).filter(Boolean).join(sep),b,passes);const live=keys.filter(k=>m[k]);live.forEach((k,i)=>{const w=b.w/live.length;styledCaption(c,m,k,{...b,w,x:b.x-b.w/2+w*(i+.5)},passes);});}
 let activePhotoOpacity=null;
@@ -112,6 +113,9 @@ function radial(c,x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,Math.max(1,r
 function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h);}
 function circle(c,x,y,r,fill,stroke=null,sw=1){if(r<=0)return;c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=sw;c.stroke()}}
 function line(c,pts,color,width=1){if(!pts.length)return;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}
+// Two-point paths need no temporary coordinate arrays. Keep the same
+// independent strokes and Canvas state as line() (no batching).
+function segment(c,x1,y1,x2,y2,color,width=1){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();}
 function poly(c,pts,col){c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fillStyle=col;c.fill()}
 function glow(c,x,y,r,col){rect(c,x-r,y-r,r*2,r*2,radial(c,x,y,r,col));}
 function rounded(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.stroke()}}
@@ -315,7 +319,7 @@ export function visualWaveSample(s,index){
 }
 function wave(c,s,x,y,w,h,color,mirror=false){
  const pts=Array.from({length:64},(_,i)=>[x+i/63*w,y+visualWaveSample(s,i)*h]);
- c.save();try{c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror)line(c,pts.map(p=>[p[0],2*y-p[1]]),color,1);}finally{c.restore();}
+ c.save();try{c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror){c.beginPath();c.moveTo(pts[0][0],2*y-pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],2*y-pts[i][1]);c.strokeStyle=color;c.lineWidth=1;c.lineJoin='round';c.lineCap='round';c.stroke();}}finally{c.restore();}
 }
 export function musicalParticleLevels(s,n){return spectrumLevels(s,{},n);}
 const legacyParticleSeed=i=>[rnd(i+1),rnd(i+44),rnd(i+2),rnd(i+88),rnd(i),rnd(i+9)];
@@ -4047,7 +4051,7 @@ function spectrumLayer(c,s,a,w,h,col){
   const r=Math.min(w,h)/2,rx=a.aspectRatio?w/2:r,ry=a.aspectRatio?h/2:r,reach=a.spectrum.reach??.24,plan=spectrumRingPlan(count);
   for(let i=0;i<count;i++){
    const k=1+reach*v[i],x=plan[i][0]*rx,y=plan[i][1]*ry;
-   line(c,[[x,y],[x*k,y*k]],col,a.spectrum.thickness??2);
+   segment(c,x,y,x*k,y*k,col,a.spectrum.thickness??2);
   }
  }else{
   const step=w/count,gap=a.spectrum.gap??.35,reach=a.spectrum.reach??1;
@@ -4120,7 +4124,7 @@ function styledParticles(c,s,t,w,h,col,a){
    c.globalAlpha=alpha*opacity;
    if(o.shape==='streak'){
     const length=r*(o.length??4);
-    line(c,[[x-cos*length,y-sin*length],[x,y]],col,r*2);
+    segment(c,x-cos*length,y-sin*length,x,y,col,r*2);
    }else circle(c,x,y,r,col);
   });
  }finally{c.restore();}
@@ -4168,7 +4172,7 @@ export function layerMotion(a,s,t){
  }
  return {scale:clip(finite(1+reaction('scale','scaleGain')+idle('scale'),1),.2,3),opacity:clip(finite(finite(a.opacity,1)+reaction('opacity','opacityGain')+idle('opacity'),1)),x:finite(reaction('moveX','moveX')+idle('moveX')),y:finite(reaction('moveY','moveY')+idle('moveY')),rotation:finite(finite(a.rotation)+finite(a.spin)*time+reaction('rotation','rotationGain')+idle('rotation')),signal:legacy};
 }
-function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal,style=a.type==='text'?textStyle(m,a.field):null;if(style){x+=(style.x??0)*ww/100;y+=(style.y??0)*hh/100;motion.scale*=clamp((style.size??100)/100,.5,2);motion.opacity*=clamp((style.opacity??100)/100);a.font=appearanceFont(style.font)||a.font;}c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=layerMedia(a,imgs);if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout||/[\r\n]/.test(value))drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else if((a.h!==undefined&&(a.size??.05)*h*1.2>hh)||((a.w!==undefined||a.h!==undefined||a.aspectRatio)&&!legacyTextFits(c,value,a,ww,hh,(a.size??.05)*h)))drawLayerText(c,value,{...a,textLayout:{wrap:false}},ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}spectrumLayer(c,s,{...a,spectrum:{reach:.24,thickness:2}},ww,hh,col);break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else legacyLayerLight(c,ww,hh,col,a.aspectRatio);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else legacyLayerParticles(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)),a.aspectRatio);break;}}finally{c.restore();}}}
+function layers(c,w,h,s,t,m,imgs,p){for(let l of p.layers||[]){let cfg=(w<h?l.portrait:l.landscape)||{},a={...l,...cfg};let x=(a.x??.5)*w,y=(a.y??.5)*h;const [ww,hh]=layerSize(a,w,h);const motion=layerMotion(a,s,t),sig=motion.signal,style=a.type==='text'?textStyle(m,a.field):null;if(style){x+=appearanceNumber(style.x,0)*ww/100;y+=appearanceNumber(style.y,0)*hh/100;motion.scale*=clamp(appearanceNumber(style.size,100)/100,.5,2);motion.opacity*=clamp(appearanceNumber(style.opacity,100)/100);a.font=appearanceFont(style.font)||a.font;}c.save();try{c.globalAlpha=motion.opacity;c.globalCompositeOperation=a.blend||'source-over';c.translate(x+motion.x*w,y+motion.y*h);c.rotate(motion.rotation);c.scale(motion.scale,motion.scale);let col=reactionColor(a.color||'#fff',a.colorReaction,s);switch(a.type){case 'background':{let fill=col;if(a.gradient){let ang=a.gradientAngle??Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang),r=(Math.abs(dx)*ww+Math.abs(dy)*hh)/2;if(a.gradientMode==='radial'){fill=c.createRadialGradient(0,0,0,0,0,Math.max(1,Math.hypot(ww,hh)/2));for(const stop of a.gradient)fill.addColorStop(stop.at,stop.color);}else fill=grad(c,-dx*r,-dy*r,dx*r,dy*r,a.gradient.map(v=>[v.at,v.color]));}rect(c,-ww/2,-hh/2,ww,hh,fill);break;}case 'video':case 'image':{let im=layerMedia(a,imgs);if(im)picture(c,im,-ww/2,-hh/2,ww,hh,a.shape,1,a.fit);break;}case 'text':{const value=layerText(p,a,m,t);if(a.textLayout||/[\r\n]/.test(value))drawLayerText(c,value,a,ww,hh,(a.size??.05)*h,col,sig);else if((a.h!==undefined&&(a.size??.05)*h*1.2>hh)||((a.w!==undefined||a.h!==undefined||a.aspectRatio)&&!legacyTextFits(c,value,a,ww,hh,(a.size??.05)*h)))drawLayerText(c,value,{...a,textLayout:{wrap:false}},ww,hh,(a.size??.05)*h,col,sig);else label(c,value,0,0,(a.size??.05)*h,{max:ww,color:col,glow:a.glow,blur:8+sig*15,weight:a.weight||'600',font:a.font||'Arial,sans-serif',italic:!!a.italic});break;}case 'bars':if(a.spectrum)spectrumLayer(c,s,a,ww,hh,col);else bands(c,s,-ww/2,0,ww,hh,col,!!a.mirror,Math.floor(clamp(a.count??48,8,128)));break;case 'wave':if(a.waveform)styledWave(c,s,a,ww,hh,col);else wave(c,s,-ww/2,0,ww,hh,col,!!a.mirror);break;case 'ring':{if(a.spectrum){spectrumLayer(c,s,a,ww,hh,col);break;}spectrumLayer(c,s,{...a,spectrum:{reach:.24,thickness:2}},ww,hh,col);break;}case 'light':if(a.lightStyle)styledLight(c,s,ww,hh,col,a.lightStyle);else legacyLayerLight(c,ww,hh,col,a.aspectRatio);break;case 'particles':c.translate(-ww/2,-hh/2);if(a.particleStyle)styledParticles(c,s,t,ww,hh,col,a);else legacyLayerParticles(c,s,t,ww,hh,col,Math.floor(clamp(a.count??40,1,180)),a.aspectRatio);break;}}finally{c.restore();}}}
 
 // Scene 11: layered distressed paper, cyan photo, torn phosphor border,
 // chromatic impulses and a transient waveform. Only original procedural art.
@@ -11406,6 +11410,7 @@ function renderPhotoOpacity(model,images){
  return map?.size?map:null;
 }
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){
+ if(!Number.isFinite(t))throw new RangeError('Invalid render time');
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new RangeError('Invalid render dimensions');
  let baseH=720,baseW=width/height*baseH;
  if(width<height){baseW=720;baseH=height/width*720;}
