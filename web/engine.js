@@ -1630,7 +1630,54 @@ export function walkArtBlink(time,kind,offset=0){
 export function walkArtFacePlan(time,kind,pose,offset=0){
  if(!walkArtGait(kind)||!pose)return null;
  const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
- return {...eye,close:walkArtBlink(time,kind,offset)};
+ return {...eye,close:walkArtBlink(time,kind,offset),motion:walkArtEyeMotion(time,kind,offset)};
+}
+// Animate the original eye pixels only in a fully opaque, contrast-checked patch.
+const walkEyePatchW=9,walkEyePatchH=7;
+export function walkArtEyePatch(rgba,kind,pose){
+ const eye=walkArtEyes[kind]?.[pose?.frame];
+ if(!eye||!rgba||rgba.length!==160*260*4)return null;
+ const w=walkEyePatchW,h=walkEyePatchH,x=eye.x-4,y=eye.y-3;
+ if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x+w>160||y+h>64)return null;
+ const pixels=new Uint8ClampedArray(w*h*4),skin=eye.skin.reduce((a,b)=>a+b,0)/3;
+ let dark=0,light=0,core=0,edgeLight=0;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const src=((y+j)*160+x+i)*4,dst=(j*w+i)*4;
+  if(rgba[src+3]!==255)return null;
+  for(let c=0;c<4;c++)pixels[dst+c]=rgba[src+c];
+  const v=(rgba[src]+rgba[src+1]+rgba[src+2])/3;
+  if(v<skin-50){dark++;if(i>=2&&i<=6&&j>=1&&j<=5)core++;}
+  if(v>skin-30&&v<skin+32){light++;if(i===0||i===w-1||j===0||j===h-1)edgeLight++;}
+ }
+ if(dark<3||core<2||dark>35||light<12||edgeLight<7)return null;
+ return {x,y,w,h,pixels};
+}
+// Sparse glance and eye-narrowing events independent of step phase and bass.
+const walkEyeEvents=[[1.4,1.1,-.60,.20],[5.1,1.5,.75,.35],[9.8,.9,-.42,.55],[14.2,1.8,.48,.18],[19.1,1.3,-.62,.38]];
+export function walkArtEyeMotion(time,kind,offset=0){
+ if(!walkArtGait(kind))return {look:0,narrow:0};
+ const raw=(Number.isFinite(time)?Math.max(0,time):0)+(Number.isFinite(offset)?offset:0)+kind*2.37;
+ const phase=raw-22*Math.floor(raw/22),style=[.85,.72,.95,.65,.8,.9][kind];
+ for(const [start,duration,look,narrow] of walkEyeEvents){
+  const q=(phase-start)/duration;if(q<=0||q>=1)continue;
+  const w=walkSmooth(q/.23)*walkSmooth((1-q)/.32);
+  return {look:look*w*style,narrow:narrow*w*style};
+ }
+ return {look:0,narrow:0};
+}
+// Fixed boundary pixels and bounded subpixel inverse mapping preserve the original palette.
+export function walkArtEyePixels(patch,motion,out){
+ if(!patch||!motion||patch.w!==walkEyePatchW||patch.h!==walkEyePatchH||patch.pixels?.length!==walkEyePatchW*walkEyePatchH*4)return null;
+ const {w,h,pixels}=patch,look=clamp(Number.isFinite(motion.look)?motion.look:0,-.8,.8),narrow=clamp(Number.isFinite(motion.narrow)?motion.narrow:0,0,.6);
+ const dst=out?.length===pixels.length&&out!==pixels?out:new Uint8ClampedArray(pixels.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const idx=(y*w+x)*4,weight=walkSmooth(Math.min(x,w-1-x)/2)*walkSmooth(Math.min(y,h-1-y)/2);
+  if(!weight||(!look&&!narrow)){for(let c=0;c<4;c++)dst[idx+c]=pixels[idx+c];continue;}
+  const u=clamp(x-look*weight,0,w-1),v=clamp(y+(y-(h-1)/2)*narrow*.55*weight,0,h-1);
+  const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),fx=u-x0,fy=v-y0;
+  for(let c=0;c<4;c++)dst[idx+c]=Math.round((pixels[(y0*w+x0)*4+c]*(1-fx)+pixels[(y0*w+x1)*4+c]*fx)*(1-fy)+(pixels[(y1*w+x0)*4+c]*(1-fx)+pixels[(y1*w+x1)*4+c]*fx)*fy);
+ }
+ return dst;
 }
 // Ground-space contacts are independent of the discrete artwork.
 export function walkArtContactPlan(time,kind){
@@ -1773,17 +1820,24 @@ export function walkArtArmPlan(time,kind,pose,visible){
   // At the annotated wrist, horizontal displacement is independent of
   // the opposite arm. Limit outer-edge scale to avoid deforming clothes.
   const edge=(v,d)=>clamp(v*width/d,-width*.12,width*.12);
-  return {x,y,elbowY:Math.round((top+y)/2),elbow:edge(elbow,Math.max(12,distance*.72)),wrist:edge(wrist,distance)};
+  const riseElbow=clamp(-(b[k+1]-a[k+1])*6*style,-1.1,1.1)*weight;
+  const riseWrist=clamp(-(b[k+3]-a[k+3])*6*style,-1.6,1.6)*weight;
+  const rise=(v,d)=>clamp(v*width/d,-2.6,2.6);
+  return {x,y,elbowY:Math.round((top+y)/2),elbow:edge(elbow,Math.max(12,distance*.72)),wrist:edge(wrist,distance),
+   elbowV:rise(riseElbow,Math.max(12,distance*.72)),wristV:rise(riseWrist,distance)};
  });
  if(!arms.some(Boolean))return null;
  return {pivot,top,bottom,arms,knots:[...new Set([top,bottom,...arms.filter(Boolean).flatMap(a=>[a.elbowY,a.y])])].sort((a,b)=>a-b)};
 }
-export function walkArtArmOffset(plan,x,y){
+function walkArtArmAxis(plan,x,y,vertical){
  if(!plan||y<=plan.top||y>=plan.bottom||!Number.isFinite(x)||!Number.isFinite(y))return 0;
  const side=x<plan.pivot?0:1,a=plan.arms[side];if(!a)return 0;
- const edge=y<=a.elbowY?a.elbow*(y-plan.top)/(a.elbowY-plan.top):y<=a.y?a.elbow+(a.wrist-a.elbow)*(y-a.elbowY)/(a.y-a.elbowY):a.wrist*(plan.bottom-y)/(plan.bottom-a.y);
+ const elbow=vertical?a.elbowV:a.elbow,wrist=vertical?a.wristV:a.wrist;
+ const edge=y<=a.elbowY?elbow*(y-plan.top)/(a.elbowY-plan.top):y<=a.y?elbow+(wrist-elbow)*(y-a.elbowY)/(a.y-a.elbowY):wrist*(plan.bottom-y)/(plan.bottom-a.y);
  return edge*clamp(side?(x-plan.pivot)/(160-plan.pivot):(plan.pivot-x)/plan.pivot);
 }
+export function walkArtArmOffset(plan,x,y){return walkArtArmAxis(plan,x,y,false);}
+export function walkArtArmVertical(plan,x,y){return walkArtArmAxis(plan,x,y,true);}
 // Exact piecewise affine mesh: each triangle shares its boundary positions
 // with the neighbouring triangle and the unmodified torso center.
 export function walkArtArmMesh(plan,start,end){
@@ -1793,21 +1847,23 @@ export function walkArtArmMesh(plan,start,end){
   const y0=cuts[i-1],y1=cuts[i],h=y1-y0;
   for(const [x0,x1] of [[0,plan.pivot],[plan.pivot,160]]){
    const w=x1-x0,a=walkArtArmOffset(plan,x0,y0),b=walkArtArmOffset(plan,x1,y0),c=walkArtArmOffset(plan,x0,y1),d=walkArtArmOffset(plan,x1,y1);
-   const append=(sx,sy,triangle)=>out.push({x0,x1,y0,y1,sx,sy,offset:a-sx*x0-sy*y0,triangle});
-   if(Math.abs((b-a)-(d-c))<1e-10)append((b-a)/w,(c-a)/h,0);
-   else{append((b-a)/w,(d-b)/h,1);append((d-c)/w,(c-a)/h,2);}
+   const A=walkArtArmVertical(plan,x0,y0),B=walkArtArmVertical(plan,x1,y0),C=walkArtArmVertical(plan,x0,y1),D=walkArtArmVertical(plan,x1,y1);
+   const append=(sx,sy,vx,vy,triangle)=>out.push({x0,x1,y0,y1,sx,sy,offset:a-sx*x0-sy*y0,vx,vy,vOffset:A-vx*x0-vy*y0,triangle});
+   if(Math.abs((b-a)-(d-c))<1e-10&&Math.abs((B-A)-(D-C))<1e-10)append((b-a)/w,(c-a)/h,(B-A)/w,(C-A)/h,0);
+   else{append((b-a)/w,(d-b)/h,(B-A)/w,(D-B)/h,1);append((d-c)/w,(c-a)/h,(D-C)/w,(C-A)/h,2);}
   }
  }
  return out;
 }
 function walkArtDrawArmMesh(g,image,pose,band,plan,start,end){
  for(const m of walkArtArmMesh(plan,start,end)){
-  const {x0,x1,y0,y1,sx,sy,offset,triangle}=m;
+  const {x0,x1,y0,y1,sx,sy,offset,vx,vy,vOffset,triangle}=m;
   // One source-pixel overlap avoids antialias cracks at triangle joins.
   // All transforms agree at the mathematical seam; no separate limb image.
   const l=Math.max(0,x0-.5),r=Math.min(160,x1+.5),top=Math.max(0,y0-1),bottom=Math.min(260,y1+1);
   g.save();try{
-   g.setTransform(1+sx,0,band.shear+sy,band.scaleY,32+band.xOffset+offset,262-pose.ground+band.yOffset);
+   // Add offsets in destination coordinates: adjacent body bands still share their boundary.
+   g.setTransform(1+sx,vx,band.shear+sy,band.scaleY+vy,32+band.xOffset+offset,262-pose.ground+band.yOffset+vOffset);
    g.beginPath();
    if(triangle===1){g.moveTo(l,top);g.lineTo(r,top);g.lineTo(r,bottom);g.lineTo(l,Math.min(bottom,y0+1));}
    else if(triangle===2){g.moveTo(l,Math.max(top,y0-1));g.lineTo(r,Math.max(top,y1-1));g.lineTo(r,bottom);g.lineTo(l,bottom);}
@@ -1929,21 +1985,22 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null;
+  let split=null,arms=null,eye=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
    split=pose.soles.length===2?walkArtFootSplit(rgba,pose):walkArtSwingSplit(rgba,pose);
    arms=walkArtArmVisibility(rgba,kind,pose);
+   eye=walkArtEyePatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms});
+  cache.set(pose.frame,{split,arms,eye});
  }
  return cache.get(pose.frame);
 }
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
@@ -1988,6 +2045,19 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    }
   }
  }
+ // Fade gaze out as the blink closes; the existing eyelid remains the top layer.
+ if(face&&eyePatch&&face.close<1&&(Math.abs(face.motion.look)>.005||face.motion.narrow>.005)){
+  try{
+   if(!scratch.eye){
+    const surface=stageCanvas(c,walkEyePatchW,walkEyePatchH),g=surface.getContext('2d');
+    scratch.eye={surface,g,im:g.createImageData(walkEyePatchW,walkEyePatchH)};
+   }
+   const tile=scratch.eye,band=body.bands[0],weight=1-walkSmooth(face.close);
+   walkArtEyePixels(eyePatch,{look:face.motion.look*weight,narrow:face.motion.narrow*weight},tile.im.data);tile.g.putImageData(tile.im,0,0);
+   g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
+   g.drawImage(tile.surface,eyePatch.x,eyePatch.y);
+  }catch{/* Keep the original eye if this canvas cannot update its pixels. */}
+ }
  // The eyelid is drawn in the same coordinates and transform as the face.
  // It covers only the visible iris area, retaining eyebrows, nose and hair.
  if(face&&face.close>0){
@@ -2020,7 +2090,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const cell=blur>1.5?null:walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
   const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms),-112*unit,-262*unit,224*unit,280*unit);
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
