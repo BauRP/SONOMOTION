@@ -9,3 +9,7 @@ Measured endpoint discrepancy: 5.887 px (largest projected joint difference); do
 ## Corrected cycle
 
 `cycle.json` stores the separately retargeted 24 poses plus exact endpoint; `poses.json` remains the measured source. The two projected leg lengths and ankle-to-toe length are fixed using measured median lengths. Flat-stance toe markers are locked in root-travel compensated coordinates for samples 3–10 and 15–22, feathered into swing. This is a point-contact correction, not verified contact of the whole painted shoe. Endpoint discrepancy: 5.887 → 0 px; measured flat-stance marker error after drift correction: left 1.3444 → 0 px, right 1.6743 → 0 px before serialization. The vector draft now uses corrected poses; raster artwork and integration remain pending. Run `node references/human-animation/walk-sixth/verify.mjs` to verify reproducibility and recorded constraints.
+
+## Continuous motion reference
+
+Run `node references/human-animation/walk-sixth/build-continuous.mjs` (or append `--write` to regenerate). The 96 intermediate samples plus endpoint preserve the source 24-key cycle in cycle.json separately. Fixed forward knee bending prevents projection-induced branch flips. The modeled rigid shoe heel and toe are locked together in flat stance, with a shared floor at y=247 and bounded shared pelvis correction. This is a continuous mathematical reference, not painted footwear or finished native rendering. The old draft SVG and production WebP remain unchanged.

@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {dirname,join} from 'node:path';
+import {sampleWalk,verifyContinuous} from './continuous.mjs';
+const here=dirname(fileURLToPath(import.meta.url)),data=JSON.parse(readFileSync(join(here,'cycle.json'),'utf8'));
+const result=verifyContinuous(data),round=x=>Math.round(x*100000)/100000;
+const samples=Array.from({length:97},(_,i)=>{const s=sampleWalk(data,i/96);return {phase:i/96,rootTravel:round(s.rootTravel),joints:Object.fromEntries(Object.entries(s.joints).map(([k,p])=>[k,p.map(round)])),contacts:Object.fromEntries(Object.entries(s.contacts).map(([k,c])=>[k,{weight:round(c.weight),pitch:round(c.pitch),heel:c.heel.map(round),toe:c.toe.map(round)}]))};});
+const output={schema:1,source:'cycle.json',displaySamples:96,floor:247,scale:data.scale,rootTravel:data.rootTravel,metrics:result.metrics,samples};
+const out=JSON.stringify(output,null,2)+'\n',path=join(here,'continuous-poses.json');
+if(process.argv.includes('--write'))writeFileSync(path,out);else if(readFileSync(path,'utf8')!==out)throw Error('Generated continuous poses differ');
+console.log(result);
