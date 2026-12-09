@@ -1599,6 +1599,39 @@ const walkArtBodyTracks=walkArtBodyAnchors.map((rows,kind)=>{
  keys.push({at:1,anchor:keys[0].anchor});
  return {byFrame,neutral,keys};
 });
+// CMU Graphics Lab Motion Capture Database, 07_01.bvh, frames 55..186.
+// Local X rotation of Head+Neck1 and Spine+Spine1, Hips Y translation.
+// 24 phase samples, centered and endpoint drift removed. Local Euler channels
+// are a secondary motion reference, not full global skeletal retargeting.
+const walkRecordedMotion=[[-3.246,1.208,-0.156],[-3.233,1.548,-0.26],[-3.644,0.331,-0.223],[-2.657,-0.505,-0.143],[-1.633,-1.329,0.045],[-1.476,-1.371,0.267],[-0.474,-1.432,0.422],[0.685,-1.129,0.462],[2.919,-1.111,0.34],[3.275,-0.656,0.175],[2.39,0.199,0.065],[1.686,0.952,-0.057],[2.336,1.648,-0.193],[2.991,0.969,-0.341],[3.15,1.602,-0.391],[2.606,0.817,-0.355],[2.427,0.402,-0.185],[0.479,0.635,0.02],[1.094,-0.458,0.21],[1.15,-0.271,0.25],[0.045,-1.228,0.171],[-1.381,-1.08,0.15],[-2.786,0.103,0.064],[-3.174,0.283,-0.053]];
+export function walkArtRecordedMotion(time,kind){
+ if(!walkArtGait(kind))return null;
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),f=phase*24,i=Math.floor(f),u=f-i;
+ const a=walkRecordedMotion[(i+23)%24],b=walkRecordedMotion[i%24],c=walkRecordedMotion[(i+1)%24],d=walkRecordedMotion[(i+2)%24];
+ const values=b.map((v,j)=>.5*((2*v)+(-a[j]+c[j])*u+(2*a[j]-5*v+4*c[j]-d[j])*u*u+(-a[j]+3*v-3*c[j]+d[j])*u*u*u));
+ const style=[.85,1,.75,.9,.7,.82][kind];
+ return {head:clamp(values[0]*style,-4,4),spine:clamp(values[1]*style,-2,2),rise:clamp(values[2]*style,-.5,.5)};
+}
+// Eye centers tracked from all 73 retained drawings and reviewed at 5x.
+// Skin RGB sampled from each corresponding cheek, no added color on passers-by.
+const walkArtEyes=[[[0,61,39,243,226,219],[1,58,37,243,229,218],[2,56,36,244,229,217],[3,54,39,242,227,219],[4,55,39,240,226,215],[5,56,39,241,226,215],[6,58,39,241,224,216],[9,58,35,239,226,219],[12,64,43,247,233,224],[15,50,43,243,226,219],[16,56,43,241,230,220],[17,61,44,241,230,222],[18,66,43,242,229,222],[21,63,40,240,229,224]],[[0,55,41,233,233,233],[3,47,41,230,230,230],[6,54,38,233,233,233],[7,58,37,232,232,232],[8,62,36,229,229,229],[9,65,34,226,226,226],[12,58,39,227,227,227],[15,46,40,227,227,227],[16,49,40,228,228,228],[17,53,39,228,228,228],[18,56,39,231,231,231],[21,62,35,231,231,231]],[[0,62,36,232,232,232],[3,52,35,236,236,236],[4,54,36,233,233,233],[5,56,36,229,229,229],[6,58,36,224,224,224],[9,70,36,228,228,228],[12,62,38,225,225,225],[15,51,37,226,226,226],[16,55,37,229,229,229],[17,59,38,229,229,229],[21,68,33,225,225,225]],[[0,53,33,199,199,199],[3,45,34,201,201,201],[6,54,33,201,201,201],[7,57,32,200,200,200],[8,61,30,200,200,200],[9,64,29,200,200,200],[12,57,32,198,198,198],[15,45,33,200,200,200],[16,48,33,201,201,201],[17,52,33,201,201,201],[18,55,33,199,199,199],[21,60,31,200,200,200]],[[0,57,40,227,227,227],[3,47,39,232,232,232],[6,50,38,227,227,227],[9,59,32,226,226,226],[12,59,40,229,229,229],[15,46,40,229,229,229],[16,49,40,227,227,227],[17,53,39,229,229,229],[18,56,39,231,231,231],[21,57,35,234,234,234]],[[0,56,36,230,230,230],[3,50,35,232,232,232],[6,55,34,233,233,233],[7,57,33,232,232,232],[8,58,33,232,232,232],[9,60,34,228,228,228],[12,61,37,227,227,227],[13,58,39,232,232,232],[14,55,38,232,232,232],[15,51,37,234,234,234],[16,53,38,235,235,235],[17,54,36,236,236,236],[18,56,38,238,238,238],[21,65,37,224,224,224]]].map(rows=>Object.fromEntries(rows.map(([frame,x,y,r,g,b])=>[frame,{x,y,skin:[r,g,b]}])));
+const walkBlinkIntervals=[3.8,4.7,3.15,4.35],walkBlinkPeriod=16;
+export function walkArtBlink(time,kind,offset=0){
+ if(!walkArtGait(kind))return 0;
+ const t=(Number.isFinite(time)?Math.max(0,time):0)+(Number.isFinite(offset)?offset:0)+kind*.83;
+ const phase=t-Math.floor(t/walkBlinkPeriod)*walkBlinkPeriod;
+ let at=0;
+ for(const interval of walkBlinkIntervals){
+  at+=interval;const age=phase-(at-.20);
+  if(age>=0&&age<.19){if(age<.065)return walkSmooth(age/.065);if(age<.09)return 1;return 1-walkSmooth((age-.09)/.10);}
+ }
+ return 0;
+}
+export function walkArtFacePlan(time,kind,pose,offset=0){
+ if(!walkArtGait(kind)||!pose)return null;
+ const eye=walkArtEyes[kind][pose.frame];if(!eye)return null;
+ return {...eye,close:walkArtBlink(time,kind,offset)};
+}
 export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
  const gait=walkArtGait(kind),track=walkArtBodyTracks[kind];if(!gait||!track||!pose)return null;
  const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),keys=track.keys;
@@ -1613,18 +1646,23 @@ export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
  const target=half.start+half.distance*q+imbalance*(second?1-q:q);
  // Deform the lower artwork toward its own planted shoe, independently of
  // the head/pelvis. Cap the correction rather than stretch a limb indefinitely.
+ const recorded=walkArtRecordedMotion(time,kind);
+ // Transfer bounded measured secondary motion into the existing coherent
+ // silhouette. The neck and foot stay attached; no independent head layer.
+ const neckShift=-recorded.spine*Math.PI/180*28,headTip=-recorded.head*Math.PI/180*42,hipY=-recorded.rise*2.7;
+ goal[0]+=neckShift;goal[2]+=hipY;
  const footShift=clamp(target-pose.support,-19,19),headShift=goal[0]-src[0],hipShift=goal[1]-src[1],headY=goal[2]-src[2];
- const ys=[0,64,151,pose.ground-13,260],xs=[headShift,headShift,hipShift,footShift,footShift],dy=[headY,headY,0,0,0],bands=[];
+ const ys=[0,64,151,pose.ground-13,260],xs=[headShift+headTip,headShift,hipShift,footShift,footShift],dy=[headY,headY,hipY,0,0],bands=[];
  for(let j=0;j<4;j++){
   const y=ys[j],h=ys[j+1]-y,shear=(xs[j+1]-xs[j])/h,vertical=(dy[j+1]-dy[j])/h;
   bands.push({y,h,shear,scaleY:1+vertical,xOffset:xs[j]-shear*y,yOffset:dy[j]-vertical*y});
  }
- return {bands,footShift,target,support:pose.support,source:src,goal};
+ return {bands,footShift,target,support:pose.support,source:src,goal,recorded};
 }
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body){
+function walkArtBodySurface(c,image,pose,body,face){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
@@ -1635,9 +1673,22 @@ function walkArtBodySurface(c,image,pose,body){
   const top=Math.max(0,band.y-1),end=Math.min(260,band.y+band.h+1),h=end-top;
   g.drawImage(image,pose.sx,pose.sy+top,160,h,0,top,160,h);
  }
+ // The eyelid is drawn in the same coordinates and transform as the face.
+ // It covers only the visible iris area, retaining eyebrows, nose and hair.
+ if(face&&face.close>0){
+  const band=body.bands[0],{x,y,skin,close}=face;
+  g.save();try{
+   g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
+   g.globalAlpha=close;
+   g.beginPath();g.ellipse(x+.45,y+1.05,3.05,2.65,0,0,TAU);
+   g.fillStyle='rgb('+skin.join(',')+')';g.fill();
+   g.beginPath();g.moveTo(x-2,y+.15);g.quadraticCurveTo(x+.2,y+1.8,x+2.8,y-.15);
+   g.strokeStyle='rgb('+skin.map(v=>Math.round(v*.32)).join(',')+')';g.lineWidth=.85;g.lineCap='round';g.stroke();
+  }finally{g.restore();}
+ }
  g.setTransform(1,0,0,1,0,0);return surface;
 }
-function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,shadowAlpha=alpha){
+function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,shadowAlpha=alpha,faceTime=t,faceOffset=0){
  const identity=hero?0:kind,image=walkArtImage(images,identity);
  if(!image){const steps=walkStepPair(t);walkContactInk(c,steps,x,y,k,dir,shadowAlpha);streetWalker(c,x,y,k,t,hero,dir,kind,accent,alpha,blur,steps);return;}
  if(alpha<=0)return;
@@ -1649,7 +1700,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
  c.save();try{
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
   c.translate(x,y);c.scale(-dir,1);
-  c.drawImage(walkArtBodySurface(c,image,pose,body),-112*unit,-262*unit,224*unit,280*unit);
+  const face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
@@ -1744,7 +1796,7 @@ function walk(c,w,h,s,t,m,img,p){
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
-  walkDepthShadow(c,a,level,alpha);walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur);};
+  walkDepthShadow(c,a,level,alpha);walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur,alpha,t,a.index*.61);};
  const behind=[],ahead=[],foreground=[];
  for(const a of people)(a.depth===2?foreground:a.ground<=ground?behind:ahead).push(a);
  for(const group of [behind,ahead,foreground])group.sort((a,b)=>a.ground-b.ground);
@@ -1752,12 +1804,12 @@ function walk(c,w,h,s,t,m,img,p){
  c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);glow(c,0,0,leadScale*(35+2*hit),'#193b657f');c.restore();
  // Lead faces left and walks in place in the image; the imaginary moving
  // ground preserves the same stance as translating passers-by.
- walkGeneratedActor(c,img,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0);
+ walkGeneratedActor(c,img,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0,1,t);
  for(const a of ahead)draw(a,a.index);
  for(const a of foreground){
   const alpha=a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,social?.12:.52,.25);
   c.save();c.globalAlpha=alpha*.29;c.translate(a.x,a.ground+u*.002);c.scale(1,.12);glow(c,0,0,a.scale*33*walkContactShadow(frontBands[a.dir===1?0:1]),'#193d6660');c.restore();
-  walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,alpha,a.blur,alpha*.6);
+  walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,alpha,a.blur,alpha*.6,t,a.index*.61);
  }
  const lyric=walkLyric(m,t),phase=sunsetLyricPhase(m.lyrics,t),fade=phase.timed&&phase.text===lyric?walkSmooth(phase.elapsed/.15)*walkSmooth(phase.remaining/.18):1;
  withTextField(c,m,lyricAt(m.lyrics,t)===null?'title':'lyrics',walkLyricLayout(w,h),font=>drawWalkLyric(c,lyric,w,h,s,lyricLineProgress(m.lyrics,t),fade,font));const credits=walkCreditBoxes(w,h);
