@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {loadBeamTitleAssets} from './beam_title_asset.mjs';
 import {loadThunderAssets} from './thunder_asset.mjs';
 import {loadNeonDanceAssets} from './neon_dance_asset.mjs';
+import {loadWalkArt} from './walk_art_asset.mjs';
 import {loadFilmDollsAssets} from './film_dolls_asset.mjs';
 import {loadAlienChamberAssets} from './alien_chamber_asset.mjs';
 import {sunsetWater,clubRoomArt} from '../web/engine.js';
@@ -633,6 +634,7 @@ try {
   }assert.equal(uniqueLeaves.size,15);
   const thunderMedia=await loadThunderAssets(base,presets.find(p=>p.id==='44-thunder-letters'));
   const danceMedia=await loadNeonDanceAssets(base,presets.find(p=>p.id==='43-neon-dance'));
+  const walkMedia=await loadWalkArt(base,presets.find(p=>p.id==='03-walk'));
   const {alienChamberBands,alienChamberMotion,alienChamberLayout,alienChamberVertex,alienChamberSteam}=await import('../web/engine.js');
   const motionVariants={};for(let t=0;t<70;t+=.1)for(const [key,v] of Object.entries(alienChamberMotion(t))){(motionVariants[key]??=new Set()).add(v.index);assert(v.envelope>=0&&v.envelope<=1);}assert.equal(Object.keys(motionVariants).length,7);for(const set of Object.values(motionVariants))assert.equal(set.size,5);
   for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=.3;const v=alienChamberBands(s);assert.equal(v.filter(x=>x>0).length,1);assert(v[Math.floor(i/2)]>(i>=16?.48:.30));}assert(alienChamberBands(emptySignal()).every(x=>x===0));
@@ -642,7 +644,7 @@ try {
   const catalogLayouts=[[640,360],[360,640],[480,480],[480,600]],catalogReviewImages=new Map();
   for(const p of presets) for(const [w,h] of catalogLayouts) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='46-violet-tree'?violetTreeMedia:p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
+    const sceneMedia=p.id==='46-violet-tree'?violetTreeMedia:p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='03-walk'?walkMedia:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?{[MIDNIGHT_ASSET]:midnightArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
     await loadMissingReviewImages(base,p,sceneMedia,loadImage,catalogReviewImages);
     // Summer Vinyl intentionally hides the spectrum during opening in narrow layouts.
     // Compare at the same fully revealed phase; retain a separate strict intro check.
@@ -656,6 +658,12 @@ try {
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); const bPngLength=canvas.toBufferSync('png').length,b=captureFrame(ctx);
     assert(aPngLength>1000&&bPngLength>1000,context); assert(!a.equals(b),context+' no audio reaction');
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(captureFrame(ctx)),context+' non-deterministic');
+    if(p.id==='03-walk'){
+      const noHero={...sceneMedia};delete noHero['walk-hero.webp'];render(ctx,p,m,loud,sampleTime,w,h,noHero);assert(!b.equals(captureFrame(ctx)),'Generated colored lead must contribute');
+      render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Generated pedestrians must walk in silence');
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Walk preview/export mismatch');
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
+    }
     if(p.id==='46-violet-tree'){
       for(const key of [leafName,waterName,treeName,rootName]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),'Independent neural contribution '+key);}
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Neural tree preview/export mismatch');

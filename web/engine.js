@@ -1227,9 +1227,9 @@ const walkLanes=[
  {depth:2,scale:1.49,y:1.08,dir:-1,offset:.69,kind:4,rate:.98},
  {depth:2,scale:1.62,y:1.13,dir:-1,offset:.08,kind:5,rate:1.06}
 ];
-export function walkTraffic(w,h,t,i,leadScale=walkLayout(w,h).leadScale){
+export function walkTraffic(w,h,t,i,leadScale=walkLayout(w,h).leadScale,unitSpeed=walkUnitSpeed){
  const lane=walkLanes[i],scale=leadScale*lane.scale,pad=scale*57,gap=w*(lane.depth===2?.51:lane.depth===0?.25:.32),span=w+2*pad+gap,rate=lane.rate*.83;
- const phase=walkFrac(lane.offset+t*walkUnitSpeed*scale*rate/span),x=lane.dir===1?-pad+phase*span:w+pad-phase*span;
+ const phase=walkFrac(lane.offset+t*unitSpeed*scale*rate/span),x=lane.dir===1?-pad+phase*span:w+pad-phase*span;
  // Smooth fade from zero outside the frame to a stable interior visibility.
  const edge=Math.min(x,w-x),fade=walkSmooth((edge+pad*.72)/(pad*.72+w*.21));
  return {...lane,index:i,x,ground:h*lane.y,scale,alpha:fade*[.37,.94,.97][lane.depth],blur:lane.depth===2?Math.min(8,h*.0085):lane.depth===0?.65:0,phaseTime:t*rate+i*.237};
@@ -1528,6 +1528,44 @@ export function walkProfile(c,t,hero,kind,accent,steps=null){
  c.restore();
  c.restore();
 }
+// Scene 03: six separately authored anime identities and 24 baked poses each.
+// CMU 07_01: longitudinal foot maxima at samples 55,121,186 (120 Hz).
+// The two contact phases are 66/131 and 65/131 of the cycle. Retain the
+// scene's original clock and apply the measured phase split to the authored keys.
+// Source BVH stays in references; only compact, original drawn images are shipped.
+export const WALK_ART_ASSETS=Object.freeze(["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"]);
+const walkArtUnit=180/244,walkArtUnitSpeed=124*walkArtUnit/walkPeriod,walkArtHalf=66/131;
+const walkArtSoles=[[[252,33,111.5],[252,44],[253,48.5],[252,51.5],[252,56.5],[252,60.5],[252,65.5],[252,70.5],[252,76.5],[252,81.5],[251,91.5],[247,105.5],[252,40.5,119],[252,49],[252,57.5],[252,61.5],[252,66],[252,71],[252,72],[256,105.5],[256,97],[252,87],[256,101],[253,105]],[[252,32.5,113],[252,45],[256,50],[252,47.5],[252,53],[252,59],[252,63.5],[252,68.5],[252,73.5],[252,78.5],[252,63.5],[252,121],[252,34.5,120.5],[252,44.5],[254,58],[252,59],[252,61],[252,63],[252,65],[252,70],[252,75],[252,81],[252,93],[252,101]],[[252,37.5,117],[252,45],[252,56],[252,61.5],[252,64],[252,67],[252,69],[252,74],[252,79.5],[252,84.5],[254,91],[256,97],[252,39,116],[252,53],[252,70.5],[252,66.5],[252,68.5],[252,72],[252,70.5],[252,75.5],[252,80.5],[252,85.5],[252,97.5],[252,109]],[[252,32.5,113],[252,41],[252,42.5],[252,47.5],[252,52.5],[252,59],[252,63.5],[252,68.5],[252,73.5],[252,78.5],[252,58.5],[252,58],[252,34.5,120.5],[252,41.5],[255,61],[252,59],[252,61],[252,63],[252,65],[252,70],[252,75],[252,81],[252,93],[252,101]],[[252,27.5,117],[252,34.5],[252,38],[252,44.5],[252,49.5],[252,56],[252,61],[252,65.5],[252,70.5],[252,74.5],[252,75],[252,75.5],[252,32.5,123.5],[252,40.5],[254,47.5],[252,50],[252,54],[252,59],[252,63],[252,68.5],[252,74],[252,79],[252,78.5],[252,77]],[[253,32,110.5],[252,43.5],[256,56],[253,52],[252,57.5],[252,63],[253,66],[252,70],[252,74.5],[253,78.5],[256,95.5],[256,105.5],[251,38,122],[252,45],[252,48],[252,53.5],[252,58.5],[252,64],[252,69],[252,74],[252,79.5],[253,84.5],[252,94.5],[256,116.5]]];
+export function walkArtImage(images,kind){
+ if(!Number.isInteger(kind)||kind<0||kind>=WALK_ART_ASSETS.length)return null;
+ const im=images?.[WALK_ART_ASSETS[kind]];return im?.width===960&&im?.height===1040?im:null;
+}
+export function walkArtPose(time,kind){
+ if(!Number.isInteger(kind)||kind<0||kind>=WALK_ART_ASSETS.length)return null;
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod);
+ const key=phase<walkArtHalf?.5*phase/walkArtHalf:.5+.5*(phase-walkArtHalf)/(1-walkArtHalf);
+ const frame=Math.min(23,Math.floor(key*24)),p=frame/24;
+ const sampled=p<.5?p*2*walkArtHalf:walkArtHalf+(p-.5)*2*(1-walkArtHalf);
+ const [ground,...soles]=walkArtSoles[kind][frame];
+ // Compensate the subframe translation of the planted shoe. No alpha-blended
+ // copies of limbs; all intermediate drawings are prepared offline.
+ const shift=Math.max(0,phase-sampled)*walkPeriod*walkArtUnitSpeed;
+ return {frame,sx:(frame%6)*160,sy:Math.floor(frame/6)*260,ground,soles,shift};
+}
+function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,shadowAlpha=alpha){
+ const identity=hero?0:kind,image=walkArtImage(images,identity);
+ if(!image){const steps=walkStepPair(t);walkContactInk(c,steps,x,y,k,dir,shadowAlpha);streetWalker(c,x,y,k,t,hero,dir,kind,accent,alpha,blur,steps);return;}
+ if(alpha<=0)return;
+ const pose=walkArtPose(t,identity),unit=k*walkArtUnit;
+ for(const sole of pose.soles){
+  c.save();c.globalAlpha=clamp(shadowAlpha)*.30;c.translate(x-dir*((sole-80)*unit+pose.shift*k),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
+ }
+ c.save();try{
+  c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
+  c.translate(x,y);c.scale(-dir,1);
+  c.drawImage(image,pose.sx,pose.sy,160,260,-80*unit+pose.shift*k,-pose.ground*unit,160*unit,260*unit);
+ }finally{c.restore();}
+}
 const walkLayerSurfaces=new Map();
 export function walkRasterScale(k,density){return Math.min(6.4,Math.max(3.2,Math.ceil(k*density/1.6)*1.6));}
 function streetWalker(c,x,y,k,t,front,dir,variant=0,accent=0,alpha=1,blur=0,steps=null){
@@ -1615,12 +1653,12 @@ function walk(c,w,h,s,t,m,img,p){
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
  const floor=grad(c,0,h*.70,0,h,[[0,'#22476e00'],[.65,'#22476e24'],[1,'#102b4b55']]);rect(c,0,h*.70,w,h*.30,floor);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
- const people=walkLanes.map((_,i)=>walkTraffic(w,h,t,i,leadScale)).filter(a=>a.alpha>0);
+ const people=walkLanes.map((lane,i)=>walkTraffic(w,h,t,i,leadScale,walkArtImage(img,lane.kind)?walkArtUnitSpeed:walkUnitSpeed)).filter(a=>a.alpha>0);
  // Occlusion is determined by ground/depth, never by direction or list order.
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
-  const steps=walkStepPair(a.phaseTime);walkDepthShadow(c,a,level,alpha);walkContactInk(c,steps,a.x,a.ground,a.scale,a.dir,alpha);streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur,steps);};
+  walkDepthShadow(c,a,level,alpha);walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,level*.3,alpha,a.blur);};
  const behind=[],ahead=[],foreground=[];
  for(const a of people)(a.depth===2?foreground:a.ground<=ground?behind:ahead).push(a);
  for(const group of [behind,ahead,foreground])group.sort((a,b)=>a.ground-b.ground);
@@ -1628,13 +1666,12 @@ function walk(c,w,h,s,t,m,img,p){
  c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);glow(c,0,0,leadScale*(35+2*hit),'#193b657f');c.restore();
  // Lead faces left and walks in place in the image; the imaginary moving
  // ground preserves the same stance as translating passers-by.
- const leadSteps=walkStepPair(leadTime);walkContactInk(c,leadSteps,cx,ground,leadScale,-1,1);
- streetWalker(c,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0,leadSteps);
+ walkGeneratedActor(c,img,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0);
  for(const a of ahead)draw(a,a.index);
  for(const a of foreground){
   const alpha=a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,social?.12:.52,.25);
   c.save();c.globalAlpha=alpha*.29;c.translate(a.x,a.ground+u*.002);c.scale(1,.12);glow(c,0,0,a.scale*33*walkContactShadow(frontBands[a.dir===1?0:1]),'#193d6660');c.restore();
-  const steps=walkStepPair(a.phaseTime);walkContactInk(c,steps,a.x,a.ground,a.scale,a.dir,alpha*.6);streetWalker(c,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,alpha,a.blur,steps);
+  walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,0,alpha,a.blur,alpha*.6);
  }
  const lyric=walkLyric(m,t),phase=sunsetLyricPhase(m.lyrics,t),fade=phase.timed&&phase.text===lyric?walkSmooth(phase.elapsed/.15)*walkSmooth(phase.remaining/.18):1;
  withTextField(c,m,lyricAt(m.lyrics,t)===null?'title':'lyrics',walkLyricLayout(w,h),font=>drawWalkLyric(c,lyric,w,h,s,lyricLineProgress(m.lyrics,t),fade,font));const credits=walkCreditBoxes(w,h);

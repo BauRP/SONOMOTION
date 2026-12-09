@@ -1041,6 +1041,7 @@ function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
  ["02-sunset", {scene:"sunset",assets:new Set(["sunset-water.jpg"])}],
+ ["03-walk", {scene:"walk",assets:new Set(["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"])}],
  ["04-club", {scene:"club",assets:new Set(["club-driver.jpg"])}],
  ["06-hud", {scene:"hud",assets:new Set(["hud-generated.jpg"])}],
  ["09-cassette", {scene:"cassette",assets:new Set(["cassette-art.webp"])}],

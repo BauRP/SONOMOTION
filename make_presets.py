@@ -121,6 +121,9 @@ def build_presets(destination):
         elif scene == 'sunset':
             manifest['assets'] = ['sunset-water.jpg']
             manifest['status'] = 'three separate animated water pools with original generated diffuse texture'
+        elif scene == 'walk':
+            manifest['assets'] = ["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"]
+            manifest['status'] = 'six distinct original generated/adapted anime identities, 24 baked gait poses per character, measured contact timing, independent bidirectional parallax and editable lyrics'
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'

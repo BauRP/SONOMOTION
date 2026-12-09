@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {WALK_ART_ASSETS,walkArtPose,walkArtImage} from '../web/engine.js';
+const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
+const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
+export async function loadWalkArt(base,preset){
+ assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,WALK_ART_ASSETS);
+ const out={};
+ // Decode sequentially so all six atlases are never simultaneously being decoded.
+ for(let k=0;k<WALK_ART_ASSETS.length;k++){
+  const name=WALK_ART_ASSETS[k],res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision),{signal:AbortSignal.timeout(60000)});
+  assert(res.ok,name);assert.equal(res.headers.get('content-type'),'image/webp');
+  const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),hashes[k],name);
+  const im=await loadImage(bytes);assert.equal(im.width,960);assert.equal(im.height,1040);out[name]=im;
+  const canvas=new Canvas(960,1040),ctx=canvas.getContext('2d');ctx.drawImage(im,0,0);
+  const raw=ctx.getImageData(0,0,960,1040).data,unique=new Set();
+  for(let f=0;f<24;f++){
+   const sx=f%6*160,sy=Math.floor(f/6)*260;let visible=0,clear=0,color=0;const hash=createHash('sha256');
+   for(let y=0;y<260;y++){const i=((sy+y)*960+sx)*4;hash.update(raw.subarray(i,i+640));
+    for(let x=0;x<160;x++){const j=i+x*4,a=raw[j+3];if(a>=128){visible++;if(Math.max(raw[j],raw[j+1],raw[j+2])-Math.min(raw[j],raw[j+1],raw[j+2])>12)color++;}if(a===0)clear++;}
+   }
+   assert(visible>3000&&clear>10000,name+' transparent cell '+f);
+   assert(k===0?color>100:color===0,name+' color identity '+f);unique.add(hash.digest('hex'));
+  }assert.equal(unique.size,24,name+' poses');
+ }
+ for(let k=0;k<6;k++){
+  assert.equal(walkArtImage(out,k),out[WALK_ART_ASSETS[k]]);
+  const seen=new Set();for(let f=0;f<600;f++){
+   const p=walkArtPose(f*1.12/600,k);seen.add(p.frame);
+   assert(p.sx>=0&&p.sx+160<=960&&p.sy>=0&&p.sy+260<=1040);
+   assert(p.ground>=247&&p.ground<=256&&p.soles.every(x=>x>=0&&x<=160));assert(p.shift>=0&&p.shift<5);
+  }assert.equal(seen.size,24);assert.deepEqual(walkArtPose(NaN,k),walkArtPose(0,k));
+ }
+ assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
+}
