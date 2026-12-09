@@ -1586,19 +1586,70 @@ export function walkArtPose(time,kind){
  const secondary=soles.length>1?1-walkSmooth(Math.min(q,1-q)/.14):0;
  return {frame,sx:(frame%6)*160,sy:Math.floor(frame/6)*260,ground,soles,shift,support:entry.support,contacts:soles.map(x=>({x,alpha:x===entry.support?1:secondary}))};
 }
+// Measured from the actual alpha masks of the 73 selected drawings:
+ // [frame, upper-head horizontal median, hip-region median, head top relative to sole].
+const walkArtBodyAnchors=[[[0,71,78,-238],[1,69,76,-240],[2,66,73,-242],[3,63.5,70,-239],[4,65,71,-238],[5,67,71,-239],[6,68,72,-237],[9,69,65,-240],[12,74,81,-234],[15,60,69,-235],[16,65,74,-235],[17,71,78,-234],[18,76,80.5,-234],[21,73,69,-236]],[[0,65,76,-237],[3,57,63,-236],[6,65,68,-237],[7,69,68,-239],[8,73,67,-239],[9,76,68,-241],[12,68,78,-238],[15,56,68,-237],[16,59,70,-237],[17,63,72,-237],[18,66,74,-237],[21,72,63.5,-239]],[[0,76,81,-239],[3,66,70,-239],[4,68,72,-239],[5,70,73,-238],[6,72,74,-238],[9,84,84,-239],[12,76,81,-237],[15,65,72,-237],[16,69,75,-237],[17,73,78,-236],[21,82,78,-241]],[[0,65,76,-238],[3,57,63,-237],[6,66,68,-238],[7,69,67.5,-239],[8,72,67,-240],[9,76,68,-242],[12,69,78,-239],[15,57,68,-238],[16,60,70,-238],[17,64,72,-238],[18,67,74,-238],[21,72,63.5,-240]],[[0,72,76,-234],[3,62,64,-234],[6,64,64,-235],[9,74,63,-241],[12,73,80,-234],[15,60,66,-234],[16,64,69,-234],[17,67,71,-234],[18,71,73,-234],[21,71,60.5,-238]],[[0,74,74,-241],[3,68,64,-241],[6,74,65,-241],[7,75,66,-241],[8,76,67,-241],[9,78,67.5,-241],[12,79,79,-237],[13,76,80,-237],[14,73,77,-238],[15,69.5,71,-238],[16,71,71.5,-238],[17,73,72,-239],[18,74,72,-237],[21,83,68,-239]]];
+const walkArtBodyTracks=walkArtBodyAnchors.map((rows,kind)=>{
+ const byFrame=Object.fromEntries(rows.map(([frame,...p])=>[frame,p]));
+ const median=i=>{const a=rows.map(r=>r[i]).sort((a,b)=>a-b),m=(a.length-1)/2;return (a[Math.floor(m)]+a[Math.ceil(m)])/2;};
+ const neutral=[median(1),median(2),median(3)],keys=[];
+ walkArtGaits[kind].halves.forEach((half,i)=>{
+  for(const e of half.entries.slice(0,-1))keys.push({at:i?walkArtHalf+e.at*(1-walkArtHalf):e.at*walkArtHalf,anchor:byFrame[e.frame]});
+ });
+ keys.push({at:1,anchor:keys[0].anchor});
+ return {byFrame,neutral,keys};
+});
+export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
+ const gait=walkArtGait(kind),track=walkArtBodyTracks[kind];if(!gait||!track||!pose)return null;
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),keys=track.keys;
+ let i=0;while(i+1<keys.length-1&&phase>keys[i+1].at)i++;
+ const a=keys[i],b=keys[i+1],u=walkSmooth((phase-a.at)/(b.at-a.at)),src=track.byFrame[pose.frame];
+ if(!src)return null;
+ // Retain a measured, subtle head/body motion but remove the much larger
+ // registration noise between independently drawn animation poses.
+ const weights=[.24,.38,.65],goal=track.neutral.map((n,j)=>n+weights[j]*(a.anchor[j]+u*(b.anchor[j]-a.anchor[j])-n));
+ const second=phase>=walkArtHalf,q=clamp(second?(phase-walkArtHalf)/(1-walkArtHalf):phase/walkArtHalf),half=gait.halves[second?1:0];
+ const imbalance=gait.stride*walkArtHalf-gait.halves[0].distance;
+ const target=half.start+half.distance*q+imbalance*(second?1-q:q);
+ // Deform the lower artwork toward its own planted shoe, independently of
+ // the head/pelvis. Cap the correction rather than stretch a limb indefinitely.
+ const footShift=clamp(target-pose.support,-19,19),headShift=goal[0]-src[0],hipShift=goal[1]-src[1],headY=goal[2]-src[2];
+ const ys=[0,64,151,pose.ground-13,260],xs=[headShift,headShift,hipShift,footShift,footShift],dy=[headY,headY,0,0,0],bands=[];
+ for(let j=0;j<4;j++){
+  const y=ys[j],h=ys[j+1]-y,shear=(xs[j+1]-xs[j])/h,vertical=(dy[j+1]-dy[j])/h;
+  bands.push({y,h,shear,scaleY:1+vertical,xOffset:xs[j]-shear*y,yOffset:dy[j]-vertical*y});
+ }
+ return {bands,footShift,target,support:pose.support,source:src,goal};
+}
+// Assemble one coherent silhouette before applying depth opacity or blur.
+// The single scratch surface is reused for all actors in this render context.
+const walkArtScratch=new WeakMap();
+function walkArtBodySurface(c,image,pose,body){
+ let scratch=walkArtScratch.get(c);
+ if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
+ const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
+ for(const band of body.bands){
+  g.setTransform(1,0,band.shear,band.scaleY,32+band.xOffset,262-pose.ground+band.yOffset);
+  // Identical endpoints on adjacent bands; extend the source by one row
+  // at the join to avoid a raster crack, without crossing the atlas cell.
+  const top=Math.max(0,band.y-1),end=Math.min(260,band.y+band.h+1),h=end-top;
+  g.drawImage(image,pose.sx,pose.sy+top,160,h,0,top,160,h);
+ }
+ g.setTransform(1,0,0,1,0,0);return surface;
+}
 function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,shadowAlpha=alpha){
  const identity=hero?0:kind,image=walkArtImage(images,identity);
  if(!image){const steps=walkStepPair(t);walkContactInk(c,steps,x,y,k,dir,shadowAlpha);streetWalker(c,x,y,k,t,hero,dir,kind,accent,alpha,blur,steps);return;}
  if(alpha<=0)return;
- const pose=walkArtPose(t,identity),unit=k*walkArtUnit;
+ const pose=walkArtPose(t,identity),unit=k*walkArtUnit,body=walkArtBodyPlan(t,identity,pose);
  for(const contact of pose.contacts){
   if(contact.alpha<=0)continue;
-  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80)*unit+pose.shift*k),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
+  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80+body.footShift)*unit),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
  }
  c.save();try{
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
   c.translate(x,y);c.scale(-dir,1);
-  c.drawImage(image,pose.sx,pose.sy,160,260,-80*unit+pose.shift*k,-pose.ground*unit,160*unit,260*unit);
+  c.drawImage(walkArtBodySurface(c,image,pose,body),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();

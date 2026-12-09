@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -26,7 +26,7 @@ export async function loadWalkArt(base,preset){
  }
  for(let k=0;k<6;k++){
   assert.equal(walkArtImage(out,k),out[WALK_ART_ASSETS[k]]);
-  const gait=walkArtGait(k),seen=new Set();let previous=null;
+  const gait=walkArtGait(k),seen=new Set();let previous=null,previousBody=null;
   assert(gait.stride>140&&gait.stride<190);assert(Math.abs(gait.unitSpeed*1.12-gait.stride*180/244)<1e-8);
   for(let f=0;f<=2400;f++){
    const p=walkArtPose(f*1.12/2400,k);seen.add(p.frame);assert(WALK_ART_SAFE_FRAMES[k].includes(p.frame));
@@ -34,8 +34,11 @@ export async function loadWalkArt(base,preset){
    assert(p.ground>=247&&p.ground<=256&&p.soles.every(x=>x>=0&&x<=160));assert(Number.isFinite(p.shift)&&Math.abs(p.shift)<25);
    assert(p.soles.includes(p.support));assert(p.contacts.some(q=>q.x===p.support&&q.alpha===1));assert(p.contacts.every(q=>q.alpha>=0&&q.alpha<=1));
    if(previous!==null)assert(Math.abs(p.shift-previous)<.2,'continuous root correction');previous=p.shift;
+   const body=walkArtBodyPlan(f*1.12/2400,k,p);assert.equal(body.bands.length,4);assert(Math.abs(body.footShift)<=19);assert(Math.abs(body.target-body.support-body.footShift)<9);
+   for(let j=0;j<4;j++){const a=body.bands[j];assert(a.h>0&&a.scaleY>.8&&a.scaleY<1.2&&Math.abs(a.shear)<.65);if(j){const b=body.bands[j-1],y=a.y;assert(Math.abs(b.y+b.h-y)<1e-9);assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);}}
+   if(previousBody)assert(body.goal.every((v,i)=>Math.abs(v-previousBody[i])<.1),'head and hips continuity');previousBody=body.goal;
   }assert.deepEqual([...seen].sort((a,b)=>a-b),WALK_ART_SAFE_FRAMES[k]);assert.deepEqual(walkArtPose(NaN,k),walkArtPose(0,k));
-  assert.deepEqual(walkArtPose(1.12,k),walkArtPose(0,k));
+  assert.deepEqual(walkArtPose(1.12,k),walkArtPose(0,k));assert.deepEqual(walkArtBodyPlan(1.12,k),walkArtBodyPlan(0,k));
  }
  assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
 }
