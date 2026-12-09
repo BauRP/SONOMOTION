@@ -4009,26 +4009,39 @@ function styledWave(c,s,a,w,h,col){
  const o=a.waveform,pts=waveformPoints(s,w,h,o),width=o.thickness??2;
  c.save();try{
   c.shadowColor=col;c.shadowBlur=o.glow??7;
-  const paint=points=>{
-   if(o.style==='fill'){poly(c,[[-w/2,0],...points,[w/2,0]],col);}
-   else if(o.style==='dots'){for(const [x,y] of points)circle(c,x,y,width/2,col);}
-   else line(c,points,col,width);
+  const paint=mirror=>{
+   const y=value=>mirror?-value:value;
+   if(o.style==='dots'){for(const [x,v] of pts)circle(c,x,y(v),width/2,col);return;}
+   c.beginPath();
+   if(o.style==='fill'){
+    c.moveTo(-w/2,0);for(const [x,v] of pts)c.lineTo(x,y(v));c.lineTo(w/2,0);
+    c.closePath();c.fillStyle=col;c.fill();
+   }else{
+    c.moveTo(pts[0][0],y(pts[0][1]));
+    for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],y(pts[i][1]));
+    c.strokeStyle=col;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();
+   }
   };
-  paint(pts);if(a.mirror)paint(pts.map(([x,y])=>[x,-y]));
+  paint(false);if(a.mirror)paint(true);
  }finally{c.restore();}
 }
 // Convert an inclusive source band range to equally spaced display bins.
 const spectrumPlans=new Map();
+// The editor accepts at most 180 cells; reserve ample headroom for built-in
+// effects and reject corrupt dimensions before allocating typed arrays.
+const MAX_SPECTRUM_CELLS=4096;
 function spectrumPlan(lo,hi,count,mirror,reverse){
  const key=[lo,hi,count,Number(mirror),Number(reverse)].join(':');
  if(spectrumPlans.has(key)){const plan=spectrumPlans.get(key);spectrumPlans.delete(key);spectrumPlans.set(key,plan);return plan;}
- const length=hi-lo+1,half=mirror?Math.max(1,count/2):count,plan=[];
- for(let i=0;i<count;i++){
+ const length=hi-lo+1,half=mirror?Math.max(1,count/2):count,unique=mirror?Math.ceil(count/2):count;
+ // Each upsampled cell addresses one of 64 bands: one byte per unique cell,
+ // without boxed objects or a second mirrored half in the cache.
+ const indices=length<=half?new Uint8Array(unique):null,binsPlan=indices?null:[];
+ for(let i=0;i<unique;i++){
   // Integer numerators avoid rounding a frequency boundary to different
   // bins on opposite sides of an otherwise identical mirrored spectrum.
-  if(mirror&&i>=Math.ceil(count/2)){plan.push(plan[count-1-i]);continue;}
   const den=mirror?count:2*count,center=mirror?Math.abs(2*i+1-count):2*i+1,u=reverse?den-center:center;
-  if(length<=half){plan.push({index:lo+Math.min(length-1,Math.floor(u*length/den))});continue;}
+  if(indices){indices[i]=lo+Math.min(length-1,Math.floor(u*length/den));continue;}
   let a,b;
   if(mirror){const x=2*i-count,y=2*(i+1)-count;a=x*y<=0?0:Math.min(Math.abs(x),Math.abs(y));b=Math.max(Math.abs(x),Math.abs(y));}
   else{a=2*i;b=2*(i+1);}
@@ -4036,14 +4049,16 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
   a*=length;b*=length;
   const bins=[];
   for(let k=Math.floor(a/den);k<Math.min(length,Math.ceil(b/den));k++)bins.push([lo+k,Math.max(0,Math.min(b,(k+1)*den)-Math.max(a,k*den))]);
-  plan.push({bins,divisor:b-a});
+  binsPlan.push({bins,divisor:b-a});
  }
+ const plan={indices,binsPlan};
  spectrumPlans.set(key,plan);
  while(spectrumPlans.size>128)spectrumPlans.delete(spectrumPlans.keys().next().value);
  return plan;
 }
 export function spectrumLevels(s,options,count,mirror=false){
- if(!Number.isSafeInteger(count)||count<=0)return new Float32Array(0);
+ if(!Number.isSafeInteger(count)||count<=0||count>MAX_SPECTRUM_CELLS)return new Float32Array(0);
+ options=options??{};
  const values=new Float32Array(count),band=options.band??[0,63],threshold=options.threshold??0,gain=options.gain??1;
  if(!validBandRange(band)||!Number.isFinite(threshold)||threshold<0||threshold>=1||!Number.isFinite(gain))return values;
  const [lo,hi]=band,bands=s?.bands;
@@ -4052,14 +4067,15 @@ export function spectrumLevels(s,options,count,mirror=false){
  const unique=mirror?Math.ceil(count/2):count;
  let lastIndex=-1;
  for(let i=0;i<unique;i++){
-  const cell=plan[i];let v=0;
+  let v=0;
   // Upsampled adjacent cells use the same measured band and transfer
   // function. Copy the already rounded output, never cache signal values
   // across calls (the analyser updates its buffers between frames).
-  if(cell.index!==undefined){
-   if(cell.index===lastIndex){values[i]=values[i-1];continue;}
-   lastIndex=cell.index;v=finiteBandValue(bands,cell.index);
-  }else{lastIndex=-1;for(const [index,weight] of cell.bins)v+=finiteBandValue(bands,index)*weight;v/=cell.divisor;}
+  if(plan.indices){
+   const index=plan.indices[i];
+   if(index===lastIndex){values[i]=values[i-1];continue;}
+   lastIndex=index;v=finiteBandValue(bands,index);
+  }else{const cell=plan.binsPlan[i];for(const [index,weight] of cell.bins)v+=finiteBandValue(bands,index)*weight;v/=cell.divisor;}
   if(threshold)v=clamp((v-threshold)/(1-threshold));
   switch(options.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
   values[i]=clamp(v*gain);
@@ -4126,7 +4142,7 @@ function boundedEffectAmount(rule,s){
  return Number.isFinite(gain)?clamp(reactionValue(rule,s)*gain):0;
 }
 function visitParticlePositions(s,t,w,h,o,count,visit){
- if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isSafeInteger(count)||count<=0)return;
+ if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isSafeInteger(count)||count<=0||count>4096)return;
  const speed=o.speed??.04,angle=o.angle??-Math.PI/2,seed=o.seed??0;
  const amount=boundedEffectAmount(o.response,s);
  const span=Math.min(w,h),size=o.size??.003,spread=o.spread??.4,travelGain=o.travel??.035,sizeGain=o.sizeGain??1,opacity=o.opacity??.4,opacityGain=o.opacityGain??.45;
@@ -4153,14 +4169,14 @@ export function particlePositions(s,t,w,h,o,count){
  return out;
 }
 function styledParticles(c,s,t,w,h,col,a){
- const o=a.particleStyle,count=Math.floor(clamp(a.count??40,1,180)),alpha=c.globalAlpha;
+ const o=a.particleStyle,count=Math.floor(clamp(a.count??40,1,180)),alpha=c.globalAlpha,streakLength=Number.isFinite(o.length)&&o.length>0?o.length:4;
  c.save();try{
   c.beginPath();c.rect(0,0,w,h);c.clip();
   visitParticlePositions(s,t,w,h,o,count,(x,y,r,opacity,heading,cos,sin)=>{
    c.globalAlpha=alpha*opacity;
    if(o.shape==='streak'){
-    const length=r*(o.length??4);
-    segment(c,x-cos*length,y-sin*length,x,y,col,r*2);
+    const length=r*streakLength,x0=x-cos*length,y0=y-sin*length;
+    if(Number.isFinite(x0)&&Number.isFinite(y0)&&Number.isFinite(r*2))segment(c,x0,y0,x,y,col,r*2);
    }else circle(c,x,y,r,col);
   });
  }finally{c.restore();}

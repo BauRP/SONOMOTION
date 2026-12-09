@@ -322,7 +322,16 @@ async function loadAssetGroups(tasks,limit=4){
 // Repeated upsampled cells must reuse only values from the current call.
 {
  const M=await import('../web/engine.js'),s=M.emptySignal();
- for(const count of [0,-1,2.5,NaN,Infinity])assert.equal(M.spectrumLevels(s,{},count).length,0);
+ for(const count of [0,-1,2.5,NaN,Infinity,4097,Number.MAX_SAFE_INTEGER]){
+  assert.equal(M.spectrumLevels(s,{},count).length,0);
+  assert.deepEqual(M.particlePositions(s,0,640,360,{},count),[]);
+ }
+ assert.deepEqual(M.spectrumLevels(s,null,64),M.spectrumLevels(s,{},64));
+ assert.equal(M.spectrumLevels(s,{},4096,true).length,4096);
+ for(const count of [127,128,129,180,181,4096])for(const direction of ['forward','reverse']){
+  const spectrum=M.spectrumLevels({bands:Float32Array.from({length:64},(_,i)=>i/63)},{direction},count,true);
+  for(let i=0;i<count;i++)assert.equal(spectrum[i],spectrum[count-1-i]);
+ }
  let reads=0,value=.25;
  const bands=new Proxy([], {get(target,key){if(key==='12'){reads++;return value;}return Reflect.get(target,key);}});
  for(const mirror of [false,true])for(const direction of ['forward','reverse']){
