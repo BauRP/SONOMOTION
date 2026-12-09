@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg} from '../web/engine.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 export async function loadWalkArt(base,preset){
@@ -213,6 +213,7 @@ export async function loadWalkArt(base,preset){
     assert(Number.isFinite(a.delta[i])&&Math.abs(a.delta[i])<=5);assert(after<=before+1e-9);gain+=before-after;
    }
    assert(Math.abs(a.delta[0]-a.delta[1])<=10);
+   assert.deepEqual(a.pivots,[pose.ground,pose.ground]);
   }
   assert(active>0&&gain>0);
   const pose0=walkArtPose(0,k),rgba=new Uint8ClampedArray(160*260*4);
@@ -278,6 +279,27 @@ export async function loadWalkArt(base,preset){
     }
    }
    assert.equal(walkArtSolveLeg({root:[70,174],knee:[70,194],ankle:[70,218]},[0,0],[1,0]),null);
+   // The single visible segment cannot change its measured length.
+   for(const x of [-18,-9,0,9,18])for(const y of [12,24,36,48])
+    for(const dx of [-4,-2,0,2,4])for(const dy of [-3,-1,0,1,3]){
+     const a=walkArtSolveSingleLeg({root:[0,0],knee:null,ankle:[x,y]},[dx,dy]);
+     assert(a&&a.every(Number.isFinite));
+     assert(Math.abs(Math.hypot(x+a[0],y+a[1])-Math.hypot(x,y))<1e-8);
+     assert(Math.hypot(...a)<=Math.min(4,Math.hypot(dx,dy),.08*Math.hypot(x,y))+1e-8);
+     assert(Math.abs(a[1])<=Math.min(3,.12*y)+1e-9);
+    }
+   assert.equal(walkArtSolveSingleLeg({root:[0,0],knee:[0,12],ankle:[0,24]},[2,0]),null);
+   // Two different ankle heights in the visible lower flat band.
+   const shoe=new Uint8ClampedArray(160*260*4);
+   for(let y=214;y<=250;y++)for(const side of [0,1]){
+    const x=side?110:45,half=y>245?9:y===(side?242:240)?2:5;
+    for(let u=x-half;u<=x+half;u++)shoe[(y*160+u)*4+3]=255;
+   }
+   const pose={ground:250,soles:[45,110]},split={x:80,y:214,width:20};
+   const ankles=walkArtContactAnkles(shoe,pose,split);
+   assert(ankles.every(y=>y>=238&&y<=244));
+   assert.deepEqual(walkArtContactAnkles(new Uint8ClampedArray(shoe.length),pose,split),[250,250]);
+
   }
   {
    // Adjacent transformed strips own disjoint integer destination rows,
