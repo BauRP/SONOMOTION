@@ -757,9 +757,47 @@ export function menHiddenPalmPose(guide,phase,index){
  const thumb=[add(root,mul(n,r)),add(joint,mul(n,r*.9)),add(tip,mul(n,r*.38)),add(tip,mul(n,-r*.38)),add(joint,mul(n,-r*.75)),add(root,mul(n,-r))].map(([x,y])=>[Math.max(l*.10,Math.min(l*.79,x)),Math.max(guide.lo,Math.min(guide.hi,y))]);
  return {palm,thumb,root,joint,tip,crease:[[l*.30,mid+w*.34],[l*.46,mid+w*.48],[l*.64,mid+w*.26]]};
 }
-function menDrawHiddenFingers(c,index,p,guide){
+// Register the independent hidden hand against the visible texture mesh.
+export function menMeshPoint(mesh,point){
+ if(!mesh?.triangles||!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return null;
+ for(const tri of mesh.triangles){
+  const [a,b,c]=tri.source,u=sub(b,a),v=sub(c,a),p=sub(point,a),det=cross(u,v);
+  if(Math.abs(det)<1e-8)continue;
+  const x=cross(p,v)/det,y=cross(u,p)/det;
+  if(x< -1e-6||y< -1e-6||x+y>1+1e-6)continue;
+  return add(tri.dest[0],add(mul(sub(tri.dest[1],tri.dest[0]),x),mul(sub(tri.dest[2],tri.dest[0]),y)));
+ }
+ return null;
+}
+export function menHandArtFrame(index,p,near,guide,visibleGuide=null){
+ if(!MEN[index]||!p||!guide)return null;
+ const source=MEN_MESH_MASKS[index].arm;
+ const wrist=near?guide.wrist:source[2],axis=near?guide.axis:unit(sub(source[2],source[1]));
+ if(!wrist||!axis||![...wrist,...axis].every(Number.isFinite))return null;
+ const n=normal(axis);
+ let map;
+ if(near){
+  const bands=menUpperBands(index,p),cache=new Map();
+  map=point=>{
+   const band=bands.find(b=>point[1]>=b.y&&point[1]<=b.end);
+   if(!band)return menUpperPoint(index,p,point,bands);
+   if(!cache.has(band))cache.set(band,menNearArmMesh(index,p,band,true,visibleGuide));
+   const q=menMeshPoint(cache.get(band),point)??point;
+   return [q[0]+band.shear*q[1]+band.xOffset,q[1]*band.scaleY+band.yOffset];
+  };
+ }else{
+  const mesh=menArmMesh(index,p,visibleGuide),joints=menArmJoints(index,p),u=unit(sub(joints[2],joints[1])),v=normal(u);
+  map=point=>menMeshPoint(mesh,point)??add(joints[2],add(mul(u,dot(sub(point,wrist),axis)),mul(v,dot(sub(point,wrist),n))));
+ }
+ const origin=map(wrist),forward=map(add(wrist,mul(axis,3))),across=map(add(wrist,mul(n,3)));
+ const a=mul(sub(forward,origin),1/3),b=mul(sub(across,origin),1/3);
+ if(![...origin,...a,...b].every(Number.isFinite)||cross(a,b)<.25||Math.hypot(...a)>1.8||Math.hypot(...b)>1.8)return null;
+ return {origin,axis:a,normal:b};
+}
+function menDrawHiddenFingers(c,index,p,guide,visibleGuide=null){
  if(!guide)return;
- const joints=menArmJoints(index,p),wrist=joints[2],axis=unit(sub(wrist,joints[1])),n=normal(axis),phase=2*Math.PI*p.phase/PERIOD;
+ const frame=menHandArtFrame(index,p,false,guide,visibleGuide);if(!frame)return;
+ const {origin:wrist,axis,normal:n}=frame,phase=2*Math.PI*p.phase/PERIOD;
  const fingers=menHiddenFingerPose(guide,phase,index);
  if(!fingers.length)return;
  c.save();try{
@@ -833,13 +871,11 @@ export function menHiddenNearHandGuide(rgba,index){
  const color=samples.sort((a,b)=>a.l-b.l);
  return {wrist:spec.wrist,axis,normal:n,length,lo,hi,light:color[Math.floor((color.length-1)*.66)].rgb,shade:color[Math.floor((color.length-1)*.18)].rgb};
 }
-function menDrawHiddenNearHand(c,index,p,guide){
+function menDrawHiddenNearHand(c,index,p,guide,visibleGuide=null){
  if(!guide)return;
- const chain=menNearJoints(index,p);if(!chain)return;
+ const frame=menHandArtFrame(index,p,true,guide,visibleGuide);if(!frame)return;
+ const {origin:wrist,axis,normal:n}=frame;
  const phase=2*Math.PI*p.phase/PERIOD,nearPhase=index===0?phase+Math.PI:.35+.10*Math.sin(phase);
- const shift=mul(chain.wrist,index===0?.65:.40),wrist=menUpperPoint(index,p,add(guide.wrist,shift));
- const old=sub(chain.source[2],chain.source[1]),next=sub(chain.joints[2],chain.joints[1]);
- const angle=clamp(Math.atan2(next[1],next[0])-Math.atan2(old[1],old[0]),-.16,.16),axis=rotate(guide.axis,angle),n=normal(axis);
  // The pocket keeps its hidden fingers inside the original measured palm.
  const shape=index===1?{...guide,length:Math.max(6,guide.length*.78),lo:guide.lo*.85,hi:guide.hi*.85}:guide;
  const palm=menHiddenPalmPose(shape,nearPhase,index),digits=menHiddenFingerPose(shape,nearPhase,index);
@@ -997,11 +1033,11 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null
    const mesh=menArmMesh(index,p);
    if(mesh)drawTextureMesh(c,hiddenSleeve,[[0,0],[d.width,0],[d.width,d.height],[0,d.height]],mesh);
   }
-  menDrawHiddenFingers(c,index,p,hiddenHand);
+  menDrawHiddenFingers(c,index,p,hiddenHand,guide);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
   if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p,guide)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
   menDrawNearSleeve(c,index,p,nearSleeve);
-  menDrawHiddenNearHand(c,index,p,hiddenNear);
+  menDrawHiddenNearHand(c,index,p,hiddenNear,nearGuide);
   for(const b of menUpperBands(index,p)){
    c.save();try{
     // Destination bands share exactly the same boundary. Round the clip
