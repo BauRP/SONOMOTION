@@ -191,10 +191,17 @@ export function walkMenSpeed(index){
  const d=MEN[index];if(!d)return 0;
  return TRAVEL*[...lengths(d.front),...lengths(d.back)].reduce((s,v)=>s+v,0)/170*180/d.height*rateOf(index)/(PERIOD*STANCE);
 }
-export function walkMenFrame(t,index){
+// The actor's world position is continuous, but a cached pose is rounded
+// to the nearest cell. Register the planted shoe to the actual subframe
+// time instead of allowing that rounding error to become ground slip.
+export function walkMenFrameSample(t,index){
+ const d=MEN[index];if(!d||!Number.isFinite(t))return null;
  const phase=(t*rateOf(index)+offsetOf(index))/PERIOD,frac=phase-Math.floor(phase);
- return Math.round(frac*WALK_MEN_PHASES)%WALK_MEN_PHASES;
+ const position=frac*WALK_MEN_PHASES,nearest=Math.round(position);
+ const scale=[...lengths(d.front),...lengths(d.back)].reduce((s,v)=>s+v,0)/170;
+ return {frame:nearest%WALK_MEN_PHASES,dx:(position-nearest)*TRAVEL*scale/(WALK_MEN_PHASES*STANCE)};
 }
+export function walkMenFrame(t,index){return walkMenFrameSample(t,index)?.frame??NaN;}
 export function walkMenFrameTime(frame,index){return (frame*PERIOD/WALK_MEN_PHASES-offsetOf(index))/rateOf(index)}
 function paintCell(canvas,im,index,frame){
  const c=canvas.getContext('2d');c.clearRect(0,0,CW,CH);
@@ -219,11 +226,12 @@ export async function prepareWalkMen(images,makeCanvas,signal,yieldFrame=()=>new
 export function drawWalkMan(c,im,index,t,x,y,k,dir,alpha,blur,makeCanvas){
  const d=MEN[index];if(!d||!im||failed.has(im)||alpha<=0)return false;
  try{
-  const f=walkMenFrame(t,index),cached=atlases.get(im);let image,sx=0,sy=0;
+  const sample=walkMenFrameSample(t,index);if(!sample)return false;
+  const f=sample.frame,cached=atlases.get(im);let image,sx=0,sy=0;
   if(cached?.index===index){image=cached.atlas;sx=(f%COLS)*CW;sy=Math.floor(f/COLS)*CH}
   else{let cell=scratch.get(c);if(!cell){cell=makeCanvas(CW,CH);scratch.set(c,cell)}paintCell(cell,im,index,f);image=cell}
   const unit=180*k/d.height;
-  c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,sx,sy,CW,CH,-CX*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
+  c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,sx,sy,CW,CH,(-CX+sample.dx)*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
   return true;
  }catch{failed.add(im);return false;}
 }

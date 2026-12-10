@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -33,6 +33,22 @@ export async function verifyWalkCandidateScene(){
   }
  }
 
+ for(let n=0;n<2;n++){
+  const d=MEN[n],rate=n===0?1:.93,period=1.12/rate;
+  let improved=0;
+  for(let i=-2400;i<=2400;i++){
+   const t=(i+.123)*period/2400,s=walkMenFrameSample(t,n),q=walkMenFrameTime(s.frame,n),actual=menPose(d,t,n),cached=menPose(d,q,n);
+   assert(s.frame>=0&&s.frame<WALK_MEN_PHASES&&Math.abs(s.dx)<.6);
+   for(const key of ['front','back'])if(actual[key].stance&&cached[key].stance&&Math.abs(actual[key].referenceX-cached[key].referenceX)<2){
+    const before=cached[key].referenceX-actual[key].referenceX;
+    assert(Math.abs(before+s.dx)<1e-8,'subframe planted reference remains locked');
+    if(Math.abs(before)>1e-5)improved++;
+   }
+   const next=walkMenFrameSample(t+period,n);assert.equal(s.frame,next.frame);assert(Math.abs(s.dx-next.dx)<1e-8);
+  }
+  assert(improved>3000,'both directions of frame rounding exercised');
+  assert(walkMenSpeed(n)>0);assert.equal(walkMenFrameSample(NaN,n),null);
+ }
  const periodicKeys=[0,.09,.32,.63,.83,1],periodicValues=[[0,2],[4,1],[6,-2],[2,-4],[-2,0],[0,2]],periodic=walkPeriodicTrack(periodicKeys,periodicValues);
  for(let i=0;i<periodicKeys.length;i++)assert.deepEqual(walkPeriodicSample(periodic,periodicKeys[i]),periodicValues[i]);
  for(const k of periodicKeys.slice(0,-1)){const e=1e-7,a=walkPeriodicSample(periodic,k-e),b=walkPeriodicSample(periodic,k),d=walkPeriodicSample(periodic,k+e);b.forEach((v,i)=>assert(Math.abs((v-a[i])/e-(d[i]-v)/e)<.002));}
