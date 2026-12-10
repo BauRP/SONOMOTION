@@ -77,15 +77,22 @@ export async function verifyWalkCandidateScene(){
  // Stabilize the head through the shoulder chain rather than stretching
  // the neck alone. Preserve real head movement and all lower-body joints.
  for(let n=0;n<2;n++){
-  let lo=Infinity,hi=-Infinity;
+  let lo=Infinity,hi=-Infinity,straightKinks=0,curvedKinks=0;
   for(let i=0;i<=960;i++){
    const t=i*1.12/960/(n?.93:1),p=menPose(MEN[n],t,n),bands=menUpperBands(n,p),y=menUpperPoint(n,p,[80,30],bands)[1];
    lo=Math.min(lo,y);hi=Math.max(hi,y);
    assert(bands.every(b=>b.scaleY>.88&&b.scaleY<1.16));
+   const nodes=[0,58,n?72:74,116,135,MEN[n].height],anchors=nodes.map(y=>menUpperPoint(n,p,[80,y],bands));
+   const straight=anchors.slice(1).map((v,j)=>[(v[0]-anchors[j][0])/(nodes[j+1]-nodes[j]),(v[1]-anchors[j][1])/(nodes[j+1]-nodes[j])]);
+   const kink=bs=>bs.slice(1).reduce((s,b,j)=>s+Math.hypot(b[0]-bs[j][0],b[1]-bs[j][1])**2,0);
+   straightKinks+=kink(straight);curvedKinks+=kink(bands.map(b=>[b.shear,b.scaleY]));
+   assert(bands.length<=11);
+   for(let j=1;j<bands.length;j++){const a=bands[j-1],b=bands[j],y=b.y;assert.equal(a.end,y);assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);}
    assert(Math.abs(menUpperPoint(n,p,[80,135],bands)[1]-135-p.bodyY)<1e-8);
    assert(menArmMesh(n,p)?.triangles.every(t=>!t.folded));
   }
   assert(hi-lo>5&&hi-lo<6.6,'bounded but nonzero natural head movement');
+  assert(curvedKinks<straightKinks*.95,'reduce abrupt spatial changes of fabric deformation');
  }
  const periodicKeys=[0,.09,.32,.63,.83,1],periodicValues=[[0,2],[4,1],[6,-2],[2,-4],[-2,0],[0,2]],periodic=walkPeriodicTrack(periodicKeys,periodicValues);
  for(let i=0;i<periodicKeys.length;i++)assert.deepEqual(walkPeriodicSample(periodic,periodicKeys[i]),periodicValues[i]);

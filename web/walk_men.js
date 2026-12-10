@@ -154,8 +154,34 @@ export function menUpperBands(index,p){
  const headX=.85*Math.sin(phase+.4+index*.29)-.48*p.bodyX;
  const shoulderX=1.1*Math.sin(phase+.8+index*.29),shoulderY=headY*.48;
  const nodes=[[0,headX,headY],[58,headX,headY],[index===0?74:72,shoulderX,shoulderY],[116,shoulderX*.20,shoulderY*.20],[135,0,0],[d.height,0,0]];
- return nodes.slice(0,-1).map(([y,x,dy],i)=>{
-  const [end,nx,ny]=nodes[i+1],h=end-y,shear=(nx-x)/h,scaleY=1+(ny-dy)/h;
+ // Smooth the torso deformation between the unchanged anatomical
+ // anchors. Short affine bands approximate the curve during preparation.
+ const slopes=nodes.map((n,i)=>[1,2].map(j=>{
+  if(i===0||i===nodes.length-1)return 0;
+  const a=(n[j]-nodes[i-1][j])/(n[0]-nodes[i-1][0]),b=(nodes[i+1][j]-n[j])/(nodes[i+1][0]-n[0]);
+  return a*b>0?2*a*b/(a+b):0;
+ }));
+ const segments=[];let blend=.55;
+ for(let i=0;i<nodes.length-1;i++){
+  const a=nodes[i],b=nodes[i+1],h=b[0]-a[0],at=y=>{
+   const u=(y-a[0])/h,u2=u*u,u3=u2*u;
+   return [1,2].map((j,k)=>{
+    const linear=mix(a[j],b[j],u),curve=(2*u3-3*u2+1)*a[j]+(u3-2*u2+u)*h*slopes[i][k]+(-2*u3+3*u2)*b[j]+(u3-u2)*h*slopes[i+1][k];
+    return [linear,curve-linear];
+   });
+  };
+  const cuts=a[1]===b[1]&&a[2]===b[2]?[a[0],b[0]]:[a[0],Math.round(a[0]+h/3),Math.round(a[0]+2*h/3),b[0]];
+  for(let j=1;j<cuts.length;j++){
+   const y=cuts[j-1],end=cuts[j],span=end-y,p0=at(y),p1=at(end);
+   const base=1+(p1[1][0]-p0[1][0])/span,extra=(p1[1][1]-p0[1][1])/span;
+   // One common blend preserves shared boundaries and scale limits.
+   if(extra>0)blend=Math.min(blend,Math.max(0,(1.159-base)/extra));
+   if(extra<0)blend=Math.min(blend,Math.max(0,(.881-base)/extra));
+   segments.push({y,end,p0,p1});
+  }
+ }
+ return segments.map(({y,end,p0,p1})=>{
+  const [x,dy]=p0.map(([a,b])=>a+blend*b),[nx,ny]=p1.map(([a,b])=>a+blend*b),span=end-y,shear=(nx-x)/span,scaleY=1+(ny-dy)/span;
   return {y,end,shear,scaleY,xOffset:p.bodyX+x-shear*y,yOffset:p.bodyY+dy-(scaleY-1)*y};
  });
 }

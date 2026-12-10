@@ -15,9 +15,12 @@ with tempfile.TemporaryDirectory() as td:
         modules=sorted((ROOT/'web').glob('*.js'))
         assert any(p.name=='beam_title.js' for p in modules)
         for filename,kind in [('index.html','text/html'),('style.css','text/css')]+[(p.name,'text/javascript') for p in modules]:
-            with get('/'+filename) as response:
-                assert response.headers.get_content_type()==kind
-                assert response.read()==(ROOT/'web'/filename).read_bytes(), filename
+            try:
+                with get('/'+filename) as response:
+                    assert response.headers.get_content_type()==kind, filename
+                    assert response.read()==(ROOT/'web'/filename).read_bytes(), filename
+            except urllib.error.HTTPError as exc:
+                raise AssertionError(f'Shipped web file {filename} returned HTTP {exc.code}') from exc
         print('All shipped web modules and entry files served with exact bytes and MIME: PASS')
         with get('/asset/range/clip.mp4',{'Range':'bytes=0-15'}) as response:
             assert response.status==206 and response.headers.get_content_type()=='video/mp4' and response.read()==payload[:16]
