@@ -4,11 +4,22 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menFaceGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ for(let n=0;n<2;n++){
+  const d=MEN[n],rgba=new Uint8ClampedArray(d.width*d.height*4),paint=(x,y,v)=>rgba.set([v,v,v,255],(y*d.width+x)*4);
+  for(let y=16;y<39;y++)for(let x=50;x<70;x++)paint(x,y,215);
+  for(const [x,y] of [[59,23],[60,23],[59,24],[56,32],[57,32]])paint(x,y,55);
+  const guide=menFaceGuide(rgba,n);assert(guide?.eye&&guide?.mouth);
+  assert(guide.eye.ink.length>=2&&guide.mouth.ink.length>=2);
+  assert(!menFaceGuide(new Uint8ClampedArray(rgba.length),n));
+  let peak=0,expression=0,last=0;
+  for(let i=0;i<=16000;i+=2){const motion=menFaceMotion(i/1000,n);assert(motion.blink>=0&&motion.blink<=1&&motion.mouth>=0&&motion.mouth<=.38+1e-9);assert(Math.abs(motion.blink-last)<.06);last=motion.blink;peak=Math.max(peak,motion.blink);expression=Math.max(expression,motion.mouth);}
+  assert(peak===1&&expression>.3);
+ }
  for(let n=0;n<2;n++){
   const d=MEN[n],img=await loadImage(fileURLToPath(new URL('../references/human-animation/walk-new-men/'+d.file,import.meta.url))),c=new Canvas(320,320).getContext('2d');
   for(let i=0;i<120;i++){
@@ -118,6 +129,7 @@ export async function verifyWalkCandidateScene(){
  for(let n=0;n<2;n++)for(let i=0;i<=960;i++){
   const p=menPose(MEN[n],i*1.12/960/(n?.93:1),n),j=menArmJoints(n,p),m=menArmMesh(n,p),base=menTextureMesh(MEN_MESH_MASKS[n].arm,j,18,.9);
   assert(m&&m.triangles.every(t=>!t.folded)&&Number.isFinite(m.wristAngle)&&Math.abs(m.wristAngle)<=.073+1e-9);
+  assert(Number.isFinite(m.handFlex)&&Math.abs(m.handFlex)<=.052+1e-9);
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   for(let row=0;row<3;row++)assert.deepEqual(m.dest[row],base.dest[row]);
   assert(dist(m.dest[3][1],j[2])<1e-9);
@@ -257,16 +269,17 @@ export async function verifyWalkCandidateScene(){
   return Buffer.from(ctx.getImageData(0,0,320,320).data);
  };
  const before=samples.map(time=>drawPair(cold,time));
- assert(allocations>0&&allocations<=samples.length*2);
+ assert(allocations>0&&allocations<=samples.length*2+2);
  const already=allocations; samples.forEach(time=>drawPair(cold,time));assert.equal(allocations,already,'lazy frame reuse');
  const pause=new AbortController();let yields=0;
  await assert.rejects(prepareWalkMen(newImages,maker,pause.signal,async()=>{if(++yields===1)pause.abort();}),/cancelled/);
  assert(walkMenImages(newImages),'cancel must not invalidate correct cells');
  assert(await prepareWalkMen(newImages,maker,undefined,async()=>{}));
- assert.equal(allocations,2*WALK_MEN_PHASES,'exactly one source per phase');
+ const faceScratchCount=allocations-2*WALK_MEN_PHASES;
+ assert(faceScratchCount>=0&&faceScratchCount<=2,'one source per phase and at most one expression surface per identity');
  samples.forEach((time,i)=>assert(before[i].equals(drawPair(hot,time)),'cold and prepared frames match '+time));
  assert(await prepareWalkMen(newImages,maker,undefined,async()=>{}));
- assert.equal(allocations,2*WALK_MEN_PHASES,'no new surfaces during warm playback or repeat preparation');
+ assert.equal(allocations,2*WALK_MEN_PHASES+faceScratchCount,'no new surfaces during warm playback or repeat preparation');
  const warmContext=new Canvas(640,360).getContext('2d');
  assert(await prepareWalkActors(warmContext,candidateImages,undefined,async()=>{})>0);
  const cancelled=new AbortController();cancelled.abort();

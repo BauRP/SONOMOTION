@@ -3288,12 +3288,92 @@ function walkArtRegionSurfaces(c,rgba,split){
  });
 }
 const walkArtFootCache=new WeakMap();
+// Measure actual opaque head sections around the annotated eye.
+export function walkArtHeadShape(rgba,eye){
+ if(!rgba||rgba.length!==160*260*4||!eye||!Number.isInteger(eye.x)||!Number.isInteger(eye.y))return null;
+ const {x,y}=eye;if(x<15||x>145||y<15||y>52)return null;
+ const alpha=(a,b)=>rgba[(b*160+a)*4+3]>=128;
+ let top=-1;
+ for(let row=0;row<y;row++){
+  let count=0;for(let col=Math.max(0,x-40);col<Math.min(160,x+48);col++)if(alpha(col,row))count++;
+  if(count>=3){top=row;break;}
+ }
+ if(top<0||y-top<9||y-top>45)return null;
+ const rows=[];
+ for(const dy of [-8,-4,0,4,8]){
+  const row=y+dy;let l=160,r=-1,count=0;
+  for(let col=0;col<160;col++)if(alpha(col,row)){l=Math.min(l,col);r=col;count++;}
+  if(r-l+1<16||r-l+1>75||x-l<4||r-x<4||r-l+1-count>2)continue;
+  rows.push({dy,left:x-l+.5,right:r-x+.5});
+ }
+ return rows.length>=3?{top:y-top,rows}:null;
+}
+// Compatible adjacent drawings converge on the same measured intermediate
+// dimensions. Reject topology changes rather than dissolve two images.
+export function walkArtHeadBlend(first,second,u,currentFirst){
+ if(!first||!second||!Number.isFinite(u))return null;
+ const pairs=first.rows.map(a=>[a,second.rows.find(b=>b.dy===a.dy)]).filter(v=>v[1]);
+ if(pairs.length<3)return null;
+ const median=v=>{const s=v.slice().sort((a,b)=>a-b);return s[Math.floor(s.length/2)];};
+ const A=[median(pairs.map(v=>v[0].left)),median(pairs.map(v=>v[0].right)),first.top];
+ const B=[median(pairs.map(v=>v[1].left)),median(pairs.map(v=>v[1].right)),second.top];
+ if(A.some((v,i)=>!Number.isFinite(v)||!Number.isFinite(B[i])||v<=0||B[i]<=0||Math.max(v/B[i],B[i]/v)>1.25))return null;
+ for(const [p,q] of pairs)if(Math.abs(p.left*B[0]/A[0]-q.left)>4||Math.abs(p.right*B[1]/A[1]-q.right)>4)return null;
+ const w=walkSmooth(clamp(u)),source=currentFirst?A:B,scale=A.map((v,i)=>(v+(B[i]-v)*w)/source[i]);
+ return {left:scale[0],right:scale[1],up:scale[2]};
+}
+function walkArtHeadTransition(time,kind,pose,cell,getCell){
+ if(!cell?.headShape||!Number.isFinite(time))return null;
+ const gait=walkArtGait(kind);if(!gait)return null;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
+ const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span),entries=gait.halves[half].entries;
+ let i=0;while(i+1<entries.length-1&&q>entries[i+1].at)i++;
+ const a=entries[i],b=entries[i+1];if(!a||!b||b.at-a.at<1e-7||(pose.frame!==a.frame&&pose.frame!==b.frame)||a.frame===b.frame)return null;
+ const first=pose.frame===a.frame,neighbor=first?b:a;
+ const other=walkArtPose((base+neighbor.at*span)*walkPeriod,kind);
+ if(!other||other.frame!==neighbor.frame)return null;
+ const next=getCell(other)?.headShape;if(!next)return null;
+ const plan=walkArtHeadBlend(first?cell.headShape:next,first?next:cell.headShape,(q-a.at)/(b.at-a.at),first);
+ if(!plan||Math.max(Math.abs(plan.left-1),Math.abs(plan.right-1),Math.abs(plan.up-1))<.003)return null;
+ return {...plan,eye:walkArtEyes[kind][pose.frame],top:cell.headShape.top};
+}
+// Reshape a single assembled silhouette, with the original face pixels
+// and expression layers attached. Taper to the unchanged neck; everything
+// below is copied pixel-for-pixel before the final depth alpha and blur.
+const walkArtHeadScratch=new WeakMap();
+function walkArtMorphHeadSurface(c,source,pose,body,plan){
+ if(!plan?.eye)return source;
+ const band=body.bands[0],eye=plan.eye;
+ const pivot=Math.round(32+eye.x+band.shear*eye.y+band.xOffset);
+ const y=Math.round(262-pose.ground+band.yOffset+eye.y*band.scaleY);
+ const end=Math.round(262-pose.ground+band.yOffset+Math.min(64,eye.y+22)*band.scaleY);
+ const flat=Math.min(end-1,y+7);
+ if(pivot<16||pivot>208||y<12||end<=y+3||end>100||y-plan.top*plan.up<1)return source;
+ try{
+  let out=walkArtHeadScratch.get(c);if(!out){out=stageCanvas(c,224,280);walkArtHeadScratch.set(c,out);}
+  const g=out.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
+  const draw=(start,stop,left,right,destY=start,destH=stop-start)=>{
+   if(stop<=start||destH<=0)return;
+   const h=stop-start;
+   g.drawImage(source,0,start,pivot,h,pivot-pivot*left,destY,pivot*left,destH);
+   g.drawImage(source,pivot,start,224-pivot,h,pivot,destY,(224-pivot)*right,destH);
+  };
+  draw(0,y,plan.left,plan.right,y-y*plan.up,y*plan.up);
+  draw(y,flat,plan.left,plan.right);
+  for(let start=flat;start<end;start+=3){
+   const stop=Math.min(end,start+3),w=1-walkSmooth(((start+stop)/2-flat)/(end-flat));
+   draw(start,stop,1+(plan.left-1)*w,1+(plan.right-1)*w);
+  }
+  g.drawImage(source,0,end,224,280-end,0,end,224,280-end);
+  return out;
+ }catch{return source;}
+}
 function walkArtCachedCell(c,image,kind,pose){
  if(pose.soles.length!==1&&pose.soles.length!==2)return null;
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,measuredSupport=null,measuredGround=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,measuredSupport=null,measuredGround=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -3324,11 +3404,12 @@ function walkArtCachedCell(c,image,kind,pose){
     for(const r of regions){r.hand=walkArtHandGuide(rgba,r,skin);r.digits=walkArtDigitGuides(rgba,r,skin).map(g=>({...g,mid:walkArtDigitBendGuide(g,r)}));}
     forearms=walkArtForearmSurfaces(c,rgba,regions);
    }catch{/* Retain the original arm mesh. */}}
+   headShape=walkArtHeadShape(rgba,walkArtEyes[kind]?.[pose.frame]);
    eye=walkArtEyePatch(rgba,kind,pose);
    brow=walkArtBrowPatch(rgba,kind,pose);
    mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,measuredSupport,measuredGround});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,measuredSupport,measuredGround});
  }
  return cache.get(pose.frame);
 }
@@ -3512,7 +3593,9 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms,wristBridge);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights),-112*unit,-262*unit,224*unit,280*unit);
+  const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights);
+  const head=blur>1.5?null:walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
+  c.drawImage(walkArtMorphHeadSurface(c,surface,pose,body,head),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
@@ -3615,7 +3698,7 @@ function walk(c,w,h,s,t,m,img,p,review=null){
  }).filter(a=>a.alpha>0);
  const drawActor=(a,accent,alpha,shadowAlpha)=>{
   if(a.reviewActor)review.draw(c,a,alpha,shadowAlpha);
-  else if(a.manIndex===undefined||!drawWalkMan(c,men[a.manIndex],a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,(w,h)=>stageCanvas(c,w,h)))walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind===6?1:a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
+  else if(a.manIndex===undefined||!drawWalkMan(c,men[a.manIndex],a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,(w,h)=>stageCanvas(c,w,h),t,a.index*.61))walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind===6?1:a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
  };
  // Occlusion is determined by ground/depth, never by direction or list order.
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;

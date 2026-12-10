@@ -262,9 +262,12 @@ export function menArmMesh(index,p){
  const joints=menArmJoints(index,p),mesh=menTextureMesh(src,joints,18,.9);
  if(!mesh)return null;
  const phase=2*Math.PI*p.phase/PERIOD,angle=.055*Math.sin(phase-.42+index*.35)-.018*Math.sin(2*phase-.9+index*.35);
- const wrist=joints[2],dest=mesh.dest.map((row,i)=>i<3?row:row.map(v=>add(wrist,rotate(sub(v,wrist),angle))));
- const triangles=makeTriangles(mesh.source,dest);
- return triangles.every(t=>!t.folded)?{...mesh,dest,triangles,wristAngle:angle}:mesh;
+ const wrist=joints[2],flex=.04*Math.sin(phase-.95+index*.47)+.012*Math.sin(2*phase+.6);
+ // Distal hand curl, independently of the wrist; no invented hidden digits.
+ const build=amount=>mesh.dest.map((row,i)=>i<3?row:row.map(v=>add(wrist,rotate(sub(v,wrist),angle+(i===mesh.dest.length-1?amount:0)))));
+ let dest=build(flex),triangles=makeTriangles(mesh.source,dest),handFlex=flex;
+ if(triangles.some(t=>t.folded)){dest=build(0);triangles=makeTriangles(mesh.source,dest);handFlex=0;}
+ return triangles.every(t=>!t.folded)?{...mesh,dest,triangles,wristAngle:angle,handFlex}:mesh;
 }
 // The near sleeve is part of the authored torso. Counter-swing only
 // its measured region; preserve the pocket contact, hip and backpack.
@@ -416,6 +419,77 @@ export function walkMenFrameSample(t,index){
 }
 export function walkMenFrame(t,index){return walkMenFrameSample(t,index)?.frame??NaN;}
 export function walkMenFrameTime(frame,index){return (frame*PERIOD/WALK_MEN_PHASES-offsetOf(index))/rateOf(index)}
+// Manually reviewed profile-face windows. Require opaque skin around a
+// narrow dark stroke; reject broad hair, transparency and uncertain art.
+export function menFaceGuide(rgba,index){
+ const d=MEN[index];if(!d||!rgba||rgba.length!==d.width*d.height*4)return null;
+ const pixel=(x,y)=>{const i=(y*d.width+x)*4;return [rgba[i],rgba[i+1],rgba[i+2],rgba[i+3]];};
+ const light=p=>(p[0]+p[1]+p[2])/3;
+ const windows=index===0?[[55,66,20,28,60,24],[53,63,29,36,57,32]]:[[54,66,19,28,59,23],[53,63,29,36,57,32]];
+ const find=(rect,eye)=>{
+  const [x0,x1,y0,y1,cx,cy]=rect;let best=null;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const area=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)area.push({x:x+dx,y:y+dy,p:pixel(x+dx,y+dy)});
+   if(area.some(v=>v.p[3]<247))continue;
+   const surround=area.filter(v=>v.y>=y+1&&light(v.p)>=145);
+   if(surround.length<5)continue;
+   const skin=[0,1,2].map(k=>Math.round(surround.reduce((s,v)=>s+v.p[k],0)/surround.length)),l=light(skin);
+   if(l<155)continue;
+   const center=pixel(x,y);if(light(center)>l-32)continue;
+   const ink=area.filter(v=>Math.abs(v.y-y)<=1&&Math.abs(v.x-x)<=2&&light(v.p)<l-25);
+   if(ink.length<2||ink.length>9||!ink.some(v=>v.x!==x&&Math.abs(v.x-x)<=1&&Math.abs(v.y-y)<=1))continue;
+   if(!area.some(v=>v.x<x&&light(v.p)>l-18)||!area.some(v=>v.x>x&&light(v.p)>l-18))continue;
+   const line=ink.map(v=>({x:v.x,y:v.y,rgb:v.p.slice(0,3)})),dark=center.slice(0,3);
+   const score=(l-light(center))*.45+ink.length*1.5-5*Math.abs(x-cx)-5*Math.abs(y-cy);
+   if(!best||score>best.score)best={x,y,skin,dark,ink:line,score};
+  }
+  if(!best)return null;
+  const points=eye?[[-1,0],[0,0],[1,0]]:[[0,0],[1,-1]];
+  return {...best,stroke:points.map(([dx,dy])=>[best.x+dx,best.y+dy])};
+ };
+ const eye=find(windows[0],true),mouth=find(windows[1],false);
+ return eye||mouth?{eye,mouth}:null;
+}
+// Absolute scene time, independent of gait and bass. Individual blink
+// intervals plus a small closed-mouth expression.
+export function menFaceMotion(time,index,offset=0){
+ if(!MEN[index]||!Number.isFinite(time))return {blink:0,mouth:0};
+ const t=time+(Number.isFinite(offset)?offset:0)+index*.87,phase=t-Math.floor(t/16)*16;
+ let blink=0;
+ for(const at of index?[2.6,6.75,10.2,14.4]:[1.8,5.9,9.35,13.7]){
+  const age=phase-at;
+  if(age>=0&&age<.19)blink=age<.065?smooth(age/.065):age<.09?1:1-smooth((age-.09)/.10);
+ }
+ const local=(t/(index?7.1:8.3)+.21)%1,q=local<0?local+1:local;
+ const mouth=q>.18&&q<.64?.38*Math.sin(Math.PI*(q-.18)/.46)**2:0;
+ return {blink,mouth};
+}
+function menPaintFeature(c,feature,amount,eye){
+ if(!feature||amount<=.002)return;
+ const color=v=>'rgb('+v.join(',')+')';
+ c.save();try{
+  c.globalAlpha=amount;c.fillStyle=color(feature.skin);
+  for(const v of feature.ink)c.fillRect(v.x,v.y,1,1);
+  c.globalAlpha=eye?amount:amount*.68;c.fillStyle=color(feature.dark);
+  for(const [x,y] of feature.stroke)c.fillRect(x,y,1,1);
+ }finally{c.restore();}
+}
+function menExpressedFrame(cache,image,index,frame,faceTime,offset){
+ const guide=cache.face,surface=cache.faceSurface;if(!guide||!surface)return image;
+ const motion=menFaceMotion(faceTime,index,offset);
+ if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002))return image;
+ try{
+  const d=MEN[index],p=menPose(d,walkMenFrameTime(frame,index),index),band=menUpperBands(index,p)[0],mesh=menHeadMesh(index,p);
+  if(!mesh||!band||band.y!==0||band.end!==58)return image;
+  const g=surface.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.drawImage(image,0,0);
+  g.save();try{
+   g.translate(CX-d.center,GROUND-d.height+2);g.transform(1,0,band.shear,band.scaleY,band.xOffset,band.yOffset);
+   g.translate(...mesh.pivot);g.rotate(mesh.angle);g.translate(-mesh.pivot[0],-mesh.pivot[1]);
+   menPaintFeature(g,guide.eye,motion.blink,true);menPaintFeature(g,guide.mouth,motion.mouth,false);
+  }finally{g.restore();}
+  return surface;
+ }catch{return image;}
+}
 function walkMenCache(im,index){
  let cache=frameCaches.get(im);
  if(!cache||cache.index!==index){cache={index,frames:new Array(WALK_MEN_PHASES),count:0};frameCaches.set(im,cache);}
@@ -424,6 +498,16 @@ function walkMenCache(im,index){
 function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,index)){
  const existing=cache.frames[frame];if(existing)return existing;
  const canvas=makeCanvas(CW,CH),c=canvas.getContext('2d');
+ if(!cache.faceReady){
+  cache.faceReady=true;
+  if(typeof c.getImageData==='function'&&typeof c.clearRect==='function'){
+   try{
+    c.drawImage(im,0,0);cache.face=menFaceGuide(c.getImageData(0,0,MEN[index].width,MEN[index].height).data,index);
+    if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
+   }catch{cache.face=null;cache.faceSurface=null;}
+   finally{c.clearRect(0,0,CW,CH);}
+  }
+ }
  if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
@@ -448,11 +532,12 @@ export async function prepareWalkMen(images,makeCanvas,signal,yieldFrame=()=>new
  }
  return true;
 }
-export function drawWalkMan(c,im,index,t,x,y,k,dir,alpha,blur,makeCanvas){
+export function drawWalkMan(c,im,index,t,x,y,k,dir,alpha,blur,makeCanvas,faceTime=t,faceOffset=0){
  const d=MEN[index];if(!d||!im||failed.has(im)||alpha<=0)return false;
  try{
   const sample=walkMenFrameSample(t,index);if(!sample)return false;
-  const image=walkMenCachedFrame(im,index,sample.frame,makeCanvas);
+  const cache=walkMenCache(im,index),base=walkMenCachedFrame(im,index,sample.frame,makeCanvas,cache);
+  const image=blur>1.5?base:menExpressedFrame(cache,base,index,sample.frame,faceTime,faceOffset);
   const unit=180*k/d.height;
   c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,0,0,CW,CH,(-CX+sample.dx)*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
   return true;
