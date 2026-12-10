@@ -2732,7 +2732,7 @@ function walkArtDrawForearms(g,pose,bands,plans){
   for(const band of bands){
   const start=Math.max(p.y,band.y),end=Math.min(p.end,band.y+band.h);
   if(end<=start)continue;
-  const cuts=[start,...[...new Set([p.wrist[1],p.handDelta&&p.hand?p.hand.y:null,digit&&delta?digit.root[1]:null,bend&&digit?.mid?digit.mid[1]:null,digit&&delta?digit.tip.y:null].filter(y=>y!==null&&y>start&&y<end))].sort((a,b)=>a-b),end];
+  const cuts=[start,...[...new Set([p.wrist[1],p.handDelta&&p.hand?p.hand.y:null,digit&&delta?digit.root[1]:null,bend&&digit?.mid?digit.mid[1]:null,digit&&delta?digit.tip.y:null,...(p.widthPlan??[]).map(r=>r.y)].filter(y=>y!==null&&y>start&&y<end))].sort((a,b)=>a-b),end];
   for(let i=1;i<cuts.length;i++){
    const a=cuts[i-1],b=cuts[i],u=offsetAt(a),v=offsetAt(b),sx=(v[0]-u[0])/(b-a),sy=(v[1]-u[1])/(b-a);
    const lo=Math.max(p.y,a-1),hi=Math.min(p.end,b+1);
@@ -2745,7 +2745,19 @@ function walkArtDrawForearms(g,pose,bands,plans){
     rows[1]=walkArtRoundRow(b*band.scaleY+262-pose.ground+band.yOffset+v[1]);
     walkArtStripClip(g,rows,()=>{
      g.setTransform(1,0,band.shear+sx,band.scaleY+sy,32+band.xOffset+u[0]-sx*a,offset);
-     g.drawImage(surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);
+     const mesh=p.widthPlan?walkArtContourAffines(p.widthPlan,a,b,0,160):[];
+     if(!mesh.length){g.drawImage(surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);return;}
+     for(const v of mesh){
+      g.save();try{
+       g.transform(1+v.sx,0,v.sy,1,v.dx,0);
+       if(v.triangle){g.beginPath();
+        if(v.triangle===1){g.moveTo(-.5,a-.5);g.lineTo(160.5,a-.5);g.lineTo(160.5,b+.5);}
+        else{g.moveTo(-.5,a-.5);g.lineTo(160.5,b+.5);g.lineTo(-.5,b+.5);}
+        g.closePath();g.clip();
+       }
+       g.drawImage(surface,0,lo-p.y,160,hi-lo,0,lo,160,hi-lo);
+      }finally{g.restore();}
+     }
     });
    }
   }
@@ -3361,6 +3373,34 @@ export function walkArtLegWidthShape(rgba,split){
  }
  return {rows,swing:split.swing};
 }
+// Measure the actual isolated forearm at three registered cross sections.
+// Preserve the root and wrist; never include torso or hidden pixels.
+export function walkArtForearmWidthShape(rgba,r){
+ if(!rgba||rgba.length!==160*260*4||!r?.mask||![0,1].includes(r.side)||!r.root||!r.wrist||r.gap<6)return null;
+ const h=r.wrist[1]-r.y;if(h<12||r.mask.length!==160*(r.end-r.y))return null;
+ const rows=[{key:0,y:r.y,center:r.root[0],fixed:true}];
+ for(const q of [.25,.5,.75]){
+  const y=Math.round(r.y+h*q),u=(y-r.y)/h,axis=r.root[0]+(r.wrist[0]-r.root[0])*u;
+  let lo=160,hi=-1,count=0;
+  for(let x=0;x<160;x++)if(r.mask[(y-r.y)*160+x]&&rgba[(y*160+x)*4+3]>=128){lo=Math.min(lo,x);hi=Math.max(hi,x);count++;}
+  const center=(lo+hi)/2,w=hi-lo+1;
+  if(w<5||w>30||count<.9*w||Math.abs(center-axis)>5)return null;
+  rows.push({key:q,y,center,left:w/2,right:w/2});
+ }
+ rows.push({key:1,y:r.wrist[1],center:r.wrist[0],fixed:true});
+ return {rows,swing:r.side};
+}
+export function walkArtForearmWidthBlend(a,b,u,first){
+ const rows=walkArtContourBlend(a,b,u,first,true);
+ return rows&&rows.every(r=>Math.abs(r.dl)+Math.abs(r.dr)<=5)?rows:null;
+}
+export function walkArtForearmWidthLimit(rows,clearance){
+ if(!rows||!Number.isFinite(clearance)||clearance<=0)return null;
+ const extent=Math.max(...rows.map(r=>Math.max(Math.abs(r.dl),Math.abs(r.dr))));
+ if(extent<=.015)return null;
+ const scale=Math.min(1,clearance/extent);
+ return scale*extent>.015?rows.map(r=>({...r,dl:r.dl*scale,dr:r.dr*scale})):null;
+}
 // Shared intermediate dimensions at both sides of a drawing switch.
 // Reject a change in topology or a large mismatch instead of pulling a
 // sleeve across the body or a free shoe toward its planted counterpart.
@@ -3413,7 +3453,7 @@ export function walkArtContourAffines(rows,start,end,x,w){
  return [make((B-A)/w,(D-B)/h,1),make((D-C)/w,(C-A)/h,2)];
 }
 function walkArtHeadTransition(time,kind,pose,cell,getCell){
- if(!cell||!Number.isFinite(time)||(!cell.headShape&&!cell.torsoShape&&!cell.legShape))return null;
+ if(!cell||!Number.isFinite(time)||(!cell.headShape&&!cell.torsoShape&&!cell.legShape&&!cell.forearms?.layers?.some(r=>r.widthShape)))return null;
  const gait=walkArtGait(kind);if(!gait)return null;
  const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span),entries=gait.halves[half].entries;
@@ -3428,7 +3468,8 @@ function walkArtHeadTransition(time,kind,pose,cell,getCell){
  const head=plan&&Math.max(Math.abs(plan.left-1),Math.abs(plan.right-1),Math.abs(plan.up-1))>=.003?{...plan,eye:walkArtEyes[kind][pose.frame],top:cell.headShape.top}:null;
  const torso=walkArtContourBlend(A.torsoShape,B.torsoShape,u,first);
  const leg=walkArtContourBlend(A.legShape,B.legShape,u,first,true);
- return head||torso||leg?{head,torso,leg}:null;
+ const arm=[0,1].map(side=>walkArtForearmWidthBlend(A.forearms?.layers?.find(r=>r.side===side)?.widthShape,B.forearms?.layers?.find(r=>r.side===side)?.widthShape,u,first));
+ return head||torso||leg||arm.some(Boolean)?{head,torso,leg,arm}:null;
 }
 // Reshape a single assembled silhouette, with the original face pixels
 // and expression layers attached. Taper to the unchanged neck; everything
@@ -3520,7 +3561,7 @@ function walkArtCachedCell(c,image,kind,pose){
    if(arms){try{
     const regions=walkArtForearmRegions(rgba,arms,walkArtBodyTracks[kind].byFrame[pose.frame][1]);
     const skin=walkArtEyes[kind]?.[pose.frame]?.skin;
-    for(const r of regions){r.hand=walkArtHandGuide(rgba,r,skin);r.digits=walkArtDigitGuides(rgba,r,skin).map(g=>({...g,mid:walkArtDigitBendGuide(g,r)}));}
+    for(const r of regions){r.widthShape=walkArtForearmWidthShape(rgba,r);r.hand=walkArtHandGuide(rgba,r,skin);r.digits=walkArtDigitGuides(rgba,r,skin).map(g=>({...g,mid:walkArtDigitBendGuide(g,r)}));}
     forearms=walkArtForearmSurfaces(c,rgba,regions);
    }catch{/* Retain the original arm mesh. */}}
    headShape=walkArtHeadShape(rgba,walkArtEyes[kind]?.[pose.frame]);
@@ -3557,11 +3598,12 @@ export async function prepareWalkActors(c,images,signal,yieldFrame=()=>new Promi
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null,handTime=NaN,handKind=-1,handOffset=0,detailWeights=null){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null,handTime=NaN,handKind=-1,handOffset=0,detailWeights=null,armWidths=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
  const independent=walkArtForearmPlan(arms,forearms?.layers,handTime,handKind,handOffset,detailWeights);
+ for(const p of independent)p.widthPlan=walkArtForearmWidthLimit(armWidths?.[p.side],p.gap-3-Math.hypot(p.dx,p.v)-(p.handDelta?Math.hypot(...p.handDelta):0));
  if(independent.length){
   image=forearms.base;pose={...pose,sx:0,sy:0};
   // Every removed region must be drawn, including an inactive opposite arm.
@@ -3733,7 +3775,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms,wristBridge);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
-  const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights);
+  const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights,morph?.arm);
   c.drawImage(walkArtMorphHeadSurface(c,surface,pose,body,morph,bands),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }

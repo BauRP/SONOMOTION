@@ -34,7 +34,14 @@ export async function verifyWalkCandidateScene(){
    }
   }
   assert(hairRange>.8&&clothRange>1);
-  let brow=0;for(let i=0;i<320;i++)brow=Math.max(brow,menFaceMotion(i*.05,n).brow);assert(brow>.2&&brow<=.55);
+  let brow=0,gazeMin=0,gazeMax=0,fingerPhases=0;
+  for(let i=0;i<320;i++){
+   const f=menFaceMotion(i*.05,n);
+   brow=Math.max(brow,f.brow);gazeMin=Math.min(gazeMin,f.gaze);gazeMax=Math.max(gazeMax,f.gaze);
+   if(f.blink===1)assert.equal(Math.abs(f.gaze),0);
+   if(menArmMesh(n,menPose(MEN[n],i*.05,n))?.fingers)fingerPhases++;
+  }
+  assert(brow>.2&&brow<=.55);assert(gazeMin<-.3&&gazeMax>.4);assert(fingerPhases>300);
  }
 
  for(let n=0;n<2;n++){
@@ -158,6 +165,11 @@ export async function verifyWalkCandidateScene(){
   const p=menPose(MEN[n],i*1.12/960/(n?.93:1),n),j=menArmJoints(n,p),m=menArmMesh(n,p),base=menTextureMesh(MEN_MESH_MASKS[n].arm,j,18,.9);
   assert(m&&m.triangles.every(t=>!t.folded)&&Number.isFinite(m.wristAngle)&&Math.abs(m.wristAngle)<=.073+1e-9);
   assert(Number.isFinite(m.handFlex)&&Math.abs(m.handFlex)<=.052+1e-9);
+  if(m.fingers){
+   assert(m.fingers.triangles.every(t=>!t.folded));
+   for(let k=0;k<3;k++)assert.deepEqual(m.fingers.dest[0][2*k],m.dest[3][k]);
+   assert(m.fingers.amount.every(v=>Math.abs(v)<=.035));
+  }
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   for(let row=0;row<3;row++)assert.deepEqual(m.dest[row],base.dest[row]);
   assert(dist(m.dest[3][1],j[2])<1e-9);
