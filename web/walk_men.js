@@ -777,7 +777,61 @@ function menDrawHiddenNearHand(c,index,p,guide){
   }
  }finally{c.restore();}
 }
-export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null,hiddenHand=null,hiddenSleeve=null,hiddenNear=null){
+// Independently authored inner near sleeve. The measured source palette is
+// used only for colour and width; the new connected panels are drawn rather
+// than stretched from the visible sleeve. The pocket remains a fixed contact.
+export function menNearSleeveGuide(rgba,index){
+ const d=MEN[index],j=MEN_NEAR_JOINTS[index];
+ if(!d||!j||!rgba||rgba.length!==d.width*d.height*4)return null;
+ const panels=[];
+ for(let k=0;k<2;k++){
+  const a=j[k],b=j[k+1],axis=unit(sub(b,a)),n=normal(axis),l=len(a,b),samples=[];
+  for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1])-12));y<=Math.min(d.height-1,Math.ceil(Math.max(a[1],b[1])+12));y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0])-12));x<=Math.min(d.width-1,Math.ceil(Math.max(a[0],b[0])+12));x++){
+   const v=sub([x+.5,y+.5],a),t=dot(v,axis)/l,s=dot(v,n),i=(y*d.width+x)*4;
+   const light=(rgba[i]+rgba[i+1]+rgba[i+2])/3;
+   if(t<.18||t>.80||Math.abs(s)>10||rgba[i+3]<235||light<12||light>145)continue;
+   samples.push({s,light,rgb:[rgba[i],rgba[i+1],rgba[i+2]]});
+  }
+  if(samples.length<24)return null;
+  const widths=samples.map(v=>Math.abs(v.s)).sort((a,b)=>a-b),w=widths[Math.floor((widths.length-1)*.65)];
+  if(w<2)return null;
+  const colors=samples.sort((a,b)=>a.light-b.light),at=q=>colors[Math.floor((colors.length-1)*q)].rgb;
+  panels.push({width:clamp(w,2.8,index===0?6.0:5.5),shade:at(.20),mid:at(.48),light:at(.72)});
+ }
+ return panels;
+}
+export function menNearSleevePlan(index,p,guide){
+ if(!Array.isArray(guide)||guide.length!==2||guide.some(g=>!Number.isFinite(g.width)||g.width<2||g.width>6||![g.shade,g.mid,g.light].every(c=>Array.isArray(c)&&c.length===3&&c.every(Number.isFinite))))return null;
+ const chain=menNearJoints(index,p);if(!chain)return null;
+ const [a,b,c]=chain.joints,first=unit(sub(b,a)),second=unit(sub(c,b)),n1=normal(first),n2=normal(second);
+ const middle=unit(add(n1,n2)),w0=guide[0].width,w1=guide[1].width;
+ const jointWidth=Math.min(w0,w1)*.88,cuffWidth=w1*(index===0?.70:.57);
+ const cuff=add(c,mul(second,-(index===0?1.2:2.8)));
+ // A continuous elbow section is shared exactly by both new fabric panels.
+ // The free sleeve has a fuller cuff, the pocketed sleeve terminates early.
+ const left=[add(a,mul(n1,w0*.65)),add(b,mul(middle,jointWidth)),add(cuff,mul(n2,cuffWidth))];
+ const right=[add(a,mul(n1,-w0*.65)),add(b,mul(middle,-jointWidth)),add(cuff,mul(n2,-cuffWidth))];
+ const map=v=>menUpperPoint(index,p,v);
+ const sections=[left.map(map),right.map(map)];
+ const panels=[0,1].map(k=>{
+  const L=left[k],R=right[k],B=left[k+1],E=right[k+1],point=(u,v)=>add(mul(add(mul(L,1-v),mul(R,v)),1-u),mul(add(mul(B,1-v),mul(E,v)),u));
+  return {outline:[L,B,E,R].map(map),shadow:[point(0,.60),point(1,.57),E,R].map(map),highlight:[point(.12,.24),point(.70,.22),point(.86,.40),point(.15,.43)].map(map),fold:[point(.58,.14),point(.72,.48),point(.62,.83)].map(map),colors:guide[k]};
+ });
+ return {panels,sections,cuff:map(cuff)};
+}
+function menDrawNearSleeve(c,index,p,guide){
+ const plan=menNearSleevePlan(index,p,guide);if(!plan)return;
+ const rgb=v=>'rgb('+v.map(x=>Math.round(x)).join(',')+')';
+ c.save();try{
+  for(const panel of plan.panels){
+   polygon(c,panel.outline);c.fillStyle=rgb(panel.colors.mid);c.fill();
+   polygon(c,panel.shadow);c.fillStyle=rgb(panel.colors.shade);c.fill();
+   polygon(c,panel.highlight);c.fillStyle=rgb(panel.colors.light);c.globalAlpha*=.55;c.fill();c.globalAlpha/=.55;
+   c.beginPath();c.moveTo(...panel.fold[0]);c.quadraticCurveTo(...panel.fold[1],...panel.fold[2]);c.lineWidth=.55;c.strokeStyle=rgb(panel.colors.shade);c.stroke();
+  }
+ }finally{c.restore();}
+}
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null,hiddenHand=null,hiddenSleeve=null,hiddenNear=null,nearSleeve=null){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
@@ -803,6 +857,7 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null
   menDrawHiddenFingers(c,index,p,hiddenHand);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
   if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p,guide)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
+  menDrawNearSleeve(c,index,p,nearSleeve);
   menDrawHiddenNearHand(c,index,p,hiddenNear);
   for(const b of menUpperBands(index,p)){
    c.save();try{
@@ -1113,7 +1168,7 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
   if(typeof c.getImageData==='function'&&typeof c.clearRect==='function'){
    try{
     c.drawImage(im,0,0);const pixels=c.getImageData(0,0,MEN[index].width,MEN[index].height).data;
-    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);cache.hiddenHand=menHiddenHandGuide(pixels,index);cache.hiddenNear=menHiddenNearHandGuide(pixels,index);
+    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);cache.hiddenHand=menHiddenHandGuide(pixels,index);cache.hiddenNear=menHiddenNearHandGuide(pixels,index);cache.nearSleeve=menNearSleeveGuide(pixels,index);
     const sleeve=menHiddenSleeveArt(pixels,index);
     if(sleeve){const d=MEN[index],layer=makeCanvas(d.width,d.height),g=layer.getContext('2d'),art=g.createImageData(d.width,d.height);art.data.set(sleeve);g.putImageData(art,0,0);cache.hiddenSleeve=layer;}
     if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
@@ -1123,7 +1178,7 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
    finally{c.clearRect(0,0,CW,CH);}
   }
  }
- if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay,cache.hiddenHand,cache.hiddenSleeve,cache.hiddenNear))throw Error('Invalid walker image');
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay,cache.hiddenHand,cache.hiddenSleeve,cache.hiddenNear,cache.nearSleeve))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
  const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
