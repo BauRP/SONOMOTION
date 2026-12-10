@@ -1978,7 +1978,7 @@ export function walkArtContactPlan(time,kind){
  }
  return contacts;
 }
-export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind),measuredSupport=null){
+export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind),measuredSupport=null,measuredGround=null){
  const gait=walkArtGait(kind),track=walkArtBodyTracks[kind];if(!gait||!track||!pose)return null;
  const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),src=track.byFrame[pose.frame],anchor=walkPeriodicSample(track.motion,phase);
  if(!src)return null;
@@ -2010,7 +2010,9 @@ export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind),measuredSu
  const currentX=eye.x+headShift+headTip*(1-eye.y/64),currentY=eye.y-pose.ground+headY;
  const targetX=goal[0]+landmark[0]+headTip*(1-landmark[2]/64),targetY=goal[2]+landmark[1];
  const faceX=clamp(targetX-currentX,-3,3),faceY=clamp(targetY-currentY,-3,3);
- const ys=[0,64,151,pose.ground-13,260],xs=[headShift+headTip+faceX,headShift+faceX,hipShift,footShift,footShift],dy=[headY+faceY,headY+faceY,hipY,0,0],bands=[];
+ // A verified single support may differ vertically from the annotated sole.
+ const footY=pose.soles?.length===1&&Number.isFinite(measuredSupport)&&Math.abs(measuredSupport-pose.support)<=5&&Number.isFinite(measuredGround)&&Math.abs(measuredGround-pose.ground)<=3?pose.ground-measuredGround:0;
+ const ys=[0,64,151,pose.ground-13,260],xs=[headShift+headTip+faceX,headShift+faceX,hipShift,footShift,footShift],dy=[headY+faceY,headY+faceY,hipY,footY,footY],bands=[];
  for(let j=0;j<4;j++){
   const y=ys[j],h=ys[j+1]-y,shear=(xs[j+1]-xs[j])/h,vertical=(dy[j+1]-dy[j])/h;
   bands.push({y,h,shear,scaleY:1+vertical,xOffset:xs[j]-shear*y,yOffset:dy[j]-vertical*y});
@@ -2782,7 +2784,7 @@ export function walkArtContactAnkles(rgba,pose,split){
 // A single planted shoe can be measured without assuming a hidden second
 // ankle. Accept only one continuous, dense lower contour near the authored
 // support; ambiguous or overlapping soles retain the original guide.
-export function walkArtMeasuredSupport(rgba,pose){
+export function walkArtMeasuredContact(rgba,pose){
  if(!rgba||rgba.length!==160*260*4||pose?.soles?.length!==1||!Number.isFinite(pose.ground)||!Number.isFinite(pose.support))return null;
  let bottom=-1;
  for(let y=Math.max(0,Math.floor(pose.ground)-3);y<=Math.min(259,Math.ceil(pose.ground)+4);y++)
@@ -2795,8 +2797,9 @@ export function walkArtMeasuredSupport(rgba,pose){
  const width=hi-lo+1,center=count?total/count:NaN;
  if(count<16||width<7||width>36||count<width*1.5||Math.abs(center-pose.support)>5)return null;
  for(let x=lo;x<=hi;x++)if(!columns[x])return null;
- return center;
+ return {x:center,y:bottom};
 }
+export function walkArtMeasuredSupport(rgba,pose){return walkArtMeasuredContact(rgba,pose)?.x??null;}
 // Measure both visible sole contact centres from the actual source alpha,
 // not only the authored contact annotations. Keep the original annotation
 // if a narrow or ambiguous contour cannot be measured confidently.
@@ -3037,17 +3040,18 @@ export function walkArtSwingBridge(time,kind,pose,split,getSplit){
     ![0,1].includes(split.swing)||![split.width,next.width].every(v=>Number.isFinite(v)&&v>=10))return null;
  // Both images are registered at the same actual time. This removes
  // the body/root motion from the displacement between source drawings.
- const registered=(p,j,support)=>{
-  const body=walkArtBodyPlan(time,kind,p,support);if(!body||!j)return null;
+ const registered=(p,j,support,ground)=>{
+  const body=walkArtBodyPlan(time,kind,p,support,ground);if(!body||!j)return null;
+  const bands=walkArtSleeveBands(time,kind,p,body);
   const point=v=>{
    if(!Array.isArray(v)||v.length!==2||!v.every(Number.isFinite))return null;
-   const band=body.bands.find(b=>v[1]>=b.y&&v[1]<=b.y+b.h);
+   const band=bands.find(b=>v[1]>=b.y&&v[1]<=b.y+b.h);
    return band?[v[0]+band.shear*v[1]+band.xOffset,v[1]*band.scaleY+band.yOffset-p.ground]:null;
   };
   const ankle=point(j.ankle),knee=j.knee?point(j.knee):null;
   return ankle&&(!j.knee||knee)?{ankle,knee}:null;
  };
- const one=registered(pose,split.joints,split.measuredSupport),two=registered(other,next.joints,next.measuredSupport);
+ const one=registered(pose,split.joints,split.measuredSupport,split.measuredGround),two=registered(other,next.joints,next.measuredSupport,next.measuredGround);
  if(!one||!two)return null;
  const delta=(key)=>one[key]&&two[key]?two[key].map((v,j)=>v-one[key][j]):null;
  const ankle=delta('ankle'),knee=delta('knee');
@@ -3183,11 +3187,12 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,measuredSupport=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,measuredSupport=null,measuredGround=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
-   measuredSupport=walkArtMeasuredSupport(rgba,pose);
+   const contact=walkArtMeasuredContact(rgba,pose);
+   measuredSupport=contact?.x??null;measuredGround=contact?.y??null;
    split=pose.soles.length===2?walkArtFootSplit(rgba,pose):walkArtSwingSplit(rgba,pose);
    // Prefer a higher, genuinely separated leg layer when available.
    const regions=walkArtLegRegions(rgba,pose);
@@ -3203,7 +3208,7 @@ function walkArtCachedCell(c,image,kind,pose){
     split.pivots=walkArtContactAnkles(rgba,pose,split);
     split.measuredSoles=walkArtMeasuredSoles(rgba,pose,split);
    }
-   if(split&&pose.soles.length===1)split.measuredSupport=measuredSupport;
+   if(split&&pose.soles.length===1){split.measuredSupport=measuredSupport;split.measuredGround=measuredGround;}
    arms=walkArtArmVisibility(rgba,kind,pose);
    if(arms){try{
     const regions=walkArtForearmRegions(rgba,arms,walkArtBodyTracks[kind].byFrame[pose.frame][1]);
@@ -3215,7 +3220,7 @@ function walkArtCachedCell(c,image,kind,pose){
    brow=walkArtBrowPatch(rgba,kind,pose);
    mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,measuredSupport});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,measuredSupport,measuredGround});
  }
  return cache.get(pose.frame);
 }
@@ -3382,7 +3387,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
  if(alpha<=0)return;
  const pose=walkArtPose(t,identity),unit=k*walkArtUnit;
  const cell=walkArtCachedCell(c,image,identity,pose),split=cell?.split;
- const body=walkArtBodyPlan(t,identity,pose,cell?.measuredSupport);
+ const body=walkArtBodyPlan(t,identity,pose,cell?.measuredSupport,cell?.measuredGround);
  for(const contact of walkArtContactPlan(t,identity)){
   if(contact.alpha<=0)continue;
   c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80)*unit),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();

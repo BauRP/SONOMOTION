@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredSupport,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -37,6 +37,16 @@ export async function loadWalkArt(base,preset){
    assert.equal(walkArtMeasuredSupport(rgba,pose),null);
   }
   assert.deepEqual(walkArtBodyPlan(i*1.12/480,k,pose,pose.support+9),authored);
+  for(const dy of [-3,-2,-1,0,1,2,3]){
+   const rgba=new Uint8Array(160*260*4),cx=Math.round(pose.support),bottom=pose.ground+dy;
+   for(let y=bottom-3;y<=bottom;y++)for(let x=cx-5;x<=cx+5;x++)rgba[(y*160+x)*4+3]=255;
+   const contact=walkArtMeasuredContact(rgba,pose);assert.deepEqual(contact,{x:cx,y:bottom});
+   const fixed=walkArtBodyPlan(i*1.12/480,k,pose,contact.x,contact.y),band=fixed.bands.at(-1);
+   assert(Math.abs(bottom*band.scaleY+band.yOffset-pose.ground)<1e-8);
+   assert.deepEqual(fixed.bands.slice(0,2),authored.bands.slice(0,2));
+   assert.equal(fixed.footShift,walkArtBodyPlan(i*1.12/480,k,pose,cx).footShift);
+   assert.deepEqual(walkArtBodyPlan(i*1.12/480,k,pose,null,bottom),authored);
+  }
  }
  // Compare the same instant on both sides of a source-cell change.
  // A continuous registered face must not jump, even though the source
@@ -482,7 +492,7 @@ export async function loadWalkArt(base,preset){
    const pa=walkArtPose(ta,k),pb=walkArtPose(tb,k);
    const makeSplit=(p,dx,dy)=>{
     const body=walkArtBodyPlan(mid,k,p),v=p.ground-28+dy;
-    const band=body.bands.find(b=>v>=b.y*b.scaleY+b.yOffset&&v<=(b.y+b.h)*b.scaleY+b.yOffset);
+    const band=walkArtSleeveBands(mid,k,p,body).find(b=>v>=b.y*b.scaleY+b.yOffset&&v<=(b.y+b.h)*b.scaleY+b.yOffset);
     const y=(v-band.yOffset)/band.scaleY,x=100+dx-band.shear*y-band.xOffset;
     return {swing:1,width:24,y:174,ankleY:Math.round(y),kneeY:null,joints:{root:[x-2,174],knee:null,ankle:[x,y]}};
    };
