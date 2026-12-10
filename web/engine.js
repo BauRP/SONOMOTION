@@ -3528,7 +3528,8 @@ export function walkArtConnectedArmBlend(a,b,u,first){
  const last=best.length-1,weight=walkSmooth(clamp(u))-(first?0:1);
  const rows=[...new Set([0,...Array.from({length:5},(_,i)=>Math.round(last*(i+1)/6)),last])].map(i=>{
   const [a,b]=best[i],p=first?a:b,w=weight*walkSmooth(Math.min(i,last-i)/6);
-  return {...p,dl:(b.left-a.left)*w,dr:(b.right-a.right)*w};
+  // Canonicalize signed zero at fixed contour boundaries without changing the displacement.
+  return {...p,dl:(b.left-a.left)*w+0,dr:(b.right-a.right)*w+0};
  });
  return rows.some(r=>Math.max(Math.abs(r.dl),Math.abs(r.dr))>.025)?rows:null;
 }

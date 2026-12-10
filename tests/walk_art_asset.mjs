@@ -348,7 +348,7 @@ function verifyConnectedContours(){
  assert(L&&R);
  assert.equal(L[3].left+L[3].dl,R[3].left+R[3].dl);
  assert.equal(L[3].right+L[3].dr,R[3].right+R[3].dr);
- assert.equal(L[0].dl,0);assert.equal(L.at(-1).dr,0);
+ for(const rows of [L,R])for(const edge of [rows[0],rows.at(-1)]){assert.equal(edge.dl,0);assert.equal(edge.dr,0);}
  assert.equal(walkArtConnectedArmBlend(A,shape(24,20,true),.5,true),null);
  const legs=width=>{
   const rgba=new Uint8ClampedArray(160*260*4);
