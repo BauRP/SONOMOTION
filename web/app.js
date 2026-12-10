@@ -1,5 +1,5 @@
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
-import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareCyanCrowdTextures,prepareVinylTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
+import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,prepareCyanCrowdTextures,prepareVinylTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
@@ -766,7 +766,7 @@ function draw(force=false,media=null){
  const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-t)>=.01)seek.value=t;
 }
 function loop(ms){
- if(!exporting&&selected&&readyAssets&&(editedPreviewDirty||selected.scene==='stage'||ms-previewStamp>=32)){
+ if(!exporting&&selected&&readyAssets&&(editedPreviewDirty||selected.scene==='stage'||(selected.id==='03-walk'&&selected.scene==='walk')||ms-previewStamp>=32)){
   previewStamp=ms;
   const im=sceneImages(selected),videos=sceneVideoSources(selected,im,cv.width<cv.height);
   const videoError=videos.some(v=>v.error);
@@ -867,6 +867,7 @@ async function loadAssetsOnce(p,signal){
   if(p.id==='03-walk'&&p.scene==='walk'&&WALK_SIXTH_ASSETS.some(name=>!obj[name])){
    for(const name of WALK_SIXTH_ASSETS){releaseMedia({[name]:obj[name]});delete obj[name];}
   }
+  if(p.id==='03-walk'&&p.scene==='walk')await prepareWalkActors(ctx,obj,signal);
   if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
   if(p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'){status('Подготовка графики винила…');await prepareVinylTextures(ctx,p.scene,obj,signal);}
   if(!signal.aborted&&selected?.id===p.id&&selected?._revision===p._revision&&all.some(x=>x.id===p.id&&x._revision===p._revision)){

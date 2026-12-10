@@ -3009,6 +3009,26 @@ function walkArtCachedCell(c,image,kind,pose){
  }
  return cache.get(pose.frame);
 }
+// Prepare the expensive per-drawing geometry before the first playing frame.
+export async function prepareWalkActors(c,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ const check=()=>{if(signal?.aborted)throw new Error('Walk preparation cancelled');};
+ check();
+ const sixth=walkSixthReview(images,(w,h)=>stageCanvas(c,w,h));
+ let prepared=0;
+ for(let kind=0;kind<6;kind++){
+  if(kind===3&&sixth)continue;
+  const image=walkArtImage(images,kind);if(!image)continue;
+  const gait=walkArtGait(kind);
+  for(let half=0;half<2;half++)for(const e of gait.halves[half].entries.slice(0,-1)){
+   check();
+   const phase=half?walkArtHalf+e.at*(1-walkArtHalf):e.at*walkArtHalf;
+   const pose=walkArtPose(phase*walkPeriod,kind);
+   walkArtCachedCell(c,image,kind,pose);
+   if(++prepared%4===0){await yieldFrame();check();}
+  }
+ }
+ return prepared;
+}
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();

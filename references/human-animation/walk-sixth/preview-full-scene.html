@@ -6,24 +6,27 @@
 <label>Формат <select id="format"><option value="1280,720">16:9</option><option value="720,1280">9:16</option><option value="720,720">1:1</option><option value="864,1080">4:5</option></select></label>
 <label><input id="candidate" type="checkbox" checked> Новый персонаж</label><label><input id="beat" type="checkbox"> Демонстрационные акценты</label><button id="pause" disabled>Пауза</button><button id="reset" disabled>Сначала</button>
 <label>Позиция <input id="seek" type="range" min="0" max="60" step=".01" value="0"></label>
-<canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="?art=6">Проход 6</a> · <a href="?art=7">Проход 7</a> · <a href="?art=8">Проход 8</a> · <a href="?art=9">Проход 9</a> · <a href="?art=10">Проход 10</a> · <a href="?art=11">Проход 11</a> · <a href="?art=12">Проход 12</a> · <a href="?art=13">Проход 13</a> · <a href="?art=14">Проход 14</a> · <a href="?art=15">Проход 15</a> · <a href="?art=16">Проход 16</a> · <a href="?art=17">Проход 17</a> · <a href="./preview-lanes.html">Отдельные полосы</a>
+<canvas id="scene" width="1280" height="720"></canvas><p id="status" role="status">Загрузка…</p><a href="?art=6">Проход 6</a> · <a href="?art=7">Проход 7</a> · <a href="?art=8">Проход 8</a> · <a href="?art=9">Проход 9</a> · <a href="?art=10">Проход 10</a> · <a href="?art=11">Проход 11</a> · <a href="?art=12">Проход 12</a> · <a href="?art=13">Проход 13</a> · <a href="?art=14">Проход 14</a> · <a href="?art=15">Проход 15</a> · <a href="?art=16">Проход 16</a> · <a href="?art=17">Проход 17</a> · <a href="?art=19">Проход 19</a> · <a href="./preview-lanes.html">Отдельные полосы</a>
 <script type="module">
-import {render,emptySignal,WALK_ART_ASSETS} from '../../../web/engine.js';
+import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS} from '../../../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../../../web/walk_sixth.js';
-import {WALK_CANDIDATE_FILES} from './candidate-bundle.mjs';
+import {WALK_CANDIDATE_FILES,loadCandidateBundle} from './candidate-bundle.mjs';
 const requestedArt=Number(new URLSearchParams(location.search).get('art'));
-const artPass=[6,7,8,9,10,11,12,13,14,15,16].includes(requestedArt)?requestedArt:17;
+const artPass=[6,7,8,9,10,11,12,13,14,15,16,17].includes(requestedArt)?requestedArt:19;
 const el=id=>document.getElementById(id),scene=el('scene'),ctx=scene.getContext('2d');
 const load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(src));i.src=src;});
 try{
  const pairs=await Promise.all(WALK_ART_ASSETS.map(async name=>[name,await load('../../../web/'+name)])),images=Object.fromEntries(pairs);
  const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
- let candidateImages=null,reason='';
+ let candidateImages=null,legacyReview=null,reason='';
  try{
+  if(artPass!==19){legacyReview=await loadCandidateBundle({readJSON:async name=>{const r=await fetch(name);if(!r.ok)throw Error(name);return r.json();},loadImage:name=>load('./'+name.replace('pass6','pass'+artPass)),makeCanvas});}
+  else{
   const loaded=await Promise.all(WALK_CANDIDATE_FILES.map(name=>load('./'+name.replace('pass6','pass'+artPass))));
   const candidate={...images,...Object.fromEntries(WALK_SIXTH_ASSETS.map((name,i)=>[name,loaded[i]]))};
   if(!walkSixthReview(candidate,makeCanvas))throw Error('Неполный или несовместимый набор');
   candidateImages=candidate;
+  }
  }
  catch(e){reason=' · новый ресурс недоступен: '+e.message;el('candidate').checked=false;el('candidate').disabled=true;}
  const preset={id:'03-walk',scene:'walk',bindings:{walk:{channel:'beat',gain:.6}}},text={title:'Один среди толпы',artist:'Artist',track:'Track',lyrics:''};
@@ -38,7 +41,8 @@ try{
   const signal=emptySignal();if(el('beat').checked){const v=Math.exp(-8*(elapsed%.5));signal.beat=v;signal.rhythm=v;signal.bands.fill(.25+.4*v);}
   // Exercise exactly the normal render entry point with the prepared
   // five runtime names; no test-only rendering path is necessary.
-  render(ctx,preset,text,signal,elapsed,scene.width,scene.height,candidateImages&&el('candidate').checked?candidateImages:images);
+  if(legacyReview&&el('candidate').checked)renderWalkCandidatePreview(ctx,preset,text,signal,elapsed,scene.width,scene.height,images,legacyReview);
+  else render(ctx,preset,text,signal,elapsed,scene.width,scene.height,candidateImages&&el('candidate').checked?candidateImages:images);
   el('seek').value=elapsed;el('status').textContent=elapsed.toFixed(2)+' с · '+(el('candidate').checked?'Новый персонаж, проход '+artPass:'Текущий персонаж')+reason;requestAnimationFrame(tick);
  }requestAnimationFrame(tick);
 }catch(e){el('status').textContent='Не удалось загрузить: '+e.message+'. Запустите локальный HTTP-сервер из корня репозитория.';}
