@@ -366,6 +366,36 @@ const NEAR_ARM=[
  {xs:[86,110,136],ys:[64,92,116,136,148,160],weights:[0,.35,.75,1,1,0],gain:12},
  {xs:[80,99,130],ys:[62,86,105,124,139],weights:[0,.40,1,0,0],gain:8}
 ];
+// The two visible near sleeves have different mechanics. The backpack
+// walker has a free wrist, while the coat walker retains the pocket
+// contact. Solve a two-bone chain from authored joint landmarks, then
+// transfer the bounded joint displacements into the existing texture.
+const MEN_NEAR_JOINTS=[
+ [[90,72],[105,105],[112,132]],
+ [[86,70],[103,98],[82,118]]
+];
+export function menNearJoints(index,p){
+ const src=MEN_NEAR_JOINTS[index];if(!src||!p||!Number.isFinite(p.phase)||!Number.isFinite(p.armAngle))return null;
+ const [root,elbow,wrist]=src,a=sub(elbow,root),b=sub(wrist,elbow),l1=len(root,elbow),l2=len(elbow,wrist);
+ const phase=p.phase/PERIOD,angle=clamp(-.29*(p.armAngle+.12),-.12,.12);
+ const bend=menElbowBend(phase+.5,index)*.70;
+ let target,mid;
+ if(index===0){
+  mid=add(root,rotate(a,angle));
+  target=add(mid,rotate(b,angle+bend));
+ }else{
+  // A pocketed hand remains in contact. Small shoulder rotation is
+  // accommodated by the elbow and an almost fixed hand, never a pull
+  // across the pocket or an independent rotation of the hand image.
+  target=add(wrist,[.20*Math.sin(2*Math.PI*phase-.8),.15*Math.sin(2*Math.PI*phase-1.2)]);
+  const ray=sub(target,root),d=Math.hypot(...ray);
+  if(d<Math.abs(l1-l2)+.01||d>l1+l2-.01)return null;
+  const u=unit(ray),x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));
+  const sign=Math.sign(cross(ray,a))||1;
+  mid=add(add(root,mul(u,x)),mul(normal(u),sign*h));
+ }
+ return {source:src,joints:[root.slice(),mid,target],elbow:sub(mid,elbow),wrist:sub(target,wrist)};
+}
 export function menNearArmMesh(index,p,band,garment=false){
  const guide=NEAR_ARM[index];
  if(!guide||!p||!band||!Number.isFinite(p.armAngle)||!Number.isFinite(band.y)||!Number.isFinite(band.end)||band.end<=band.y)return null;
@@ -399,18 +429,30 @@ export function menNearArmMesh(index,p,band,garment=false){
  const hand=index===0?{left:103,x:113,right:123,top:130,peak:142,end:154}:{left:70,x:82,right:92,top:109,peak:121,end:132};
  const handX=(index===0?.72:.46)*Math.sin(phase-1.05+index*.7),handY=(index===0?.42:.28)*Math.sin(phase-1.42+index*.6);
  const bell=(v,lo,mid,hi)=>v<=lo||v>=hi?0:v<=mid?smooth((v-lo)/(mid-lo)):smooth((hi-v)/(hi-mid));
- const columns=garment?[...new Set([...xs,cloth.x,hand.left,hand.x,hand.right])].sort((a,b)=>a-b):xs;
- const extra=garment?[cloth.top,Math.round((cloth.top+cloth.peak)/2),cloth.peak,Math.round((cloth.peak+cloth.end)/2),cloth.end,hand.top,Math.round((hand.top+hand.peak)/2),hand.peak,Math.round((hand.peak+hand.end)/2),hand.end]:[];
+ const chain=garment?menNearJoints(index,p):null;
+ const near=chain?chain.source.slice(1):[];
+ const columns=garment?[...new Set([...xs,cloth.x,hand.left,hand.x,hand.right,...near.flatMap(v=>[v[0]-6,v[0],v[0]+6])])].sort((a,b)=>a-b):xs;
+ const extra=garment?[cloth.top,Math.round((cloth.top+cloth.peak)/2),cloth.peak,Math.round((cloth.peak+cloth.end)/2),cloth.end,hand.top,Math.round((hand.top+hand.peak)/2),hand.peak,Math.round((hand.peak+hand.end)/2),hand.end,...near.flatMap(v=>[v[1]-8,v[1],v[1]+8])]:[];
  const rows=[band.y,...[...new Set([...knots,...extra])].filter(y=>y>band.y&&y<band.end).sort((a,b)=>a-b),band.end];
  const source=rows.map(y=>columns.map(x=>[x,y]));
  const dest=rows.map(y=>columns.map(x=>{
   const arm=x<xs[0]||x>xs[2]?0:x<=xs[1]?(x-xs[0])/(xs[1]-xs[0]):(xs[2]-x)/(xs[2]-xs[1]);
   const clothMix=garment?bell(x,xs[1],cloth.x,xs[2])*clothWeight(y):0;
   const grip=garment?bell(x,hand.left,hand.x,hand.right)*bell(y,hand.top,hand.peak,hand.end):0;
-  return [x+amount*weight(y)*arm+flutter*clothMix+handX*grip,y+rise*weight(y)*arm+flutterY*clothMix+handY*grip];
+  // The joint chain controls the sleeve interior independently of its
+  // outer fixed seam. Taper each influence in two dimensions and preserve
+  // the authored shoulder, bag and pocket. Keep the previous local warp
+  // as a reduced secondary fabric motion rather than double-counting it.
+  const taper=bell(x,columns[0],xs[1],columns.at(-1));
+  const ew=chain?bell(y,near[0][1]-20,near[0][1],near[0][1]+20)*bell(x,near[0][0]-16,near[0][0],near[0][0]+16)*taper:0;
+  const ww=chain?bell(y,near[1][1]-13,near[1][1],near[1][1]+13)*bell(x,near[1][0]-14,near[1][0],near[1][0]+14)*taper:0;
+  const jointX=chain?clamp(.65*(chain.elbow[0]*ew+chain.wrist[0]*ww),-2.2,2.2):0;
+  const jointY=chain?clamp(.65*(chain.elbow[1]*ew+chain.wrist[1]*ww),-1.4,1.4):0;
+  const secondary=chain?.72:1;
+  return [x+amount*weight(y)*arm*secondary+flutter*clothMix+handX*grip+jointX,y+rise*weight(y)*arm*secondary+flutterY*clothMix+handY*grip+jointY];
  }));
  const triangles=makeTriangles(source,dest);
- return triangles.every(t=>!t.folded)?{source,dest,triangles,left:columns[0],right:columns.at(-1),amount,rise,flutter,flutterY,handX,handY}:garment?menNearArmMesh(index,p,band,false):null;
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,left:columns[0],right:columns.at(-1),amount,rise,flutter,flutterY,handX,handY,chain}:garment?menNearArmMesh(index,p,band,false):null;
 }
 // Offset the three clip edges outward by the same small distance.
 // The enclosing existing band clip still owns the final raster rows.
@@ -590,12 +632,26 @@ export function menFaceGuide(rgba,index){
   const candidate=eye.ink.filter(v=>v.y>top&&[-1,1].every(dx=>{const p=pixel(v.x+dx,v.y);return p[3]>=247&&light(p)>light(v.rgb)+25;})).sort((a,b)=>light(a.rgb)-light(b.rgb))[0];
   if(candidate)gaze={...candidate,neighbors:[pixel(candidate.x-1,candidate.y).slice(0,3),pixel(candidate.x+1,candidate.y).slice(0,3)]};
  }
- return eye||mouth?{eye,mouth,brow,gaze}:null;
+ // A fully opaque facial area below the visible eye can carry a subtle
+ // cheek and jaw expression. Do not touch the silhouette or hair: cache
+ // only the verified patch of original face pixels.
+ let cheek=null;
+ if(eye&&mouth){
+  const x=Math.min(eye.x,mouth.x)-3,y=eye.y+2,w=10,h=Math.min(9,mouth.y-y);
+  if(h>=4&&x>=0&&x+w<=d.width&&y+h<=d.height){
+   const values=[];let valid=true;
+   for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+    const p=pixel(x+u,y+v);if(p[3]<247||light(p)<105)valid=false;values.push(...p);
+   }
+   if(valid)cheek={x,y,w,h,pixels:new Uint8ClampedArray(values)};
+  }
+ }
+ return eye||mouth?{eye,mouth,brow,gaze,cheek}:null;
 }
 // Absolute scene time, independent of gait and bass. Individual blink
 // intervals plus a small closed-mouth expression.
 export function menFaceMotion(time,index,offset=0){
- if(!MEN[index]||!Number.isFinite(time))return {blink:0,mouth:0,brow:0,gaze:0};
+ if(!MEN[index]||!Number.isFinite(time))return {blink:0,mouth:0,brow:0,gaze:0,cheek:0};
  const t=time+(Number.isFinite(offset)?offset:0)+index*.87,phase=t-Math.floor(t/16)*16;
  let blink=0;
  for(const at of index?[2.6,6.75,10.2,14.4]:[1.8,5.9,9.35,13.7]){
@@ -608,7 +664,36 @@ export function menFaceMotion(time,index,offset=0){
  const brow=clamp(mouth*.8+(r>.28&&r<.57?.24*Math.sin(Math.PI*(r-.28)/.29)**2:0)+blink*.12,0,.55);
  const pulse=(q,a,b)=>q>a&&q<b?Math.sin(Math.PI*(q-a)/(b-a))**2:0;
  const gaze=(.55*pulse(r,.12,.36)-.42*pulse(r,.61,.89))*(1-blink);
- return {blink,mouth,brow,gaze};
+ const cheek=mouth*.8+.12*Math.abs(gaze);
+ return {blink,mouth,brow,gaze,cheek};
+}
+// A reversible inverse warp of the original cheek pixels, with exact
+// unchanged borders and no artificial skin or painted contour.
+export function menCheekPixels(patch,amount,out){
+ if(!patch||!out||out.length!==patch.pixels.length||!Number.isFinite(amount))return false;
+ const {w,h,pixels}=patch;amount=clamp(amount,0,.4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=(y*w+x)*4,weight=Math.sin(Math.PI*x/(w-1))*Math.sin(Math.PI*y/(h-1));
+  const sy=clamp(y+amount*weight,0,h-1),a=Math.floor(sy),b=Math.min(h-1,a+1),q=sy-a;
+  for(let c=0;c<4;c++)out[k+c]=Math.round(mix(pixels[(a*w+x)*4+c],pixels[(b*w+x)*4+c],q));
+ }
+ return true;
+}
+function menPaintCheek(c,patch,amount){
+ if(!patch||amount<=.002)return;
+ const color=(r,g,b)=>'rgb('+r+','+g+','+b+')';
+ // Only interior pixels change. The transform is already the same one
+ // used by the authored face and the other expression details.
+ const {w,h,pixels}=patch;
+ const out=patch.work??=new Uint8ClampedArray(pixels.length);
+ if(!menCheekPixels(patch,amount,out))return;
+ c.save();try{
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=(y*w+x)*4;
+   if(out[i]===pixels[i]&&out[i+1]===pixels[i+1]&&out[i+2]===pixels[i+2])continue;
+   c.fillStyle=color(out[i],out[i+1],out[i+2]);c.fillRect(patch.x+x,patch.y+y,1,1);
+  }
+ }finally{c.restore();}
 }
 function menPaintGaze(c,feature,amount){
  if(!feature||Math.abs(amount)<=.002)return;
@@ -640,7 +725,7 @@ function menPaintBrow(c,feature,amount){
 function menExpressedFrame(cache,image,index,frame,faceTime,offset){
  const guide=cache.face,surface=cache.faceSurface;if(!guide||!surface)return image;
  const motion=menFaceMotion(faceTime,index,offset);
- if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002)&&(!guide.brow||motion.brow<=.002)&&(!guide.gaze||Math.abs(motion.gaze)<=.002))return image;
+ if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002)&&(!guide.brow||motion.brow<=.002)&&(!guide.gaze||Math.abs(motion.gaze)<=.002)&&(!guide.cheek||motion.cheek<=.002))return image;
  try{
   const d=MEN[index];cache.faceTransforms??=new Array(WALK_MEN_PHASES);
   let transform=cache.faceTransforms[frame];
@@ -654,7 +739,7 @@ function menExpressedFrame(cache,image,index,frame,faceTime,offset){
   g.save();try{
    g.translate(CX-d.center,GROUND-d.height+2);g.transform(1,0,band.shear,band.scaleY,band.xOffset,band.yOffset);
    g.translate(...mesh.pivot);g.rotate(mesh.angle);g.translate(-mesh.pivot[0],-mesh.pivot[1]);
-   menPaintBrow(g,guide.brow,motion.brow);menPaintGaze(g,guide.gaze,motion.gaze);menPaintFeature(g,guide.eye,motion.blink,true);menPaintFeature(g,guide.mouth,motion.mouth,false);
+   menPaintCheek(g,guide.cheek,motion.cheek);menPaintBrow(g,guide.brow,motion.brow);menPaintGaze(g,guide.gaze,motion.gaze);menPaintFeature(g,guide.eye,motion.blink,true);menPaintFeature(g,guide.mouth,motion.mouth,false);
   }finally{g.restore();}
   return surface;
  }catch{return image;}
