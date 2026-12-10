@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster,walkArtGapIK,walkArtGapSole,walkArtGapSeam,walkArtGapTransition,walkArtGapParts,walkArtGapPelvis,walkArtGapAuthored,walkArtGapJoin,walkArtGapCuff,walkArtGapFootPlan,walkArtGapPalette,walkArtGapEdge,walkArtGapFeather,walkArtGapRow,walkArtGapRegisterFeet,walkArtGapContourEdge,walkArtGapSubframe,prepareWalkGap} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster,walkArtGapIK,walkArtGapSole,walkArtGapSeam,walkArtGapTransition,walkArtGapParts,walkArtGapPelvis,walkArtGapAuthored,walkArtGapJoin,walkArtGapCuff,walkArtGapFootPlan,walkArtGapPalette,walkArtGapEdge,walkArtGapFeather,walkArtGapRow,walkArtGapRegisterFeet,walkArtGapContourEdge,walkArtGapSubframe,walkArtGapHybridFrame,prepareWalkGap} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -51,6 +51,20 @@ function verifyGapArtwork(){
  }
  assert.equal(walkArtGapSubframe([[48,240],[100,252]],NaN),null);
  assert.equal(walkArtGapSubframe([[48,240],[100,252]],200).dx,3);
+ const hybridProfile=offset=>{
+  const p=new Uint8ClampedArray(160*86*4);
+  for(let y=174;y<=251;y++)for(const x0 of [48+offset,103+offset])for(let x=x0;x<x0+14;x++)
+   p.set([45,75,105,255],((y-174)*160+x)*4);
+  return p;
+ };
+ const hybridRef=hybridProfile(0),hybridA=hybridProfile(-23),hybridB=hybridProfile(23),hybridSoles=[[55,251.5],[110,251.5]];
+ assert.equal(walkArtGapEdge(hybridRef,hybridA,hybridSoles,1),null);
+ assert.equal(walkArtGapEdge(hybridRef,hybridB,hybridSoles,1),null);
+ const hybrid=walkArtGapHybridFrame(hybridRef,hybridA,hybridB,hybridSoles,.5,1,.95);
+ assert(hybrid);assert.deepEqual(hybrid,hybridRef);
+ assert.equal(walkArtGapHybridFrame(hybridRef,hybridA,hybridB,[[5,252],[150,252]],.5),null);
+ assert.equal(walkArtGapHybridFrame(hybridRef,hybridA,hybridB,hybridSoles,NaN),null);
+
 
  // Two diagonal limbs without a shared vertical transparent corridor.
  const diagonal=new Uint8ClampedArray(160*86*4);
@@ -1391,7 +1405,7 @@ export async function loadWalkArt(base,preset){
  const gapContext=new Canvas(224,280).getContext('2d');
  for(const kind of [0,2,4,5])for(let half=0;half<2;half++){
   const sequence=prepareWalkGap(gapContext,walkArtImage(out,kind),kind,half);
-  if(!sequence)continue;acceptedGaps++;assert(['rig','drawn','contour'].includes(sequence.mode));
+  if(!sequence)continue;acceptedGaps++;assert(['rig','drawn','contour','hybrid'].includes(sequence.mode));
   assert.equal(sequence.frames.size,16);
   for(const f of sequence.frames.values()){
    assert.equal(f.surface.width,160);assert.equal(f.surface.height,86);

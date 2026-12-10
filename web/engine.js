@@ -4492,6 +4492,59 @@ function walkGapRigSequence(c,image,kind,half,independent=false){
   return {frames,passing:a.frame,landing:source.frame,start:a.at,mode:independent?'drawn':'rig'};
  }catch{return null;}
 }
+// Reconstruct a single registered silhouette from two imperfect raw
+// drawings; neither invalid input is ever displayed.
+export function walkArtGapHybridFrame(reference,contour,drawn,soles,weight,edge=1,minimum=0){
+ if(!Number.isFinite(weight)||weight<=0||weight>=1||!Number.isFinite(edge)||edge<0||edge>1||!Number.isFinite(minimum)||minimum<0||minimum>1)return null;
+ const mixed=walkArtGapTransition(contour,drawn,weight);
+ const joined=mixed&&walkArtGapJoin(reference,mixed);
+ const valid=walkGapFitContour(joined,soles,reference,edge===1?minimum:0);
+ if(!valid)return null;
+ return edge===1?valid:walkArtGapEdge(reference,valid,soles,edge,minimum)?.pixels??null;
+}
+// One fixed hybrid weight for the complete interval. Discard a whole
+// candidate at the first invalid frame, not individual playback poses.
+function walkGapHybridSequence(c,image,kind,half){
+ try{
+  const source=walkArtGapAuthored(kind,half,walkGapLandingPixels(c,image,kind,half));if(!source)return null;
+  const entries=walkArtGait(kind).halves[half].entries,a=entries.at(-2),b=entries.at(-1);
+  if(a.frame!==(half?21:9)||b.frame!==source.frame)return null;
+  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,at=q=>(base+q*span)*walkPeriod;
+  const from=walkArtPose(at(a.at),kind),to=walkArtPose(at(1-1e-7),kind);
+  if(from?.frame!==a.frame||to?.frame!==b.frame)return null;
+  const cellA=walkArtCachedCell(c,image,kind,from),cellB=walkArtCachedCell(c,image,kind,to);
+  const A=stageCanvas(c,160,260).getContext('2d'),B=stageCanvas(c,160,260).getContext('2d'),g=stageCanvas(c,160,260).getContext('2d');
+  let candidates=[.5,.25,.75].map(weight=>({weight,frames:new Map()}));
+  for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
+   const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):0)),time=at(a.at+(1-a.at)*selector);
+   const pose=walkArtPose(time,kind);if(!pose||pose.frame!==(branch?b.frame:a.frame))return null;
+   const bodyA=walkArtBodyPlan(time,kind,from,cellA?.measuredSupport,cellA?.measuredGround),
+    bodyB=walkArtBodyPlan(time,kind,to,cellB?.measuredSupport,cellB?.measuredGround);
+   if(!bodyA||!bodyB)return null;
+   const motion=walkGapMotion(source,kind,half,time,u,branch?bodyB:bodyA);if(!motion)return null;
+   const left=walkGapReference(A,image,from,bodyA),right=walkGapReference(B,image,to,bodyB);
+   const contour=walkArtGapTransition(left,right,walkSmooth(u));if(!contour)return null;
+   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,160,260);
+   for(const side of [1,0])if(!walkGapPaintAuthored(g,source.legs[side],motion.targets[side],motion.angles[side]))return null;
+   const drawn=g.getImageData(0,walkGapTop,160,260-walkGapTop).data,reference=branch?right:left;
+   const edge=walkSmooth(Math.min(u,1-u)/.25),minimum=i===1?.42:i===walkGapSteps-1?.55:0;
+   candidates=candidates.filter(candidate=>{
+    const pixels=walkArtGapHybridFrame(reference,contour,drawn,motion.soles,candidate.weight,edge,minimum);
+    if(!pixels)return false;
+    candidate.frames.set(i+':'+branch,{pixels,soles:motion.soles});
+    return true;
+   });
+   if(!candidates.length)return null;
+  }
+  const selected=candidates.find(v=>v.frames.size===walkGapSteps);if(!selected)return null;
+  const frames=new Map();
+  for(const [key,{pixels,soles}] of selected.frames){
+   const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
+   data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(key,{surface,soles});
+  }
+  return {frames,passing:a.frame,landing:b.frame,start:a.at,mode:'hybrid'};
+ }catch{return null;}
+}
 export function prepareWalkGap(c,image,kind,half){
  if(!walkGapRigs[kind]||![0,1].includes(half)||!image)return null;
  let cache=walkGapCache.get(image);if(!cache){cache=new Map();walkGapCache.set(image,cache);}
@@ -4500,6 +4553,7 @@ export function prepareWalkGap(c,image,kind,half){
  let sequence=walkGapRigSequence(c,image,kind,half);
  if(!sequence)sequence=walkGapRigSequence(c,image,kind,half,true);
  if(!sequence)try{sequence=walkGapContourSequence(c,image,kind,half);}catch{sequence=null;}
+ if(!sequence)sequence=walkGapHybridSequence(c,image,kind,half);
  if(sequence)cache.set(key,sequence);
  return sequence;
 }
