@@ -2110,7 +2110,43 @@ export function walkArtArmVisibility(rgba,kind,pose){
  });
  return visible.some(Boolean)?visible:null;
 }
-export function walkArtArmPlan(time,kind,pose,visible){
+// Adjacent, alpha-verified wrist guides on the same screen side share
+// a bounded target after registering both drawings at the current time.
+export function walkArtArmBridge(time,kind,pose,visible,bands,getVisible){
+ const gait=walkArtGait(kind);
+ if(!gait||!pose||!visible?.some(Boolean)||!bands||typeof getVisible!=='function'||!Number.isFinite(time))return null;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0,base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span);
+ const entries=gait.halves[half].entries;let i=0;
+ while(i+1<entries.length-1&&q>entries[i+1].at)i++;
+ const a=entries[i],b=entries[i+1];
+ if(!a||!b||b.at-a.at<1e-7||(pose.frame!==a.frame&&pose.frame!==b.frame))return null;
+ const first=pose.frame===a.frame,neighbor=first?b:a;
+ const other=walkArtPose(walkFrac(base+neighbor.at*span)*walkPeriod,kind);
+ if(!other||other.frame!==neighbor.frame||other.frame===pose.frame)return null;
+ const next=getVisible(other);if(!next?.some(Boolean)||!visible.some((v,j)=>v&&next[j]))return null;
+ const ob=walkArtBodyPlan(time,kind,other);if(!ob)return null;
+ const otherBands=walkArtSleeveBands(time,kind,other,ob);
+ const pivot=walkArtBodyTracks[kind].byFrame[pose.frame][1],op=walkArtBodyTracks[kind].byFrame[other.frame][1];
+ const u=walkSmooth((q-a.at)/(b.at-a.at)),weight=first?u:1-u;
+ const point=(p,bs,ground)=>{
+  const band=bs.find(v=>p[1]>=v.y&&p[1]<=v.y+v.h);
+  return band?[p[0]+band.shear*p[1]+band.xOffset,p[1]*band.scaleY+band.yOffset-ground]:null;
+ };
+ const arms=visible.map((p,side)=>{
+  const n=next[side];if(!p||!n||![...p,...n].every(Number.isFinite))return null;
+  const d=side?p[0]-pivot:pivot-p[0],nd=side?n[0]-op:op-n[0],w=side?160-pivot:pivot,nw=side?160-op:op;
+  if(d<12||nd<12||p[1]<120||p[1]>157||n[1]<120||n[1]>157||Math.abs(d-nd)>12)return null;
+  const v=point(p,bands,pose.ground),nv=point(n,otherBands,other.ground);if(!v||!nv)return null;
+  const dx=nv[0]-v[0],dy=nv[1]-v[1];
+  if(Math.abs(dx)>12||Math.abs(dy)>7)return null;
+  // Symmetric bounds: neither side may stretch the opposite drawing.
+  const lx=Math.min(3.5,.12*d,.12*nd),ly=Math.min(1.6,2.6*d/w,2.6*nd/nw);
+  const scale=Math.min(1,lx/Math.max(1e-9,Math.abs(dx)),ly/Math.max(1e-9,Math.abs(dy)));
+  return [dx*weight*scale,dy*weight*scale];
+ });
+ return arms.some(Boolean)?arms:null;
+}
+export function walkArtArmPlan(time,kind,pose,visible,bridge=null){
  const gait=walkArtGait(kind),src=walkArtBodyTracks[kind]?.byFrame[pose?.frame];
  if(!gait||!src||!visible)return null;
  const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),half=phase>=walkArtHalf?1:0;
@@ -2119,24 +2155,27 @@ export function walkArtArmPlan(time,kind,pose,visible){
  const e=entries[i],lo=i?(entries[i-1].at+e.at)/2:0,hi=i+1<entries.length?(entries[i+1].at+e.at)/2:1;
  const weight=walkSmooth(Math.min(q-lo,hi-q)/.035),a=walkArtArmSample(base+e.at*span),b=walkArtArmSample(phase);
  // Do not assign an anatomical side when the measured wrists overlap.
- if(weight<=0||Math.abs(a[2]-a[6])<.65)return null;
+ const motionSafe=weight>0&&Math.abs(a[2]-a[6])>=.65;
+ if(!motionSafe&&!bridge?.some(Boolean))return null;
  const lead=a[2]>a[6]?0:4,pivot=src[1],top=78,bottom=173;
  const arms=visible.map((point,side)=>{
   if(!point)return null;const [x,y]=point,distance=side?x-pivot:pivot-x;
   if(distance<12||y<120||y>157)return null;
   const k=side?4-lead:lead,width=side?160-pivot:pivot,style=[.90,.85,.72,.80,.68,.78][kind];
-  const elbow=clamp(-(b[k]-a[k])*6*style,-2,2)*weight,wrist=clamp(-(b[k+2]-a[k+2])*6*style,-3.5,3.5)*weight;
+  const joint=bridge?.[side];
+  if(!joint&&!motionSafe)return null;
+  const elbow=joint?clamp(joint[0]*.48,-2,2):clamp(-(b[k]-a[k])*6*style,-2,2)*weight,wrist=joint?joint[0]:clamp(-(b[k+2]-a[k+2])*6*style,-3.5,3.5)*weight;
   // At the annotated wrist, horizontal displacement is independent of
   // the opposite arm. Limit outer-edge scale to avoid deforming clothes.
   const edge=(v,d)=>clamp(v*width/d,-width*.12,width*.12);
-  const riseElbow=clamp(-(b[k+1]-a[k+1])*6*style,-1.1,1.1)*weight;
-  const riseWrist=clamp(-(b[k+3]-a[k+3])*6*style,-1.6,1.6)*weight;
+  const riseElbow=joint?clamp(joint[1]*.48,-1.1,1.1):clamp(-(b[k+1]-a[k+1])*6*style,-1.1,1.1)*weight;
+  const riseWrist=joint?joint[1]:clamp(-(b[k+3]-a[k+3])*6*style,-1.6,1.6)*weight;
   const rise=(v,d)=>clamp(v*width/d,-2.6,2.6);
   return {x,y,elbowY:Math.round((top+y)/2),elbow:edge(elbow,Math.max(12,distance*.72)),wrist:edge(wrist,distance),
    elbowV:rise(riseElbow,Math.max(12,distance*.72)),wristV:rise(riseWrist,distance)};
  });
  if(!arms.some(Boolean))return null;
- return {pivot,top,bottom,arms,weight,knots:[...new Set([top,bottom,...arms.filter(Boolean).flatMap(a=>[a.elbowY,a.y])])].sort((a,b)=>a-b)};
+ return {pivot,top,bottom,arms,weight:motionSafe?weight:0,knots:[...new Set([top,bottom,...arms.filter(Boolean).flatMap(a=>[a.elbowY,a.y])])].sort((a,b)=>a-b)};
 }
 function walkArtArmAxis(plan,x,y,vertical){
  if(!plan||y<=plan.top||y>=plan.bottom||!Number.isFinite(x)||!Number.isFinite(y))return 0;
@@ -3359,7 +3398,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
   const bridge=pose.soles.length===1?walkArtSwingBridge(t,identity,pose,split,other=>walkArtCachedCell(c,image,identity,other)?.split):null;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,bridge);
-  const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms);
+  const wristBridge=blur>1.5?null:walkArtArmBridge(t,identity,pose,cell?.arms,bands,other=>walkArtCachedCell(c,image,identity,other)?.arms);
+  const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms,wristBridge);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
   c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights),-112*unit,-262*unit,224*unit,280*unit);
