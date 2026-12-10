@@ -594,13 +594,52 @@ function drawMenUpper(c,img,d,band,index,p,handGuide=null){
   c.save();try{polygon(c,menExpandedTriangle(mesh.triangles[i].dest));c.clip();c.transform(...transforms[i]);paint();}finally{c.restore();}
  }
 }
-export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null){
+// Reconstruct the narrow jacket strip hidden behind the swinging far sleeve.
+// Artist-traced limits are separate for each walker. Sample only the
+// original adjacent opaque coat, not a generic skin or costume color.
+// The underlay cannot introduce a second silhouette or a third limb.
+export function menGarmentUnderlay(rgba,index){
+ const d=MEN[index];if(!d||!rgba||rgba.length!==d.width*d.height*4)return null;
+ const bounds=index===0?[[70,53,65],[84,51,64],[102,50,60],[119,51,57],[128,55,55]]:[[68,53,65],[84,50,63],[101,49,58],[115,50,55],[124,54,54]];
+ const out=new Uint8ClampedArray(rgba.length);let count=0;
+ for(let j=1;j<bounds.length;j++){
+  const a=bounds[j-1],b=bounds[j];
+  for(let y=a[0];y<b[0];y++){
+   const u=(y-a[0])/(b[0]-a[0]),lo=Math.ceil(mix(a[1],b[1],u)),hi=Math.floor(mix(a[2],b[2],u));
+   for(let x=lo;x<=hi;x++){
+    const k=(y*d.width+x)*4;if(rgba[k+3]<128)continue;
+    let src=-1;
+    for(const dx of [15,18,21,24,12]){
+     const q=(y*d.width+x+dx)*4,l=(rgba[q]+rgba[q+1]+rgba[q+2])/3;
+     if(rgba[q+3]>=250&&l>=24&&l<=155){src=q;break;}
+    }
+    if(src<0)continue;
+    for(let c=0;c<3;c++)out[k+c]=rgba[src+c];
+    // Keep the original coverage so this hidden patch never extends past
+    // the authored figure. Narrow feather at the garment-side boundary.
+    out[k+3]=Math.min(rgba[k+3],Math.round(255*Math.min(1,(hi-x+1)/2)));count++;
+   }
+  }
+ }
+ return count>=30?out:null;
+}
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
   c.translate(x,ground);c.scale(dir===-1?s:-s,s);c.translate(-d.center,-d.height+2);
   const masks=MEN_MESH_MASKS[index];
   legDraw(c,img,d.back,p.back,masks.back,p.phase,index,1);legDraw(c,img,d.front,p.front,masks.front,p.phase,index,0);
+  // The independently reconstructed hidden coat is behind both arm and
+  // original torso. It becomes visible only when the far sleeve moves.
+  if(underlay)for(const b of menUpperBands(index,p)){
+   if(b.end<=68||b.y>=128)continue;
+   c.save();try{
+    const top=Math.round(b.y*b.scaleY+b.yOffset),bottom=Math.round(b.end*b.scaleY+b.yOffset);
+    c.beginPath();c.rect(-24,top,d.width+48,bottom-top);c.clip();
+    c.transform(1,0,b.shear,b.scaleY,b.xOffset,b.yOffset);c.drawImage(underlay,0,0);
+   }finally{c.restore();}
+  }
   // Paint the far arm once, behind the torso; exclude its old silhouette.
   if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p,guide)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
   for(const b of menUpperBands(index,p)){
@@ -717,7 +756,22 @@ export function menFaceGuide(rgba,index){
    if(valid)lips={x,y,w,h,cx:mouth.x-x,cy:mouth.y-y,pixels};
   }
  }
- return eye||mouth?{eye,mouth,brow,gaze,cheek,lips}:null;
+ // Independent eyelid and eyebrow texture layers retain the original
+ // line art rather than replacing the visible eye with a generic stroke.
+ const texture=(feature,kind)=>{
+  if(!feature)return null;
+  const x=Math.min(...feature.ink.map(v=>v.x))-2,y=Math.min(...feature.ink.map(v=>v.y))-2;
+  const w=Math.max(...feature.ink.map(v=>v.x))-x+3,h=Math.max(...feature.ink.map(v=>v.y))-y+3;
+  if(w<6||h<5||x<0||y<0||x+w>d.width||y+h>d.height)return null;
+  if(kind==='eye'&&mouth&&y+h>mouth.y-2)return null;
+  if(kind==='brow'&&eye&&y+h>eye.y-1)return null;
+  const pixels=new Uint8ClampedArray(w*h*4);
+  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+   const p=pixel(x+u,y+v);if(p[3]!==255)return null;pixels.set(p,(v*w+u)*4);
+  }
+  return {x,y,w,h,cx:feature.x-x,cy:feature.y-y,pixels};
+ };
+ return eye||mouth?{eye,mouth,brow,gaze,cheek,lips,eyeTexture:texture(eye,'eye'),browTexture:texture(brow,'brow')}:null;
 }
 // Absolute scene time, independent of gait and bass. Individual blink
 // intervals plus a small closed-mouth expression.
@@ -801,6 +855,38 @@ function menPaintLips(c,patch,curve,press){
  }finally{c.restore();}
  return true;
 }
+// Inverse two-dimensional resampling of the original facial line art.
+// Keep all border pixels unchanged. Blink compresses the visible eye
+// toward its own eyelid line; gaze and brow motion have separate axes.
+export function menEyeTexturePixels(patch,blink,gaze,lift,out){
+ if(!patch||!out||![blink,gaze,lift].every(Number.isFinite))return false;
+ const {w,h,cx,cy,pixels}=patch;
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<6||h<5||!Number.isFinite(cx)||!Number.isFinite(cy)||cx<=0||cx>=w-1||cy<=0||cy>=h-1||pixels?.length!==w*h*4||out.length!==pixels.length)return false;
+ blink=clamp(blink,0,1);gaze=clamp(gaze,-.65,.65);lift=clamp(lift,0,.7);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=(y*w+x)*4;
+  if(!x||!y||x===w-1||y===h-1){for(let c=0;c<4;c++)out[k+c]=pixels[k+c];continue;}
+  const envelope=Math.sin(Math.PI*x/(w-1))*Math.sin(Math.PI*y/(h-1));
+  const sx=clamp(x-gaze*envelope*(1-blink)*smooth((y-cy+1)/2),0,w-1);
+  const sy=clamp(cy+(y-cy)/(1-.72*blink*envelope)+lift*envelope,0,h-1);
+  const x0=Math.floor(sx),x1=Math.min(w-1,x0+1),y0=Math.floor(sy),y1=Math.min(h-1,y0+1);
+  for(let c=0;c<4;c++)out[k+c]=Math.round(mix(mix(pixels[(y0*w+x0)*4+c],pixels[(y0*w+x1)*4+c],sx-x0),mix(pixels[(y1*w+x0)*4+c],pixels[(y1*w+x1)*4+c],sx-x0),sy-y0));
+ }
+ return true;
+}
+function menPaintEyeTexture(c,patch,blink,gaze,lift){
+ if(!patch)return false;
+ if(Math.max(blink,Math.abs(gaze),lift)<=.002)return true;
+ const out=patch.work??=new Uint8ClampedArray(patch.pixels.length);
+ if(!menEyeTexturePixels(patch,blink,gaze,lift,out))return false;
+ c.save();try{
+  for(let y=1;y<patch.h-1;y++)for(let x=1;x<patch.w-1;x++){
+   const k=(y*patch.w+x)*4;
+   c.fillStyle='rgb('+out[k]+','+out[k+1]+','+out[k+2]+')';c.fillRect(patch.x+x,patch.y+y,1,1);
+  }
+ }finally{c.restore();}
+ return true;
+}
 function menPaintGaze(c,feature,amount){
  if(!feature||Math.abs(amount)<=.002)return;
  const side=amount<0?-1:1,weight=Math.abs(amount),rgb=v=>'rgb('+v.join(',')+')';
@@ -845,7 +931,9 @@ function menExpressedFrame(cache,image,index,frame,faceTime,offset){
   g.save();try{
    g.translate(CX-d.center,GROUND-d.height+2);g.transform(1,0,band.shear,band.scaleY,band.xOffset,band.yOffset);
    g.translate(...mesh.pivot);g.rotate(mesh.angle);g.translate(-mesh.pivot[0],-mesh.pivot[1]);
-   menPaintCheek(g,guide.cheek,motion.cheek);menPaintBrow(g,guide.brow,motion.brow);menPaintGaze(g,guide.gaze,motion.gaze);menPaintFeature(g,guide.eye,motion.blink,true);if(!menPaintLips(g,guide.lips,motion.lipCurve??0,motion.lipPress??0))menPaintFeature(g,guide.mouth,motion.mouth,false);
+   menPaintCheek(g,guide.cheek,motion.cheek);
+   if(!menPaintEyeTexture(g,guide.browTexture,0,0,motion.brow))menPaintBrow(g,guide.brow,motion.brow);
+   if(!menPaintEyeTexture(g,guide.eyeTexture,motion.blink,motion.gaze,0)){menPaintGaze(g,guide.gaze,motion.gaze);menPaintFeature(g,guide.eye,motion.blink,true);}if(!menPaintLips(g,guide.lips,motion.lipCurve??0,motion.lipPress??0))menPaintFeature(g,guide.mouth,motion.mouth,false);
   }finally{g.restore();}
   return surface;
  }catch{return image;}
@@ -865,11 +953,13 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
     c.drawImage(im,0,0);const pixels=c.getImageData(0,0,MEN[index].width,MEN[index].height).data;
     cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);
     if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
+    const hidden=menGarmentUnderlay(pixels,index);
+    if(hidden){const d=MEN[index],layer=makeCanvas(d.width,d.height),g=layer.getContext('2d'),im=g.createImageData(d.width,d.height);im.data.set(hidden);g.putImageData(im,0,0);cache.underlay=layer;}
    }catch{cache.face=null;cache.faceSurface=null;}
    finally{c.clearRect(0,0,CW,CH);}
   }
  }
- if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits))throw Error('Invalid walker image');
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
  const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
