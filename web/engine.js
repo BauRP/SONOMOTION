@@ -2909,7 +2909,48 @@ export function walkArtSolveSingleLeg(joints,ankle,limit=4){
  return p;
 }
 
-export function walkArtSwingAdjustments(time,kind,pose,split){
+// In-between ankle/knee registration using adjacent authored drawings.
+// Only compatible, separately visible legs are eligible. No alpha blending,
+// synthetic extra shoe, or assumption about an occluded anatomical side.
+export function walkArtSwingBridge(time,kind,pose,split,getSplit){
+ const gait=walkArtGait(kind);
+ if(!gait||pose?.soles?.length!==1||!split?.joints||typeof getSplit!=='function'||!Number.isFinite(time))return null;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
+ const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span);
+ const entries=gait.halves[half].entries;
+ let i=0;while(i+1<entries.length-1&&q>entries[i+1].at)i++;
+ const a=entries[i],b=entries[i+1];
+ if(!a||!b||a.at<=0||b.at>=1||b.at-a.at<1e-7||(pose.frame!==a.frame&&pose.frame!==b.frame))return null;
+ const currentFirst=pose.frame===a.frame,neighbor=currentFirst?b:a;
+ const other=walkArtPose((base+neighbor.at*span)*walkPeriod,kind);
+ if(!other||other.frame!==neighbor.frame||other.soles.length!==1)return null;
+ const next=getSplit(other);
+ if(!next?.joints||split.swing!==next.swing||Boolean(split.joints.knee)!==Boolean(next.joints.knee)||
+    ![0,1].includes(split.swing)||![split.width,next.width].every(v=>Number.isFinite(v)&&v>=10))return null;
+ // Both images are registered at the same actual time. This removes
+ // the body/root motion from the displacement between source drawings.
+ const registered=(p,j)=>{
+  const body=walkArtBodyPlan(time,kind,p);if(!body||!j)return null;
+  const point=v=>{
+   if(!Array.isArray(v)||v.length!==2||!v.every(Number.isFinite))return null;
+   const band=body.bands.find(b=>v[1]>=b.y&&v[1]<=b.y+b.h);
+   return band?[v[0]+band.shear*v[1]+band.xOffset,v[1]*band.scaleY+band.yOffset-p.ground]:null;
+  };
+  const ankle=point(j.ankle),knee=j.knee?point(j.knee):null;
+  return ankle&&(!j.knee||knee)?{ankle,knee}:null;
+ };
+ const one=registered(pose,split.joints),two=registered(other,next.joints);
+ if(!one||!two)return null;
+ const delta=(key)=>one[key]&&two[key]?two[key].map((v,j)=>v-one[key][j]):null;
+ const ankle=delta('ankle'),knee=delta('knee');
+ // Large changes, overlap or an apparent swap of limbs must retain the
+ // original conservative MoCap route instead of stretching the source.
+ if(!ankle||Math.abs(ankle[0])>18||Math.abs(ankle[1])>14||
+    (knee&&(Math.abs(knee[0])>14||Math.abs(knee[1])>10)))return null;
+ const u=walkSmooth((q-a.at)/(b.at-a.at)),weight=currentFirst?u:1-u;
+ return {ankle:ankle.map(v=>v*weight),knee:knee?.map(v=>v*weight)??null};
+}
+export function walkArtSwingAdjustments(time,kind,pose,split,bridge=null){
  const gait=walkArtGait(kind);
  if(!gait||!pose||pose.soles.length!==1||!split||!Number.isFinite(split.width)||split.width<10)return null;
  const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),half=phase>=walkArtHalf?1:0;
@@ -2921,10 +2962,10 @@ export function walkArtSwingAdjustments(time,kind,pose,split){
  const lo=(entries[i-1].at+entry.at)/2,hi=(entry.at+entries[i+1].at)/2;
  const weight=walkSmooth((Math.min(q,1-q)-.055)/.11)*walkSmooth(Math.min(q-lo,hi-q)/.035);
  const limit=Math.min(4,Math.floor(split.width/2)-2),scale=gait.stride/26.415;
- if(weight<=0||limit<=0)return null;
- const delta=(key,axis)=>clamp(-(b[key][axis]-a[key][axis])*scale,-limit,limit)*weight;
+ if(limit<=0||(!bridge&&weight<=0))return null;
+ const delta=(key,axis)=>bridge?clamp(bridge[key]?.[axis]??0,-limit,limit):clamp(-(b[key][axis]-a[key][axis])*scale,-limit,limit)*weight;
  const ankle=[delta('ankle',0),clamp(delta('ankle',1),-3,Math.min(3,Math.max(0,pose.ground-split.ankleY-2)))];
- const knee=split.kneeY===null?null:[delta('knee',0),clamp(delta('knee',1),-2,2)];
+ const knee=split.kneeY===null||(bridge&&!bridge.knee)?null:[delta('knee',0),clamp(delta('knee',1),-2,2)];
  if(split.joints){
   const limited=walkArtConstrainLeg(split.joints,knee,ankle);
   if(limited){
@@ -3239,7 +3280,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   // Foreground blur must not disable prepared lower-leg geometry.
   const cell=walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
-  const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
+  const bridge=pose.soles.length===1?walkArtSwingBridge(t,identity,pose,split,other=>walkArtCachedCell(c,image,identity,other)?.split):null;
+  const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,bridge);
   const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
