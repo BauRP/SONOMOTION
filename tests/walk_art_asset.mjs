@@ -379,6 +379,22 @@ export async function loadWalkArt(base,preset){
   }assert.deepEqual([...seen].sort((a,b)=>a-b),WALK_ART_SAFE_FRAMES[k]);assert.deepEqual(walkArtPose(NaN,k),walkArtPose(0,k));
   assert.deepEqual(walkArtPose(1.12,k),walkArtPose(0,k));assert.deepEqual(walkArtBodyPlan(1.12,k),walkArtBodyPlan(0,k));
   assert.deepEqual(walkArtRecordedMotion(1.12,k),walkArtRecordedMotion(0,k));
+  // Measured secondary motion must not overshoot adjacent MoCap keys or
+  // acquire a new velocity discontinuity at a sample or the loop seam.
+  {
+   const dt=1.12/24,h=1e-7;
+   for(let i=0;i<24;i++){
+    const at=i*dt,a=walkArtRecordedMotion(at,k),b=walkArtRecordedMotion(at+dt,k);
+    const left=walkArtRecordedMotion(at===0?1.12-h:at-h,k),right=walkArtRecordedMotion(at+h,k);
+    for(const key of ['head','spine','rise']){
+     assert(Math.abs((a[key]-left[key])/h-(right[key]-a[key])/h)<.01,'continuous measured motion velocity');
+     for(let j=0;j<=32;j++){
+      const v=walkArtRecordedMotion(at+dt*j/32,k)[key];
+      assert(v>=Math.min(a[key],b[key])-1e-9&&v<=Math.max(a[key],b[key])+1e-9,'no measured motion overshoot');
+     }
+    }
+   }
+  }
   for(const frame of WALK_ART_SAFE_FRAMES[k]){const face=walkArtFacePlan(0,k,{frame});assert(face&&face.x>20&&face.x<100&&face.y>20&&face.y<55);assert(k===0||new Set(face.skin).size===1);}
   const period=1.12,split=66/131,eps=1e-7,scale=180/244;
   for(const boundary of [split*period,period]){

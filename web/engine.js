@@ -1643,11 +1643,14 @@ const walkArtBodyTracks=walkArtBodyAnchors.map((rows,kind)=>{
 // 24 phase samples, centered and endpoint drift removed. Local Euler channels
 // are a secondary motion reference, not full global skeletal retargeting.
 const walkRecordedMotion=[[-3.246,1.208,-0.156],[-3.233,1.548,-0.26],[-3.644,0.331,-0.223],[-2.657,-0.505,-0.143],[-1.633,-1.329,0.045],[-1.476,-1.371,0.267],[-0.474,-1.432,0.422],[0.685,-1.129,0.462],[2.919,-1.111,0.34],[3.275,-0.656,0.175],[2.39,0.199,0.065],[1.686,0.952,-0.057],[2.336,1.648,-0.193],[2.991,0.969,-0.341],[3.15,1.602,-0.391],[2.606,0.817,-0.355],[2.427,0.402,-0.185],[0.479,0.635,0.02],[1.094,-0.458,0.21],[1.15,-0.271,0.25],[0.045,-1.228,0.171],[-1.381,-1.08,0.15],[-2.786,0.103,0.064],[-3.174,0.283,-0.053]];
+// Keep the measured motion keys but avoid Catmull-Rom overshoot and
+// abrupt clipping at local extrema. The periodic Hermite slopes agree
+// across the cycle and preserve the actual sampled range.
+const walkArtRecordedTrack=walkPeriodicTrack(Array.from({length:25},(_,i)=>i/24),[...walkRecordedMotion,walkRecordedMotion[0]]);
 export function walkArtRecordedMotion(time,kind){
  if(!walkArtGait(kind))return null;
- const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),f=phase*24,i=Math.floor(f),u=f-i;
- const a=walkRecordedMotion[(i+23)%24],b=walkRecordedMotion[i%24],c=walkRecordedMotion[(i+1)%24],d=walkRecordedMotion[(i+2)%24];
- const values=b.map((v,j)=>.5*((2*v)+(-a[j]+c[j])*u+(2*a[j]-5*v+4*c[j]-d[j])*u*u+(-a[j]+3*v-3*c[j]+d[j])*u*u*u));
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod);
+ const values=walkPeriodicSample(walkArtRecordedTrack,phase);
  const style=[.85,1,.75,.9,.7,.82][kind];
  return {head:clamp(values[0]*style,-4,4),spine:clamp(values[1]*style,-2,2),rise:clamp(values[2]*style,-.5,.5)};
 }
