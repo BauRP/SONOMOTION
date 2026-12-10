@@ -236,8 +236,11 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
 
 export const WALK_MEN_ASSETS=Object.freeze(['walk-male-1.webp','walk-male-2.webp']);
 export const WALK_MEN_PHASES=120;
-const CW=192,CH=272,CX=96,GROUND=264,COLS=10,ROWS=WALK_MEN_PHASES/COLS;
-const atlases=new WeakMap(),scratch=new WeakMap(),failed=new WeakSet();
+const CW=192,CH=272,CX=96,GROUND=264;
+// One immutable source surface per phase. A lazy frame and a prepared
+// frame use the identical source object and identical draw operation.
+// No second compositing pass, neighboring atlas sampling or mutable scratch.
+const frameCaches=new WeakMap(),failed=new WeakSet();
 export function walkMenImages(images){
  const refs=WALK_MEN_ASSETS.map(name=>Object.hasOwn(images??{},name)?images[name]:null);
  return refs.every((im,i)=>im&&typeof im==='object'&&im.width===MEN[i].width&&im.height===MEN[i].height&&!failed.has(im))?refs:null;
@@ -258,23 +261,35 @@ export function walkMenFrameSample(t,index){
 }
 export function walkMenFrame(t,index){return walkMenFrameSample(t,index)?.frame??NaN;}
 export function walkMenFrameTime(frame,index){return (frame*PERIOD/WALK_MEN_PHASES-offsetOf(index))/rateOf(index)}
-function paintCell(canvas,im,index,frame){
- const c=canvas.getContext('2d');c.clearRect(0,0,CW,CH);
+function walkMenCache(im,index){
+ let cache=frameCaches.get(im);
+ if(!cache||cache.index!==index){cache={index,frames:new Array(WALK_MEN_PHASES),count:0};frameCaches.set(im,cache);}
+ return cache;
+}
+function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,index)){
+ const existing=cache.frames[frame];if(existing)return existing;
+ const canvas=makeCanvas(CW,CH),c=canvas.getContext('2d');
  if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1))throw Error('Invalid walker image');
+ // On OffscreenCanvas, release the drawing surface into an immutable
+ // bitmap when supported. Both lazy and prepared rendering do this.
+ const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
+ cache.frames[frame]=image;cache.count++;
+ return image;
 }
 export async function prepareWalkMen(images,makeCanvas,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
  const refs=walkMenImages(images);if(!refs)return false;
  const check=()=>{if(signal?.aborted)throw Error('Walk preparation cancelled')};
+ check();
  for(let i=0;i<refs.length;i++){
-  const im=refs[i];if(atlases.get(im)?.index===i)continue;
+  const im=refs[i],cache=walkMenCache(im,i);if(cache.count===WALK_MEN_PHASES)continue;
   try{
-   check();const atlas=makeCanvas(CW*COLS,CH*ROWS),g=atlas.getContext('2d'),cell=makeCanvas(CW,CH);
+   let created=0;
    for(let f=0;f<WALK_MEN_PHASES;f++){
-    check();paintCell(cell,im,i,f);g.drawImage(cell,(f%COLS)*CW,Math.floor(f/COLS)*CH);
-    if((f+1)%4===0){await yieldFrame();check();}
+    check();if(cache.frames[f])continue;
+    walkMenCachedFrame(im,i,f,makeCanvas,cache);
+    if(++created%4===0){await yieldFrame();check();}
    }
-   atlases.set(im,{index:i,atlas});
-  }catch(e){if(signal?.aborted)throw e;failed.add(im);return false;}
+  }catch(e){if(signal?.aborted)throw e;failed.add(im);frameCaches.delete(im);return false;}
  }
  return true;
 }
@@ -282,11 +297,9 @@ export function drawWalkMan(c,im,index,t,x,y,k,dir,alpha,blur,makeCanvas){
  const d=MEN[index];if(!d||!im||failed.has(im)||alpha<=0)return false;
  try{
   const sample=walkMenFrameSample(t,index);if(!sample)return false;
-  const f=sample.frame,cached=atlases.get(im);let image,sx=0,sy=0;
-  if(cached?.index===index){image=cached.atlas;sx=(f%COLS)*CW;sy=Math.floor(f/COLS)*CH}
-  else{let cell=scratch.get(c);if(!cell){cell=makeCanvas(CW,CH);scratch.set(c,cell)}paintCell(cell,im,index,f);image=cell}
+  const image=walkMenCachedFrame(im,index,sample.frame,makeCanvas);
   const unit=180*k/d.height;
-  c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,sx,sy,CW,CH,(-CX+sample.dx)*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
+  c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,0,0,CW,CH,(-CX+sample.dx)*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
   return true;
- }catch{failed.add(im);return false;}
+ }catch{failed.add(im);frameCaches.delete(im);return false;}
 }

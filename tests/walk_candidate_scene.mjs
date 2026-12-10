@@ -139,11 +139,25 @@ export async function verifyWalkCandidateScene(){
   for(let j=0;j<q.length;j++){const a=q[j],x=a%192,y=Math.floor(a/192);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||X>=192||Y<0||Y>=272)continue;const b=Y*192+X;if(!visited[b]&&data[b*4+3]>=128){visited[b]=1;q.push(b)}}}
   assert(q.length/count>.995,'no detached opaque body fragments');
  }
- const maker=(w,h)=>new Canvas(w,h),cold=new Canvas(320,320).getContext('2d'),hot=new Canvas(320,320).getContext('2d');
- for(let n=0;n<2;n++)assert(drawWalkMan(cold,newImages[WALK_MEN_ASSETS[n]],n,.53,80+n*160,285,1,-1,1,0,maker));
+ let allocations=0;
+ const maker=(w,h)=>{assert.equal(w,192);assert.equal(h,272);allocations++;return new Canvas(w,h);};
+ const cold=new Canvas(320,320).getContext('2d'),hot=new Canvas(320,320).getContext('2d');
+ const samples=[0,.53,1.119,-.25,4.87],drawPair=(ctx,time)=>{
+  ctx.clearRect(0,0,320,320);
+  for(let n=0;n<2;n++)assert(drawWalkMan(ctx,newImages[WALK_MEN_ASSETS[n]],n,time,80+n*160,285,1,n===0?-1:1,n===0?1:.77,n===0?0:1.2,maker));
+  return Buffer.from(ctx.getImageData(0,0,320,320).data);
+ };
+ const before=samples.map(time=>drawPair(cold,time));
+ assert(allocations>0&&allocations<=samples.length*2);
+ const already=allocations; samples.forEach(time=>drawPair(cold,time));assert.equal(allocations,already,'lazy frame reuse');
+ const pause=new AbortController();let yields=0;
+ await assert.rejects(prepareWalkMen(newImages,maker,pause.signal,async()=>{if(++yields===1)pause.abort();}),/cancelled/);
+ assert(walkMenImages(newImages),'cancel must not invalidate correct cells');
  assert(await prepareWalkMen(newImages,maker,undefined,async()=>{}));
- for(let n=0;n<2;n++)assert(drawWalkMan(hot,newImages[WALK_MEN_ASSETS[n]],n,.53,80+n*160,285,1,-1,1,0,maker));
- assert(Buffer.from(cold.getImageData(0,0,320,320).data).equals(Buffer.from(hot.getImageData(0,0,320,320).data)),'cold and prepared frames match');
+ assert.equal(allocations,2*WALK_MEN_PHASES,'exactly one source per phase');
+ samples.forEach((time,i)=>assert(before[i].equals(drawPair(hot,time)),'cold and prepared frames match '+time));
+ assert(await prepareWalkMen(newImages,maker,undefined,async()=>{}));
+ assert.equal(allocations,2*WALK_MEN_PHASES,'no new surfaces during warm playback or repeat preparation');
  const warmContext=new Canvas(640,360).getContext('2d');
  assert(await prepareWalkActors(warmContext,candidateImages,undefined,async()=>{})>0);
  const cancelled=new AbortController();cancelled.abort();
