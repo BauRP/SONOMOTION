@@ -2861,7 +2861,7 @@ export function walkArtFootAdjustments(time,kind,pose,body,split){
  // rigid shoe toward the floor, tapering from its own ankle to the
  // unchanged attachment. Reuse the conservative transfer weight.
  const ground=split.measuredGrounds;
- const rise=valid&&Array.isArray(ground)&&ground.length===2&&ground.every(y=>Number.isFinite(y)&&Math.abs(y-pose.ground)<=3)?ground.map((y,i)=>(pose.ground-y)*weights[i]):[0,0];
+ const rise=valid&&Array.isArray(ground)&&ground.length===2&&ground.every(y=>Number.isFinite(y)&&Math.abs(y-pose.ground)<=3)?ground.map((y,i)=>weights[i]===0||y===pose.ground?0:(pose.ground-y)*weights[i]):[0,0];
  return {x:split.x,y:split.y,ground:pose.ground,delta,rise,pivots,layered:split.layered,origin:split.origin,parts:split.parts};
 }
 // CMU Graphics Lab 07_01.bvh, Z-Y-X forward kinematics, frames 55..186.
