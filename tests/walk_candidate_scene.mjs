@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menArmSwing,menElbowBend,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -122,6 +122,24 @@ export async function verifyWalkCandidateScene(){
   for(let row=0;row<3;row++)assert.deepEqual(m.dest[row],base.dest[row]);
   assert(dist(m.dest[3][1],j[2])<1e-9);
   for(let row=3;row<5;row++)for(let k=0;k<3;k++)assert(Math.abs(dist(m.dest[row][k],j[2])-dist(base.dest[row][k],j[2]))<1e-8);
+ }
+ // Measured lift difference: exact bounded keys, continuous velocity.
+ for(let n=0;n<2;n++)for(let side=0;side<2;side++){
+  assert(Math.abs(menLiftVariation(0,n,side))<1e-9);assert(Math.abs(menLiftVariation(1,n,side))<1e-9);
+  let moving=0;
+  for(let k=1;k<12;k++){
+   const q=k/12,h=1e-7,v=menLiftVariation(q,n,side),l=(v-menLiftVariation(q-h,n,side))/h,r=(menLiftVariation(q+h,n,side)-v)/h;
+   assert(Math.abs(l-r)<1e-4);if(Math.abs(l)>.01)moving++;
+  }
+  assert(moving>0);
+  for(let k=0;k<12;k++){
+   const a=menLiftVariation(k/12,n,side),b=menLiftVariation((k+1)/12,n,side);
+   for(let j=0;j<=20;j++){
+    const v=menLiftVariation((k+j/20)/12,n,side);
+    assert(v>=Math.min(a,b)-1e-9&&v<=Math.max(a,b)+1e-9);
+    assert(Math.abs(v+menLiftVariation((k+j/20)/12,n,1-side))<1e-9);
+   }
+  }
  }
  // Counter-swing the visible sleeve, preserving its outer attachment
  // and the second character's hand in the pocket.

@@ -3174,14 +3174,38 @@ export function walkArtSwingAdjustments(time,kind,pose,split,bridge=null){
  return {...split,swingDelta:true,ankle,knee};
 }
 // Continuous offsets, zero at the attachment, constant below the ankle.
-export function walkArtSwingOffset(plan,y){
- if(!plan||!Number.isFinite(y)||y<=plan.y)return [0,0];
+function walkArtSwingKnots(plan){
  const knots=[[plan.y,0,0]];
  if(plan.knee)knots.push([plan.kneeY,...plan.knee]);
  knots.push([plan.ankleY,...plan.ankle]);
+ return knots;
+}
+// Long and gently deformed cloth sections may soften the spatial bend.
+// Keep short or steep sections on the established linear route.
+function walkArtSwingSoft(a,b){
+ const h=b[0]-a[0];
+ return h>=18&&Math.abs(b[2]-a[2])<=h*.18&&(a[1]!==b[1]||a[2]!==b[2]);
+}
+export function walkArtSwingRows(plan,start,end){
+ const knots=walkArtSwingKnots(plan),rows=[start];
+ for(let i=1;i<knots.length;i++){
+  const a=knots[i-1],b=knots[i],h=b[0]-a[0];
+  if(walkArtSwingSoft(a,b))for(const u of [1/3,2/3]){
+   const y=Math.round(a[0]+h*u);if(y>start&&y<end)rows.push(y);
+  }
+  if(b[0]>start&&b[0]<end)rows.push(b[0]);
+ }
+ return [...new Set([...rows,end])].sort((a,b)=>a-b);
+}
+export function walkArtSwingOffset(plan,y){
+ if(!plan||!Number.isFinite(y)||y<=plan.y)return [0,0];
+ const knots=walkArtSwingKnots(plan);
  for(let i=1;i<knots.length;i++){
   const a=knots[i-1],b=knots[i];if(y===b[0])return [b[1],b[2]];
-  if(y<b[0]){const u=(y-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];}
+  if(y<b[0]){
+   const u=(y-a[0])/(b[0]-a[0]),w=walkArtSwingSoft(a,b)?.55*u+.45*walkSmooth(u):u;
+   return [a[1]+(b[1]-a[1])*w,a[2]+(b[2]-a[2])*w];
+  }
  }
  return [...plan.ankle];
 }
@@ -3384,7 +3408,7 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
     for(let i=0;i<2;i++){
      const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x;
      if(i!==feet.swing){if(part)rawDraw(x,w,start,end,0,0,0,0,part);else draw(x,w,start,end);continue;}
-     const cuts=[start,...[feet.knee?feet.kneeY:null,feet.ankleY].filter(y=>y!==null&&y>start&&y<end),end];
+     const cuts=walkArtSwingRows(feet,start,end);
      for(let j=1;j<cuts.length;j++){
       const a=cuts[j-1],b=cuts[j],h=b-a,p=walkArtSwingOffset(feet,a),q=walkArtSwingOffset(feet,b);
       const sx=(q[0]-p[0])/h,sy=(q[1]-p[1])/h;

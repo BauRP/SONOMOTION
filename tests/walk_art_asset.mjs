@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -21,6 +21,21 @@ function assertWalkPatchPalette(patch,moved,mono){
  }
 }
 export async function loadWalkArt(base,preset){
+ for(const knee of [null,[-2,1],[2,-1]])for(const ankle of [[-4,-3],[4,3],[0,0]]){
+  const plan={y:160,kneeY:194,knee,ankleY:230,ankle},rows=walkArtSwingRows(plan,160,260);
+  assert.deepEqual(walkArtSwingOffset(plan,160),[0,0]);assert.deepEqual(walkArtSwingOffset(plan,230),ankle);
+  if(knee)assert.deepEqual(walkArtSwingOffset(plan,194),knee);
+  assert.deepEqual(walkArtSwingOffset(plan,260),ankle);
+  assert(rows.every((r,i)=>!i||r>rows[i-1]));
+  for(let i=1;i<rows.length;i++){
+   const l=walkArtSwingOffset(plan,rows[i-1]),r=walkArtSwingOffset(plan,rows[i]),dy=(r[1]-l[1])/(rows[i]-rows[i-1]);
+   assert(Math.abs(dy)<.25);
+  }
+  if(ankle.some(Boolean)||knee?.some(Boolean))assert(rows.length>(knee?4:3));
+ }
+ const short={y:195,knee:null,ankleY:205,ankle:[2,-2]};
+ assert.deepEqual(walkArtSwingRows(short,195,260),[195,205,260]);
+ assert.deepEqual(walkArtSwingOffset(short,200),[1,-1]);
  assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,[...WALK_ART_ASSETS,...WALK_SIXTH_ASSETS,...WALK_MEN_ASSETS]);
  // Single-support registration: synthetic known offsets and rejection.
  for(let k=0;k<WALK_ART_ASSETS.length;k++)for(let i=0;i<480;i++){

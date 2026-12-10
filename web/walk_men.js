@@ -39,11 +39,20 @@ const MEN_LIFT_TRACKS=[[.06,.66,1.14,1.64,2.47,3.08,3.17,2.79,1.92,1.08,.42,.32,
  const v=rows.map((y,i)=>y-mix(rows[0],rows[12],i/12)),max=Math.max(...v);
  return v.map(y=>y/max);
 });
-function menLiftVariation(q,index,side){
- if(![0,1].includes(index)||![0,1].includes(side))return 0;
- const f=clamp(q,0,1)*12,i=Math.min(11,Math.floor(f)),u=smooth(f-i);
- const v=MEN_LIFT_TRACKS[(index+side)%2],other=MEN_LIFT_TRACKS[1-(index+side)%2];
- return .32*mix(v[i]-other[i],v[i+1]-other[i+1],u);
+// Shape-preserving tangents avoid artificial stops at the measured keys.
+// The endpoints remain flat, and the original measured key values stay exact.
+const liftDifference=MEN_LIFT_TRACKS[0].map((v,i)=>v-MEN_LIFT_TRACKS[1][i]);
+const liftSlopes=liftDifference.map((v,i)=>{
+ if(i===0||i===12)return 0;
+ const a=v-liftDifference[i-1],b=liftDifference[i+1]-v;
+ return a*b>0?2*a*b/(a+b):0;
+});
+export function menLiftVariation(q,index,side){
+ if(!Number.isFinite(q)||![0,1].includes(index)||![0,1].includes(side))return 0;
+ const f=clamp(q,0,1)*12,i=Math.min(11,Math.floor(f)),u=f-i,u2=u*u,u3=u2*u;
+ const a=liftDifference[i],b=liftDifference[i+1],m=liftSlopes[i],n=liftSlopes[i+1];
+ const v=clamp((2*u3-3*u2+1)*a+(u3-2*u2+u)*m+(-2*u3+3*u2)*b+(u3-u2)*n,Math.min(a,b),Math.max(a,b));
+ return ((index+side)%2?-1:1)*.32*v;
 }
 export function menStepProfile(phase,identity=-1,side=-1){
  phase=phase-Math.floor(phase);const stance=phase<STANCE,q=stance?phase/STANCE:(phase-STANCE)/(1-STANCE);
@@ -277,9 +286,15 @@ export function menNearArmMesh(index,p,band){
  const weight=y=>{
   if(y<=ys[0]||y>=ys.at(-1))return 0;
   let i=0;while(y>ys[i+1])i++;
-  return mix(weights[i],weights[i+1],(y-ys[i])/(ys[i+1]-ys[i]));
+  const u=(y-ys[i])/(ys[i+1]-ys[i]);
+  return mix(weights[i],weights[i+1],.45*u+.55*smooth(u));
  };
- const rows=[band.y,...ys.filter(y=>y>band.y&&y<band.end),band.end];
+ // Subdivide only changing fabric, not the fixed pocket or flat intervals.
+ const knots=ys.flatMap((y,i)=>{
+  const next=ys[i+1];if(next===undefined||weights[i]===weights[i+1])return [y];
+  return [y,Math.round(y+(next-y)/3),Math.round(y+2*(next-y)/3)];
+ });
+ const rows=[band.y,...knots.filter(y=>y>band.y&&y<band.end),band.end];
  const source=rows.map(y=>xs.map(x=>[x,y]));
  const dest=rows.map(y=>xs.map((x,i)=>[x+(i===1?amount*weight(y):0),y+(i===1?rise*weight(y):0)]));
  const triangles=makeTriangles(source,dest);
