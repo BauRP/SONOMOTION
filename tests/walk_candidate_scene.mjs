@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menEyeTexturePixels,menGarmentUnderlay,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menEyeTexturePixels,menGarmentUnderlay,menHiddenHandGuide,menHiddenFingerPose,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -29,6 +29,15 @@ export async function verifyWalkCandidateScene(){
   const hidden=menGarmentUnderlay(src,n);assert(hidden&&hidden.some((v,i)=>i%4===3&&v));
   for(let i=3;i<hidden.length;i+=4)assert(hidden[i]<=src[i]);
   assert.equal(menGarmentUnderlay(new Uint8ClampedArray(src.length),n),null);
+ }
+ for(let n=0;n<2;n++){
+  const guide={length:11,lo:-3,hi:3};
+  for(let i=0;i<=24;i++){
+   const p=menHiddenFingerPose(guide,i*Math.PI/12,n);
+   assert.equal(p.length,2);
+   for(const f of p){assert.equal(f.outline.length,6);assert(f.outline.flat().every(Number.isFinite));assert(Math.hypot(f.tip[0]-f.root[0],f.tip[1]-f.root[1])<=guide.length*.57);}
+  }
+  assert.equal(menHiddenHandGuide(new Uint8ClampedArray(MEN[n].width*MEN[n].height*4),n),null);
  }
  const cheek={w:10,h:7,pixels:new Uint8ClampedArray(280)};
  for(let y=0;y<7;y++)for(let x=0;x<10;x++)cheek.pixels.set([100+y*20,120+y*15,140+y*10,255],(y*10+x)*4);

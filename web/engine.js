@@ -3156,6 +3156,60 @@ export function walkArtSwingBridge(time,kind,pose,split,getSplit){
  })??null;
  return {ankle:shared(ankle,'ankle'),knee:shared(knee,'knee')};
 }
+// Match the released/landing shoe across a one-foot <-> two-foot
+// drawing change. Both callers obtain the same ordered anatomical pair.
+// The primary planted shoe is never moved by this additional transition.
+export function walkArtTransferOffsets(delta,u,firstLimit,secondLimit,firstDouble,free){
+ if(!Array.isArray(delta)||delta.length!==2||!delta.every(Number.isFinite)||!Number.isFinite(u)||![firstLimit,secondLimit,free].every(Number.isFinite)||free<=0)return null;
+ if(Math.abs(delta[0])>16||Math.abs(delta[1])>20)return null;
+ const x=walkArtBridgeAxis(delta[0],u,firstLimit,secondLimit);
+ const y=walkArtBridgeAxis(delta[1],u,firstDouble?2.8:3,firstDouble?3:2.8);
+ if(!x||!y)return null;
+ const f=clamp(free);
+ // A contact shoe may lift but never move below the ground. The free
+ // leg's existing IK still enforces the original joint lengths.
+ const a=[x[0]*f,(firstDouble?Math.min(0,y[0]):y[0])*f];
+ const b=[x[1]*f,(firstDouble?y[1]:Math.min(0,y[1]))*f];
+ return [a,b];
+}
+export function walkArtTransferBridge(time,kind,pose,cell,getCell){
+ const gait=walkArtGait(kind);
+ if(!gait||!pose||!cell?.split||!cell.transferJoints||typeof getCell!=='function'||!Number.isFinite(time))return null;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
+ const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span),entries=gait.halves[half].entries;
+ let i=0;while(i+1<entries.length-1&&q>entries[i+1].at)i++;
+ const a=entries[i],b=entries[i+1];
+ if(!a||!b||b.at-a.at<1e-7||(pose.frame!==a.frame&&pose.frame!==b.frame))return null;
+ const first=pose.frame===a.frame,n=first?b:a;
+ const nextPose=walkArtPose((base+n.at*span)*walkPeriod,kind);
+ if(!nextPose||nextPose.frame!==n.frame||pose.soles.length===nextPose.soles.length)return null;
+ const next=getCell(nextPose);if(!next?.split||!next.transferJoints)return null;
+ const A=first?cell:next,B=first?next:cell,P=first?pose:nextPose,Q=first?nextPose:pose;
+ const firstDouble=P.soles.length===2,D=firstDouble?P:Q,S=firstDouble?Q:P,dc=firstDouble?A:B,sc=firstDouble?B:A;
+ const primary=[...D.soles].sort((x,y)=>x-y).indexOf(D.support);
+ // At the exact half boundary walkArtPose may select the new primary.
+ // Derive the same physical free side from the verified single drawing.
+ const side=sc.split.swing;
+ if(![0,1].includes(side)||primary<0)return null;
+ // A two-contact drawing can legitimately be registered from either
+ // half. Only allow the active half's actual planted shoe to be primary.
+ const doubleEntry=firstDouble?a:b;
+ const activePrimary=doubleEntry.at===0?0:doubleEntry.at===1?1:primary;
+ if(side===activePrimary)return null;
+ const j1=A.transferJoints[side],j2=B.transferJoints[side];
+ if(!j1?.ankle||!j2?.ankle)return null;
+ const registered=(p,c,j)=>{
+  const body=walkArtBodyPlan(time,kind,p,c.measuredSupport,c.measuredGround);if(!body)return null;
+  const band=body.bands.find(v=>j[1]>=v.y&&j[1]<=v.y+v.h);
+  return band?[j[0]+band.shear*j[1]+band.xOffset,j[1]*band.scaleY+band.yOffset-p.ground]:null;
+ };
+ const v1=registered(P,A,j1.ankle),v2=registered(Q,B,j2.ankle);
+ if(!v1||!v2)return null;
+ const delta=v2.map((v,k)=>v-v1[k]),limit=s=>Math.min(4,Math.max(0,(s.width-4)/2));
+ const contacts=walkArtContactPlan(time,kind),secondary=contacts.length===2?contacts[1].alpha:0;
+ const offsets=walkArtTransferOffsets(delta,(q-a.at)/(b.at-a.at),limit(A.split),limit(B.split),firstDouble,1-walkSmooth(secondary));
+ return offsets?{side,offset:offsets[first?0:1]}:null;
+}
 export function walkArtSwingAdjustments(time,kind,pose,split,bridge=null){
  const gait=walkArtGait(kind);
  if(!gait||!pose||pose.soles.length!==1||!split||!Number.isFinite(split.width)||split.width<10)return null;
@@ -3576,6 +3630,14 @@ export function walkArtSwingShoeBlend(a,b,u,first,clearance=Infinity){
 }
 // Measure both visible legs at and around the change of support. Use the
 // same original-pixel section logic for one- and two-foot drawings.
+export function walkArtTransferJoints(rgba,pose,split){
+ if(!split||!pose||![1,2].includes(pose.soles?.length)||!Number.isFinite(pose.ground))return [null,null];
+ return [0,1].map(side=>{
+  const bottom=pose.soles.length===1&&side===split.swing?split.ankleY:pose.ground;
+  if(!Number.isInteger(bottom)||bottom-split.y<24)return null;
+  return walkArtLegJoints(rgba,{...split,swing:side,ankleY:bottom,kneeY:null});
+ });
+}
 export function walkArtContactWidthShapes(rgba,pose,split){
  if(!split||split.width<10||!pose||!Number.isFinite(pose.ground))return [null,null];
  return [0,1].map(side=>{
@@ -3726,7 +3788,7 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,overlapShape=null,connectedShape=null,garmentSides=null,swingShoe=null,contactShapes=null,measuredSupport=null,measuredGround=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,overlapShape=null,connectedShape=null,garmentSides=null,swingShoe=null,transferJoints=null,contactShapes=null,measuredSupport=null,measuredGround=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -3751,7 +3813,11 @@ function walkArtCachedCell(c,image,kind,pose){
     split.measuredGrounds=contacts?.map(v=>v.y)??null;
    }
    if(split&&pose.soles.length===1)swingShoe=walkArtSwingShoeShape(rgba,split.layered&&regions?{...regions,joints:split.joints}:split);
-   if(split)contactShapes=walkArtContactWidthShapes(rgba,pose,split.layered&&regions?{...regions,pivots:split.pivots}:split);
+   if(split){
+    const source=split.layered&&regions?{...regions,pivots:split.pivots}:split;
+    transferJoints=walkArtTransferJoints(rgba,pose,source);
+    contactShapes=walkArtContactWidthShapes(rgba,pose,source);
+   }
    if(split&&pose.soles.length===1){split.measuredSupport=measuredSupport;split.measuredGround=measuredGround;}
    arms=walkArtArmVisibility(rgba,kind,pose);
    if(arms){try{
@@ -3769,7 +3835,7 @@ function walkArtCachedCell(c,image,kind,pose){
    brow=walkArtBrowPatch(rgba,kind,pose);
    mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,overlapShape,connectedShape,garmentSides,swingShoe,contactShapes,measuredSupport,measuredGround});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,overlapShape,connectedShape,garmentSides,swingShoe,transferJoints,contactShapes,measuredSupport,measuredGround});
  }
  return cache.get(pose.frame);
 }
@@ -3987,8 +4053,18 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const bands=walkArtSleeveBands(t,identity,pose,body);
   // Foreground blur must not disable prepared lower-leg geometry.
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
+  const transfer=walkArtTransferBridge(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
   const bridge=pose.soles.length===1?walkArtSwingBridge(t,identity,pose,split,other=>walkArtCachedCell(c,image,identity,other)?.split):null;
-  const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,bridge);
+  const freeBridge=bridge??(transfer&&pose.soles.length===1?{ankle:transfer.offset,knee:null}:null);
+  const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,freeBridge);
+  if(feet&&transfer&&pose.soles.length===2){
+   const side=transfer.side,primary=[...pose.soles].sort((a,b)=>a-b).indexOf(pose.support);
+   if(side!==primary&&[0,1].includes(side)){
+    const limit=Math.min(5,Math.max(0,(split.width-4)/2-Math.abs(feet.delta[primary]??0)));
+    feet.delta[side]=clamp(feet.delta[side]+transfer.offset[0],-limit,limit);
+    feet.rise[side]=Math.min(feet.rise[side],transfer.offset[1]);
+   }
+  }
   const morph=walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
   if(feet?.swingDelta){
    // The planted leg also changes its visible fabric between keys. Its

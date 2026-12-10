@@ -623,7 +623,59 @@ export function menGarmentUnderlay(rgba,index){
  }
  return count>=30?out:null;
 }
-export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null){
+// Authored hidden ring/little finger outlines. The reference shows a
+// profile hand, not the back of all five fingers. Keep the visible hand
+// texture in front and supply only the two occluded anatomical surfaces.
+export function menHiddenHandGuide(rgba,index){
+ const d=MEN[index],j=MEN_MESH_MASKS[index]?.arm;
+ if(!d||!j||!rgba||rgba.length!==d.width*d.height*4)return null;
+ const wrist=j[2],axis=unit(sub(wrist,j[1])),n=normal(axis),samples=[];
+ for(let y=Math.max(0,Math.floor(wrist[1]-5));y<=Math.min(d.height-1,wrist[1]+17);y++)for(let x=Math.max(0,wrist[0]-17);x<=Math.min(d.width-1,wrist[0]+8);x++){
+  const i=(y*d.width+x)*4,l=(rgba[i]+rgba[i+1]+rgba[i+2])/3;
+  if(rgba[i+3]<240||l<125||l>250)continue;
+  const v=sub([x+.5,y+.5],wrist),a=dot(v,axis),b=dot(v,n);
+  if(a>=2&&a<=16&&Math.abs(b)<=6)samples.push({a,b,rgb:[rgba[i],rgba[i+1],rgba[i+2]],l});
+ }
+ if(samples.length<12)return null;
+ const along=samples.map(v=>v.a).sort((a,b)=>a-b),across=samples.map(v=>v.b).sort((a,b)=>a-b);
+ const length=along[Math.floor((along.length-1)*.90)],lo=across[Math.floor((across.length-1)*.10)],hi=across[Math.floor((across.length-1)*.90)];
+ if(length<6||hi-lo<2.5||hi-lo>11)return null;
+ const colors=samples.slice().sort((a,b)=>a.l-b.l);
+ return {length,lo,hi,light:colors[Math.floor((colors.length-1)*.65)].rgb,shade:colors[Math.floor((colors.length-1)*.20)].rgb};
+}
+// Two independent new anatomical outlines, each built from two connected
+// phalanges. They are intentionally behind the existing visible artwork.
+// No new arm, palm, or duplicate silhouette is drawn.
+export function menHiddenFingerPose(guide,phase,index){
+ if(!guide||![guide.length,guide.lo,guide.hi,phase].every(Number.isFinite)||!MEN[index]||guide.length<6||guide.hi-guide.lo<2.5)return [];
+ const span=guide.hi-guide.lo,open=.5+.5*Math.sin(phase-.9+index*.55);
+ return [0,1].map(i=>{
+  const root=[guide.length*.37,guide.lo+span*(.25+i*.23)],l=guide.length*(i===0?.56:.46);
+  const a=(.12+.12*open)*(i===0?-1:1),b=a+(i===0?-.20:-.30)*(1-open);
+  const middle=add(root,[l*.56*Math.cos(a),l*.56*Math.sin(a)]),tip=add(middle,[l*.44*Math.cos(b),l*.44*Math.sin(b)]);
+  // A restrained, tapered silhouette matching the scale of the original hand.
+  const width=Math.min(1.24,span*.23)*(i===0?1:.83),axis=unit(sub(tip,root)),n=normal(axis);
+  const outline=[add(root,mul(n,width)),add(middle,mul(n,width*.9)),add(tip,mul(n,width*.44)),add(tip,mul(n,-width*.44)),add(middle,mul(n,-width*.75)),add(root,mul(n,-width))];
+  return {root,middle,tip,outline,width};
+ });
+}
+function menDrawHiddenFingers(c,index,p,guide){
+ if(!guide)return;
+ const joints=menArmJoints(index,p),wrist=joints[2],axis=unit(sub(wrist,joints[1])),n=normal(axis),phase=2*Math.PI*p.phase/PERIOD;
+ const fingers=menHiddenFingerPose(guide,phase,index);
+ if(!fingers.length)return;
+ c.save();try{
+  c.transform(axis[0],axis[1],n[0],n[1],wrist[0],wrist[1]);
+  // The muted original hand palette, with a separate shaded knuckle line.
+  const rgb=v=>'rgb('+v.map(x=>Math.round(x)).join(',')+')';
+  for(const f of fingers.slice().reverse()){
+   polygon(c,f.outline);c.fillStyle=rgb(guide.shade);c.fill();
+   const v=unit(sub(f.tip,f.root)),side=normal(v),inner=[f.root,add(f.middle,mul(side,f.width*.45)),f.tip,add(f.middle,mul(side,-f.width*.35))];
+   polygon(c,inner);c.fillStyle=rgb(guide.light);c.fill();
+  }
+ }finally{c.restore();}
+}
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null,hiddenHand=null){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
@@ -640,6 +692,9 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null
     c.transform(1,0,b.shear,b.scaleY,b.xOffset,b.yOffset);c.drawImage(underlay,0,0);
    }finally{c.restore();}
   }
+  // Draw the newly authored occluded finger surfaces behind the original
+  // palm and sleeve, so the visible reference remains the primary artwork.
+  menDrawHiddenFingers(c,index,p,hiddenHand);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
   if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p,guide)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
   for(const b of menUpperBands(index,p)){
@@ -951,7 +1006,7 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
   if(typeof c.getImageData==='function'&&typeof c.clearRect==='function'){
    try{
     c.drawImage(im,0,0);const pixels=c.getImageData(0,0,MEN[index].width,MEN[index].height).data;
-    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);
+    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);cache.hiddenHand=menHiddenHandGuide(pixels,index);
     if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
     const hidden=menGarmentUnderlay(pixels,index);
     if(hidden){const d=MEN[index],layer=makeCanvas(d.width,d.height),g=layer.getContext('2d'),im=g.createImageData(d.width,d.height);im.data.set(hidden);g.putImageData(im,0,0);cache.underlay=layer;}
@@ -959,7 +1014,7 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
    finally{c.clearRect(0,0,CW,CH);}
   }
  }
- if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay))throw Error('Invalid walker image');
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay,cache.hiddenHand))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
  const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
