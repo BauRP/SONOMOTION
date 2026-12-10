@@ -2060,11 +2060,16 @@ export function walkArtCuffPlan(time,kind,pose=walkArtPose(time,kind),body=walkA
 export function walkArtSleeveBands(time,kind,pose,body){
  const cuff=walkArtCuffPlan(time,kind,pose,body);if(!cuff)return body.bands;
  const {y,delta,deltaY}=cuff,top=88,bottom=183;
- const weight=v=>v<=top||v>=bottom?0:v<=y?(v-top)/(y-top):(bottom-v)/(bottom-y);
+ // Keep the exact cuff and zero shoulder/hip anchors; soften the sharp
+ // fabric slope changes at all three anchors. Four extra integer cuts
+ // approximate the monotone curve without new pixel layers or alpha blends.
+ const shape=u=>.45*u+.55*walkSmooth(u);
+ const weight=v=>v<=top||v>=bottom?0:v<=y?shape((v-top)/(y-top)):shape((bottom-v)/(bottom-y));
  const offset=v=>delta*weight(v),offsetY=v=>deltaY*weight(v);
+ const knots=[top,Math.round(top+(y-top)*.25),Math.round(top+(y-top)*.75),y,Math.round(y+(bottom-y)*.25),Math.round(y+(bottom-y)*.75),bottom];
  const out=[];
  for(const band of body.bands){
-  const start=band.y,end=start+band.h,cuts=[start,...[top,y,bottom].filter(v=>v>start&&v<end),end];
+  const start=band.y,end=start+band.h,cuts=[start,...knots.filter(v=>v>start&&v<end),end];
   for(let i=0;i+1<cuts.length;i++){
    const p=cuts[i],q=cuts[i+1],h=q-p,d0=offset(p),d1=offset(q),shear=(d1-d0)/h;
    const v0=offsetY(p),v1=offsetY(q),vertical=(v1-v0)/h;

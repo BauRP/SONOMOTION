@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menArmSwing,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menArmSwing,menElbowBend,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -48,6 +48,24 @@ export async function verifyWalkCandidateScene(){
   }
   assert(improved>3000,'both directions of frame rounding exercised');
   assert(walkMenSpeed(n)>0);assert.equal(walkMenFrameSample(NaN,n),null);
+ }
+ // Recorded elbow flexion preserves the authored bone lengths and shoulder.
+ for(let n=0;n<2;n++){
+  const src=MEN_MESH_MASKS[n].arm,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let min=Infinity,max=-Infinity;
+  for(let i=0;i<=24;i++){
+   const t=i/24,h=1e-7,v=menElbowBend(t,n);
+   assert(Math.abs((v-menElbowBend(t-h,n))/h-(menElbowBend(t+h,n)-v)/h)<.001);
+  }
+  for(let i=0;i<=960;i++){
+   const phase=i/960,v=menElbowBend(phase,n),p=menPose(MEN[n],phase*1.12/(n?.93:1),n),j=menArmJoints(n,p);
+   assert(Math.abs(v)<=.09+1e-9&&Math.abs(v-menElbowBend(phase+1,n))<1e-9);
+   assert(Math.abs(dist(j[0],j[1])-dist(src[0],src[1]))<1e-8);
+   assert(Math.abs(dist(j[1],j[2])-dist(src[1],src[2]))<1e-8);
+   assert(menArmMesh(n,p)?.triangles.every(t=>!t.folded));
+   min=Math.min(min,v);max=Math.max(max,v);
+  }
+  assert(max-min>.10);
  }
  // Measured secondary swing remains continuous, bounded and individual.
  for(let i=0;i<2;i++){

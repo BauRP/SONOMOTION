@@ -205,10 +205,29 @@ export function menUpperPoint(index,p,point,bands=menUpperBands(index,p)){
  const b=bands.find(v=>point[1]>=v.y&&point[1]<=v.end);
  return b?[point[0]+b.shear*point[1]+b.xOffset,point[1]*b.scaleY+b.yOffset]:add(point,[p.bodyX,p.bodyY]);
 }
+// Measured relative elbow flexion, CMU 07_01.bvh frames 55..186.
+// Signed angle from projected upper arm to forearm, mirrored on the
+// second identity, with the endpoint drift removed. Centering preserves
+// each drawing's own resting elbow angle and its bone lengths.
+const MEN_ELBOW_TRACKS=[[0.0942128,0.0705918,0.0589399,0.069934,0.0951352,0.1259787,0.1826852,0.2596501,0.3670053,0.4246864,0.5026163,0.5522191,0.6155711,0.6815182,0.7306958,0.7510041,0.7150049,0.6126256,0.502125,0.4244235,0.3661495,0.2964036,0.2343052,0.1388731],[-0.7471422,-0.7452835,-0.7447992,-0.7321111,-0.6861589,-0.6240269,-0.576981,-0.5607145,-0.573603,-0.600558,-0.5977158,-0.5662054,-0.5340082,-0.4301619,-0.313909,-0.2240767,-0.2121512,-0.2479176,-0.3242172,-0.3683033,-0.4708353,-0.5740501,-0.6339373,-0.7120259]].map(values=>{
+ const mid=(Math.max(...values)+Math.min(...values))/2;
+ const amplitude=Math.max(...values)-mid;
+ const v=values.map(x=>(x-mid)/Math.max(amplitude,1e-6));
+ const slopes=v.map((x,i)=>{const a=x-v[(i+23)%24],b=v[(i+1)%24]-x;return a*b>0?2*a*b/(a+b):0;});
+ return {v,slopes};
+});
+export function menElbowBend(phase,index){
+ const track=MEN_ELBOW_TRACKS[index];if(!track||!Number.isFinite(phase))return NaN;
+ const f=(phase-Math.floor(phase))*24,i=Math.min(23,Math.floor(f)),j=(i+1)%24,u=f-i,u2=u*u,u3=u2*u;
+ const a=track.v[i],b=track.v[j],m=track.slopes[i],n=track.slopes[j];
+ const measured=clamp((2*u3-3*u2+1)*a+(u3-2*u2+u)*m+(-2*u3+3*u2)*b+(u3-u2)*n,Math.min(a,b),Math.max(a,b));
+ const prior=.09*Math.sin(2*Math.PI*phase+.55+index*.35);
+ return mix(prior,.09*measured,.8);
+}
 export function menArmJoints(index,p){
  const src=MEN_MESH_MASKS[index].arm,shoulder=menUpperPoint(index,p,src[0]);
  const elbow=add(shoulder,rotate(sub(src[1],src[0]),p.armAngle));
- const bend=.09*Math.sin(2*Math.PI*p.phase/PERIOD+.55+index*.35);
+ const bend=menElbowBend(p.phase/PERIOD,index);
  const wrist=add(elbow,rotate(sub(src[2],src[1]),p.armAngle+bend));
  return [shoulder,elbow,wrist];
 }

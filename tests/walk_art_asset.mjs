@@ -424,9 +424,15 @@ export async function loadWalkArt(base,preset){
   let beforeError=0,afterError=0,beforeJump=0,afterJump=0,previousCuff=null,changes=0;
   for(let f=0;f<=2400;f++){
    const time=f*1.12/2400,pose=walkArtPose(time,k),body=walkArtBodyPlan(time,k,pose),cuff=walkArtCuffPlan(time,k,pose,body),bands=walkArtSleeveBands(time,k,pose,body);
-   assert(cuff&&cuff.y>88&&cuff.y<183&&Math.abs(cuff.delta)<=9);assert(bands.length>=6&&bands.length<=7);
+   assert(cuff&&cuff.y>88&&cuff.y<183&&Math.abs(cuff.delta)<=9);assert(bands.length>=9&&bands.length<=11);
    assert(Math.abs(cuff.corrected-cuff.target)<=Math.abs(cuff.original-cuff.target)+1e-9);
    beforeError+=Math.abs(cuff.original-cuff.target);afterError+=Math.abs(cuff.corrected-cuff.target);
+   // Compare the spatial slope jumps of the sleeve correction alone,
+   // excluding the unchanged body deformation at anatomical anchors.
+   const slopes=bands.map(a=>{const b=body.bands.find(b=>a.y>=b.y&&a.y<b.y+b.h);return [a.shear-b.shear,a.scaleY-b.scaleY];});
+   const sum=slopes.slice(1).reduce((s,a,j)=>s+(a[0]-slopes[j][0])**2+(a[1]-slopes[j][1])**2,0);
+   const h=cuff.y-88,l=183-cuff.y,original=(cuff.delta**2+cuff.deltaY**2)*(1/h**2+(1/h+1/l)**2+1/l**2);
+   assert(sum<=original+1e-10,'smoother connected sleeve deformation');
    for(let j=0;j<bands.length;j++){
     const a=bands[j];assert(a.h>0&&Number.isFinite(a.shear)&&Math.abs(a.shear)<.85);
     if(j){const b=bands[j-1],y=a.y;assert(Math.abs(b.y+b.h-y)<1e-9);assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);}
