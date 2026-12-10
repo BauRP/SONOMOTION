@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster,walkArtGapIK,walkArtGapSole,walkArtGapSeam,walkArtGapTransition,walkArtGapParts,walkArtGapPelvis,walkArtGapAuthored,walkArtGapJoin,walkArtGapCuff,walkArtGapFootPlan,walkArtGapPalette,walkArtGapEdge,walkArtGapFeather,walkArtGapRow,walkArtGapRegisterFeet,walkArtGapContourEdge,walkArtGapSubframe,walkArtGapHybridFrame,walkArtGapWeightPath,prepareWalkGap} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster,walkArtGapIK,walkArtGapSole,walkArtGapSeam,walkArtGapTransition,walkArtGapParts,walkArtGapPelvis,walkArtGapAuthored,walkArtGapJoin,walkArtGapCuff,walkArtGapFootPlan,walkArtGapPalette,walkArtGapEdge,walkArtGapFeather,walkArtGapRow,walkArtGapRegisterFeet,walkArtGapContourEdge,walkArtGapSubframe,walkArtGapHybridFrame,walkArtGapWeightPath,walkArtGapAnkleJoin,walkArtGapContourOffsetPath,prepareWalkGap} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -21,6 +21,26 @@ function assertWalkPatchPalette(patch,moved,mono){
  }
 }
 function verifyGapArtwork(){
+ {
+ // A real raster ankle can have a 1–4 pixel transparent break
+ // between the garment-connected shin and otherwise intact shoe.
+ const ankle=new Uint8ClampedArray(160*86*4);
+ const paint=(x0,x1,y0,y1,color)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<x1;x++)ankle.set([...color,255],((y-174)*160+x)*4);};
+ paint(50,66,174,231,[75,90,110]);paint(48,69,234,251,[30,45,60]);
+ paint(100,116,174,232,[75,90,110]);paint(98,120,235,251,[30,45,60]);
+ const attached=walkArtGapAnkleJoin(ankle);assert(attached);
+ for(let y=232;y<=233;y++)for(let x=50;x<66;x++)assert.equal(attached[((y-174)*160+x)*4+3],255);
+ for(let y=233;y<=234;y++)for(let x=100;x<116;x++)assert.equal(attached[((y-174)*160+x)*4+3],255);
+ for(let y=174;y<260;y++)for(let x=70;x<98;x++)assert.equal(attached[((y-174)*160+x)*4+3],0);
+ assert.deepEqual(attached.slice((235-174)*640),ankle.slice((235-174)*640));
+ assert.equal(walkArtGapAnkleJoin(attached),null);
+ const far=ankle.slice();far.fill(0,(229-174)*640,(234-174)*640);assert.equal(walkArtGapAnkleJoin(far),null);
+ const offsetRows=Array.from({length:16},()=>[-2,-1,0,1,2]);offsetRows[7]=[-3,-2];offsetRows[8]=[-2,0];
+ const offsets=walkArtGapContourOffsetPath(offsetRows);assert(offsets);assert.equal(offsets[7],-2);assert.equal(offsets[8],-2);
+ offsets.forEach((v,i)=>{assert(offsetRows[i].includes(v));if(i)assert(Math.abs(v-offsets[i-1])<=2);});
+ assert.deepEqual(walkArtGapContourOffsetPath(Array.from({length:16},()=>[-2,0,2])),Array(16).fill(0));
+ const broken=offsetRows.map(r=>r.slice());broken[8]=[2];assert.equal(walkArtGapContourOffsetPath(broken),null);
+ }
  // Reconstruct a short missing thigh-to-garment connection from the
  // approved reference and an intact lower anchor; retain the leg gap.
  const attachment=(shift=0,missing=0,split=false)=>{

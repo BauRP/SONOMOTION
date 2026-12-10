@@ -4193,6 +4193,69 @@ export function walkArtGapRegisterFeet(pixels,soles){
  }
  return null;
 }
+// Restore a short raster break between an existing shoe and the
+// garment-connected shin. The opaque original pixels, sole and other
+// leg are not displaced. This is not a relaxed component-count check.
+export function walkArtGapAnkleJoin(pixels){
+ const w=160,h=260-walkGapTop,n=w*h;if(pixels?.length!==n*4)return null;
+ const labels=new Int32Array(n),queue=new Int32Array(n),parts=[null];
+ for(let p=0;p<n;p++){
+  if(labels[p]||pixels[p*4+3]<128)continue;
+  const id=parts.length;let read=0,write=1,top=h,bottom=0;labels[p]=id;queue[0]=p;
+  while(read<write){
+   const k=queue[read++],x=k%w,y=Math.floor(k/w);top=Math.min(top,y);bottom=Math.max(bottom,y);
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const xx=x+dx,yy=y+dy,z=yy*w+xx;
+    if(xx<0||xx>=w||yy<0||yy>=h||labels[z]||pixels[z*4+3]<128)continue;
+    labels[z]=id;queue[write++]=z;
+   }
+  }
+  parts.push({top,bottom,size:write});
+ }
+ const out=new Uint8ClampedArray(pixels);let changed=false;
+ // Only bridge a disconnected shoe to a thigh/shin component which
+ // reaches the garment. Never join two shoes or bridge the leg gap.
+ for(let id=1;id<parts.length;id++){
+  const lower=parts[id];if(lower.size<20||lower.top+walkGapTop<224||lower.top+walkGapTop>244||lower.bottom-lower.top<4)continue;
+  const runs=new Map();
+  for(let x=1;x<w-1;x++){
+   for(let y=Math.max(lower.top,224-walkGapTop);y<=Math.min(lower.top+6,245-walkGapTop);y++){
+    const k=y*w+x;if(labels[k]!==id)continue;
+    for(let gap=1;gap<=4;gap++){
+     const a=(y-gap-1)*w+x;if(a<0)break;
+     const upperId=labels[a];if(!upperId)continue;
+     const upper=parts[upperId];
+     if(upperId!==id&&upper.top<=4&&upper.size>=100){
+      if(!runs.has(upperId))runs.set(upperId,[]);
+      runs.get(upperId).push({x,y,gap});
+     }
+     break;
+    }
+    break;
+   }
+  }
+  let best=null;
+  for(const cols of runs.values()){
+   let run=[];
+   for(const q of cols){
+    if(run.length&&q.x!==run.at(-1).x+1)run=[];
+    run.push(q);
+    if(run.length>=5&&(!best||run.length>best.length))best=run.slice();
+   }
+  }
+  if(!best)continue;
+  for(const {x,y,gap} of best){
+   const a=((y-gap-1)*w+x)*4,b=(y*w+x)*4;
+   for(let d=1;d<=gap;d++){
+    const k=a+d*w*4,u=d/(gap+1);
+    for(let c=0;c<3;c++)out[k+c]=pixels[a+c]*(1-u)+pixels[b+c]*u;
+    out[k+3]=Math.min(pixels[a+3],pixels[b+3]);
+   }
+  }
+  changed=true;
+ }
+ return changed?out:null;
+}
 function walkGapFitContour(pixels,soles,reference=null,minOverlap=0){
  if(!pixels)return null;
  const acceptable=p=>p&&walkGapQuality(p,soles)&&(!minOverlap||walkGapOverlap(reference,p)>=minOverlap);
@@ -4201,7 +4264,9 @@ function walkGapFitContour(pixels,soles,reference=null,minOverlap=0){
  // entry/exit silhouette. Retain the original blended candidate only
  // when it also meets both existing acceptance requirements.
  if(acceptable(corrected?.pixels))return corrected.pixels;
- return acceptable(pixels)?pixels:null;
+ if(acceptable(pixels))return pixels;
+ const repaired=walkArtGapAnkleJoin(pixels);
+ return acceptable(repaired)?repaired:null;
 }
 // Individually measured cuff levels in the approved landing drawings:
 // trousers above trainers, boots on the bob-haired girl, low shoes on
@@ -4430,14 +4495,31 @@ function walkGapReference(g,image,pose,body){
 // endpoints are registered at the current time before interpolating
 // each fabric/shoe contour. The same acceptance rules apply to every
 // frame; never switch individual frames between reconstruction modes.
-function walkGapContourSequence(c,image,kind,half){
+// Choose a small continuous contour adjustment only when the exact
+// nominal transition fails. Both registrations of the centre pose
+// share the same offset. No independent per-frame mode switching.
+export function walkArtGapContourOffsetPath(rows){
+ if(!Array.isArray(rows)||rows.length!==16||rows.some(r=>!Array.isArray(r)||!r.length||r.some(w=>!Number.isInteger(w)||w< -4||w>4)))return null;
+ let states=new Map(rows[0].map(w=>[w,{cost:Math.abs(w),path:[w]}]));
+ for(let i=1;i<rows.length;i++){
+  const next=new Map();
+  for(const w of rows[i])for(const [p,state] of states){
+   const d=Math.abs(w-p);if(d>(i===8?0:2))continue;
+   const cost=state.cost+Math.abs(w)+2*d;
+   if(!next.has(w)||cost<next.get(w).cost)next.set(w,{cost,path:[...state.path,w]});
+  }
+  if(!next.size)return null;states=next;
+ }
+ return [...states.values()].sort((a,b)=>a.cost-b.cost)[0].path;
+}
+function walkGapContourSequence(c,image,kind,half,adaptive=false){
  const gait=walkArtGait(kind),entries=gait.halves[half].entries,a=entries.at(-2),b=entries.at(-1);
  if(a.frame!==(half?21:9)||b.frame!==(half?0:12))return null;
  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
  const at=(q)=>(base+q*span)*walkPeriod;
  const from=walkArtPose(at(a.at),kind),to=walkArtPose(at(1-1e-7),kind);
  if(from?.frame!==a.frame||to?.frame!==b.frame)return null;
- const workA=stageCanvas(c,160,260).getContext('2d'),workB=stageCanvas(c,160,260).getContext('2d'),frames=new Map();
+ const workA=stageCanvas(c,160,260).getContext('2d'),workB=stageCanvas(c,160,260).getContext('2d'),frames=new Map(),rows=[];
  const cellA=walkArtCachedCell(c,image,kind,from),cellB=walkArtCachedCell(c,image,kind,to);
  const rig=walkGapRigs[kind][half],landing=walkArtSoles[kind][b.frame];
  for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
@@ -4452,11 +4534,32 @@ function walkGapContourSequence(c,image,kind,half){
   // Search only the endpoint neighbourhood. Keep the exact common
   // contour at every interior phase (including the two centre keys).
   const towardOther=branch?1-weight:weight,other=branch?left:right;
-  const pixels=walkArtGapContourEdge(reference,other,soles,towardOther,minimum,!!branch);
-  if(!pixels)return null;
-  
-  const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
-  data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles});
+  if(adaptive){
+   const prior=rows.at(-1)?.choices,limit=i===walkGapSteps/2&&branch===1?0:2,choices=new Map();
+   for(const d of [0,-1,1,-2,2,-3,3,-4,4]){
+    if(prior&&![...prior.keys()].some(p=>Math.abs(p-d)<=limit))continue;
+    const z=weight+d/32;if(z<=0||z>=1)continue;
+    const mixed=walkArtGapTransition(left,right,z),joined=mixed&&walkArtGapJoin(reference,mixed);
+    const pixels=walkGapFitContour(joined,soles,reference,minimum);
+    if(pixels)choices.set(d,{pixels,soles});
+   }
+   if(!choices.size)return null;
+   rows.push({key:i+':'+branch,choices});
+  }else{
+   const pixels=walkArtGapContourEdge(reference,other,soles,towardOther,minimum,!!branch);
+   if(!pixels)return null;
+   const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
+   data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles});
+  }
+ }
+ if(adaptive){
+  const path=walkArtGapContourOffsetPath(rows.map(row=>[...row.choices.keys()]));
+  if(!path)return null;
+  for(let j=0;j<rows.length;j++){
+   const {pixels,soles}=rows[j].choices.get(path[j]);
+   const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
+   data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(rows[j].key,{surface,soles});
+  }
  }
  return frames.size===walkGapSteps?{frames,passing:a.frame,landing:b.frame,start:a.at,mode:'contour'}:null;
 }
@@ -4642,6 +4745,7 @@ export function prepareWalkGap(c,image,kind,half){
  let sequence=walkGapRigSequence(c,image,kind,half);
  if(!sequence)sequence=walkGapRigSequence(c,image,kind,half,true);
  if(!sequence)try{sequence=walkGapContourSequence(c,image,kind,half);}catch{sequence=null;}
+ if(!sequence)try{sequence=walkGapContourSequence(c,image,kind,half,true);}catch{sequence=null;}
  if(!sequence)sequence=walkGapHybridSequence(c,image,kind,half);
  if(!sequence)sequence=walkGapHybridSequence(c,image,kind,half,true);
  if(sequence)cache.set(key,sequence);
