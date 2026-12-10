@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,drawMenCandidate} from '../references/human-animation/walk-new-men/rig.mjs';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -15,7 +15,7 @@ export async function verifyWalkCandidateScene(){
    const t=i/60,p=menPose(d,t,n);
    for(const [key,l] of [['front',d.front],['back',d.back]]){
     const j=p[key],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-    const mesh=menLegMesh(l,j);assert(mesh&&mesh.triangles.every(t=>!t.folded));assert(dist(mesh.dest[2][1],j.knee)<1e-8);
+    const mesh=menLegMesh(l,j);assert(mesh&&mesh.triangles.every(t=>!t.folded));assert(dist(mesh.dest[2][1],j.knee)<1e-8);assert(dist(mesh.dest[4][1],j.ankle)<1e-8);
     assert(Math.abs(dist(j.hip,j.knee)-dist(l.j[0],l.j[1]))<1e-7);
     assert(Math.abs(dist(j.knee,j.ankle)-dist(l.j[1],l.j[2]))<1e-7);
     assert(Math.abs(j.hip[0]-l.j[0][0]-p.bodyX)<1e-7&&Math.abs(j.hip[1]-l.j[0][1]-p.bodyY)<1e-7);
@@ -59,6 +59,23 @@ export async function verifyWalkCandidateScene(){
   assert(readFileSync(installed).equals(readFileSync(source)),name+' must match final art pass');
   return [name,await loadImage(fileURLToPath(installed))];
  })))};
+ const newImages={...candidateImages};
+ for(let n=0;n<2;n++){const installed=new URL('../web/'+WALK_MEN_ASSETS[n],import.meta.url),source=new URL('../references/human-animation/walk-new-men/'+MEN[n].file,import.meta.url);assert(readFileSync(installed).equals(readFileSync(source)));newImages[WALK_MEN_ASSETS[n]]=await loadImage(fileURLToPath(installed));}
+ assert(walkMenImages(newImages));assert.equal(walkMenImages({...newImages,[WALK_MEN_ASSETS[0]]:null}),null);
+ const raster=new Canvas(192,272).getContext('2d');
+ for(let n=0;n<2;n++)for(let f=0;f<WALK_MEN_PHASES;f++){
+  raster.clearRect(0,0,192,272);assert(drawMenCandidate(raster,newImages[WALK_MEN_ASSETS[n]],n,walkMenFrameTime(f,n),96,264,MEN[n].height,-1));
+  const data=raster.getImageData(0,0,192,272).data;let count=0,start=-1;const visited=new Uint8Array(192*272);
+  for(let i=0;i<visited.length;i++)if(data[i*4+3]>=128){count++;if(start<0)start=i;assert(i%192>0&&i%192<191&&i>=192&&i<192*271,'walker not clipped');}
+  assert(count>5000);const q=[start];visited[start]=1;
+  for(let j=0;j<q.length;j++){const a=q[j],x=a%192,y=Math.floor(a/192);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||X>=192||Y<0||Y>=272)continue;const b=Y*192+X;if(!visited[b]&&data[b*4+3]>=128){visited[b]=1;q.push(b)}}}
+  assert(q.length/count>.995,'no detached opaque body fragments');
+ }
+ const maker=(w,h)=>new Canvas(w,h),cold=new Canvas(320,320).getContext('2d'),hot=new Canvas(320,320).getContext('2d');
+ for(let n=0;n<2;n++)assert(drawWalkMan(cold,newImages[WALK_MEN_ASSETS[n]],n,.53,80+n*160,285,1,-1,1,0,maker));
+ assert(await prepareWalkMen(newImages,maker,undefined,async()=>{}));
+ for(let n=0;n<2;n++)assert(drawWalkMan(hot,newImages[WALK_MEN_ASSETS[n]],n,.53,80+n*160,285,1,-1,1,0,maker));
+ assert(Buffer.from(cold.getImageData(0,0,320,320).data).equals(Buffer.from(hot.getImageData(0,0,320,320).data)),'cold and prepared frames match');
  const warmContext=new Canvas(640,360).getContext('2d');
  assert(await prepareWalkActors(warmContext,candidateImages,undefined,async()=>{})>0);
  const cancelled=new AbortController();cancelled.abort();
@@ -85,6 +102,13 @@ export async function verifyWalkCandidateScene(){
   }
  }
  assert(changed>0&&draws>0,'candidate must actually render');
+ const full=new Canvas(640,360).getContext('2d'),capture=()=>Buffer.from(full.getImageData(0,0,640,360).data);let newChanged=0;
+ for(const t of [0,.8,1.6,2.4,3.2,4,4.8,5.6]){
+  render(full,preset,text,signal,t,640,360,newImages);const frame=capture();render(full,preset,text,signal,t,640,360,newImages,{preview:true});assert(frame.equals(capture()),'new pair preview/export parity');
+  render(full,preset,text,signal,t,640,360,candidateImages);const old=capture();if(!frame.equals(old))newChanged++;
+  render(full,preset,text,signal,t,640,360,{...newImages,[WALK_MEN_ASSETS[1]]:null});assert(old.equals(capture()),'incomplete pair retains legacy composition');
+ }
+ assert(newChanged>0,'new stock walkers contribute');
  assert.throws(()=>renderWalkCandidatePreview(null,{scene:'club'},text,signal,0,640,360,images,review),TypeError);
  console.log('Walk candidate full-scene rehearsal:',changed,'changed frames,',draws,'candidate draws; normal/fallback/seek preserved');
 }

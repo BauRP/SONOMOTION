@@ -3,6 +3,7 @@ import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,lay
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
+import {WALK_MEN_ASSETS} from './walk_men.js';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
 const analysisBlocks=new Map(),analysisPending=new Map(),analysisControllers=new Map();let analysisError=false;
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
@@ -840,7 +841,7 @@ function loadAssets(p){
  const clear=()=>{if(assetLoad===task)assetLoad=null;};task.promise.then(clear,clear);
  return task.promise;
 }
-function isWalkSixthAsset(p,name){return p.id==='03-walk'&&p.scene==='walk'&&WALK_SIXTH_ASSETS.includes(name);}
+function isWalkSixthAsset(p,name){return p.id==='03-walk'&&p.scene==='walk'&&(WALK_SIXTH_ASSETS.includes(name)||WALK_MEN_ASSETS.includes(name));}
 async function loadAssetsOnce(p,signal){
  let obj=Object.create(null),fonts=[];
  try{
@@ -870,8 +871,8 @@ async function loadAssetsOnce(p,signal){
     throw Error('Не удалось загрузить ресурс '+name+': '+e.message);
    }
   }
-  if(p.id==='03-walk'&&p.scene==='walk'&&WALK_SIXTH_ASSETS.some(name=>!obj[name])){
-   for(const name of WALK_SIXTH_ASSETS){releaseMedia({[name]:obj[name]});delete obj[name];}
+  if(p.id==='03-walk'&&p.scene==='walk')for(const group of [WALK_SIXTH_ASSETS,WALK_MEN_ASSETS])if(group.some(name=>!obj[name])){
+   for(const name of group){releaseMedia({[name]:obj[name]});delete obj[name];}
   }
   if(p.id==='03-walk'&&p.scene==='walk')await prepareWalkActors(ctx,obj,signal);
   if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
@@ -1057,7 +1058,7 @@ function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
  ["02-sunset", {scene:"sunset",assets:new Set(["sunset-water.jpg"])}],
- ["03-walk", {scene:"walk",assets:new Set([...["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"],...WALK_SIXTH_ASSETS])}],
+ ["03-walk", {scene:"walk",assets:new Set([...["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"],...WALK_SIXTH_ASSETS,...WALK_MEN_ASSETS])}],
  ["04-club", {scene:"club",assets:new Set(["club-driver.jpg"])}],
  ["06-hud", {scene:"hud",assets:new Set(["hud-generated.jpg"])}],
  ["09-cassette", {scene:"cassette",assets:new Set(["cassette-art.webp"])}],

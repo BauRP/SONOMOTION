@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
+import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const hashes=["3c895ad7e5a4469886bab9549d88678a70e7701558d93f0c00a70fd8316c0ffb","611695e3a48fa8b2c8874e68b6fa00ed90feaa8ae009b2af17f40cc99aecd6e2","8dbf0a612ef87c10c466593626e36bdbf08751b922b081dc2ae790ddfc5b3ca1","d6e5eb2f0a07152ab7a18ea1a49791ba00eec720629ef234a7c2886bfd1cef71","f9db1b283afa8ddd70e17e51f6af4e1d193dd1b4955d06812872ab00f5efeffa","d2a87956c343269beee2aaf185127e1c14aeb1a0fb96f1b429b73173c26ffe94"];
 // The real monochrome WebP can contain slight RGB deviations. Test against
@@ -20,7 +21,7 @@ function assertWalkPatchPalette(patch,moved,mono){
  }
 }
 export async function loadWalkArt(base,preset){
- assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,[...WALK_ART_ASSETS,...WALK_SIXTH_ASSETS]);
+ assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,[...WALK_ART_ASSETS,...WALK_SIXTH_ASSETS,...WALK_MEN_ASSETS]);
  const out={};let separatedCells=0,armCells=0,dualArmCells=0;
  // Decode sequentially so all six atlases are never simultaneously being decoded.
  for(let k=0;k<WALK_ART_ASSETS.length;k++){
@@ -727,6 +728,11 @@ export async function loadWalkArt(base,preset){
   const im=await loadImage(Buffer.from(await res.arrayBuffer()));
   assert.equal(im.width,i===4?144:960);assert.equal(im.height,i===4?4096:1040);out[name]=im;
  }
- assert(walkSixthReview(out,(w,h)=>new Canvas(w,h)),'installed bundle activates independent character');
+ assert(walkSixthReview(out,(w,h)=>new Canvas(w,h)),'installed bundle retains independent fallback');
+ for(const [i,name] of WALK_MEN_ASSETS.entries()){
+  const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision),{signal:AbortSignal.timeout(60000)});
+  assert(res.ok,name);assert.equal(res.headers.get('content-type'),'image/webp');const im=await loadImage(Buffer.from(await res.arrayBuffer()));assert.equal(im.width,MEN[i].width);assert.equal(im.height,MEN[i].height);out[name]=im;
+ }
+ assert(walkMenImages(out),'installed bundle activates both new walkers');
  assert.equal(walkArtCuffPlan(0,6),null);assert.deepEqual(walkArtContactPlan(0,6),[]);assert.equal(walkArtImage({},0),null);assert.equal(walkArtPose(0,6),null);return out;
 }

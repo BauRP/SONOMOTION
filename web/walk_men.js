@@ -1,0 +1,203 @@
+// Independent anime walkers. Pure motion math avoids cyclic engine imports.
+export const MEN=Object.freeze([
+ {file:'male-1.webp',width:156,height:248,center:80,hip:[80,141],front:{j:[[76,141],[52,184],[32,224]],cut:[[[55,131],[94,133],[91,158],[72,182],[61,195],[35,191],[43,164]],[[36,177],[67,178],[55,205],[43,233],[23,239],[22,221]],[[0,215],[38,215],[49,229],[40,247],[0,247]]]},back:{j:[[87,141],[104,181],[133,220]],cut:[[[77,133],[103,133],[113,163],[121,182],[99,194],[77,165]],[[91,173],[121,176],[145,209],[153,224],[120,236],[111,209]],[[116,212],[155,210],[155,247],[115,247]]]},arm:{pivot:[65,74],poly:[[60,68],[72,74],[67,96],[58,110],[47,120],[40,134],[21,134],[18,115],[34,99],[50,83]],edge:[[55,72],[57,88],[56,102],[55,114],[56,137]]},upper:[[0,0],[156,0],[156,150],[106,150],[101,141],[58,141],[0,136]]},
+ {file:'male-2.webp',width:158,height:243,center:81,hip:[81,137],front:{j:[[77,137],[51,181],[31,218]],cut:[[[54,127],[94,130],[91,154],[72,177],[61,194],[34,190],[44,164]],[[35,174],[67,175],[55,202],[42,230],[22,236],[21,218]],[[0,212],[39,212],[48,228],[40,242],[0,242]]]},back:{j:[[88,136],[105,177],[134,212]],cut:[[[78,128],[103,128],[115,161],[122,178],[99,190],[76,160]],[[90,169],[123,171],[146,203],[155,216],[122,232],[111,205]],[[120,206],[157,204],[157,242],[119,242]]]},arm:{pivot:[65,72],poly:[[60,66],[73,72],[68,92],[54,105],[47,115],[39,131],[20,132],[18,115],[32,99],[48,83]],edge:[[55,70],[55,87],[54,103],[53,115],[54,134]]},upper:[[0,0],[158,0],[158,141],[102,141],[96,140],[58,140],[54,134],[0,134]]}
+]);
+// Annotated full trouser/cuff contours and independently articulated sleeve.
+export const MEN_MESH_MASKS=Object.freeze([{"front":{"leg":[[0,136],[78,136],[82,153],[79,164],[75,175],[68,195],[58,215],[43,233],[24,219],[0,224]],"shoe":[[0,219],[22,218],[25,217],[43,231],[44,248],[0,248]]},"back":{"leg":[[78,136],[100,136],[100,147],[114,163],[156,205],[156,216],[123,230],[100,204],[78,173],[79,164]],"shoe":[[118,229],[145,215],[156,212],[156,248],[110,248]]},"arm":[[65,74],[48,101],[34,118]]},{"front":{"leg":[[0,135],[78,135],[84,148],[76,162],[71,176],[63,200],[46,225],[43,232],[21,219],[0,224]],"shoe":[[0,219],[21,218],[24,216],[43,229],[45,243],[0,243]]},"back":{"leg":[[78,135],[96,135],[100,141],[112,163],[158,199],[158,207],[126,220],[100,197],[76,166],[76,162]],"shoe":[[120,220],[144,206],[158,203],[158,243],[111,243]]},"arm":[[65,72],[49,97],[34,115]]}]);
+const mix=(a,b,u)=>a+(b-a)*u;
+const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+function polygon(c,p){c.beginPath();for(let i=0;i<p.length;i++)i?c.lineTo(...p[i]):c.moveTo(...p[i]);c.closePath()}
+function patch(c,img,poly,a,b,A,B){
+ const v=len(a,b),w=len(A,B);if(v<.1||w<.1)return;
+ const angle=Math.atan2(B[1]-A[1],B[0]-A[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);
+ c.save();c.translate(...A);c.rotate(angle);c.scale(w/v,w/v);c.translate(-a[0],-a[1]);polygon(c,poly);c.clip();c.drawImage(img,0,0);c.restore();
+}
+function rotated(c,img,poly,pivot,goal,angle){
+ c.save();c.translate(...goal);c.rotate(angle);c.translate(-pivot[0],-pivot[1]);polygon(c,poly);c.clip();c.drawImage(img,0,0);c.restore();
+}
+// The real opaque outsole samples of the four source shoes, in source pixels.
+const SOLES=[
+ [[[1,230],[5,234],[15,240],[25,243],[35,246],[40,235]],[[120,244],[125,246],[130,246],[135,245],[145,236],[153,228]]],
+ [[[1,230],[5,233],[15,238],[25,239],[35,241],[40,240]],[[125,237],[130,239],[135,239],[140,237],[150,225],[155,218]]]
+];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},PERIOD=1.12,STANCE=.62,TRAVEL=64;
+const rateOf=i=>i===0?1:.93,offsetOf=i=>i===0?0:.31;
+function stepAt(t,side){const f=t/PERIOD+side*.5,phase=f-Math.floor(f),stance=phase<STANCE,q=stance?phase/STANCE:(phase-STANCE)/(1-STANCE);return {phase,stance,lift:stance?0:15*Math.sin(Math.PI*q)**2*(1+.27*Math.sin(2*Math.PI*q)),footAngle:stance?-.28*(1-smooth(q/.23))+.30*smooth((q-.74)/.26):.30*(1-smooth(q/.52))-.28*smooth((q-.57)/.43)};}
+function rotate(p,a){return [p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)]}
+function lengths(l){return [len(l.j[0],l.j[1]),len(l.j[1],l.j[2])]}
+function footTarget(def,leg,step,index,side,scale){
+ const floor=def.height-2,q=step.stance?step.phase/STANCE:(step.phase-STANCE)/(1-STANCE);
+ const x=step.stance?TRAVEL*(q-.5):TRAVEL/2-TRAVEL*smooth(q)+TRAVEL*(1-STANCE)/STANCE*q*(1-q)*(1-2*q);
+ const points=SOLES[index][side],toe=points[0],heel=points.at(-1);
+ const base=-Math.atan2(heel[1]-toe[1],heel[0]-toe[0]),angle=-step.footAngle+base;
+ const offset=p=>[p[0]-leg.j[2][0],p[1]-leg.j[2][1]],flat=points.map(p=>rotate(offset(p),base)),sole=points.map(p=>rotate(offset(p),angle));
+ const lowest=Math.max(...sole.map(p=>p[1])),blend=smooth((step.footAngle+.13)/.26);
+ const pivotX=sole.at(-1)[0]+(sole[0][0]-sole.at(-1)[0])*blend,flatPivot=flat.at(-1)[0]+(flat[0][0]-flat.at(-1)[0])*blend,center=(flat.at(-1)[0]+flat[0][0])/2;
+ // Changing the rolling pivot must not translate the flat shoe.
+ return {ankle:[def.center+x*scale-center+flatPivot-pivotX,floor-step.lift*scale-lowest],angle,stance:step.stance,lift:step.lift*scale,sole,referenceX:def.center+x*scale};
+}
+function solveLeg(leg,hip,target){
+ const [upper,lower]=lengths(leg),dx=target.ankle[0]-hip[0],dy=target.ankle[1]-hip[1],dist=Math.hypot(dx,dy)||1;
+ const d=clamp(dist,Math.abs(upper-lower)+.001,upper+lower-.001),ux=dx/dist,uy=dy/dist;
+ const ankle=[hip[0]+ux*d,hip[1]+uy*d],along=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-along*along));
+ return {...target,hip,knee:[hip[0]+ux*along-uy*bend,hip[1]+uy*along+ux*bend],ankle};
+}
+// Both legs attach to the same pelvis; lower it before IK rather than
+// stretching either leg. Preserve a flexion reserve near full extension.
+export function menPose(def,t,index){
+ const phase=t*rateOf(index)+offsetOf(index),a=stepAt(phase,0),b=stepAt(phase,1);
+ const legs=[def.front,def.back],sizes=legs.map(lengths),scale=sizes.flat().reduce((s,v)=>s+v,0)/170;
+ const targets=[footTarget(def,legs[0],a,index,0,scale),footTarget(def,legs[1],b,index,1,scale)];
+ const px=def.hip[0]-.6*Math.sin(4*Math.PI*phase/PERIOD),off=legs.map(l=>[l.j[0][0]-def.hip[0],l.j[0][1]-def.hip[1]]);
+ const bounds=targets.map((target,i)=>{
+  const dx=target.ankle[0]-px-off[i][0],reach=sizes[i][0]+sizes[i][1]-2.8;
+  return target.ankle[1]-Math.sqrt(Math.max(1,reach*reach-dx*dx))-off[i][1];
+ });
+ const py=(bounds[0]+bounds[1]+Math.hypot(bounds[0]-bounds[1],.65))/2,hip=i=>[px+off[i][0],py+off[i][1]];
+ const front=solveLeg(legs[0],hip(0),targets[0]),back=solveLeg(legs[1],hip(1),targets[1]);
+ const swing=-.26*Math.cos(2*Math.PI*phase/PERIOD)-.035*Math.sin(2*Math.PI*phase/PERIOD);
+ return {front,back,bodyX:px-def.hip[0],bodyY:py-def.hip[1],armAngle:.82*swing-.12,phase};
+}
+export function menLegPose(def,leg,step){
+ const index=MEN.indexOf(def),side=leg===def.front?0:1;
+ if(index<0||!step||!Number.isFinite(step.phase))return null;
+ const t=(step.phase-(side?.5:0))*PERIOD,phase=t<0?t+PERIOD:t;
+ const p=menPose(def,(phase-(index===0?0:.31))/(index===0?1:.93),index);return side?p.back:p.front;
+}
+// Continuous texture skinning: a shared knee/elbow cross section joins both
+// bones. Full fabric masks keep the original folds, color and outline.
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cross=(a,b)=>a[0]*b[1]-a[1]*b[0],unit=a=>mul(a,1/(Math.hypot(...a)||1)),normal=a=>[-a[1],a[0]];
+function sections(j,width,shrink=1,tail=.42,fixedRoot=false,source=null,shoeAngle=0){
+ const u=unit(sub(j[1],j[0])),v=unit(sub(j[2],j[1])),nu=normal(u),nv=normal(v);
+ const mid=unit(add(nu,nv)),half=Math.min(width,Math.min(len(j[0],j[1]),len(j[1],j[2]))*.52/Math.max(.05,Math.abs(dot(mid,u))));
+ const knee=mul(mid,half*shrink),a=mul(nu,width),b=mul(nv,width);
+ const centers=[add(j[0],mul(sub(j[0],j[1]),.45)),j[0],j[1],j[2],add(j[2],mul(sub(j[2],j[1]),tail))],normals=[a,a,knee,b,b];
+ if(fixedRoot){
+  centers[0]=[j[0][0],j[0][1]-len(j[0],j[1])*.45];normals[0]=normals[1]=[-width,0];
+  const original=source||j,axis=sub(original[2],original[1]),n=rotate(mul(normal(unit(axis)),width),shoeAngle);
+  centers.splice(3,2,add(j[2],rotate(mul(axis,-.18),shoeAngle)),j[2],add(j[2],rotate(mul(axis,tail),shoeAngle)));
+  normals.splice(3,2,n,n,n);
+ }
+ return centers.map((p,i)=>[add(p,normals[i]),p,sub(p,normals[i])]);
+}
+const area=(a,b,c)=>cross(sub(b,a),sub(c,a));
+function makeTriangles(source,dest){
+ const triangles=[];
+ for(let i=0;i<source.length-1;i++)for(let k=0;k<2;k++){
+  for(const nodes of [[[i,k],[i+1,k],[i,k+1]],[[i,k+1],[i+1,k],[i+1,k+1]]]){
+   const a=nodes.map(([r,c])=>source[r][c]),b=nodes.map(([r,c])=>dest[r][c]);
+   triangles.push({source:a,dest:b,folded:area(...a)*area(...b)<=1e-5});
+  }
+ }return triangles;
+}
+export function menTextureMesh(sourceJoints,targetJoints,width=30,tail=.42,shoeAngle=null){
+ const fixedRoot=Number.isFinite(shoeAngle),source=sections(sourceJoints,width,1,tail,fixedRoot);
+ // A highly bent elbow or knee is allowed to compress locally rather than
+ // fold an entire strip over itself. The centers and bone lengths never move.
+ for(const q of [1,.85,.7,.55,.4,.25,.1,.035]){
+  const dest=sections(targetJoints,width,q,tail,fixedRoot,fixedRoot?sourceJoints:null,fixedRoot?shoeAngle:0),triangles=makeTriangles(source,dest);
+  if(triangles.every(t=>!t.folded))return {source,dest,triangles,compression:q};
+ }
+ return null;
+}
+export function menLegMesh(leg,p){return menTextureMesh(leg.j,[p.hip,p.knee,p.ankle],30,.42,p.angle)}
+function triangleTransform(a,b){
+ const u=sub(a[1],a[0]),v=sub(a[2],a[0]),x=sub(b[1],b[0]),y=sub(b[2],b[0]),det=cross(u,v);
+ if(Math.abs(det)<1e-7)return null;
+ const A=(x[0]*v[1]-y[0]*u[1])/det,B=(x[1]*v[1]-y[1]*u[1])/det,C=(y[0]*u[0]-x[0]*v[0])/det,D=(y[1]*u[0]-x[1]*v[0])/det;
+ return [A,B,C,D,b[0][0]-A*a[0][0]-C*a[0][1],b[0][1]-B*a[0][0]-D*a[0][1]];
+}
+function drawTextureMesh(c,img,mask,mesh){
+ if(!mesh)return false;
+ for(const tri of mesh.triangles){
+  const m=triangleTransform(tri.source,tri.dest);if(!m)return false;
+  c.save();try{
+   const center=mul(tri.dest.reduce(add,[0,0]),1/3),expanded=tri.dest.map(p=>add(p,mul(unit(sub(p,center)),.5)));
+   polygon(c,expanded);c.clip();c.transform(...m);polygon(c,mask);c.clip();c.drawImage(img,0,0);
+  }finally{c.restore();}
+ }
+ return true;
+}
+function legDraw(c,img,l,p,mask){
+ // Preserve the existing rigid-segment route as a fallback for damaged
+ // geometry; never omit a leg or a shoe.
+ if(!drawTextureMesh(c,img,mask.leg,menLegMesh(l,p))){
+  patch(c,img,l.cut[0],l.j[0],l.j[1],p.hip,p.knee);
+  patch(c,img,l.cut[1],l.j[1],l.j[2],p.knee,p.ankle);
+ }
+ rotated(c,img,mask.shoe,l.j[2],p.ankle,p.angle);
+}
+export function menArmJoints(index,p){
+ const src=MEN_MESH_MASKS[index].arm,shoulder=add(src[0],[p.bodyX,p.bodyY]);
+ const elbow=add(shoulder,rotate(sub(src[1],src[0]),p.armAngle));
+ const bend=.09*Math.sin(2*Math.PI*p.phase/PERIOD+.55+index*.35);
+ const wrist=add(elbow,rotate(sub(src[2],src[1]),p.armAngle+bend));
+ return [shoulder,elbow,wrist];
+}
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
+ const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
+ const p=menPose(d,t,index),s=height/d.height;
+ c.save();try{
+  c.translate(x,ground);c.scale(dir===-1?s:-s,s);c.translate(-d.center,-d.height+2);
+  const masks=MEN_MESH_MASKS[index];
+  legDraw(c,img,d.back,p.back,masks.back);legDraw(c,img,d.front,p.front,masks.front);
+  // Paint the far arm once, behind the torso; exclude its old silhouette.
+  if(!drawTextureMesh(c,img,d.arm.poly,menTextureMesh(masks.arm,menArmJoints(index,p),18,.9)))rotated(c,img,d.arm.poly,d.arm.pivot,[d.arm.pivot[0]+p.bodyX,d.arm.pivot[1]+p.bodyY],p.armAngle);
+  const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
+  c.save();try{
+   c.translate(p.bodyX,p.bodyY);polygon(c,d.upper);c.clip();
+   polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
+  }finally{c.restore();}
+ }finally{c.restore();}
+ return true;
+}
+
+export const WALK_MEN_ASSETS=Object.freeze(['walk-male-1.webp','walk-male-2.webp']);
+export const WALK_MEN_PHASES=120;
+const CW=192,CH=272,CX=96,GROUND=264,COLS=10,ROWS=WALK_MEN_PHASES/COLS;
+const atlases=new WeakMap(),scratch=new WeakMap(),failed=new WeakSet();
+export function walkMenImages(images){
+ const refs=WALK_MEN_ASSETS.map(name=>Object.hasOwn(images??{},name)?images[name]:null);
+ return refs.every((im,i)=>im&&typeof im==='object'&&im.width===MEN[i].width&&im.height===MEN[i].height&&!failed.has(im))?refs:null;
+}
+export function walkMenSpeed(index){
+ const d=MEN[index];if(!d)return 0;
+ return TRAVEL*[...lengths(d.front),...lengths(d.back)].reduce((s,v)=>s+v,0)/170*180/d.height*rateOf(index)/(PERIOD*STANCE);
+}
+export function walkMenFrame(t,index){
+ const phase=(t*rateOf(index)+offsetOf(index))/PERIOD,frac=phase-Math.floor(phase);
+ return Math.round(frac*WALK_MEN_PHASES)%WALK_MEN_PHASES;
+}
+export function walkMenFrameTime(frame,index){return (frame*PERIOD/WALK_MEN_PHASES-offsetOf(index))/rateOf(index)}
+function paintCell(canvas,im,index,frame){
+ const c=canvas.getContext('2d');c.clearRect(0,0,CW,CH);
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1))throw Error('Invalid walker image');
+}
+export async function prepareWalkMen(images,makeCanvas,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ const refs=walkMenImages(images);if(!refs)return false;
+ const check=()=>{if(signal?.aborted)throw Error('Walk preparation cancelled')};
+ for(let i=0;i<refs.length;i++){
+  const im=refs[i];if(atlases.get(im)?.index===i)continue;
+  try{
+   check();const atlas=makeCanvas(CW*COLS,CH*ROWS),g=atlas.getContext('2d'),cell=makeCanvas(CW,CH);
+   for(let f=0;f<WALK_MEN_PHASES;f++){
+    check();paintCell(cell,im,i,f);g.drawImage(cell,(f%COLS)*CW,Math.floor(f/COLS)*CH);
+    if((f+1)%4===0){await yieldFrame();check();}
+   }
+   atlases.set(im,{index:i,atlas});
+  }catch(e){if(signal?.aborted)throw e;failed.add(im);return false;}
+ }
+ return true;
+}
+export function drawWalkMan(c,im,index,t,x,y,k,dir,alpha,blur,makeCanvas){
+ const d=MEN[index];if(!d||!im||failed.has(im)||alpha<=0)return false;
+ try{
+  const f=walkMenFrame(t,index),cached=atlases.get(im);let image,sx=0,sy=0;
+  if(cached?.index===index){image=cached.atlas;sx=(f%COLS)*CW;sy=Math.floor(f/COLS)*CH}
+  else{let cell=scratch.get(c);if(!cell){cell=makeCanvas(CW,CH);scratch.set(c,cell)}paintCell(cell,im,index,f);image=cell}
+  const unit=180*k/d.height;
+  c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,sx,sy,CW,CH,-CX*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
+  return true;
+ }catch{failed.add(im);return false;}
+}

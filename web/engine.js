@@ -1,4 +1,5 @@
 import {walkSixthReview} from './walk_sixth.js';
+import {walkMenImages,walkMenSpeed,prepareWalkMen,drawWalkMan} from './walk_men.js';
 import {createVioletTreeRenderer} from './violet_tree.js';
 import {createBeamTitleRenderer,beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS} from './beam_title.js';
 export {beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS};
@@ -1240,7 +1241,8 @@ const walkLanes=[
  {depth:1,scale:.89,y:.85,dir:1,offset:.91,kind:5,rate:.90},
  {depth:2,scale:1.54,y:1.10,dir:1,offset:.24,kind:3,rate:1.03},
  {depth:2,scale:1.49,y:1.08,dir:-1,offset:.69,kind:4,rate:.98},
- {depth:2,scale:1.62,y:1.13,dir:-1,offset:.08,kind:5,rate:1.06}
+ {depth:2,scale:1.62,y:1.13,dir:-1,offset:.08,kind:5,rate:1.06},
+ {depth:1,scale:.86,y:.81,dir:1,offset:.07,kind:6,rate:.98}
 ];
 export function walkTraffic(w,h,t,i,leadScale=walkLayout(w,h).leadScale,unitSpeed=walkUnitSpeed){
  const lane=walkLanes[i],scale=leadScale*lane.scale,pad=scale*57,gap=w*(lane.depth===2?.51:lane.depth===0?.25:.32),span=w+2*pad+gap,rate=lane.rate*.83;
@@ -3055,10 +3057,11 @@ function walkArtCachedCell(c,image,kind,pose){
 export async function prepareWalkActors(c,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
  const check=()=>{if(signal?.aborted)throw new Error('Walk preparation cancelled');};
  check();
- const sixth=walkSixthReview(images,(w,h)=>stageCanvas(c,w,h));
- let prepared=0;
+ const men=walkMenImages(images)&&await prepareWalkMen(images,(w,h)=>stageCanvas(c,w,h),signal,yieldFrame);
+ check();const sixth=men?null:walkSixthReview(images,(w,h)=>stageCanvas(c,w,h));
+ let prepared=men?240:0;
  for(let kind=0;kind<6;kind++){
-  if(kind===3&&sixth)continue;
+  if(kind===3&&(sixth||men))continue;
   const image=walkArtImage(images,kind);if(!image)continue;
   const gait=walkArtGait(kind);
   for(let half=0;half<2;half++)for(const e of gait.halves[half].entries.slice(0,-1)){
@@ -3318,7 +3321,10 @@ function walk(c,w,h,s,t,m,img,p,review=null){
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
  const floor=grad(c,0,h*.70,0,h,[[0,'#22476e00'],[.65,'#22476e24'],[1,'#102b4b55']]);rect(c,0,h*.70,w,h*.30,floor);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
- const people=walkLanes.map((lane,i)=>{
+ const men=!review&&p?.id==='03-walk'?walkMenImages(img):null;
+ const people=walkLanes.slice(0,men?12:11).map((lane,i)=>{
+  const manIndex=men?(lane.kind===3?0:lane.kind===6?1:-1):-1;
+  if(manIndex>=0)return {...walkTraffic(w,h,t,i,leadScale,walkMenSpeed(manIndex)),manIndex};
   const selected=review&&lane.kind===3;
   const a=walkTraffic(w,h,t,i,leadScale,selected?review.unitSpeed:walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed);
   if(!selected)return a;
@@ -3328,11 +3334,11 @@ function walk(c,w,h,s,t,m,img,p,review=null){
  }).filter(a=>a.alpha>0);
  const drawActor=(a,accent,alpha,shadowAlpha)=>{
   if(a.reviewActor)review.draw(c,a,alpha,shadowAlpha);
-  else walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
+  else if(a.manIndex===undefined||!drawWalkMan(c,men[a.manIndex],a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,(w,h)=>stageCanvas(c,w,h)))walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind===6?1:a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
  };
  // Occlusion is determined by ground/depth, never by direction or list order.
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
- const draw=(a,i)=>{const level=bands[i]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
+ const draw=(a,i)=>{const level=bands[i%bands.length]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
   walkDepthShadow(c,a,level,alpha);drawActor(a,level*.3,alpha,alpha);};
  const behind=[],ahead=[],foreground=[];
@@ -13203,7 +13209,7 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
   activePhotoOpacity=opacity;
   ctx.setTransform(scaleX,0,0,scaleY,0,0);ctx.clearRect(0,0,baseW,baseH);
   const scene=ownField(scenes,preset.scene)||layers;
-  const review=scene===walk?(options[walkReviewKey]||(preset.id==='03-walk'?walkSixthReview(images,(w,h)=>stageCanvas(ctx,w,h)):null)):null;
+  const review=scene===walk?(options[walkReviewKey]||(preset.id==='03-walk'&&!walkMenImages(images)?walkSixthReview(images,(w,h)=>stageCanvas(ctx,w,h)):null)):null;
   if(review)scene(ctx,baseW,baseH,adjusted,t,model,images,preset,review);
   else scene(ctx,baseW,baseH,adjusted,t,model,images,preset);
  }finally{

@@ -122,8 +122,8 @@ def build_presets(destination):
             manifest['assets'] = ['sunset-water.jpg']
             manifest['status'] = 'three separate animated water pools with original generated diffuse texture'
         elif scene == 'walk':
-            manifest['assets'] = ["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp","walk-sixth-0.png","walk-sixth-1.png","walk-sixth-2.png","walk-sixth-3.png","walk-sixth-expression.png"]
-            manifest['status'] = 'six distinct original anime identities; independent sixth character with 96 measured gait phases, eight expression states, independent blink/gaze and retained legacy fallback; independent bidirectional parallax and editable lyrics'
+            manifest['assets'] = ["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp","walk-sixth-0.png","walk-sixth-1.png","walk-sixth-2.png","walk-sixth-3.png","walk-sixth-expression.png","walk-male-1.webp","walk-male-2.webp"]
+            manifest['status'] = 'seven distinct original anime identities; two new independently articulated walkers with 120 prepared phases each, measured shoe contacts and retained legacy fallback; independent bidirectional parallax and editable lyrics'
         elif scene == 'hud':
             manifest['assets'] = ['hud-generated.jpg']
             manifest['status'] = 'original generated concert portrait with live atmospheric and spectral animation'
