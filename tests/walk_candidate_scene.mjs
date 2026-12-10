@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -48,6 +48,31 @@ export async function verifyWalkCandidateScene(){
   }
   assert(improved>3000,'both directions of frame rounding exercised');
   assert(walkMenSpeed(n)>0);assert.equal(walkMenFrameSample(NaN,n),null);
+ }
+ // Check the contact profile on both sides of heel strike and toe off.
+ // Acceleration converges to the same value as the stance, without
+ // changing the original support length or nominal gait period.
+ for(const t of [0,.62]){
+  const h=1e-6,a=menStepProfile(t-2*h),b=menStepProfile(t-h),c=menStepProfile(t),d=menStepProfile(t+h),e=menStepProfile(t+2*h);
+  for(const key of ['x','lift','footAngle']){
+   const left=(a[key]-2*b[key]+c[key])/(h*h),right=(c[key]-2*d[key]+e[key])/(h*h);
+   assert(Math.abs(left-right)<.8,'no contact acceleration step: '+key);
+   assert(Math.abs((c[key]-b[key])/h-(d[key]-c[key])/h)<.005);
+  }
+ }
+ for(let i=0;i<=2400;i++){
+  const phase=i/2400,p=menStepProfile(phase),q=menStepProfile(phase+1);
+  assert(Math.abs(p.x-q.x)<1e-9&&Math.abs(p.lift-q.lift)<1e-9&&Math.abs(p.footAngle-q.footAngle)<1e-9);
+  assert(p.lift>=0&&p.lift<20&&p.footAngle>=-.28-1e-9&&p.footAngle<=.30+1e-9);
+  if(p.stance)assert(Math.abs(p.x-64*(p.phase/.62-.5))<1e-9&&p.lift===0);
+ }
+ for(let n=0;n<2;n++)for(let i=0;i<=960;i++){
+  const p=menPose(MEN[n],i*1.12/960/(n?.93:1),n),j=menArmJoints(n,p),m=menArmMesh(n,p),base=menTextureMesh(MEN_MESH_MASKS[n].arm,j,18,.9);
+  assert(m&&m.triangles.every(t=>!t.folded)&&Number.isFinite(m.wristAngle)&&Math.abs(m.wristAngle)<=.073+1e-9);
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  for(let row=0;row<3;row++)assert.deepEqual(m.dest[row],base.dest[row]);
+  assert(dist(m.dest[3][1],j[2])<1e-9);
+  for(let row=3;row<5;row++)for(let k=0;k<3;k++)assert(Math.abs(dist(m.dest[row][k],j[2])-dist(base.dest[row][k],j[2]))<1e-8);
  }
  const periodicKeys=[0,.09,.32,.63,.83,1],periodicValues=[[0,2],[4,1],[6,-2],[2,-4],[-2,0],[0,2]],periodic=walkPeriodicTrack(periodicKeys,periodicValues);
  for(let i=0;i<periodicKeys.length;i++)assert.deepEqual(walkPeriodicSample(periodic,periodicKeys[i]),periodicValues[i]);

@@ -23,12 +23,28 @@ const SOLES=[
 ];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},PERIOD=1.12,STANCE=.62,TRAVEL=64;
 const rateOf=i=>i===0?1:.93,offsetOf=i=>i===0?0:.31;
-function stepAt(t,side){const f=t/PERIOD+side*.5,phase=f-Math.floor(f),stance=phase<STANCE,q=stance?phase/STANCE:(phase-STANCE)/(1-STANCE);return {phase,stance,lift:stance?0:15*Math.sin(Math.PI*q)**2*(1+.27*Math.sin(2*Math.PI*q)),footAngle:stance?-.28*(1-smooth(q/.23))+.30*smooth((q-.74)/.26):.30*(1-smooth(q/.52))-.28*smooth((q-.57)/.43)};}
+// Remove acceleration jumps at the ends of the original cubic, without
+// changing its central trajectory or the stance speed. The correction and
+// its first two derivatives vanish at the inner edge of the short window.
+function contactEase(q){
+ q=clamp(q,0,1);const w=.16;
+ if(q<w)return smooth(q)-3*q*q*(1-q/w)**3;
+ if(q>1-w){const r=1-q;return smooth(q)+3*r*r*(1-r/w)**3;}
+ return smooth(q);
+}
+export function menStepProfile(phase){
+ phase=phase-Math.floor(phase);const stance=phase<STANCE,q=stance?phase/STANCE:(phase-STANCE)/(1-STANCE);
+ const v=TRAVEL*(1-STANCE)/STANCE;
+ const x=stance?TRAVEL*(q-.5):TRAVEL/2+v*q-(TRAVEL+v)*contactEase(q);
+ const edge=Math.min(q,1-q),lift=stance?0:15*Math.sin(Math.PI*q)**2*(1+.27*Math.sin(2*Math.PI*q))*(edge<.16?1-(1-edge/.16)**3:1);
+ const footAngle=stance?-.28*(1-contactEase(q/.23))+.30*contactEase((q-.74)/.26):.30*(1-contactEase(q/.52))-.28*contactEase((q-.57)/.43);
+ return {phase,stance,lift,footAngle,x};
+}
+function stepAt(t,side){return menStepProfile(t/PERIOD+side*.5);}
 function rotate(p,a){return [p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)]}
 function lengths(l){return [len(l.j[0],l.j[1]),len(l.j[1],l.j[2])]}
 function footTarget(def,leg,step,index,side,scale){
- const floor=def.height-2,q=step.stance?step.phase/STANCE:(step.phase-STANCE)/(1-STANCE);
- const x=step.stance?TRAVEL*(q-.5):TRAVEL/2-TRAVEL*smooth(q)+TRAVEL*(1-STANCE)/STANCE*q*(1-q)*(1-2*q);
+ const floor=def.height-2,x=step.x;
  const points=SOLES[index][side],toe=points[0],heel=points.at(-1);
  const base=-Math.atan2(heel[1]-toe[1],heel[0]-toe[0]),angle=-step.footAngle+base;
  const offset=p=>[p[0]-leg.j[2][0],p[1]-leg.j[2][1]],flat=points.map(p=>rotate(offset(p),base)),sole=points.map(p=>rotate(offset(p),angle));
@@ -154,6 +170,19 @@ export function menArmJoints(index,p){
  const wrist=add(elbow,rotate(sub(src[2],src[1]),p.armAngle+bend));
  return [shoulder,elbow,wrist];
 }
+// The visible hand follows the forearm, with a small delayed wrist
+// rotation. Rotate the wrist section and the distal hand as one connected
+// part; keep the elbow, shoulder and hand length fixed. The original source
+// pixels remain intact, and uncertain mesh geometry retains the old route.
+export function menArmMesh(index,p){
+ const src=MEN_MESH_MASKS[index]?.arm;if(!src||!p)return null;
+ const joints=menArmJoints(index,p),mesh=menTextureMesh(src,joints,18,.9);
+ if(!mesh)return null;
+ const phase=2*Math.PI*p.phase/PERIOD,angle=.055*Math.sin(phase-.42+index*.35)-.018*Math.sin(2*phase-.9+index*.35);
+ const wrist=joints[2],dest=mesh.dest.map((row,i)=>i<3?row:row.map(v=>add(wrist,rotate(sub(v,wrist),angle))));
+ const triangles=makeTriangles(mesh.source,dest);
+ return triangles.every(t=>!t.folded)?{...mesh,dest,triangles,wristAngle:angle}:mesh;
+}
 export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
@@ -162,7 +191,7 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
   const masks=MEN_MESH_MASKS[index];
   legDraw(c,img,d.back,p.back,masks.back);legDraw(c,img,d.front,p.front,masks.front);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
-  if(!drawTextureMesh(c,img,d.arm.poly,menTextureMesh(masks.arm,menArmJoints(index,p),18,.9)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
+  if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
   const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
   for(const b of menUpperBands(index,p)){
    c.save();try{
