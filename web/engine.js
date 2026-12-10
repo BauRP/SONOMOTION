@@ -3039,6 +3039,19 @@ export function walkArtSolveSingleLeg(joints,ankle,limit=4){
 // In-between ankle/knee registration using adjacent authored drawings.
 // Only compatible, separately visible legs are eligible. No alpha blending,
 // synthetic extra shoe, or assumption about an occluded anatomical side.
+// Distribute the registered gap between two independently bounded
+// drawings. At their switch, use any spare safe movement in the other
+// drawing; at the original time keys keep that drawing unchanged.
+// This reduces the attainable position gap before the limb-length solver.
+export function walkArtBridgeAxis(delta,u,firstLimit,secondLimit){
+ if(![delta,u,firstLimit,secondLimit].every(Number.isFinite))return null;
+ u=clamp(u);const d=Math.abs(delta),sign=Math.sign(delta),a=Math.max(0,firstLimit),b=Math.max(0,secondLimit);
+ let first=Math.min(d*u,a),second=Math.min(d*(1-u),b);
+ const gap=Math.max(0,d-first-second),transfer=4*u*(1-u);
+ first+=Math.min(a-first,gap)*transfer;
+ second+=Math.min(b-second,gap)*transfer;
+ return [sign*first,-sign*second];
+}
 export function walkArtSwingBridge(time,kind,pose,split,getSplit){
  const gait=walkArtGait(kind);
  if(!gait||pose?.soles?.length!==1||!split?.joints||typeof getSplit!=='function'||!Number.isFinite(time))return null;
@@ -3075,8 +3088,26 @@ export function walkArtSwingBridge(time,kind,pose,split,getSplit){
  // original conservative MoCap route instead of stretching the source.
  if(!ankle||Math.abs(ankle[0])>18||Math.abs(ankle[1])>14||
     (knee&&(Math.abs(knee[0])>14||Math.abs(knee[1])>10)))return null;
- const u=walkSmooth((q-a.at)/(b.at-a.at)),weight=currentFirst?u:1-u;
- return {ankle:ankle.map(v=>v*weight),knee:knee?.map(v=>v*weight)??null};
+ const u=walkSmooth((q-a.at)/(b.at-a.at));
+ // For bent legs the coupled knee/ankle IK may amplify an independent
+ // axis redistribution. Retain the old two-link route for those pairs.
+ if(knee){const weight=currentFirst?u:1-u;return {ankle:ankle.map(v=>v*weight),knee:knee.map(v=>v*weight)};}
+ // Both callers must use the same ordered pair and directional limits.
+ // The remaining knee/ankle constraint and IK still run after this bridge.
+ const first=currentFirst?split:next,second=currentFirst?next:split;
+ const firstPose=currentFirst?pose:other,secondPose=currentFirst?other:pose;
+ const limits=(p,s,key,axis,sign)=>{
+  if(axis===0)return Math.min(4,Math.floor(s.width/2)-2);
+  if(key==='knee')return 2;
+  if(sign<=0)return 3;
+  return Number.isFinite(s.ankleY)?clamp(p.ground-s.ankleY-2,0,3):0;
+ };
+ const shared=(v,key)=>v?.map((d,axis)=>{
+  const gap=currentFirst?d:-d,sign=Math.sign(gap);
+  const pair=walkArtBridgeAxis(gap,u,limits(firstPose,first,key,axis,sign),limits(secondPose,second,key,axis,-sign));
+  return pair[currentFirst?0:1];
+ })??null;
+ return {ankle:shared(ankle,'ankle'),knee:shared(knee,'knee')};
 }
 export function walkArtSwingAdjustments(time,kind,pose,split,bridge=null){
  const gait=walkArtGait(kind);

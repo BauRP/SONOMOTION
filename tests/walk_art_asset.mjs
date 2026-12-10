@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -516,7 +516,20 @@ export async function loadWalkArt(base,preset){
      assert(l.every((v,j)=>Math.abs(v-r[j])<1e-5));
     }
    }
-   // A pair of separately visible source legs shares a registered target
+   // The safe correction budget can differ between adjacent drawings.
+  // At the switch, use all reachable registration without exceeding
+  // either cap; original source keys stay exactly unchanged.
+  for(const delta of [-12,-7,-4,0,4,7,12])for(const a of [0,1,3,4])for(const b of [0,1,3,4]){
+   const pair=walkArtBridgeAxis(delta,.5,a,b);
+   assert(Math.abs(pair[0])<=a+1e-9&&Math.abs(pair[1])<=b+1e-9);
+   assert(Math.abs(Math.abs(delta-pair[0]+pair[1])-Math.max(0,Math.abs(delta)-a-b))<1e-8);
+   assert.equal(Math.abs(walkArtBridgeAxis(delta,0,a,b)[0]),0);
+   assert.equal(Math.abs(walkArtBridgeAxis(delta,1,a,b)[1]),0);
+  }
+  const distributed=walkArtBridgeAxis(4,.5,1,4);
+  assert.deepEqual(distributed,[1,-3]);
+  assert.equal(walkArtBridgeAxis(NaN,.5,1,4),null);
+  // A pair of separately visible source legs shares a registered target
    // at its drawing switch; incompatible contours must not be morphed.
    const half=66/131,entries=walkArtGait(k).halves[0].entries;
    const A=entries[1],B=entries[2],ta=A.at*half*1.12,tb=B.at*half*1.12,mid=(ta+tb)/2;
@@ -531,6 +544,15 @@ export async function loadWalkArt(base,preset){
    const ba=walkArtSwingBridge(mid,k,pa,sa,()=>sb),bb=walkArtSwingBridge(mid,k,pb,sb,()=>sa);
    assert(ba&&bb);assert(ba.ankle.every((v,i)=>Math.abs(v+bb.ankle[i])<1e-7));
    assert(Math.abs(ba.ankle[0]-2)<1e-7&&Math.abs(ba.ankle[1]-1)<1e-7);
+   const wide=makeSplit(pb,7,2),narrow={...sa,width:10};
+   const na=walkArtSwingBridge(mid,k,pa,narrow,()=>wide),nb=walkArtSwingBridge(mid,k,pb,wide,()=>narrow);
+   assert(na&&nb&&Math.abs(na.ankle[0]-3)<1e-7&&Math.abs(nb.ankle[0]+4)<1e-7);
+   assert(Math.abs(7-na.ankle[0]+nb.ankle[0])<1e-7);
+   const bentA={...narrow,kneeY:200,joints:{...narrow.joints,knee:[narrow.joints.ankle[0]+8,200]}};
+   const bentB={...wide,kneeY:200,joints:{...wide.joints,knee:[wide.joints.ankle[0]+8,200]}};
+   const ca=walkArtSwingBridge(mid,k,pa,bentA,()=>bentB),cb=walkArtSwingBridge(mid,k,pb,bentB,()=>bentA);
+   assert(ca&&cb&&ca.knee&&cb.knee);
+   assert(Math.abs(ca.ankle[0]-3.5)<1e-7&&Math.abs(cb.ankle[0]+3.5)<1e-7,'coupled knee keeps previous route');
    assert.equal(walkArtSwingBridge(mid,k,pa,sa,()=>({...sb,swing:0})),null);
    assert.equal(walkArtSwingBridge(mid,k,pa,sa,()=>null),null);
    assert.equal(walkArtSwingBridge(mid,k,pa,sa,()=>({...sb,joints:{...sb.joints,ankle:[0,0]}})),null);
