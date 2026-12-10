@@ -3322,8 +3322,98 @@ export function walkArtHeadBlend(first,second,u,currentFirst){
  const w=walkSmooth(clamp(u)),source=currentFirst?A:B,scale=A.map((v,i)=>(v+(B[i]-v)*w)/source[i]);
  return {left:scale[0],right:scale[1],up:scale[2]};
 }
+// Interpolate actual source contours rather than dissolving two drawings.
+// The central torso and a verified detached swing leg are independent
+// regions. Their fixed attachments are never stretched by this layer.
+function walkArtContourRow(rgba,y,pivot,belongs){
+ if(!Number.isInteger(y)||y<0||y>=260)return null;
+ const solid=x=>x>=0&&x<160&&rgba[(y*160+x)*4+3]>=128&&(!belongs||belongs(x,y));
+ let lo=Math.round(pivot),hi=lo;
+ if(!solid(lo))return null;
+ while(solid(lo-1))lo--;while(solid(hi+1))hi++;
+ if(hi-lo+1<6||hi-lo+1>78||lo>=pivot-2||hi<=pivot+2)return null;
+ return {y,center:pivot,left:pivot-lo+.5,right:hi-pivot+.5};
+}
+export function walkArtTorsoShape(rgba,pivot){
+ if(!rgba||rgba.length!==160*260*4||!Number.isFinite(pivot)||pivot<20||pivot>140)return null;
+ const rows=[76,88,100,112].map(y=>walkArtContourRow(rgba,y,pivot));
+ if(rows.some(v=>!v||v.left+v.right<20))return null;
+ return {rows};
+}
+export function walkArtLegWidthShape(rgba,split){
+ const j=split?.joints;
+ if(!rgba||rgba.length!==160*260*4||!j||![0,1].includes(split.swing)||split.width<10)return null;
+ if(split.layered&&(!split.labels||!split.ids))return null;
+ const points=[j.root,...(j.knee?[j.knee]:[]),j.ankle],rows=[];
+ const belongs=(x,y)=>split.layered?split.labels[(y-split.origin)*160+x]===split.ids[split.swing]:(x<split.x?0:1)===split.swing;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],h=b[1]-a[1];if(h<12)return null;
+  if(i===1)rows.push({key:0,y:a[1],center:a[0],fixed:true});
+  for(const q of [.25,.5,.75]){
+   const y=Math.round(a[1]+h*q),u=(y-a[1])/h,x=a[0]+(b[0]-a[0])*u;
+   let lo=160,hi=-1,count=0;
+   for(let col=0;col<160;col++)if(belongs(col,y)&&rgba[(y*160+col)*4+3]>=128){lo=Math.min(lo,col);hi=col;count++;}
+   const center=(lo+hi)/2;
+   if(hi-lo+1<6||hi-lo+1>45||count<.9*(hi-lo+1)||Math.abs(center-x)>7)return null;
+   rows.push({key:i-1+q,y,center,left:center-lo+.5,right:hi-center+.5});
+  }
+  rows.push({key:i,y:b[1],center:b[0],fixed:true});
+ }
+ return {rows,swing:split.swing};
+}
+// Shared intermediate dimensions at both sides of a drawing switch.
+// Reject a change in topology or a large mismatch instead of pulling a
+// sleeve across the body or a free shoe toward its planted counterpart.
+export function walkArtContourBlend(a,b,u,first,leg=false){
+ if(!a||!b||!Number.isFinite(u)||a.rows.length!==b.rows.length||(leg&&a.swing!==b.swing))return null;
+ const w=walkSmooth(clamp(u)),out=[];
+ for(let i=0;i<a.rows.length;i++){
+  const p=a.rows[i],q=b.rows[i],s=first?p:q;
+  if(leg&&(p.key!==q.key||Boolean(p.fixed)!==Boolean(q.fixed)))return null;
+  if(p.fixed){out.push({...s,dl:0,dr:0});continue;}
+  if(!leg&&p.y!==q.y)return null;
+  const pair=['left','right'].map(k=>{
+   const v=p[k],n=q[k];
+   if(!Number.isFinite(v)||!Number.isFinite(n)||Math.min(v,n)<2||Math.max(v/n,n/v)>1.3||Math.abs(v-n)>(leg?3:4))return null;
+   return v+(n-v)*w-s[k];
+  });
+  if(pair.some(v=>v===null))return null;
+  out.push({...s,dl:pair[0],dr:pair[1]});
+ }
+ if(!leg){
+  const p=out[0],q=out.at(-1);
+  out.unshift({...p,y:68,dl:0,dr:0});out.push({...q,y:120,dl:0,dr:0});
+ }
+ return out.some(v=>Math.abs(v.dl)>.015||Math.abs(v.dr)>.015)?out:null;
+}
+export function walkArtContourAt(rows,y){
+ if(!rows?.length||!Number.isFinite(y))return null;
+ if(y<=rows[0].y)return {...rows[0],dl:0,dr:0};
+ if(y>=rows.at(-1).y)return {...rows.at(-1),dl:0,dr:0};
+ const i=rows.findIndex(v=>v.y>=y),a=rows[i-1],b=rows[i],u=(y-a.y)/(b.y-a.y);
+ const mix=(x,z)=>x+(z-x)*u;
+ // At a fixed joint the contour scale is exactly one, independent of width.
+ const left=mix(a.left??b.left??1,b.left??a.left??1),right=mix(a.right??b.right??1,b.right??a.right??1);
+ return {y,center:mix(a.center,b.center),left,right,dl:mix(a.dl,b.dl),dr:mix(a.dr,b.dr)};
+}
+// Two exact affine triangles share the same diagonal and row boundaries.
+// For the separated leg use a uniform transverse scale about the measured
+// center. The ankle, knee, attachment and every point below the ankle stay
+// unchanged; the support leg is never passed to this function.
+export function walkArtContourAffines(rows,start,end,x,w){
+ const a=walkArtContourAt(rows,start),b=walkArtContourAt(rows,end);if(!a||!b||end<=start||w<=0)return [];
+ const offset=(p,z)=>{
+  const width=(p.left??1)+(p.right??1),s=(p.dl+p.dr)/width;
+  return (z-p.center)*s;
+ };
+ const A=offset(a,x),B=offset(a,x+w),C=offset(b,x),D=offset(b,x+w),h=end-start;
+ if(Math.max(Math.abs(A),Math.abs(B),Math.abs(C),Math.abs(D))<1e-8)return [];
+ const make=(sx,sy,triangle)=>({sx,sy,dx:A-sx*x-sy*start,triangle});
+ if(Math.abs((B-A)-(D-C))<1e-9)return [make((B-A)/w,(C-A)/h,0)];
+ return [make((B-A)/w,(D-B)/h,1),make((D-C)/w,(C-A)/h,2)];
+}
 function walkArtHeadTransition(time,kind,pose,cell,getCell){
- if(!cell?.headShape||!Number.isFinite(time))return null;
+ if(!cell||!Number.isFinite(time)||(!cell.headShape&&!cell.torsoShape&&!cell.legShape))return null;
  const gait=walkArtGait(kind);if(!gait)return null;
  const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span),entries=gait.halves[half].entries;
@@ -3332,40 +3422,68 @@ function walkArtHeadTransition(time,kind,pose,cell,getCell){
  const first=pose.frame===a.frame,neighbor=first?b:a;
  const other=walkArtPose((base+neighbor.at*span)*walkPeriod,kind);
  if(!other||other.frame!==neighbor.frame)return null;
- const next=getCell(other)?.headShape;if(!next)return null;
- const plan=walkArtHeadBlend(first?cell.headShape:next,first?next:cell.headShape,(q-a.at)/(b.at-a.at),first);
- if(!plan||Math.max(Math.abs(plan.left-1),Math.abs(plan.right-1),Math.abs(plan.up-1))<.003)return null;
- return {...plan,eye:walkArtEyes[kind][pose.frame],top:cell.headShape.top};
+ const next=getCell(other);if(!next)return null;
+ const u=(q-a.at)/(b.at-a.at),A=first?cell:next,B=first?next:cell;
+ const plan=walkArtHeadBlend(A.headShape,B.headShape,u,first);
+ const head=plan&&Math.max(Math.abs(plan.left-1),Math.abs(plan.right-1),Math.abs(plan.up-1))>=.003?{...plan,eye:walkArtEyes[kind][pose.frame],top:cell.headShape.top}:null;
+ const torso=walkArtContourBlend(A.torsoShape,B.torsoShape,u,first);
+ const leg=walkArtContourBlend(A.legShape,B.legShape,u,first,true);
+ return head||torso||leg?{head,torso,leg}:null;
 }
 // Reshape a single assembled silhouette, with the original face pixels
 // and expression layers attached. Taper to the unchanged neck; everything
 // below is copied pixel-for-pixel before the final depth alpha and blur.
 const walkArtHeadScratch=new WeakMap();
-function walkArtMorphHeadSurface(c,source,pose,body,plan){
- if(!plan?.eye)return source;
- const band=body.bands[0],eye=plan.eye;
- const pivot=Math.round(32+eye.x+band.shear*eye.y+band.xOffset);
- const y=Math.round(262-pose.ground+band.yOffset+eye.y*band.scaleY);
- const end=Math.round(262-pose.ground+band.yOffset+Math.min(64,eye.y+22)*band.scaleY);
- const flat=Math.min(end-1,y+7);
- if(pivot<16||pivot>208||y<12||end<=y+3||end>100||y-plan.top*plan.up<1)return source;
+function walkArtMorphHeadSurface(c,source,pose,body,morph,bands=body.bands){
+ const plan=morph?.head,torso=morph?.torso;
+ if(!plan&&!torso)return source;
  try{
   let out=walkArtHeadScratch.get(c);if(!out){out=stageCanvas(c,224,280);walkArtHeadScratch.set(c,out);}
   const g=out.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
-  const draw=(start,stop,left,right,destY=start,destH=stop-start)=>{
-   if(stop<=start||destH<=0)return;
-   const h=stop-start;
-   g.drawImage(source,0,start,pivot,h,pivot-pivot*left,destY,pivot*left,destH);
-   g.drawImage(source,pivot,start,224-pivot,h,pivot,destY,(224-pivot)*right,destH);
-  };
-  draw(0,y,plan.left,plan.right,y-y*plan.up,y*plan.up);
-  draw(y,flat,plan.left,plan.right);
-  for(let start=flat;start<end;start+=3){
-   const stop=Math.min(end,start+3),w=1-walkSmooth(((start+stop)/2-flat)/(end-flat));
-   draw(start,stop,1+(plan.left-1)*w,1+(plan.right-1)*w);
+  const copy=(a,b)=>{if(b>a)g.drawImage(source,0,a,224,b-a,0,a,224,b-a);};
+  let cursor=0;
+  if(plan?.eye){
+   const band=body.bands[0],eye=plan.eye,pivot=Math.round(32+eye.x+band.shear*eye.y+band.xOffset);
+   const y=Math.round(262-pose.ground+band.yOffset+eye.y*band.scaleY);
+   const end=Math.round(262-pose.ground+band.yOffset+Math.min(64,eye.y+22)*band.scaleY),flat=Math.min(end-1,y+7);
+   if(pivot>=16&&pivot<=208&&y>=12&&end>y+3&&end<=100&&y-plan.top*plan.up>=1){
+    const draw=(start,stop,left,right,destY=start,destH=stop-start)=>{
+     if(stop<=start||destH<=0)return;const h=stop-start;
+     g.drawImage(source,0,start,pivot,h,pivot-pivot*left,destY,pivot*left,destH);
+     g.drawImage(source,pivot,start,224-pivot,h,pivot,destY,(224-pivot)*right,destH);
+    };
+    draw(0,y,plan.left,plan.right,y-y*plan.up,y*plan.up);draw(y,flat,plan.left,plan.right);
+    for(let start=flat;start<end;start+=3){
+     const stop=Math.min(end,start+3),w=1-walkSmooth(((start+stop)/2-flat)/(end-flat));
+     draw(start,stop,1+(plan.left-1)*w,1+(plan.right-1)*w);
+    }
+    cursor=end;
+   }
   }
-  g.drawImage(source,0,end,224,280-end,0,end,224,280-end);
-  return out;
+  // Transport the measured torso outline around its own registered center.
+  // A narrow outer transition strip fixes all pixels outside the central
+  // garment, including a separated arm. No vertical shift or new alpha.
+  if(torso){
+   const project=p=>{
+    const b=bands.find(v=>p.y>=v.y&&p.y<=v.y+v.h);if(!b)return null;
+    return {...p,center:32+p.center+b.shear*p.y+b.xOffset,y:262-pose.ground+b.yOffset+p.y*b.scaleY};
+   };
+   const nodes=torso.map(project);
+   if(nodes.every(Boolean)&&nodes.every((p,i)=>!i||p.y>nodes[i-1].y)&&nodes[0].y>=cursor&&nodes.at(-1).y<160){
+    const top=Math.round(nodes[0].y),bottom=Math.round(nodes.at(-1).y);
+    copy(cursor,top);
+    for(let y=top;y<bottom;y+=4){
+     const stop=Math.min(bottom,y+4),p=walkArtContourAt(nodes,(y+stop)/2),h=stop-y;
+     if(Math.max(Math.abs(p.dl),Math.abs(p.dr))<.08){copy(y,stop);continue;}
+     const L=p.center-p.left,R=p.center+p.right;
+     const X=[0,L-6,L,p.center,R,R+6,224],Y=[0,L-6,L-p.dl,p.center,R+p.dr,R+6,224];
+     if(X.some((v,i)=>i&&v-X[i-1]<1)||Y.some((v,i)=>i&&v-Y[i-1]<1)){copy(y,stop);continue;}
+     for(let i=1;i<X.length;i++)g.drawImage(source,X[i-1],y,X[i]-X[i-1],h,Y[i-1],y,Y[i]-Y[i-1],h);
+    }
+    cursor=bottom;
+   }
+  }
+  copy(cursor,280);return out;
  }catch{return source;}
 }
 function walkArtCachedCell(c,image,kind,pose){
@@ -3373,7 +3491,7 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,measuredSupport=null,measuredGround=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,measuredSupport=null,measuredGround=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -3390,6 +3508,7 @@ function walkArtCachedCell(c,image,kind,pose){
     }catch{/* Keep the original straight split if surface creation fails. */}
    }
    if(split&&!split.layered&&pose.soles.length===1)split.joints=walkArtLegJoints(rgba,split);
+   if(split&&pose.soles.length===1)legShape=walkArtLegWidthShape(rgba,split.layered&&regions?{...regions,joints:split.joints}:split);
    if(split&&!split.layered&&pose.soles.length===2){
     split.pivots=walkArtContactAnkles(rgba,pose,split);
     const contacts=walkArtMeasuredDoubleContact(rgba,pose,split);
@@ -3405,11 +3524,12 @@ function walkArtCachedCell(c,image,kind,pose){
     forearms=walkArtForearmSurfaces(c,rgba,regions);
    }catch{/* Retain the original arm mesh. */}}
    headShape=walkArtHeadShape(rgba,walkArtEyes[kind]?.[pose.frame]);
+   torsoShape=walkArtTorsoShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1]);
    eye=walkArtEyePatch(rgba,kind,pose);
    brow=walkArtBrowPatch(rgba,kind,pose);
    mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,measuredSupport,measuredGround});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,measuredSupport,measuredGround});
  }
  return cache.get(pose.frame);
 }
@@ -3451,14 +3571,31 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
  for(const band of bands){
   // Preserve continuous transforms at band boundaries. For a verified gap
   // below the knees, use two independently translated shoe regions.
-  const rawDraw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0,part=null)=>{
+  const rawDraw=(x,w,start,end,shear=0,dx=0,vertical=0,dy=0,part=null,widthPlan=null)=>{
    if(end<=start||w<=0)return;
    const top=Math.max(0,start-1),bottom=Math.min(260,end+1),h=bottom-top;
    const offset=262-pose.ground+band.yOffset+dy;
-   const paint=()=>{
-    g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,offset);
+   const pixels=()=>{
     if(part)g.drawImage(part,x,top-feet.origin,w,h,x,top,w,h);
     else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+   };
+   const paint=()=>{
+    const mesh=widthPlan?walkArtContourAffines(widthPlan,start,end,x,w):[];
+    if(!mesh.length){g.setTransform(1,0,band.shear+shear,band.scaleY+vertical,32+band.xOffset+dx,offset);pixels();return;}
+    for(const v of mesh){
+     g.save();try{
+      g.setTransform(1+v.sx,0,band.shear+shear+v.sy,band.scaleY+vertical,32+band.xOffset+dx+v.dx,offset);
+      if(v.triangle){
+       g.beginPath();
+       // A half-pixel overlap in the source keeps the seam covered; both
+       // affine maps agree on the exact diagonal and shared strip edge.
+       if(v.triangle===1){g.moveTo(x-.5,start-.5);g.lineTo(x+w+.5,start-.5);g.lineTo(x+w+.5,end+.5);}
+       else{g.moveTo(x-.5,start-.5);g.lineTo(x+w+.5,end+.5);g.lineTo(x-.5,end+.5);}
+       g.closePath();g.clip();
+      }
+      pixels();
+     }finally{g.restore();}
+    }
    };
    {
     const rows=walkArtStripRows(start,end,band.scaleY+vertical,offset);
@@ -3489,11 +3626,12 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
     for(let i=0;i<2;i++){
      const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x;
      if(i!==feet.swing){if(part)rawDraw(x,w,start,end,0,0,0,0,part);else draw(x,w,start,end);continue;}
-     const cuts=walkArtSwingRows(feet,start,end);
+     const cuts=[...new Set([...walkArtSwingRows(feet,start,end),...(feet.widthPlan??[]).map(p=>p.y).filter(y=>y>start&&y<end)])].sort((a,b)=>a-b);
      for(let j=1;j<cuts.length;j++){
       const a=cuts[j-1],b=cuts[j],h=b-a,p=walkArtSwingOffset(feet,a),q=walkArtSwingOffset(feet,b);
       const sx=(q[0]-p[0])/h,sy=(q[1]-p[1])/h;
-      if(part)rawDraw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a,part);else draw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a);
+      if(feet.widthPlan)rawDraw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a,part,feet.widthPlan);
+      else if(part)rawDraw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a,part);else draw(x,w,a,b,sx,p[0]-sx*a,sy,p[1]-sy*a);
      }
     }
     continue;
@@ -3589,13 +3727,14 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
   const bridge=pose.soles.length===1?walkArtSwingBridge(t,identity,pose,split,other=>walkArtCachedCell(c,image,identity,other)?.split):null;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,bridge);
+  const morph=blur>1.5?null:walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
+  if(feet?.swingDelta&&morph?.leg)feet.widthPlan=morph.leg;
   const wristBridge=blur>1.5?null:walkArtArmBridge(t,identity,pose,cell?.arms,bands,other=>walkArtCachedCell(c,image,identity,other)?.arms);
   const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms,wristBridge);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
   const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights);
-  const head=blur>1.5?null:walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
-  c.drawImage(walkArtMorphHeadSurface(c,surface,pose,body,head),-112*unit,-262*unit,224*unit,280*unit);
+  c.drawImage(walkArtMorphHeadSurface(c,surface,pose,body,morph,bands),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();

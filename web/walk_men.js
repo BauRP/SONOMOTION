@@ -138,7 +138,7 @@ function sections(j,width,shrink=1,tail=.42,fixedRoot=false,source=null,shoeAngl
 const area=(a,b,c)=>cross(sub(b,a),sub(c,a));
 function makeTriangles(source,dest){
  const triangles=[];
- for(let i=0;i<source.length-1;i++)for(let k=0;k<2;k++){
+ for(let i=0;i<source.length-1;i++)for(let k=0;k<source[i].length-1;k++){
   for(const nodes of [[[i,k],[i+1,k],[i,k+1]],[[i,k+1],[i+1,k],[i+1,k+1]]]){
    const a=nodes.map(([r,c])=>source[r][c]),b=nodes.map(([r,c])=>dest[r][c]);
    triangles.push({source:a,dest:b,folded:area(...a)*area(...b)<=1e-5});
@@ -275,7 +275,7 @@ const NEAR_ARM=[
  {xs:[86,110,136],ys:[64,92,116,136,148,160],weights:[0,.35,.75,1,1,0],gain:12},
  {xs:[80,99,130],ys:[62,86,105,124,139],weights:[0,.40,1,0,0],gain:8}
 ];
-export function menNearArmMesh(index,p,band){
+export function menNearArmMesh(index,p,band,garment=false){
  const guide=NEAR_ARM[index];
  if(!guide||!p||!band||!Number.isFinite(p.armAngle)||!Number.isFinite(band.y)||!Number.isFinite(band.end)||band.end<=band.y)return null;
  const {xs,ys,weights,gain}=guide;
@@ -285,7 +285,7 @@ export function menNearArmMesh(index,p,band){
  // stride later. Only the interior fabric moves; shoulder, pocket and
  // backpack boundaries retain their authored coordinates.
  const rise=Number.isFinite(p.phase)?clamp(7*menElbowBend(p.phase/PERIOD+.5,index),-.65,.65):0;
- if(Math.abs(amount)<1e-8&&Math.abs(rise)<1e-8)return null;
+ if(!garment&&Math.abs(amount)<1e-8&&Math.abs(rise)<1e-8)return null;
  const weight=y=>{
   if(y<=ys[0]||y>=ys.at(-1))return 0;
   let i=0;while(y>ys[i+1])i++;
@@ -297,11 +297,23 @@ export function menNearArmMesh(index,p,band){
   const next=ys[i+1];if(next===undefined||weights[i]===weights[i+1])return [y];
   return [y,Math.round(y+(next-y)/3),Math.round(y+2*(next-y)/3)];
  });
- const rows=[band.y,...knots.filter(y=>y>band.y&&y<band.end),band.end];
- const source=rows.map(y=>xs.map(x=>[x,y]));
- const dest=rows.map(y=>xs.map((x,i)=>[x+(i===1?amount*weight(y):0),y+(i===1?rise*weight(y):0)]));
+ // The backpack fabric / trailing coat have separate inertia, inside the
+ // authored outline. The shoulder, sleeve control and pocket stay fixed.
+ const cloth=index===0?{x:124,top:72,peak:105,end:137,ax:1.35,ay:.62}:{x:115,top:99,peak:125,end:139,ax:1.75,ay:.75};
+ const phase=Number.isFinite(p.phase)?2*Math.PI*p.phase/PERIOD:0;
+ const flutter=cloth.ax*Math.sin(2*phase-.75+index*.6),flutterY=cloth.ay*Math.sin(2*phase-1.4+index*.4);
+ const clothWeight=y=>y<=cloth.top||y>=cloth.end?0:y<=cloth.peak?smooth((y-cloth.top)/(cloth.peak-cloth.top)):smooth((cloth.end-y)/(cloth.end-cloth.peak));
+ const columns=garment?[xs[0],xs[1],cloth.x,xs[2]]:xs;
+ const extra=garment?[cloth.top,Math.round((cloth.top+cloth.peak)/2),cloth.peak,Math.round((cloth.peak+cloth.end)/2),cloth.end]:[];
+ const rows=[band.y,...[...new Set([...knots,...extra])].filter(y=>y>band.y&&y<band.end).sort((a,b)=>a-b),band.end];
+ const source=rows.map(y=>columns.map(x=>[x,y]));
+ const dest=rows.map(y=>columns.map(x=>{
+  const arm=x===xs[1]?1:x>xs[1]&&x<xs[2]?(xs[2]-x)/(xs[2]-xs[1]):0;
+  const clothMix=garment&&x===cloth.x?clothWeight(y):0;
+  return [x+amount*weight(y)*arm+flutter*clothMix,y+rise*weight(y)*arm+flutterY*clothMix];
+ }));
  const triangles=makeTriangles(source,dest);
- return triangles.every(t=>!t.folded)?{source,dest,triangles,left:xs[0],right:xs[2],amount,rise}:null;
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,left:xs[0],right:xs[2],amount,rise,flutter,flutterY}:garment?menNearArmMesh(index,p,band,false):null;
 }
 // Offset the three clip edges outward by the same small distance.
 // The enclosing existing band clip still owns the final raster rows.
@@ -346,9 +358,25 @@ export function menHeadMesh(index,p){
  const triangles=makeTriangles(source,dest);
  return triangles.every(t=>!t.folded)?{source,dest,triangles,angle,pivot}:null;
 }
+// Only the authored hair cap above the face receives secondary motion.
+ // The eye, jaw and neck remain on the exact established head transform.
+export function menHairMesh(index,p){
+ const base=menHeadMesh(index,p),d=MEN[index];if(!base||!d)return null;
+ const phase=2*Math.PI*p.phase/PERIOD,dx=(index?.95:1.25)*Math.sin(2*phase-.85+index*.56),dy=.65*Math.sin(2*phase-1.28+index*.47);
+ const xs=[0,43,56,69,86,99,115,d.width],ys=[0,7,13,20,28,36,43,50,58];
+ const source=ys.map(y=>xs.map(x=>[x,y]));
+ const dest=source.map(row=>row.map(([x,y])=>{
+  const side=smooth((x-72)/14)*(1-smooth((x-86)/29)),weight=side*(1-smooth(y/20));
+  const a=[x+dx*weight,y+dy*weight],w=1-smooth((y-36)/22);
+  const v=add(base.pivot,rotate(sub(a,base.pivot),base.angle));
+  return [mix(a[0],v[0],w),mix(a[1],v[1],w)];
+ }));
+ const triangles=makeTriangles(source,dest);
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,angle:base.angle,pivot:base.pivot,dx,dy}:base;
+}
 function drawMenUpper(c,img,d,band,index,p){
  if(band.y===0&&band.end===58){
-  const mesh=menHeadMesh(index,p);
+  const mesh=menHairMesh(index,p);
   if(mesh&&drawTextureMesh(c,img,[[0,0],[d.width,0],[d.width,58],[0,58]],mesh))return;
  }
  const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
@@ -356,7 +384,7 @@ function drawMenUpper(c,img,d,band,index,p){
   polygon(c,d.upper);c.clip();
   polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
  };
- const mesh=menNearArmMesh(index,p,band);
+ const mesh=menNearArmMesh(index,p,band,true);
  if(!mesh){paint();return;}
  const transforms=mesh.triangles.map(t=>triangleTransform(t.source,t.dest));
  if(transforms.some(v=>!v)){paint();return;}
@@ -439,7 +467,10 @@ export function menFaceGuide(rgba,index){
    const ink=area.filter(v=>Math.abs(v.y-y)<=1&&Math.abs(v.x-x)<=2&&light(v.p)<l-25);
    if(ink.length<2||ink.length>9||!ink.some(v=>v.x!==x&&Math.abs(v.x-x)<=1&&Math.abs(v.y-y)<=1))continue;
    if(!area.some(v=>v.x<x&&light(v.p)>l-18)||!area.some(v=>v.x>x&&light(v.p)>l-18))continue;
-   const line=ink.map(v=>({x:v.x,y:v.y,rgb:v.p.slice(0,3)})),dark=center.slice(0,3);
+   const line=ink.map(v=>{
+    const nearby=area.filter(q=>q.y>v.y&&light(q.p)>l-18).sort((a,b)=>Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y));
+    return {x:v.x,y:v.y,rgb:v.p.slice(0,3),skin:nearby[0]?.p.slice(0,3)??skin};
+   }),dark=center.slice(0,3);
    const score=(l-light(center))*.45+ink.length*1.5-5*Math.abs(x-cx)-5*Math.abs(y-cy);
    if(!best||score>best.score)best={x,y,skin,dark,ink:line,score};
   }
@@ -448,12 +479,19 @@ export function menFaceGuide(rgba,index){
   return {...best,stroke:points.map(([dx,dy])=>[best.x+dx,best.y+dy])};
  };
  const eye=find(windows[0],true),mouth=find(windows[1],false);
- return eye||mouth?{eye,mouth}:null;
+ // Look for a separate eyebrow only when the eye itself was identified.
+ // A stroke touching the eyelid or a dark hair patch is not an eyebrow.
+ let brow=null;
+ if(eye){
+  const b=find([eye.x-2,eye.x+3,eye.y-7,eye.y-4,eye.x,eye.y-5],false);
+  if(b&&b.ink.every(v=>v.y<eye.y-2)&&b.ink.every(v=>pixel(v.x,v.y-1)[3]>=247))brow=b;
+ }
+ return eye||mouth?{eye,mouth,brow}:null;
 }
 // Absolute scene time, independent of gait and bass. Individual blink
 // intervals plus a small closed-mouth expression.
 export function menFaceMotion(time,index,offset=0){
- if(!MEN[index]||!Number.isFinite(time))return {blink:0,mouth:0};
+ if(!MEN[index]||!Number.isFinite(time))return {blink:0,mouth:0,brow:0};
  const t=time+(Number.isFinite(offset)?offset:0)+index*.87,phase=t-Math.floor(t/16)*16;
  let blink=0;
  for(const at of index?[2.6,6.75,10.2,14.4]:[1.8,5.9,9.35,13.7]){
@@ -462,30 +500,47 @@ export function menFaceMotion(time,index,offset=0){
  }
  const local=(t/(index?7.1:8.3)+.21)%1,q=local<0?local+1:local;
  const mouth=q>.18&&q<.64?.38*Math.sin(Math.PI*(q-.18)/.46)**2:0;
- return {blink,mouth};
+ const look=(t/(index?5.8:6.9)+.39)%1,r=look<0?look+1:look;
+ const brow=clamp(mouth*.8+(r>.28&&r<.57?.24*Math.sin(Math.PI*(r-.28)/.29)**2:0)+blink*.12,0,.55);
+ return {blink,mouth,brow};
 }
 function menPaintFeature(c,feature,amount,eye){
  if(!feature||amount<=.002)return;
  const color=v=>'rgb('+v.join(',')+')';
  c.save();try{
-  c.globalAlpha=amount;c.fillStyle=color(feature.skin);
-  for(const v of feature.ink)c.fillRect(v.x,v.y,1,1);
+  c.globalAlpha=amount;
+  for(const v of feature.ink){c.fillStyle=color(v.skin??feature.skin);c.fillRect(v.x,v.y,1,1);}
   c.globalAlpha=eye?amount:amount*.68;c.fillStyle=color(feature.dark);
   for(const [x,y] of feature.stroke)c.fillRect(x,y,1,1);
+ }finally{c.restore();}
+}
+function menPaintBrow(c,feature,amount){
+ if(!feature||amount<=.002)return;
+ const color=v=>'rgb('+v.join(',')+')';
+ c.save();try{
+  c.globalAlpha=amount;
+  for(const v of feature.ink){c.fillStyle=color(v.skin??feature.skin);c.fillRect(v.x,v.y,1,1);}
+  for(const v of feature.ink){c.fillStyle=color(v.rgb);c.fillRect(v.x,v.y-1,1,1);}
  }finally{c.restore();}
 }
 function menExpressedFrame(cache,image,index,frame,faceTime,offset){
  const guide=cache.face,surface=cache.faceSurface;if(!guide||!surface)return image;
  const motion=menFaceMotion(faceTime,index,offset);
- if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002))return image;
+ if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002)&&(!guide.brow||motion.brow<=.002))return image;
  try{
-  const d=MEN[index],p=menPose(d,walkMenFrameTime(frame,index),index),band=menUpperBands(index,p)[0],mesh=menHeadMesh(index,p);
-  if(!mesh||!band||band.y!==0||band.end!==58)return image;
+  const d=MEN[index];cache.faceTransforms??=new Array(WALK_MEN_PHASES);
+  let transform=cache.faceTransforms[frame];
+  if(!transform){
+   const p=menPose(d,walkMenFrameTime(frame,index),index),band=menUpperBands(index,p)[0],mesh=menHeadMesh(index,p);
+   if(!mesh||!band||band.y!==0||band.end!==58)return image;
+   transform=cache.faceTransforms[frame]={band,mesh:{angle:mesh.angle,pivot:mesh.pivot}};
+  }
+  const {band,mesh}=transform;
   const g=surface.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.drawImage(image,0,0);
   g.save();try{
    g.translate(CX-d.center,GROUND-d.height+2);g.transform(1,0,band.shear,band.scaleY,band.xOffset,band.yOffset);
    g.translate(...mesh.pivot);g.rotate(mesh.angle);g.translate(-mesh.pivot[0],-mesh.pivot[1]);
-   menPaintFeature(g,guide.eye,motion.blink,true);menPaintFeature(g,guide.mouth,motion.mouth,false);
+   menPaintBrow(g,guide.brow,motion.brow);menPaintFeature(g,guide.eye,motion.blink,true);menPaintFeature(g,guide.mouth,motion.mouth,false);
   }finally{g.restore();}
   return surface;
  }catch{return image;}

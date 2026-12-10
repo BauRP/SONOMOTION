@@ -4,11 +4,39 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menFaceGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ // Secondary hair and cloth move independently without changing the face
+ // transform or the garment's exterior and sleeve attachment.
+ for(let n=0;n<2;n++){
+  let hairRange=0,clothRange=0;
+  for(let i=0;i<=120;i++){
+   const p=menPose(MEN[n],i*1.12/120/(n?.93:1),n),h=menHairMesh(n,p),head=menHeadMesh(n,p);
+   assert(h&&h.triangles.every(q=>!q.folded));
+   assert.equal(h.angle,head.angle);assert.deepEqual(h.pivot,head.pivot);
+   assert.deepEqual(h.source.at(-1),h.dest.at(-1));
+   for(let row=0;row<h.source.length;row++)if(h.source[row][0][1]>=20&&h.source[row][0][1]<=36)for(let j=0;j<h.source[row].length;j++){
+    const [x,y]=h.source[row][j],dx=x-h.pivot[0],dy=y-h.pivot[1],a=h.angle;
+    assert(Math.hypot(h.dest[row][j][0]-(h.pivot[0]+dx*Math.cos(a)-dy*Math.sin(a)),h.dest[row][j][1]-(h.pivot[1]+dx*Math.sin(a)+dy*Math.cos(a)))<1e-8);
+   }
+   hairRange=Math.max(hairRange,Math.abs(h.dx));
+   const parts=menUpperBands(n,p).map(b=>menNearArmMesh(n,p,b,true));
+   for(let j=0;j<parts.length;j++){
+    const v=parts[j];if(!v)continue;
+    assert(v.triangles.every(q=>!q.folded));clothRange=Math.max(clothRange,Math.abs(v.flutter??0));
+    for(let k=0;k<v.source.length;k++){
+     assert.deepEqual(v.source[k][0],v.dest[k][0]);assert.deepEqual(v.source[k].at(-1),v.dest[k].at(-1));
+    }
+    if(j&&parts[j-1])assert.deepEqual(parts[j-1].dest.at(-1),v.dest[0]);
+   }
+  }
+  assert(hairRange>.8&&clothRange>1);
+  let brow=0;for(let i=0;i<320;i++)brow=Math.max(brow,menFaceMotion(i*.05,n).brow);assert(brow>.2&&brow<=.55);
+ }
+
  for(let n=0;n<2;n++){
   const d=MEN[n],rgba=new Uint8ClampedArray(d.width*d.height*4),paint=(x,y,v)=>rgba.set([v,v,v,255],(y*d.width+x)*4);
   for(let y=16;y<39;y++)for(let x=50;x<70;x++)paint(x,y,215);
