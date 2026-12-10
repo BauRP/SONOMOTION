@@ -98,6 +98,23 @@ export async function verifyWalkCandidateScene(){
   assert(p.lift>=0&&p.lift<20&&p.footAngle>=-.28-1e-9&&p.footAngle<=.30+1e-9);
   if(p.stance)assert(Math.abs(p.x-64*(p.phase/.62-.5))<1e-9&&p.lift===0);
  }
+ // The two feet use distinct measured lift shapes, but never alter contact
+ // speed, rolling shoe angles or the planted sole's reference.
+ for(let n=0;n<2;n++)for(let side=0;side<2;side++){
+  let diff=0;
+  for(let i=0;i<=1200;i++){
+   const phase=i/1200,p=menStepProfile(phase,n,side),base=menStepProfile(phase),next=menStepProfile(phase+1,n,side);
+   assert(p.stance===base.stance&&p.x===base.x&&p.footAngle===base.footAngle);
+   assert(Math.abs(p.lift-next.lift)<1e-8&&p.lift>=0&&Math.abs(p.lift-base.lift)<.5);
+   if(p.stance)assert.equal(p.lift,0);
+   diff+=Math.abs(p.lift-base.lift);
+  }
+  assert(diff>10);
+  for(const phase of [0,.62,...Array.from({length:11},(_,i)=>.62+.38*(i+1)/12)]){
+   const h=1e-7,p=menStepProfile(phase,n,side),l=menStepProfile(phase-h,n,side),r=menStepProfile(phase+h,n,side);
+   assert(Math.abs((p.lift-l.lift)/h-(r.lift-p.lift)/h)<.01);
+  }
+ }
  for(let n=0;n<2;n++)for(let i=0;i<=960;i++){
   const p=menPose(MEN[n],i*1.12/960/(n?.93:1),n),j=menArmJoints(n,p),m=menArmMesh(n,p),base=menTextureMesh(MEN_MESH_MASKS[n].arm,j,18,.9);
   assert(m&&m.triangles.every(t=>!t.folded)&&Number.isFinite(m.wristAngle)&&Math.abs(m.wristAngle)<=.073+1e-9);

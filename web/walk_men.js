@@ -32,11 +32,24 @@ function contactEase(q){
  if(q>1-w){const r=1-q;return smooth(q)+3*r*r*(1-r/w)**3;}
  return smooth(q);
 }
-export function menStepProfile(phase){
+// CMU 07_01.bvh: measured swing ankle height relative to support at
+// 13 half-step keys. Remove endpoint drift and transfer only the small
+// normalized left/right difference, keeping the established contact envelope.
+const MEN_LIFT_TRACKS=[[.06,.66,1.14,1.64,2.47,3.08,3.17,2.79,1.92,1.08,.42,.32,.20],[-.20,.36,.85,1.44,2.19,2.83,2.82,2.23,1.44,.48,-.06,-.06,-.15]].map(rows=>{
+ const v=rows.map((y,i)=>y-mix(rows[0],rows[12],i/12)),max=Math.max(...v);
+ return v.map(y=>y/max);
+});
+function menLiftVariation(q,index,side){
+ if(![0,1].includes(index)||![0,1].includes(side))return 0;
+ const f=clamp(q,0,1)*12,i=Math.min(11,Math.floor(f)),u=smooth(f-i);
+ const v=MEN_LIFT_TRACKS[(index+side)%2],other=MEN_LIFT_TRACKS[1-(index+side)%2];
+ return .32*mix(v[i]-other[i],v[i+1]-other[i+1],u);
+}
+export function menStepProfile(phase,identity=-1,side=-1){
  phase=phase-Math.floor(phase);const stance=phase<STANCE,q=stance?phase/STANCE:(phase-STANCE)/(1-STANCE);
  const v=TRAVEL*(1-STANCE)/STANCE;
  const x=stance?TRAVEL*(q-.5):TRAVEL/2+v*q-(TRAVEL+v)*contactEase(q);
- const edge=Math.min(q,1-q),lift=stance?0:15*Math.sin(Math.PI*q)**2*(1+.27*Math.sin(2*Math.PI*q))*(edge<.16?1-(1-edge/.16)**3:1);
+ const edge=Math.min(q,1-q),lift=stance?0:15*Math.sin(Math.PI*q)**2*(1+.27*Math.sin(2*Math.PI*q))*(edge<.16?1-(1-edge/.16)**3:1)*(1+menLiftVariation(q,identity,side));
  const footAngle=stance?-.28*(1-contactEase(q/.23))+.30*contactEase((q-.74)/.26):.30*(1-contactEase(q/.52))-.28*contactEase((q-.57)/.43);
  return {phase,stance,lift,footAngle,x};
 }
@@ -56,7 +69,7 @@ export function menArmSwing(phase,index){
  const original=-.26*Math.cos(2*Math.PI*phase)-.035*Math.sin(2*Math.PI*phase);
  return mix(original,.26*measured,.45);
 }
-function stepAt(t,side){return menStepProfile(t/PERIOD+side*.5);}
+function stepAt(t,side,index){return menStepProfile(t/PERIOD+side*.5,index,side);}
 function rotate(p,a){return [p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)]}
 function lengths(l){return [len(l.j[0],l.j[1]),len(l.j[1],l.j[2])]}
 function footTarget(def,leg,step,index,side,scale){
@@ -78,7 +91,7 @@ function solveLeg(leg,hip,target){
 // Both legs attach to the same pelvis; lower it before IK rather than
 // stretching either leg. Preserve a flexion reserve near full extension.
 export function menPose(def,t,index){
- const phase=t*rateOf(index)+offsetOf(index),a=stepAt(phase,0),b=stepAt(phase,1);
+ const phase=t*rateOf(index)+offsetOf(index),a=stepAt(phase,0,index),b=stepAt(phase,1,index);
  const legs=[def.front,def.back],sizes=legs.map(lengths),scale=sizes.flat().reduce((s,v)=>s+v,0)/170;
  const targets=[footTarget(def,legs[0],a,index,0,scale),footTarget(def,legs[1],b,index,1,scale)];
  const px=def.hip[0]-.6*Math.sin(4*Math.PI*phase/PERIOD),off=legs.map(l=>[l.j[0][0]-def.hip[0],l.j[0][1]-def.hip[1]]);

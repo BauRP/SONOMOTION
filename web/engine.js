@@ -3060,11 +3060,23 @@ export function walkArtSolveSingleLeg(joints,ankle,limit=4){
 export function walkArtBridgeAxis(delta,u,firstLimit,secondLimit){
  if(![delta,u,firstLimit,secondLimit].every(Number.isFinite))return null;
  u=clamp(u);const d=Math.abs(delta),sign=Math.sign(delta),a=Math.max(0,firstLimit),b=Math.max(0,secondLimit);
- let first=Math.min(d*u,a),second=Math.min(d*(1-u),b);
- const gap=Math.max(0,d-first-second),transfer=4*u*(1-u);
- first+=Math.min(a-first,gap)*transfer;
- second+=Math.min(b-second,gap)*transfer;
- return [sign*first,-sign*second];
+ // Preserve the previous optimal split at the actual drawing switch,
+ // but avoid min/clamp velocity corners on either side. The paired cubic
+ // control points lie inside the same convex correction budget, so the
+ // curves cannot overshoot a limit or the registered gap.
+ let first=Math.min(d*.5,a),second=Math.min(d*.5,b);
+ const gap=Math.max(0,d-first-second);
+ first+=Math.min(a-first,gap);second+=Math.min(b-second,gap);
+ const start=Math.min(d,b),end=Math.min(d,a);
+ if(u===0)return [0,-sign*start];
+ if(u===1)return [sign*end,0];
+ if(u===.5)return [sign*first,-sign*second];
+ const v=2*Math.max(0,Math.min(first,end-first,start-second,second));
+ const left=u<.5,t=left?2*u:2*u-1,k=1-t;
+ const c0=k*k*k,c1=3*k*k*t,c2=3*k*t*t,c3=t*t*t;
+ const f=left?c1*first/3+c2*(first-v/6)+c3*first:c0*first+c1*(first+v/6)+c2*(end-(end-first)/3)+c3*end;
+ const s=left?c0*start+c1*(start+(second-start)/3)+c2*(second+v/6)+c3*second:c0*second+c1*(second-v/6)+c2*second/3;
+ return [sign*f,-sign*s];
 }
 export function walkArtSwingBridge(time,kind,pose,split,getSplit){
  const gait=walkArtGait(kind);

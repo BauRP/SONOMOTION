@@ -562,6 +562,35 @@ export async function loadWalkArt(base,preset){
    assert.equal(Math.abs(walkArtBridgeAxis(delta,0,a,b)[0]),0);
    assert.equal(Math.abs(walkArtBridgeAxis(delta,1,a,b)[1]),0);
   }
+ // Smooth paired correction: exact original switch, no overshoot, continuous
+ // velocity and unchanged support budgets across asymmetric limits.
+ {
+  const previous=(d,u,a,b)=>{
+   let f=Math.min(d*u,a),s=Math.min(d*(1-u),b);
+   const gap=Math.max(0,d-f-s),w=4*u*(1-u);
+   return [f+Math.min(a-f,gap)*w,s+Math.min(b-s,gap)*w];
+  };
+  let before=0,after=0;
+  for(const d of [.25,1,2,4,7,12])for(const a of [0,.5,1,3,4])for(const b of [0,.5,1,3,4]){
+   let last=[0,Math.min(d,b)];
+   const at=u=>{const [f,s]=walkArtBridgeAxis(d,u,a,b);return [f,-s];};
+   const mid=at(.5),oldMid=previous(d,.5,a,b);
+   assert(mid.every((v,j)=>Math.abs(v-oldMid[j])<1e-9));
+   const h=1e-6,l=at(.5-h),r=at(.5+h);
+   assert(mid.every((v,j)=>Math.abs((v-l[j])/h-(r[j]-v)/h)<.001));
+   for(let i=0;i<=100;i++){
+    const u=i/100,p=at(u);
+    assert(p[0]>=-1e-9&&p[1]>=-1e-9&&p[0]<=a+1e-9&&p[1]<=b+1e-9&&p[0]+p[1]<=d+1e-9);
+    assert(p[0]>=last[0]-1e-9&&p[1]<=last[1]+1e-9);
+    const neg=walkArtBridgeAxis(-d,u,a,b);assert(Math.abs(neg[0]+p[0])<1e-9&&Math.abs(neg[1]-p[1])<1e-9);
+    last=p;
+    if(i>0&&i<100){const j=i<=50?0:1,f=fn=>fn(u+.01)[j]-2*fn(u)[j]+fn(u-.01)[j];
+     before+=f(q=>previous(d,q,a,b))**2;after+=f(at)**2;
+    }
+   }
+  }
+  assert(after<before*.3);
+ }
   const distributed=walkArtBridgeAxis(4,.5,1,4);
   assert.deepEqual(distributed,[1,-3]);
   assert.equal(walkArtBridgeAxis(NaN,.5,1,4),null);
