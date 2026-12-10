@@ -356,6 +356,41 @@ export async function loadWalkArt(base,preset){
    }
   }
  }
+ // Softer real-plan arm meshes preserve joint anchors, the torso
+ // centre and destination continuity without folding the combined mesh.
+ for(let k=0;k<6;k++){
+  const mask=new Uint8ClampedArray(160*260*4).fill(255);
+  let before=0,after=0;
+  for(let i=0;i<=480;i++){
+   const t=i*1.12/480,p=walkArtPose(t,k),body=walkArtBodyPlan(t,k,p),bands=walkArtSleeveBands(t,k,p,body),visible=walkArtArmVisibility(mask,k,p);
+   const bridge=walkArtArmBridge(t,k,p,visible,bands,q=>walkArtArmVisibility(mask,k,q));
+   const plan=walkArtArmPlan(t,k,p,visible,bridge);if(!plan)continue;
+   const prior={...plan,smoothArms:false};
+   for(const a of plan.arms.filter(Boolean))for(const y of [plan.top,a.elbowY,a.y,plan.bottom]){
+    for(const x of [0,plan.pivot,160]){
+     // Only compare anchors on their own side; the other side may be
+     // in the middle of its interpolation interval.
+     if(x===plan.pivot||plan.arms[x===0?0:1]===a){
+      assert(Math.abs(walkArtArmOffset(plan,x,y)-walkArtArmOffset(prior,x,y))<1e-8);
+      assert(Math.abs(walkArtArmVertical(plan,x,y)-walkArtArmVertical(prior,x,y))<1e-8);
+     }
+    }
+   }
+   for(const b of bands){
+    const start=Math.max(b.y,plan.top),end=Math.min(b.y+b.h,plan.bottom);if(end<=start)continue;
+    for(const m of walkArtArmMesh(plan,start,end)){
+     const det=(1+m.sx)*(b.scaleY+m.vy)-(b.shear+m.sy)*m.vx;
+     assert(det>.55&&det<1.6);
+    }
+   }
+   // Sample the ideal offset along the outer edge at equal source rows.
+   for(const x of [0,160])for(let y=plan.top+1;y<plan.bottom;y++){
+    const kink=q=>[walkArtArmOffset,walkArtArmVertical].reduce((sum,fn)=>sum+(fn(q,x,y-1)-2*fn(q,x,y)+fn(q,x,y+1))**2,0);
+    before+=kink(prior);after+=kink(plan);
+   }
+  }
+  assert(after<before);
+ }
  // Only a disappearing expression is faded; the blink remains independent.
  for(let k=0;k<6;k++){
   const gait=walkArtGait(k),all={eye:true,brow:true,mouth:true};

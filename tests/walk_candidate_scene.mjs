@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menArmSwing,menElbowBend,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menArmSwing,menElbowBend,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -144,6 +144,26 @@ export async function verifyWalkCandidateScene(){
    for(let j=1;j<parts.length;j++)if(parts[j-1]&&parts[j])assert.deepEqual(parts[j-1].dest.at(-1),parts[j].dest[0]);
   }
   assert(lo<-1&&hi>1&&riseLo<-.3&&riseHi>.3);
+ }
+ // The face/hair turn as a rigid plane, then the neck blends to a
+ // common unchanged shoulder boundary. All geometry is periodic.
+ for(let n=0;n<2;n++){
+  let lo=Infinity,hi=-Infinity;
+  const d=MEN[n],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  for(let i=0;i<=960;i++){
+   const t=i*1.12/960/(n?.93:1),p=menPose(d,t,n),m=menHeadMesh(n,p);
+   assert(m&&m.triangles.every(v=>!v.folded));
+   assert(Math.abs(m.angle)<=.032&&Math.abs(m.angle-menHeadAngle(p.phase/1.12+1,n))<1e-9);
+   lo=Math.min(lo,m.angle);hi=Math.max(hi,m.angle);
+   for(let j=0;j<3;j++)assert.deepEqual(m.source.at(-1)[j],m.dest.at(-1)[j]);
+   const a=m.source.slice(0,2).flat(),b=m.dest.slice(0,2).flat();
+   for(let j=0;j<a.length;j++)for(let k=j+1;k<a.length;k++)assert(Math.abs(dist(a[j],a[k])-dist(b[j],b[k]))<1e-8);
+  }
+  assert(hi-lo>.038);
+  for(let i=0;i<=24;i++){
+   const t=i/24,h=1e-7,v=menHeadAngle(t,n);
+   assert(Math.abs((v-menHeadAngle(t-h,n))/h-(menHeadAngle(t+h,n)-v)/h)<.001);
+  }
  }
  // Stabilize the head through the shoulder chain rather than stretching
  // the neck alone. Preserve real head movement and all lower-body joints.

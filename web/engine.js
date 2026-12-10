@@ -2192,13 +2192,17 @@ export function walkArtArmPlan(time,kind,pose,visible,bridge=null){
    elbowV:rise(riseElbow,Math.max(12,distance*.72)),wristV:rise(riseWrist,distance)};
  });
  if(!arms.some(Boolean))return null;
- return {pivot,top,bottom,arms,weight:motionSafe?weight:0,knots:[...new Set([top,bottom,...arms.filter(Boolean).flatMap(a=>[a.elbowY,a.y])])].sort((a,b)=>a-b)};
+ return {pivot,top,bottom,arms,smoothArms:true,weight:motionSafe?weight:0,knots:[...new Set([top,bottom,...arms.filter(Boolean).flatMap(a=>[a.elbowY,a.y])])].sort((a,b)=>a-b)};
 }
 function walkArtArmAxis(plan,x,y,vertical){
  if(!plan||y<=plan.top||y>=plan.bottom||!Number.isFinite(x)||!Number.isFinite(y))return 0;
  const side=x<plan.pivot?0:1,a=plan.arms[side];if(!a||y>= (a.stopY??plan.bottom))return 0;
  const elbow=vertical?a.elbowV:a.elbow,wrist=vertical?a.wristV:a.wrist;
- const edge=y<=a.elbowY?elbow*(y-plan.top)/(a.elbowY-plan.top):y<=a.y?elbow+(wrist-elbow)*(y-a.elbowY)/(a.y-a.elbowY):wrist*(plan.bottom-y)/(plan.bottom-a.y);
+ // Keep the exact shoulder, elbow, wrist and hip anchors. On real
+ // motion plans soften the local cloth shear rather than stretching
+ // a detached arm or altering its anatomical target.
+ const shape=u=>plan.smoothArms?.45*u+.55*walkSmooth(u):u;
+ const edge=y<=a.elbowY?elbow*shape((y-plan.top)/(a.elbowY-plan.top)):y<=a.y?elbow+(wrist-elbow)*shape((y-a.elbowY)/(a.y-a.elbowY)):wrist*shape((plan.bottom-y)/(plan.bottom-a.y));
  const taper=Number.isFinite(a.stopY)?clamp((a.stopY-y)/Math.max(1,a.stopY-a.taperY)):1;
  return edge*taper*clamp(side?(x-plan.pivot)/(160-plan.pivot):(plan.pivot-x)/plan.pivot);
 }
@@ -2223,7 +2227,12 @@ export function walkArtArmVertical(plan,x,y){return walkArtArmAxis(plan,x,y,true
 // with the neighbouring triangle and the unmodified torso center.
 export function walkArtArmMesh(plan,start,end){
  if(!plan||end<=start)return [];
- const cuts=[start,...plan.knots.filter(y=>y>start&&y<end),end],out=[];
+ const extra=plan.smoothArms?plan.arms.filter(Boolean).flatMap(a=>{
+  const rows=[plan.top,a.elbowY,a.y,plan.bottom],cuts=[];
+  for(let i=1;i<rows.length;i++)for(const q of [.25,.75])cuts.push(Math.round(rows[i-1]+q*(rows[i]-rows[i-1])));
+  return cuts;
+ }):[];
+ const cuts=[start,...[...new Set([...plan.knots,...extra])].filter(y=>y>start&&y<end).sort((a,b)=>a-b),end],out=[];
  for(let i=1;i<cuts.length;i++){
   const y0=cuts[i-1],y1=cuts[i],h=y1-y0;
   for(const [x0,x1] of [[0,plan.pivot],[plan.pivot,160]]){

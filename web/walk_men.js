@@ -295,7 +295,44 @@ function menExpandedTriangle(points){
   return add(v,mul(add(a,b),.75/Math.max(.08,1+dot(a,b))));
  });
 }
+// CMU 07_01.bvh, centered local Head+Neck1 X rotation, 24
+// periodic samples. Transfer a restrained planar nod onto the actual
+// profile artwork; this is not a reconstructed 3D head.
+const MEN_HEAD_TRACK=[-3.246,-3.233,-3.644,-2.657,-1.633,-1.476,-.474,.685,2.919,3.275,2.39,1.686,2.336,2.991,3.15,2.606,2.427,.479,1.094,1.15,.045,-1.381,-2.786,-3.174];
+const headMean=MEN_HEAD_TRACK.reduce((a,b)=>a+b,0)/24;
+const headSlopes=MEN_HEAD_TRACK.map((v,i)=>{
+ const a=v-MEN_HEAD_TRACK[(i+23)%24],b=MEN_HEAD_TRACK[(i+1)%24]-v;
+ return a*b>0?2*a*b/(a+b):0;
+});
+export function menHeadAngle(phase,index){
+ if(!MEN[index]||!Number.isFinite(phase))return NaN;
+ const q=phase+(index?.19:0),f=(q-Math.floor(q))*24,i=Math.min(23,Math.floor(f)),j=(i+1)%24,u=f-i,u2=u*u,u3=u2*u;
+ const a=MEN_HEAD_TRACK[i],b=MEN_HEAD_TRACK[j],m=headSlopes[i],n=headSlopes[j];
+ const v=clamp((2*u3-3*u2+1)*a+(u3-2*u2+u)*m+(-2*u3+3*u2)*b+(u3-u2)*n,Math.min(a,b),Math.max(a,b));
+ return clamp((v-headMean)*(index?.40:.48)*Math.PI/180,-.032,.032);
+}
+export function menHeadMesh(index,p){
+ const d=MEN[index];if(!d||!p)return null;
+ const angle=menHeadAngle(p.phase/PERIOD,index);if(!Number.isFinite(angle))return null;
+ // The two neck pivots were located on the original profile drawings.
+ // The face and hair above row 36 rotate rigidly; the neck blends to the
+ // unchanged row 58 before the shoulder and independent sleeve begin.
+ const pivot=[index?67:68,43],xs=[0,pivot[0],d.width],ys=[0,36,43,50,58];
+ const source=ys.map(y=>xs.map(x=>[x,y]));
+ const dest=source.map(row=>row.map(v=>{
+  const w=1-smooth((v[1]-36)/22);
+  if(w===0)return v.slice();
+  const r=add(pivot,rotate(sub(v,pivot),angle));
+  return [mix(v[0],r[0],w),mix(v[1],r[1],w)];
+ }));
+ const triangles=makeTriangles(source,dest);
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,angle,pivot}:null;
+}
 function drawMenUpper(c,img,d,band,index,p){
+ if(band.y===0&&band.end===58){
+  const mesh=menHeadMesh(index,p);
+  if(mesh&&drawTextureMesh(c,img,[[0,0],[d.width,0],[d.width,58],[0,58]],mesh))return;
+ }
  const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
  const paint=()=>{
   polygon(c,d.upper);c.clip();
@@ -327,7 +364,8 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
     // Destination bands share exactly the same boundary. Round the clip
     // in source-pixel coordinates and overlap source sampling, not poses.
     const top=Math.round(b.y*b.scaleY+b.yOffset),bottom=Math.round(b.end*b.scaleY+b.yOffset);
-    c.beginPath();c.rect(-24,top,d.width+48,bottom-top);c.clip();
+    const clipTop=b.y===0?top-4:top;
+    c.beginPath();c.rect(-24,clipTop,d.width+48,bottom-clipTop);c.clip();
     c.transform(1,0,b.shear,b.scaleY,b.xOffset,b.yOffset);
     drawMenUpper(c,img,d,b,index,p);
    }finally{c.restore();}
