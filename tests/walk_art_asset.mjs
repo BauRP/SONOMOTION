@@ -331,6 +331,31 @@ export async function loadWalkArt(base,preset){
    }
   }
  }
+ // Keep compatible wrist and finger gestures live across drawing switches.
+ for(let k=0;k<6;k++){
+  const gait=walkArtGait(k);
+  for(let half=0;half<2;half++){
+   const base=half?66/131:0,span=half?65/131:66/131,entries=gait.halves[half].entries;
+   for(let i=1;i<entries.length;i++){
+    const t=(base+span*(entries[i-1].at+entries[i].at)/2)*1.12;
+    for(const sign of [-1,1]){
+     const time=t+sign*1e-7,p=walkArtPose(time,k),body=walkArtBodyPlan(time,k,p),pivot=body.source[1],visible=[[pivot-20,140],[pivot+20,140]];
+     const bridged=walkArtArmPlan(time,k,p,visible,[[0,0],[0,0]]),plain=walkArtArmPlan(time,k,p,visible);
+     assert(bridged&&bridged.arms.every(a=>a&&a.gestureWeight>.999999));
+     if(plain)assert(plain.arms.filter(Boolean).every(a=>a.gestureWeight<.001));
+     const one=walkArtArmPlan(time,k,p,visible,[[0,0],null]);
+     assert(one.arms[0].gestureWeight>.999999);
+     if(one.arms[1])assert(one.arms[1].gestureWeight<.001);
+     const x=pivot-20,regions=[{side:0,root:[x,110],y:110,wrist:[x,140],hand:{x,y:148},gap:12,digits:[]}],offset=2.8-time-k*1.83;
+     const live=walkArtForearmPlan(bridged,regions,time,k,offset),faded=walkArtForearmPlan(bridged,regions,time,k,offset,[{hand:0,digits:0}]);
+     assert(live.length===1&&faded.length===1);
+     assert(Math.hypot(...live[0].handDelta)>.6);
+     assert(Math.hypot(...faded[0].handDelta)<1e-9);
+     assert(live[0].dx===faded[0].dx&&live[0].v===faded[0].v);
+    }
+   }
+  }
+ }
  // Only a disappearing expression is faded; the blink remains independent.
  for(let k=0;k<6;k++){
   const gait=walkArtGait(k),all={eye:true,brow:true,mouth:true};

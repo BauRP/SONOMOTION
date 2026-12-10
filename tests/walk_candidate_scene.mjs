@@ -109,24 +109,24 @@ export async function verifyWalkCandidateScene(){
  // Counter-swing the visible sleeve, preserving its outer attachment
  // and the second character's hand in the pocket.
  for(let n=0;n<2;n++){
-  let lo=Infinity,hi=-Infinity;
+  let lo=Infinity,hi=-Infinity,riseLo=Infinity,riseHi=-Infinity;
   const band={y:n===0?64:62,end:n===0?160:139};
   for(let i=0;i<=960;i++){
    const p=menPose(MEN[n],i*1.12/960/(n?.93:1),n),m=menNearArmMesh(n,p,band);
    if(!m)continue;
-   lo=Math.min(lo,m.amount);hi=Math.max(hi,m.amount);
+   lo=Math.min(lo,m.amount);hi=Math.max(hi,m.amount);riseLo=Math.min(riseLo,m.rise);riseHi=Math.max(riseHi,m.rise);
    assert(m.amount*(p.armAngle+.12)<=0);
    assert(m.triangles.every(t=>!t.folded));
    for(let j=0;j<m.source.length;j++){
     assert.deepEqual(m.source[j][0],m.dest[j][0]);assert.deepEqual(m.source[j][2],m.dest[j][2]);
-    assert.equal(m.source[j][1][1],m.dest[j][1][1]);assert(Math.abs(m.source[j][1][0]-m.dest[j][1][0])<=3);
+    assert(Math.abs(m.source[j][1][1]-m.dest[j][1][1])<=.65+1e-9);assert(Math.abs(m.source[j][1][0]-m.dest[j][1][0])<=3);
     if(n===1&&m.source[j][1][1]>=124)assert.deepEqual(m.source[j][1],m.dest[j][1]);
    }
    assert.deepEqual(m.source[0],m.dest[0]);assert.deepEqual(m.source.at(-1),m.dest.at(-1));
    const parts=menUpperBands(n,p).map(b=>menNearArmMesh(n,p,b));
    for(let j=1;j<parts.length;j++)if(parts[j-1]&&parts[j])assert.deepEqual(parts[j-1].dest.at(-1),parts[j].dest[0]);
   }
-  assert(lo<-1&&hi>1);
+  assert(lo<-1&&hi>1&&riseLo<-.3&&riseHi>.3);
  }
  // Stabilize the head through the shoulder chain rather than stretching
  // the neck alone. Preserve real head movement and all lower-body joints.

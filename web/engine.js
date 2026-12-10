@@ -2183,7 +2183,12 @@ export function walkArtArmPlan(time,kind,pose,visible,bridge=null){
   const riseElbow=joint?clamp(joint[1]*.48,-1.1,1.1):clamp(-(b[k+1]-a[k+1])*6*style,-1.1,1.1)*weight;
   const riseWrist=joint?joint[1]:clamp(-(b[k+3]-a[k+3])*6*style,-1.6,1.6)*weight;
   const rise=(v,d)=>clamp(v*width/d,-2.6,2.6);
-  return {x,y,elbowY:Math.round((top+y)/2),elbow:edge(elbow,Math.max(12,distance*.72)),wrist:edge(wrist,distance),
+  // Keep compatible local gestures alive through the drawing switch.
+  // The independent hand/digit compatibility gate still fades missing details.
+  const spanToEdge=q<e.at?e.at-lo:hi-e.at;
+  const bridged=joint&&spanToEdge>1e-9?walkSmooth(Math.abs(q-e.at)/spanToEdge):0;
+  const baseWeight=motionSafe?weight:0,gestureWeight=baseWeight+(1-baseWeight)*bridged;
+  return {x,y,gestureWeight,elbowY:Math.round((top+y)/2),elbow:edge(elbow,Math.max(12,distance*.72)),wrist:edge(wrist,distance),
    elbowV:rise(riseElbow,Math.max(12,distance*.72)),wristV:rise(riseWrist,distance)};
  });
  if(!arms.some(Boolean))return null;
@@ -2635,14 +2640,16 @@ export function walkArtForearmPlan(plan,regions,time=NaN,kind=-1,offset=0,detail
   [dx,v]=rigid;
   // A radial target may be rejected without falling back to torso stretching.
   const detail=detailWeights?.[r.side];
-  const angle=walkArtHandMotion(time,kind,r.side,offset)*clamp(Number.isFinite(plan.weight)?plan.weight:0)*(detail?.hand??1);
+  const gesture=plan.arms[r.side].gestureWeight;
+  const gestureWeight=clamp(Number.isFinite(gesture)?gesture:Number.isFinite(plan.weight)?plan.weight:0);
+  const angle=walkArtHandMotion(time,kind,r.side,offset)*gestureWeight*(detail?.hand??1);
   const handDelta=walkArtHandDelta(r.wrist,r.hand,angle,r.gap-3-Math.hypot(dx,v));
   const parent={...r,dx,v,handDelta},guides=r.digits|| (r.digit?[r.digit]:[]);
   const clearance=r.gap-3-Math.hypot(dx,v)-(handDelta?Math.hypot(...handDelta):0);
   // Each branch has a separate phase, while its displacement and neighboring
   // clearance are constrained after the common wrist deformation.
   const digitBends=[],digitDeltas=guides.map((g,i)=>{
-   const angle=walkArtHandMotion(time,kind,r.side,offset+1.31+i*2.07)*clamp(Number.isFinite(plan.weight)?plan.weight:0)*(detail?.digits??1);
+   const angle=walkArtHandMotion(time,kind,r.side,offset+1.31+i*2.07)*gestureWeight*(detail?.digits??1);
    const bend=walkArtDigitBend(g,angle,clearance,parent);digitBends.push(bend);
    return bend?bend.tip:walkArtDigitInheritedDelta(g,angle,clearance,parent);
   });

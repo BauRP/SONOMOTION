@@ -256,7 +256,11 @@ export function menNearArmMesh(index,p,band){
  const {xs,ys,weights,gain}=guide;
  if(band.end<=ys[0]||band.y>=ys.at(-1))return null;
  const amount=clamp(-gain*(p.armAngle+.12),-3,3);
- if(Math.abs(amount)<1e-8)return null;
+ // A small vertical counter-motion follows the recorded elbow cycle half a
+ // stride later. Only the interior fabric moves; shoulder, pocket and
+ // backpack boundaries retain their authored coordinates.
+ const rise=Number.isFinite(p.phase)?clamp(7*menElbowBend(p.phase/PERIOD+.5,index),-.65,.65):0;
+ if(Math.abs(amount)<1e-8&&Math.abs(rise)<1e-8)return null;
  const weight=y=>{
   if(y<=ys[0]||y>=ys.at(-1))return 0;
   let i=0;while(y>ys[i+1])i++;
@@ -264,9 +268,9 @@ export function menNearArmMesh(index,p,band){
  };
  const rows=[band.y,...ys.filter(y=>y>band.y&&y<band.end),band.end];
  const source=rows.map(y=>xs.map(x=>[x,y]));
- const dest=rows.map(y=>xs.map((x,i)=>[x+(i===1?amount*weight(y):0),y]));
+ const dest=rows.map(y=>xs.map((x,i)=>[x+(i===1?amount*weight(y):0),y+(i===1?rise*weight(y):0)]));
  const triangles=makeTriangles(source,dest);
- return triangles.every(t=>!t.folded)?{source,dest,triangles,left:xs[0],right:xs[2],amount}:null;
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,left:xs[0],right:xs[2],amount,rise}:null;
 }
 // Offset the three clip edges outward by the same small distance.
 // The enclosing existing band clip still owns the final raster rows.
