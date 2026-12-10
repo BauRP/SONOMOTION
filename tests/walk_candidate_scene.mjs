@@ -4,11 +4,26 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menEyeTexturePixels,menGarmentUnderlay,menHiddenHandGuide,menHiddenFingerPose,menHiddenPalmPose,menHiddenSleeveArt,menHiddenNearHandGuide,menNearSleeveGuide,menNearSleevePlan,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menEyeTexturePixels,menGarmentUnderlay,menHiddenHandGuide,menHiddenFingerPose,menHiddenPalmPose,menHiddenSleeveArt,menHiddenNearHandGuide,menNearSleeveGuide,menNearSleevePlan,walkLegArtGuide,walkLegArtPlan,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ for(let index=0;index<2;index++){
+  const d=MEN[index],rgba=new Uint8ClampedArray(d.width*d.height*4);
+  for(let y=125;y<d.height;y++)for(let x=0;x<d.width;x++){const p=(y*d.width+x)*4;rgba[p]=rgba[p+1]=rgba[p+2]=45+(x+y)%55;rgba[p+3]=255;}
+  for(const [side,name] of ['front','back'].entries()){
+   const leg=d[name],guide=walkLegArtGuide(rgba,d.width,d.height,leg.j,MEN_MESH_MASKS[index][name].leg,22);
+   assert(guide,'connected original fabric guide');
+   for(let i=0;i<120;i++){
+    const pose=menPose(d,walkMenFrameTime(i,index),index)[name],plan=walkLegArtPlan([pose.hip,pose.knee,pose.ankle],guide);assert(plan);
+    assert.equal(plan.panels.length,10);
+    assert.deepEqual(plan.panels[4].outline[1],plan.panels[5].outline[0]);
+    assert.deepEqual(plan.panels[4].outline[2],plan.panels[5].outline[3]);
+   }
+  }
+ }
+
  for(let index=0;index<2;index++){
   const d=MEN[index],rgba=new Uint8ClampedArray(d.width*d.height*4);
   for(let y=55;y<151;y++)for(let x=65;x<130;x++){const p=(y*d.width+x)*4;rgba[p]=rgba[p+1]=rgba[p+2]=45+(x+y)%55;rgba[p+3]=255;}

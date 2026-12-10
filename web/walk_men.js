@@ -200,13 +200,94 @@ function drawTextureMesh(c,img,mask,mesh){
  }
  return true;
 }
+// Independent lower-limb underpainting, built from original measured
+// cross sections. Never copy a hidden third limb or extrapolate its length.
+// It sits behind the original skin/fabric texture and supplies only the
+// inside of the joint where the two original strips separate on flexion.
+export function walkLegArtGuide(rgba,width,height,joints,mask,limit=20){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||rgba?.length!==width*height*4||!Array.isArray(joints)||joints.length!==3||!joints.flat().every(Number.isFinite)||!Array.isArray(mask)||mask.length<3||!Number.isFinite(limit)||limit<4||limit>32)return null;
+ const inside=([x,y])=>{
+  let yes=false;
+  for(let i=0,k=mask.length-1;i<mask.length;k=i++){
+   const a=mask[i],b=mask[k];
+   if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes;
+  }return yes;
+ };
+ const rows=[];
+ for(let bone=0;bone<2;bone++){
+  const a=joints[bone],b=joints[bone+1],axis=unit(sub(b,a)),n=normal(axis),length=len(a,b);
+  if(length<10)return null;
+  const segment=[];
+  for(const t of [.12,.38,.65,.88]){
+   const center=add(a,mul(axis,length*t)),samples=[];
+   for(let d=-limit;d<=limit;d+=.5){
+    const point=add(center,mul(n,d)),x=Math.floor(point[0]),y=Math.floor(point[1]);
+    if(x<0||x>=width||y<0||y>=height||!inside([x+.5,y+.5]))continue;
+    const i=(y*width+x)*4;if(rgba[i+3]<225)continue;
+    const rgb=[rgba[i],rgba[i+1],rgba[i+2]];
+    samples.push({d,rgb,l:(rgb[0]+rgb[1]+rgb[2])/3});
+   }
+   // Choose the connected band nearest the anatomical axis. A separated
+   // hand, strap or other leg cannot become part of the new artwork.
+   const runs=[];
+   for(const s of samples){const last=runs.at(-1);if(!last||s.d-last.at(-1).d>.76)runs.push([s]);else last.push(s);}
+   const band=runs.filter(v=>v.length>=7).sort((a,b)=>Math.min(...a.map(s=>Math.abs(s.d)))-Math.min(...b.map(s=>Math.abs(s.d))))[0];
+   if(!band||Math.min(...band.map(s=>Math.abs(s.d)))>3)return null;
+   const lo=band[0].d,hi=band.at(-1).d;
+   if(hi-lo<3)return null;
+   const colors=band.slice().sort((a,b)=>a.l-b.l),color=q=>colors[Math.floor((colors.length-1)*q)].rgb;
+   segment.push({t,lo:lo*.80,hi:hi*.80,shade:color(.22),base:color(.48),light:color(.72)});
+  }
+  rows.push(segment);
+ }
+ return rows;
+}
+export function walkLegArtPlan(joints,guide){
+ if(!Array.isArray(joints)||joints.length!==3||!joints.flat().every(Number.isFinite)||!Array.isArray(guide)||guide.length!==2||guide.some(a=>a.length!==4||a.some(v=>![v.t,v.lo,v.hi,...v.shade,...v.base,...v.light].every(Number.isFinite)||v.hi<=v.lo)))return null;
+ const [a,b,c]=joints,u=unit(sub(b,a)),v=unit(sub(c,b)),n=normal(u),q=normal(v),mid=unit(add(n,q));
+ if(len(a,b)<10||len(b,c)<10||Math.hypot(...mid)<.5)return null;
+ const g0=guide[0],g1=guide[1],jlo=Math.max(g0[3].lo,g1[0].lo),jhi=Math.min(g0[3].hi,g1[0].hi);
+ if(jhi-jlo<1)return null;
+ const scale=Math.min(1.2,1/Math.max(.6,Math.abs(dot(n,mid))));
+ const joint={left:add(b,mul(mid,jlo*scale)),right:add(b,mul(mid,jhi*scale))};
+ const rows=(k,from,to,normal)=>{
+  const specs=guide[k],section=(center,g)=>({left:add(center,mul(normal,g.lo)),right:add(center,mul(normal,g.hi))});
+  const interior=specs.map(g=>section(add(from,mul(sub(to,from),g.t)),g));
+  return k===0?[section(from,specs[0]),...interior,joint]:[joint,...interior,section(to,specs[3])];
+ };
+ const first=rows(0,a,b,n),second=rows(1,b,c,q),panels=[];
+ for(const [k,sections] of [first,second].entries())for(let i=0;i<sections.length-1;i++){
+  const A=sections[i],B=sections[i+1],g=guide[k][Math.min(3,i)],p=(r,t)=>add(r.left,mul(sub(r.right,r.left),t));
+  panels.push({outline:[A.left,B.left,B.right,A.right],shadow:[p(A,.65),p(B,.59),B.right,A.right],highlight:[p(A,.19),p(B,.20),p(B,.40),p(A,.37)],colors:g});
+ }
+ return {joint,panels};
+}
+export function drawWalkLegArt(c,joints,guide){
+ const p=walkLegArtPlan(joints,guide);if(!p)return false;
+ const rgb=v=>'rgb('+v.map(x=>Math.round(x)).join(',')+')';
+ c.save();try{
+  for(const panel of p.panels){
+   polygon(c,panel.outline);c.fillStyle=rgb(panel.colors.base);c.fill();
+   polygon(c,panel.shadow);c.fillStyle=rgb(panel.colors.shade);c.fill();
+   polygon(c,panel.highlight);c.fillStyle=rgb(panel.colors.light);c.fill();
+  }
+ }finally{c.restore();}
+ return true;
+}
 // Share the already shipped two-bone texture skinning with the four
 // original anime walkers. Each leg has its own source artwork and shoe.
-export function drawWalkArticulatedLeg(c,img,mask,source,target,angle=0){
+export function drawWalkArticulatedLeg(c,img,mask,source,target,angle=0,parts=null){
  const mesh=menTextureMesh(source,target,34,.65,angle);
- return mesh?drawTextureMesh(c,img,mask,mesh):false;
+ if(!mesh)return false;
+ // The shoe is its own rigid drawing, rather than a bent continuation
+ // of the trouser/shin texture. A two-pixel overlap closes the cuff.
+ if(parts?.guide)drawWalkLegArt(c,target,parts.guide);
+ if(!drawTextureMesh(c,img,parts?.legMask??mask,mesh))return false;
+ if(parts?.shoeMask)rotated(c,img,parts.shoeMask,source[2],target[2],angle);
+ return true;
 }
-function legDraw(c,img,l,p,mask,phase,index,side){
+function legDraw(c,img,l,p,mask,phase,index,side,guide=null){
+ if(guide)drawWalkLegArt(c,[p.hip,p.knee,p.ankle],guide);
  // Preserve the existing rigid-segment route as a fallback for damaged
  // geometry; never omit a leg or a shoe.
  if(!drawTextureMesh(c,img,mask.leg,menLegMesh(l,p,phase,index,side))){
@@ -831,13 +912,13 @@ function menDrawNearSleeve(c,index,p,guide){
   }
  }finally{c.restore();}
 }
-export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null,hiddenHand=null,hiddenSleeve=null,hiddenNear=null,nearSleeve=null){
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null,underlay=null,hiddenHand=null,hiddenSleeve=null,hiddenNear=null,nearSleeve=null,legArt=null){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
   c.translate(x,ground);c.scale(dir===-1?s:-s,s);c.translate(-d.center,-d.height+2);
   const masks=MEN_MESH_MASKS[index];
-  legDraw(c,img,d.back,p.back,masks.back,p.phase,index,1);legDraw(c,img,d.front,p.front,masks.front,p.phase,index,0);
+  legDraw(c,img,d.back,p.back,masks.back,p.phase,index,1,legArt?.[1]);legDraw(c,img,d.front,p.front,masks.front,p.phase,index,0,legArt?.[0]);
   // The independently reconstructed hidden coat is behind both arm and
   // original torso. It becomes visible only when the far sleeve moves.
   if(underlay)for(const b of menUpperBands(index,p)){
@@ -1169,6 +1250,7 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
    try{
     c.drawImage(im,0,0);const pixels=c.getImageData(0,0,MEN[index].width,MEN[index].height).data;
     cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);cache.hiddenHand=menHiddenHandGuide(pixels,index);cache.hiddenNear=menHiddenNearHandGuide(pixels,index);cache.nearSleeve=menNearSleeveGuide(pixels,index);
+    const d=MEN[index],masks=MEN_MESH_MASKS[index];cache.legArt=[walkLegArtGuide(pixels,d.width,d.height,d.front.j,masks.front.leg,22),walkLegArtGuide(pixels,d.width,d.height,d.back.j,masks.back.leg,22)];
     const sleeve=menHiddenSleeveArt(pixels,index);
     if(sleeve){const d=MEN[index],layer=makeCanvas(d.width,d.height),g=layer.getContext('2d'),art=g.createImageData(d.width,d.height);art.data.set(sleeve);g.putImageData(art,0,0);cache.hiddenSleeve=layer;}
     if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
@@ -1178,7 +1260,7 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
    finally{c.clearRect(0,0,CW,CH);}
   }
  }
- if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay,cache.hiddenHand,cache.hiddenSleeve,cache.hiddenNear,cache.nearSleeve))throw Error('Invalid walker image');
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits,cache.underlay,cache.hiddenHand,cache.hiddenSleeve,cache.hiddenNear,cache.nearSleeve,cache.legArt))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
  const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
