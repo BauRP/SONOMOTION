@@ -38,6 +38,26 @@ export async function loadWalkArt(base,preset){
   }
   assert.deepEqual(walkArtBodyPlan(i*1.12/480,k,pose,pose.support+9),authored);
  }
+ // Compare the same instant on both sides of a source-cell change.
+ // A continuous registered face must not jump, even though the source
+ // eye annotations and silhouette are different. No frame crossfade.
+ for(let k=0;k<WALK_ART_ASSETS.length;k++){
+  let prev=null,changes=0;
+  for(let i=0;i<=2400;i++){
+   const t=i*1.12/2400,p=walkArtPose(t,k),body=walkArtBodyPlan(t,k,p),eye=walkArtFacePlan(t,k,p),b=body.bands[0];
+   const oldX=eye.x+body.goal[0]-body.source[0]-body.recorded.head*Math.PI/180*42*(1-eye.y/64);
+   const oldY=eye.y-p.ground+body.goal[2]-body.source[2];
+   const point=[eye.x+b.shear*eye.y+b.xOffset,eye.y*b.scaleY+b.yOffset-p.ground];
+   assert(Math.abs(point[0]-oldX)<=3+1e-8&&Math.abs(point[1]-oldY)<=3+1e-8);
+   if(prev&&prev.frame!==p.frame){
+    const other=walkArtBodyPlan(t,k,prev).bands[0],e=walkArtFacePlan(t,k,prev);
+    assert(Math.hypot(point[0]-e.x-other.shear*e.y-other.xOffset,point[1]-e.y*other.scaleY-other.yOffset+prev.ground)<1e-8,'face landmark stable across authored cells');
+    changes++;
+   }
+   prev=p;
+  }
+  assert(changes===WALK_ART_SAFE_FRAMES[k].length);
+ }
  const out={};let separatedCells=0,armCells=0,dualArmCells=0;
  // Decode sequentially so all six atlases are never simultaneously being decoded.
  for(let k=0;k<WALK_ART_ASSETS.length;k++){

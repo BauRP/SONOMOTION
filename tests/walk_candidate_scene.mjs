@@ -74,6 +74,19 @@ export async function verifyWalkCandidateScene(){
   assert(dist(m.dest[3][1],j[2])<1e-9);
   for(let row=3;row<5;row++)for(let k=0;k<3;k++)assert(Math.abs(dist(m.dest[row][k],j[2])-dist(base.dest[row][k],j[2]))<1e-8);
  }
+ // Stabilize the head through the shoulder chain rather than stretching
+ // the neck alone. Preserve real head movement and all lower-body joints.
+ for(let n=0;n<2;n++){
+  let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<=960;i++){
+   const t=i*1.12/960/(n?.93:1),p=menPose(MEN[n],t,n),bands=menUpperBands(n,p),y=menUpperPoint(n,p,[80,30],bands)[1];
+   lo=Math.min(lo,y);hi=Math.max(hi,y);
+   assert(bands.every(b=>b.scaleY>.88&&b.scaleY<1.16));
+   assert(Math.abs(menUpperPoint(n,p,[80,135],bands)[1]-135-p.bodyY)<1e-8);
+   assert(menArmMesh(n,p)?.triangles.every(t=>!t.folded));
+  }
+  assert(hi-lo>5&&hi-lo<6.6,'bounded but nonzero natural head movement');
+ }
  const periodicKeys=[0,.09,.32,.63,.83,1],periodicValues=[[0,2],[4,1],[6,-2],[2,-4],[-2,0],[0,2]],periodic=walkPeriodicTrack(periodicKeys,periodicValues);
  for(let i=0;i<periodicKeys.length;i++)assert.deepEqual(walkPeriodicSample(periodic,periodicKeys[i]),periodicValues[i]);
  for(const k of periodicKeys.slice(0,-1)){const e=1e-7,a=walkPeriodicSample(periodic,k-e),b=walkPeriodicSample(periodic,k),d=walkPeriodicSample(periodic,k+e);b.forEach((v,i)=>assert(Math.abs((v-a[i])/e-(d[i]-v)/e)<.002));}

@@ -150,9 +150,9 @@ function legDraw(c,img,l,p,mask){
 export function menUpperBands(index,p){
  const d=MEN[index];if(!d||!p)return [];
  const phase=2*Math.PI*p.phase/PERIOD,neutral=index===0?-4.17:-4.95;
- const headY=4.8*Math.tanh(.55*(neutral-p.bodyY)/4.8);
+ const headY=4.8*Math.tanh(.72*(neutral-p.bodyY)/4.8);
  const headX=.85*Math.sin(phase+.4+index*.29)-.48*p.bodyX;
- const shoulderX=1.1*Math.sin(phase+.8+index*.29),shoulderY=headY*.32;
+ const shoulderX=1.1*Math.sin(phase+.8+index*.29),shoulderY=headY*.48;
  const nodes=[[0,headX,headY],[58,headX,headY],[index===0?74:72,shoulderX,shoulderY],[116,shoulderX*.20,shoulderY*.20],[135,0,0],[d.height,0,0]];
  return nodes.slice(0,-1).map(([y,x,dy],i)=>{
   const [end,nx,ny]=nodes[i+1],h=end-y,shear=(nx-x)/h,scaleY=1+(ny-dy)/h;

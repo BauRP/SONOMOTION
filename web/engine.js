@@ -1654,6 +1654,17 @@ export function walkArtRecordedMotion(time,kind){
 // Eye centers tracked from all 73 retained drawings and reviewed at 5x.
 // Skin RGB sampled from each corresponding cheek, no added color on passers-by.
 const walkArtEyes=[[[0,61,39,243,226,219],[1,58,37,243,229,218],[2,56,36,244,229,217],[3,54,39,242,227,219],[4,55,39,240,226,215],[5,56,39,241,226,215],[6,58,39,241,224,216],[9,58,35,239,226,219],[12,64,43,247,233,224],[15,50,43,243,226,219],[16,56,43,241,230,220],[17,61,44,241,230,222],[18,66,43,242,229,222],[21,63,40,240,229,224]],[[0,55,41,233,233,233],[3,47,41,230,230,230],[6,54,38,233,233,233],[7,58,37,232,232,232],[8,62,36,229,229,229],[9,65,34,226,226,226],[12,58,39,227,227,227],[15,46,40,227,227,227],[16,49,40,228,228,228],[17,53,39,228,228,228],[18,56,39,231,231,231],[21,62,35,231,231,231]],[[0,62,36,232,232,232],[3,52,35,236,236,236],[4,54,36,233,233,233],[5,56,36,229,229,229],[6,58,36,224,224,224],[9,70,36,228,228,228],[12,62,38,225,225,225],[15,51,37,226,226,226],[16,55,37,229,229,229],[17,59,38,229,229,229],[21,68,33,225,225,225]],[[0,53,33,199,199,199],[3,45,34,201,201,201],[6,54,33,201,201,201],[7,57,32,200,200,200],[8,61,30,200,200,200],[9,64,29,200,200,200],[12,57,32,198,198,198],[15,45,33,200,200,200],[16,48,33,201,201,201],[17,52,33,201,201,201],[18,55,33,199,199,199],[21,60,31,200,200,200]],[[0,57,40,227,227,227],[3,47,39,232,232,232],[6,50,38,227,227,227],[9,59,32,226,226,226],[12,59,40,229,229,229],[15,46,40,229,229,229],[16,49,40,227,227,227],[17,53,39,229,229,229],[18,56,39,231,231,231],[21,57,35,234,234,234]],[[0,56,36,230,230,230],[3,50,35,232,232,232],[6,55,34,233,233,233],[7,57,33,232,232,232],[8,58,33,232,232,232],[9,60,34,228,228,228],[12,61,37,227,227,227],[13,58,39,232,232,232],[14,55,38,232,232,232],[15,51,37,234,234,234],[16,53,38,235,235,235],[17,54,36,236,236,236],[18,56,38,238,238,238],[21,65,37,224,224,224]]].map(rows=>Object.fromEntries(rows.map(([frame,x,y,r,g,b])=>[frame,{x,y,skin:[r,g,b]}])));
+// Register the visible face against a continuous periodic track. Use
+// offsets from the measured head median and top, not the scene origin.
+// The whole authored face/hair moves together; no second silhouette.
+const walkArtHeadTracks=walkArtBodyTracks.map((track,kind)=>{
+ const keys=track.keys.map(k=>k.at),frames=[...WALK_ART_SAFE_FRAMES[kind],WALK_ART_SAFE_FRAMES[kind][0]];
+ const rows=frames.map(f=>{
+  const eye=walkArtEyes[kind][f],src=track.byFrame[f],ground=walkArtSoles[kind][f][0];
+  return [eye.x-src[0],eye.y-ground-src[2],eye.y];
+ });
+ return walkPeriodicTrack(keys,rows);
+});
 const walkBlinkIntervals=[3.8,4.7,3.15,4.35],walkBlinkPeriod=16;
 export function walkArtBlink(time,kind,offset=0){
  if(!walkArtGait(kind))return 0;
@@ -1991,7 +2002,15 @@ export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind),measuredSu
  const lowerHeight=pose.ground-13-151,reach=.30*lowerHeight;
  const support=pose.soles?.length===1&&Number.isFinite(measuredSupport)&&Math.abs(measuredSupport-pose.support)<=5?measuredSupport:pose.support;
  const footShift=clamp(clamp(target-support,hipShift-reach,hipShift+reach),-28,28);
- const ys=[0,64,151,pose.ground-13,260],xs=[headShift+headTip,headShift,hipShift,footShift,footShift],dy=[headY,headY,hipY,0,0],bands=[];
+ // The previous head-median registration still allowed the eye to
+ // jump between independently drawn cells. Move the complete head by
+ // at most three source pixels and taper the correction to zero at the
+ // pelvis. All facial patches use this same affine head transform.
+ const eye=walkArtEyes[kind][pose.frame],landmark=walkPeriodicSample(walkArtHeadTracks[kind],phase);
+ const currentX=eye.x+headShift+headTip*(1-eye.y/64),currentY=eye.y-pose.ground+headY;
+ const targetX=goal[0]+landmark[0]+headTip*(1-landmark[2]/64),targetY=goal[2]+landmark[1];
+ const faceX=clamp(targetX-currentX,-3,3),faceY=clamp(targetY-currentY,-3,3);
+ const ys=[0,64,151,pose.ground-13,260],xs=[headShift+headTip+faceX,headShift+faceX,hipShift,footShift,footShift],dy=[headY+faceY,headY+faceY,hipY,0,0],bands=[];
  for(let j=0;j<4;j++){
   const y=ys[j],h=ys[j+1]-y,shear=(xs[j+1]-xs[j])/h,vertical=(dy[j+1]-dy[j])/h;
   bands.push({y,h,shear,scaleY:1+vertical,xOffset:xs[j]-shear*y,yOffset:dy[j]-vertical*y});
