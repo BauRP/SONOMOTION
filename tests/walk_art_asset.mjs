@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtArmSample,walkArtArmVisibility,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -333,15 +333,18 @@ export async function loadWalkArt(base,preset){
   assert(afterError<beforeError);assert(afterJump<beforeJump);assert(changes>0);
   assert.deepEqual(walkArtCuffPlan(1.12,k),walkArtCuffPlan(0,k));
   {
-  let active=0,gain=0;
+  let active=0,gain=0,nominal=0;
   for(let f=0;f<=2400;f++){
    const time=f*1.12/2400,pose=walkArtPose(time,k),body=walkArtBodyPlan(time,k,pose);
    if(pose.soles.length!==2){assert.equal(walkArtFootAdjustments(time,k,pose,body,{x:80,y:210,width:20}),null);continue;}
    const gap={x:80,y:pose.ground-34,width:20};
-   const a=walkArtFootAdjustments(time,k,pose,body,gap);
-   if(!a)continue;
-   active++;
-   const targets=walkArtContactPlan(time,k).sort((p,q)=>p.x-q.x),soles=[...pose.soles].sort((p,q)=>p-q);
+   const raw=walkArtFootAdjustments(time,k,pose,body,gap);
+   if(!raw)continue;
+   assert(raw.delta.every(v=>Math.abs(v)<1e-8));nominal++;
+   const soles=[...pose.soles].sort((p,q)=>p-q).map((v,i)=>v+(i?3:-3));
+   const a=walkArtFootAdjustments(time,k,pose,body,{...gap,measuredSoles:soles});
+   assert(a);active++;
+   const targets=walkArtContactPlan(time,k).sort((p,q)=>p.x-q.x);
    for(let i=0;i<2;i++){
     const before=Math.abs(targets[i].x-soles[i]-body.footShift),after=Math.abs(targets[i].x-soles[i]-body.footShift-a.delta[i]);
     assert(Number.isFinite(a.delta[i])&&Math.abs(a.delta[i])<=5);assert(after<=before+1e-9);gain+=before-after;
@@ -349,11 +352,18 @@ export async function loadWalkArt(base,preset){
    assert(Math.abs(a.delta[0]-a.delta[1])<=10);
    assert.deepEqual(a.pivots,[pose.ground,pose.ground]);
   }
-  assert(active>0&&gain>0);
+  assert(active>0&&nominal>0&&gain>1);
   const pose0=walkArtPose(0,k),rgba=new Uint8ClampedArray(160*260*4);
   const [left,right]=[...pose0.soles].sort((p,q)=>p-q);
   for(let y=210;y<253;y++)for(const cx of [left,right])for(let x=Math.ceil(cx-5);x<=Math.floor(cx+5);x++)rgba[(y*160+x)*4+3]=255;
   const gap=walkArtFootSplit(rgba,pose0);assert(gap&&gap.width>=8&&gap.x>left&&gap.x<right);
+  const synthetic=new Uint8ClampedArray(160*260*4);
+  for(let y=pose0.ground-34;y<=pose0.ground;y++)for(const cx of [left-3,right+3])for(let x=Math.ceil(cx-4);x<=Math.floor(cx+4);x++)synthetic[(y*160+x)*4+3]=255;
+  const centers=walkArtMeasuredSoles(synthetic,pose0,{...gap,y:pose0.ground-34});
+  assert(centers&&Math.abs(centers[0]-(left-3))<.51&&Math.abs(centers[1]-(right+3))<.51);
+  const at0=walkArtFootAdjustments(0,k,pose0,walkArtBodyPlan(0,k,pose0),{...gap,measuredSoles:centers});
+  assert(at0&&at0.delta[0]>2&&at0.delta[1]<-2);
+  assert.equal(walkArtMeasuredSoles(new Uint8ClampedArray(160*260*4),pose0,gap),null);
   rgba.fill(255);assert.equal(walkArtFootSplit(rgba,pose0),null);
   assert.equal(walkArtFootSplit(null,pose0),null);
   }

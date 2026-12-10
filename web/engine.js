@@ -2720,15 +2720,46 @@ export function walkArtContactAnkles(rgba,pose,split){
  return out;
 }
 
+// Measure both visible sole contact centres from the actual source alpha,
+// not only the authored contact annotations. Keep the original annotation
+// if a narrow or ambiguous contour cannot be measured confidently.
+export function walkArtMeasuredSoles(rgba,pose,split){
+ if(!rgba||rgba.length!==160*260*4||pose?.soles?.length!==2||!split||!Number.isFinite(pose.ground)||!Number.isFinite(split.width)||split.width<8)return null;
+ const expected=[...pose.soles].sort((a,b)=>a-b),out=[];
+ for(let i=0;i<2;i++){
+  let bottom=-1;
+  for(let y=Math.max(0,Math.floor(pose.ground)-4);y<=Math.min(259,Math.ceil(pose.ground)+4);y++)for(let x=0;x<160;x++){
+   const belongs=split.layered?split.labels?.[(y-split.origin)*160+x]===split.ids?.[i]:(x<split.x?0:1)===i;
+   if(belongs&&rgba[(y*160+x)*4+3]>=128)bottom=Math.max(bottom,y);
+  }
+  if(bottom<0||Math.abs(bottom-pose.ground)>3)return null;
+  let total=0,count=0;
+  for(let y=Math.max(0,bottom-3);y<=bottom;y++)for(let x=0;x<160;x++){
+   const belongs=split.layered?split.labels?.[(y-split.origin)*160+x]===split.ids?.[i]:(x<split.x?0:1)===i;
+   if(belongs&&rgba[(y*160+x)*4+3]>=128){total+=x;count++;}
+  }
+  const center=total/count;
+  if(count<12||!Number.isFinite(center)||Math.abs(center-expected[i])>8)return null;
+  out.push(center);
+ }
+ return out[1]-out[0]>=12?out:null;
+}
 export function walkArtFootAdjustments(time,kind,pose,body,split){
  if(!split||!pose||!body||pose.soles.length!==2)return null;
  const contacts=walkArtContactPlan(time,kind);if(contacts.length!==2)return null;
  const weight=walkSmooth(Math.min(...contacts.map(c=>c.alpha)));
  if(weight<=0)return null;
- const soles=[...pose.soles].sort((a,b)=>a-b),targets=[...contacts].sort((a,b)=>a.x-b.x);
+ const authored=[...pose.soles].sort((a,b)=>a-b),targets=[...contacts].sort((a,b)=>a.x-b.x);
+ const measured=split.measuredSoles;
+ const soles=Array.isArray(measured)&&measured.length===2&&measured.every((v,i)=>Number.isFinite(v)&&Math.abs(v-authored[i])<=8)&&measured[1]-measured[0]>=12?measured:authored;
  const limit=Math.min(5,Math.max(0,Math.floor(split.width/2)-2));
  if(limit<=0)return null;
- const delta=soles.map((x,i)=>clamp(targets[i].x-x-body.footShift,-limit,limit)*weight);
+ // Smoothly engage only during double support, with zero numerical noise
+ // on already registered source drawings.
+ const delta=soles.map((x,i)=>{
+  const error=targets[i].x-x-body.footShift;
+  return Math.abs(error)<1e-8?0:clamp(error,-limit,limit)*weight;
+ });
  const pivots=[0,1].map(i=>{
   const p=split.pivots?.[i];
   return Number.isFinite(p)&&p>=Math.max(split.y+12,pose.ground-12)&&p<=pose.ground-6?p:pose.ground;
@@ -3085,12 +3116,15 @@ function walkArtCachedCell(c,image,kind,pose){
    if(regions&&(!split||regions.y<=split.y)){
     try{
      const parts=walkArtRegionSurfaces(c,rgba,regions);
-     const joints=walkArtLegJoints(rgba,regions),pivots=walkArtContactAnkles(rgba,pose,regions),{labels,ids,...meta}=regions;
-     split={...meta,parts,joints,pivots};
+     const joints=walkArtLegJoints(rgba,regions),pivots=walkArtContactAnkles(rgba,pose,regions),measuredSoles=walkArtMeasuredSoles(rgba,pose,regions),{labels,ids,...meta}=regions;
+     split={...meta,parts,joints,pivots,measuredSoles};
     }catch{/* Keep the original straight split if surface creation fails. */}
    }
    if(split&&!split.layered&&pose.soles.length===1)split.joints=walkArtLegJoints(rgba,split);
-   if(split&&!split.layered&&pose.soles.length===2)split.pivots=walkArtContactAnkles(rgba,pose,split);
+   if(split&&!split.layered&&pose.soles.length===2){
+    split.pivots=walkArtContactAnkles(rgba,pose,split);
+    split.measuredSoles=walkArtMeasuredSoles(rgba,pose,split);
+   }
    arms=walkArtArmVisibility(rgba,kind,pose);
    if(arms){try{
     const regions=walkArtForearmRegions(rgba,arms,walkArtBodyTracks[kind].byFrame[pose.frame][1]);
@@ -3276,7 +3310,9 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
   c.translate(x,y);c.scale(-dir,1);
   let face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
-  const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
+  // Apply the bounded cuff registration even to blurred foreground
+  // silhouettes: their large outlines reveal wrist jumps despite blur.
+  const bands=walkArtSleeveBands(t,identity,pose,body);
   // Foreground blur must not disable prepared lower-leg geometry.
   const cell=walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
