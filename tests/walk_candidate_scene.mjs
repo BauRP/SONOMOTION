@@ -4,10 +4,26 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
+import {MEN,menPose,drawMenCandidate} from '../references/human-animation/walk-new-men/rig.mjs';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ for(let n=0;n<2;n++){
+  const d=MEN[n],img=await loadImage(fileURLToPath(new URL('../references/human-animation/walk-new-men/'+d.file,import.meta.url))),c=new Canvas(320,320).getContext('2d');
+  for(let i=0;i<120;i++){
+   const t=i/60,p=menPose(d,t,n);
+   for(const [key,l] of [['front',d.front],['back',d.back]]){
+    const j=p[key],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    assert(Math.abs(dist(j.hip,j.knee)-dist(l.j[0],l.j[1]))<1e-7);
+    assert(Math.abs(dist(j.knee,j.ankle)-dist(l.j[1],l.j[2]))<1e-7);
+    assert(Math.abs(j.hip[0]-l.j[0][0]-p.bodyX)<1e-7&&Math.abs(j.hip[1]-l.j[0][1]-p.bodyY)<1e-7);
+    assert(Math.abs(Math.max(...j.sole.map(q=>q[1]+j.ankle[1]))-(d.height-2-j.lift))<1e-6);
+   }
+   if(i%10===0){c.clearRect(0,0,320,320);assert(drawMenCandidate(c,img,n,t,160,285,240,i%20===0?-1:1));assert(c.getImageData(0,0,320,320).data.some((v,j)=>j%4===3&&v>128));}
+  }
+ }
+
  const periodicKeys=[0,.09,.32,.63,.83,1],periodicValues=[[0,2],[4,1],[6,-2],[2,-4],[-2,0],[0,2]],periodic=walkPeriodicTrack(periodicKeys,periodicValues);
  for(let i=0;i<periodicKeys.length;i++)assert.deepEqual(walkPeriodicSample(periodic,periodicKeys[i]),periodicValues[i]);
  for(const k of periodicKeys.slice(0,-1)){const e=1e-7,a=walkPeriodicSample(periodic,k-e),b=walkPeriodicSample(periodic,k),d=walkPeriodicSample(periodic,k+e);b.forEach((v,i)=>assert(Math.abs((v-a[i])/e-(d[i]-v)/e)<.002));}

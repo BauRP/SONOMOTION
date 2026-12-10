@@ -3221,12 +3221,14 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.translate(x,y);c.scale(-dir,1);
   let face=blur>1.5?null:walkArtFacePlan(faceTime,identity,pose,faceOffset);
   const bands=blur>1.5?body.bands:walkArtSleeveBands(t,identity,pose,body);
-  const cell=blur>1.5?null:walkArtCachedCell(c,image,identity,pose),split=cell?.split;
+  // Foreground blur must not disable prepared lower-leg geometry.
+  const cell=walkArtCachedCell(c,image,identity,pose),split=cell?.split;
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split);
-  const arms=walkArtArmPlan(t,identity,pose,cell?.arms);
+  const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
-  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,cell?.eye,cell?.brow,cell?.forearms,cell?.mouth,faceTime,identity,faceOffset,detailWeights),-112*unit,-262*unit,224*unit,280*unit);
+  const detail=blur>1.5?null:cell;
+  c.drawImage(walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
