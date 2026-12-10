@@ -4,11 +4,30 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ // Authored knee/shin folds and verified-tip articulation keep all
+ // pre-existing anatomical anchors and retain the conservative fallback.
+ for(let n=0;n<2;n++){
+  const d=MEN[n],wrist=MEN_MESH_MASKS[n].arm[2];
+  assert.equal(menVisibleDigitGuide(new Uint8ClampedArray(d.width*d.height*4),n),null);
+  const guide={wrist,axis:[-.6,.8],normal:[-.8,-.6],digits:[{side:-2,root:4,tip:10,radius:2.5},{side:2,root:5,tip:11,radius:2.5}]};
+  let refined=0;
+  for(let i=0;i<=120;i++){
+   const p=menPose(d,i*1.12/120/(n?.93:1),n);
+   for(const [side,key] of [[0,'front'],[1,'back']]){
+    const base=menLegMesh(d[key],p[key]),mesh=menLegMesh(d[key],p[key],p.phase,n,side);
+    assert(mesh&&mesh.triangles.every(t=>!t.folded));assert.deepEqual(mesh.dest,base.dest);
+    if(mesh.fabric){refined++;assert.deepEqual(mesh.fabric.dest.at(-1),base.dest.at(-1));assert.deepEqual(mesh.fabric.dest[1],base.dest[1]);}
+   }
+   const hand=menArmMesh(n,p,guide);assert(hand?.fingers?.visibleDigits===2&&hand.triangles.every(t=>!t.folded));
+   for(let k=0;k<3;k++)assert.deepEqual(hand.fingers.dest[0][k*3],hand.dest[3][k]);
+  }
+  assert(refined>180);
+ }
  // Secondary hair and cloth move independently without changing the face
  // transform or the garment's exterior and sleeve attachment.
  for(let n=0;n<2;n++){

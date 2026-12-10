@@ -155,7 +155,34 @@ export function menTextureMesh(sourceJoints,targetJoints,width=30,tail=.42,shoeA
  }
  return null;
 }
-export function menLegMesh(leg,p){return menTextureMesh(leg.j,[p.hip,p.knee,p.ankle],30,.42,p.angle)}
+// Secondary trouser folds follow the measured knee/ankle flexion. Refine
+// the existing thigh and shin strips without moving a joint or the shoe.
+export function menLegFabricMesh(mesh,phase,index,side){
+ if(!mesh||mesh.source.length!==6||!Number.isFinite(phase)||!MEN[index]||![0,1].includes(side))return null;
+ const src=[],dst=[],q=2*Math.PI*phase/PERIOD+side*Math.PI;
+ for(let i=0;i<mesh.source.length;i++){
+  src.push(mesh.source[i]);dst.push(mesh.dest[i]);
+  if(i!==1&&i!==2)continue;
+  const a=mesh.dest[i][1],b=mesh.dest[i+1][1],axis=unit(sub(b,a)),n=normal(axis);
+  const flex=clamp(Math.abs(cross(unit(sub(mesh.dest[2][1],mesh.dest[1][1])),unit(sub(mesh.dest[3][1],mesh.dest[2][1])))),0,1);
+  for(const u of [1/3,2/3]){
+   src.push(mesh.source[i].map((v,j)=>add(v,mul(sub(mesh.source[i+1][j],v),u))));
+   const w=Math.sin(Math.PI*u),amount=(i===1?.72:1.05)*w*(.35+.65*flex)*Math.sin(q-.75-i*.48+index*.31);
+   dst.push(mesh.dest[i].map((v,j)=>{
+    const p=add(v,mul(sub(mesh.dest[i+1][j],v),u));
+    return j===1?p:add(p,mul(n,amount*(j===0?1:-1)));
+   }));
+  }
+ }
+ const triangles=makeTriangles(src,dst);
+ return triangles.every(t=>!t.folded)?{source:src,dest:dst,triangles}:null;
+}
+export function menLegMesh(leg,p,phase=NaN,index=-1,side=-1){
+ const base=menTextureMesh(leg.j,[p.hip,p.knee,p.ankle],30,.42,p.angle);
+ if(!base)return null;
+ const fabric=menLegFabricMesh(base,phase,index,side);
+ return fabric?{...base,triangles:fabric.triangles,fabric}:base;
+}
 function triangleTransform(a,b){
  const u=sub(a[1],a[0]),v=sub(a[2],a[0]),x=sub(b[1],b[0]),y=sub(b[2],b[0]),det=cross(u,v);
  if(Math.abs(det)<1e-7)return null;
@@ -173,10 +200,10 @@ function drawTextureMesh(c,img,mask,mesh){
  }
  return true;
 }
-function legDraw(c,img,l,p,mask){
+function legDraw(c,img,l,p,mask,phase,index,side){
  // Preserve the existing rigid-segment route as a fallback for damaged
  // geometry; never omit a leg or a shoe.
- if(!drawTextureMesh(c,img,mask.leg,menLegMesh(l,p))){
+ if(!drawTextureMesh(c,img,mask.leg,menLegMesh(l,p,phase,index,side))){
   patch(c,img,l.cut[0],l.j[0],l.j[1],p.hip,p.knee);
   patch(c,img,l.cut[1],l.j[1],l.j[2],p.knee,p.ankle);
  }
@@ -257,7 +284,7 @@ export function menArmJoints(index,p){
 // rotation. Rotate the wrist section and the distal hand as one connected
 // part; keep the elbow, shoulder and hand length fixed. The original source
 // pixels remain intact, and uncertain mesh geometry retains the old route.
-export function menArmMesh(index,p){
+export function menArmMesh(index,p,guide=null){
  const src=MEN_MESH_MASKS[index]?.arm;if(!src||!p)return null;
  const joints=menArmJoints(index,p),mesh=menTextureMesh(src,joints,18,.9);
  if(!mesh)return null;
@@ -268,24 +295,70 @@ export function menArmMesh(index,p){
  let dest=build(flex),triangles=makeTriangles(mesh.source,dest),handFlex=flex;
  if(triangles.some(t=>t.folded)){dest=build(0);triangles=makeTriangles(mesh.source,dest);handFlex=0;}
  if(!triangles.every(t=>!t.folded))return mesh;
- const fingers=menFingerMesh(mesh.source,dest,wrist,phase,index);
+ const fingers=menFingerMesh(mesh.source,dest,wrist,phase,index,guide);
  return {...mesh,dest,triangles:fingers?[...triangles.slice(0,12),...fingers.triangles]:triangles,wristAngle:angle,handFlex,...(fingers?{fingers}: {})};
 }
 // The authored profile art exposes curled fingertip groups rather than five
 // isolated silhouettes. Articulate the distal regions without moving the wrist.
-export function menFingerMesh(source,dest,wrist,phase,index){
+export function menFingerMesh(source,dest,wrist,phase,index,guide=null){
  if(!source||!dest||source.length!==5||dest.length!==5||!wrist||!Number.isFinite(phase)||!MEN[index])return null;
- const columns=[0,.25,.5,.75,1],levels=[0,.28,.57,.8,1];
+ const columns=guide?.digits?.length?[0,1/6,1/3,.5,2/3,5/6,1]:[0,.25,.5,.75,1],levels=guide?.digits?.length?[0,.2,.4,.6,.8,1]:[0,.28,.57,.8,1];
  const interp=(r,q)=>{if(q===0||q===.5||q===1)return r[q*2].slice();const i=Math.floor(q*2),u=q*2-i;return [mix(r[i][0],r[i+1][0],u),mix(r[i][1],r[i+1][1],u)];};
  const point=(rows,q,u)=>{const a=interp(rows[3],q),b=interp(rows[4],q);return u===0?a:u===1?b:[mix(a[0],b[0],u),mix(a[1],b[1],u)];};
  const src=levels.map(u=>columns.map(q=>point(source,q,u)));
  const amount=[.035*Math.sin(phase-.7+index*.46),.027*Math.sin(phase-1.3+index*.63)];
- const dst=levels.map(u=>columns.map(q=>{
+ const axis=unit(sub(dest[4][1],wrist)),side=normal(axis);
+ const dst=levels.map((u,i)=>columns.map((q,j)=>{
   const p=point(dest,q,u),bend=mix(amount[0],amount[1],smooth(q))*smooth(u);
-  return u===0?p:add(wrist,rotate(sub(p,wrist),bend));
+  if(u===0)return p;
+  let target=add(wrist,rotate(sub(p,wrist),bend));
+  // Only individually identified tips receive an additional local flex.
+  // A narrow smooth weight fades at the observed root and between digits.
+  for(let k=0;k<(guide?.digits?.length??0);k++){
+   const d=guide.digits[k],v=sub(src[i][j],guide.wrist),along=dot(v,guide.axis),across=dot(v,guide.normal);
+   const w=smooth((along-d.root)/Math.max(1,d.tip-d.root))*(1-smooth(Math.abs(across-d.side)/Math.max(1,d.radius)));
+   const flex=.63*Math.sin(phase-.85-k*.92+index*.4)*w;
+   target=add(target,add(mul(axis,-Math.abs(flex)*.22),mul(side,flex)));
+  }
+  return target;
  }));
  const triangles=makeTriangles(src,dst);
- return triangles.every(t=>!t.folded)?{source:src,dest:dst,triangles,amount}:null;
+ return triangles.every(t=>!t.folded)?{source:src,dest:dst,triangles,amount,visibleDigits:guide?.digits?.length??0}:null;
+}
+// Locate independently visible fingertips on the actual exposed hand.
+// The source is monochrome; use opacity, a restrained luminance floor,
+// the authored arm mask and the anatomical forearm projection together.
+// A broad unbroken profile is not assigned imaginary individual digits.
+export function menVisibleDigitGuide(rgba,index){
+ const d=MEN[index],j=MEN_MESH_MASKS[index]?.arm;
+ if(!d||!j||!rgba||rgba.length!==d.width*d.height*4)return null;
+ const wrist=j[2],axis=unit(sub(j[2],j[1])),n=normal(axis),poly=d.arm.poly;
+ const inside=(x,y)=>{
+  let hit=false;for(let i=0,k=poly.length-1;i<poly.length;k=i++){
+   const a=poly[i],b=poly[k];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;
+  }return hit;
+ };
+ const bins=new Array(25).fill(-Infinity),counts=new Array(25).fill(0);
+ for(let y=Math.max(0,Math.floor(wrist[1]-6));y<=Math.min(d.height-1,Math.ceil(wrist[1]+19));y++)for(let x=Math.max(0,Math.floor(wrist[0]-19));x<=Math.min(d.width-1,Math.ceil(wrist[0]+9));x++){
+  if(!inside(x+.5,y+.5))continue;
+  const p=(y*d.width+x)*4,light=(rgba[p]+rgba[p+1]+rgba[p+2])/3;
+  if(rgba[p+3]<225||light<105)continue;
+  const v=sub([x+.5,y+.5],wrist),a=dot(v,axis),b=dot(v,n),k=Math.round(b)+12;
+  if(a<2||a>19||k<0||k>=bins.length)continue;
+  bins[k]=Math.max(bins[k],a);counts[k]++;
+ }
+ const digits=[];
+ for(let k=2;k<bins.length-2;k++){
+  if(!Number.isFinite(bins[k])||bins[k]<7||counts[k]<3||bins[k]<bins[k-1]||bins[k]<bins[k+1])continue;
+  // Distinct tips must have a real indentation on both sides.
+  const left=Math.min(bins[k-1],bins[k-2]),right=Math.min(bins[k+1],bins[k+2]);
+  if(bins[k]-left<1.25||bins[k]-right<1.25)continue;
+  if(!Number.isFinite(left)&&!Number.isFinite(right)&&counts[k]<4)continue;
+  const candidate={side:k-12,tip:bins[k],root:Math.max(2,bins[k]-5),radius:2.5};
+  if(digits.some(v=>Math.abs(v.side-candidate.side)<3))continue;
+  digits.push(candidate);
+ }
+ return digits.length>=2&&digits.length<=4?{wrist,axis,normal:n,digits}:null;
 }
 // The near sleeve is part of the authored torso. Counter-swing only
 // its measured region; preserve the pocket contact, hip and backpack.
@@ -420,15 +493,15 @@ function drawMenUpper(c,img,d,band,index,p){
   c.save();try{polygon(c,menExpandedTriangle(mesh.triangles[i].dest));c.clip();c.transform(...transforms[i]);paint();}finally{c.restore();}
  }
 }
-export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
   c.translate(x,ground);c.scale(dir===-1?s:-s,s);c.translate(-d.center,-d.height+2);
   const masks=MEN_MESH_MASKS[index];
-  legDraw(c,img,d.back,p.back,masks.back);legDraw(c,img,d.front,p.front,masks.front);
+  legDraw(c,img,d.back,p.back,masks.back,p.phase,index,1);legDraw(c,img,d.front,p.front,masks.front,p.phase,index,0);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
-  if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
+  if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p,guide)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
   for(const b of menUpperBands(index,p)){
    c.save();try{
     // Destination bands share exactly the same boundary. Round the clip
@@ -598,13 +671,14 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
   cache.faceReady=true;
   if(typeof c.getImageData==='function'&&typeof c.clearRect==='function'){
    try{
-    c.drawImage(im,0,0);cache.face=menFaceGuide(c.getImageData(0,0,MEN[index].width,MEN[index].height).data,index);
+    c.drawImage(im,0,0);const pixels=c.getImageData(0,0,MEN[index].width,MEN[index].height).data;
+    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);
     if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
    }catch{cache.face=null;cache.faceSurface=null;}
    finally{c.clearRect(0,0,CW,CH);}
   }
  }
- if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1))throw Error('Invalid walker image');
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
  const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
