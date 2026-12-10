@@ -4474,7 +4474,11 @@ function walkGapRigSequence(c,image,kind,half,independent=false){
      if(independent?!walkGapPaintAuthored(g,leg,motion.targets[side],motion.angles[side]):!drawWalkArticulatedLeg(g,source.surface,leg.mask,leg.joints,motion.targets[side],motion.angles[side],leg.parts))return null;
    }
    const original=walkGapReference(reference,image,pose,body),drawn=g.getImageData(0,walkGapTop,160,260-walkGapTop).data;
-   const authored=walkArtGapJoin(original,drawn);
+   let authored=walkArtGapJoin(original,drawn);
+   if(!authored)return null;
+   // Correct a small raster contact displacement using the same
+   // independently registered rigid shoes before rejecting the interval.
+   if(!walkGapQuality(authored,motion.soles))authored=walkArtGapRegisterFeet(authored,motion.soles)?.pixels;
    if(!authored||!walkGapQuality(authored,motion.soles))return null;
    
    
@@ -4504,7 +4508,23 @@ export function walkArtGapHybridFrame(reference,contour,drawn,soles,weight,edge=
 }
 // One fixed hybrid weight for the complete interval. Discard a whole
 // candidate at the first invalid frame, not individual playback poses.
-function walkGapHybridSequence(c,image,kind,half){
+// Globally select a continuous path of approved hybrid weights (eighths).
+// The two centre registrations describe one instant and share the weight.
+export function walkArtGapWeightPath(rows){
+ if(!Array.isArray(rows)||rows.length!==16||rows.some(r=>!Array.isArray(r)||!r.length||r.some(w=>!Number.isInteger(w)||w<1||w>7)))return null;
+ let states=new Map([...new Set(rows[0])].map(w=>[w,{cost:Math.abs(w-4),path:[w]}]));
+ for(let i=1;i<rows.length;i++){
+  const next=new Map(),limit=i===8?0:1;
+  for(const w of new Set(rows[i]))for(const [previous,state] of states){
+   const delta=Math.abs(w-previous);if(delta>limit)continue;
+   const cost=state.cost+4*delta+Math.abs(w-4),best=next.get(w);
+   if(!best||cost<best.cost)next.set(w,{cost,path:[...state.path,w]});
+  }
+  if(!next.size)return null;states=next;
+ }
+ return [...states.values()].sort((a,b)=>a.cost-b.cost)[0].path;
+}
+function walkGapHybridSequence(c,image,kind,half,adaptive=false){
  try{
   const source=walkArtGapAuthored(kind,half,walkGapLandingPixels(c,image,kind,half));if(!source)return null;
   const entries=walkArtGait(kind).halves[half].entries,a=entries.at(-2),b=entries.at(-1);
@@ -4515,6 +4535,7 @@ function walkGapHybridSequence(c,image,kind,half){
   const cellA=walkArtCachedCell(c,image,kind,from),cellB=walkArtCachedCell(c,image,kind,to);
   const A=stageCanvas(c,160,260).getContext('2d'),B=stageCanvas(c,160,260).getContext('2d'),g=stageCanvas(c,160,260).getContext('2d');
   let candidates=[.5,.25,.75].map(weight=>({weight,frames:new Map()}));
+  const rows=[];
   for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
    const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):0)),time=at(a.at+(1-a.at)*selector);
    const pose=walkArtPose(time,kind);if(!pose||pose.frame!==(branch?b.frame:a.frame))return null;
@@ -4528,17 +4549,36 @@ function walkGapHybridSequence(c,image,kind,half){
    for(const side of [1,0])if(!walkGapPaintAuthored(g,source.legs[side],motion.targets[side],motion.angles[side]))return null;
    const drawn=g.getImageData(0,walkGapTop,160,260-walkGapTop).data,reference=branch?right:left;
    const edge=walkSmooth(Math.min(u,1-u)/.25),minimum=i===1?.42:i===walkGapSteps-1?.55:0;
-   candidates=candidates.filter(candidate=>{
-    const pixels=walkArtGapHybridFrame(reference,contour,drawn,motion.soles,candidate.weight,edge,minimum);
-    if(!pixels)return false;
-    candidate.frames.set(i+':'+branch,{pixels,soles:motion.soles});
-    return true;
-   });
-   if(!candidates.length)return null;
+   if(adaptive){
+    // Prune unreachable weights before raster work. No rejected
+    // intermediate is ever selected for playback.
+    const prior=rows.at(-1)?.choices,limit=i===walkGapSteps/2&&branch===1?0:1,choices=new Map();
+    for(const w of [4,3,5,2,6,1,7]){
+     if(prior&&![...prior.keys()].some(p=>Math.abs(p-w)<=limit))continue;
+     const pixels=walkArtGapHybridFrame(reference,contour,drawn,motion.soles,w/8,edge,minimum);
+     if(pixels)choices.set(w,{pixels,soles:motion.soles});
+    }
+    if(!choices.size)return null;
+    rows.push({key:i+':'+branch,choices});
+   }else{
+    candidates=candidates.filter(candidate=>{
+     const pixels=walkArtGapHybridFrame(reference,contour,drawn,motion.soles,candidate.weight,edge,minimum);
+     if(!pixels)return false;
+     candidate.frames.set(i+':'+branch,{pixels,soles:motion.soles});
+     return true;
+    });
+    if(!candidates.length)return null;
+   }
   }
-  const selected=candidates.find(v=>v.frames.size===walkGapSteps);if(!selected)return null;
+  let selected;
+  if(adaptive){
+   const path=walkArtGapWeightPath(rows.map(row=>[...row.choices.keys()]));
+   if(!path)return null;
+   selected=new Map(rows.map((row,j)=>[row.key,row.choices.get(path[j])]));
+  }else selected=candidates.find(v=>v.frames.size===walkGapSteps)?.frames;
+  if(!selected||selected.size!==walkGapSteps)return null;
   const frames=new Map();
-  for(const [key,{pixels,soles}] of selected.frames){
+  for(const [key,{pixels,soles}] of selected){
    const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
    data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(key,{surface,soles});
   }
@@ -4554,6 +4594,7 @@ export function prepareWalkGap(c,image,kind,half){
  if(!sequence)sequence=walkGapRigSequence(c,image,kind,half,true);
  if(!sequence)try{sequence=walkGapContourSequence(c,image,kind,half);}catch{sequence=null;}
  if(!sequence)sequence=walkGapHybridSequence(c,image,kind,half);
+ if(!sequence)sequence=walkGapHybridSequence(c,image,kind,half,true);
  if(sequence)cache.set(key,sequence);
  return sequence;
 }
