@@ -4022,6 +4022,88 @@ function walkGapQuality(pixels,soles){
  }
  return true;
 }
+// The contour fallback has no joint mesh: register each already separated
+// lower leg to its own contact before accepting a generated frame. Never
+// split an occluded/merged shoe, stretch its rigid sole or move the waist.
+export function walkArtGapRegisterFeet(pixels,soles){
+ const w=160,h=260-walkGapTop;
+ if(pixels?.length!==w*h*4||!Array.isArray(soles)||soles.length!==2||soles.some(p=>p?.length!==2||!p.every(Number.isFinite)))return null;
+ const targets=soles.slice().sort((a,b)=>a[0]-b[0]);
+ if(targets[1][0]-targets[0][0]<18)return null;
+ const alpha=(x,y)=>pixels[((y-walkGapTop)*w+x)*4+3];
+ for(const start of [198,204,210,216]){
+  // Find a transparent corridor throughout the lower-leg portion.
+  // Do not invent two feet when the source art is still overlapping.
+  const used=new Uint8Array(w);
+  for(let y=start;y<260;y++)for(let x=0;x<w;x++)if(alpha(x,y)>=24)used[x]=1;
+  let cut=null,best=Infinity;
+  for(let x=1;x<w-1;){
+   if(used[x]){x++;continue;}
+   const a=x;while(x<w-1&&!used[x])x++;
+   if(x-a<4)continue;
+   const mid=Math.floor((a+x)/2);
+   if(mid<=targets[0][0]+4||mid>=targets[1][0]-4)continue;
+   const score=Math.abs(mid-(targets[0][0]+targets[1][0])/2);
+   if(score<best){best=score;cut=mid;}
+  }
+  if(cut===null)continue;
+  const parts=[];
+  for(let side=0;side<2;side++){
+   const lo=side?cut:0,hi=side?w:cut;let bottom=-1;
+   for(let y=start;y<260;y++)for(let x=lo;x<hi;x++)if(alpha(x,y)>=128)bottom=y;
+   if(bottom<start+14||bottom>256)break;
+   let count=0,sum=0,left=w,right=-1;
+   for(let y=bottom-3;y<=bottom;y++)for(let x=lo;x<hi;x++)if(alpha(x,y)>=128){count++;sum+=x+.5;left=Math.min(left,x);right=Math.max(right,x);}
+   if(count<12||right-left<6||right-left>44)break;
+   const center=sum/count,dx=targets[side][0]-center,dy=targets[side][1]-(bottom+.5);
+   if(Math.abs(dx)>12||Math.abs(dy)>9)break;
+   // Use a monotone mapping with a rigid translation for the bottom
+   // twelve rows. No change in sole width, thickness or rotation.
+   const pivot=bottom-12,span=pivot-start;
+   if(span<Math.max(7,Math.abs(dy)*1.6))break;
+   parts.push({lo,hi,dx,dy,pivot,span,bottom,center});
+  }
+  if(parts.length!==2)continue;
+  const out=new Uint8ClampedArray(pixels);
+  out.fill(0,(start-walkGapTop)*w*4);
+  let safe=true;
+  for(const p of parts){
+   const map=y=>y+p.dy*walkSmooth((y-start)/p.span);
+   for(let y=start;y<260;y++){
+    // Invert the monotone vertical mapping, then apply the same
+    // displacement fraction horizontally. Upper rows remain exact.
+    let lo=start,hi=264;for(let i=0;i<18;i++){const m=(lo+hi)/2;if(map(m)<y+.5)lo=m;else hi=m;}
+    const sy=(lo+hi)/2,shift=p.dx*walkSmooth((sy-start)/p.span),v=sy-.5,y0=Math.floor(v),fy=v-y0;
+    for(let x=Math.max(0,Math.floor(p.lo+Math.min(0,p.dx)-1));x<Math.min(w,Math.ceil(p.hi+Math.max(0,p.dx)+1));x++){
+     const u=x-shift,x0=Math.floor(u),fx=u-x0;
+     let a=0,r=0,g=0,b=0;
+     for(const [xx,wx] of [[x0,1-fx],[x0+1,fx]])for(const [yy,wy] of [[y0,1-fy],[y0+1,fy]]){
+      if(xx<p.lo||xx>=p.hi||yy<start||yy>=260||wx*wy<=0)continue;
+      const k=((yy-walkGapTop)*w+xx)*4,v=pixels[k+3]*wx*wy;
+      a+=v;r+=v*pixels[k];g+=v*pixels[k+1];b+=v*pixels[k+2];
+     }
+     if(a<=0)continue;
+     const k=((y-walkGapTop)*w+x)*4;
+     // A correction is inadmissible if two independently shifted
+     // opaque leg regions would overlap or touch across the gap.
+     if((x<p.lo||x>=p.hi)&&a>=24){safe=false;break;}
+     if(out[k+3]>0&&a>=24){safe=false;break;}
+     if(a>out[k+3]){out[k]=r/a;out[k+1]=g/a;out[k+2]=b/a;out[k+3]=a;}
+    }
+    if(!safe)break;
+   }
+   if(!safe)break;
+  }
+  if(safe&&walkGapQuality(out,soles))return {pixels:out,corrections:parts.map(p=>[p.dx,p.dy]),start};
+ }
+ return null;
+}
+function walkGapFitContour(pixels,soles){
+ if(!pixels)return null;
+ const corrected=walkArtGapRegisterFeet(pixels,soles);
+ if(corrected)return corrected.pixels;
+ return walkGapQuality(pixels,soles)?pixels:null;
+}
 // Individually measured cuff levels in the approved landing drawings:
 // trousers above trainers, boots on the bob-haired girl, low shoes on
 // the bag girl. Both masks share a narrow seam, not a duplicate shoe.
@@ -4249,10 +4331,10 @@ function walkGapContourSequence(c,image,kind,half){
   if(!A||!B)return null;
   const left=walkGapReference(workA,image,from,A),right=walkGapReference(workB,image,to,B),weight=walkSmooth(u);
   const mixed=walkArtGapTransition(left,right,weight);if(!mixed)return null;
-  const reference=branch?right:left,pixels=walkArtGapJoin(reference,mixed);
+  const reference=branch?right:left,joined=walkArtGapJoin(reference,mixed);
   const feet=walkArtGapFootPlan({rig,soles:landing.slice(1)},kind,half,time,u);if(!feet)return null;
-  const {soles}=feet;
-  if(!pixels||!walkGapQuality(pixels,soles))return null;
+  const {soles}=feet,pixels=walkGapFitContour(joined,soles);
+  if(!pixels)return null;
   if((i===1||i===walkGapSteps-1)&&walkGapOverlap(reference,pixels)<(i===1?.42:.55))return null;
   
   const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
