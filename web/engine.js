@@ -3844,6 +3844,49 @@ function walkGapSpan(row){
  for(let x=0;x<160;x++)if(row[x*4+3]>=32){l=Math.min(l,x);r=Math.max(r,x);count++;}
  return count?{l,r:r+1,count}:null;
 }
+// Ordered opaque fabric spans. Keep a genuinely separated thigh gap
+// through the waist join instead of treating both legs as one strip.
+function walkGapRowSpans(row){
+ const spans=[];let start=-1;
+ for(let x=0;x<=160;x++){
+  const solid=x<160&&row[x*4+3]>=24;
+  if(solid&&start<0)start=x;
+  if(!solid&&start>=0){
+   if(spans.length&&start-spans.at(-1)[1]<=1)spans.at(-1)[1]=x;
+   else spans.push([start,x]);
+   start=-1;
+  }
+ }
+ return spans.length>2?spans.filter(([a,b])=>b-a>=3):spans;
+}
+function walkGapSplitSpan(one,two){
+ const [l,r]=one[0],a=two[0][1]-two[0][0],b=two[1][1]-two[1][0],mid=l+(r-l)*a/(a+b);
+ return [[l,mid],[mid,r]];
+}
+// A registered, alpha-aware row can open or close the actual gap between
+// two fabric shapes, without overlapping two shifted opaque silhouettes.
+export function walkArtGapRow(A,B,weight){
+ if(A?.length!==640||B?.length!==640||!Number.isFinite(weight)||weight<0||weight>1)return null;
+ if(weight===0)return new Uint8ClampedArray(A);
+ if(weight===1)return new Uint8ClampedArray(B);
+ let a=walkGapRowSpans(A),b=walkGapRowSpans(B);
+ if(!a.length||!b.length||a.length>2||b.length>2)return null;
+ if(a.length===1&&b.length===2)a=walkGapSplitSpan(a,b);
+ else if(a.length===2&&b.length===1)b=walkGapSplitSpan(b,a);
+ const out=new Uint8ClampedArray(640);
+ for(let x=0;x<160;x++){
+  let alpha=0,r=0,g=0,blue=0;
+  for(let k=0;k<a.length;k++){
+   const U=a[k],V=b[k],l=U[0]+(V[0]-U[0])*weight,z=U[1]+(V[1]-U[1])*weight;
+   const lo=Math.max(l,x),hi=Math.min(z,x+1);if(hi<=lo||z<=l)continue;
+   const u=((lo+hi)/2-l)/(z-l),sample=p=>4*Math.min(159,Math.max(0,Math.floor(p[0]+(p[1]-p[0])*u)));
+   const i=sample(U),j=sample(V),aa=(hi-lo)*(1-weight)*A[i+3],bb=(hi-lo)*weight*B[j+3];
+   alpha+=aa+bb;r+=aa*A[i]+bb*B[j];g+=aa*A[i+1]+bb*B[j+1];blue+=aa*A[i+2]+bb*B[j+2];
+  }
+  if(alpha>0){const i=x*4;out[i]=r/alpha;out[i+1]=g/alpha;out[i+2]=blue/alpha;out[i+3]=Math.min(255,alpha);}
+ }
+ return out;
+}
 // Attach the new independent legs to the existing registered waist.
 // Only the first ten rows are reconciled; the first row is byte-exact.
 // Match the outer coordinates before mixing texture so the seam cannot
@@ -3856,13 +3899,8 @@ export function walkArtGapSeam(reference,drawn){
   const off=y*640,A=reference.subarray(off,off+640),B=drawn.subarray(off,off+640),a=walkGapSpan(A),b=walkGapSpan(B);
   if(!a||!b||Math.abs(a.l-b.l)>18||Math.abs(a.r-b.r)>18||Math.min(a.r-a.l,b.r-b.l)<8||Math.max(a.r-a.l,b.r-b.l)>92)return null;
   if(y===0){out.set(A,off);continue;}
-  const w=walkSmooth(y/10),l=a.l+(b.l-a.l)*w,r=a.r+(b.r-a.r)*w;
-  out.fill(0,off,off+640);
-  for(let x=Math.max(0,Math.floor(l));x<Math.min(160,Math.ceil(r));x++){
-   const p=clamp((x+.5-l)/(r-l)),ia=4*Math.min(a.r-1,Math.floor(a.l+(a.r-a.l)*p)),ib=4*Math.min(b.r-1,Math.floor(b.l+(b.r-b.l)*p));
-   const coverage=Math.max(0,Math.min(x+1,r)-Math.max(x,l)),aa=A[ia+3]*(1-w),bb=B[ib+3]*w,alpha=aa+bb,k=off+x*4;
-   if(alpha>0){for(let c=0;c<3;c++)out[k+c]=(aa*A[ia+c]+bb*B[ib+c])/alpha;out[k+3]=alpha*coverage;}
-  }
+  const row=walkArtGapRow(A,B,walkSmooth(y/10));if(!row)return null;
+  out.set(row,off);
  }
  return out;
 }
@@ -4184,7 +4222,10 @@ function walkGapReference(g,image,pose,body){
  g.setTransform(1,0,0,1,0,0);return g.getImageData(0,walkGapTop,160,260-walkGapTop).data;
 }
 // Build a complete coherent sequence, not isolated accepted frames.
-// If a single source, joint, sole, seam or endpoint fails, retain the
+// At u=0 and u=1 the original approved keys are displayed, never a
+// hypothetical reconstructed endpoint. Validate the first and last actual
+// cached drawing against those keys, not unused independent poses.
+// If a displayed intermediate joint, sole, seam or edge fails, retain the
 // original conservative route for the entire interval. This avoids a
 // sporadic alternation of two drawing methods during a step.
 // When a full independent rig is incompatible with one source key,
@@ -4202,7 +4243,7 @@ function walkGapContourSequence(c,image,kind,half){
  if(from?.frame!==a.frame||to?.frame!==b.frame)return null;
  const workA=stageCanvas(c,160,260).getContext('2d'),workB=stageCanvas(c,160,260).getContext('2d'),frames=new Map();
  const rig=walkGapRigs[kind][half],landing=walkArtSoles[kind][b.frame];
- for(let i=0;i<=walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
+ for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
   const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):i===walkGapSteps?-1e-6:0)),time=at(a.at+(1-a.at)*selector);
   const A=walkArtBodyPlan(time,kind,from),B=walkArtBodyPlan(time,kind,to);
   if(!A||!B)return null;
@@ -4212,7 +4253,8 @@ function walkGapContourSequence(c,image,kind,half){
   const feet=walkArtGapFootPlan({rig,soles:landing.slice(1)},kind,half,time,u);if(!feet)return null;
   const {soles}=feet;
   if(!pixels||!walkGapQuality(pixels,soles))return null;
-  if(i===0||i===walkGapSteps)continue;
+  if((i===1||i===walkGapSteps-1)&&walkGapOverlap(reference,pixels)<(i===1?.42:.55))return null;
+  
   const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
   data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles});
  }
@@ -4245,7 +4287,7 @@ function walkGapRigSequence(c,image,kind,half,independent=false){
   const entries=walkArtGait(kind).halves[half].entries,a=entries.at(-2),base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
   if(a.frame!==(half?21:9)||entries.at(-1).frame!==source.frame)return null;
   const work=stageCanvas(c,160,260),g=work.getContext('2d'),reference=stageCanvas(c,160,260).getContext('2d'),frames=new Map();
-  for(let i=0;i<=walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
+  for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
    const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):i===walkGapSteps?-1e-6:0)),time=(base+(a.at+(1-a.at)*selector)*span)*walkPeriod;
    const pose=walkArtPose(time,kind);if(!pose||pose.frame!==(branch?source.frame:a.frame))return null;
    const body=walkArtBodyPlan(time,kind,pose),motion=walkGapMotion(source,kind,half,time,u,body);if(!motion)return null;
@@ -4258,14 +4300,15 @@ function walkGapRigSequence(c,image,kind,half,independent=false){
    const original=walkGapReference(reference,image,pose,body),drawn=g.getImageData(0,walkGapTop,160,260-walkGapTop).data;
    const authored=walkArtGapJoin(original,drawn);
    if(!authored||!walkGapQuality(authored,motion.soles))return null;
-   if(!independent&&(i===0||i===walkGapSteps)&&walkGapOverlap(original,authored)<(i===0?.48:.68))return null;
-   if(i===0||i===walkGapSteps)continue;
+   
+   
    // The first and last quarter retain the existing source pose as a
    // contour endpoint. If a proposed frame violates the established sole
    // or topology checks, use the already validated independent drawing.
    const edge=walkSmooth(Math.min(u,1-u)/.25);
    const selected=walkArtGapEdge(original,authored,motion.soles,edge);if(!selected)return null;
    const pixels=selected.pixels;
+   if((i===1||i===walkGapSteps-1)&&walkGapOverlap(original,pixels)<(i===1?.42:.55))return null;
    const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
    data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles:motion.soles});
   }
