@@ -4151,11 +4151,15 @@ export function walkArtGapRegisterFeet(pixels,soles){
  }
  return null;
 }
-function walkGapFitContour(pixels,soles){
+function walkGapFitContour(pixels,soles,reference=null,minOverlap=0){
  if(!pixels)return null;
+ const acceptable=p=>p&&walkGapQuality(p,soles)&&(!minOverlap||walkGapOverlap(reference,p)>=minOverlap);
  const corrected=walkArtGapRegisterFeet(pixels,soles);
- if(corrected)return corrected.pixels;
- return walkGapQuality(pixels,soles)?pixels:null;
+ // A successful independent contact correction can still worsen the
+ // entry/exit silhouette. Retain the original blended candidate only
+ // when it also meets both existing acceptance requirements.
+ if(acceptable(corrected?.pixels))return corrected.pixels;
+ return acceptable(pixels)?pixels:null;
 }
 // Individually measured cuff levels in the approved landing drawings:
 // trousers above trainers, boots on the bob-haired girl, low shoes on
@@ -4385,10 +4389,12 @@ function walkGapContourSequence(c,image,kind,half){
  const from=walkArtPose(at(a.at),kind),to=walkArtPose(at(1-1e-7),kind);
  if(from?.frame!==a.frame||to?.frame!==b.frame)return null;
  const workA=stageCanvas(c,160,260).getContext('2d'),workB=stageCanvas(c,160,260).getContext('2d'),frames=new Map();
+ const cellA=walkArtCachedCell(c,image,kind,from),cellB=walkArtCachedCell(c,image,kind,to);
  const rig=walkGapRigs[kind][half],landing=walkArtSoles[kind][b.frame];
  for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
   const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):i===walkGapSteps?-1e-6:0)),time=at(a.at+(1-a.at)*selector);
-  const A=walkArtBodyPlan(time,kind,from),B=walkArtBodyPlan(time,kind,to);
+  const A=walkArtBodyPlan(time,kind,from,cellA?.measuredSupport,cellA?.measuredGround),
+   B=walkArtBodyPlan(time,kind,to,cellB?.measuredSupport,cellB?.measuredGround);
   if(!A||!B)return null;
   const left=walkGapReference(workA,image,from,A),right=walkGapReference(workB,image,to,B),weight=walkSmooth(u);
   const reference=branch?right:left;
@@ -4435,8 +4441,8 @@ export function walkArtGapContourEdge(reference,other,soles,weight,minOverlap=0,
  const weights=minOverlap?[weight,weight*.75,weight*.5,weight*.25,weight+(1-weight)*.125,weight+(1-weight)*.25]:[weight];
  for(const w of weights){
   const mixed=reverse?walkArtGapTransition(other,reference,1-w):walkArtGapTransition(reference,other,w),joined=mixed&&walkArtGapJoin(reference,mixed);
-  const pixels=walkGapFitContour(joined,soles);
-  if(pixels&&(!minOverlap||walkGapOverlap(reference,pixels)>=minOverlap))return pixels;
+  const pixels=walkGapFitContour(joined,soles,reference,minOverlap);
+  if(pixels)return pixels;
  }
  return null;
 }
@@ -4457,7 +4463,10 @@ function walkGapRigSequence(c,image,kind,half,independent=false){
   for(let i=1;i<walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
    const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):i===walkGapSteps?-1e-6:0)),time=(base+(a.at+(1-a.at)*selector)*span)*walkPeriod;
    const pose=walkArtPose(time,kind);if(!pose||pose.frame!==(branch?source.frame:a.frame))return null;
-   const body=walkArtBodyPlan(time,kind,pose),motion=walkGapMotion(source,kind,half,time,u,body);if(!motion)return null;
+   const cell=walkArtCachedCell(c,image,kind,pose);
+   const body=walkArtBodyPlan(time,kind,pose,cell?.measuredSupport,cell?.measuredGround);
+   if(!body)return null;
+   const motion=walkGapMotion(source,kind,half,time,u,body);if(!motion)return null;
    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,160,260);
    // Preserve the original screen-side occlusion order of the landing art.
    for(const side of [1,0]){
@@ -4503,19 +4512,36 @@ function walkGapFrame(c,image,kind,time,pose){
  const branch=pose.frame===sequence.passing?0:pose.frame===sequence.landing?1:-1;
  return sequence.frames.get(i+':'+branch)??null;
 }
+// Match the exact current support displacement, while keeping the
+// lower shoe region rigid. The correction tapers to zero at the seam.
+export function walkArtGapSubframe(soles,target){
+ if(!Array.isArray(soles)||soles.length!==2||soles.some(p=>p?.length!==2||!p.every(Number.isFinite))||!Number.isFinite(target))return null;
+ const dx=clamp(target-soles[1][0],-3,3);
+ const pivot=clamp(Math.floor(Math.min(...soles.map(p=>p[1])))-20,walkGapTop+20,walkGapGround-20);
+ const shear=dx/(pivot-walkGapTop);
+ return {dx,pivot,shear};
+}
 function walkGapComposite(surface,patch,time,kind){
  if(!patch)return surface;
  const g=surface.getContext('2d'),top=walkGapTop+10;
- const target=walkArtContactPlan(time,kind)[0]?.x;
- const dx=Number.isFinite(target)?clamp(target-patch.soles[1][0],-3,3):0;
- const shear=dx/(walkGapGround-walkGapTop);
+ const plan=walkArtGapSubframe(patch.soles,walkArtContactPlan(time,kind)[0]?.x);
+ if(!plan)return surface;
  g.save();try{
   g.setTransform(1,0,0,1,0,0);
   g.clearRect(0,top+4,224,280-top-4);
-  // Subframe contact follows the continuous clock, not the nearest
-  // cached image. The upper seam has exactly zero displacement.
-  g.setTransform(1,0,shear,1,32-shear*top,0);
-  g.drawImage(patch.surface,0,top);
+  if(!plan.dx){g.drawImage(patch.surface,32,top);return surface;}
+  const seam=plan.pivot+10;
+  // The two affine maps agree on the boundary. The clip owns the
+  // destination rows, with the original surface on both sides for
+  // sampling. No new cached surfaces or per-frame pixel reads.
+  walkArtStripClip(g,[top,seam],()=>{
+   g.setTransform(1,0,plan.shear,1,32-plan.shear*top,0);
+   g.drawImage(patch.surface,0,top);
+  });
+  walkArtStripClip(g,[seam,top+260-walkGapTop],()=>{
+   g.setTransform(1,0,0,1,32+plan.dx,0);
+   g.drawImage(patch.surface,0,top);
+  });
  }finally{g.restore();}
  return surface;
 }
@@ -4932,8 +4958,10 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const intermediate=walkArtIntermediate(c,t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
   const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights,morph?.arm,intermediate?null:morph?.overlap,intermediate);
   const gap=walkGapFrame(c,image,identity,t,pose);
-  const composed=walkArtMorphHeadSurface(c,surface,pose,body,morph,bands);
-  c.drawImage(walkGapComposite(composed,gap,t,identity),-112*unit,-262*unit,224*unit,280*unit);
+  // The upper garment morph must see the joined body and replacement
+  // legs together, not move the visible waist before attaching the patch.
+  const composed=walkArtMorphHeadSurface(c,walkGapComposite(surface,gap,t,identity),pose,body,morph,bands);
+  c.drawImage(composed,-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
 const walkLayerSurfaces=new Map();
