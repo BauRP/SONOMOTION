@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster,walkArtGapIK,walkArtGapSole,walkArtGapSeam,walkArtGapTransition,walkArtGapParts,walkArtGapPelvis,walkArtGapAuthored,walkArtGapJoin,walkArtGapCuff,walkArtGapFootPlan,walkArtGapPalette,walkArtGapEdge,walkArtGapFeather,walkArtGapRow,walkArtGapRegisterFeet,prepareWalkGap} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster,walkArtGapIK,walkArtGapSole,walkArtGapSeam,walkArtGapTransition,walkArtGapParts,walkArtGapPelvis,walkArtGapAuthored,walkArtGapJoin,walkArtGapCuff,walkArtGapFootPlan,walkArtGapPalette,walkArtGapEdge,walkArtGapFeather,walkArtGapRow,walkArtGapRegisterFeet,walkArtGapContourEdge,prepareWalkGap} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -95,6 +95,25 @@ function verifyGapArtwork(){
  const e=walkArtGapEdge(shifted,endpoint,[[55,252],[85,252]],.25);assert(e);
  assert(e.weight>=.25&&e.weight<1);assert.deepEqual(e.pixels.slice(0,640),shifted.slice(0,640));
  assert.equal(walkArtGapEdge(shifted,new Uint8ClampedArray(endpoint.length),[[55,252],[85,252]],.25),null);
+ // A contact-safe first blend is not necessarily a valid edge. Find
+ // a nearer silhouette without relaxing either acceptance threshold.
+ const profile=(shift)=>{const p=new Uint8ClampedArray(160*86*4);
+  for(let y=0;y<79;y++)for(let x=40+shift;x<100+shift;x++)p.set([70,90,110,255],(y*160+x)*4);
+  return p;
+ };
+ const ref=profile(0),auth=profile(16),contacts=[[65,252],[95,252]];
+ const initial=walkArtGapEdge(ref,auth,contacts,.75);assert(initial);
+ const chosen=walkArtGapEdge(ref,auth,contacts,.75,.8);assert(chosen);
+ assert(chosen.weight<initial.weight);
+ const overlap=(a,b)=>{let common=0,total=0;for(let i=3;i<a.length;i+=4){const x=a[i]>=128,y=b[i]>=128;if(x||y)total++;if(x&&y)common++;}return common/total;};
+ assert(overlap(ref,chosen.pixels)>=.8);assert(overlap(ref,initial.pixels)<.8);
+ assert.equal(walkArtGapEdge(ref,auth,contacts,.75,1.01),null);
+ const contour=walkArtGapContourEdge(ref,auth,contacts,.75,.8);assert(contour);
+ assert(overlap(ref,contour)>=.8);
+ assert.equal(walkArtGapContourEdge(ref,auth,[[5,252],[150,252]],.75,.8),null);
+ const mid=walkArtGapContourEdge(ref,auth,contacts,.5),back=walkArtGapContourEdge(auth,ref,contacts,.5,0,true);
+ assert(mid&&back);assert.deepEqual(mid.slice(24*640),back.slice(24*640));
+
  const feather=walkArtGapFeather(endpoint);assert(feather);
  assert(feather[45*4+3]>0&&feather[45*4+3]<feather[3*640+45*4+3]);
  assert.deepEqual(feather.slice(4*640),endpoint.slice(4*640));

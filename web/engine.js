@@ -4351,8 +4351,16 @@ function walkGapReference(g,image,pose,body){
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,160,260);
  for(const b of body.bands){
   if(b.y+b.h<walkGapTop-12)continue;
-  g.setTransform(1,0,b.shear,b.scaleY,b.xOffset,walkGapGround-pose.ground+b.yOffset);
-  g.drawImage(image,pose.sx,pose.sy+b.y,160,b.h,0,b.y,160,b.h);
+  const offset=walkGapGround-pose.ground+b.yOffset,end=b.y+b.h;
+  const rows=walkArtStripRows(b.y,end,b.scaleY,offset);
+  // Match the actual registered body renderer: each band owns its
+  // rounded destination rows, sampling a one-pixel margin on both sides.
+  // This avoids false gaps and duplicate rows in the waist reference.
+  walkArtStripClip(g,rows,()=>{
+   const top=Math.max(0,b.y-1),bottom=Math.min(260,end+1);
+   g.setTransform(1,0,b.shear,b.scaleY,b.xOffset,offset);
+   g.drawImage(image,pose.sx,pose.sy+top,160,bottom-top,0,top,160,bottom-top);
+  });
  }
  g.setTransform(1,0,0,1,0,0);return g.getImageData(0,walkGapTop,160,260-walkGapTop).data;
 }
@@ -4383,12 +4391,14 @@ function walkGapContourSequence(c,image,kind,half){
   const A=walkArtBodyPlan(time,kind,from),B=walkArtBodyPlan(time,kind,to);
   if(!A||!B)return null;
   const left=walkGapReference(workA,image,from,A),right=walkGapReference(workB,image,to,B),weight=walkSmooth(u);
-  const mixed=walkArtGapTransition(left,right,weight);if(!mixed)return null;
-  const reference=branch?right:left,joined=walkArtGapJoin(reference,mixed);
+  const reference=branch?right:left;
   const feet=walkArtGapFootPlan({rig,soles:landing.slice(1)},kind,half,time,u);if(!feet)return null;
-  const {soles}=feet,pixels=walkGapFitContour(joined,soles);
+  const {soles}=feet,minimum=i===1?.42:i===walkGapSteps-1?.55:0;
+  // Search only the endpoint neighbourhood. Keep the exact common
+  // contour at every interior phase (including the two centre keys).
+  const towardOther=branch?1-weight:weight,other=branch?left:right;
+  const pixels=walkArtGapContourEdge(reference,other,soles,towardOther,minimum,!!branch);
   if(!pixels)return null;
-  if((i===1||i===walkGapSteps-1)&&walkGapOverlap(reference,pixels)<(i===1?.42:.55))return null;
   
   const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
   data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles});
@@ -4397,16 +4407,38 @@ function walkGapContourSequence(c,image,kind,half){
 }
 // Find a valid intermediate texture weight instead of an abrupt switch
 // to the independent drawing on the first rejected endpoint blend.
-export function walkArtGapEdge(reference,authored,soles,weight){
- if(!Number.isFinite(weight)||weight<0||weight>1||!walkGapQuality(authored,soles))return null;
- if(weight===1)return {pixels:authored,weight:1};
- for(const fraction of [0,.25,.5,.75]){
-  const w=weight+(1-weight)*fraction;
+// Evaluate contact and endpoint silhouette together, rather than accepting
+// the first contact-safe mix and then rejecting the entire sequence.
+export function walkArtGapEdge(reference,authored,soles,weight,minOverlap=0){
+ if(!Number.isFinite(weight)||weight<0||weight>1||!Number.isFinite(minOverlap)||minOverlap<0||minOverlap>1||!walkGapQuality(authored,soles))return null;
+ const acceptable=p=>p&&walkGapQuality(p,soles)&&(!minOverlap||walkGapOverlap(reference,p)>=minOverlap);
+ if(weight===1)return acceptable(authored)?{pixels:authored,weight:1}:null;
+ const weights=[weight,...[.25,.5,.75].map(f=>weight+(1-weight)*f)];
+ if(minOverlap)weights.push(...[.75,.5,.25,.125].map(f=>weight*f));
+ for(const w of new Set(weights)){
   const mixed=walkArtGapTransition(reference,authored,w);
   const joined=mixed&&walkArtGapJoin(reference,mixed);
-  if(joined&&walkGapQuality(joined,soles))return {pixels:joined,weight:w};
+  if(acceptable(joined))return {pixels:joined,weight:w};
+  // At the entry/exit use the existing independently measured sole
+  // registration to repair the blended drawing before discarding it.
+  if(minOverlap&&joined){
+   const repaired=walkArtGapRegisterFeet(joined,soles)?.pixels;
+   if(acceptable(repaired))return {pixels:repaired,weight:w};
+  }
  }
- return {pixels:authored,weight:1};
+ return acceptable(authored)?{pixels:authored,weight:1}:null;
+}
+// A contour-only sequence uses the same acceptance rule at its endpoints.
+// Never substitute an uncorrected original key for an intermediate pose.
+export function walkArtGapContourEdge(reference,other,soles,weight,minOverlap=0,reverse=false){
+ if(!Number.isFinite(weight)||weight<=0||weight>=1||!Number.isFinite(minOverlap)||minOverlap<0||minOverlap>1)return null;
+ const weights=minOverlap?[weight,weight*.75,weight*.5,weight*.25,weight+(1-weight)*.125,weight+(1-weight)*.25]:[weight];
+ for(const w of weights){
+  const mixed=reverse?walkArtGapTransition(other,reference,1-w):walkArtGapTransition(reference,other,w),joined=mixed&&walkArtGapJoin(reference,mixed);
+  const pixels=walkGapFitContour(joined,soles);
+  if(pixels&&(!minOverlap||walkGapOverlap(reference,pixels)>=minOverlap))return pixels;
+ }
+ return null;
 }
 // Feather only the waist join during cache creation, not the legs.
 // The compositor keeps the corresponding four original clothing rows.
@@ -4441,9 +4473,9 @@ function walkGapRigSequence(c,image,kind,half,independent=false){
    // contour endpoint. If a proposed frame violates the established sole
    // or topology checks, use the already validated independent drawing.
    const edge=walkSmooth(Math.min(u,1-u)/.25);
-   const selected=walkArtGapEdge(original,authored,motion.soles,edge);if(!selected)return null;
+   const minimum=i===1?.42:i===walkGapSteps-1?.55:0;
+   const selected=walkArtGapEdge(original,authored,motion.soles,edge,minimum);if(!selected)return null;
    const pixels=selected.pixels;
-   if((i===1||i===walkGapSteps-1)&&walkGapOverlap(original,pixels)<(i===1?.42:.55))return null;
    const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
    data.data.set(walkArtGapFeather(pixels));ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles:motion.soles});
   }
