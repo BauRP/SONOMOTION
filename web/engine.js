@@ -2803,7 +2803,7 @@ export function walkArtMeasuredSupport(rgba,pose){return walkArtMeasuredContact(
 // Measure both visible sole contact centres from the actual source alpha,
 // not only the authored contact annotations. Keep the original annotation
 // if a narrow or ambiguous contour cannot be measured confidently.
-export function walkArtMeasuredSoles(rgba,pose,split){
+export function walkArtMeasuredDoubleContact(rgba,pose,split){
  if(!rgba||rgba.length!==160*260*4||pose?.soles?.length!==2||!split||!Number.isFinite(pose.ground)||!Number.isFinite(split.width)||split.width<8)return null;
  const expected=[...pose.soles].sort((a,b)=>a-b),out=[];
  for(let i=0;i<2;i++){
@@ -2820,10 +2820,11 @@ export function walkArtMeasuredSoles(rgba,pose,split){
   }
   const center=total/count;
   if(count<12||!Number.isFinite(center)||Math.abs(center-expected[i])>8)return null;
-  out.push(center);
+  out.push({x:center,y:bottom});
  }
- return out[1]-out[0]>=12?out:null;
+ return out[1].x-out[0].x>=12?out:null;
 }
+export function walkArtMeasuredSoles(rgba,pose,split){return walkArtMeasuredDoubleContact(rgba,pose,split)?.map(v=>v.x)??null;}
 export function walkArtFootAdjustments(time,kind,pose,body,split){
  if(!split||!pose||!body||pose.soles.length!==2)return null;
  const contacts=walkArtContactPlan(time,kind);if(contacts.length!==2)return null;
@@ -2831,7 +2832,8 @@ export function walkArtFootAdjustments(time,kind,pose,body,split){
  if(weight<=0)return null;
  const authored=[...pose.soles].sort((a,b)=>a-b),targets=[...contacts].sort((a,b)=>a.x-b.x);
  const measured=split.measuredSoles;
- const soles=Array.isArray(measured)&&measured.length===2&&measured.every((v,i)=>Number.isFinite(v)&&Math.abs(v-authored[i])<=8)&&measured[1]-measured[0]>=12?measured:authored;
+ const valid=Array.isArray(measured)&&measured.length===2&&measured.every((v,i)=>Number.isFinite(v)&&Math.abs(v-authored[i])<=8)&&measured[1]-measured[0]>=12;
+ const soles=valid?measured:authored;
  const limit=Math.min(5,Math.max(0,Math.floor(split.width/2)-2));
  if(limit<=0)return null;
  // Smoothly engage only during double support, with zero numerical noise
@@ -2844,7 +2846,12 @@ export function walkArtFootAdjustments(time,kind,pose,body,split){
   const p=split.pivots?.[i];
   return Number.isFinite(p)&&p>=Math.max(split.y+12,pose.ground-12)&&p<=pose.ground-6?p:pose.ground;
  });
- return {x:split.x,y:split.y,ground:pose.ground,delta,pivots,layered:split.layered,origin:split.origin,parts:split.parts};
+ // The two measured soles may sit on different source rows. Move each
+ // rigid shoe toward the floor, tapering from its own ankle to the
+ // unchanged attachment. Reuse the conservative transfer weight.
+ const ground=split.measuredGrounds;
+ const rise=valid&&Array.isArray(ground)&&ground.length===2&&ground.every(y=>Number.isFinite(y)&&Math.abs(y-pose.ground)<=3)?ground.map(y=>(pose.ground-y)*weight):[0,0];
+ return {x:split.x,y:split.y,ground:pose.ground,delta,rise,pivots,layered:split.layered,origin:split.origin,parts:split.parts};
 }
 // CMU Graphics Lab 07_01.bvh, Z-Y-X forward kinematics, frames 55..186.
 // [support ankle X/Y, swing knee X/Y, swing ankle X/Y], X along travel.
@@ -3199,14 +3206,16 @@ function walkArtCachedCell(c,image,kind,pose){
    if(regions&&(!split||regions.y<=split.y)){
     try{
      const parts=walkArtRegionSurfaces(c,rgba,regions);
-     const joints=walkArtLegJoints(rgba,regions),pivots=walkArtContactAnkles(rgba,pose,regions),measuredSoles=walkArtMeasuredSoles(rgba,pose,regions),{labels,ids,...meta}=regions;
-     split={...meta,parts,joints,pivots,measuredSoles};
+     const joints=walkArtLegJoints(rgba,regions),pivots=walkArtContactAnkles(rgba,pose,regions),contacts=walkArtMeasuredDoubleContact(rgba,pose,regions),{labels,ids,...meta}=regions;
+     split={...meta,parts,joints,pivots,measuredSoles:contacts?.map(v=>v.x)??null,measuredGrounds:contacts?.map(v=>v.y)??null};
     }catch{/* Keep the original straight split if surface creation fails. */}
    }
    if(split&&!split.layered&&pose.soles.length===1)split.joints=walkArtLegJoints(rgba,split);
    if(split&&!split.layered&&pose.soles.length===2){
     split.pivots=walkArtContactAnkles(rgba,pose,split);
-    split.measuredSoles=walkArtMeasuredSoles(rgba,pose,split);
+    const contacts=walkArtMeasuredDoubleContact(rgba,pose,split);
+    split.measuredSoles=contacts?.map(v=>v.x)??null;
+    split.measuredGrounds=contacts?.map(v=>v.y)??null;
    }
    if(split&&pose.soles.length===1){split.measuredSupport=measuredSupport;split.measuredGround=measuredGround;}
    arms=walkArtArmVisibility(rgba,kind,pose);
@@ -3311,14 +3320,11 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    }
    for(let i=0;i<2;i++){
     const pivot=feet.pivots?.[i]??feet.ground;
-    const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x,d=feet.delta[i],shear=d/Math.max(1,pivot-feet.y);
-    if(part){
-     rawDraw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y,0,0,part);
-     rawDraw(x,w,Math.max(start,pivot),end,0,d,0,0,part);
-    }else{
-     draw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y);
-     draw(x,w,Math.max(start,pivot),end,0,d);
-    }
+    const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x,d=feet.delta[i],rise=feet.rise?.[i]??0,span=Math.max(1,pivot-feet.y),shear=d/span,vertical=rise/span;
+    // Use the same affine offsets at the shared ankle row. The shoe
+    // below it moves rigidly, without changing its outline or length.
+    rawDraw(x,w,start,Math.min(end,pivot),shear,-shear*feet.y,vertical,-vertical*feet.y,part);
+    rawDraw(x,w,Math.max(start,pivot),end,0,d,0,rise,part);
    }
   }
  }
