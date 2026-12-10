@@ -259,7 +259,7 @@ export async function loadWalkArt(base,preset){
    assert(p.ground>=247&&p.ground<=256&&p.soles.every(x=>x>=0&&x<=160));assert(Number.isFinite(p.shift)&&Math.abs(p.shift)<25);
    assert(p.soles.includes(p.support));assert(p.contacts.some(q=>q.x===p.support&&q.alpha===1));assert(p.contacts.every(q=>q.alpha>=0&&q.alpha<=1));
    if(previous!==null)assert(Math.abs(p.shift-previous)<.2,'continuous root correction');previous=p.shift;
-   const body=walkArtBodyPlan(f*1.12/2400,k,p);assert.equal(body.bands.length,4);assert(Math.abs(body.footShift)<=19);assert(Math.abs(body.target-body.support-body.footShift)<9);
+   const body=walkArtBodyPlan(f*1.12/2400,k,p);assert.equal(body.bands.length,4);assert(Math.abs(body.footShift)<=28);assert(Math.abs(body.target-body.support-body.footShift)<1e-8);assert(Math.abs(body.bands[2].shear)<=.30+1e-9);
    for(let j=0;j<4;j++){const a=body.bands[j];assert(a.h>0&&a.scaleY>.8&&a.scaleY<1.2&&Math.abs(a.shear)<.65);if(j){const b=body.bands[j-1],y=a.y;assert(Math.abs(b.y+b.h-y)<1e-9);assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);}}
    if(previousBody)assert(body.goal.every((v,i)=>Math.abs(v-previousBody[i])<.1),'head and hips continuity');previousBody=body.goal;
   }assert.deepEqual([...seen].sort((a,b)=>a-b),WALK_ART_SAFE_FRAMES[k]);assert.deepEqual(walkArtPose(NaN,k),walkArtPose(0,k));

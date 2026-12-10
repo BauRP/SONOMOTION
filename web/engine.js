@@ -1984,7 +1984,12 @@ export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
  // silhouette. The neck and foot stay attached; no independent head layer.
  const neckShift=-recorded.spine*Math.PI/180*28,headTip=-recorded.head*Math.PI/180*42,hipY=-recorded.rise*2.7;
  goal[0]+=neckShift;goal[2]+=hipY;
- const footShift=clamp(target-pose.support,-19,19),headShift=goal[0]-src[0],hipShift=goal[1]-src[1],headY=goal[2]-src[2];
+ const headShift=goal[0]-src[0],hipShift=goal[1]-src[1],headY=goal[2]-src[2];
+ // Bound deformation by the actual length of the lower-body band, not
+ // by an arbitrary translation alone. Maintain the continuous planted
+ // support target when the safe shear permits it.
+ const lowerHeight=pose.ground-13-151,reach=.30*lowerHeight;
+ const footShift=clamp(clamp(target-pose.support,hipShift-reach,hipShift+reach),-28,28);
  const ys=[0,64,151,pose.ground-13,260],xs=[headShift+headTip,headShift,hipShift,footShift,footShift],dy=[headY,headY,hipY,0,0],bands=[];
  for(let j=0;j<4;j++){
   const y=ys[j],h=ys[j+1]-y,shear=(xs[j+1]-xs[j])/h,vertical=(dy[j+1]-dy[j])/h;
