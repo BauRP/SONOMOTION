@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -21,7 +21,14 @@ export async function verifyWalkCandidateScene(){
     assert(Math.abs(j.hip[0]-l.j[0][0]-p.bodyX)<1e-7&&Math.abs(j.hip[1]-l.j[0][1]-p.bodyY)<1e-7);
     assert(Math.abs(Math.max(...j.sole.map(q=>q[1]+j.ankle[1]))-(d.height-2-j.lift))<1e-6);
    }
-   const arms=MEN_MESH_MASKS[n].arm,pose=menArmJoints(n,p);assert(menTextureMesh(arms,pose,18,.9));
+   const arms=MEN_MESH_MASKS[n].arm,pose=menArmJoints(n,p),upper=menUpperBands(n,p);assert(menTextureMesh(arms,pose,18,.9));
+   assert.deepEqual(pose[0],menUpperPoint(n,p,arms[0],upper));
+   for(let j=0;j<upper.length;j++){
+    const b=upper[j];assert(b.scaleY>.75&&b.scaleY<1.25);
+    if(j){const a=upper[j-1],y=b.y;assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);}
+   }
+   assert(Math.abs(menUpperPoint(n,p,[80,135],upper)[1]-135-p.bodyY)<1e-8);
+   assert(Math.abs(menUpperPoint(n,p,[80,135],upper)[0]-80-p.bodyX)<1e-8);
    if(i%10===0){c.clearRect(0,0,320,320);assert(drawMenCandidate(c,img,n,t,160,285,240,i%20===0?-1:1));assert(c.getImageData(0,0,320,320).data.some((v,j)=>j%4===3&&v>128));}
   }
  }

@@ -128,8 +128,27 @@ function legDraw(c,img,l,p,mask){
  }
  rotated(c,img,mask.shoe,l.j[2],p.ankle,p.angle);
 }
+// Keep the head steadier than the pelvis without shortening the neck or
+// detaching the sleeve. Only subtle secondary motion over the IK gait.
+// Measured mean pelvic heights from the two complete original cycles.
+export function menUpperBands(index,p){
+ const d=MEN[index];if(!d||!p)return [];
+ const phase=2*Math.PI*p.phase/PERIOD,neutral=index===0?-4.17:-4.95;
+ const headY=4.8*Math.tanh(.55*(neutral-p.bodyY)/4.8);
+ const headX=.85*Math.sin(phase+.4+index*.29)-.48*p.bodyX;
+ const shoulderX=1.1*Math.sin(phase+.8+index*.29),shoulderY=headY*.32;
+ const nodes=[[0,headX,headY],[58,headX,headY],[index===0?74:72,shoulderX,shoulderY],[116,shoulderX*.20,shoulderY*.20],[135,0,0],[d.height,0,0]];
+ return nodes.slice(0,-1).map(([y,x,dy],i)=>{
+  const [end,nx,ny]=nodes[i+1],h=end-y,shear=(nx-x)/h,scaleY=1+(ny-dy)/h;
+  return {y,end,shear,scaleY,xOffset:p.bodyX+x-shear*y,yOffset:p.bodyY+dy-(scaleY-1)*y};
+ });
+}
+export function menUpperPoint(index,p,point,bands=menUpperBands(index,p)){
+ const b=bands.find(v=>point[1]>=v.y&&point[1]<=v.end);
+ return b?[point[0]+b.shear*point[1]+b.xOffset,point[1]*b.scaleY+b.yOffset]:add(point,[p.bodyX,p.bodyY]);
+}
 export function menArmJoints(index,p){
- const src=MEN_MESH_MASKS[index].arm,shoulder=add(src[0],[p.bodyX,p.bodyY]);
+ const src=MEN_MESH_MASKS[index].arm,shoulder=menUpperPoint(index,p,src[0]);
  const elbow=add(shoulder,rotate(sub(src[1],src[0]),p.armAngle));
  const bend=.09*Math.sin(2*Math.PI*p.phase/PERIOD+.55+index*.35);
  const wrist=add(elbow,rotate(sub(src[2],src[1]),p.armAngle+bend));
@@ -143,12 +162,19 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
   const masks=MEN_MESH_MASKS[index];
   legDraw(c,img,d.back,p.back,masks.back);legDraw(c,img,d.front,p.front,masks.front);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
-  if(!drawTextureMesh(c,img,d.arm.poly,menTextureMesh(masks.arm,menArmJoints(index,p),18,.9)))rotated(c,img,d.arm.poly,d.arm.pivot,[d.arm.pivot[0]+p.bodyX,d.arm.pivot[1]+p.bodyY],p.armAngle);
+  if(!drawTextureMesh(c,img,d.arm.poly,menTextureMesh(masks.arm,menArmJoints(index,p),18,.9)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
   const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
-  c.save();try{
-   c.translate(p.bodyX,p.bodyY);polygon(c,d.upper);c.clip();
-   polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
-  }finally{c.restore();}
+  for(const b of menUpperBands(index,p)){
+   c.save();try{
+    // Destination bands share exactly the same boundary. Round the clip
+    // in source-pixel coordinates and overlap source sampling, not poses.
+    const top=Math.round(b.y*b.scaleY+b.yOffset),bottom=Math.round(b.end*b.scaleY+b.yOffset);
+    c.beginPath();c.rect(-24,top,d.width+48,bottom-top);c.clip();
+    c.transform(1,0,b.shear,b.scaleY,b.xOffset,b.yOffset);
+    polygon(c,d.upper);c.clip();
+    polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
+   }finally{c.restore();}
+  }
  }finally{c.restore();}
  return true;
 }

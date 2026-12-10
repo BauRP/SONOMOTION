@@ -299,9 +299,13 @@ export async function loadWalkArt(base,preset){
    assert.equal(bands[0].y,0);assert.equal(bands.at(-1).y+bands.at(-1).h,260);
    const wrist=bands.find(a=>cuff.y>=a.y&&cuff.y<=a.y+a.h);
    assert(Math.abs(cuff.x+wrist.shear*cuff.y+wrist.xOffset-cuff.corrected)<1e-8);
+   assert(Math.abs(cuff.y*wrist.scaleY+wrist.yOffset-pose.ground-cuff.correctedY)<1e-8);
+   assert(Math.abs(cuff.correctedY-cuff.targetY)<=Math.abs(cuff.originalY-cuff.targetY)+1e-9);
+   assert(Math.abs(cuff.deltaY)<=3.5);
    for(const y of [32,220,pose.ground]){
     const a=bands.find(v=>y>=v.y&&y<=v.y+v.h),b=body.bands.find(v=>y>=v.y&&y<=v.y+v.h);
     assert(Math.abs(a.shear*y+a.xOffset-b.shear*y-b.xOffset)<1e-8);
+    assert(Math.abs(a.scaleY*y+a.yOffset-b.scaleY*y-b.yOffset)<1e-8);
    }
    if(previousCuff&&previousCuff.frame!==pose.frame){beforeJump+=Math.abs(cuff.original-previousCuff.original);afterJump+=Math.abs(cuff.corrected-previousCuff.corrected);changes++;}
    previousCuff={...cuff,frame:pose.frame};

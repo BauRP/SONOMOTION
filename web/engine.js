@@ -2008,30 +2008,37 @@ const walkArtCuffTracks=walkArtCuffs.map((points,kind)=>{
  const track=walkArtBodyTracks[kind],byFrame=Object.fromEntries(WALK_ART_SAFE_FRAMES[kind].map((f,i)=>[f,points[i]]));
  const keys=track.keys.map((key,i)=>{
   const f=i===track.keys.length-1?WALK_ART_SAFE_FRAMES[kind][0]:WALK_ART_SAFE_FRAMES[kind][i];
-  const [x,y]=byFrame[f];return {at:key.at,x:x-track.byFrame[f][1],y};
+  const [x,y]=byFrame[f];return {at:key.at,x:x-track.byFrame[f][1],y:y-walkArtSoles[kind][f][0]};
  });
  return {byFrame,keys,motion:walkPeriodicTrack(keys.map(k=>k.at),keys.map(k=>[k.x,k.y]))};
 });
 export function walkArtCuffPlan(time,kind,pose=walkArtPose(time,kind),body=walkArtBodyPlan(time,kind,pose)){
  const track=walkArtCuffTracks[kind];if(!track||!pose||!body||!track.byFrame[pose.frame])return null;
- const [x,y]=track.byFrame[pose.frame],phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),[targetX]=walkPeriodicSample(track.motion,phase);
+ const [x,y]=track.byFrame[pose.frame],phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),[targetX,targetY]=walkPeriodicSample(track.motion,phase);
  const band=body.bands.find(v=>y>=v.y&&y<=v.y+v.h);
  const original=x+band.shear*y+band.xOffset,target=body.goal[1]+targetX;
  // A bounded continuous deformation, zero at shoulder/upper leg.
  // Keep the existing silhouette and all original artwork opaque.
  const delta=clamp(target-original,-9,9);
- return {x,y,original,target,delta,corrected:original+delta};
+ // Register the wrist's height relative to the planted sole as well.
+ // The original vertical track was sampled but discarded. Keep a small
+ // bounded correction, so knees, shoes and head are not affected.
+ const originalY=y*band.scaleY+band.yOffset-pose.ground;
+ const deltaY=clamp(targetY-originalY,-3.5,3.5);
+ return {x,y,original,target,delta,corrected:original+delta,originalY,targetY,deltaY,correctedY:originalY+deltaY};
 }
 export function walkArtSleeveBands(time,kind,pose,body){
  const cuff=walkArtCuffPlan(time,kind,pose,body);if(!cuff)return body.bands;
- const {y,delta}=cuff,top=88,bottom=183;
- const offset=v=>v<=top||v>=bottom?0:v<=y?delta*(v-top)/(y-top):delta*(bottom-v)/(bottom-y);
+ const {y,delta,deltaY}=cuff,top=88,bottom=183;
+ const weight=v=>v<=top||v>=bottom?0:v<=y?(v-top)/(y-top):(bottom-v)/(bottom-y);
+ const offset=v=>delta*weight(v),offsetY=v=>deltaY*weight(v);
  const out=[];
  for(const band of body.bands){
   const start=band.y,end=start+band.h,cuts=[start,...[top,y,bottom].filter(v=>v>start&&v<end),end];
   for(let i=0;i+1<cuts.length;i++){
    const p=cuts[i],q=cuts[i+1],h=q-p,d0=offset(p),d1=offset(q),shear=(d1-d0)/h;
-   out.push({...band,y:p,h,shear:band.shear+shear,xOffset:band.xOffset+d0-shear*p});
+   const v0=offsetY(p),v1=offsetY(q),vertical=(v1-v0)/h;
+   out.push({...band,y:p,h,shear:band.shear+shear,xOffset:band.xOffset+d0-shear*p,scaleY:band.scaleY+vertical,yOffset:band.yOffset+v0-vertical*p});
   }
  }
  return out;
