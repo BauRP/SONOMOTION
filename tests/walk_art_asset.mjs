@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition} from '../web/engine.js';
+import {WALK_ART_ASSETS,WALK_ART_SAFE_FRAMES,walkArtPose,walkArtImage,walkArtGait,walkArtBodyPlan,walkArtRecordedMotion,walkArtBlink,walkArtFacePlan,walkArtContactPlan,walkArtCuffPlan,walkArtSleeveBands,walkArtFootSplit,walkArtMeasuredContact,walkArtMeasuredSupport,walkArtMeasuredDoubleContact,walkArtMeasuredSoles,walkArtFootAdjustments,walkArtSwingSplit,walkArtSwingSample,walkArtBridgeAxis,walkArtTransferOffsets,walkArtSwingBridge,walkArtSwingAdjustments,walkArtSwingOffset,walkArtSwingRows,walkArtArmSample,walkArtArmVisibility,walkArtArmBridge,walkArtArmPlan,walkArtArmOffset,walkArtArmMesh,walkArtArmVertical,walkArtEyePatch,walkArtEyeMotion,walkArtEyePixels,walkArtLegRegions,walkArtBrowPatch,walkArtBrowMotion,walkArtBrowPixels,walkArtLegJoints,walkArtConstrainLeg,walkArtForearmRegions,walkArtForearmPlan,walkArtForearmOffset,walkArtSolveLeg,walkArtRigidForearm,walkArtStripRows,walkArtMouthPatch,walkArtMouthMotion,walkArtMouthPixels,walkArtHandGuide,walkArtHandMotion,walkArtHandDelta,walkArtDigitGuide,walkArtDigitDelta,walkArtDigitOffset,walkArtContactAnkles,walkArtSolveSingleLeg,walkArtUpperArmPlan,walkArtFaceTransition,walkArtHeadShape,walkArtHeadBlend,walkArtTorsoShape,walkArtLegWidthShape,walkArtForearmWidthShape,walkArtForearmWidthBlend,walkArtForearmWidthLimit,walkArtOverlapShape,walkArtOverlapBlend,walkArtConnectedArmShape,walkArtConnectedArmBlend,walkArtGarmentSideShape,walkArtGarmentSideBlend,walkArtSwingShoeShape,walkArtSwingShoeBlend,walkArtContactWidthShapes,walkArtContourBlend,walkArtContourAt,walkArtContourAffines,walkArtDigitInheritedDelta,walkArtDigitGuides,walkArtDigitBendGuide,walkArtDigitBend,walkArtExpressionPlan,walkArtHandTransition,walkArtInbetweenSource,walkArtInbetweenPlan,walkArtInbetweenRaster} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS,walkSixthReview} from '../web/walk_sixth.js';
 import {WALK_MEN_ASSETS,MEN,walkMenImages} from '../web/walk_men.js';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
@@ -19,6 +19,26 @@ function assertWalkPatchPalette(patch,moved,mono){
   if(mono)pairs.forEach(([a,b],p)=>{const d=moved[i+a]-moved[i+b];assert(d>=min[p]-1&&d<=max[p]+1);});
   assert.equal(moved[i+3],255);
  }
+}
+function verifyIntermediateDrawings(){
+ const make=(two,shift=0)=>{const p=new Uint8ClampedArray(160*260*4);
+  for(let y=176;y<218;y++)for(let x=50+shift;x<90+shift;x++){
+   if(two&&x>=67+shift&&x<73+shift)continue;
+   const k=(y*160+x)*4;p[k]=x<70+shift?70:150;p[k+1]=p[k];p[k+2]=p[k];p[k+3]=255;
+  }return p;};
+ const a=walkArtInbetweenSource(make(false),70,null),b=walkArtInbetweenSource(make(true,2),72,null);
+ const plan=walkArtInbetweenPlan(a,b);assert(plan);assert.equal(plan.top,176);assert.equal(plan.bottom,218);
+ const mid=walkArtInbetweenRaster(plan,.5,true),other=walkArtInbetweenRaster(plan,.5,false);
+ const y=195-plan.top,alpha=(p,x)=>p[(y*160+x)*4+3];
+ assert.equal(alpha(mid,69),0);assert.equal(alpha(mid,60),255);assert.equal(alpha(mid,80),255);
+ for(let x=3;x<157;x++)assert.equal(alpha(mid,x),alpha(other,x+2));
+ for(let x=0;x<160;x++){assert.equal(mid[x*4+3],a.pixels[x*4+3]);assert.equal(other[x*4+3],b.pixels[x*4+3]);}
+ const reverse=walkArtInbetweenPlan(b,a);assert(reverse);const m=walkArtInbetweenRaster(reverse,.5,false);
+ for(let x=0;x<160;x++)assert.equal(alpha(m,x),alpha(mid,x));
+ assert.equal(walkArtInbetweenPlan(a,a),null);
+ assert.equal(walkArtInbetweenSource(make(false),70,{y:185}),null);
+ const broken=make(true);for(let y=176;y<218;y++)for(let x=100;x<110;x++)broken[(y*160+x)*4+3]=255;
+ assert.equal(walkArtInbetweenPlan(a,walkArtInbetweenSource(broken,70,null)),null);
 }
 function verifyConnectedContours(){
  const release=walkArtTransferOffsets([-4,-4],.5,4,4,true,1);
@@ -110,6 +130,7 @@ export async function loadWalkArt(base,preset){
  verifyForearmContours();
  verifyOverlapContours();
  verifyConnectedContours();
+ verifyIntermediateDrawings();
  {
   const make=(w,leg=false)=>{const rgba=new Uint8ClampedArray(160*260*4);for(let y=leg?174:68;y<(leg?240:121);y++)for(let x=(leg?50:80)-w;x<=(leg?50:80)+w;x++)rgba[(y*160+x)*4+3]=255;return rgba;};
   const a=walkArtTorsoShape(make(16),80),b=walkArtTorsoShape(make(19),80);

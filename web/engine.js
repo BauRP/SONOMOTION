@@ -3701,6 +3701,98 @@ export function walkArtContourAffines(rows,start,end,x,w){
  if(Math.abs((B-A)-(D-C))<1e-9)return [make((B-A)/w,(C-A)/h,0)];
  return [make((B-A)/w,(D-B)/h,1),make((D-C)/w,(C-A)/h,2)];
 }
+// Generate new local raster drawings from approved neighboring keys.
+// A joined cloth silhouette can split into two or merge again. Resample
+// corresponding cloth regions rather than overlay two complete silhouettes.
+export function walkArtInbetweenSource(rgba,pivot,split){
+ if(!rgba||rgba.length!==160*260*4||!Number.isFinite(pivot)||pivot<20||pivot>140)return null;
+ const top=176,bottom=Math.min(218,Number.isFinite(split?.y)?split.y-2:218);
+ if(bottom-top<16)return null;
+ const rows=[];
+ for(let y=top;y<bottom;y++){
+  const spans=[];let start=-1,solid=0;
+  for(let x=0;x<=160;x++){
+   const a=x<160?rgba[(y*160+x)*4+3]:0;
+   if(a>0){if(start<0){start=x;solid=0;}if(a>=128)solid++;}
+   else if(start>=0){spans.push([start,x,solid]);start=-1;}
+  }
+  const width=spans.length?spans.at(-1)[1]-spans[0][0]:0;
+  const valid=spans.length>=1&&spans.length<=2&&width>=12&&width<=76&&Math.abs((spans[0][0]+spans.at(-1)[1])/2-pivot)<=36&&spans.every(([a,b,n])=>b-a>=6&&n>=Math.max(5,(b-a)*.7))&&(spans.length===1||spans[1][0]-spans[0][1]<=14);
+  rows.push(valid?spans.map(([a,b])=>[a,b]):null);
+ }
+ return {top,bottom,pivot,rows,pixels:rgba.slice(top*160*4,bottom*160*4)};
+}
+export function walkArtInbetweenPlan(a,b){
+ if(!a||!b||a.top!==b.top)return null;
+ let run=[],best=[];
+ const flush=()=>{if(run.length>=16&&run.filter(r=>r.changed).length>=3&&run.length>best.length)best=run;run=[];};
+ const split=(one,two)=>{
+  const [l,r]=one[0],wa=two[0][1]-two[0][0],wb=two[1][1]-two[1][0],m=l+(r-l)*wa/(wa+wb);
+  return [[l,m],[m,r]];
+ };
+ for(let i=0;i<Math.min(a.rows.length,b.rows.length);i++){
+  let p=a.rows[i],q=b.rows[i];
+  if(!p||!q){flush();continue;}
+  const changed=p.length!==q.length;
+  if(changed){if(p.length===1)p=split(p,q);else q=split(q,p);}
+  if(p.length!==q.length||p.some((v,k)=>{
+   const w=v[1]-v[0],z=q[k][1]-q[k][0];
+   return Math.min(w,z)<5||Math.max(w/z,z/w)>1.65||v.some((x,j)=>Math.abs(x-a.pivot-(q[k][j]-b.pivot))>12);
+  })){flush();continue;}
+  run.push({y:a.top+i,a:p,b:q,changed});
+ }
+ flush();if(!best.length)return null;
+ return {a,b,rows:best,top:best[0].y,bottom:best.at(-1).y+1};
+}
+export function walkArtInbetweenRaster(plan,u,first){
+ if(!plan||!Number.isFinite(u)||u<0||u>1)return null;
+ const {a,b,rows,top,bottom}=plan,base=first?a:b,out=new Uint8ClampedArray((bottom-top)*160*4);
+ const sample=(s,span,y,t)=>{
+  const x=Math.min(Math.ceil(span[1])-1,Math.max(Math.floor(span[0]),Math.floor(span[0]+(span[1]-span[0])*t)));
+  return ((y-s.top)*160+x)*4;
+ };
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],y=row.y,fade=walkSmooth(Math.min(i,rows.length-1-i)/5),w=first?u*fade:1-(1-u)*fade;
+  if(w===0||w===1){
+   const s=w===0?a:b;
+   if(base.pivot===s.pivot){out.set(s.pixels.subarray((y-s.top)*640,(y-s.top+1)*640),i*640);continue;}
+  }
+  const spans=row.a.map((p,k)=>p.map((v,j)=>base.pivot+(v-a.pivot)*(1-w)+(row.b[k][j]-b.pivot)*w));
+  for(let x=Math.max(0,Math.floor(spans[0][0]));x<Math.min(160,Math.ceil(spans.at(-1)[1]));x++){
+   let alpha=0,r=0,g=0,blue=0;
+   for(let k=0;k<spans.length;k++){
+    const [l,h]=spans[k],lo=Math.max(x,l),hi=Math.min(x+1,h);
+    if(hi<=lo||h<=l)continue;
+    const t=((lo+hi)/2-l)/(h-l),ia=sample(a,row.a[k],y,t),ib=sample(b,row.b[k],y,t),ca=(hi-lo)*(1-w)*a.pixels[ia+3],cb=(hi-lo)*w*b.pixels[ib+3];
+    alpha+=ca+cb;r+=ca*a.pixels[ia]+cb*b.pixels[ib];g+=ca*a.pixels[ia+1]+cb*b.pixels[ib+1];blue+=ca*a.pixels[ia+2]+cb*b.pixels[ib+2];
+   }
+   if(alpha>0){const k=(i*160+x)*4;out[k]=r/alpha;out[k+1]=g/alpha;out[k+2]=blue/alpha;out[k+3]=alpha;}
+  }
+ }
+ return out;
+}
+function walkArtIntermediate(c,time,kind,pose,cell,getCell){
+ if(![0,2,4,5].includes(kind)||!cell?.inbetween||!Number.isFinite(time))return null;
+ const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0,base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span),entries=walkArtGait(kind).halves[half].entries;
+ let i=0;while(i+1<entries.length-1&&q>entries[i+1].at)i++;
+ const a=entries[i],b=entries[i+1];
+ if(!a||!b||b.at-a.at<1e-7||a.frame===b.frame||(pose.frame!==a.frame&&pose.frame!==b.frame))return null;
+ const step=Math.round(4*(q-a.at)/(b.at-a.at));if(step<=0||step>=4)return null;
+ const first=pose.frame===a.frame,n=first?b:a,key=n.frame+':'+Number(first),cache=cell.inbetweenCache??(cell.inbetweenCache=new Map());
+ if(!cache.has(key)){
+  const nextPose=walkArtPose((base+n.at*span)*walkPeriod,kind),next=nextPose?.frame===n.frame?getCell(nextPose):null;
+  const plan=first?walkArtInbetweenPlan(cell.inbetween,next?.inbetween):walkArtInbetweenPlan(next?.inbetween,cell.inbetween);
+  cache.set(key,plan?{plan,frames:new Map()}:null);
+ }
+ const entry=cache.get(key);if(!entry)return null;
+ if(entry.frames.has(step))return entry.frames.get(step);
+ const {plan}=entry;
+ try{
+  const h=plan.bottom-plan.top,surface=stageCanvas(c,160,h),g=surface.getContext('2d'),pixels=g.createImageData(160,h);
+  pixels.data.set(walkArtInbetweenRaster(plan,step/4,first));g.putImageData(pixels,0,0);
+  const patch={surface,top:plan.top,bottom:plan.bottom};entry.frames.set(step,patch);return patch;
+ }catch{entry.frames.set(step,null);return null;}
+}
 function walkArtHeadTransition(time,kind,pose,cell,getCell){
  if(!cell||!Number.isFinite(time)||(!cell.headShape&&!cell.torsoShape&&!cell.legShape&&!cell.overlapShape&&!cell.connectedShape&&!cell.garmentSides&&!cell.swingShoe&&!cell.contactShapes?.some(Boolean)&&!cell.forearms?.layers?.some(r=>r.widthShape)))return null;
  const gait=walkArtGait(kind);if(!gait)return null;
@@ -3788,7 +3880,7 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,overlapShape=null,connectedShape=null,garmentSides=null,swingShoe=null,transferJoints=null,contactShapes=null,measuredSupport=null,measuredGround=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,overlapShape=null,connectedShape=null,garmentSides=null,swingShoe=null,transferJoints=null,contactShapes=null,measuredSupport=null,measuredGround=null,inbetween=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -3829,13 +3921,14 @@ function walkArtCachedCell(c,image,kind,pose){
    headShape=walkArtHeadShape(rgba,walkArtEyes[kind]?.[pose.frame]);
    torsoShape=walkArtTorsoShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1]);
    overlapShape=walkArtOverlapShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],split);
+   if([0,2,4,5].includes(kind))inbetween=walkArtInbetweenSource(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],split);
    connectedShape=walkArtConnectedArmShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],arms,forearms,split);
    garmentSides=walkArtGarmentSideShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],forearms);
    eye=walkArtEyePatch(rgba,kind,pose);
    brow=walkArtBrowPatch(rgba,kind,pose);
    mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,overlapShape,connectedShape,garmentSides,swingShoe,transferJoints,contactShapes,measuredSupport,measuredGround});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,overlapShape,connectedShape,garmentSides,swingShoe,transferJoints,contactShapes,measuredSupport,measuredGround,inbetween});
  }
  return cache.get(pose.frame);
 }
@@ -3857,13 +3950,25 @@ export async function prepareWalkActors(c,images,signal,yieldFrame=()=>new Promi
    walkArtCachedCell(c,image,kind,pose);
    if(++prepared%4===0){await yieldFrame();check();}
   }
+  // Prepare both midpoint registrations and neighboring new drawings before playback.
+  if([0,2,4,5].includes(kind))for(let half=0;half<2;half++){
+   const entries=gait.halves[half].entries,base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
+   for(let j=1;j<entries.length;j++){
+    check();let made=false;
+    for(const u of [.25,.49,.51,.75]){
+     const time=(base+(entries[j-1].at+(entries[j].at-entries[j-1].at)*u)*span)*walkPeriod,pose=walkArtPose(time,kind);
+     if(walkArtIntermediate(c,time,kind,pose,walkArtCachedCell(c,image,kind,pose),other=>walkArtCachedCell(c,image,kind,other)))made=true;
+    }
+    if(made){await yieldFrame();check();}
+   }
+  }
  }
  return prepared;
 }
 // Assemble one coherent silhouette before applying depth opacity or blur.
 // The single scratch surface is reused for all actors in this render context.
 const walkArtScratch=new WeakMap();
-function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null,handTime=NaN,handKind=-1,handOffset=0,detailWeights=null,armWidths=null,overlapPlan=null){
+function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,arms=null,eyePatch=null,browPatch=null,forearms=null,mouthPatch=null,handTime=NaN,handKind=-1,handOffset=0,detailWeights=null,armWidths=null,overlapPlan=null,intermediate=null){
  let scratch=walkArtScratch.get(c);
  if(!scratch){const surface=stageCanvas(c,224,280);scratch={surface,g:surface.getContext('2d')};walkArtScratch.set(c,scratch);}
  const {surface,g}=scratch;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,224,280);
@@ -3884,7 +3989,11 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    const offset=262-pose.ground+band.yOffset+dy;
    const pixels=()=>{
     if(part)g.drawImage(part,x,top-feet.origin,w,h,x,top,w,h);
-    else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
+    else if(intermediate&&x===0&&w===160&&top<intermediate.bottom&&bottom>intermediate.top){
+     const a=Math.max(top,intermediate.top),b=Math.min(bottom,intermediate.bottom);
+     const original=(lo,hi)=>{if(hi>lo)g.drawImage(image,pose.sx,pose.sy+lo,160,hi-lo,0,lo,160,hi-lo);};
+     original(top,a);g.drawImage(intermediate.surface,0,a-intermediate.top,160,b-a,0,a,160,b-a);original(b,bottom);
+    }else g.drawImage(image,pose.sx+x,pose.sy+top,w,h,x,top,w,h);
    };
    const paint=()=>{
     const mesh=widthPlan?walkArtContourAffines(widthPlan,start,end,x,w):[];
@@ -4090,7 +4199,8 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
   if(blur>1.5&&morph&&cell?.forearms?.layers?.length){morph.garmentUpper=null;morph.garmentLower=null;morph.connected=null;}
-  const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights,morph?.arm,morph?.overlap);
+  const intermediate=walkArtIntermediate(c,t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
+  const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights,morph?.arm,intermediate?null:morph?.overlap,intermediate);
   c.drawImage(walkArtMorphHeadSurface(c,surface,pose,body,morph,bands),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }

@@ -659,6 +659,17 @@ export function menHiddenFingerPose(guide,phase,index){
   return {root,middle,tip,outline,width};
  });
 }
+// Separate hidden palm and folded thumb: never add an exposed sixth digit.
+export function menHiddenPalmPose(guide,phase,index){
+ if(!guide||!MEN[index]||![guide.length,guide.lo,guide.hi,phase].every(Number.isFinite))return null;
+ const l=guide.length,s=guide.hi-guide.lo;
+ if(l<6||s<2.5||s>11)return null;
+ const mid=(guide.lo+guide.hi)/2,w=s*.43,flex=.5+.5*Math.sin(phase-.75+index*.55);
+ const palm=[[l*.10,mid-w*.42],[l*.28,mid-w],[l*.62,mid-w*.86],[l*.79,mid-w*.44],[l*.76,mid+w*.50],[l*.53,mid+w],[l*.25,mid+w*.86],[l*.10,mid+w*.42]];
+ const root=[l*.29,mid-w*.60],joint=[l*(.47+.06*flex),mid-w*.68],tip=[l*(.64+.045*flex),mid-w*(.18+.25*flex)],r=Math.min(.85,s*.15),n=normal(unit(sub(tip,root)));
+ const thumb=[add(root,mul(n,r)),add(joint,mul(n,r*.9)),add(tip,mul(n,r*.38)),add(tip,mul(n,-r*.38)),add(joint,mul(n,-r*.75)),add(root,mul(n,-r))].map(([x,y])=>[Math.max(l*.10,Math.min(l*.79,x)),Math.max(guide.lo,Math.min(guide.hi,y))]);
+ return {palm,thumb,root,joint,tip,crease:[[l*.30,mid+w*.34],[l*.46,mid+w*.48],[l*.64,mid+w*.26]]};
+}
 function menDrawHiddenFingers(c,index,p,guide){
  if(!guide)return;
  const joints=menArmJoints(index,p),wrist=joints[2],axis=unit(sub(wrist,joints[1])),n=normal(axis),phase=2*Math.PI*p.phase/PERIOD;
@@ -668,6 +679,13 @@ function menDrawHiddenFingers(c,index,p,guide){
   c.transform(axis[0],axis[1],n[0],n[1],wrist[0],wrist[1]);
   // The muted original hand palette, with a separate shaded knuckle line.
   const rgb=v=>'rgb('+v.map(x=>Math.round(x)).join(',')+')';
+  const palm=menHiddenPalmPose(guide,phase,index);
+  if(palm){
+   polygon(c,palm.palm);c.fillStyle=rgb(guide.shade);c.fill();
+   polygon(c,palm.thumb);c.fillStyle=rgb(guide.light);c.fill();
+   c.beginPath();c.moveTo(...palm.crease[0]);c.quadraticCurveTo(...palm.crease[1],...palm.crease[2]);
+   c.lineWidth=.38;c.strokeStyle=rgb(guide.shade);c.stroke();
+  }
   for(const f of fingers.slice().reverse()){
    polygon(c,f.outline);c.fillStyle=rgb(guide.shade);c.fill();
    const v=unit(sub(f.tip,f.root)),side=normal(v),inner=[f.root,add(f.middle,mul(side,f.width*.45)),f.tip,add(f.middle,mul(side,-f.width*.35))];
