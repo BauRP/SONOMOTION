@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -73,6 +73,28 @@ export async function verifyWalkCandidateScene(){
   for(let row=0;row<3;row++)assert.deepEqual(m.dest[row],base.dest[row]);
   assert(dist(m.dest[3][1],j[2])<1e-9);
   for(let row=3;row<5;row++)for(let k=0;k<3;k++)assert(Math.abs(dist(m.dest[row][k],j[2])-dist(base.dest[row][k],j[2]))<1e-8);
+ }
+ // Counter-swing the visible sleeve, preserving its outer attachment
+ // and the second character's hand in the pocket.
+ for(let n=0;n<2;n++){
+  let lo=Infinity,hi=-Infinity;
+  const band={y:n===0?64:62,end:n===0?160:139};
+  for(let i=0;i<=960;i++){
+   const p=menPose(MEN[n],i*1.12/960/(n?.93:1),n),m=menNearArmMesh(n,p,band);
+   if(!m)continue;
+   lo=Math.min(lo,m.amount);hi=Math.max(hi,m.amount);
+   assert(m.amount*(p.armAngle+.12)<=0);
+   assert(m.triangles.every(t=>!t.folded));
+   for(let j=0;j<m.source.length;j++){
+    assert.deepEqual(m.source[j][0],m.dest[j][0]);assert.deepEqual(m.source[j][2],m.dest[j][2]);
+    assert.equal(m.source[j][1][1],m.dest[j][1][1]);assert(Math.abs(m.source[j][1][0]-m.dest[j][1][0])<=3);
+    if(n===1&&m.source[j][1][1]>=124)assert.deepEqual(m.source[j][1],m.dest[j][1]);
+   }
+   assert.deepEqual(m.source[0],m.dest[0]);assert.deepEqual(m.source.at(-1),m.dest.at(-1));
+   const parts=menUpperBands(n,p).map(b=>menNearArmMesh(n,p,b));
+   for(let j=1;j<parts.length;j++)if(parts[j-1]&&parts[j])assert.deepEqual(parts[j-1].dest.at(-1),parts[j].dest[0]);
+  }
+  assert(lo<-1&&hi>1);
  }
  // Stabilize the head through the shoulder chain rather than stretching
  // the neck alone. Preserve real head movement and all lower-body joints.

@@ -209,6 +209,58 @@ export function menArmMesh(index,p){
  const triangles=makeTriangles(mesh.source,dest);
  return triangles.every(t=>!t.folded)?{...mesh,dest,triangles,wristAngle:angle}:mesh;
 }
+// The near sleeve is part of the authored torso. Counter-swing only
+// its measured region; preserve the pocket contact, hip and backpack.
+const NEAR_ARM=[
+ {xs:[86,110,136],ys:[64,92,116,136,148,160],weights:[0,.35,.75,1,1,0],gain:12},
+ {xs:[80,99,130],ys:[62,86,105,124,139],weights:[0,.40,1,0,0],gain:8}
+];
+export function menNearArmMesh(index,p,band){
+ const guide=NEAR_ARM[index];
+ if(!guide||!p||!band||!Number.isFinite(p.armAngle)||!Number.isFinite(band.y)||!Number.isFinite(band.end)||band.end<=band.y)return null;
+ const {xs,ys,weights,gain}=guide;
+ if(band.end<=ys[0]||band.y>=ys.at(-1))return null;
+ const amount=clamp(-gain*(p.armAngle+.12),-3,3);
+ if(Math.abs(amount)<1e-8)return null;
+ const weight=y=>{
+  if(y<=ys[0]||y>=ys.at(-1))return 0;
+  let i=0;while(y>ys[i+1])i++;
+  return mix(weights[i],weights[i+1],(y-ys[i])/(ys[i+1]-ys[i]));
+ };
+ const rows=[band.y,...ys.filter(y=>y>band.y&&y<band.end),band.end];
+ const source=rows.map(y=>xs.map(x=>[x,y]));
+ const dest=rows.map(y=>xs.map((x,i)=>[x+(i===1?amount*weight(y):0),y]));
+ const triangles=makeTriangles(source,dest);
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,left:xs[0],right:xs[2],amount}:null;
+}
+// Offset the three clip edges outward by the same small distance.
+// The enclosing existing band clip still owns the final raster rows.
+function menExpandedTriangle(points){
+ const sign=Math.sign(area(...points));
+ return points.map((v,i)=>{
+  const prev=points[(i+2)%3],next=points[(i+1)%3];
+  const a=mul(normal(unit(sub(v,prev))),-sign),b=mul(normal(unit(sub(next,v))),-sign);
+  return add(v,mul(add(a,b),.75/Math.max(.08,1+dot(a,b))));
+ });
+}
+function drawMenUpper(c,img,d,band,index,p){
+ const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
+ const paint=()=>{
+  polygon(c,d.upper);c.clip();
+  polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
+ };
+ const mesh=menNearArmMesh(index,p,band);
+ if(!mesh){paint();return;}
+ const transforms=mesh.triangles.map(t=>triangleTransform(t.source,t.dest));
+ if(transforms.some(v=>!v)){paint();return;}
+ c.save();try{
+  c.beginPath();c.rect(-24,-24,mesh.left+24+.75,d.height+48);
+  c.rect(mesh.right-.75,-24,d.width+24-mesh.right+.75,d.height+48);c.clip();paint();
+ }finally{c.restore();}
+ for(let i=0;i<mesh.triangles.length;i++){
+  c.save();try{polygon(c,menExpandedTriangle(mesh.triangles[i].dest));c.clip();c.transform(...transforms[i]);paint();}finally{c.restore();}
+ }
+}
 export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
@@ -218,7 +270,6 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
   legDraw(c,img,d.back,p.back,masks.back);legDraw(c,img,d.front,p.front,masks.front);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
   if(!drawTextureMesh(c,img,d.arm.poly,menArmMesh(index,p)))rotated(c,img,d.arm.poly,d.arm.pivot,menUpperPoint(index,p,d.arm.pivot),p.armAngle);
-  const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
   for(const b of menUpperBands(index,p)){
    c.save();try{
     // Destination bands share exactly the same boundary. Round the clip
@@ -226,8 +277,7 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
     const top=Math.round(b.y*b.scaleY+b.yOffset),bottom=Math.round(b.end*b.scaleY+b.yOffset);
     c.beginPath();c.rect(-24,top,d.width+48,bottom-top);c.clip();
     c.transform(1,0,b.shear,b.scaleY,b.xOffset,b.yOffset);
-    polygon(c,d.upper);c.clip();
-    polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
+    drawMenUpper(c,img,d,b,index,p);
    }finally{c.restore();}
   }
  }finally{c.restore();}
