@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample} from '../web/engine.js';
+import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ const periodicKeys=[0,.09,.32,.63,.83,1],periodicValues=[[0,2],[4,1],[6,-2],[2,-4],[-2,0],[0,2]],periodic=walkPeriodicTrack(periodicKeys,periodicValues);
+ for(let i=0;i<periodicKeys.length;i++)assert.deepEqual(walkPeriodicSample(periodic,periodicKeys[i]),periodicValues[i]);
+ for(const k of periodicKeys.slice(0,-1)){const e=1e-7,a=walkPeriodicSample(periodic,k-e),b=walkPeriodicSample(periodic,k),d=walkPeriodicSample(periodic,k+e);b.forEach((v,i)=>assert(Math.abs((v-a[i])/e-(d[i]-v)/e)<.002));}
  let clock=walkPreviewClock(null,1,0,true);
  clock=walkPreviewClock(clock,1,1000/60,true);assert(clock.time>1&&clock.time<1.018);
  clock=walkPreviewClock(clock,1,2000/60,true);assert(clock.time>1.032&&clock.time<=1.034);

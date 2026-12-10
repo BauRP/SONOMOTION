@@ -1604,6 +1604,28 @@ export function walkArtPose(time,kind){
 // Measured from the actual alpha masks of the 73 selected drawings:
  // [frame, upper-head horizontal median, hip-region median, head top relative to sole].
 const walkArtBodyAnchors=[[[0,71,78,-238],[1,69,76,-240],[2,66,73,-242],[3,63.5,70,-239],[4,65,71,-238],[5,67,71,-239],[6,68,72,-237],[9,69,65,-240],[12,74,81,-234],[15,60,69,-235],[16,65,74,-235],[17,71,78,-234],[18,76,80.5,-234],[21,73,69,-236]],[[0,65,76,-237],[3,57,63,-236],[6,65,68,-237],[7,69,68,-239],[8,73,67,-239],[9,76,68,-241],[12,68,78,-238],[15,56,68,-237],[16,59,70,-237],[17,63,72,-237],[18,66,74,-237],[21,72,63.5,-239]],[[0,76,81,-239],[3,66,70,-239],[4,68,72,-239],[5,70,73,-238],[6,72,74,-238],[9,84,84,-239],[12,76,81,-237],[15,65,72,-237],[16,69,75,-237],[17,73,78,-236],[21,82,78,-241]],[[0,65,76,-238],[3,57,63,-237],[6,66,68,-238],[7,69,67.5,-239],[8,72,67,-240],[9,76,68,-242],[12,69,78,-239],[15,57,68,-238],[16,60,70,-238],[17,64,72,-238],[18,67,74,-238],[21,72,63.5,-240]],[[0,72,76,-234],[3,62,64,-234],[6,64,64,-235],[9,74,63,-241],[12,73,80,-234],[15,60,66,-234],[16,64,69,-234],[17,67,71,-234],[18,71,73,-234],[21,71,60.5,-238]],[[0,74,74,-241],[3,68,64,-241],[6,74,65,-241],[7,75,66,-241],[8,76,67,-241],[9,78,67.5,-241],[12,79,79,-237],[13,76,80,-237],[14,73,77,-238],[15,69.5,71,-238],[16,71,71.5,-238],[17,73,72,-239],[18,74,72,-237],[21,83,68,-239]]];
+// Shape-preserving periodic interpolation on the original nonuniform time
+// keys. Do not stop the head, pelvis or sleeve at every drawn key.
+export function walkPeriodicTrack(keys,values){
+ if(keys.length!==values.length||keys.length<3)throw new TypeError('walk track');
+ const n=keys.length-1,dim=values[0].length;
+ const slopes=Array.from({length:n},(_,i)=>{
+  const p=(i+n-1)%n,q=(i+1)%n,h0=i?keys[i]-keys[i-1]:1-keys[n-1],h1=keys[i+1]-keys[i];
+  return Array.from({length:dim},(_,j)=>{
+   const a=(values[i][j]-values[p][j])/h0,b=(values[q][j]-values[i][j])/h1;
+   if(a*b<=0)return 0;
+   const w0=2*h1+h0,w1=h1+2*h0;
+   return (w0+w1)/(w0/a+w1/b);
+  });
+ });
+ return {keys,values,slopes,n};
+}
+export function walkPeriodicSample(track,phase){
+ const {keys,values,slopes,n}=track;phase=walkFrac(Number.isFinite(phase)?phase:0);
+ let lo=0,hi=n;while(hi-lo>1){const mid=(lo+hi)>>1;if(phase<keys[mid])hi=mid;else lo=mid;}
+ const h=keys[lo+1]-keys[lo],u=(phase-keys[lo])/h,u2=u*u,u3=u2*u,a=values[lo],b=values[lo+1],m=slopes[lo],q=slopes[(lo+1)%n];
+ return a.map((v,j)=>clamp((2*u3-3*u2+1)*v+(u3-2*u2+u)*h*m[j]+(-2*u3+3*u2)*b[j]+(u3-u2)*h*q[j],Math.min(v,b[j]),Math.max(v,b[j])));
+}
 const walkArtBodyTracks=walkArtBodyAnchors.map((rows,kind)=>{
  const byFrame=Object.fromEntries(rows.map(([frame,...p])=>[frame,p]));
  const median=i=>{const a=rows.map(r=>r[i]).sort((a,b)=>a-b),m=(a.length-1)/2;return (a[Math.floor(m)]+a[Math.ceil(m)])/2;};
@@ -1612,7 +1634,7 @@ const walkArtBodyTracks=walkArtBodyAnchors.map((rows,kind)=>{
   for(const e of half.entries.slice(0,-1))keys.push({at:i?walkArtHalf+e.at*(1-walkArtHalf):e.at*walkArtHalf,anchor:byFrame[e.frame]});
  });
  keys.push({at:1,anchor:keys[0].anchor});
- return {byFrame,neutral,keys};
+ return {byFrame,neutral,keys,motion:walkPeriodicTrack(keys.map(k=>k.at),keys.map(k=>k.anchor))};
 });
 // CMU Graphics Lab Motion Capture Database, 07_01.bvh, frames 55..186.
 // Local X rotation of Head+Neck1 and Spine+Spine1, Hips Y translation.
@@ -1945,13 +1967,11 @@ export function walkArtContactPlan(time,kind){
 }
 export function walkArtBodyPlan(time,kind,pose=walkArtPose(time,kind)){
  const gait=walkArtGait(kind),track=walkArtBodyTracks[kind];if(!gait||!track||!pose)return null;
- const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),keys=track.keys;
- let i=0;while(i+1<keys.length-1&&phase>keys[i+1].at)i++;
- const a=keys[i],b=keys[i+1],u=walkSmooth((phase-a.at)/(b.at-a.at)),src=track.byFrame[pose.frame];
+ const phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),src=track.byFrame[pose.frame],anchor=walkPeriodicSample(track.motion,phase);
  if(!src)return null;
  // Retain a measured, subtle head/body motion but remove the much larger
  // registration noise between independently drawn animation poses.
- const weights=[.24,.38,.65],goal=track.neutral.map((n,j)=>n+weights[j]*(a.anchor[j]+u*(b.anchor[j]-a.anchor[j])-n));
+ const weights=[.24,.38,.65],goal=track.neutral.map((n,j)=>n+weights[j]*(anchor[j]-n));
  const second=phase>=walkArtHalf,q=clamp(second?(phase-walkArtHalf)/(1-walkArtHalf):phase/walkArtHalf),half=gait.halves[second?1:0];
  const imbalance=gait.stride*walkArtHalf-gait.halves[0].distance;
  const target=half.start+half.distance*q+imbalance*(second?1-q:q);
@@ -1984,18 +2004,17 @@ const walkArtCuffs=[
 ];
 const walkArtCuffTracks=walkArtCuffs.map((points,kind)=>{
  const track=walkArtBodyTracks[kind],byFrame=Object.fromEntries(WALK_ART_SAFE_FRAMES[kind].map((f,i)=>[f,points[i]]));
- return {byFrame,keys:track.keys.map((key,i)=>{
+ const keys=track.keys.map((key,i)=>{
   const f=i===track.keys.length-1?WALK_ART_SAFE_FRAMES[kind][0]:WALK_ART_SAFE_FRAMES[kind][i];
   const [x,y]=byFrame[f];return {at:key.at,x:x-track.byFrame[f][1],y};
- })};
+ });
+ return {byFrame,keys,motion:walkPeriodicTrack(keys.map(k=>k.at),keys.map(k=>[k.x,k.y]))};
 });
 export function walkArtCuffPlan(time,kind,pose=walkArtPose(time,kind),body=walkArtBodyPlan(time,kind,pose)){
  const track=walkArtCuffTracks[kind];if(!track||!pose||!body||!track.byFrame[pose.frame])return null;
- const [x,y]=track.byFrame[pose.frame],phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),keys=track.keys;
- let i=0;while(i+1<keys.length-1&&phase>keys[i+1].at)i++;
- const a=keys[i],b=keys[i+1],u=walkSmooth((phase-a.at)/(b.at-a.at));
+ const [x,y]=track.byFrame[pose.frame],phase=walkFrac((Number.isFinite(time)?Math.max(0,time):0)/walkPeriod),[targetX]=walkPeriodicSample(track.motion,phase);
  const band=body.bands.find(v=>y>=v.y&&y<=v.y+v.h);
- const original=x+band.shear*y+band.xOffset,target=body.goal[1]+a.x+(b.x-a.x)*u;
+ const original=x+band.shear*y+band.xOffset,target=body.goal[1]+targetX;
  // A bounded continuous deformation, zero at shoulder/upper leg.
  // Keep the existing silhouette and all original artwork opaque.
  const delta=clamp(target-original,-9,9);

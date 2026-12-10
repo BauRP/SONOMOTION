@@ -1,0 +1,11 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>SONOMOTION — два новых персонажа, пробная анимация</title><style>body{margin:0;background:#172333;color:white;font:16px sans-serif}canvas{width:100%;height:auto;display:block}p,button{margin:12px}button{padding:8px}</style><canvas width="960" height="540"></canvas><button id="toggle">Пауза / продолжить</button><p>Отдельная пробная анимация. Не является готовым штатным пресетом: необходимо восстановить скрытые части ног и рук, проверить стыки и опору обуви.</p><script type="module">
+import {MEN,drawMenCandidate} from './rig.mjs';
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d');
+const images=await Promise.all(MEN.map(async d=>{const i=new Image();i.src=d.file;await i.decode();return i;}));
+let t=0,last=performance.now(),run=true;
+document.querySelector('#toggle').onclick=()=>run=!run;
+function frame(ms){if(run)t+=Math.min(.05,(ms-last)/1000);last=ms;
+const g=c.createLinearGradient(0,0,0,540);g.addColorStop(0,'#519de2');g.addColorStop(1,'#244b76');c.fillStyle=g;c.fillRect(0,0,960,540);
+for(let n=0;n<2;n++){const x=275+n*410,ground=445;c.fillStyle='#17375945';c.beginPath();c.ellipse(x,ground+1,60,7,0,0,Math.PI*2);c.fill();drawMenCandidate(c,images[n],n,t,x,ground,285,n===0?-1:1);}
+requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></html>
