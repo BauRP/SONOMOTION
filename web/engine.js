@@ -3907,15 +3907,57 @@ export function walkArtGapSeam(reference,drawn){
 // Repair an incompatible waist registration before the strict seam check.
 // Only the upper 24 rows may move; the knee, independent shoes and sole
 // measurements are untouched. Resample a single silhouette, never overlay.
+// If the independent thigh starts below the existing garment edge,
+// reconstruct only the short missing attachment. Both endpoints are real
+// accepted rows, with bounded displacement and shape change. Never touch
+// the knee/shoe region or invent a second lower-body silhouette.
+function walkGapBridgeJoin(reference,drawn){
+ const n=(260-walkGapTop)*640;
+ if(reference?.length!==n||drawn?.length!==n)return null;
+ const row=(pixels,y)=>pixels.subarray(y*640,(y+1)*640);
+ const shape=r=>{
+  const p=walkGapSpan(r),spans=walkGapRowSpans(r);
+  return p&&p.l>0&&p.r<160&&p.r-p.l>=8&&p.r-p.l<=92&&spans.length>=1&&spans.length<=2?p:null;
+ };
+ const adjacent=(a,b)=>Math.abs(a.l-b.l)<=4&&Math.abs(a.r-b.r)<=4&&Math.min(a.r,b.r)>Math.max(a.l,b.l);
+ const anchors=Array.from({length:10},(_,y)=>shape(row(reference,y)));
+ if(anchors.some(p=>!p))return null;
+ // Do not use this fallback to conceal a grossly displaced complete
+ // drawing. It specifically repairs absent or incomplete attachment rows.
+ if(!Array.from({length:10},(_,y)=>shape(row(drawn,y))).some(p=>!p))return null;
+ for(let y=1;y<10;y++)if(!adjacent(anchors[y-1],anchors[y]))return null;
+ const start=9,end=23,A=row(reference,start),B=row(drawn,end),a=anchors[start],b=shape(B);
+ if(!b)return null;
+ const ratio=(a.r-a.l)/(b.r-b.l);
+ if(ratio<.65||ratio>1.5||Math.abs((a.l+a.r-b.l-b.r)/2)>30)return null;
+ let previous=b;
+ for(let y=end+1;y<=end+2;y++){
+  const p=shape(row(drawn,y));if(!p||!adjacent(previous,p))return null;previous=p;
+ }
+ const out=new Uint8ClampedArray(drawn);
+ out.set(reference.subarray(0,10*640),0);
+ previous=a;
+ for(let y=start+1;y<end;y++){
+  const mixed=walkArtGapRow(A,B,walkSmooth((y-start)/(end-start))),p=mixed&&shape(mixed);
+  if(!p||!adjacent(previous,p))return null;
+  out.set(mixed,y*640);previous=p;
+ }
+ if(!adjacent(previous,b))return null;
+ // The normal strict seam validator is still the final gate; the caller
+ // still checks both sole regions, connected components and edge overlap.
+ const joined=walkArtGapSeam(reference,out);if(!joined)return null;
+ joined.set(reference.subarray(0,10*640),0);
+ return joined;
+}
 export function walkArtGapJoin(reference,drawn){
  const direct=walkArtGapSeam(reference,drawn);if(direct)return direct;
  const n=(260-walkGapTop)*160*4;if(reference?.length!==n||drawn?.length!==n)return null;
  const out=new Uint8ClampedArray(drawn),transforms=[];
  for(let y=0;y<10;y++){
   const off=y*640,a=walkGapSpan(reference.subarray(off,off+640)),b=walkGapSpan(drawn.subarray(off,off+640));
-  if(!a||!b)return null;
+  if(!a||!b)return walkGapBridgeJoin(reference,drawn);
   const widthA=a.r-a.l,widthB=b.r-b.l,from=(b.l+b.r)/2,to=(a.l+a.r)/2,scale=widthA/widthB;
-  if(widthA<8||widthA>92||widthB<8||widthB>92||Math.abs(to-from)>30||scale<.65||scale>1.5)return null;
+  if(widthA<8||widthA>92||widthB<8||widthB>92||Math.abs(to-from)>30||scale<.65||scale>1.5)return walkGapBridgeJoin(reference,drawn);
   transforms.push({from,shift:to-from,scale});
  }
  for(let y=0;y<24;y++){
@@ -3930,7 +3972,7 @@ export function walkArtGapJoin(reference,drawn){
    if(alpha>0){const z=off+x*4;out[z]=r/alpha;out[z+1]=g/alpha;out[z+2]=b/alpha;out[z+3]=alpha;}
   }
  }
- return walkArtGapSeam(reference,out);
+ return walkArtGapSeam(reference,out)??walkGapBridgeJoin(reference,drawn);
 }
 // A single registered silhouette between two independent lower-body
 // drawings. Match ordered fabric/shoe spans before transferring colours;
@@ -4289,11 +4331,18 @@ function walkGapLandingPixels(c,image,kind,half){
 export function walkArtGapAuthored(kind,half,pixels=null){
  const spec=walkGapDrawings[kind],rig=walkGapRigs[kind]?.[half];if(!spec||!rig)return null;
  const frame=half===0?12:0,[ground,...soles]=walkArtSoles[kind][frame],legs=[];
+ const cut=Math.round((rig.j[0][0][0]+rig.j[1][0][0])/2);
+ const palettes=rig.j.map((joints,side)=>{
+  const parts=walkArtGapParts(kind,side,joints,side?cut:0,side?160:cut);
+  return pixels&&parts?walkArtGapPalette(pixels,joints,side,cut,parts.shoeY):null;
+ });
+ // Both legs wear the same outfit. If one shoe/fabric sample is hidden
+ // or misses the narrow sampling window, retain the actual colours
+ // sampled from the other leg, never grayscale the coloured lead.
+ if(pixels&&kind===0&&!palettes.some(Boolean))return null;
  for(let side=0;side<2;side++){
   const joints=rig.j[side],ankle=joints[2],gain=side===1?.94:1;
-  const cut=Math.round((rig.j[0][0][0]+rig.j[1][0][0])/2),parts=walkArtGapParts(kind,side,joints,side?cut:0,side?160:cut);
-  const palette=pixels&&parts?walkArtGapPalette(pixels,joints,side,cut,parts.shoeY):null;
-  if(pixels&&kind===0&&!palette)return null;
+  const palette=palettes[side]??palettes[1-side];
   const outline=spec.outline.map(([x,y])=>[x*gain,y]),edge=[];
   for(let i=0;i<outline.length;i++){
    const a=outline[i],b=outline[(i+1)%outline.length],n=Math.ceil(walkGapDistance(a,b));

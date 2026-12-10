@@ -21,6 +21,40 @@ function assertWalkPatchPalette(patch,moved,mono){
  }
 }
 function verifyGapArtwork(){
+ // Reconstruct a short missing thigh-to-garment connection from the
+ // approved reference and an intact lower anchor; retain the leg gap.
+ const attachment=(shift=0,missing=0,split=false)=>{
+  const p=new Uint8ClampedArray(160*86*4);
+  for(let y=missing;y<79;y++)for(let x=42+shift;x<100+shift;x++){
+   if(split&&x>=64+shift&&x<76+shift)continue;
+   p.set([70,100,130,255],(y*160+x)*4);
+  }
+  return p;
+ };
+ const attachmentRef=attachment(),attachmentLegs=attachment(8,15,true);
+ const connected=walkArtGapJoin(attachmentRef,attachmentLegs);assert(connected);
+ assert.deepEqual(connected.slice(0,10*640),attachmentRef.slice(0,10*640));
+ assert.deepEqual(connected.slice(23*640),attachmentLegs.slice(23*640));
+ for(let y=0;y<23;y++)assert(connected.subarray(y*640,(y+1)*640).some((v,i)=>i%4===3&&v>=128));
+ assert.equal(connected[(22*160+78)*4+3],0);
+ assert.equal(walkArtGapJoin(attachmentRef,attachment(40,15,true)),null);
+ assert.equal(walkArtGapJoin(attachmentRef,attachment(8,24,true)),null);
+ assert.equal(walkArtGapJoin(new Uint8ClampedArray(160*86*4),attachmentLegs),null);
+ const badAnchor=attachmentLegs.slice();badAnchor.fill(0,24*640,25*640);
+ assert.equal(walkArtGapJoin(attachmentRef,badAnchor),null);
+ // One occluded sample must not turn the original coloured lead gray or
+ // discard both independent legs. Use only observed outfit colors.
+ for(const half of [0,1])for(const side of [0,1]){
+  const source=walkArtGapAuthored(0,half),rgba=new Uint8ClampedArray(160*260*4);
+  const cut=Math.round((source.legs[0].joints[0][0]+source.legs[1].joints[0][0])/2);
+  for(let y=130;y<260;y++)for(let x=side?cut:0;x<(side?160:cut);x++)
+   rgba.set(y<225?[36,69,115,255]:[160,190,220,255],(y*160+x)*4);
+  const recovered=walkArtGapAuthored(0,half,rgba);assert(recovered);
+  for(const leg of recovered.legs){
+   assert.deepEqual(leg.guide[0][0].base,[36,69,115]);
+   assert.deepEqual(leg.colors[1],[160,190,220]);
+  }
+ }
  // No constant weight fits all sixteen poses, but a continuous path does.
  const adaptiveRows=[[2],[2,3],[3],[3,4],[4],[4,5],[5],[5,6],[5],[4,5],[4],[3,4],[3],[2,3],[2],[2]];
  const adaptivePath=walkArtGapWeightPath(adaptiveRows);
@@ -1416,6 +1450,7 @@ export async function loadWalkArt(base,preset){
  const gapContext=new Canvas(224,280).getContext('2d');
  for(const kind of [0,2,4,5])for(let half=0;half<2;half++){
   const sequence=prepareWalkGap(gapContext,walkArtImage(out,kind),kind,half);
+  console.log('Walk gap '+WALK_ART_ASSETS[kind]+' half '+(half+1)+': '+(sequence?sequence.mode:'rejected'));
   if(!sequence)continue;acceptedGaps++;assert(['rig','drawn','contour','hybrid'].includes(sequence.mode));
   assert.equal(sequence.frames.size,16);
   for(const f of sequence.frames.values()){
