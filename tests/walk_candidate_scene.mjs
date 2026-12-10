@@ -2,12 +2,28 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors} from '../web/engine.js';
+import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ let clock=walkPreviewClock(null,1,0,true);
+ clock=walkPreviewClock(clock,1,1000/60,true);assert(clock.time>1&&clock.time<1.018);
+ clock=walkPreviewClock(clock,1,2000/60,true);assert(clock.time>1.032&&clock.time<=1.034);
+ for(let i=3;i<15;i++)clock=walkPreviewClock(clock,1,i*1000/60,true);
+ assert.equal(clock.time,1.034);assert.equal(walkPreviewClock(clock,1,250,false).time,1);
+ assert.equal(walkPreviewClock(clock,.5,250,true).time,.5);
+ assert.equal(walkPreviewClock(clock,5,250,true).time,5);
+ for(let half=0;half<2;half++)for(let i=0;i<12;i++){
+  const a=walkArtSwingSample(half,i/12),b=walkArtSwingSample(half,(i+1)/12);
+  for(let j=0;j<=16;j++){
+   const p=walkArtSwingSample(half,(i+j/16)/12);
+   for(const joint of ['knee','ankle'])for(let axis=0;axis<2;axis++){
+    const v=p[joint][axis];assert(v>=Math.min(a[joint][axis],b[joint][axis])-1e-9&&v<=Math.max(a[joint][axis],b[joint][axis])+1e-9);
+   }
+  }
+ }
  const readJSON=async name=>JSON.parse(readFileSync(asset(name),'utf8'));
  const compact=await readJSON('candidate-compact.json');
  assert.deepEqual(compact,packCandidateMetadata(await readJSON('art-pass6.json'),await readJSON('expression-pass6.json')));

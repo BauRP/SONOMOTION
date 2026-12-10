@@ -1188,6 +1188,20 @@ function walkFoot(t,side){
  const sole=Math.max(...[[-8,4],[18,4],[-7,-7],[9,-1]].map(([u,v])=>u*sn+v*cs));
  return {phase,stance,lift,angle,x,pivot,ankle:[ankleX,-sole-lift]};
 }
+// Only stock walking preview uses bounded presentation time. Musical analysis,
+// media synchronization and exported frames keep their own exact clocks.
+export function walkPreviewClock(previous,rawTime,wallMs,advancing,rate=1,duration=Infinity){
+ const raw=Number.isFinite(rawTime)?Math.max(0,rawTime):0;
+ const active=!!advancing&&Number.isFinite(wallMs)&&Number.isFinite(rate)&&rate>0;
+ const sample={raw,wall:wallMs,time:raw,active,rate};
+ if(!active||!previous?.active||previous.rate!==rate||!Number.isFinite(previous.wall)||!Number.isFinite(previous.time)||!Number.isFinite(previous.raw))return sample;
+ const elapsed=(wallMs-previous.wall)/1000;
+ if(elapsed<0||elapsed>.15||raw<previous.raw||raw-previous.raw>Math.max(.12,elapsed*rate+.08))return sample;
+ const end=Number.isFinite(duration)?Math.max(raw,duration):Infinity;
+ // At 1x, bridge at most two 60Hz frames; real buffering cannot run ahead.
+ sample.time=Math.min(end,raw+Math.min(.05,.034*rate),Math.max(raw,previous.time+elapsed*rate));
+ return sample;
+}
 export function walkStep(t,side){return walkStepFromFeet(t,side,walkFoot(t,side),walkFoot(t,-side));}
 export function walkStepPair(t){const left=walkFoot(t,-1),right=walkFoot(t,1);return [walkStepFromFeet(t,-1,left,right),walkStepFromFeet(t,1,right,left)];}
 function walkStepFromFeet(t,side,foot,other){
@@ -2695,11 +2709,20 @@ const walkArtSwingSamples=[
  [[6.89,1.38,-2.15,8.03,-4.79,1.44],[6.29,1.10,-2.62,8.16,-5.72,1.76],[5.40,1.04,-3.05,8.35,-6.58,2.18],[4.49,1.06,-1.93,7.88,-6.79,2.70],[3.31,1.07,-.52,7.60,-6.32,3.54],[2.39,1.05,.63,7.71,-5.44,4.13],[1.33,1.05,1.89,8.05,-4.02,4.22],[.41,1.06,2.81,8.33,-2.65,3.85],[-.61,1.07,3.73,8.53,-.69,2.99],[-1.46,1.08,4.22,8.58,1.16,2.16],[-2.55,1.08,4.44,8.58,3.57,1.50],[-3.51,1.20,4.63,8.62,5.29,1.52],[-4.69,1.50,5,8.71,6.25,1.70]],
  [[6.25,1.70,-2.05,8.38,-4.69,1.50],[5.71,1.42,-2.48,8.46,-5.62,1.78],[5.02,1.35,-2.89,8.63,-6.53,2.20],[3.84,1.38,-2.36,8.37,-7.21,2.82],[2.76,1.40,-1.05,7.97,-6.92,3.59],[1.58,1.41,.43,7.99,-5.80,4.24],[.66,1.45,1.53,8.28,-4.54,4.27],[-.43,1.51,2.77,8.62,-2.66,3.74],[-1.22,1.57,3.61,8.85,-.82,3.01],[-2.27,1.68,4.24,9.11,1.76,2.16],[-3.15,1.74,4.35,9.07,4,1.68],[-4.24,1.87,4.48,8.98,6.32,1.81],[-5.15,2.12,4.70,9.01,6.98,1.97]]
 ];
+// Shape-preserving cubic interpolation of the measured relative joints.
+// Preserve the authored 13 keys of each half-step, with continuous velocity.
+const walkArtSwingRelative=walkArtSwingSamples.map(rows=>rows.map(v=>[v[2]-v[0],v[3]-v[1],v[4]-v[0],v[5]-v[1]]));
+const walkArtSwingTangents=walkArtSwingRelative.map(rows=>rows.map((row,i)=>row.map((v,j)=>{
+ if(i===0)return rows[1][j]-v;
+ if(i===rows.length-1)return v-rows[i-1][j];
+ const a=v-rows[i-1][j],b=rows[i+1][j]-v;
+ return a*b>0?2*a*b/(a+b):0;
+})));
 export function walkArtSwingSample(half,q){
  if((half!==0&&half!==1)||!Number.isFinite(q))return null;
- const f=clamp(q)*12,i=Math.min(11,Math.floor(f)),u=f-i,rows=walkArtSwingSamples[half],a=rows[i],b=rows[i+1];
- const v=a.map((x,j)=>x+(b[j]-x)*u);
- return {knee:[v[2]-v[0],v[3]-v[1]],ankle:[v[4]-v[0],v[5]-v[1]]};
+ const f=clamp(q)*12,i=Math.min(11,Math.floor(f)),u=f-i,u2=u*u,u3=u2*u,rows=walkArtSwingRelative[half],m=walkArtSwingTangents[half];
+ const a=rows[i],b=rows[i+1],v=a.map((x,j)=>clamp((2*u3-3*u2+1)*x+(u3-2*u2+u)*m[i][j]+(-2*u3+3*u2)*b[j]+(u3-u2)*m[i+1][j],Math.min(x,b[j]),Math.max(x,b[j])));
+ return {knee:v.slice(0,2),ankle:v.slice(2)};
 }
 // Require a transparent corridor and two attached, identifiable leg regions.
 // Never guess the far leg when the drawing is occluded.

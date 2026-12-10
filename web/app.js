@@ -1,5 +1,5 @@
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
-import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,prepareCyanCrowdTextures,prepareVinylTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
+import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
@@ -747,30 +747,36 @@ function failPreview(message){
  resetFailedCanvas(cv);readyAssets=false;frameTime=-1;audio.pause();updateControls();
  status(message+' Нажмите «Обновить» для повторной загрузки.',true);
 }
-let editedPreviewDirty=false;
+let editedPreviewDirty=false,walkClock=null,walkClockKey=null;
 function draw(force=false,media=null){
- if(!selected||exporting||!readyAssets)return;let t=audio.currentTime||0;
+ if(!selected||exporting||!readyAssets)return;const audioTime=audio.currentTime||0,t=media?.walkTime??audioTime;
  const im=media?.im??sceneImages(selected),videos=media?.videos??sceneVideoSources(selected,im,cv.width<cv.height);
  if(videos.some(v=>v.error)){
   disposeAssets(selected.id);failPreview('Видеофон недоступен.');return;
  }
  if(force||editedPreviewDirty||t!==frameTime){
-  const signal=previewSignal(data,t);
+  const signal=previewSignal(data,audioTime);
   if(signal){
    const precise=audio.paused||audio.seeking;
-   try{if(syncPreviewVideos(videos,t,precise)){render(ctx,selected,model(selected),(selected.scene==='club'||selected.scene==='halo'||selected.scene==='paper'||selected.scene==='prism'||selected.scene==='backstage'||selected.scene==='sunsetVinyl'||selected.scene==='crimsonVinyl'||selected.scene==='filmDolls')?{...signal,duration:data?Number($('seek').max):undefined}:signal,t,cv.width,cv.height,im,{preview:true});frameTime=t;editedPreviewDirty=false;}
+   try{if(syncPreviewVideos(videos,audioTime,precise)){render(ctx,selected,model(selected),(selected.scene==='club'||selected.scene==='halo'||selected.scene==='paper'||selected.scene==='prism'||selected.scene==='backstage'||selected.scene==='sunsetVinyl'||selected.scene==='crimsonVinyl'||selected.scene==='filmDolls')?{...signal,duration:data?Number($('seek').max):undefined}:signal,t,cv.width,cv.height,im,{preview:true});frameTime=t;editedPreviewDirty=false;}
    else frameTime=-1;}catch(e){failPreview('Ошибка предпросмотра: '+e.message);return;}
   }
  }
- const elapsed=$('elapsed'),clock=playbackClock(t);if(elapsed.textContent!==clock)elapsed.textContent=clock;
- const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-t)>=.01)seek.value=t;
+ const elapsed=$('elapsed'),clock=playbackClock(audioTime);if(elapsed.textContent!==clock)elapsed.textContent=clock;
+ const seek=$('seek');if(Number.isFinite(audio.duration)&&Math.abs(Number(seek.value)-audioTime)>=.01)seek.value=audioTime;
 }
 function loop(ms){
+ const walking=!exporting&&readyAssets&&selected?.id==='03-walk'&&selected.scene==='walk';
+ if(walking){
+  const key=assetGen+':'+loadGeneration;
+  if(key!==walkClockKey){walkClock=null;walkClockKey=key;}
+  walkClock=walkPreviewClock(walkClock,audio.currentTime,ms,!audio.paused&&!audio.seeking&&!audio.ended&&audio.readyState>=3,audio.playbackRate,audio.duration);
+ }else{walkClock=null;walkClockKey=null;}
  if(!exporting&&selected&&readyAssets&&(editedPreviewDirty||selected.scene==='stage'||(selected.id==='03-walk'&&selected.scene==='walk')||ms-previewStamp>=32)){
   previewStamp=ms;
   const im=sceneImages(selected),videos=sceneVideoSources(selected,im,cv.width<cv.height);
   const videoError=videos.some(v=>v.error);
-  if(videoError||(!analysisError&&(editedPreviewDirty||!audio.paused||audio.seeking||frameTime!==audio.currentTime)))draw(false,{im,videos});
+  if(videoError||(!analysisError&&(editedPreviewDirty||!audio.paused||audio.seeking||frameTime!==audio.currentTime)))draw(false,{im,videos,walkTime:walking&&videos.length===0?walkClock.time:undefined});
  }
  raf=requestAnimationFrame(loop);
 }
