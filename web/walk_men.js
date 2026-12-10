@@ -40,6 +40,22 @@ export function menStepProfile(phase){
  const footAngle=stance?-.28*(1-contactEase(q/.23))+.30*contactEase((q-.74)/.26):.30*(1-contactEase(q/.52))-.28*contactEase((q-.57)/.43);
  return {phase,stance,lift,footAngle,x};
 }
+// CMU Graphics Lab Motion Capture Database, 07_01.bvh, frames 55..186.
+// Projected wrist X relative to shoulder, endpoint drift removed.
+// Opposite arm mirrored for the second identity; no hidden anatomy inferred.
+const MEN_WRIST_TRACKS=[[-3.03,-3.389167,-3.498333,-3.2675,-2.666667,-1.875833,-0.735,0.415833,1.786667,2.7575,3.828333,4.419167,4.86,4.910833,4.781667,4.3125,3.883333,3.214167,2.525,1.595833,0.646667,-0.5525,-1.491667,-2.490833],[-3.1,-3.229583,-3.029167,-2.68875,-2.258333,-1.927917,-1.3975,-0.927083,-0.346667,0.13375,0.714167,1.194583,1.685,1.975417,2.105833,2.01625,1.786667,1.367083,0.8475,0.027917,-0.661667,-1.53125,-2.160833,-2.750417]].map(values=>{
+ const lo=Math.min(...values),hi=Math.max(...values),v=values.map(x=>2*(x-lo)/(hi-lo)-1);
+ const slopes=v.map((x,i)=>{const a=x-v[(i+23)%24],b=v[(i+1)%24]-x;return a*b>0?2*a*b/(a+b):0;});
+ return {v,slopes};
+});
+export function menArmSwing(phase,index){
+ const track=MEN_WRIST_TRACKS[index];if(!track||!Number.isFinite(phase))return NaN;
+ const f=(phase-Math.floor(phase))*24,i=Math.min(23,Math.floor(f)),j=(i+1)%24,u=f-i,u2=u*u,u3=u2*u;
+ const a=track.v[i],b=track.v[j],m=track.slopes[i],n=track.slopes[j];
+ const measured=clamp((2*u3-3*u2+1)*a+(u3-2*u2+u)*m+(-2*u3+3*u2)*b+(u3-u2)*n,Math.min(a,b),Math.max(a,b));
+ const original=-.26*Math.cos(2*Math.PI*phase)-.035*Math.sin(2*Math.PI*phase);
+ return mix(original,.26*measured,.45);
+}
 function stepAt(t,side){return menStepProfile(t/PERIOD+side*.5);}
 function rotate(p,a){return [p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)]}
 function lengths(l){return [len(l.j[0],l.j[1]),len(l.j[1],l.j[2])]}
@@ -72,7 +88,7 @@ export function menPose(def,t,index){
  });
  const py=(bounds[0]+bounds[1]+Math.hypot(bounds[0]-bounds[1],.65))/2,hip=i=>[px+off[i][0],py+off[i][1]];
  const front=solveLeg(legs[0],hip(0),targets[0]),back=solveLeg(legs[1],hip(1),targets[1]);
- const swing=-.26*Math.cos(2*Math.PI*phase/PERIOD)-.035*Math.sin(2*Math.PI*phase/PERIOD);
+ const swing=menArmSwing(phase/PERIOD,index);
  return {front,back,bodyX:px-def.hip[0],bodyY:py-def.hip[1],armAngle:.82*swing-.12,phase};
 }
 export function menLegPose(def,leg,step){

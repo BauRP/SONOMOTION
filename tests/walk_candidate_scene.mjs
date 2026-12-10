@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menArmSwing,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -49,6 +49,20 @@ export async function verifyWalkCandidateScene(){
   assert(improved>3000,'both directions of frame rounding exercised');
   assert(walkMenSpeed(n)>0);assert.equal(walkMenFrameSample(NaN,n),null);
  }
+ // Measured secondary swing remains continuous, bounded and individual.
+ for(let i=0;i<2;i++){
+  for(let k=0;k<=24;k++){
+   const t=k/24,h=1e-7,v=menArmSwing(t,i);
+   assert(Math.abs((v-menArmSwing(t-h,i))/h-(menArmSwing(t+h,i)-v)/h)<.001);
+  }
+  for(let k=0;k<=960;k++){
+   const t=k/960,v=menArmSwing(t,i);
+   assert(Number.isFinite(v)&&Math.abs(v)<.295);
+   assert(Math.abs(v-menArmSwing(t+1,i))<1e-9);
+  }
+  assert(menArmSwing(0,i)<-.15&&menArmSwing(.5,i)>.15);
+ }
+ assert(Array.from({length:24},(_,k)=>Math.abs(menArmSwing(k/24,0)-menArmSwing(k/24,1))).some(v=>v>.01));
  // Check the contact profile on both sides of heel strike and toe off.
  // Acceleration converges to the same value as the stance, without
  // changing the original support length or nominal gait period.

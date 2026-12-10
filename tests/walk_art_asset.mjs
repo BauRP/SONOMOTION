@@ -71,7 +71,7 @@ export async function loadWalkArt(base,preset){
  // Exercise the matching of annotated wrists and the conservative
  // fallback. An identity with no compatible pair is allowed to keep
  // the original motion, rather than manufacture an occluded arm.
- let eligibleBridges=0;
+ let eligibleBridges=0,improvedBridges=0;
  for(let k=0;k<WALK_ART_ASSETS.length;k++){
   const gait=walkArtGait(k),solid=new Uint8Array(160*260*4).fill(255),visible=p=>walkArtArmVisibility(solid,k,p);
   for(let half=0;half<2;half++){
@@ -96,12 +96,17 @@ export async function loadWalkArt(base,preset){
      assert(Math.abs(walkArtArmOffset(a.plan,...a.v[j])-da[0])<1e-8);
      assert(Math.abs(walkArtArmVertical(a.plan,...a.v[j])-da[1])<1e-8);
      assert(Math.hypot(A[0]+da[0]-B[0]-db[0],A[1]+da[1]-B[1]-db[1])<=Math.hypot(A[0]-B[0],A[1]-B[1])+1e-6);
+     const oldLimit=(r)=>{const p=walkArtBodyPlan(t,k,r.pose).source[1],x=r.v[j][0],d=j?x-p:p-x,w=j?160-p:p;
+      return Math.min(1,Math.min(3.5,.12*d)/Math.max(1e-9,Math.abs(B[0]-A[0])),Math.min(1.6,2.6*d/w)/Math.max(1e-9,Math.abs(B[1]-A[1])));};
+     const prior=Math.hypot(B[0]-A[0],B[1]-A[1])*(1-Math.min(oldLimit(a),oldLimit(b)));
+     const now=Math.hypot(A[0]+da[0]-B[0]-db[0],A[1]+da[1]-B[1]-db[1]);
+     assert(now<=prior+1e-5);if(now<prior-1e-5)improvedBridges++;
      eligibleBridges++;
     }
    }
   }
  }
- assert(eligibleBridges>0);
+ assert(eligibleBridges>0&&improvedBridges>0);
  const out={};let separatedCells=0,armCells=0,dualArmCells=0;
  // Decode sequentially so all six atlases are never simultaneously being decoded.
  for(let k=0;k<WALK_ART_ASSETS.length;k++){

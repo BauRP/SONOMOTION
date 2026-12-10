@@ -2132,7 +2132,7 @@ export function walkArtArmBridge(time,kind,pose,visible,bands,getVisible){
  const ob=walkArtBodyPlan(time,kind,other);if(!ob)return null;
  const otherBands=walkArtSleeveBands(time,kind,other,ob);
  const pivot=walkArtBodyTracks[kind].byFrame[pose.frame][1],op=walkArtBodyTracks[kind].byFrame[other.frame][1];
- const u=walkSmooth((q-a.at)/(b.at-a.at)),weight=first?u:1-u;
+ const u=walkSmooth((q-a.at)/(b.at-a.at));
  const point=(p,bs,ground)=>{
   const band=bs.find(v=>p[1]>=v.y&&p[1]<=v.y+v.h);
   return band?[p[0]+band.shear*p[1]+band.xOffset,p[1]*band.scaleY+band.yOffset-ground]:null;
@@ -2144,10 +2144,12 @@ export function walkArtArmBridge(time,kind,pose,visible,bands,getVisible){
   const v=point(p,bands,pose.ground),nv=point(n,otherBands,other.ground);if(!v||!nv)return null;
   const dx=nv[0]-v[0],dy=nv[1]-v[1];
   if(Math.abs(dx)>12||Math.abs(dy)>7)return null;
-  // Symmetric bounds: neither side may stretch the opposite drawing.
-  const lx=Math.min(3.5,.12*d,.12*nd),ly=Math.min(1.6,2.6*d/w,2.6*nd/nw);
-  const scale=Math.min(1,lx/Math.max(1e-9,Math.abs(dx)),ly/Math.max(1e-9,Math.abs(dy)));
-  return [dx*weight*scale,dy*weight*scale];
+  // Allocate along the registered wrist vector within each drawing's own safe budget.
+  const capacity=(distance,width)=>Math.min(1,Math.min(3.5,.12*distance)/Math.max(1e-9,Math.abs(dx)),Math.min(1.6,2.6*distance/width)/Math.max(1e-9,Math.abs(dy)));
+  const own=capacity(d,w),adjacent=capacity(nd,nw);
+  const pair=walkArtBridgeAxis(1,u,first?own:adjacent,first?adjacent:own);
+  const weight=first?pair[0]:-pair[1];
+  return [dx*weight,dy*weight];
  });
  return arms.some(Boolean)?arms:null;
 }
