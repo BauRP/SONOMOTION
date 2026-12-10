@@ -4,11 +4,21 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menEyeTexturePixels,menGarmentUnderlay,menHiddenHandGuide,menHiddenFingerPose,menHiddenPalmPose,menHiddenSleeveArt,menHiddenNearHandGuide,menNearSleeveGuide,menNearSleevePlan,walkLegArtGuide,walkLegArtPlan,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menEyeTexturePixels,menGarmentUnderlay,menHiddenHandGuide,menHiddenFingerPose,menHiddenPalmPose,menHiddenSleeveArt,menHiddenNearHandGuide,menNearSleeveGuide,menNearSleevePlan,menJoinArtGuide,menJoinArtPlan,walkLegArtGuide,walkLegArtPlan,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
 export async function verifyWalkCandidateScene(){
+ for(let index=0;index<2;index++){
+  const d=MEN[index],rgba=new Uint8ClampedArray(d.width*d.height*4);
+  for(let y=40;y<152;y++)for(let x=48;x<104;x++){const k=(y*d.width+x)*4;rgba[k]=rgba[k+1]=rgba[k+2]=40+(x+y)%55;rgba[k+3]=255;}
+  const guide=menJoinArtGuide(rgba,index);assert(guide?.neck&&guide?.hip);
+  for(let i=0;i<120;i++){
+   const plan=menJoinArtPlan(index,menPose(d,walkMenFrameTime(i,index),index),guide);
+   assert.equal(plan.length,2);assert(plan.every(p=>p.outline.flat().every(Number.isFinite)&&p.inner.flat().every(Number.isFinite)));
+  }
+  assert.equal(menJoinArtGuide(new Uint8ClampedArray(rgba.length),index),null);
+ }
  for(let index=0;index<2;index++){
   const d=MEN[index],rgba=new Uint8ClampedArray(d.width*d.height*4);
   for(let y=125;y<d.height;y++)for(let x=0;x<d.width;x++){const p=(y*d.width+x)*4;rgba[p]=rgba[p+1]=rgba[p+2]=45+(x+y)%55;rgba[p+3]=255;}

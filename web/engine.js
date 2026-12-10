@@ -3984,6 +3984,26 @@ function walkGapSource(c,image,kind,half){
  }
  return {rig,surface,legs,ground,soles,pivot:walkArtBodyTracks[kind].byFrame[frame][1],frame};
 }
+export function walkArtGapPelvis(hips,ankles,lengths,maxDrop=7,maxShift=4){
+ if(![hips,ankles].every(v=>Array.isArray(v)&&v.length===2&&v.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))||!Array.isArray(lengths)||lengths.length!==2||lengths.some(v=>!Number.isFinite(v)||v<=0)||![maxDrop,maxShift].every(v=>Number.isFinite(v)&&v>=0))return null;
+ // For each permitted common vertical correction intersect the horizontal
+ // reach intervals of the two fixed-length chains. Pick the smallest
+ // total change, rather than shortening either leg.
+ let best=null;
+ for(let i=0;i<=Math.ceil(maxDrop*4);i++){
+  const y=Math.min(maxDrop,i/4);let lo=-maxShift,hi=maxShift;
+  for(let j=0;j<2;j++){
+   const dy=ankles[j][1]-hips[j][1]-y,r=lengths[j]-.03;
+   if(Math.abs(dy)>=r){lo=1;hi=0;break;}
+   const w=Math.sqrt(r*r-dy*dy),x=ankles[j][0]-hips[j][0];
+   lo=Math.max(lo,x-w);hi=Math.min(hi,x+w);
+  }
+  if(lo>hi)continue;
+  const x=Math.max(lo,Math.min(hi,0)),cost=y*y+x*x*1.8;
+  if(!best||cost<best.cost)best={x,y,cost};
+ }
+ return best?{x:best.x,y:best.y}:null;
+}
 function walkGapMotion(source,kind,half,time,u,body){
  const gait=walkArtGait(kind),entry=gait.halves[half].entries.at(-2),q=entry.at+(1-entry.at)*u;
  const a=walkArtSwingSample(half,entry.at).ankle[0],b=walkArtSwingSample(half,1).ankle[0],v=walkArtSwingSample(half,q).ankle[0];
@@ -4003,14 +4023,9 @@ function walkGapMotion(source,kind,half,time,u,body){
  }
  // Lower both pelvis attachments together if necessary, but never
  // lengthen a bone or leave a floating support foot.
- let drop=0;
- for(let i=0;i<2;i++){
-  const j=source.legs[i].joints,reach=walkGapDistance(j[0],j[1])+walkGapDistance(j[1],j[2])-.03,dx=ankles[i][0]-hips[i][0];
-  if(Math.abs(dx)>=reach)return null;
-  drop=Math.max(drop,ankles[i][1]-hips[i][1]-Math.sqrt(reach*reach-dx*dx));
- }
- if(drop>7)return null;
- const targets=hips.map((h,i)=>walkArtGapIK(source.legs[i].joints,[h[0],h[1]+drop],ankles[i]));
+ const lengths=source.legs.map(({joints:j})=>walkGapDistance(j[0],j[1])+walkGapDistance(j[1],j[2]));
+ const fitted=walkArtGapPelvis(hips,ankles,lengths);if(!fitted)return null;
+ const targets=hips.map((h,i)=>walkArtGapIK(source.legs[i].joints,[h[0]+fitted.x,h[1]+fitted.y],ankles[i]));
  return targets.every(Boolean)?{targets,angles,soles}:null;
 }
 function walkGapReference(g,image,pose,body){
@@ -4026,11 +4041,41 @@ function walkGapReference(g,image,pose,body){
 // If a single source, joint, sole, seam or endpoint fails, retain the
 // original conservative route for the entire interval. This avoids a
 // sporadic alternation of two drawing methods during a step.
-export function prepareWalkGap(c,image,kind,half){
- if(!walkGapRigs[kind]||![0,1].includes(half)||!image)return null;
- let cache=walkGapCache.get(image);if(!cache){cache=new Map();walkGapCache.set(image,cache);}
- const key=kind+':'+half;if(cache.has(key))return cache.get(key);
- cache.set(key,null);
+// When a full independent rig is incompatible with one source key,
+// author a complete contour-registered sequence from the two approved
+// endpoint drawings. No excluded optical-flow cells are read. Both
+// endpoints are registered at the current time before interpolating
+// each fabric/shoe contour. The same acceptance rules apply to every
+// frame; never switch individual frames between reconstruction modes.
+function walkGapContourSequence(c,image,kind,half){
+ const gait=walkArtGait(kind),entries=gait.halves[half].entries,a=entries.at(-2),b=entries.at(-1);
+ if(a.frame!==(half?21:9)||b.frame!==(half?0:12))return null;
+ const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
+ const at=(q)=>(base+q*span)*walkPeriod;
+ const from=walkArtPose(at(a.at),kind),to=walkArtPose(at(1-1e-7),kind);
+ if(from?.frame!==a.frame||to?.frame!==b.frame)return null;
+ const workA=stageCanvas(c,160,260).getContext('2d'),workB=stageCanvas(c,160,260).getContext('2d'),frames=new Map();
+ const rig=walkGapRigs[kind][half],landing=walkArtSoles[kind][b.frame];
+ for(let i=0;i<=walkGapSteps;i++)for(const branch of i===walkGapSteps/2?[0,1]:[i<walkGapSteps/2?0:1]){
+  const u=i/walkGapSteps,selector=clamp(u+(i===walkGapSteps/2?(branch?1e-6:-1e-6):i===walkGapSteps?-1e-6:0)),time=at(a.at+(1-a.at)*selector);
+  const A=walkArtBodyPlan(time,kind,from),B=walkArtBodyPlan(time,kind,to);
+  if(!A||!B)return null;
+  const left=walkGapReference(workA,image,from,A),right=walkGapReference(workB,image,to,B),weight=walkSmooth(u);
+  const mixed=walkArtGapTransition(left,right,weight);if(!mixed)return null;
+  const reference=branch?right:left,pixels=walkArtGapSeam(reference,mixed);
+  const contact=walkArtContactPlan(time,kind),support=contact[0]?.x;
+  if(!Number.isFinite(support))return null;
+  const distance=landing[1]-landing[2],last=Number.isFinite(contact[1]?.x)?contact[1].x-support:distance;
+  const relative=rig.free+(distance-rig.free)*weight+(last-distance)*walkSmooth((u-.72)/.28);
+  const soles=[[support+relative,walkGapGround-rig.lift*(1-weight)],[support,walkGapGround]];
+  if(!pixels||!walkGapQuality(pixels,soles))return null;
+  if(i===0||i===walkGapSteps)continue;
+  const surface=stageCanvas(c,160,260-walkGapTop),ctx=surface.getContext('2d'),data=ctx.createImageData(160,260-walkGapTop);
+  data.data.set(pixels);ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles});
+ }
+ return frames.size===walkGapSteps?{frames,passing:a.frame,landing:b.frame,start:a.at,mode:'contour'}:null;
+}
+function walkGapRigSequence(c,image,kind,half){
  try{
   const source=walkGapSource(c,image,kind,half);if(!source)return null;
   const entries=walkArtGait(kind).halves[half].entries,a=entries.at(-2),base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf;
@@ -4061,8 +4106,18 @@ export function prepareWalkGap(c,image,kind,half){
    data.data.set(pixels);ctx.putImageData(data,0,0);frames.set(i+':'+branch,{surface,soles:motion.soles});
   }
   if(frames.size!==walkGapSteps)return null;
-  const sequence={frames,passing:a.frame,landing:source.frame,start:a.at};cache.set(key,sequence);return sequence;
+  return {frames,passing:a.frame,landing:source.frame,start:a.at,mode:'rig'};
  }catch{return null;}
+}
+export function prepareWalkGap(c,image,kind,half){
+ if(!walkGapRigs[kind]||![0,1].includes(half)||!image)return null;
+ let cache=walkGapCache.get(image);if(!cache){cache=new Map();walkGapCache.set(image,cache);}
+ const key=kind+':'+half;if(cache.has(key))return cache.get(key);
+ cache.set(key,null);
+ let sequence=walkGapRigSequence(c,image,kind,half);
+ if(!sequence)try{sequence=walkGapContourSequence(c,image,kind,half);}catch{sequence=null;}
+ if(sequence)cache.set(key,sequence);
+ return sequence;
 }
 function walkGapFrame(c,image,kind,time,pose){
  if(!walkGapRigs[kind]||!Number.isFinite(time))return null;
