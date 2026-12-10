@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,menPose,drawMenCandidate} from '../references/human-animation/walk-new-men/rig.mjs';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,drawMenCandidate} from '../references/human-animation/walk-new-men/rig.mjs';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -15,11 +15,13 @@ export async function verifyWalkCandidateScene(){
    const t=i/60,p=menPose(d,t,n);
    for(const [key,l] of [['front',d.front],['back',d.back]]){
     const j=p[key],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const mesh=menLegMesh(l,j);assert(mesh&&mesh.triangles.every(t=>!t.folded));assert(dist(mesh.dest[2][1],j.knee)<1e-8);
     assert(Math.abs(dist(j.hip,j.knee)-dist(l.j[0],l.j[1]))<1e-7);
     assert(Math.abs(dist(j.knee,j.ankle)-dist(l.j[1],l.j[2]))<1e-7);
     assert(Math.abs(j.hip[0]-l.j[0][0]-p.bodyX)<1e-7&&Math.abs(j.hip[1]-l.j[0][1]-p.bodyY)<1e-7);
     assert(Math.abs(Math.max(...j.sole.map(q=>q[1]+j.ankle[1]))-(d.height-2-j.lift))<1e-6);
    }
+   const arms=MEN_MESH_MASKS[n].arm,pose=menArmJoints(n,p);assert(menTextureMesh(arms,pose,18,.9));
    if(i%10===0){c.clearRect(0,0,320,320);assert(drawMenCandidate(c,img,n,t,160,285,240,i%20===0?-1:1));assert(c.getImageData(0,0,320,320).data.some((v,j)=>j%4===3&&v>128));}
   }
  }

@@ -5,6 +5,8 @@ export const MEN=Object.freeze([
  {file:'male-1.webp',width:156,height:248,center:80,hip:[80,141],front:{j:[[76,141],[52,184],[32,224]],cut:[[[55,131],[94,133],[91,158],[72,182],[61,195],[35,191],[43,164]],[[36,177],[67,178],[55,205],[43,233],[23,239],[22,221]],[[0,215],[38,215],[49,229],[40,247],[0,247]]]},back:{j:[[87,141],[104,181],[133,220]],cut:[[[77,133],[103,133],[113,163],[121,182],[99,194],[77,165]],[[91,173],[121,176],[145,209],[153,224],[120,236],[111,209]],[[116,212],[155,210],[155,247],[115,247]]]},arm:{pivot:[65,74],poly:[[60,67],[73,73],[70,94],[57,108],[48,118],[43,132],[21,135],[18,115],[34,99],[50,83]],edge:[[56,72],[55,91],[52,106],[56,119],[57,137]]},upper:[[0,0],[155,0],[155,139],[123,147],[108,149],[96,138],[55,137],[0,139]]},
  {file:'male-2.webp',width:158,height:243,center:81,hip:[81,137],front:{j:[[77,137],[51,181],[31,218]],cut:[[[54,127],[94,130],[91,154],[72,177],[61,194],[34,190],[44,164]],[[35,174],[67,175],[55,202],[42,230],[22,236],[21,218]],[[0,212],[39,212],[48,228],[40,242],[0,242]]]},back:{j:[[88,136],[105,177],[134,212]],cut:[[[78,128],[103,128],[115,161],[122,178],[99,190],[76,160]],[[90,169],[123,171],[146,203],[155,216],[122,232],[111,205]],[[120,206],[157,204],[157,242],[119,242]]]},arm:{pivot:[65,72],poly:[[60,65],[73,72],[70,91],[57,105],[47,115],[39,131],[20,132],[18,115],[32,99],[48,83]],edge:[[56,70],[54,88],[51,104],[53,118],[54,135]]},upper:[[0,0],[157,0],[157,135],[121,140],[105,142],[95,134],[53,132],[0,136]]}
 ]);
+// Annotated full trouser/cuff contours and independently articulated sleeve.
+export const MEN_MESH_MASKS=Object.freeze([{"front":{"leg":[[55,137],[82,137],[85,153],[76,169],[70,186],[68,201],[57,219],[43,235],[20,232],[0,220],[22,204],[35,177]],"shoe":[[0,216],[22,216],[28,222],[42,227],[51,233],[48,248],[0,248]]},"back":{"leg":[[78,138],[103,138],[109,152],[156,187],[156,217],[143,220],[121,228],[108,209],[90,193],[76,172],[72,160]],"shoe":[[114,220],[143,211],[156,209],[156,248],[109,248]]},"arm":[[65,74],[48,101],[34,118]]},{"front":{"leg":[[54,133],[81,133],[85,150],[77,165],[70,184],[61,204],[48,230],[20,229],[0,219],[23,204],[34,177]],"shoe":[[0,213],[22,213],[28,219],[44,224],[50,230],[48,243],[0,243]]},"back":{"leg":[[79,134],[102,134],[116,155],[158,186],[158,206],[144,211],[122,222],[110,204],[91,188],[76,169],[74,155]],"shoe":[[115,214],[143,204],[158,203],[158,243],[112,243]]},"arm":[[65,72],[49,97],[34,115]]}]);
 const mix=(a,b,u)=>a+(b-a)*u;
 const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 function polygon(c,p){c.beginPath();for(let i=0;i<p.length;i++)i?c.lineTo(...p[i]):c.moveTo(...p[i]);c.closePath()}
@@ -62,27 +64,80 @@ export function menLegPose(def,leg,step){
  const t=(step.phase-(side?.5:0))*PERIOD,phase=t<0?t+PERIOD:t;
  const p=menPose(def,(phase-(index===0?0:.31))/(index===0?1:.93),index);return side?p.back:p.front;
 }
-function jointAngle(a,b,A,B){return Math.atan2(B[1]-A[1],B[0]-A[0])-Math.atan2(b[1]-a[1],b[0]-a[0])}
-function angleMid(a,b){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))/2}
-function seamPatch(c,img,point,goal,angle,r){
- c.save();c.translate(...goal);c.rotate(angle);c.translate(-point[0],-point[1]);c.beginPath();c.arc(...point,r,0,Math.PI*2);c.clip();c.drawImage(img,0,0);c.restore();
+// Continuous texture skinning: a shared knee/elbow cross section joins both
+// bones. Full fabric masks keep the original folds, color and outline.
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cross=(a,b)=>a[0]*b[1]-a[1]*b[0],unit=a=>mul(a,1/(Math.hypot(...a)||1)),normal=a=>[-a[1],a[0]];
+function sections(j,width,shrink=1,tail=.42){
+ const u=unit(sub(j[1],j[0])),v=unit(sub(j[2],j[1])),nu=normal(u),nv=normal(v);
+ const mid=unit(add(nu,nv)),half=Math.min(width,Math.min(len(j[0],j[1]),len(j[1],j[2]))*.52/Math.max(.05,Math.abs(dot(mid,u))));
+ const knee=mul(mid,half*shrink),a=mul(nu,width),b=mul(nv,width);
+ const centers=[add(j[0],mul(sub(j[0],j[1]),.45)),j[0],j[1],j[2],add(j[2],mul(sub(j[2],j[1]),tail))];
+ const normals=[a,a,knee,b,b];
+ return centers.map((p,i)=>[add(p,normals[i]),p,sub(p,normals[i])]);
 }
-function legDraw(c,img,l,p){
- const up=jointAngle(l.j[0],l.j[1],p.hip,p.knee),down=jointAngle(l.j[1],l.j[2],p.knee,p.ankle);
- seamPatch(c,img,l.j[1],p.knee,angleMid(up,down),8);
- seamPatch(c,img,l.j[2],p.ankle,angleMid(down,p.angle),5);
- patch(c,img,l.cut[0],l.j[0],l.j[1],p.hip,p.knee);
- patch(c,img,l.cut[1],l.j[1],l.j[2],p.knee,p.ankle);
- rotated(c,img,l.cut[2],l.j[2],p.ankle,p.angle);
+const area=(a,b,c)=>cross(sub(b,a),sub(c,a));
+function makeTriangles(source,dest){
+ const triangles=[];
+ for(let i=0;i<source.length-1;i++)for(let k=0;k<2;k++){
+  for(const nodes of [[[i,k],[i+1,k],[i,k+1]],[[i,k+1],[i+1,k],[i+1,k+1]]]){
+   const a=nodes.map(([r,c])=>source[r][c]),b=nodes.map(([r,c])=>dest[r][c]);
+   triangles.push({source:a,dest:b,folded:area(...a)*area(...b)<=1e-5});
+  }
+ }return triangles;
+}
+export function menTextureMesh(sourceJoints,targetJoints,width=30,tail=.42){
+ const source=sections(sourceJoints,width,1,tail);
+ // A highly bent elbow or knee is allowed to compress locally rather than
+ // fold an entire strip over itself. The centers and bone lengths never move.
+ for(const q of [1,.85,.7,.55,.4,.25,.1,.035]){
+  const dest=sections(targetJoints,width,q,tail),triangles=makeTriangles(source,dest);
+  if(triangles.every(t=>!t.folded))return {source,dest,triangles,compression:q};
+ }
+ return null;
+}
+export function menLegMesh(leg,p){return menTextureMesh(leg.j,[p.hip,p.knee,p.ankle],30)}
+function triangleTransform(a,b){
+ const u=sub(a[1],a[0]),v=sub(a[2],a[0]),x=sub(b[1],b[0]),y=sub(b[2],b[0]),det=cross(u,v);
+ if(Math.abs(det)<1e-7)return null;
+ const A=(x[0]*v[1]-y[0]*u[1])/det,B=(x[1]*v[1]-y[1]*u[1])/det,C=(y[0]*u[0]-x[0]*v[0])/det,D=(y[1]*u[0]-x[1]*v[0])/det;
+ return [A,B,C,D,b[0][0]-A*a[0][0]-C*a[0][1],b[0][1]-B*a[0][0]-D*a[0][1]];
+}
+function drawTextureMesh(c,img,mask,mesh){
+ if(!mesh)return false;
+ for(const tri of mesh.triangles){
+  const m=triangleTransform(tri.source,tri.dest);if(!m)return false;
+  c.save();try{
+   const center=mul(tri.dest.reduce(add,[0,0]),1/3),expanded=tri.dest.map(p=>add(p,mul(unit(sub(p,center)),.35)));
+   polygon(c,expanded);c.clip();c.transform(...m);polygon(c,mask);c.clip();c.drawImage(img,0,0);
+  }finally{c.restore();}
+ }
+ return true;
+}
+function legDraw(c,img,l,p,mask){
+ // Preserve the existing rigid-segment route as a fallback for damaged
+ // geometry; never omit a leg or a shoe.
+ if(!drawTextureMesh(c,img,mask.leg,menLegMesh(l,p))){
+  patch(c,img,l.cut[0],l.j[0],l.j[1],p.hip,p.knee);
+  patch(c,img,l.cut[1],l.j[1],l.j[2],p.knee,p.ankle);
+ }
+ rotated(c,img,mask.shoe,l.j[2],p.ankle,p.angle);
+}
+export function menArmJoints(index,p){
+ const src=MEN_MESH_MASKS[index].arm,shoulder=add(src[0],[p.bodyX,p.bodyY]);
+ const elbow=add(shoulder,rotate(sub(src[1],src[0]),p.armAngle));
+ const bend=.09*Math.sin(2*Math.PI*p.phase/PERIOD+.55+index*.35);
+ const wrist=add(elbow,rotate(sub(src[2],src[1]),p.armAngle+bend));
+ return [shoulder,elbow,wrist];
 }
 export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
   c.translate(x,ground);c.scale(dir===-1?s:-s,s);c.translate(-d.center,-d.height+2);
-  legDraw(c,img,d.back,p.back);legDraw(c,img,d.front,p.front);
+  const masks=MEN_MESH_MASKS[index];
+  legDraw(c,img,d.back,p.back,masks.back);legDraw(c,img,d.front,p.front,masks.front);
   // Paint the far arm once, behind the torso; exclude its old silhouette.
-  rotated(c,img,d.arm.poly,d.arm.pivot,[d.arm.pivot[0]+p.bodyX,d.arm.pivot[1]+p.bodyY],p.armAngle);
+  if(!drawTextureMesh(c,img,d.arm.poly,menTextureMesh(masks.arm,menArmJoints(index,p),18,.9)))rotated(c,img,d.arm.poly,d.arm.pivot,[d.arm.pivot[0]+p.bodyX,d.arm.pivot[1]+p.bodyY],p.armAngle);
   const edge=d.arm.edge,first=edge[0],last=edge.at(-1);
   c.save();try{
    c.translate(p.bodyX,p.bodyY);polygon(c,d.upper);c.clip();
