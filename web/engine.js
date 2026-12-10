@@ -2830,20 +2830,26 @@ export function walkArtMeasuredDoubleContact(rgba,pose,split){
 export function walkArtMeasuredSoles(rgba,pose,split){return walkArtMeasuredDoubleContact(rgba,pose,split)?.map(v=>v.x)??null;}
 export function walkArtFootAdjustments(time,kind,pose,body,split){
  if(!split||!pose||!body||pose.soles.length!==2)return null;
- const contacts=walkArtContactPlan(time,kind);if(contacts.length!==2)return null;
- const weight=walkSmooth(Math.min(...contacts.map(c=>c.alpha)));
- if(weight<=0)return null;
- const authored=[...pose.soles].sort((a,b)=>a-b),targets=[...contacts].sort((a,b)=>a.x-b.x);
+ const contacts=walkArtContactPlan(time,kind);
+ if(contacts.length!==1&&contacts.length!==2)return null;
+ const authored=[...pose.soles].sort((a,b)=>a-b),primary=authored.indexOf(pose.support);
+ if(primary<0)return null;
+ // A two-shoe drawing can outlast the overlap of the contact windows.
+ // Keep its actual stance shoe planted; only release the other shoe.
+ const targets=contacts.length===2?[...contacts].sort((a,b)=>a.x-b.x):[null,null];
+ if(contacts.length===1)targets[primary]=contacts[0];
+ if(targets[primary]!==contacts[0])return null;
+ const weights=targets.map(c=>c?walkSmooth(c.alpha):0);
  const measured=split.measuredSoles;
  const valid=Array.isArray(measured)&&measured.length===2&&measured.every((v,i)=>Number.isFinite(v)&&Math.abs(v-authored[i])<=8)&&measured[1]-measured[0]>=12;
  const soles=valid?measured:authored;
  const limit=Math.min(5,Math.max(0,Math.floor(split.width/2)-2));
  if(limit<=0)return null;
- // Smoothly engage only during double support, with zero numerical noise
- // on already registered source drawings.
+ // Fade the releasing shoe independently, not the planted one.
  const delta=soles.map((x,i)=>{
+  if(!targets[i])return 0;
   const error=targets[i].x-x-body.footShift;
-  return Math.abs(error)<1e-8?0:clamp(error,-limit,limit)*weight;
+  return Math.abs(error)<1e-8?0:clamp(error,-limit,limit)*weights[i];
  });
  const pivots=[0,1].map(i=>{
   const p=split.pivots?.[i];
@@ -2853,7 +2859,7 @@ export function walkArtFootAdjustments(time,kind,pose,body,split){
  // rigid shoe toward the floor, tapering from its own ankle to the
  // unchanged attachment. Reuse the conservative transfer weight.
  const ground=split.measuredGrounds;
- const rise=valid&&Array.isArray(ground)&&ground.length===2&&ground.every(y=>Number.isFinite(y)&&Math.abs(y-pose.ground)<=3)?ground.map(y=>(pose.ground-y)*weight):[0,0];
+ const rise=valid&&Array.isArray(ground)&&ground.length===2&&ground.every(y=>Number.isFinite(y)&&Math.abs(y-pose.ground)<=3)?ground.map((y,i)=>(pose.ground-y)*weights[i]):[0,0];
  return {x:split.x,y:split.y,ground:pose.ground,delta,rise,pivots,layered:split.layered,origin:split.origin,parts:split.parts};
 }
 // CMU Graphics Lab 07_01.bvh, Z-Y-X forward kinematics, frames 55..186.

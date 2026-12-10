@@ -454,10 +454,17 @@ export async function loadWalkArt(base,preset){
    const soles=[...pose.soles].sort((p,q)=>p-q).map((v,i)=>v+(i?3:-3));
    const a=walkArtFootAdjustments(time,k,pose,body,{...gap,measuredSoles:soles});
    assert(a);active++;
-   const targets=walkArtContactPlan(time,k).sort((p,q)=>p.x-q.x);
+   const contacts=walkArtContactPlan(time,k),primary=pose.support===Math.min(...pose.soles)?0:1;
+   const targets=contacts.length===2?[...contacts].sort((p,q)=>p.x-q.x):[null,null];
+   if(contacts.length===1)targets[primary]=contacts[0];
+   const vertical=walkArtFootAdjustments(time,k,pose,body,{...gap,measuredSoles:soles,measuredGrounds:[pose.ground-3,pose.ground+3]});
+   assert(vertical&&Math.abs(vertical.rise[primary]-(primary?-3:3))<1e-8,'primary sole stays on the floor');
    for(let i=0;i<2;i++){
+    assert(Number.isFinite(a.delta[i])&&Math.abs(a.delta[i])<=5);
+    if(!targets[i]){assert.equal(a.delta[i],0);assert.equal(vertical.rise[i],0);continue;}
     const before=Math.abs(targets[i].x-soles[i]-body.footShift),after=Math.abs(targets[i].x-soles[i]-body.footShift-a.delta[i]);
-    assert(Number.isFinite(a.delta[i])&&Math.abs(a.delta[i])<=5);assert(after<=before+1e-9);gain+=before-after;
+    assert(after<=before+1e-9);gain+=before-after;
+    if(i===primary)assert(after<1e-8,'stance sole remains horizontally registered');
    }
    assert(Math.abs(a.delta[0]-a.delta[1])<=10);
    assert.deepEqual(a.pivots,[pose.ground,pose.ground]);
