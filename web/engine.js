@@ -4025,13 +4025,57 @@ function walkGapQuality(pixels,soles){
 // The contour fallback has no joint mesh: register each already separated
 // lower leg to its own contact before accepting a generated frame. Never
 // split an occluded/merged shoe, stretch its rigid sole or move the waist.
+// Slanted legs may be disjoint without sharing a vertical empty column.
+// Follow connected fabric silhouettes rather than cutting through them.
+function walkGapFootRegions(pixels,start){
+ const w=160,h=260-walkGapTop,first=(start-walkGapTop)*w,n=w*h;
+ const labels=new Uint8Array(n),queue=new Int32Array(n),regions=[];
+ for(let p=first;p<n;p++){
+  if(labels[p]||pixels[p*4+3]<24)continue;
+  if(regions.length===2)return null;
+  const id=regions.length+1;let read=0,write=1,bottom=-1,lo=w,hi=0;
+  queue[0]=p;labels[p]=id;
+  while(read<write){
+   const k=queue[read++],y=Math.floor(k/w),x=k-y*w;
+   lo=Math.min(lo,x);hi=Math.max(hi,x+1);
+   if(pixels[k*4+3]>=128)bottom=Math.max(bottom,y+walkGapTop);
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    const xx=x+dx,z=(y+dy)*w+xx;
+    if(xx<0||xx>=w||z<first||z>=n||labels[z]||pixels[z*4+3]<24)continue;
+    labels[z]=id;queue[write++]=z;
+   }
+  }
+  if(write<30||bottom<start+14)return null;
+  let sum=0,count=0;
+  for(let y=bottom-3;y<=bottom;y++)for(let x=lo;x<hi;x++){
+   const k=(y-walkGapTop)*w+x;
+   if(labels[k]===id&&pixels[k*4+3]>=128){sum+=x+.5;count++;}
+  }
+  if(count<12)return null;
+  regions.push({lo,hi,id,center:sum/count});
+ }
+ if(regions.length!==2)return null;
+ const core=labels.slice();
+ for(let p=first;p<n;p++){
+  if(core[p]||!pixels[p*4+3])continue;
+  const y=Math.floor(p/w),x=p-y*w;let id=0,ambiguous=false;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const xx=x+dx,z=(y+dy)*w+xx;
+   if(xx<0||xx>=w||z<first||z>=n||!core[z])continue;
+   if(id&&id!==core[z])ambiguous=true;id=core[z];
+  }
+  if(id&&!ambiguous)labels[p]=id;
+ }
+ return {labels,regions:regions.sort((a,b)=>a.center-b.center).map(r=>({...r,lo:Math.max(0,r.lo-1),hi:Math.min(w,r.hi+1)}))};
+}
 export function walkArtGapRegisterFeet(pixels,soles){
  const w=160,h=260-walkGapTop;
  if(pixels?.length!==w*h*4||!Array.isArray(soles)||soles.length!==2||soles.some(p=>p?.length!==2||!p.every(Number.isFinite)))return null;
  const targets=soles.slice().sort((a,b)=>a[0]-b[0]);
  if(targets[1][0]-targets[0][0]<18)return null;
  const alpha=(x,y)=>pixels[((y-walkGapTop)*w+x)*4+3];
- for(const start of [198,204,210,216]){
+ for(const start of [198,204,210,216])for(const curved of [false,true]){
   // Find a transparent corridor throughout the lower-leg portion.
   // Do not invent two feet when the source art is still overlapping.
   const used=new Uint8Array(w);
@@ -4046,14 +4090,17 @@ export function walkArtGapRegisterFeet(pixels,soles){
    const score=Math.abs(mid-(targets[0][0]+targets[1][0])/2);
    if(score<best){best=score;cut=mid;}
   }
-  if(cut===null)continue;
+  if(!curved&&cut===null)continue;
+  const region=curved?walkGapFootRegions(pixels,start):null;if(curved&&!region)continue;
   const parts=[];
   for(let side=0;side<2;side++){
-   const lo=side?cut:0,hi=side?w:cut;let bottom=-1;
-   for(let y=start;y<260;y++)for(let x=lo;x<hi;x++)if(alpha(x,y)>=128)bottom=y;
+   const r=region?.regions[side],lo=r?r.lo:side?cut:0,hi=r?r.hi:side?w:cut;
+   const belongs=(x,y)=>!region||region.labels[(y-walkGapTop)*w+x]===r.id;
+   let bottom=-1;
+   for(let y=start;y<260;y++)for(let x=lo;x<hi;x++)if(belongs(x,y)&&alpha(x,y)>=128)bottom=y;
    if(bottom<start+14||bottom>256)break;
    let count=0,sum=0,left=w,right=-1;
-   for(let y=bottom-3;y<=bottom;y++)for(let x=lo;x<hi;x++)if(alpha(x,y)>=128){count++;sum+=x+.5;left=Math.min(left,x);right=Math.max(right,x);}
+   for(let y=bottom-3;y<=bottom;y++)for(let x=lo;x<hi;x++)if(belongs(x,y)&&alpha(x,y)>=128){count++;sum+=x+.5;left=Math.min(left,x);right=Math.max(right,x);}
    if(count<12||right-left<6||right-left>44)break;
    const center=sum/count,dx=targets[side][0]-center,dy=targets[side][1]-(bottom+.5);
    if(Math.abs(dx)>12||Math.abs(dy)>9)break;
@@ -4061,12 +4108,12 @@ export function walkArtGapRegisterFeet(pixels,soles){
    // twelve rows. No change in sole width, thickness or rotation.
    const pivot=bottom-12,span=pivot-start;
    if(span<Math.max(7,Math.abs(dy)*1.6))break;
-   parts.push({lo,hi,dx,dy,pivot,span,bottom,center});
+   parts.push({lo,hi,dx,dy,pivot,span,bottom,center,belongs,id:side+1});
   }
   if(parts.length!==2)continue;
   const out=new Uint8ClampedArray(pixels);
   out.fill(0,(start-walkGapTop)*w*4);
-  let safe=true;
+  let safe=true;const owners=curved?new Uint8Array(w*h):null;
   for(const p of parts){
    const map=y=>y+p.dy*walkSmooth((y-start)/p.span);
    for(let y=start;y<260;y++){
@@ -4078,7 +4125,7 @@ export function walkArtGapRegisterFeet(pixels,soles){
      const u=x-shift,x0=Math.floor(u),fx=u-x0;
      let a=0,r=0,g=0,b=0;
      for(const [xx,wx] of [[x0,1-fx],[x0+1,fx]])for(const [yy,wy] of [[y0,1-fy],[y0+1,fy]]){
-      if(xx<p.lo||xx>=p.hi||yy<start||yy>=260||wx*wy<=0)continue;
+      if(xx<p.lo||xx>=p.hi||yy<start||yy>=260||wx*wy<=0||!p.belongs(xx,yy))continue;
       const k=((yy-walkGapTop)*w+xx)*4,v=pixels[k+3]*wx*wy;
       a+=v;r+=v*pixels[k];g+=v*pixels[k+1];b+=v*pixels[k+2];
      }
@@ -4086,7 +4133,13 @@ export function walkArtGapRegisterFeet(pixels,soles){
      const k=((y-walkGapTop)*w+x)*4;
      // A correction is inadmissible if two independently shifted
      // opaque leg regions would overlap or touch across the gap.
-     if((x<p.lo||x>=p.hi)&&a>=24){safe=false;break;}
+     if(!curved&&(x<p.lo||x>=p.hi)&&a>=24){safe=false;break;}
+     if(owners&&a>=24){
+      for(let yy=Math.max(start,y-1);yy<=Math.min(259,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){
+       const id=owners[(yy-walkGapTop)*w+xx];if(id&&id!==p.id)safe=false;
+      }
+      if(!safe)break;owners[k/4]=p.id;
+     }
      if(out[k+3]>0&&a>=24){safe=false;break;}
      if(a>out[k+3]){out[k]=r/a;out[k+1]=g/a;out[k+2]=b/a;out[k+3]=a;}
     }
@@ -4094,7 +4147,7 @@ export function walkArtGapRegisterFeet(pixels,soles){
    }
    if(!safe)break;
   }
-  if(safe&&walkGapQuality(out,soles))return {pixels:out,corrections:parts.map(p=>[p.dx,p.dy]),start};
+  if(safe&&walkGapQuality(out,soles))return {pixels:out,corrections:parts.map(p=>[p.dx,p.dy]),start,curved};
  }
  return null;
 }

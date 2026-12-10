@@ -35,6 +35,25 @@ function verifyGapArtwork(){
  assert(solid(49,245)&&solid(106,252));assert(!solid(49,246)&&!solid(106,253));
  assert.equal(walkArtGapRegisterFeet(independent,[[80,245],[82,252]]),null);
  assert.equal(walkArtGapRegisterFeet(independent,[[24,215],[105,252]]),null);
+ // Two diagonal limbs without a shared vertical transparent corridor.
+ const diagonal=new Uint8ClampedArray(160*86*4);
+ for(let y=174;y<=251;y++)for(let side=0;side<2;side++){
+  if(side===0&&y>247)continue;
+  const x0=32+side*29+Math.floor((y-198)*.9);
+  for(let x=x0;x<x0+14;x++)diagonal.set(side?[130,140,150,255]:[40,60,90,255],((y-174)*160+x)*4);
+ }
+ const slanted=walkArtGapRegisterFeet(diagonal,[[84,249.5],[112,252.5]]);
+ assert(slanted&&slanted.curved);
+ assert.deepEqual(slanted.pixels.slice(0,24*640),diagonal.slice(0,24*640));
+ assert.equal(slanted.pixels[((249-174)*160+84)*4],40);
+ assert.equal(slanted.pixels[((252-174)*160+112)*4],130);
+ assert(slanted.pixels[((249-174)*160+84)*4+3]>=128);
+ assert(slanted.pixels[((252-174)*160+112)*4+3]>=128);
+ assert.equal(walkArtGapRegisterFeet(diagonal,[[95,249],[97,252]]),null);
+ const merged=new Uint8ClampedArray(diagonal);
+ for(let y=198;y<=246;y++){const x0=32+Math.floor((y-198)*.9);for(let x=x0+13;x<x0+30;x++)merged.set([70,70,70,255],((y-174)*160+x)*4);}
+ assert.equal(walkArtGapRegisterFeet(merged,[[84,249.5],[112,252.5]]),null);
+
 
  // A separate thigh gap must move continuously, not jump or fill with
  // the other leg's fabric when the waist is registered.
