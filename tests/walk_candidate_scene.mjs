@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menNearDigitGuide,menDigitBend,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -18,6 +18,11 @@ export async function verifyWalkCandidateScene(){
    if(n===1)assert(Math.hypot(...v.wrist)<=.251);
   }
  }
+ const digit={root:2,tip:11,side:0,radius:2};
+ assert.deepEqual(menDigitBend(digit,2,0,1,0,0),[0,0]);
+ assert.deepEqual(menDigitBend(digit,11,3,1,0,0),[0,0]);
+ assert(menDigitBend(digit,11,0,2,0,0).some(v=>Math.abs(v)>.05));
+ for(let n=0;n<2;n++)assert.equal(menNearDigitGuide(new Uint8ClampedArray(MEN[n].width*MEN[n].height*4),n),null);
  const cheek={w:10,h:7,pixels:new Uint8ClampedArray(280)};
  for(let y=0;y<7;y++)for(let x=0;x<10;x++)cheek.pixels.set([100+y*20,120+y*15,140+y*10,255],(y*10+x)*4);
  const lips={...cheek,cx:4,cy:3},lipOut=new Uint8ClampedArray(280);

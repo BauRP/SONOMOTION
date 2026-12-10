@@ -3478,6 +3478,63 @@ export function walkArtConnectedArmBlend(a,b,u,first){
  });
  return rows.some(r=>Math.max(Math.abs(r.dl),Math.abs(r.dr))>.025)?rows:null;
 }
+// A coat may have a separated sleeve on one side and a merged silhouette
+// on the other. Measure the central connected run and the clearance to any
+// detached run on each side independently. The latter is never stretched.
+export function walkArtGarmentSideShape(rgba,pivot,forearms=null){
+ if(!rgba||rgba.length!==160*260*4||!Number.isFinite(pivot)||pivot<20||pivot>140)return null;
+ const rows=[];
+ for(let y=68;y<=175;y++){
+  const row=walkArtContourRow(rgba,y,pivot);
+  if(!row||row.left+row.right<18){rows.push(null);continue;}
+  const l=Math.ceil(pivot-row.left),r=Math.floor(pivot+row.right);
+  let left=160,right=160;
+  for(let x=l-1;x>=0;x--)if(rgba[(y*160+x)*4+3]>=128){left=l-x-1;break;}
+  for(let x=r+1;x<160;x++)if(rgba[(y*160+x)*4+3]>=128){right=x-r-1;break;}
+  // Never modify a detached forearm's reserved region in the assembled art.
+  const blocked=[false,false];
+  for(const layer of forearms?.layers??[])if(y>=layer.y-2&&y<layer.end+2&&[0,1].includes(layer.side))blocked[layer.side]=true;
+  rows.push({...row,leftGap:blocked[0]?0:left,rightGap:blocked[1]?0:right});
+ }
+ return {rows};
+}
+// Produce intermediate shapes even when only one side is compatible.
+// A disappearing/appearing sleeve is left untouched, while the other
+// side follows its actual measured contour. Use bounded sparse knots
+// with exact zero offsets at the top/bottom and around any topology change.
+export function walkArtGarmentSideBlend(a,b,u,first,start,end){
+ if(!a||!b||!Number.isFinite(u)||!Number.isInteger(start)||!Number.isInteger(end)||start<68||end>175||end-start<12)return null;
+ const weight=walkSmooth(clamp(u))-(first?0:1),out=[];
+ const rows=[];
+ for(let y=start;y<=end;y++){
+  const p=a.rows[y-68],q=b.rows[y-68];
+  if(!p||!q){rows.push(null);continue;}
+  const good=k=>Math.min(p[k],q[k])>=5&&Math.abs(p[k]-q[k])<=7&&Math.max(p[k]/q[k],q[k]/p[k])<=1.45&&Math.min(p[k+'Gap'],q[k+'Gap'])>=9;
+  rows.push({p,q,left:good('left'),right:good('right')});
+ }
+ // Choose a long continuous section; a side gets its own fade when the
+ // other side changes topology within that section.
+ let best=[],run=[];
+ for(const r of rows){if(!r||(!r.left&&!r.right)){if(run.length>best.length)best=run;run=[];}else run.push(r);}
+ if(run.length>best.length)best=run;
+ if(best.length<13)return null;
+ const n=best.length-1;
+ const safe=(i,k)=>{
+  if(!best[i][k])return 0;
+  let lo=i,hi=i;while(lo>0&&best[lo-1][k])lo--;while(hi<n&&best[hi+1][k])hi++;
+  const {p,q}=best[i];
+  return (q[k]-p[k])*weight*walkSmooth(Math.min(i-lo,hi-i)/5);
+ };
+ // Include topology boundaries, plus regular control rows, so an inactive
+ // side cannot acquire a nonzero displacement through interpolation.
+ const knots=new Set([0,n]);
+ for(let i=1;i<n;i++)if(i%4===0||['left','right'].some(k=>best[i][k]!==best[i-1][k]||best[i][k]!==best[i+1][k]))knots.add(i);
+ for(const i of [...knots].sort((x,y)=>x-y)){
+  const {p,q}=best[i],r=first?p:q;
+  out.push({...r,dl:safe(i,'left'),dr:safe(i,'right')});
+ }
+ return out.some(r=>Math.max(Math.abs(r.dl),Math.abs(r.dr))>.025)?out:null;
+}
 // Measure both visible legs at and around the change of support. Use the
 // same original-pixel section logic for one- and two-foot drawings.
 export function walkArtContactWidthShapes(rgba,pose,split){
@@ -3544,7 +3601,7 @@ export function walkArtContourAffines(rows,start,end,x,w){
  return [make((B-A)/w,(D-B)/h,1),make((D-C)/w,(C-A)/h,2)];
 }
 function walkArtHeadTransition(time,kind,pose,cell,getCell){
- if(!cell||!Number.isFinite(time)||(!cell.headShape&&!cell.torsoShape&&!cell.legShape&&!cell.overlapShape&&!cell.connectedShape&&!cell.contactShapes?.some(Boolean)&&!cell.forearms?.layers?.some(r=>r.widthShape)))return null;
+ if(!cell||!Number.isFinite(time)||(!cell.headShape&&!cell.torsoShape&&!cell.legShape&&!cell.overlapShape&&!cell.connectedShape&&!cell.garmentSides&&!cell.contactShapes?.some(Boolean)&&!cell.forearms?.layers?.some(r=>r.widthShape)))return null;
  const gait=walkArtGait(kind);if(!gait)return null;
  const phase=walkFrac(Math.max(0,time)/walkPeriod),half=phase>=walkArtHalf?1:0;
  const base=half?walkArtHalf:0,span=half?1-walkArtHalf:walkArtHalf,q=clamp((phase-base)/span),entries=gait.halves[half].entries;
@@ -3562,15 +3619,17 @@ function walkArtHeadTransition(time,kind,pose,cell,getCell){
  const arm=[0,1].map(side=>walkArtForearmWidthBlend(A.forearms?.layers?.find(r=>r.side===side)?.widthShape,B.forearms?.layers?.find(r=>r.side===side)?.widthShape,u,first));
  const overlap=walkArtOverlapBlend(A.overlapShape,B.overlapShape,u,first);
  const connected=walkArtConnectedArmBlend(A.connectedShape,B.connectedShape,u,first);
+ const garmentUpper=torso?null:walkArtGarmentSideBlend(A.garmentSides,B.garmentSides,u,first,68,120);
+ const garmentLower=connected?null:walkArtGarmentSideBlend(A.garmentSides,B.garmentSides,u,first,124,175);
  const contact=[0,1].map(i=>walkArtContourBlend(A.contactShapes?.[i],B.contactShapes?.[i],u,first,true));
- return head||torso||leg||overlap||connected||arm.some(Boolean)||contact.some(Boolean)?{head,torso,leg,arm,overlap,connected,contact}:null;
+ return head||torso||leg||overlap||connected||garmentUpper||garmentLower||arm.some(Boolean)||contact.some(Boolean)?{head,torso,leg,arm,overlap,connected,contact,garmentUpper,garmentLower}:null;
 }
 // Reshape a single assembled silhouette, with the original face pixels
 // and expression layers attached. Taper to the unchanged neck; everything
 // below is copied pixel-for-pixel before the final depth alpha and blur.
 const walkArtHeadScratch=new WeakMap();
 function walkArtMorphHeadSurface(c,source,pose,body,morph,bands=body.bands){
- const plan=morph?.head,torso=morph?.torso,connected=morph?.connected;
+ const plan=morph?.head,torso=morph?.torso??morph?.garmentUpper,connected=morph?.connected??morph?.garmentLower;
  if(!plan&&!torso&&!connected)return source;
  try{
   let out=walkArtHeadScratch.get(c);if(!out){out=stageCanvas(c,224,280);walkArtHeadScratch.set(c,out);}
@@ -3627,7 +3686,7 @@ function walkArtCachedCell(c,image,kind,pose){
  let cache=walkArtFootCache.get(image);
  if(!cache){cache=new Map();walkArtFootCache.set(image,cache);}
  if(!cache.has(pose.frame)){
-  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,overlapShape=null,connectedShape=null,contactShapes=null,measuredSupport=null,measuredGround=null;
+  let split=null,arms=null,eye=null,brow=null,mouth=null,forearms=null,headShape=null,torsoShape=null,legShape=null,overlapShape=null,connectedShape=null,garmentSides=null,contactShapes=null,measuredSupport=null,measuredGround=null;
   try{const surface=stageCanvas(c,160,260),g=surface.getContext('2d');
    g.drawImage(image,pose.sx,pose.sy,160,260,0,0,160,260);
    const rgba=g.getImageData(0,0,160,260).data;
@@ -3664,11 +3723,12 @@ function walkArtCachedCell(c,image,kind,pose){
    torsoShape=walkArtTorsoShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1]);
    overlapShape=walkArtOverlapShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],split);
    connectedShape=walkArtConnectedArmShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],arms,forearms,split);
+   garmentSides=walkArtGarmentSideShape(rgba,walkArtBodyTracks[kind]?.byFrame[pose.frame]?.[1],forearms);
    eye=walkArtEyePatch(rgba,kind,pose);
    brow=walkArtBrowPatch(rgba,kind,pose);
    mouth=walkArtMouthPatch(rgba,kind,pose);
   }catch{/* Unreadable images retain the original coherent silhouette. */}
-  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,overlapShape,connectedShape,contactShapes,measuredSupport,measuredGround});
+  cache.set(pose.frame,{split,arms,eye,brow,mouth,forearms,headShape,torsoShape,legShape,overlapShape,connectedShape,garmentSides,contactShapes,measuredSupport,measuredGround});
  }
  return cache.get(pose.frame);
 }
@@ -3887,7 +3947,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   if(face&&cell)face=walkArtFaceTransition(t,identity,pose,face,cell,other=>walkArtCachedCell(c,image,identity,other));
   const bridge=pose.soles.length===1?walkArtSwingBridge(t,identity,pose,split,other=>walkArtCachedCell(c,image,identity,other)?.split):null;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,bridge);
-  const morph=blur>1.5?null:walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
+  const morph=walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
   if(feet?.swingDelta){
    // The planted leg also changes its visible fabric between keys. Its
    // outline is interpolated independently of the swinging leg; preserve
@@ -3906,6 +3966,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const arms=blur>1.5?null:walkArtArmPlan(t,identity,pose,cell?.arms,wristBridge);
   const detailWeights=arms?walkArtHandTransition(t,identity,pose,cell?.forearms?.layers,other=>walkArtCachedCell(c,image,identity,other)?.forearms?.layers):null;
   const detail=blur>1.5?null:cell;
+  if(blur>1.5&&morph&&cell?.forearms?.layers?.length){morph.garmentUpper=null;morph.garmentLower=null;morph.connected=null;}
   const surface=walkArtBodySurface(c,image,pose,body,face,bands,feet,arms,detail?.eye,detail?.brow,detail?.forearms,detail?.mouth,faceTime,identity,faceOffset,detailWeights,morph?.arm,morph?.overlap);
   c.drawImage(walkArtMorphHeadSurface(c,surface,pose,body,morph,bands),-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}

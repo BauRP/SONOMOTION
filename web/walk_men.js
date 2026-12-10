@@ -312,13 +312,14 @@ export function menFingerMesh(source,dest,wrist,phase,index,guide=null){
   const p=point(dest,q,u),bend=mix(amount[0],amount[1],smooth(q))*smooth(u);
   if(u===0)return p;
   let target=add(wrist,rotate(sub(p,wrist),bend));
+  // Each confirmed digit has its own proximal and distal joint. The root
+  // stays attached to the hand; two linked rotations replace a tip-only shift.
   // Only individually identified tips receive an additional local flex.
   // A narrow smooth weight fades at the observed root and between digits.
   for(let k=0;k<(guide?.digits?.length??0);k++){
    const d=guide.digits[k],v=sub(src[i][j],guide.wrist),along=dot(v,guide.axis),across=dot(v,guide.normal);
-   const w=smooth((along-d.root)/Math.max(1,d.tip-d.root))*(1-smooth(Math.abs(across-d.side)/Math.max(1,d.radius)));
-   const flex=.63*Math.sin(phase-.85-k*.92+index*.4)*w;
-   target=add(target,add(mul(axis,-Math.abs(flex)*.22),mul(side,flex)));
+   const delta=menDigitBend(d,along,across,phase,k,index);
+   target=add(target,add(mul(axis,delta[0]),mul(side,delta[1])));
   }
   return target;
  }));
@@ -360,6 +361,45 @@ export function menVisibleDigitGuide(rgba,index){
  }
  return digits.length>=2&&digits.length<=4?{wrist,axis,normal:n,digits}:null;
 }
+// Articulate an exposed digit with two linked joints. The displacement is
+// measured in the hand's local longitudinal and transverse coordinates.
+// Interpolate only the part beyond the joint, with a fixed palm attachment.
+export function menDigitBend(d,along,across,phase,k,index){
+ if(!d||![d.root,d.tip,d.side,d.radius,along,across,phase,k,index].every(Number.isFinite)||d.tip-d.root<2||d.radius<=0)return [0,0];
+ const length=d.tip-d.root,mid=length*.54,z=clamp(along-d.root,0,length),weight=1-smooth(Math.abs(across-d.side)/d.radius);
+ if(z<=0||weight<=0)return [0,0];
+ const a=(.10+.025*(index===0?1:0))*Math.sin(phase-.85-k*.83+index*.39);
+ const b=.12*Math.sin(phase-1.42-k*.61+index*.52);
+ const first=Math.min(z,mid),second=Math.max(0,z-mid);
+ const x=first*Math.cos(a)+second*Math.cos(a+b)-z;
+ const y=first*Math.sin(a)+second*Math.sin(a+b);
+ return [clamp(x,-.35,.35)*weight,clamp(y,-1.05,1.05)*weight];
+}
+// Source windows hand-annotated from the two separate profile drawings.
+// The first has a trailing exposed hand, the other a pocketed hand.
+// Find light connected finger ridges only within these source windows.
+// A missing or fused tip is never replaced with invented skin geometry.
+export function menNearDigitGuide(rgba,index){
+ const d=MEN[index];if(!d||!rgba||rgba.length!==d.width*d.height*4)return null;
+ const spec=index===0?{wrist:[111,134],axis:[-.10,1],rect:[101,124,131,153]}:{wrist:[84,111],axis:[-.56,.83],rect:[70,91,109,130]};
+ const axis=unit(spec.axis),n=normal(axis),wrist=spec.wrist,[x0,x1,y0,y1]=spec.rect;
+ const bins=new Array(23).fill(-Infinity),counts=new Array(23).fill(0);
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  const i=(y*d.width+x)*4,light=(rgba[i]+rgba[i+1]+rgba[i+2])/3;
+  if(rgba[i+3]<225||light<116)continue;
+  const v=sub([x+.5,y+.5],wrist),a=dot(v,axis),b=dot(v,n),k=Math.round(b)+11;
+  if(k<0||k>=bins.length||a<1.5||a>18)continue;
+  bins[k]=Math.max(bins[k],a);counts[k]++;
+ }
+ const digits=[];
+ for(let k=2;k<bins.length-2;k++){
+  const tip=bins[k];if(!Number.isFinite(tip)||tip<4.5||counts[k]<2||tip<bins[k-1]||tip<bins[k+1])continue;
+  if(tip-Math.min(bins[k-1],bins[k-2])<.9||tip-Math.min(bins[k+1],bins[k+2])<.9)continue;
+  if(digits.some(v=>Math.abs(v.side-(k-11))<2.5))continue;
+  digits.push({side:k-11,tip,root:Math.max(1.5,tip-6),radius:1.9});
+ }
+ return digits.length>=1&&digits.length<=4?{wrist,axis,normal:n,digits,rect:spec.rect}:null;
+}
 // The near sleeve is part of the authored torso. Counter-swing only
 // its measured region; preserve the pocket contact, hip and backpack.
 const NEAR_ARM=[
@@ -396,7 +436,7 @@ export function menNearJoints(index,p){
  }
  return {source:src,joints:[root.slice(),mid,target],elbow:sub(mid,elbow),wrist:sub(target,wrist)};
 }
-export function menNearArmMesh(index,p,band,garment=false){
+export function menNearArmMesh(index,p,band,garment=false,handGuide=null){
  const guide=NEAR_ARM[index];
  if(!guide||!p||!band||!Number.isFinite(p.armAngle)||!Number.isFinite(band.y)||!Number.isFinite(band.end)||band.end<=band.y)return null;
  const {xs,ys,weights,gain}=guide;
@@ -431,8 +471,15 @@ export function menNearArmMesh(index,p,band,garment=false){
  const bell=(v,lo,mid,hi)=>v<=lo||v>=hi?0:v<=mid?smooth((v-lo)/(mid-lo)):smooth((hi-v)/(hi-mid));
  const chain=garment?menNearJoints(index,p):null;
  const near=chain?chain.source.slice(1):[];
- const columns=garment?[...new Set([...xs,cloth.x,hand.left,hand.x,hand.right,...near.flatMap(v=>[v[0]-6,v[0],v[0]+6])])].sort((a,b)=>a-b):xs;
- const extra=garment?[cloth.top,Math.round((cloth.top+cloth.peak)/2),cloth.peak,Math.round((cloth.peak+cloth.end)/2),cloth.end,hand.top,Math.round((hand.top+hand.peak)/2),hand.peak,Math.round((hand.peak+hand.end)/2),hand.end,...near.flatMap(v=>[v[1]-8,v[1],v[1]+8])]:[];
+ // Refine only the visible hand window during preparation of the fixed
+ // gait atlas. No extra per-frame canvas or additional animation phases.
+ const fingerNodes=garment&&handGuide?handGuide.digits.flatMap(d=>{
+  const a=add(handGuide.wrist,add(mul(handGuide.axis,d.root),mul(handGuide.normal,d.side)));
+  const b=add(handGuide.wrist,add(mul(handGuide.axis,d.tip),mul(handGuide.normal,d.side)));
+  return [a,mul(add(a,b),.5),b];
+ }):[];
+ const columns=garment?[...new Set([...xs,cloth.x,hand.left,hand.x,hand.right,...near.flatMap(v=>[v[0]-6,v[0],v[0]+6]),...fingerNodes.flatMap(v=>[Math.round(v[0])-2,Math.round(v[0]),Math.round(v[0])+2])])].sort((a,b)=>a-b):xs;
+ const extra=garment?[cloth.top,Math.round((cloth.top+cloth.peak)/2),cloth.peak,Math.round((cloth.peak+cloth.end)/2),cloth.end,hand.top,Math.round((hand.top+hand.peak)/2),hand.peak,Math.round((hand.peak+hand.end)/2),hand.end,...near.flatMap(v=>[v[1]-8,v[1],v[1]+8]),...fingerNodes.flatMap(v=>[Math.round(v[1])-1,Math.round(v[1]),Math.round(v[1])+1])]:[];
  const rows=[band.y,...[...new Set([...knots,...extra])].filter(y=>y>band.y&&y<band.end).sort((a,b)=>a-b),band.end];
  const source=rows.map(y=>columns.map(x=>[x,y]));
  const dest=rows.map(y=>columns.map(x=>{
@@ -449,10 +496,22 @@ export function menNearArmMesh(index,p,band,garment=false){
   const jointX=chain?clamp(.65*(chain.elbow[0]*ew+chain.wrist[0]*ww),-2.2,2.2):0;
   const jointY=chain?clamp(.65*(chain.elbow[1]*ew+chain.wrist[1]*ww),-1.4,1.4):0;
   const secondary=chain?.72:1;
-  return [x+amount*weight(y)*arm*secondary+flutter*clothMix+handX*grip+jointX,y+rise*weight(y)*arm*secondary+flutterY*clothMix+handY*grip+jointY];
+  let digitX=0,digitY=0;
+  if(garment&&handGuide){
+   const v=sub([x,y],handGuide.wrist),along=dot(v,handGuide.axis),across=dot(v,handGuide.normal);
+   const [l,r,t,b]=handGuide.rect,edge=bell(x,l,(l+r)/2,r)*bell(y,t,(t+b)/2,b);
+   // Pocketed fingers move less; keep the contact with the pocket seam.
+   const strength=(index===0?1:.44)*edge;
+   for(let i=0;i<handGuide.digits.length;i++){
+    const delta=menDigitBend(handGuide.digits[i],along,across,phase+.24,i,index);
+    digitX+=(handGuide.axis[0]*delta[0]+handGuide.normal[0]*delta[1])*strength;
+    digitY+=(handGuide.axis[1]*delta[0]+handGuide.normal[1]*delta[1])*strength;
+   }
+  }
+  return [x+amount*weight(y)*arm*secondary+flutter*clothMix+handX*grip+jointX+digitX,y+rise*weight(y)*arm*secondary+flutterY*clothMix+handY*grip+jointY+digitY];
  }));
  const triangles=makeTriangles(source,dest);
- return triangles.every(t=>!t.folded)?{source,dest,triangles,left:columns[0],right:columns.at(-1),amount,rise,flutter,flutterY,handX,handY,chain}:garment?menNearArmMesh(index,p,band,false):null;
+ return triangles.every(t=>!t.folded)?{source,dest,triangles,left:columns[0],right:columns.at(-1),amount,rise,flutter,flutterY,handX,handY,chain,visibleDigits:handGuide?.digits.length??0}:garment&&handGuide?menNearArmMesh(index,p,band,true):garment?menNearArmMesh(index,p,band,false):null;
 }
 // Offset the three clip edges outward by the same small distance.
 // The enclosing existing band clip still owns the final raster rows.
@@ -513,7 +572,7 @@ export function menHairMesh(index,p){
  const triangles=makeTriangles(source,dest);
  return triangles.every(t=>!t.folded)?{source,dest,triangles,angle:base.angle,pivot:base.pivot,dx,dy}:base;
 }
-function drawMenUpper(c,img,d,band,index,p){
+function drawMenUpper(c,img,d,band,index,p,handGuide=null){
  if(band.y===0&&band.end===58){
   const mesh=menHairMesh(index,p);
   if(mesh&&drawTextureMesh(c,img,[[0,0],[d.width,0],[d.width,58],[0,58]],mesh))return;
@@ -523,7 +582,7 @@ function drawMenUpper(c,img,d,band,index,p){
   polygon(c,d.upper);c.clip();
   polygon(c,[[0,0],[d.width,0],[d.width,d.height],[last[0],d.height],...edge.slice().reverse(),[0,first[1]]]);c.clip();c.drawImage(img,0,0);
  };
- const mesh=menNearArmMesh(index,p,band,true);
+ const mesh=menNearArmMesh(index,p,band,true,handGuide);
  if(!mesh){paint();return;}
  const transforms=mesh.triangles.map(t=>triangleTransform(t.source,t.dest));
  if(transforms.some(v=>!v)){paint();return;}
@@ -535,7 +594,7 @@ function drawMenUpper(c,img,d,band,index,p){
   c.save();try{polygon(c,menExpandedTriangle(mesh.triangles[i].dest));c.clip();c.transform(...transforms[i]);paint();}finally{c.restore();}
  }
 }
-export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null){
+export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null,nearGuide=null){
  const d=MEN[index];if(!d||img.width!==d.width||img.height!==d.height||!Number.isFinite(t)||!Number.isFinite(height)||height<=0)return false;
  const p=menPose(d,t,index),s=height/d.height;
  c.save();try{
@@ -552,7 +611,7 @@ export function drawMenCandidate(c,img,index,t,x,ground,height,dir=-1,guide=null
     const clipTop=b.y===0?top-4:top;
     c.beginPath();c.rect(-24,clipTop,d.width+48,bottom-clipTop);c.clip();
     c.transform(1,0,b.shear,b.scaleY,b.xOffset,b.yOffset);
-    drawMenUpper(c,img,d,b,index,p);
+    drawMenUpper(c,img,d,b,index,p,nearGuide);
    }finally{c.restore();}
   }
  }finally{c.restore();}
@@ -804,13 +863,13 @@ function walkMenCachedFrame(im,index,frame,makeCanvas,cache=walkMenCache(im,inde
   if(typeof c.getImageData==='function'&&typeof c.clearRect==='function'){
    try{
     c.drawImage(im,0,0);const pixels=c.getImageData(0,0,MEN[index].width,MEN[index].height).data;
-    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);
+    cache.face=menFaceGuide(pixels,index);cache.digits=menVisibleDigitGuide(pixels,index);cache.nearDigits=menNearDigitGuide(pixels,index);
     if(cache.face)cache.faceSurface=makeCanvas(CW,CH);
    }catch{cache.face=null;cache.faceSurface=null;}
    finally{c.clearRect(0,0,CW,CH);}
   }
  }
- if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits))throw Error('Invalid walker image');
+ if(!drawMenCandidate(c,im,index,walkMenFrameTime(frame,index),CX,GROUND,MEN[index].height,-1,cache.digits,cache.nearDigits))throw Error('Invalid walker image');
  // On OffscreenCanvas, release the drawing surface into an immutable
  // bitmap when supported. Both lazy and prepared rendering do this.
  const image=typeof canvas.transferToImageBitmap==='function'?canvas.transferToImageBitmap():canvas;
