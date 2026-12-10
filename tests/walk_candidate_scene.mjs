@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {render,renderWalkCandidatePreview,emptySignal,WALK_ART_ASSETS,prepareWalkActors,walkPreviewClock,walkArtSwingSample,walkPeriodicTrack,walkPeriodicSample} from '../web/engine.js';
 import {WALK_SIXTH_ASSETS} from '../web/walk_sixth.js';
-import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
+import {MEN,MEN_MESH_MASKS,menPose,menLegMesh,menTextureMesh,menArmJoints,menArmMesh,menNearArmMesh,menNearJoints,menCheekPixels,menLipPixels,menHeadAngle,menHeadMesh,menHairMesh,menFaceGuide,menVisibleDigitGuide,menFaceMotion,menArmSwing,menElbowBend,menLiftVariation,menStepProfile,menUpperBands,menUpperPoint,drawMenCandidate,WALK_MEN_ASSETS,WALK_MEN_PHASES,walkMenFrameTime,walkMenFrameSample,walkMenSpeed,walkMenImages,prepareWalkMen,drawWalkMan} from '../web/walk_men.js';
 import {loadCandidateBundle,packCandidateMetadata} from '../references/human-animation/walk-sixth/candidate-bundle.mjs';
 const {Canvas,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const asset=(name)=>new URL('../references/human-animation/walk-sixth/'+name,import.meta.url);
@@ -20,6 +20,10 @@ export async function verifyWalkCandidateScene(){
  }
  const cheek={w:10,h:7,pixels:new Uint8ClampedArray(280)};
  for(let y=0;y<7;y++)for(let x=0;x<10;x++)cheek.pixels.set([100+y*20,120+y*15,140+y*10,255],(y*10+x)*4);
+ const lips={...cheek,cx:4,cy:3},lipOut=new Uint8ClampedArray(280);
+ assert(menLipPixels(lips,.55,.32,lipOut));assert(lipOut.some((v,i)=>v!==lips.pixels[i]));
+ for(let y=0;y<7;y++)for(let x=0;x<10;x++)if(!x||!y||x===9||y===6)for(let c=0;c<4;c++)assert.equal(lipOut[(y*10+x)*4+c],lips.pixels[(y*10+x)*4+c]);
+ assert(menLipPixels(lips,0,0,lipOut));assert.deepEqual(lipOut,lips.pixels);
  const cheekOut=new Uint8ClampedArray(280);
  assert(menCheekPixels(cheek,.4,cheekOut));assert(cheekOut.some((v,i)=>v!==cheek.pixels[i]));
  for(let y=0;y<7;y++)for(let x=0;x<10;x++)if(!x||!y||x===9||y===6)for(let c=0;c<4;c++)assert.equal(cheekOut[(y*10+x)*4+c],cheek.pixels[(y*10+x)*4+c]);

@@ -3447,9 +3447,12 @@ export function walkArtOverlapBlend(a,b,u,first){
 // single layer. Measure the two outer sides independently, around the
 // registered pelvis. Never use a row containing a second isolated shape.
 export function walkArtConnectedArmShape(rgba,pivot,visible,forearms,split){
- if(!rgba||rgba.length!==160*260*4||!Number.isFinite(pivot)||pivot<20||pivot>140||!visible?.some(Boolean)||forearms?.layers?.length)return null;
+ if(!rgba||rgba.length!==160*260*4||!Number.isFinite(pivot)||pivot<20||pivot>140||!visible?.some(Boolean))return null;
  const rows=[],end=Math.min(168,Number.isFinite(split?.y)?split.y-2:168);
  for(let y=124;y<=end;y++){
+  // A separate forearm elsewhere in the drawing does not invalidate
+  // a genuinely merged sleeve/coat row. Do not touch its own layer.
+  if(forearms?.layers?.some(r=>y>=r.y-2&&y<r.end+2)){rows.push(null);continue;}
   const row=walkArtContourRow(rgba,y,pivot);
   if(!row||row.left+row.right<24){rows.push(null);continue;}
   let extra=false;
@@ -3771,7 +3774,14 @@ function walkArtBodySurface(c,image,pose,body,face,bands=body.bands,feet=null,ar
    if(feet.swingDelta){
     for(let i=0;i<2;i++){
      const part=feet.parts?.[i],x=part?0:i?feet.x:0,w=part?160:i?160-feet.x:feet.x;
-     if(i!==feet.swing){if(part)rawDraw(x,w,start,end,0,0,0,0,part);else draw(x,w,start,end);continue;}
+     if(i!==feet.swing){
+      const width=feet.supportWidth;
+      if(width){
+       const cuts=[start,...width.map(p=>p.y).filter(y=>y>start&&y<end),end];
+       for(let j=1;j<cuts.length;j++)rawDraw(x,w,cuts[j-1],cuts[j],0,0,0,0,part,width);
+      }else if(part)rawDraw(x,w,start,end,0,0,0,0,part);else draw(x,w,start,end);
+      continue;
+     }
      const cuts=[...new Set([...walkArtSwingRows(feet,start,end),...(feet.widthPlan??[]).map(p=>p.y).filter(y=>y>start&&y<end)])].sort((a,b)=>a-b);
      for(let j=1;j<cuts.length;j++){
       const a=cuts[j-1],b=cuts[j],h=b-a,p=walkArtSwingOffset(feet,a),q=walkArtSwingOffset(feet,b);
@@ -3878,7 +3888,15 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   const bridge=pose.soles.length===1?walkArtSwingBridge(t,identity,pose,split,other=>walkArtCachedCell(c,image,identity,other)?.split):null;
   const feet=pose.soles.length===2?walkArtFootAdjustments(t,identity,pose,body,split):walkArtSwingAdjustments(t,identity,pose,split,bridge);
   const morph=blur>1.5?null:walkArtHeadTransition(t,identity,pose,cell,other=>walkArtCachedCell(c,image,identity,other));
-  if(feet?.swingDelta&&morph?.leg)feet.widthPlan=morph.leg;
+  if(feet?.swingDelta){
+   // The planted leg also changes its visible fabric between keys. Its
+   // outline is interpolated independently of the swinging leg; preserve
+   // the original sole, attachment and measured transparent gap.
+   const gap=Math.max(0,(split.width-4)/2-Math.abs(feet.ankle?.[0]??0)-Math.abs(feet.knee?.[0]??0));
+   const support=1-feet.swing;
+   feet.supportWidth=walkArtForearmWidthLimit(morph?.contact?.[support],gap);
+   feet.widthPlan=walkArtForearmWidthLimit(morph?.leg??morph?.contact?.[feet.swing],gap);
+  }
   if(feet&&pose.soles.length===2&&morph?.contact)feet.contactWidths=morph.contact.map((rows,i)=>{
    // Keep the entire shoe and ankle below the verified pivot unchanged.
    // Reserve the measured gap after the existing planted-shoe correction.

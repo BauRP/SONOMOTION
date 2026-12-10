@@ -646,7 +646,19 @@ export function menFaceGuide(rgba,index){
    if(valid)cheek={x,y,w,h,pixels:new Uint8ClampedArray(values)};
   }
  }
- return eye||mouth?{eye,mouth,brow,gaze,cheek}:null;
+ // Preserve the original mouth line, lower lip and surrounding skin as
+ // one authored texture patch rather than repainting a generic stroke.
+ let lips=null;
+ if(mouth){
+  const x=Math.min(...mouth.ink.map(v=>v.x))-2,y=Math.min(...mouth.ink.map(v=>v.y))-2;
+  const w=Math.max(...mouth.ink.map(v=>v.x))-x+3,h=Math.max(...mouth.ink.map(v=>v.y))-y+3;
+  if(w>=6&&h>=5&&x>=0&&y>=0&&x+w<=d.width&&y+h<=d.height&&(!eye||y>eye.y+1)){
+   const pixels=new Uint8ClampedArray(w*h*4);let valid=true;
+   for(let v=0;v<h;v++)for(let u=0;u<w;u++){const p=pixel(x+u,y+v);if(p[3]!==255)valid=false;pixels.set(p,(v*w+u)*4);}
+   if(valid)lips={x,y,w,h,cx:mouth.x-x,cy:mouth.y-y,pixels};
+  }
+ }
+ return eye||mouth?{eye,mouth,brow,gaze,cheek,lips}:null;
 }
 // Absolute scene time, independent of gait and bass. Individual blink
 // intervals plus a small closed-mouth expression.
@@ -665,7 +677,11 @@ export function menFaceMotion(time,index,offset=0){
  const pulse=(q,a,b)=>q>a&&q<b?Math.sin(Math.PI*(q-a)/(b-a))**2:0;
  const gaze=(.55*pulse(r,.12,.36)-.42*pulse(r,.61,.89))*(1-blink);
  const cheek=mouth*.8+.12*Math.abs(gaze);
- return {blink,mouth,brow,gaze,cheek};
+ // Distinct, slowly changing lip corner and lower-lip motion. Both are
+ // independent of the gait; a closed profile never gains invented teeth.
+ const lipCurve=clamp(mouth*1.35-.17*pulse(q,.72,.96),-.2,.55);
+ const lipPress=.32*pulse(r,.38,.64);
+ return {blink,mouth,brow,gaze,cheek,lipCurve,lipPress};
 }
 // A reversible inverse warp of the original cheek pixels, with exact
 // unchanged borders and no artificial skin or painted contour.
@@ -694,6 +710,37 @@ function menPaintCheek(c,patch,amount){
    c.fillStyle=color(out[i],out[i+1],out[i+2]);c.fillRect(patch.x+x,patch.y+y,1,1);
   }
  }finally{c.restore();}
+}
+// Inverse bilinear transport of the actual lip texture. The patch border
+// is exactly invariant; all samples are within the verified opaque art.
+export function menLipPixels(patch,curve,press,out){
+ if(!patch||!out||!Number.isFinite(curve)||!Number.isFinite(press))return false;
+ const {w,h,cx,cy,pixels}=patch;
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<6||h<5||!Number.isFinite(cx)||!Number.isFinite(cy)||cx<=0||cx>=w-1||cy<=0||cy>=h-1||pixels?.length!==w*h*4||out.length!==pixels.length)return false;
+ curve=clamp(curve,-.25,.65);press=clamp(press,0,.45);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=(y*w+x)*4;
+  if(x===0||y===0||x===w-1||y===h-1){for(let c=0;c<4;c++)out[k+c]=pixels[k+c];continue;}
+  const envelope=Math.sin(Math.PI*x/(w-1))*Math.sin(Math.PI*y/(h-1));
+  const side=clamp(Math.abs(x-cx)/Math.max(1,Math.min(cx,w-1-cx)),0,1);
+  const dy=envelope*(curve*(.25+.75*side)+press*clamp(y-cy,-1,1)*(1-.5*side));
+  const sy=clamp(y+dy,0,h-1),a=Math.floor(sy),b=Math.min(h-1,a+1),q=sy-a;
+  for(let c=0;c<4;c++)out[k+c]=Math.round(mix(pixels[(a*w+x)*4+c],pixels[(b*w+x)*4+c],q));
+ }
+ return true;
+}
+function menPaintLips(c,patch,curve,press){
+ if(!patch)return false;
+ if(Math.max(Math.abs(curve),press)<=.002)return true;
+ const out=patch.work??=new Uint8ClampedArray(patch.pixels.length);
+ if(!menLipPixels(patch,curve,press,out))return false;
+ c.save();try{
+  for(let y=1;y<patch.h-1;y++)for(let x=1;x<patch.w-1;x++){
+   const k=(y*patch.w+x)*4;
+   c.fillStyle='rgb('+out[k]+','+out[k+1]+','+out[k+2]+')';c.fillRect(patch.x+x,patch.y+y,1,1);
+  }
+ }finally{c.restore();}
+ return true;
 }
 function menPaintGaze(c,feature,amount){
  if(!feature||Math.abs(amount)<=.002)return;
@@ -725,7 +772,7 @@ function menPaintBrow(c,feature,amount){
 function menExpressedFrame(cache,image,index,frame,faceTime,offset){
  const guide=cache.face,surface=cache.faceSurface;if(!guide||!surface)return image;
  const motion=menFaceMotion(faceTime,index,offset);
- if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002)&&(!guide.brow||motion.brow<=.002)&&(!guide.gaze||Math.abs(motion.gaze)<=.002)&&(!guide.cheek||motion.cheek<=.002))return image;
+ if((!guide.eye||motion.blink<=.002)&&(!guide.mouth||motion.mouth<=.002)&&(!guide.brow||motion.brow<=.002)&&(!guide.gaze||Math.abs(motion.gaze)<=.002)&&(!guide.cheek||motion.cheek<=.002)&&(!guide.lips||Math.max(Math.abs(motion.lipCurve??0),motion.lipPress??0)<=.002))return image;
  try{
   const d=MEN[index];cache.faceTransforms??=new Array(WALK_MEN_PHASES);
   let transform=cache.faceTransforms[frame];
@@ -739,7 +786,7 @@ function menExpressedFrame(cache,image,index,frame,faceTime,offset){
   g.save();try{
    g.translate(CX-d.center,GROUND-d.height+2);g.transform(1,0,band.shear,band.scaleY,band.xOffset,band.yOffset);
    g.translate(...mesh.pivot);g.rotate(mesh.angle);g.translate(-mesh.pivot[0],-mesh.pivot[1]);
-   menPaintCheek(g,guide.cheek,motion.cheek);menPaintBrow(g,guide.brow,motion.brow);menPaintGaze(g,guide.gaze,motion.gaze);menPaintFeature(g,guide.eye,motion.blink,true);menPaintFeature(g,guide.mouth,motion.mouth,false);
+   menPaintCheek(g,guide.cheek,motion.cheek);menPaintBrow(g,guide.brow,motion.brow);menPaintGaze(g,guide.gaze,motion.gaze);menPaintFeature(g,guide.eye,motion.blink,true);if(!menPaintLips(g,guide.lips,motion.lipCurve??0,motion.lipPress??0))menPaintFeature(g,guide.mouth,motion.mouth,false);
   }finally{g.restore();}
   return surface;
  }catch{return image;}

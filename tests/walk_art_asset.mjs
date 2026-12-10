@@ -26,6 +26,10 @@ function verifyConnectedContours(){
   for(let y=124;y<=168;y++)for(let x=80-l;x<=80+r;x++)if(!gap||x!==65)rgba[(y*160+x)*4+3]=255;
   return walkArtConnectedArmShape(rgba,80,[[50,140],null],null,null);
  };
+ const mask=new Uint8ClampedArray(160*260*4);
+ for(let y=124;y<=168;y++)for(let x=60;x<=102;x++)mask[(y*160+x)*4+3]=255;
+ const partial=walkArtConnectedArmShape(mask,80,[[50,140],null],{layers:[{y:150,end:170}]},null);
+ assert(partial&&partial.rows.slice(0,24).every(Boolean)&&partial.rows.slice(24).every(v=>v===null));
  const A=shape(20,22),B=shape(24,20),L=walkArtConnectedArmBlend(A,B,.5,true),R=walkArtConnectedArmBlend(A,B,.5,false);
  assert(L&&R);
  assert.equal(L[3].left+L[3].dl,R[3].left+R[3].dl);
