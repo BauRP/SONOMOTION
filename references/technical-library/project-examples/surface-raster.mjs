@@ -26,7 +26,7 @@ export function renderSurface(group,mode,w,h,{time=1,seed=1,z=0,rgba,depth,veloc
  if(group==='F50')return materialMaps(w,h,{material,z,opacity,emission})[mode];
  const source=group==='F59'||mode==='distortion';if(source&&!frameOk(rgba,n))throw RangeError('actual source frame required');
  if(group==='F59'&&(!vector(velocity,2)||velocity.some(x=>Math.abs(x)>4)||!vector(light,2)||light.some(x=>x<0||x>1)))throw RangeError('optical vectors');
- if(group==='F59'&&['focus','bokeh'].includes(mode)&&!fieldOk(depth,n,.01,100))throw RangeError('actual positive depth field required');
+ if(group==='F59'&&['focus','bokeh'].includes(mode)&&!fieldOk(depth,n,Math.fround(.01),100))throw RangeError('actual positive depth field required');
  const read=(x,y)=>4*(Math.round(clip(y)*(h-1))*w+Math.round(clip(x)*(w-1))),sample=(i,x,y)=>{const k=read(x,y);put(out,i,[rgba[k],rgba[k+1],rgba[k+2]],rgba[k+3]/255);};
  const each=fn=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)fn(y*w+x,x/dx,y/dy);};
  const dot=(x,y,r,col,a=1)=>{const px=x*(w-1),py=y*(h-1),rr=Math.max(.8,r*u);for(let j=Math.max(0,Math.floor(py-rr));j<=Math.min(h-1,Math.ceil(py+rr));j++)for(let i=Math.max(0,Math.floor(px-rr));i<=Math.min(w-1,Math.ceil(px+rr));i++){const q=Math.hypot(i-px,j-py)/rr;if(q<=1){const k=j*w+i,v=a*(1-q*.5);if(Math.round(255*clip(v))>=out[k*4+3])put(out,k,col,v);}}};

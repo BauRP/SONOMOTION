@@ -31,10 +31,31 @@ class PreparationTests(unittest.TestCase):
     def test_install_is_bounded_and_checks_tools(self):
         with patch.object(ci.subprocess, 'run') as run, patch.object(ci, 'tools_ready', return_value=False):
             self.assertFalse(ci.install([]))
-            self.assertEqual(run.call_count, 2)
-            for call in run.call_args_list:
-                self.assertEqual(call.args[0][:4], ['timeout', '--kill-after=10s', '180s', 'sudo'])
+            self.assertEqual(run.call_count, 3)
+            for call, seconds in zip(run.call_args_list, (180, 300, 300)):
+                self.assertEqual(call.args[0][:4], ['timeout', '--kill-after=10s', f'{seconds}s', 'sudo'])
                 self.assertTrue(call.kwargs['check'])
+            update, download, install = [call.args[0] for call in run.call_args_list]
+            self.assertIn('update', update)
+            self.assertIn('--download-only', download)
+            self.assertNotIn('--no-download', download)
+            self.assertIn('--no-download', install)
+            self.assertNotIn('--download-only', install)
+            for command in (download, install):
+                self.assertIn('--no-install-recommends', command)
+                self.assertEqual(command[-1], 'ffmpeg')
+
+    def test_failed_download_never_mutates_dpkg(self):
+        with patch.object(ci.subprocess, 'run', side_effect=[None, subprocess.CalledProcessError(100, 'apt-get')]) as run:
+            self.assertFalse(ci.install([]))
+            self.assertEqual(run.call_count, 2)
+            self.assertIn('--download-only', run.call_args.args[0])
+
+    def test_failed_local_install_recovers_dpkg(self):
+        with patch.object(ci.subprocess, 'run', side_effect=[None, None, subprocess.CalledProcessError(100, 'apt-get'), None]) as run, patch.object(ci, 'tools_ready', return_value=True):
+            self.assertTrue(ci.install([]))
+            self.assertEqual(run.call_count, 4)
+            self.assertEqual(run.call_args.args[0], ['timeout', '--kill-after=10s', '120s', 'sudo', 'dpkg', '--configure', '-a'])
 
     def test_signed_official_fallback(self):
         calls = []

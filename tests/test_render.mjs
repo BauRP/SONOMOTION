@@ -5043,3 +5043,14 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   v[0].level=-100;assert.notEqual(M.vinylBandLevels(s)[0].level,-100);
  }
 }
+
+// Reuse one spectrum for each optical reflection.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<68;j++){
+  const s=M.emptySignal();if(j===0)delete s.bands;else if(j===1)s.bands.fill(NaN);else{s.bands.fill(0);if(j>2)s.bands[(j-3)%64]=.8;}const t=j*.13;
+  const b=M.spectrumLevels(s,{curve:'soft'},12),l=M.spectrumLevels(s,{curve:'soft'},10);
+  assert.deepEqual(M.radioMirrorStretchPlan(w,h,s,t),M.radioSpectralMirror(w,h,s,t).map((p,i)=>{const z=(p.y+p.h*.5)/h,v=b[Math.min(11,Math.floor(p.y*12/h))];return {...p,stretch:1+.020*v*z*Math.sin(t*1.5+i*.84)};}));
+  assert.deepEqual(M.cassetteMirrorOptics(w,h,s,t),M.cassetteArtMirrorSlices(w,h,s,t).map((p,i)=>({...p,stretch:1+.012*l[i]*Math.sin(t*1.6+i*.8)})));
+ }
+}
