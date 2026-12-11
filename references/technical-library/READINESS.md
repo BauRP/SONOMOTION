@@ -1,8 +1,31 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 70,1% (303/432), +0,7 п.п.; библиотека №1–12 74,7% (293/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 71,1% (307/432), +0,9 п.п. по точной шкале; библиотека №1–12 75,8% (297/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
 
-## 11.12.2026 — завершение материалов, карт и оптики, оптимизация отражений
+## 11.12.2026 — геометрические комплекты, оптимизация Halo и HUD
+
+- Все 13 направлений 71,1% (307/432), +0,9 п.п. по точной шкале; библиотека №1–12 75,8% (297/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, внешних загрузок 0; 49 принятых справочных групп, 764/767 соответствий. D05: реальные руки/пальцы, мимика и ракурсы остаются, новых разрешённых записей не получено.
+- F36/F37/F85/F86 50→75%: [GEOMETRY-KIT.md](project-examples/GEOMETRY-KIT.md), 40 режимов, 123312 утверждений V8 PASS. Переданная сетка с сохранёнными связями, деформации и плавное объединение по плоскому контуру SDF, бесконечные слои с затуханием на циклической границе, пространственные каркасы, формы, облака точек и целевые координаты сборки. Не физический решатель, не готовая художественная сцена или полный 3D-рендер. Расширенная приёмка отдельно.
+- O02/O09: Halo формирует 64 записи волны напрямую, без временного массива PCM; HUD hudLocalFacets/hudLowerFacets не создают записи для невидимых граней, сохраняя порядок и ссылки на вершины. 816 точных сравнений выходов с имитацией зависимостей V8 PASS; штатная регрессия добавлена. Нативный рендер и FPS не измерены; №13 25%. «Один среди толпы» не менялся.
+- Предыдущий CI 48817829105 при проверке queued; результат ещё не подтверждён. Установщик последним. Продолжать D05, остальные комплекты и №13 параллельно. Ещё не всё сделано.
+
+| № | Направление | Сейчас | Прирост п.п. |
+|---:|---|---:|---:|
+| 2 | Музыка и эквалайзеры | 100,0% | 0 |
+| 3 | Огонь, электричество и энергия | 100,0% | 0 |
+| 4 | Дым, воздух и погода | 100,0% | 0 |
+| 5 | Вода, лёд, жидкости и краски | 100,0% | 0 |
+| 6 | Свет, тени, отражения и цвет | 100,0% | 0 |
+| 7 | Частицы и абстрактная графика | 92,9% | +7,1 |
+| 11 | Камера, стилизация и переходы | 83,3% | 0 |
+| 10 | Окружение, транспорт и космос | 80,0% | 0 |
+| 9 | Материалы и 3D-объекты | 78,6% | 0 |
+| 8 | Люди, животные и природа | 62,5% | 0 |
+| 12 | Дополнительные тематические группы | 54,0% | +2,0 |
+| 1 | Десять основных направлений | 47,5% | 0 |
+| 13 | Улучшение графики и оптимизация | 25,0% | 0 |
+
+## Предыдущий цикл — 11.12.2026 — завершение материалов, карт и оптики, оптимизация отражений
 
 - Все 13 направлений 70,1% (303/432), +0,7 п.п.; библиотека №1–12 74,7% (293/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, внешних загрузок 0; 49 принятых справочных групп, 764/767 соответствий. D05: реальные руки/пальцы, мимика, ракурсы остаются, новых разрешённых записей не получено.
 - F46/F50/F59 75→100%: расширенная [приёмка](project-examples/test-surface-acceptance.mjs) 3630600 утверждений V8 PASS; прежний тест 90401 PASS. Семь материалов, семь карт, шесть оптических режимов, смешанная альфа, глубина и вырожденные оси. Исправлена нижняя граница Float32 глубины 0,01. Справочная готовность, не внедрение в сцены.
@@ -133,12 +156,12 @@
 | 4 | Дым, воздух и погода | 24/24 | 100,0% | +0,0 п.п. |
 | 5 | Вода, лёд, жидкости и краски | 24/24 | 100,0% | +0,0 п.п. |
 | 6 | Свет, тени, отражения и цвет | 24/24 | 100,0% | +0,0 п.п. |
-| 7 | Частицы и абстрактная графика | 24/28 | 85,7% | +0,0 п.п. |
+| 7 | Частицы и абстрактная графика | 26/28 | 92,9% | +7,1 п.п. |
 | 8 | Люди, животные и природа | 20/32 | 62,5% | +0,0 п.п. |
-| 9 | Материалы и 3D-объекты | 22/28 | 78,6% | +7,1 п.п. |
+| 9 | Материалы и 3D-объекты | 22/28 | 78,6% | +0,0 п.п. |
 | 10 | Окружение, транспорт и космос | 16/20 | 80,0% | +0,0 п.п. |
-| 11 | Камера, стилизация и переходы | 20/24 | 83,3% | +4,2 п.п. |
-| 12 | Дополнительные тематические группы | 52/100 | 52,0% | +0,0 п.п. |
+| 11 | Камера, стилизация и переходы | 20/24 | 83,3% | +0,0 п.п. |
+| 12 | Дополнительные тематические группы | 54/100 | 54,0% | +2,0 п.п. |
 | 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +0,0 п.п. |
 
 ## №13 — каждый метод
@@ -216,8 +239,8 @@
 | F33 | Шлейфы и ленты | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F34 | Геометрические формы | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F35 | Математические узоры | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-KIT.md) |
-| F36 | Деформации | 2/4 | 50% | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
-| F37 | Бесконечные сцены | 2/4 | 50% | [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [sketch.js](geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
+| F36 | Деформации | 3/4 | 75% | [Самостоятельный комплект](project-examples/GEOMETRY-KIT.md) |
+| F37 | Бесконечные сцены | 3/4 | 75% | [Самостоятельный комплект](project-examples/GEOMETRY-KIT.md) |
 | F38 | Перемещение человека | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F39 | Позы и повседневные движения | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F40 | Голова, взгляд и мимика | 2/4 | 50% | [webgl_morphtargets_face.html](human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
@@ -265,8 +288,8 @@
 | F82 | Космос | 2/4 | 50% | [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F83 | Превращения материалов | 2/4 | 50% | [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F84 | Узоры | 4/4 | 100% | [Полная приёмка](project-examples/test-motion-acceptance.mjs) |
-| F85 | Объёмные формы | 2/4 | 50% | [webgl_geometry_extrude_shapes.html](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html), [VolumeShader.js](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
-| F86 | Движения форм | 2/4 | 50% | [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
+| F85 | Объёмные формы | 3/4 | 75% | [Самостоятельный комплект](project-examples/GEOMETRY-KIT.md) |
+| F86 | Движения форм | 3/4 | 75% | [Самостоятельный комплект](project-examples/GEOMETRY-KIT.md) |
 | F87 | Цифровая графика | 2/4 | 50% | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
 | F88 | Музыкальные формы | 2/4 | 50% | [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 

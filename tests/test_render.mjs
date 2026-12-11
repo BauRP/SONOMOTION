@@ -5054,3 +5054,15 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   assert.deepEqual(M.cassetteMirrorOptics(w,h,s,t),M.cassetteArtMirrorSlices(w,h,s,t).map((p,i)=>({...p,stretch:1+.012*l[i]*Math.sin(t*1.6+i*.8)})));
  }
 }
+
+// Halo waveform and sparse HUD facets retain identical independent public geometry.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<68;j++){
+  const s=M.emptySignal();if(j===0){delete s.bands;delete s.wave;}else if(j===1){s.bands.fill(NaN);s.wave.fill(NaN);}else{s.bands.fill(0);if(j>2)s.bands[(j-3)%64]=.8;for(let i=0;i<64;i++)s.wave[i]=Math.sin(i+j);}
+  const mesh=Array.from({length:10},(_,row)=>Array.from({length:64},(_,i)=>[i*w/64,row*h/10])),a=M.hudLocalRibLight(s);
+  assert.deepEqual(M.hudLocalFacets(mesh,s),Array.from({length:63},(_,i)=>({i,alpha:.68*Math.max(a[i],a[i+1]),top:mesh[8][i],bottom:mesh[5][i]})).filter(p=>p.alpha>0));
+  assert.deepEqual(M.hudLowerFacets(mesh,s),Array.from({length:63},(_,i)=>({i,alpha:.46*Math.max(a[i],a[i+1]),top:mesh[5][i],bottom:mesh[2][i]})).filter(p=>p.alpha>0));
+  const q=M.haloCoverWave(s,Math.min(w,h)*.3);assert.equal(q.length,64);assert.deepEqual(M.haloCoverWave(s,Math.min(w,h)*.3),q);assert.notEqual(M.haloCoverWave(s,Math.min(w,h)*.3)[0],q[0]);
+ }
+}
