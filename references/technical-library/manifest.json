@@ -6524,14 +6524,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
+    "lastCycle": "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "7433fd8c15a09ac03fca1b8e88934a2f0ca63089",
+    "baseCommit": "c49ea1512f61a694d1243e0cb55592f5d2e1fe34",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 335,
+      "passed": 338,
       "total": 392,
-      "percent": 85.5,
-      "completeGroups": 69
+      "percent": 86.2,
+      "completeGroups": 71
     },
     "optimization": {
       "groups": 10,
@@ -6561,19 +6561,19 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 345,
+      "passed": 348,
       "total": 432,
-      "percent": 79.9,
-      "completeGroups": 69
+      "percent": 80.6,
+      "completeGroups": 71
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 25,
+        "passed": 26,
         "total": 40,
-        "percent": 62.5,
+        "percent": 65,
         "completeGroups": 3
       },
       {
@@ -6634,10 +6634,10 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 23,
+        "passed": 24,
         "total": 32,
-        "percent": 71.9,
-        "completeGroups": 3
+        "percent": 75,
+        "completeGroups": 4
       },
       {
         "number": 9,
@@ -6670,10 +6670,10 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 67,
+        "passed": 68,
         "total": 100,
-        "percent": 67,
-        "completeGroups": 8
+        "percent": 68,
+        "completeGroups": 9
       },
       {
         "number": 13,
@@ -6875,11 +6875,11 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
@@ -6887,9 +6887,12 @@
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
           "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/procedural-kit.mjs",
+          "project-examples/test-procedural-kit.mjs",
+          "project-examples/PROCEDURAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "D09",
@@ -7820,18 +7823,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html",
           "project-examples/atmosphere-and-motion.mjs",
           "project-examples/face-kit.mjs",
           "project-examples/test-face-kit.mjs",
-          "project-examples/FACE-KIT.md"
+          "project-examples/FACE-KIT.md",
+          "project-examples/test-face-acceptance.mjs"
         ],
-        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
+        "remaining": "Справочный комплект принят; интеграция в сцены отдельно."
       },
       {
         "id": "F41",
@@ -8521,18 +8525,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
           "project-examples/world-and-character-motion.mjs",
           "project-examples/plant-kit.mjs",
           "project-examples/test-plant-kit.mjs",
-          "project-examples/PLANT-KIT.md"
+          "project-examples/PLANT-KIT.md",
+          "project-examples/test-plant-acceptance.mjs"
         ],
-        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
+        "remaining": "Справочный комплект принят; интеграция в сцены отдельно."
       },
       {
         "id": "F74",
@@ -8891,7 +8896,8 @@
           "web/engine.js: moonDriftSpectrum и midnightLyricsWave — общий ограниченный пул Float64Array(128), эксклюзивная выдача, finally; 1059 точных проверок V8 PASS, включая вложенность, исключения и независимость. Нативный FPS не измерен.",
           "web/engine.js: neonHexSpectrum — существующий эксклюзивный пул Float64Array(128), 16 групп без slice/reduce и временных массивов; 1059 сравнений/проверок V8 PASS, вложенность и исключения; нативный FPS не измерен.",
           "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
-          "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен."
+          "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9032,7 +9038,8 @@
           "web/engine.js: moonDriftSpectrum и midnightLyricsWave — общий ограниченный пул Float64Array(128), эксклюзивная выдача, finally; 1059 точных проверок V8 PASS, включая вложенность, исключения и независимость. Нативный FPS не измерен.",
           "web/engine.js: neonHexSpectrum — существующий эксклюзивный пул Float64Array(128), 16 групп без slice/reduce и временных массивов; 1059 сравнений/проверок V8 PASS, вложенность и исключения; нативный FPS не измерен.",
           "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
-          "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен."
+          "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9589,7 +9596,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "procedural / noise",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/procedural-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -9599,7 +9607,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "procedural / mesh",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/procedural-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -9609,7 +9618,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "procedural / terrain",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/procedural-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -9619,7 +9629,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "procedural / plant",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/procedural-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -9629,7 +9640,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "procedural / texture",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/procedural-kit.mjs"
             ],
             "origin": "original project example"
           }
@@ -9641,7 +9653,8 @@
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
           "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/procedural-kit.mjs"
         ],
         "candidateReferences": []
       },
@@ -17718,7 +17731,11 @@
       "project-examples/face-kit.mjs",
       "project-examples/test-face-kit.mjs",
       "project-examples/plant-kit.mjs",
-      "project-examples/test-plant-kit.mjs"
+      "project-examples/test-plant-kit.mjs",
+      "project-examples/test-face-acceptance.mjs",
+      "project-examples/test-plant-acceptance.mjs",
+      "project-examples/procedural-kit.mjs",
+      "project-examples/test-procedural-kit.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17817,19 +17834,19 @@
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "D02"
+        "F40",
+        "F73"
       ],
-      "assertions": 40295,
-      "environment": "isolated V8, same test body",
+      "assertions": 1154970,
+      "environment": "isolated V8, same test bodies",
       "status": "PASS"
     },
     "latestKits": {
       "groups": [
-        "F40",
-        "F73"
+        "D08"
       ],
-      "assertions": 119477,
-      "environment": "isolated V8, same test bodies",
+      "assertions": 1092040,
+      "environment": "isolated V8, same test body",
       "status": "PASS",
       "stage": "3/4"
     }

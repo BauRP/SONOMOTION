@@ -15177,16 +15177,19 @@ function neonDanceFigure(c,im,l,sk){if(!im)return;c.save();c.translate(l.x,l.y);
 const ndTintCache=new WeakMap();
 function neonDanceTint(c,img,color){if(!img)return null;let cache=ndTintCache.get(img);if(!cache){cache=new Map();ndTintCache.set(img,cache);}if(cache.has(color))return cache.get(color);const a=stageCanvas(c,img.width,img.height),g=a.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,a.width,a.height);cache.set(color,a);return a;}
 export function neonDanceSpectrum(s){return Array.from({length:128},(_,i)=>{const j=i<64?63-i:i-64,v=ndClamp(Number(s.bands?.[j])||0),boost=j<12?1:j<38?1.28:1.52;return {band:j,value:ndClamp(Math.pow(v,.76)*boost),group:i<22||i>105?0:i<47||i>80?1:2};});}
+const neonDanceSpectrumScratch=[];
+export function withNeonDanceLevels(s,visit){const levels=neonDanceSpectrumScratch.pop()||new Float64Array(64);try{for(let j=0;j<64;j++){const v=ndClamp(Number(s.bands?.[j])||0),boost=j<12?1:j<38?1.28:1.52;levels[j]=ndClamp(Math.pow(v,.76)*boost);}return visit(levels);}finally{if(neonDanceSpectrumScratch.length<2)neonDanceSpectrumScratch.push(levels);}}
+
 function neonDance(c,w,h,s,t,m,images={}){
  const l=neonDanceLayout(w,h),pose=neonDancePose(s,t),sk=neonDanceSkeleton(pose),city=images['neon-dance-city.webp'],floor=images['neon-dance-floor.webp'],rig=images['neon-dance-rig.webp'],spectrum=images['neon-dance-spectrum.webp'];
  c.fillStyle='#080b21';c.fillRect(0,0,w,h);
  if(city){const r=Math.max(w/city.width,l.horizon/city.height),cw=city.width*r,ch=city.height*r;c.save();c.beginPath();c.rect(0,0,w,l.horizon+2);c.clip();c.drawImage(city,(w-cw)/2,l.horizon-ch,cw,ch);c.restore();}
  if(floor){c.drawImage(floor,0,l.horizon,w,h-l.horizon);c.save();c.globalAlpha=.08+.06*pose.power;c.globalCompositeOperation='screen';c.drawImage(floor,0,l.horizon,w,h-l.horizon);c.restore();}
  const seam=c.createLinearGradient(0,l.horizon-h*.025,0,l.horizon+h*.04);seam.addColorStop(0,'#06081900');seam.addColorStop(.45,'#08091b75');seam.addColorStop(1,'#06081900');c.fillStyle=seam;c.fillRect(0,l.horizon-h*.025,w,h*.065);
- const bars=neonDanceSpectrum(s),colors=['#43f1ff','#5378ff','#f778ff'],gap=w/128,bw=Math.max(.65,gap*.47),amp=Math.min(h*.15,w*.18);
+ const colors=['#43f1ff','#5378ff','#f778ff'],gap=w/128,bw=Math.max(.65,gap*.47),amp=Math.min(h*.15,w*.18);
  const sprites=colors.map(x=>neonDanceTint(c,spectrum,x));
  // Spectrum is drawn behind the dancer; use every frequency twice, mirror the reflections.
- c.save();c.lineCap='round';for(let i=0;i<bars.length;i++){const b=bars[i],x=(i+.5)*gap,hh=Math.max(1.4,amp*b.value);c.strokeStyle=colors[b.group];c.globalAlpha=.45+.50*b.value;c.lineWidth=bw;c.beginPath();c.moveTo(x,l.horizon-hh*.5);c.lineTo(x,l.horizon+hh*.5);c.stroke();const im=sprites[b.group];if(im&&b.value>.002){c.globalAlpha=.55+.40*b.value;c.drawImage(im,x-bw*.95,l.horizon-hh*.50,bw*1.9,hh);}}
+ c.save();c.lineCap='round';withNeonDanceLevels(s,levels=>{for(let i=0;i<128;i++){const j=i<64?63-i:i-64,value=levels[j],group=i<22||i>105?0:i<47||i>80?1:2,x=(i+.5)*gap,hh=Math.max(1.4,amp*value);c.strokeStyle=colors[group];c.globalAlpha=.45+.50*value;c.lineWidth=bw;c.beginPath();c.moveTo(x,l.horizon-hh*.5);c.lineTo(x,l.horizon+hh*.5);c.stroke();const im=sprites[group];if(im&&value>.002){c.globalAlpha=.55+.40*value;c.drawImage(im,x-bw*.95,l.horizon-hh*.50,bw*1.9,hh);}}});
  c.globalAlpha=.22;c.fillStyle='#c0dfff';c.fillRect(0,l.horizon-.45,w,.9);c.restore();
  // Soft light pools stay physically attached to supporting shoes.
  for(const f of sk.feet){const x=l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);gr.addColorStop(0,'rgba(244,95,237,'+(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}

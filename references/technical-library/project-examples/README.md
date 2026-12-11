@@ -78,3 +78,5 @@
 - [TIMELINE-KIT](TIMELINE-KIT.md): D02, самостоятельные ключевые кадры, циклы, слои и маски; 11042 утверждения V8 PASS. [DECAL-KIT](DECAL-KIT.md) и [SKELETON-KIT](SKELETON-KIT.md) прошли расширенную приёмку, соответственно 475785 и 31158 утверждений V8 PASS. Не runtime.
 
 - [TIMELINE-KIT](TIMELINE-KIT.md): D02 принята расширенная проверка, 40295 утверждений V8 PASS. [FACE-KIT](FACE-KIT.md) F40 и [PLANT-KIT](PLANT-KIT.md) F73, новые самостоятельные справочные комплекты, 2027 и 117450 утверждений V8 PASS. Не runtime.
+
+- PROCEDURAL-KIT.md / procedural-kit.mjs — D08, пять справочных типов генерации; 1092040 утверждений V8 PASS. FACE-KIT и PLANT-KIT прошли расширенную приёмку (41213 и 1113757).

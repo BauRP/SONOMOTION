@@ -89,6 +89,8 @@
 
 ## D08 Процедурная генерация
 
+Самостоятельный комплект: [procedural-kit.mjs](project-examples/procedural-kit.mjs).
+
 Сохранённые материалы: [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js).
 
 - шум: сопоставлен — procedural / noise; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).

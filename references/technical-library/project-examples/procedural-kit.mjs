@@ -1,0 +1,12 @@
+// Deterministic CPU reference generation, independent of render frame rate.
+import {plantGeometry} from './plant-kit.mjs';
+const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+const sizeOK=n=>Number.isInteger(n)&&n>=2&&n<=128;
+const seedOK=n=>Number.isSafeInteger(n)&&Math.abs(n)<=1e6;
+const hash=(x,y,seed)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(seed,1274126177);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
+const smooth=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
+export function valueNoise(x,y,seed=0){if(!valid(x,-1e6,1e6)||!valid(y,-1e6,1e6)||!seedOK(seed))throw RangeError('noise');const ix=Math.floor(x),iy=Math.floor(y),u=smooth(x-ix),v=smooth(y-iy);return mix(mix(hash(ix,iy,seed),hash(ix+1,iy,seed),u),mix(hash(ix,iy+1,seed),hash(ix+1,iy+1,seed),u),v);}
+export function terrainGrid({size=16,seed=0,frequency=4,amplitude=1}={}){if(!sizeOK(size)||!seedOK(seed)||!valid(frequency,.01,64)||!valid(amplitude,0,100))throw RangeError('terrain');const vertices=new Float64Array(size*size*3),indices=new Uint32Array((size-1)*(size-1)*6);let t=0;for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=y*size+x,u=x/(size-1),v=y/(size-1);vertices.set([u,v,(valueNoise(u*frequency,v*frequency,seed)-.5)*amplitude],i*3);if(x<size-1&&y<size-1){indices.set([i,i+1,i+size,i+1,i+size+1,i+size],t);t+=6;}}return {vertices,indices};}
+export function radialMesh({segments=24,radius=1,seed=0,roughness=.3}={}){if(!Number.isInteger(segments)||segments<3||segments>256||!valid(radius,.001,100)||!seedOK(seed)||!valid(roughness,0,1))throw RangeError('mesh');const vertices=new Float64Array((segments+1)*2),indices=new Uint32Array(segments*3);for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,r=radius*(1-roughness*.5+roughness*valueNoise(Math.cos(a)*2,Math.sin(a)*2,seed));vertices.set([Math.cos(a)*r,Math.sin(a)*r],(i+1)*2);indices.set([0,i+1,(i+1)%segments+1],i*3);}return {vertices,indices};}
+export function noiseTexture({size=16,seed=0,frequency=4}={}){if(!sizeOK(size)||!seedOK(seed)||!valid(frequency,.01,64))throw RangeError('texture');const rgba=new Uint8ClampedArray(size*size*4);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,v=Math.round(255*valueNoise(x/(size-1)*frequency,y/(size-1)*frequency,seed));rgba.set([v,v,v,255],i);}return {width:size,height:size,rgba};}
+export function proceduralPlant(mode,options){return plantGeometry(mode,options);}

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {valueNoise,terrainGrid,radialMesh,noiseTexture,proceduralPlant} from './procedural-kit.mjs';
+let n=0;const ok=(v,m)=>{assert(v,m);n++},near=(a,b)=>Math.abs(a-b)<1e-8;
+for(const seed of [-999999,-1,0,1,999999])for(let i=-32;i<=32;i++){let x=i/7,y=i/11;const v=valueNoise(x,y,seed);ok(v>=0&&v<=1,'range');ok(v===valueNoise(x,y,seed),'repeat');ok(Math.abs(valueNoise(i-1e-7,y,seed)-valueNoise(i+1e-7,y,seed))<1e-8,'continuity');}
+for(const seed of [-7,0,7])for(const size of [2,3,8,32,128])for(const frequency of [.01,4,64]){
+ const a=terrainGrid({size,seed,frequency,amplitude:4}),b=terrainGrid({size,seed,frequency,amplitude:4}),t=noiseTexture({size,seed,frequency});ok(a.vertices.length===size*size*3&&a.indices.length===6*(size-1)**2,'dimensions');
+ for(let i=0;i<size*size;i++){const u=(i%size)/(size-1),v=Math.floor(i/size)/(size-1);ok(near(a.vertices[i*3],u)&&near(a.vertices[i*3+1],v),'grid');const h=a.vertices[i*3+2];ok(h>=-2&&h<=2&&h===b.vertices[i*3+2],'height');const c=t.rgba[i*4];ok(c===Math.round((h/4+.5)*255)&&c===t.rgba[i*4+1]&&c===t.rgba[i*4+2]&&t.rgba[i*4+3]===255,'texture correspondence');}
+ for(let i=0;i<a.indices.length;i+=3){const [p,q,r]=a.indices.slice(i,i+3);ok(p<size*size&&q<size*size&&r<size*size&&p!==q&&q!==r&&p!==r,'triangle');const ax=a.vertices[q*3]-a.vertices[p*3],ay=a.vertices[q*3+1]-a.vertices[p*3+1],bx=a.vertices[r*3]-a.vertices[p*3],by=a.vertices[r*3+1]-a.vertices[p*3+1];ok(ax*by-ay*bx>0,'winding');}a.vertices[0]=99;ok(b.vertices[0]===0,'independence');}
+for(const segments of [3,4,17,256])for(const roughness of [0,.5,1]){const q=radialMesh({segments,radius:3,roughness});for(let i=0;i<segments;i++){const r=Math.hypot(q.vertices[(i+1)*2],q.vertices[(i+1)*2+1]);ok(r>=3*(1-roughness*.5)-1e-9&&r<=3*(1+roughness*.5)+1e-9,'radius');ok(q.indices[i*3]===0&&q.indices[i*3+1]===i+1&&q.indices[i*3+2]===(i+1)%segments+1,'fan');}}
+for(const mode of ['grass','reed','wheat','fern','branch','crown','leaf','petal','bud','vine','ivy','tendril']){const q=proceduralPlant(mode,{root:[2,3],seed:9});ok(q.paths[0].points[0].join(',')==='2,3','plant anchor');}
+for(const fn of [()=>valueNoise(NaN,0),()=>terrainGrid({size:129}),()=>radialMesh({segments:2}),()=>noiseTexture({seed:.5})]){assert.throws(fn,RangeError);n++;}console.log('Procedural kit: '+n+' assertions PASS');

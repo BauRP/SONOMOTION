@@ -1,6 +1,32 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 79,9% (345/432), +0,7 п.п. по точной шкале; библиотека №1–12 85,5% (335/392), 69 принятых групп (+1); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 80,6% (348/432), +0,7 п.п. по точной шкале; библиотека №1–12 86,2% (338/392), 71 принятая группа (+2); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+
+## 11.12.2026 — приняты мимика и растения; процедурная генерация и спектр Неонового танца
+
+- Все 13 направлений 80,6% (348/432), +0,7 п.п. по точной шкале; библиотека №1–12 86,2% (338/392), 71 принятая группа (+2); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.
+- F40 75→100%: FACE-KIT, 41213 утверждений расширенной приёмки V8 PASS. Проверены семь режимов, комбинированные параметры, обратное преобразование, независимость век, положение зрачка по вертикали, артикуляция, масштаб, перенос, ошибки входа. Не MoCap и не распознавание фонем.
+- F73 75→100%: PLANT-KIT, 1113757 утверждений расширенной приёмки V8 PASS. Проверены все 12 режимов, точные длины, привязка ветвей и органов, топология, масштаб, перенос, нулевой рост, крайние входы. Справочная геометрия, не готовая художественная сцена.
+- D08 50→75%: PROCEDURAL-KIT — непрерывный детерминированный 2D шум, сетка ландшафта, радиальная геометрия, растения через PLANT-KIT, RGBA текстуры. 1092040 утверждений V8 PASS, расширенная приёмка остаётся.
+- O02/O09: web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен. Синтаксис движка V8 PASS, штатная регрессия добавлена. №13 25%.
+- D05 25%: новых разрешённых реальных записей нет; ограничения KIT/ACCAD/CMU сохраняются, Mixamo не использован. «Один среди толпы» и музыка не изменены.
+- Предыдущий HEAD c49ea15; новый CI отдельно, установщик последним. Продолжать D08 расширенную приёмку, D05, оставшиеся группы №1/8/12 и №13. Ещё не всё сделано.
+
+| № | Направление | Сейчас | Прирост п.п. |
+|---:|---|---:|---:|
+| 2 | Музыка и эквалайзеры | 100,0% | 0 |
+| 3 | Огонь, электричество и энергия | 100,0% | 0 |
+| 4 | Дым, воздух и погода | 100,0% | 0 |
+| 5 | Вода, лёд, жидкости и краски | 100,0% | 0 |
+| 6 | Свет, тени, отражения и цвет | 100,0% | 0 |
+| 7 | Частицы и абстрактная графика | 100,0% | 0 |
+| 9 | Материалы и 3D-объекты | 100,0% | 0 |
+| 10 | Окружение, транспорт и космос | 100,0% | 0 |
+| 11 | Камера, стилизация и переходы | 100,0% | 0 |
+| 8 | Люди, животные и природа | 75,0% | +3,1 |
+| 12 | Дополнительные тематические группы | 68,0% | +1,0 |
+| 1 | Десять основных направлений | 65,0% | +2,5 |
+| 13 | Улучшение графики и оптимизация | 25,0% | 0 |
 
 ## 11.12.2026 — завершены ключевые кадры; мимика, растения и спектр балетных кукол
 
@@ -406,7 +432,7 @@
 | D05 | Записи реальных движений человека | 1/4 | 25% | [CMU manifest](../human-animation/manifest.json): ходьба, бег, позы, танцы; остаются руки/пальцы, мимика, ракурсы |
 | D06 | Скелетная анимация | 4/4 | 100% | [Полная приёмка](project-examples/test-skeleton-acceptance.mjs) |
 | D07 | Математические формулы движения | 4/4 | 100% | [Полная приёмка](project-examples/test-math-acceptance.mjs) |
-| D08 | Процедурная генерация | 2/4 | 50% | [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
+| D08 | Процедурная генерация | 3/4 | 75% | [Самостоятельный комплект](project-examples/PROCEDURAL-KIT.md) |
 | D09 | Демонстрационные проекты | 2/4 | 50% | [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [index.html](music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html), [audio-geometry.mjs](project-examples/audio-geometry.mjs), [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html), [webgl_materials_lightmap.html](environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html) |
 | D10 | Оптимизация графики | 2/4 | 50% | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js), [cacheAsTextureMixin.ts](optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts), [Pool.ts](optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts), [BufferAttribute.js](optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js), [FilterSystem.ts](optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts), [Culler.ts](optimization/04-culling-lod/pixijs/src/culling/Culler.ts), [Batcher.ts](optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts), [ParticleBuffer.ts](optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts), [Runner.js](optimization/07-fixed-timestep/matter-js/src/core/Runner.js), [webgl_worker_offscreencanvas.html](optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html), [PrepareQueue.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts), [PrepareSystem.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts) |
 | F01 | Спектры | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
@@ -448,7 +474,7 @@
 | F37 | Бесконечные сцены | 4/4 | 100% | [Полная приёмка](project-examples/test-geometry-acceptance.mjs) |
 | F38 | Перемещение человека | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F39 | Позы и повседневные движения | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
-| F40 | Голова, взгляд и мимика | 3/4 | 75% | [Самостоятельный комплект](project-examples/FACE-KIT.md) |
+| F40 | Голова, взгляд и мимика | 4/4 | 100% | [Самостоятельный комплект](project-examples/FACE-KIT.md) |
 | F41 | Руки и взаимодействие с предметами | 2/4 | 50% | [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F42 | Танцы и сценические движения | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F43 | Волосы, шерсть, перья и ткань | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-KIT.md) |
@@ -481,7 +507,7 @@
 | F70 | Электричество и плазма | 2/4 | 50% | [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F71 | Сыпучие материалы | 2/4 | 50% | [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F72 | Разрушение | 4/4 | 100% | [Полная приёмка](project-examples/test-fragment-acceptance.mjs) |
-| F73 | Растения | 3/4 | 75% | [Самостоятельный комплект](project-examples/PLANT-KIT.md) |
+| F73 | Растения | 4/4 | 100% | [Самостоятельный комплект](project-examples/PLANT-KIT.md) |
 | F74 | Органические формы | 2/4 | 50% | [webgl_geometry_nurbs.html](geometry/organic/three-js/examples/webgl_geometry_nurbs.html), [blob.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js), [sketch.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F75 | Животные и стаи | 4/4 | 100% | [Полная приёмка](project-examples/test-fauna-acceptance.mjs) |
 | F76 | Персонажи | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
