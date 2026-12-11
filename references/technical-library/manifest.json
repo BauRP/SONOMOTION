@@ -1,0 +1,1650 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/LICENSE",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "LICENSE",
+      "gitBlob": "4b78bcab9a593ed1b87555d6dff441edf33d7e65",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1098
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "lib/verlet.js",
+      "gitBlob": "0910d6e5a4ec5457ed53a725602d5b5ccb167e3f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6304
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "lib/constraint.js",
+      "gitBlob": "6c86036800fb94111a6d7f1a7564e805621be7f8",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3429
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/lib/objects.js",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "lib/objects.js",
+      "gitBlob": "8c764540b81bd5f4cddea74ff3cf364be889d599",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3682
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "lib/vec2.js",
+      "gitBlob": "25559240eb91946dabe28e359756481a9dd0005a",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5712
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "examples/cloth.html",
+      "gitBlob": "d46431dcc5e884e054e6928a85e85c2bb879f873",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3627
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "examples/tree.html",
+      "gitBlob": "9c3019258782e322b5b7ca8dc55641c0e5d2698d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4864
+    },
+    {
+      "path": "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
+      "source": "subprotocol/verlet-js",
+      "ref": "3293d409aafe3adfd56811849b9168cb84599c28",
+      "sourcePath": "examples/spiderweb.html",
+      "gitBlob": "f000809f143ba88996af41569328a01d1b0d7335",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 12959
+    },
+    {
+      "path": "physics/fluids/canvas-fluid-solver/LICENSE",
+      "source": "topaz1008/canvas-fluid-solver",
+      "ref": "7beb80f7178de50b0950b5c520987e8c6c8251a3",
+      "sourcePath": "LICENSE",
+      "gitBlob": "28f1165c29a1a8d6abac2fda8d2784a5cd277a61",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1088
+    },
+    {
+      "path": "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+      "source": "topaz1008/canvas-fluid-solver",
+      "ref": "7beb80f7178de50b0950b5c520987e8c6c8251a3",
+      "sourcePath": "src/fluidsolver.js",
+      "gitBlob": "07af319db88abe3cdd4e76270d866a2b84ebaf17",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 14144
+    },
+    {
+      "path": "physics/fluids/canvas-fluid-solver/src/main.js",
+      "source": "topaz1008/canvas-fluid-solver",
+      "ref": "7beb80f7178de50b0950b5c520987e8c6c8251a3",
+      "sourcePath": "src/main.js",
+      "gitBlob": "c8abd450fd8c9c74c99f2dc03e12df6fcf434967",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10737
+    },
+    {
+      "path": "physics/fluids/canvas-fluid-solver/src/particle.js",
+      "source": "topaz1008/canvas-fluid-solver",
+      "ref": "7beb80f7178de50b0950b5c520987e8c6c8251a3",
+      "sourcePath": "src/particle.js",
+      "gitBlob": "3a8df758e19eb9d68cad454b2be0eb4c92ad61e3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 336
+    },
+    {
+      "path": "procedural-generation/noise/webgl-noise/LICENSE",
+      "source": "ashima/webgl-noise",
+      "ref": "6abed1e77ed1e18b181627c35f688eb30c9fe75e",
+      "sourcePath": "LICENSE",
+      "gitBlob": "fe03f28c76b4759250822e17e1554eb71635b966",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1145
+    },
+    {
+      "path": "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+      "source": "ashima/webgl-noise",
+      "ref": "6abed1e77ed1e18b181627c35f688eb30c9fe75e",
+      "sourcePath": "src/noise2D.glsl",
+      "gitBlob": "6db208685dfc3b3e06ac8d4696f13e5e3c071755",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2162
+    },
+    {
+      "path": "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
+      "source": "ashima/webgl-noise",
+      "ref": "6abed1e77ed1e18b181627c35f688eb30c9fe75e",
+      "sourcePath": "src/noise3D.glsl",
+      "gitBlob": "0d5858780b7edcededdc2bff9e2c9d4d369fe1ed",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2915
+    },
+    {
+      "path": "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+      "source": "ashima/webgl-noise",
+      "ref": "6abed1e77ed1e18b181627c35f688eb30c9fe75e",
+      "sourcePath": "src/cellular2D.glsl",
+      "gitBlob": "e5a5177f15a5c25b13796c521b8a2e84daf6180a",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2330
+    },
+    {
+      "path": "procedural-generation/noise/webgl-noise/src/classicnoise3D.glsl",
+      "source": "ashima/webgl-noise",
+      "ref": "6abed1e77ed1e18b181627c35f688eb30c9fe75e",
+      "sourcePath": "src/classicnoise3D.glsl",
+      "gitBlob": "f0edbacfad3040826b11a48c1a618731c6ca7f01",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5398
+    },
+    {
+      "path": "licenses/three-js/three-js/LICENSE",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "LICENSE",
+      "gitBlob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1081
+    },
+    {
+      "path": "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/animation/CCDIKSolver.js",
+      "gitBlob": "d35e7f535b8e211bfb8ee97588695c826a82fb48",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 14317
+    },
+    {
+      "path": "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/loaders/BVHLoader.js",
+      "gitBlob": "4dc861d1aa6bbfdf54bfbe7df1a58b1f7ede34e9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10723
+    },
+    {
+      "path": "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/utils/SkeletonUtils.js",
+      "gitBlob": "836c2e2bf2be3c5c5fd6b65ed260f84b3d589258",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 11535
+    },
+    {
+      "path": "animation/keyframes/three-js/src/animation/AnimationMixer.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/animation/AnimationMixer.js",
+      "gitBlob": "d595e0ef6817f3b99718906e7ec18f0be861c9aa",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 19607
+    },
+    {
+      "path": "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_shadowmap.html",
+      "gitBlob": "f1331691c2592a64f9d3c352f75b35785b97711d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 9323
+    },
+    {
+      "path": "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_lights_spotlight.html",
+      "gitBlob": "ff35b4d4e24954326409a3a1971b69a4f38db193",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6770
+    },
+    {
+      "path": "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+      "gitBlob": "e241044c8e0cb86b151778b9594bf6d28bd3f065",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 25248
+    },
+    {
+      "path": "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/postprocessing/UnrealBloomPass.js",
+      "gitBlob": "ab847c27366d8b5d4e6437b2837e6d1e535a45b2",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 15438
+    },
+    {
+      "path": "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/objects/Water.js",
+      "gitBlob": "c39e128de59ee3aa5f26e67c347bffec3adfc818",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 13577
+    },
+    {
+      "path": "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/objects/Refractor.js",
+      "gitBlob": "76e16a4fcd584f296d2444af9890c46b660cad47",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10191
+    },
+    {
+      "path": "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/objects/Sky.js",
+      "gitBlob": "19203a2f53269dc7b356b3d797134d702204e4c7",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 26214
+    },
+    {
+      "path": "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_instancing_performance.html",
+      "gitBlob": "c22f997c2c18086eed6473b4fa727f3d10ef4415",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7270
+    },
+    {
+      "path": "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/math/Octree.js",
+      "gitBlob": "b66bb46137d5debca6ad7859065357834c70cf0f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 18415
+    },
+    {
+      "path": "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_gpgpu_birds.html",
+      "gitBlob": "f4893f9d43c9c9c12b0324f366e2c3623fa2a558",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 17275
+    },
+    {
+      "path": "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_gpgpu_water.html",
+      "gitBlob": "89f19de21e9630509f3015b70844409a22e570b9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 22596
+    },
+    {
+      "path": "animation/smooth-motion/tween-js/LICENSE",
+      "source": "tweenjs/tween.js",
+      "ref": "09f2a635d7021d4f0c6be50a182ebc5be79ee2ba",
+      "sourcePath": "LICENSE",
+      "gitBlob": "0de4f0b667617bcd4a7619c1a0c6b29a8d229442",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1166
+    },
+    {
+      "path": "animation/smooth-motion/tween-js/src/Easing.ts",
+      "source": "tweenjs/tween.js",
+      "ref": "09f2a635d7021d4f0c6be50a182ebc5be79ee2ba",
+      "sourcePath": "src/Easing.ts",
+      "gitBlob": "e9ed93bc12d3d66a9e4e0bf59dfda00507aab840",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5887
+    },
+    {
+      "path": "animation/smooth-motion/tween-js/src/Interpolation.ts",
+      "source": "tweenjs/tween.js",
+      "ref": "09f2a635d7021d4f0c6be50a182ebc5be79ee2ba",
+      "sourcePath": "src/Interpolation.ts",
+      "gitBlob": "d1b801e5b70663c659ea98876716aa2775c0147b",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2138
+    },
+    {
+      "path": "animation/smooth-motion/tween-js/src/Tween.ts",
+      "source": "tweenjs/tween.js",
+      "ref": "09f2a635d7021d4f0c6be50a182ebc5be79ee2ba",
+      "sourcePath": "src/Tween.ts",
+      "gitBlob": "5c831bb1844f485262a7f56c86d68fa1ffeb9810",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 19828
+    },
+    {
+      "path": "animation/smooth-motion/tween-js/examples/20_timeline.html",
+      "source": "tweenjs/tween.js",
+      "ref": "09f2a635d7021d4f0c6be50a182ebc5be79ee2ba",
+      "sourcePath": "examples/20_timeline.html",
+      "gitBlob": "2120ab99114a8109df8a47d45135a24205c13918",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3714
+    },
+    {
+      "path": "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/audio/AudioAnalyser.js",
+      "gitBlob": "04497b703b41e8044847f9dc13da19317012f978",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2483
+    },
+    {
+      "path": "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/postprocessing/AfterimagePass.js",
+      "gitBlob": "a4900c0d9f0675b88bda12fd83ac17eaabfc6ac1",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4388
+    },
+    {
+      "path": "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/postprocessing/BokehPass.js",
+      "gitBlob": "30444657b4ab855443100566db52a0d483026c9f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5532
+    },
+    {
+      "path": "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/postprocessing/GlitchPass.js",
+      "gitBlob": "eba211c728631fcdea412a3d34d2718bd2cbef7a",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4305
+    },
+    {
+      "path": "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/FilmShader.js",
+      "gitBlob": "9f9b7fba395859fdaddd00495c23c804b9a36cc9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1227
+    },
+    {
+      "path": "shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/RGBShiftShader.js",
+      "gitBlob": "acbe4413cb1cbb088459ddca70bafe2790a7e49c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1288
+    },
+    {
+      "path": "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FXAAShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/FXAAShader.js",
+      "gitBlob": "184474d3c1889d20f0621beb5d0f8432c82e64d5",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6822
+    },
+    {
+      "path": "motion-math/three-js/src/math/MathUtils.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/MathUtils.js",
+      "gitBlob": "d9e62445abc2428e502caaed825c20af779a18a1",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 22592
+    },
+    {
+      "path": "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/math/ImprovedNoise.js",
+      "gitBlob": "7fd95418729f4d60f06a122c40625e3e3c8a6144",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3034
+    },
+    {
+      "path": "optimization/three-js/src/objects/LOD.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/objects/LOD.js",
+      "gitBlob": "e11224ac6b08ea1b2c4e2931d160066dbb410641",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6645
+    },
+    {
+      "path": "optimization/three-js/src/math/Frustum.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Frustum.js",
+      "gitBlob": "a3ca12b9d98853460e80adedade27cff86df9ae9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 8360
+    }
+  ],
+  "date": "2026-12-11",
+  "purpose": "Reference only, no runtime integration, no images or sound imports",
+  "progress": {
+    "definition": "Initial reference coverage only: at least one directly relevant physical source or existing project motion asset for the named group. Does not mean all subeffects or implementation are complete. Overlapping groups retain original requested scope; files are counted uniquely separately. No links-only credits.",
+    "total": 98,
+    "baseline": 13,
+    "covered": 46,
+    "remaining": 52,
+    "baselinePercent": 13.3,
+    "percent": 46.9,
+    "incrementPercentagePoints": 33.7,
+    "uniqueNewCode": 44,
+    "newLicenses": 5,
+    "sourceBytes": 410919,
+    "sourceProjects": 5,
+    "videoFiles": 0,
+    "newMotionCaptureFiles": 0
+  },
+  "directions": [
+    {
+      "id": "D01",
+      "name": "Физические модели",
+      "dir": "physics",
+      "previous": [],
+      "sources": [
+        "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+        "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+        "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D02",
+      "name": "Готовые системы анимации",
+      "dir": "animation",
+      "previous": [
+        "../effect-animation/shared/README.md"
+      ],
+      "sources": [
+        "../effect-animation/shared/README.md",
+        "animation/smooth-motion/tween-js/src/Easing.ts",
+        "animation/smooth-motion/tween-js/src/Interpolation.ts",
+        "animation/smooth-motion/tween-js/src/Tween.ts",
+        "animation/keyframes/three-js/src/animation/AnimationMixer.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D03",
+      "name": "Шейдеры",
+      "dir": "shaders",
+      "previous": [],
+      "sources": [
+        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+        "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
+        "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+        "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+        "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D04",
+      "name": "Системы освещения",
+      "dir": "lighting",
+      "previous": [],
+      "sources": [
+        "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+        "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D05",
+      "name": "Записи реальных движений человека",
+      "dir": "human-motion",
+      "previous": [
+        "../human-animation/manifest.json"
+      ],
+      "sources": [
+        "../human-animation/manifest.json",
+        "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D06",
+      "name": "Скелетная анимация",
+      "dir": "skeletal-animation",
+      "previous": [],
+      "sources": [
+        "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
+        "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D07",
+      "name": "Математические формулы движения",
+      "dir": "motion-math",
+      "previous": [
+        "../effect-animation/shared/README.md"
+      ],
+      "sources": [
+        "../effect-animation/shared/README.md",
+        "motion-math/three-js/src/math/MathUtils.js",
+        "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
+        "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+        "physics/cloth-hair-rope/verlet-js/lib/vec2.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D08",
+      "name": "Процедурная генерация",
+      "dir": "procedural-generation",
+      "previous": [],
+      "sources": [
+        "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+        "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
+        "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+        "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
+        "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D09",
+      "name": "Демонстрационные проекты",
+      "dir": "demonstrations",
+      "previous": [
+        "../effect-animation/fire-and-sparks/fire/README.md",
+        "../effect-animation/fire-and-sparks/sparks/README.md"
+      ],
+      "sources": [
+        "../effect-animation/fire-and-sparks/fire/README.md",
+        "../effect-animation/fire-and-sparks/sparks/README.md",
+        "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
+        "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+        "physics/cloth-hair-rope/verlet-js/examples/cloth.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "D10",
+      "name": "Оптимизация графики",
+      "dir": "optimization",
+      "previous": [],
+      "sources": [
+        "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
+        "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
+        "optimization/three-js/src/objects/LOD.js",
+        "optimization/three-js/src/math/Frustum.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    }
+  ],
+  "groups": [
+    {
+      "id": "F01",
+      "section": 1,
+      "name": "Спектры",
+      "details": "столбики, зеркальные полосы, круговой спектр, полукольцо, радиальные лучи, частотная сетка, спектрограмма-водопад.",
+      "previous": [],
+      "sources": [
+        "music-and-equalizers/three-js/src/audio/AudioAnalyser.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F02",
+      "section": 1,
+      "name": "Звуковые волны",
+      "details": "осциллограмма, стереоволна, ленточная волна, волна по контуру, фигуры Лиссажу, трёхмерная звуковая поверхность.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F03",
+      "section": 1,
+      "name": "Реакция на удар",
+      "details": "басовый импульс, расходящееся кольцо, толчок камеры, вспышка контура, выброс частиц, краткая деформация объекта.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F04",
+      "section": 1,
+      "name": "Реакция на частоты",
+      "details": "пульсация сабвуфера на бас, движение фигуры на средние частоты, мерцание на высокие, раздельная реакция левого и правого каналов.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F05",
+      "section": 1,
+      "name": "Реакция на музыкальную фразу",
+      "details": "нарастание света, накопление частиц, раскрытие сцены на дропе, смена палитры между куплетом и припевом, затухание на паузе.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F06",
+      "section": 1,
+      "name": "Музыкальная техника",
+      "details": "виниловая пластинка, игла проигрывателя, кассетная лента, магнитофонные катушки, стрелочный индикатор уровня, мембрана динамика, клавиши, струны, барабанная мембрана.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F07",
+      "section": 2,
+      "name": "Пламя",
+      "details": "огонь свечи, пламя факела, языки костра, газовое пламя, огненная струя, огненное кольцо, бегущая кромка огня.",
+      "previous": [
+        "../effect-animation/fire-and-sparks/fire/README.md"
+      ],
+      "sources": [
+        "../effect-animation/fire-and-sparks/fire/README.md"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F08",
+      "section": 2,
+      "name": "Тление и жар",
+      "details": "раскалённые угли, красные прожилки в золе, тлеющий край бумаги, летящие угольки, осыпающийся пепел, дрожание воздуха над огнём.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F09",
+      "section": 2,
+      "name": "Искры",
+      "details": "веер сварочных искр, искры от трения металла, одиночные отскоки от пола, искровой фонтан, бенгальский огонь, затухающие искровые следы.",
+      "previous": [
+        "../effect-animation/fire-and-sparks/sparks/README.md"
+      ],
+      "sources": [
+        "../effect-animation/fire-and-sparks/sparks/README.md"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F10",
+      "section": 2,
+      "name": "Молнии и разряды",
+      "details": "ветвистая молния, вспышка внутри облака, дуга между контактами, разряд вдоль провода, пробой между буквами, коронный разряд.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F11",
+      "section": 2,
+      "name": "Взрывы и ударные волны",
+      "details": "огненный шар, кольцо давления, пылевой фронт, разлёт осколков, осыпание обломков, волна искажения воздуха.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F12",
+      "section": 2,
+      "name": "Плазма и энергетические поля",
+      "details": "плазменные нити, энергетическая сфера, пульсирующее ядро, вращающийся портал, силовой купол, светящиеся силовые линии.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F13",
+      "section": 3,
+      "name": "Дым и пар",
+      "details": "тонкая струйка от свечи, клубы дыма, дымовое кольцо, цветной сценический дым, пар из трубы, пар над кружкой, дыхание на морозе.",
+      "previous": [
+        "../effect-animation/air/smoke/README.md"
+      ],
+      "sources": [
+        "../effect-animation/air/smoke/README.md"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F14",
+      "section": 3,
+      "name": "Туман и дымка",
+      "details": "стелющийся туман, туман между деревьями, полосы тумана над водой, горная дымка, городской смог, просветы в тумане.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F15",
+      "section": 3,
+      "name": "Пыль и песок",
+      "details": "пылинки в луче света, пыль из-под ног, дорожная пыль за машиной, песчаный вихрь, позёмка из песка, оседающий налёт.",
+      "previous": [
+        "../effect-animation/air/dust/README.md"
+      ],
+      "sources": [
+        "../effect-animation/air/dust/README.md"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F16",
+      "section": 3,
+      "name": "Ветер",
+      "details": "порыв по траве, волна по верхушкам деревьев, развевающийся флаг, летящие листья, вихрь лепестков, перекатывающаяся бумага.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F17",
+      "section": 3,
+      "name": "Облака и небо",
+      "details": "перистые облака, кучевые облака, грозовой фронт, разрыв в облаках, облачная тень по земле, рассвет, сумерки, северное сияние.",
+      "previous": [],
+      "sources": [
+        "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F18",
+      "section": 3,
+      "name": "Дождь и снег",
+      "details": "морось, косой ливень, дождь в свете фар, капли на стекле, крупные хлопья снега, снежная крупа, метель, снежный след от шага.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F19",
+      "section": 4,
+      "name": "Поверхность воды",
+      "details": "круги от капель, мелкая рябь, перекрёстные волны, озёрная зыбь, морской прибой, пена на гребне, след за лодкой.",
+      "previous": [],
+      "sources": [
+        "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+        "demonstrations/water/three-js/examples/webgl_gpgpu_water.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F20",
+      "section": 4,
+      "name": "Течение и брызги",
+      "details": "ручей, водопад, водоворот, фонтан, удар капли с короной, всплеск от шага, струйки по стене, капля на краю предмета.",
+      "previous": [],
+      "sources": [
+        "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F21",
+      "section": 4,
+      "name": "Подводная сцена",
+      "details": "цепочки пузырьков, взвесь в воде, солнечные лучи с поверхности, световая рябь на дне, колебание водорослей, искажение силуэта под водой.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F22",
+      "section": 4,
+      "name": "Лёд и иней",
+      "details": "морозный узор на стекле, нарастающие кристаллы, трещины во льду, ледяная крошка, тающая кромка, капли с сосульки.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F23",
+      "section": 4,
+      "name": "Чернила и краски",
+      "details": "чернила в воде, акварельные разводы, растекание по бумаге, густые потёки, мазок кисти, аэрозольная краска, смешение пигментов, мраморные разводы.",
+      "previous": [],
+      "sources": [
+        "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F24",
+      "section": 4,
+      "name": "Другие жидкости",
+      "details": "тягучая смола, расплавленный воск, лава с тёмной коркой, жидкий металл, магнитная жидкость, масляная плёнка, переливы мыльного пузыря.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F25",
+      "section": 5,
+      "name": "Источники света",
+      "details": "неоновая трубка, светодиодная лента, лампа накаливания, мигающая вывеска, автомобильные фары, вращающийся маяк, свет из окна.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F26",
+      "section": 5,
+      "name": "Сценический свет",
+      "details": "веер прожекторов, пересекающиеся лазеры, лазерная плоскость в дыму, бегущий свет, стробоскоп, световой занавес, узор от диско-шара.",
+      "previous": [],
+      "sources": [
+        "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F27",
+      "section": 5,
+      "name": "Лучи и свечение",
+      "details": "солнечный столб в тумане, луч через жалюзи, ореол вокруг лампы, контровой свет по силуэту, рассеянное свечение, светящийся контур.",
+      "previous": [
+        "../effect-animation/light-and-stars/light-spots/README.md"
+      ],
+      "sources": [
+        "../effect-animation/light-and-stars/light-spots/README.md"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F28",
+      "section": 5,
+      "name": "Тени",
+      "details": "контактная тень под ногами, мягкая тень от окна, жёсткая тень прожектора, тень сквозь листву, движущаяся тень вентилятора.",
+      "previous": [],
+      "sources": [
+        "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F29",
+      "section": 5,
+      "name": "Отражения и преломление",
+      "details": "неон на мокром асфальте, лунная дорожка на воде, вытянутый блик на металле, отражение в витрине, искажение через толстое стекло, радужное расщепление света призмой.",
+      "previous": [],
+      "sources": [
+        "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+        "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F30",
+      "section": 5,
+      "name": "Цветовые эффекты",
+      "details": "двухцветная палитра, плавный перелив оттенков, бегущая граница цвета, радужная интерференция, цветовой след, выборочный цвет, цветной герой среди серой толпы.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F31",
+      "section": 6,
+      "name": "Потоки частиц",
+      "details": "направленная струя, спиральный поток, орбитальное движение, притяжение к точке, отталкивание от объекта, рой, рассеивание по ветру.",
+      "previous": [
+        "../effect-animation/shared/README.md"
+      ],
+      "sources": [
+        "../effect-animation/shared/README.md"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F32",
+      "section": 6,
+      "name": "Превращения из частиц",
+      "details": "сборка портрета из точек, распад силуэта, формирование букв, перетекание одной фигуры в другую, осыпание по контуру.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F33",
+      "section": 6,
+      "name": "Шлейфы и ленты",
+      "details": "след кометы, световой росчерк, лента за рукой, двойной спиральный след, послесвечение при движении, следы фар.",
+      "previous": [],
+      "sources": [
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F34",
+      "section": 6,
+      "name": "Геометрические формы",
+      "details": "проволочные многогранники, вложенные кольца, вращающийся тор, спиральные лестницы, мозаика Вороного, шестиугольные соты, облака точек.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F35",
+      "section": 6,
+      "name": "Математические узоры",
+      "details": "фрактальные деревья, аттракторы, спирографы, муаровые полосы, калейдоскопы, узоры реакции и диффузии, контурные линии рельефа.",
+      "previous": [],
+      "sources": [
+        "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+        "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F36",
+      "section": 6,
+      "name": "Деформации",
+      "details": "изгиб, скручивание, растяжение, пульсация поверхности, волна по сетке, выворачивание оболочки, плавное слияние объёмов.",
+      "previous": [],
+      "sources": [
+        "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+        "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F37",
+      "section": 6,
+      "name": "Бесконечные сцены",
+      "details": "полёт сквозь тоннель, бесконечная сетка, повторяющийся коридор, вложенные рамки, рекурсивное приближение, зеркальный лабиринт.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F38",
+      "section": 7,
+      "name": "Перемещение человека",
+      "details": "спокойная походка, быстрый шаг, бег, движение спиной, боковой шаг, разворот на месте, смена направления, остановка с переносом веса.",
+      "previous": [
+        "../human-animation/manifest.json"
+      ],
+      "sources": [
+        "../human-animation/manifest.json"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F39",
+      "section": 7,
+      "name": "Позы и повседневные движения",
+      "details": "дыхание стоя, переминание с ноги на ногу, посадка на стул, подъём со стула, покачивание ног сидя, опора на перила, удержание равновесия.",
+      "previous": [
+        "../human-animation/manifest.json"
+      ],
+      "sources": [
+        "../human-animation/manifest.json"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F40",
+      "section": 7,
+      "name": "Голова, взгляд и мимика",
+      "details": "поворот головы за взглядом, моргание, движение бровей, улыбка, движения губ при пении, движение челюсти, кивок в ритм.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F41",
+      "section": 7,
+      "name": "Руки и взаимодействие с предметами",
+      "details": "захват микрофона, смена хвата, нажатие клавиши, вращение ручки микшера, удар палочкой, перебор струн, хлопок ладонями.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F42",
+      "section": 7,
+      "name": "Танцы и сценические движения",
+      "details": "перенос веса в такт, танцевальный шаг, изоляция плеч, волна руками, балетные позы, движения диджея, покачивание зрителей, несинхронные жесты толпы.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F43",
+      "section": 7,
+      "name": "Волосы, шерсть, перья и ткань",
+      "details": "запаздывание прядей при повороте, колебание бороды, движение длинной шерсти, раскрытие маховых перьев, складки рукава, раскачивание подола, движение шарфа.",
+      "previous": [],
+      "sources": [
+        "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+        "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F44",
+      "section": 7,
+      "name": "Животные и стаи",
+      "details": "походка четвероногих, движение хвоста, взмах крыльев, планирование птицы, поворот стаи, движение косяка рыб, полёт бабочек, мерцание светлячков.",
+      "previous": [],
+      "sources": [
+        "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F45",
+      "section": 7,
+      "name": "Растительность",
+      "details": "колыхание травы, изгиб ветвей, дрожание листьев, раскрытие бутона, рост корней, распространение света по прожилкам листа.",
+      "previous": [],
+      "sources": [
+        "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F46",
+      "section": 8,
+      "name": "Металлы и минералы",
+      "details": "полированная сталь, шлифованный алюминий, потёртая медь, ржавое железо, обсидиан, слоистый камень, гранёный кристалл.",
+      "previous": [],
+      "sources": [
+        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F47",
+      "section": 8,
+      "name": "Стекло и прозрачные материалы",
+      "details": "оконное стекло, матовое стекло, цветной витраж, запотевшая колба, поцарапанный пластик, прозрачная смола.",
+      "previous": [],
+      "sources": [
+        "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F48",
+      "section": 8,
+      "name": "Мягкие и природные поверхности",
+      "details": "кожа человека, бархат, шерстяная ткань, шёлк, мех, древесная кора, мох, влажная земля.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F49",
+      "section": 8,
+      "name": "Следы на поверхностях",
+      "details": "царапины, отпечатки пальцев, пыль в углублениях, облупившаяся краска, потёки воды, трещины, следы обуви, мокрые отпечатки.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F50",
+      "section": 8,
+      "name": "Карты для 3D-материалов",
+      "details": "цвет поверхности, рельеф мелких деталей, высота, шероховатость, металличность, прозрачность, собственное свечение.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F51",
+      "section": 8,
+      "name": "Механизмы и реквизит",
+      "details": "вращение шестерён, ход поршня, колебание подвеса, вентиляторы, кабели, трубы, колбы с жидкостью, приборные панели, сценические конструкции.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F52",
+      "section": 8,
+      "name": "Разрушение и сборка",
+      "details": "раскол стекла, трещина по камню, крошение края, разборка на детали, разлёт панелей, магнитная сборка, восстановление формы.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F53",
+      "section": 9,
+      "name": "Город и транспорт",
+      "details": "мокрая ночная улица, окна многоэтажек, светофоры, поток машин, мигающие поворотники, вращение колёс, движение дворников, тоннельные огни.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F54",
+      "section": 9,
+      "name": "Интерьеры",
+      "details": "музыкальная студия, комната у окна, офис ночью, клубная сцена, мастерская, промышленный коридор, машинный зал, кабина автомобиля.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F55",
+      "section": 9,
+      "name": "Природные сцены",
+      "details": "горное озеро, лесная поляна, заснеженный лес, тропический берег, пустынные дюны, скалистое побережье, деревянный пирс.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F56",
+      "section": 9,
+      "name": "Космос",
+      "details": "звёздные поля, туманности, спиральные галактики, кольца планет, астероидные пояса, солнечная корона, протуберанцы, метеорные следы, затмения.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F57",
+      "section": 9,
+      "name": "Многослойные фоны",
+      "details": "параллакс города, дальние горные гряды, облака на разных высотах, проезжающий пейзаж за окном, панорама окружения на 360 градусов.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F58",
+      "section": 10,
+      "name": "Движения камеры",
+      "details": "плавный наезд, отъезд, облёт вокруг объекта, боковое сопровождение героя, пролёт над поверхностью, смена ракурса на удар, ручное покачивание.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F59",
+      "section": 10,
+      "name": "Оптика",
+      "details": "перевод фокуса с ближнего плана на дальний, боке, размытие движения, шлейф длинной выдержки, блик объектива, искажение «рыбий глаз».",
+      "previous": [],
+      "sources": [
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F60",
+      "section": 10,
+      "name": "Рисованная графика",
+      "details": "аниме-тени, покадровая анимация, живая контурная линия, карандашная штриховка, акварель, комиксный растр, бумажная перекладка, силуэтный театр.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F61",
+      "section": 10,
+      "name": "Ретро и цифровые эффекты",
+      "details": "плёночное зерно, засветка киноплёнки, дрожание кадра, VHS-трекинг, строки ЭЛТ-экрана, смещение цветовых каналов, пиксельная мозаика, цифровые сбои.",
+      "previous": [],
+      "sources": [
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+        "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+        "shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F62",
+      "section": 10,
+      "name": "Анимация текста",
+      "details": "прорисовка букв, появление по слогам, караоке-подсветка, кинетическая типографика, бегущий блик по надписи, объёмные буквы, подпрыгивание букв в ритм.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F63",
+      "section": 10,
+      "name": "Переходы между сценами",
+      "details": "чернильная маска, раскрытие по силуэту, световая шторка, выгорание бумаги, рассыпание на точки, переход через отражение, совмещение по форме, бесшовная петля.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F64",
+      "section": 11,
+      "name": "Воздух",
+      "details": "ветер, порывы, сквозняки, вихри, смерчи, торнадо, воздушные струи, завихрения, восходящие потоки, ударные волны.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F65",
+      "section": 11,
+      "name": "Атмосфера",
+      "details": "облака, пар, испарения, миражи, марево, облачные воронки, северное сияние, метеорные следы, полярные ленты.",
+      "previous": [],
+      "sources": [
+        "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F66",
+      "section": 11,
+      "name": "Жидкости",
+      "details": "капли, струи, ручьи, водопады, фонтаны, гейзеры, водовороты, воронки, рябь, зыбь, прибой, буруны, пена, пузыри.",
+      "previous": [],
+      "sources": [
+        "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+        "shaders/water-reflection/three-js/examples/jsm/objects/Water.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F67",
+      "section": 11,
+      "name": "Густые вещества",
+      "details": "лава, магма, смола, воск, мёд, сироп, масло, гель, слизь, ртуть, жидкий металл, магнитная жидкость.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F68",
+      "section": 11,
+      "name": "Холод",
+      "details": "лёд, иней, изморозь, сосульки, град, наледь, ледяные узоры, ледяные иглы, льдины, ледяная крошка, шуга, лавины.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F69",
+      "section": 11,
+      "name": "Жар и тление",
+      "details": "угли, головни, пепел, зола, окалина, раскалённые трещины, обугливание, плавление, кипение, испарение, тепловое марево.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F70",
+      "section": 11,
+      "name": "Электричество и плазма",
+      "details": "электрические дуги, коронные разряды, шаровые разряды, плазменные нити, плазменные сферы, электрические импульсы, магнитные поля.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F71",
+      "section": 11,
+      "name": "Сыпучие материалы",
+      "details": "песок, дюны, гравий, галька, щебень, опилки, стружка, гранулы, крупинки, каменная осыпь, оползни.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F72",
+      "section": 11,
+      "name": "Разрушение",
+      "details": "трещины, разломы, сколы, осколки, обломки, обвалы, вмятины, разрывы, расслоение, крошение, осыпание.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F73",
+      "section": 11,
+      "name": "Растения",
+      "details": "трава, камыши, колосья, папоротники, ветви, кроны, листья, лепестки, бутоны, лианы, плющ, усики, корни, водоросли.",
+      "previous": [],
+      "sources": [
+        "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F74",
+      "section": 11,
+      "name": "Органические формы",
+      "details": "кораллы, грибница, споры, пыльца, семена, пух, клетки, мембраны, колонии, щупальца.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F75",
+      "section": 11,
+      "name": "Животные и стаи",
+      "details": "стаи птиц, косяки рыб, рои насекомых, бабочки, стрекозы, мотыльки, светлячки, медузы, скаты, змеи.",
+      "previous": [],
+      "sources": [
+        "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F76",
+      "section": 11,
+      "name": "Персонажи",
+      "details": "дыхание, моргание, взгляд, мимика, артикуляция, пение, жесты, шаги, бег, прыжки, повороты, перенос веса, покачивание, танцы.",
+      "previous": [
+        "../human-animation/manifest.json"
+      ],
+      "sources": [
+        "../human-animation/manifest.json"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F77",
+      "section": 11,
+      "name": "Волосы и оперение",
+      "details": "пряди, локоны, чёлки, косы, хвосты, бороды, усы, грива, шерсть, перья, крылья.",
+      "previous": [],
+      "sources": [
+        "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F78",
+      "section": 11,
+      "name": "Ткань и гибкие предметы",
+      "details": "флаги, знамёна, паруса, занавесы, шарфы, плащи, ленты, бахрома, кисти, шнуры, канаты, цепи, кабели, сети, паутина.",
+      "previous": [],
+      "sources": [
+        "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+        "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
+        "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F79",
+      "section": 11,
+      "name": "Мягкие тела",
+      "details": "желе, резина, губки, подушки, воздушные шары, мыльные плёнки, эластичные оболочки, складки, волны деформации.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F80",
+      "section": 11,
+      "name": "Механика",
+      "details": "маятники, пружины, шестерни, поршни, рычаги, шарниры, турбины, пропеллеры, вентиляторы, маховики, гусеницы, конвейеры.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F81",
+      "section": 11,
+      "name": "Музыкальные предметы",
+      "details": "струны, камертоны, колокола, тарелки, барабанные мембраны, клавиши, мехи аккордеона, диффузоры динамиков, виниловые пластинки, катушки магнитофона, кассетная лента, стрелки индикаторов.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F82",
+      "section": 11,
+      "name": "Космос",
+      "details": "звёзды, созвездия, кометы, астероиды, метеоры, планетарные кольца, туманности, галактики, пульсары, протуберанцы, солнечный ветер, аккреционные диски.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F83",
+      "section": 11,
+      "name": "Превращения материалов",
+      "details": "кристаллизация, замерзание, оттаивание, конденсация, высыхание, набухание, растворение, эрозия, окисление, отслаивание.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F84",
+      "section": 11,
+      "name": "Узоры",
+      "details": "спирали, фракталы, калейдоскопы, мандалы, муар, интерференционные полосы, фигуры Лиссажу, фигуры Хладни, ячейки Вороного, расходящиеся кольца.",
+      "previous": [],
+      "sources": [
+        "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+        "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F85",
+      "section": 11,
+      "name": "Объёмные формы",
+      "details": "торы, сферы, многогранники, каркасы, решётки, соты, тоннели, воронки, двойные спирали, узлы, ленты Мёбиуса, сливающиеся капли.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    },
+    {
+      "id": "F86",
+      "section": 11,
+      "name": "Движения форм",
+      "details": "пульсация, вибрация, колебание, вращение, прецессия, скручивание, изгиб, сжатие, растяжение, раскачивание, отскок, дробление, слияние, распад, сборка.",
+      "previous": [],
+      "sources": [
+        "animation/smooth-motion/tween-js/src/Easing.ts",
+        "animation/smooth-motion/tween-js/src/Interpolation.ts"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F87",
+      "section": 11,
+      "name": "Цифровая графика",
+      "details": "воксели, облака точек, пиксельные потоки, голограммы, линии сканирования, глитчи, цифровая мозаика, контурные волны, бегущие штрихи, шлейфы, послеследы.",
+      "previous": [],
+      "sources": [
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+      ],
+      "status": "initial-reference",
+      "complete": false
+    },
+    {
+      "id": "F88",
+      "section": 11,
+      "name": "Музыкальные формы",
+      "details": "осциллограммы, спектрограммы, спектральные ленты, радиальные спектры, частотные тоннели, стереоволны, басовые импульсы, ритмические сетки, звуковой рельеф.",
+      "previous": [],
+      "sources": [],
+      "status": "pending",
+      "complete": false
+    }
+  ],
+  "runtimeIntegrated": false,
+  "sourcePolicy": "Selected upstream sources, may require missing dependencies. Preserve original license and author; no commercial-restricted or unauthorized media. No Mixamo."
+}

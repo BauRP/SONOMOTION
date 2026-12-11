@@ -2126,5 +2126,26 @@
       }
     ],
     "codePlacementCount": 53
+  },
+  "technicalLibrary": {
+    "directory": "technical-library/",
+    "manifest": "technical-library/manifest.json",
+    "coverage": "technical-library/COVERAGE.md",
+    "ownerRequest": "technical-library/OWNER-REQUEST.txt",
+    "definition": "Initial reference coverage only: at least one directly relevant physical source or existing project motion asset for the named group. Does not mean all subeffects or implementation are complete. Overlapping groups retain original requested scope; files are counted uniquely separately. No links-only credits.",
+    "total": 98,
+    "baseline": 13,
+    "covered": 46,
+    "remaining": 52,
+    "baselinePercent": 13.3,
+    "percent": 46.9,
+    "incrementPercentagePoints": 33.7,
+    "uniqueNewCode": 44,
+    "newLicenses": 5,
+    "sourceBytes": 410919,
+    "sourceProjects": 5,
+    "videoFiles": 0,
+    "newMotionCaptureFiles": 0,
+    "runtimeIntegrated": false
   }
 }
