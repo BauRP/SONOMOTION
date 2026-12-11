@@ -7829,21 +7829,29 @@ export function layerSize(a,w,h){
 // Bound the shared particle seed cache to the editor's supported density.
 const particleSeedPlans=new Map();
 function particleSeedValues(k){return {heading:rnd(k+101),travel:rnd(k+73),x:rnd(k+1),y:rnd(k+2),size:rnd(k+9),alpha:rnd(k+31)};}
+// Packed double-precision seed and direction records, with bounded geometric growth.
 function particleSeedPlan(seed,count){
  if(!Number.isFinite(seed)||!Number.isInteger(count)||count<1||count>180)return null;
  let plan=particleSeedPlans.get(seed);
  if(plan){particleSeedPlans.delete(seed);particleSeedPlans.set(seed,plan);}
- else{plan=[];particleSeedPlans.set(seed,plan);if(particleSeedPlans.size>16)particleSeedPlans.delete(particleSeedPlans.keys().next().value);}
- for(let i=plan.length;i<count;i++)plan.push(particleSeedValues(i+seed*181));
+ else{plan={values:new Float64Array(0),count:0};particleSeedPlans.set(seed,plan);if(particleSeedPlans.size>16)particleSeedPlans.delete(particleSeedPlans.keys().next().value);}
+ if(plan.count<count){
+  if(plan.values.length<count*6){const a=new Float64Array(Math.min(180,Math.max(count,Math.ceil(plan.values.length/6)*2))*6);a.set(plan.values);plan.values=a;}
+  for(let i=plan.count;i<count;i++){const k=i+seed*181,j=i*6;plan.values[j]=rnd(k+101);plan.values[j+1]=rnd(k+73);plan.values[j+2]=rnd(k+1);plan.values[j+3]=rnd(k+2);plan.values[j+4]=rnd(k+9);plan.values[j+5]=rnd(k+31);}
+  plan.count=count;
+ }
  return plan;
 }
-// One direction plan per live seed plan: no extra unbounded cache.
 const particleDirectionPlans=new WeakMap();
 function particleDirections(plan,angle,spread,count){
  if(!plan)return null;
  let p=particleDirectionPlans.get(plan);
- if(!p||p.angle!==angle||p.spread!==spread){p={angle,spread,values:[]};particleDirectionPlans.set(plan,p);}
- for(let i=p.values.length;i<count;i++){const heading=angle+(plan[i].heading-.5)*spread;p.values.push({heading,cos:Math.cos(heading),sin:Math.sin(heading)});}
+ if(!p||p.angle!==angle||p.spread!==spread){p={angle,spread,values:new Float64Array(0),count:0};particleDirectionPlans.set(plan,p);}
+ if(p.count<count){
+  if(p.values.length<count*3){const a=new Float64Array(Math.min(180,Math.max(count,Math.ceil(p.values.length/3)*2))*3);a.set(p.values);p.values=a;}
+  for(let i=p.count;i<count;i++){const heading=angle+(plan.values[i*6]-.5)*spread,j=i*3;p.values[j]=heading;p.values[j+1]=Math.cos(heading);p.values[j+2]=Math.sin(heading);}
+  p.count=count;
+ }
  return p.values;
 }
 function boundedEffectAmount(rule,s){
@@ -7862,14 +7870,15 @@ function visitParticlePositions(s,t,w,h,o,count,visit){
  if(![travelBase,pulse,sizeBase,sizeResponse,opacityResponse,seed*181].every(Number.isFinite))return;
  const plan=particleSeedPlan(seed,count),directions=particleDirections(plan,angle,spread,count);
  for(let i=0;i<count;i++){
-  const q=plan?plan[i]:particleSeedValues(i+seed*181),direction=directions?.[i],heading=direction?.heading??angle+(q.heading-.5)*spread;
-  const travel=travelBase*(.65+.7*q.travel);
+  const q=plan?null:particleSeedValues(i+seed*181),j=i*6,d=i*3,values=plan?.values;
+  const heading=directions?directions[d]:angle+(q.heading-.5)*spread;
+  const travel=travelBase*(.65+.7*(values?values[j+1]:q.travel));
   // A bounded oscillating offset reacts to sound, without integrating frame history.
-  const cos=direction?.cos??Math.cos(heading),sin=direction?.sin??Math.sin(heading);
-  const x=wrap(q.x+(travel+pulse)*cos/w)*w;
-  const y=wrap(q.y+(travel+pulse)*sin/h)*h;
-  const r=Math.max(.25,sizeBase*(.65+.7*q.size)*sizeResponse);
-  const alpha=clamp(opacity*(.65+.35*q.alpha)+opacityResponse);
+  const cos=directions?directions[d+1]:Math.cos(heading),sin=directions?directions[d+2]:Math.sin(heading);
+  const x=wrap((values?values[j+2]:q.x)+(travel+pulse)*cos/w)*w;
+  const y=wrap((values?values[j+3]:q.y)+(travel+pulse)*sin/h)*h;
+  const r=Math.max(.25,sizeBase*(.65+.7*(values?values[j+4]:q.size))*sizeResponse);
+  const alpha=clamp(opacity*(.65+.35*(values?values[j+5]:q.alpha))+opacityResponse);
   if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(r)&&Number.isFinite(alpha)&&Number.isFinite(heading))visit(x,y,r,alpha,heading,cos,sin);
  }
 }

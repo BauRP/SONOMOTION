@@ -4714,3 +4714,14 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  assert.notEqual(fresh(s,{},48),fresh(s,{},48));
  console.log('Optimization: scoped spectrum scratch PASS');
 }
+
+// Packed seed/direction plans preserve the original double-precision particle formula.
+{
+ const {particlePositions}=await import('../web/engine.js');
+ const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);},wrap=v=>v-Math.floor(v);
+ const reference=(seed,t,w,h,count,angle,spread)=>Array.from({length:count},(_,i)=>{const k=i+seed*181,heading=angle+(rnd(k+101)-.5)*spread,span=Math.min(w,h),travel=t*.04*span*(.65+.7*rnd(k+73));return {x:wrap(rnd(k+1)+travel*Math.cos(heading)/w)*w,y:wrap(rnd(k+2)+travel*Math.sin(heading)/h)*h,r:Math.max(.25,.003*span*(.65+.7*rnd(k+9))),alpha:.4*(.65+.35*rnd(k+31)),heading};});
+ for(const seed of [-2,0,1,5.5,30])for(const count of [1,20,180,4,181])for(const t of [-2,0,.5,18])for(const [angle,spread] of [[-Math.PI/2,.4],[.7,0],[2,1.2]])assert.deepEqual(particlePositions({},t,1280,720,{seed,angle,spread},count),reference(seed,t,1280,720,count,angle,spread));
+ for(let seed=0;seed<40;seed++)particlePositions({},2,720,1280,{seed},180);
+ assert.deepEqual(particlePositions({},1,1280,720,{seed:0},180),reference(0,1,1280,720,180,-Math.PI/2,.4));
+ console.log('Optimization: packed particle plans PASS');
+}

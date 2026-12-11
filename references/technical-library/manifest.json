@@ -800,6 +800,316 @@
       "license": "MIT",
       "kind": "code",
       "bytes": 7147
+    },
+    {
+      "path": "geometry/shapes/three-js/examples/webgl_geometry_shapes.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_shapes.html",
+      "gitBlob": "4af1760097187941479b3a574cc61563a82c96c9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 13484
+    },
+    {
+      "path": "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_text.html",
+      "gitBlob": "0cd3dc99521934b485f0d9d10f8d6b18d37ab809",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 8417
+    },
+    {
+      "path": "materials/decals/three-js/examples/webgl_decals.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_decals.html",
+      "gitBlob": "fb9e4755561651ea8c7408d0fb320668090de3f3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7897
+    },
+    {
+      "path": "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_bumpmap.html",
+      "gitBlob": "50983021da53e2586ffe224d0f34ce4862ab1601",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4366
+    },
+    {
+      "path": "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_animation_skinning_ik.html",
+      "gitBlob": "9d8f9bda2aaea4afab1e05760b55d07f6d34ec3a",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7218
+    },
+    {
+      "path": "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_postprocessing_transition.html",
+      "gitBlob": "f34af8c995e83ee707642180c3e2ca445040b158",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7770
+    },
+    {
+      "path": "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_terrain.html",
+      "gitBlob": "bd1657a731112e07d1793667e01013dcd687a528",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6061
+    },
+    {
+      "path": "geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_extrude_shapes.html",
+      "gitBlob": "a2d5f82d062e25b51aef3f05471e50f72c6a962d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4838
+    },
+    {
+      "path": "weather-and-atmosphere/snow/three-js/examples/webgl_points_sprites.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_points_sprites.html",
+      "gitBlob": "acb46d8c265a3e95d8bc0ed6b3a28d8512bfa782",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5767
+    },
+    {
+      "path": "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_physical_transmission.html",
+      "gitBlob": "83e7fe7636fd286a34e3f7a26a4bd39d6e9fd12c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6322
+    },
+    {
+      "path": "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_physical_clearcoat.html",
+      "gitBlob": "3f148df526952e52316c7edfdb38c0112b9c5f43",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6779
+    },
+    {
+      "path": "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webaudio_visualizer.html",
+      "gitBlob": "8623d47b886433e9d8af0e5aa4b6327923c651ff",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3974
+    },
+    {
+      "path": "geometry/particle-waves/three-js/examples/webgl_points_waves.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_points_waves.html",
+      "gitBlob": "9b02ccdb1eb30358d5b4a9c21bb285917262124d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5259
+    },
+    {
+      "path": "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_minecraft.html",
+      "gitBlob": "60f7c651b4398433c47a87de59b8d49aaad24ce5",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6885
+    },
+    {
+      "path": "geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/VolumeShader.js",
+      "gitBlob": "02f47ca838e967ce1cd09720582e15a7eee8795e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 9298
+    },
+    {
+      "path": "geometry/shapes/three-js/examples/webgl_geometry_convex.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_convex.html",
+      "gitBlob": "4c7ce3089e4ad163dbca78310027cc18da84a12e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4176
+    },
+    {
+      "path": "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_terrain_raycast.html",
+      "gitBlob": "e3f49d70d5d20bf9877145429143546c37727eff",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7026
+    },
+    {
+      "path": "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_spline_editor.html",
+      "gitBlob": "9bcd35dc7b0bee72bef0906ba85473f39593a49c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10372
+    },
+    {
+      "path": "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_nurbs.html",
+      "gitBlob": "08c3047251ba99f8985d3e74b6bf261e7acdd35d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 11897
+    },
+    {
+      "path": "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_texture_canvas.html",
+      "gitBlob": "c92a3acff2d8033b5ef65934748a0ddbf8a9d4f4",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3995
+    },
+    {
+      "path": "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_lights_rectarealight.html",
+      "gitBlob": "0232cfaf1fe9f27456048fdd015c6a9c2332e200",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4599
+    },
+    {
+      "path": "materials/environment-maps/three-js/examples/webgl_materials_envmaps.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_envmaps.html",
+      "gitBlob": "33381453bece11838ba4c30bc6b7be2c97ef58ab",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4851
+    },
+    {
+      "path": "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_lensflares.html",
+      "gitBlob": "a73fbc479a06cfc0f7c6f26666dc5b5d0ff7ae00",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5057
+    },
+    {
+      "path": "shaders/outline/three-js/examples/webgl_postprocessing_outline.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_postprocessing_outline.html",
+      "gitBlob": "f9293721aeefc538e9c8ab82e390cb951492ac80",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 9390
+    },
+    {
+      "path": "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_animation_keyframes.html",
+      "gitBlob": "53bd066f80f652fe18cc89fb5fee8bb2d27ff886",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4126
+    },
+    {
+      "path": "materials/maps/three-js/examples/webgl_materials_normalmap.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_normalmap.html",
+      "gitBlob": "291a7c3be4ee90f67253b1c01fe38748afdfdb42",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6046
+    },
+    {
+      "path": "materials/maps/three-js/examples/webgl_materials_displacementmap.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_displacementmap.html",
+      "gitBlob": "ac7712d9f56fa2b1b8f4d942b3cc2545a2ba33f3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6701
+    },
+    {
+      "path": "geometry/clipping/three-js/examples/webgl_clipping.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_clipping.html",
+      "gitBlob": "1aa77acd14a1ff0c1eecf5cb33f98dd6a796e464",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6171
+    },
+    {
+      "path": "shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/WaterRefractionShader.js",
+      "gitBlob": "680c4ad5c7b6e9568db902879801683744ddfe45",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2046
+    },
+    {
+      "path": "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/objects/Reflector.js",
+      "gitBlob": "da7c027d52441cb2b4479301898f91b103b42172",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 11171
+    },
+    {
+      "path": "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_geometry_text_shapes.html",
+      "gitBlob": "7b3b0161caefadac22a2a53c206015017c2c6f7e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4143
     }
   ],
   "date": "2026-12-11",
@@ -807,32 +1117,32 @@
   "progress": {
     "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов. Это историческая метрика наличия первых материалов, не главный график; актуальная шкала readiness.",
     "total": 108,
-    "baseline": 56,
-    "covered": 66,
-    "remaining": 42,
-    "baselinePercent": 51.9,
-    "percent": 61.1,
-    "incrementPercentagePoints": 9.3,
-    "uniqueNewCode": 73,
+    "baseline": 66,
+    "covered": 75,
+    "remaining": 33,
+    "baselinePercent": 61.1,
+    "percent": 69.4,
+    "incrementPercentagePoints": 8.3,
+    "uniqueNewCode": 104,
     "newLicenses": 7,
-    "sourceBytes": 662151,
+    "sourceBytes": 868253,
     "sourceProjects": 7,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
     "previousReported": {
-      "covered": 56,
+      "covered": 66,
       "total": 108,
-      "percent": 51.9
+      "percent": 61.1
     },
     "legacyScope": {
-      "covered": 56,
+      "covered": 65,
       "total": 98,
-      "percent": 57.1
+      "percent": 66.3
     },
-    "cycleNewCode": 8,
+    "cycleNewCode": 31,
     "cycleNewLicenses": 0,
-    "cycleSourceBytes": 67886,
-    "auditCorrectionGroups": 1,
+    "cycleSourceBytes": 206102,
+    "auditCorrectionGroups": 0,
     "newlyCoveredByNewCode": 9
   },
   "directions": [
@@ -861,7 +1171,8 @@
         "animation/smooth-motion/tween-js/src/Easing.ts",
         "animation/smooth-motion/tween-js/src/Interpolation.ts",
         "animation/smooth-motion/tween-js/src/Tween.ts",
-        "animation/keyframes/three-js/src/animation/AnimationMixer.js"
+        "animation/keyframes/three-js/src/animation/AnimationMixer.js",
+        "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -931,7 +1242,8 @@
         "motion-math/three-js/src/math/MathUtils.js",
         "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
         "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
-        "physics/cloth-hair-rope/verlet-js/lib/vec2.js"
+        "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
+        "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -992,7 +1304,8 @@
       "details": "столбики, зеркальные полосы, круговой спектр, полукольцо, радиальные лучи, частотная сетка, спектрограмма-водопад.",
       "previous": [],
       "sources": [
-        "music-and-equalizers/three-js/src/audio/AudioAnalyser.js"
+        "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
+        "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1262,7 +1575,8 @@
       "details": "неоновая трубка, светодиодная лента, лампа накаливания, мигающая вывеска, автомобильные фары, вращающийся маяк, свет из окна.",
       "previous": [],
       "sources": [
-        "lighting/point-lights/three-js/src/lights/PointLight.js"
+        "lighting/point-lights/three-js/src/lights/PointLight.js",
+        "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1274,7 +1588,8 @@
       "details": "веер прожекторов, пересекающиеся лазеры, лазерная плоскость в дыму, бегущий свет, стробоскоп, световой занавес, узор от диско-шара.",
       "previous": [],
       "sources": [
-        "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+        "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+        "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1288,7 +1603,9 @@
         "../effect-animation/light-and-stars/light-spots/README.md"
       ],
       "sources": [
-        "../effect-animation/light-and-stars/light-spots/README.md"
+        "../effect-animation/light-and-stars/light-spots/README.md",
+        "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+        "shaders/outline/three-js/examples/webgl_postprocessing_outline.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1313,7 +1630,10 @@
       "previous": [],
       "sources": [
         "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
-        "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js"
+        "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+        "materials/environment-maps/three-js/examples/webgl_materials_envmaps.html",
+        "shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js",
+        "shaders/reflection/three-js/examples/jsm/objects/Reflector.js"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1374,8 +1694,12 @@
       "name": "Геометрические формы",
       "details": "проволочные многогранники, вложенные кольца, вращающийся тор, спиральные лестницы, мозаика Вороного, шестиугольные соты, облака точек.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "geometry/shapes/three-js/examples/webgl_geometry_shapes.html",
+        "geometry/shapes/three-js/examples/webgl_geometry_convex.html",
+        "geometry/clipping/three-js/examples/webgl_clipping.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1386,7 +1710,8 @@
       "previous": [],
       "sources": [
         "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
-        "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+        "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+        "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1460,8 +1785,10 @@
       "name": "Руки и взаимодействие с предметами",
       "details": "захват микрофона, смена хвата, нажатие клавиши, вращение ручки микшера, удар палочкой, перебор струн, хлопок ладонями.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1523,7 +1850,8 @@
       "details": "полированная сталь, шлифованный алюминий, потёртая медь, ржавое железо, обсидиан, слоистый камень, гранёный кристалл.",
       "previous": [],
       "sources": [
-        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+        "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1536,7 +1864,8 @@
       "previous": [],
       "sources": [
         "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
-        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+        "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+        "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1557,8 +1886,10 @@
       "name": "Следы на поверхностях",
       "details": "царапины, отпечатки пальцев, пыль в углублениях, облупившаяся краска, потёки воды, трещины, следы обуви, мокрые отпечатки.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "materials/decals/three-js/examples/webgl_decals.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1567,8 +1898,13 @@
       "name": "Карты для 3D-материалов",
       "details": "цвет поверхности, рельеф мелких деталей, высота, шероховатость, металличность, прозрачность, собственное свечение.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
+        "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
+        "materials/maps/three-js/examples/webgl_materials_normalmap.html",
+        "materials/maps/three-js/examples/webgl_materials_displacementmap.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1619,8 +1955,12 @@
       "name": "Природные сцены",
       "details": "горное озеро, лесная поляна, заснеженный лес, тропический берег, пустынные дюны, скалистое побережье, деревянный пирс.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
+        "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
+        "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1662,7 +2002,8 @@
       "details": "перевод фокуса с ближнего плана на дальний, боке, размытие движения, шлейф длинной выдержки, блик объектива, искажение «рыбий глаз».",
       "previous": [],
       "sources": [
-        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js"
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
+        "lighting/lens-flares/three-js/examples/webgl_lensflares.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1699,8 +2040,11 @@
       "name": "Анимация текста",
       "details": "прорисовка букв, появление по слогам, караоке-подсветка, кинетическая типографика, бегущий блик по надписи, объёмные буквы, подпрыгивание букв в ритм.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
+        "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1709,8 +2053,10 @@
       "name": "Переходы между сценами",
       "details": "чернильная маска, раскрытие по силуэту, световая шторка, выгорание бумаги, рассыпание на точки, переход через отражение, совмещение по форме, бесшовная петля.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1828,8 +2174,10 @@
       "name": "Органические формы",
       "details": "кораллы, грибница, споры, пыльца, семена, пух, клетки, мембраны, колонии, щупальца.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "geometry/organic/three-js/examples/webgl_geometry_nurbs.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1953,8 +2301,11 @@
       "name": "Объёмные формы",
       "details": "торы, сферы, многогранники, каркасы, решётки, соты, тоннели, воронки, двойные спирали, узлы, ленты Мёбиуса, сливающиеся капли.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html",
+        "geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2044,7 +2395,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -2052,7 +2403,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -2225,7 +2576,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -2233,7 +2584,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -2281,7 +2632,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "4cedc026346a3e5bffbded5fc258fec2453dd791",
+    "baseCommit": "ee7aea4a448cf34631efacf4e137b1ff0cd0d7ab",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -2297,9 +2648,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 56,
+      "passed": 65,
       "total": 392,
-      "percent": 14.3,
+      "percent": 16.6,
       "completeGroups": 0
     },
     "optimization": {
@@ -2311,9 +2662,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 64,
+      "passed": 73,
       "total": 432,
-      "percent": 14.8,
+      "percent": 16.9,
       "completeGroups": 0
     },
     "directions": [
@@ -2375,54 +2726,54 @@
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 5,
+        "passed": 6,
         "total": 28,
-        "percent": 17.9,
+        "percent": 21.4,
         "completeGroups": 0
       },
       {
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 7,
+        "passed": 8,
         "total": 32,
-        "percent": 21.9,
+        "percent": 25,
         "completeGroups": 0
       },
       {
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 3,
+        "passed": 5,
         "total": 28,
-        "percent": 10.7,
+        "percent": 17.9,
         "completeGroups": 0
       },
       {
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 0,
+        "passed": 1,
         "total": 20,
-        "percent": 0,
+        "percent": 5,
         "completeGroups": 0
       },
       {
         "number": 11,
         "name": "Камера, стилизация и переходы",
         "groups": 6,
-        "passed": 4,
+        "passed": 6,
         "total": 24,
-        "percent": 16.7,
+        "percent": 25,
         "completeGroups": 0
       },
       {
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 11,
+        "passed": 13,
         "total": 100,
-        "percent": 11,
+        "percent": 13,
         "completeGroups": 0
       },
       {
@@ -2472,7 +2823,8 @@
           "animation/smooth-motion/tween-js/src/Easing.ts",
           "animation/smooth-motion/tween-js/src/Interpolation.ts",
           "animation/smooth-motion/tween-js/src/Tween.ts",
-          "animation/keyframes/three-js/src/animation/AnimationMixer.js"
+          "animation/keyframes/three-js/src/animation/AnimationMixer.js",
+          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -2568,7 +2920,8 @@
           "motion-math/three-js/src/math/MathUtils.js",
           "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
-          "physics/cloth-hair-rope/verlet-js/lib/vec2.js"
+          "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
+          "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -2647,7 +3000,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "music-and-equalizers/three-js/src/audio/AudioAnalyser.js"
+          "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
+          "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3029,7 +3383,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "lighting/point-lights/three-js/src/lights/PointLight.js"
+          "lighting/point-lights/three-js/src/lights/PointLight.js",
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3046,7 +3401,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3063,7 +3419,9 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "../effect-animation/light-and-stars/light-spots/README.md"
+          "../effect-animation/light-and-stars/light-spots/README.md",
+          "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+          "shaders/outline/three-js/examples/webgl_postprocessing_outline.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3098,7 +3456,10 @@
         "percent": 25,
         "evidence": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
-          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js"
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+          "materials/environment-maps/three-js/examples/webgl_materials_envmaps.html",
+          "shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js",
+          "shaders/reflection/three-js/examples/jsm/objects/Reflector.js"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3175,14 +3536,18 @@
         "category": 7,
         "name": "Геометрические формы",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "geometry/shapes/three-js/examples/webgl_geometry_shapes.html",
+          "geometry/shapes/three-js/examples/webgl_geometry_convex.html",
+          "geometry/clipping/three-js/examples/webgl_clipping.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3199,7 +3564,8 @@
         "percent": 25,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
-          "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+          "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3292,14 +3658,16 @@
         "category": 8,
         "name": "Руки и взаимодействие с предметами",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3384,7 +3752,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+          "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3402,7 +3771,8 @@
         "percent": 25,
         "evidence": [
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
-          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+          "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3426,14 +3796,16 @@
         "category": 9,
         "name": "Следы на поверхностях",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "materials/decals/three-js/examples/webgl_decals.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3441,14 +3813,19 @@
         "category": 9,
         "name": "Карты для 3D-материалов",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
+          "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
+          "materials/maps/three-js/examples/webgl_materials_normalmap.html",
+          "materials/maps/three-js/examples/webgl_materials_displacementmap.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3518,14 +3895,18 @@
         "category": 10,
         "name": "Природные сцены",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
+          "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
+          "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3588,7 +3969,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js"
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
+          "lighting/lens-flares/three-js/examples/webgl_lensflares.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3633,14 +4015,17 @@
         "category": 11,
         "name": "Анимация текста",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
+          "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3648,14 +4033,16 @@
         "category": 11,
         "name": "Переходы между сценами",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3822,14 +4209,16 @@
         "category": 12,
         "name": "Органические формы",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "geometry/organic/three-js/examples/webgl_geometry_nurbs.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4000,14 +4389,17 @@
         "category": 12,
         "name": "Объёмные формы",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html",
+          "geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4091,7 +4483,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц."
+          "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц.",
+          "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -4210,7 +4603,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц."
+          "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц.",
+          "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -4232,7 +4626,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0,
+    "cycleIncrementPercentagePoints": 2.1,
     "priorScaleNotComparable": true
   }
 }

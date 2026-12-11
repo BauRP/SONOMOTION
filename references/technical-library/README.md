@@ -1,11 +1,11 @@
 # Техническая библиотека анимации SONOMOTION
 
-Новая строгая шкала: все 13 направлений 14,8% (64/432 подтверждённых этапов); библиотека №1–12 14,3% (56/392); внедрение оптимизации №13 20,0% (8/40), 0/10 методов полностью завершены. Свет/тени/отражения/цвет 25,0% (6/24 этапов). Прежние 66/108 — только инвентаризация начальных материалов; не отображать как готовность. Пересчёт, прирост 0 п.п.
+Все 13 направлений 16,9% (73/432), +2,1 п.п.; библиотека №1–12 16,6% (65/392); №13 20,0% (8/40), полное внедрение 0/10. Начальное наличие 75/108 (69,4%), остаток 33; 31 новых исходников (206102 байт), всего 104+17=121.
 
 [Главный график готовности](READINESS.md). Не выдавать начальный материал за завершённое направление.
 
 
-Физические модели, анимация, шейдеры, свет, движения, математика, процедурная генерация, демо и оптимизация. 73 настоящих файлов кода из 7 открытых проектов (MIT) и 7 оригинальных лицензий, 662151 байт вместе с лицензиями. Все источники и SHA в [manifest.json](manifest.json). Справочные файлы не установлены в приложение; собственные оптимизации учитываются отдельно. Никаких новых картинок или звуков.
+Физические модели, анимация, шейдеры, свет, движения, математика, процедурная генерация, демо и оптимизация. 104 настоящих файлов кода из 7 открытых проектов (MIT) и 7 оригинальных лицензий, 868253 байт вместе с лицензиями. Все источники и SHA в [manifest.json](manifest.json). Справочные файлы не установлены в приложение; собственные оптимизации учитываются отдельно. Никаких новых картинок или звуков.
 
 | Раздел | Что находится внутри |
 |---|---|
@@ -31,7 +31,7 @@
 **Направление №13:** [Улучшение графики и оптимизация](optimization/README.md), 10 способов, 21 новый исходник; внедрение учитывается отдельно. При продолжении всех направлений вести его одновременно с остальными.
 
 
-## Последнее пополнение и аудит
+## Предыдущий пакет: пополнение и аудит
 
 Первичный справочный охват: 56/108 → 66/108 (61,1%; +9,3 п.п.), +1 исправление учёта ранее сохранённых танцев, +9 групп от новых исходников. Осталось 42. 8 новых уникальных исходников (67886 байт); 73 технических + 17 прежних = 90. №13: материалы 10/10; полное внедрение 0/10; O02/O09 частично доработаны.
 
@@ -42,3 +42,41 @@
 - [human-motion/facial-morph](human-motion/facial-morph/README.md)
 - [camera-and-stylization/camera](camera-and-stylization/camera/README.md)
 - [camera-and-stylization/toon](camera-and-stylization/toon/README.md)
+
+## Новые тематические исходники — 11.12.2026
+
+- Все 13 направлений 16,9% (73/432), +2,1 п.п.; библиотека №1–12 16,6% (65/392); №13 20,0% (8/40), полное внедрение 0/10. Начальное наличие 75/108 (69,4%), остаток 33; 31 новых исходников (206102 байт), всего 104+17=121.
+- Новые первые материалы: F34, F62, F49, F50, F41, F63, F55, F85, F74. Дополнены также свет, музыка, математика, анимация и материалы. Все 31 исходник Three.js MIT, закреплён upstream ab9d9c0d294a0c6dcd615af0fa552e56b60fc717, сохранён имеющийся LICENSE. Примеры требуют исходных зависимостей; картинки, звук, модели не копировались; снег и преломление воды не засчитаны как полноценная погода или подводная сцена.
+- №13 O02/O09: упакованы постоянные числовые параметры и направления частиц в Float64Array с ограниченным ростом и LRU 16×180; сохранена точность, порядок и публичная выдача независимых объектов. V8 сравнение прежнего и нового алгоритма: 1701408 числовых/граничных утверждений PASS, синтаксис движка PASS. Добавлен штатный тест. Это частичное внедрение, без прироста этапа №13, без замера FPS и без заявления полного Windows CI. Установщик последним. Ещё не всё сделано.
+
+- [Контуры и отверстия](geometry/shapes/three-js/examples/webgl_geometry_shapes.html)
+- [Объёмный текст и поворот](camera-and-stylization/text/three-js/examples/webgl_geometry_text.html)
+- [Проекция следов](materials/decals/three-js/examples/webgl_decals.html)
+- [Карта рельефа](materials/maps/three-js/examples/webgl_materials_bumpmap.html)
+- [IK руки](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html)
+- [Масочный переход](camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html)
+- [Рельеф и туман](environment/terrain/three-js/examples/webgl_geometry_terrain.html)
+- [Объём вдоль кривой](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html)
+- [Снежные спрайты, не полный снегопад](weather-and-atmosphere/snow/three-js/examples/webgl_points_sprites.html)
+- [Прозрачность](materials/transmission/three-js/examples/webgl_materials_physical_transmission.html)
+- [Многослойные отражения](materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html)
+- [Спектр](music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html)
+- [Волны точек](geometry/particle-waves/three-js/examples/webgl_points_waves.html)
+- [Блочный рельеф](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html)
+- [Объёмная выборка](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js)
+- [Выпуклая оболочка](geometry/shapes/three-js/examples/webgl_geometry_convex.html)
+- [Рельеф и лучи](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html)
+- [Траектории](motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html)
+- [Параметрические поверхности](geometry/organic/three-js/examples/webgl_geometry_nurbs.html)
+- [Динамическая карта](materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html)
+- [Протяжённый свет](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html)
+- [Отражение среды](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html)
+- [Оптические блики](lighting/lens-flares/three-js/examples/webgl_lensflares.html)
+- [Контур](shaders/outline/three-js/examples/webgl_postprocessing_outline.html)
+- [Ключевые кадры](animation/keyframes/three-js/examples/webgl_animation_keyframes.html)
+- [Нормали](materials/maps/three-js/examples/webgl_materials_normalmap.html)
+- [Карта высот](materials/maps/three-js/examples/webgl_materials_displacementmap.html)
+- [Отсечение геометрии](geometry/clipping/three-js/examples/webgl_clipping.html)
+- [Преломление воды, не подводная сцена](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js)
+- [Локальное отражение](shaders/reflection/three-js/examples/jsm/objects/Reflector.js)
+- [Плоские буквы](camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html)
