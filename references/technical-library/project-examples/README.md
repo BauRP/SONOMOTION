@@ -90,3 +90,7 @@
 - MOTION-KIT.md: F38/F39/F42/F76, раздельные конечности и IK. `node references/technical-library/project-examples/test-motion-kit.mjs`.
 - TEXTILE-KIT.md: F77/F78, пряди, ткань и сетки. `node references/technical-library/project-examples/test-textile-kit.mjs`.
 - OBJECTS-KIT.md: F81/F82, музыкальные предметы и космос. `node references/technical-library/project-examples/test-objects-kit.mjs`.
+
+## Расширенная приёмка движения, ткани, предметов и материалов
+- [MATERIAL-MESH-KIT](MATERIAL-MESH-KIT.md): 19 аналитических режимов.
+- [Расширенная приёмка](ACCEPTED-MOTION-OBJECTS.md): 1566619 утверждений в изолированном V8 PASS. Не нативный рендер.

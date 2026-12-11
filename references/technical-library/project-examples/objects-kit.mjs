@@ -26,7 +26,7 @@ export function spaceGeometry(mode,{root=[0,0,0],size=1,time=0,seed=0,count=32}=
  const paths=[],particles=[],map=p=>[root[0]+size*p[0],root[1]+size*p[1],root[2]+size*(p[2]??0)],path=(id,points,alpha=1)=>paths.push({id,points:points.map(map),alpha}),particle=(id,q)=>particles.push({id,point:map(q.point),alpha:q.alpha??1,radius:size*(q.radius??.004)});
  if(mode==='constellation'){const q=space(mode,time,seed);q.points.forEach((point,i)=>particle(i,{point,alpha:q.alpha}));for(let i=0;i<q.edges.length;i++)path(i,q.edges[i].map(j=>q.points[j]),q.alpha);}
  else if(mode==='comet'||mode==='meteor'){for(let i=0;i<(mode==='comet'?1:count);i++){const q=space(mode,time,seed+i);particle(i,q);path(i,mode==='comet'?[q.point,...q.tail]:[q.tail,q.point],q.alpha);}}
- else if(mode==='ring'||mode==='prominence'){const points=Array.from({length:count},(_,i)=>space(mode,time,seed,i/(mode==='ring'?count:count-1)).point);path(0,points);}
+ else if(mode==='ring'||mode==='prominence'){const points=Array.from({length:count},(_,i)=>space(mode,time,seed,i/(mode==='ring'?count:count-1)).point);path(0,points,space(mode,time,seed,0).alpha);}
  else if(mode==='pulsar'){const q=space(mode,time,seed);for(const side of [-1,1])path(side,[[0,0],[side*.5*q.beam[0],side*.5*q.beam[1]]],q.alpha);particle(0,{point:[0,0],radius:.025});}
  else for(let i=0;i<count;i++)particle(i,space(mode,time,seed+i,i/(count-1)));
  return {paths,particles};

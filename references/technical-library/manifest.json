@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "e89daafcc3445bcd1c5726a650de1d5aa53933e7",
+    "baseCommit": "4e7cbf2610f61ab70ddd3154eb895fab523af31e",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 353,
+      "passed": 363,
       "total": 392,
-      "percent": 90.1,
-      "completeGroups": 75
+      "percent": 92.6,
+      "completeGroups": 83
     },
     "optimization": {
       "groups": 10,
@@ -6561,10 +6561,10 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 363,
+      "passed": 373,
       "total": 432,
-      "percent": 84,
-      "completeGroups": 75
+      "percent": 86.3,
+      "completeGroups": 83
     },
     "directions": [
       {
@@ -6634,10 +6634,10 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 29,
+        "passed": 32,
         "total": 32,
-        "percent": 90.6,
-        "completeGroups": 5
+        "percent": 100,
+        "completeGroups": 8
       },
       {
         "number": 9,
@@ -6670,10 +6670,10 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 75,
+        "passed": 82,
         "total": 100,
-        "percent": 75,
-        "completeGroups": 10
+        "percent": 82,
+        "completeGroups": 15
       },
       {
         "number": 13,
@@ -6707,7 +6707,9 @@
           "physics/granular/matter-js/examples/avalanche.js",
           "physics/fluids/canvas-fluid-solver/src/particle.js",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
-          "project-examples/heat-diffusion.mjs"
+          "project-examples/heat-diffusion.mjs",
+          "project-examples/material-mesh-kit.mjs",
+          "project-examples/MATERIAL-MESH-KIT.md"
         ],
         "remaining": "Полный комплект и проверка ещё не завершены."
       },
@@ -7791,19 +7793,20 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../human-animation/manifest.json",
           "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
           "project-examples/actors-and-surfaces.mjs",
           "project-examples/motion-kit.mjs",
           "project-examples/test-motion-kit.mjs",
-          "project-examples/MOTION-KIT.md"
+          "project-examples/MOTION-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F39",
@@ -7813,18 +7816,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../human-animation/manifest.json",
           "project-examples/animation-and-materials.mjs",
           "project-examples/motion-kit.mjs",
           "project-examples/test-motion-kit.mjs",
-          "project-examples/MOTION-KIT.md"
+          "project-examples/MOTION-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F40",
@@ -7878,18 +7882,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../human-animation/manifest.json",
           "project-examples/material-and-flex-motion.mjs",
           "project-examples/motion-kit.mjs",
           "project-examples/test-motion-kit.mjs",
-          "project-examples/MOTION-KIT.md"
+          "project-examples/MOTION-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F43",
@@ -8611,18 +8616,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../human-animation/manifest.json",
           "project-examples/world-and-character-motion.mjs",
           "project-examples/motion-kit.mjs",
           "project-examples/test-motion-kit.mjs",
-          "project-examples/MOTION-KIT.md"
+          "project-examples/MOTION-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F77",
@@ -8632,18 +8638,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
           "project-examples/material-and-flex-motion.mjs",
           "project-examples/textile-kit.mjs",
           "project-examples/test-textile-kit.mjs",
-          "project-examples/TEXTILE-KIT.md"
+          "project-examples/TEXTILE-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F78",
@@ -8653,10 +8660,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
@@ -8664,9 +8671,10 @@
           "project-examples/material-and-flex-motion.mjs",
           "project-examples/textile-kit.mjs",
           "project-examples/test-textile-kit.mjs",
-          "project-examples/TEXTILE-KIT.md"
+          "project-examples/TEXTILE-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F79",
@@ -8675,17 +8683,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/soft-bodies/matter-js/examples/softBody.js",
           "physics/soft-bodies/three-js/examples/physics_ammo_volume.html",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/material-mesh-kit.mjs",
+          "project-examples/MATERIAL-MESH-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F80",
@@ -8719,10 +8730,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
@@ -8732,9 +8743,10 @@
           "project-examples/atmosphere-and-motion.mjs",
           "project-examples/objects-kit.mjs",
           "project-examples/test-objects-kit.mjs",
-          "project-examples/OBJECTS-KIT.md"
+          "project-examples/OBJECTS-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F82",
@@ -8744,10 +8756,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
@@ -8756,9 +8768,10 @@
           "project-examples/world-and-character-motion.mjs",
           "project-examples/objects-kit.mjs",
           "project-examples/test-objects-kit.mjs",
-          "project-examples/OBJECTS-KIT.md"
+          "project-examples/OBJECTS-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F83",
@@ -8767,16 +8780,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/material-mesh-kit.mjs",
+          "project-examples/MATERIAL-MESH-KIT.md",
+          "project-examples/test-motion-textile-objects-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F84",
@@ -17916,7 +17932,11 @@
       "project-examples/TEXTILE-KIT.md",
       "project-examples/objects-kit.mjs",
       "project-examples/test-objects-kit.mjs",
-      "project-examples/OBJECTS-KIT.md"
+      "project-examples/OBJECTS-KIT.md",
+      "project-examples/test-motion-textile-objects-acceptance.mjs",
+      "project-examples/material-mesh-kit.mjs",
+      "project-examples/MATERIAL-MESH-KIT.md",
+      "project-examples/ACCEPTED-MOTION-OBJECTS.md"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -18016,14 +18036,6 @@
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "D04"
-      ],
-      "assertions": 6000,
-      "environment": "isolated V8, same test body",
-      "status": "PASS"
-    },
-    "latestKits": {
-      "groups": [
         "F38",
         "F39",
         "F42",
@@ -18033,8 +18045,17 @@
         "F81",
         "F82"
       ],
-      "assertions": 2085904,
-      "environment": "isolated V8, same test bodies",
+      "assertions": 1566619,
+      "environment": "isolated V8, shared test body",
+      "status": "PASS"
+    },
+    "latestKits": {
+      "groups": [
+        "F79",
+        "F83"
+      ],
+      "assertions": 1566619,
+      "environment": "isolated V8, shared test body",
       "status": "PASS",
       "stage": "3/4"
     }
