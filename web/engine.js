@@ -7622,7 +7622,8 @@ function glitchWaveRippleInto(q,w,h,side,v,t,i,row,inPlace){const a=clamp(v||0);
 function glitchField(c,w,h,s,t,p){
  const budget=glitchFieldBudget(w,h,s.previewPerformance===true),fw=budget.width,fh=budget.height,sx=fw/w,sy=fh/h,u=Math.min(w,h),stride=budget.step;
  glitchFieldSurface=glitchSurface(c,glitchFieldSurface,fw,fh);
- const g=glitchFieldSurface.getContext('2d'),bands=spectrumLevels(s,{curve:'soft'},128);
+ const g=glitchFieldSurface.getContext('2d');
+ return withSpectrumLevels(s,{curve:'soft'},128,false,bands=>{
  // One row-group needs at most ceil(127/9)=15 records. Scope the scratch
  // to this draw; nested calls and exceptions cannot expose or share it.
  const pool=Array.from({length:15},()=>({ellipse:{}})),pts=[],scratch={batches:[pts,[],[]],sums:[0,0,0]};
@@ -7661,6 +7662,7 @@ function glitchField(c,w,h,s,t,p){
   // Near points remain individually visible and sharply separated.
   c.save();try{c.globalCompositeOperation='screen';c.globalAlpha=1;c.filter=layer===0?'blur('+Math.max(.45,u*.00125)+'px)':'none';c.drawImage(glitchFieldSurface,0,0,w,h);}finally{c.restore();}
  }
+ });
 }
 export function glitchChromaticTrace(pts,s,h,t){const high=clamp(s.high||0),mid=clamp(s.mid||0),a=clamp(.6*high+.4*mid);return pts.map(([x,y],i)=>{const f=i/Math.max(1,pts.length-1),v=clamp(Number(s.bands?.[Math.min(63,Math.floor(f*64))])||0),d=h*.007*a*v*Math.sin(Math.PI*f)*(.75+.25*Math.sin(t*11+i*.31));return {x,y,d};});}
 export function glitchChromaticEdges(p){return p.slice(0,-1).map((a,i)=>({a,b:p[i+1],power:Math.max(a.d,p[i+1].d)}));}

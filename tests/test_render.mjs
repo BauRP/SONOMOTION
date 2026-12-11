@@ -4811,3 +4811,10 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(let i=0;i<1000;i++){const p={x:Math.sin(i)*2000,y:Math.cos(i)*2000,ex:Math.sin(i*.7)*2000,ey:Math.cos(i*.3)*2000,alpha:(i%100)/100};const q=haloTickCore(p);assert.deepEqual([q.x,q.y,q.ex,q.ey],[p.x+(p.ex-p.x)*.68,p.y+(p.ey-p.y)*.68,p.ex,p.ey]);}
  console.log('Optimization: halo tick endpoints PASS');
 }
+
+// Glitch uses the scoped 128-bin soft spectrum for both field layers.
+{
+ const {spectrumLevels,withSpectrumLevels}=await import('../web/engine.js');
+ for(let j=0;j<64;j++){const s={bands:Float32Array.from({length:64},(_,i)=>(i*13+j*7)%67/67)};const expected=spectrumLevels(s,{curve:'soft'},128);withSpectrumLevels(s,{curve:'soft'},128,false,outer=>{assert.deepEqual(outer,expected);withSpectrumLevels(s,{curve:'soft'},128,false,inner=>{assert.notEqual(inner,outer);assert.deepEqual(inner,expected);});assert.deepEqual(outer,expected);});}
+ console.log('Optimization: Glitch spectrum scratch PASS');
+}

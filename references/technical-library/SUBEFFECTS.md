@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 34 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 234/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 46 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 313/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -65,11 +65,11 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [CCDIKSolver.js](skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js), [SkeletonUtils.js](skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [webgl_animation_skinning_morph.html](human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html).
 
-- иерархия костей: не сопоставлен.
-- прямая/обратная кинематика: не сопоставлен.
-- ретаргетинг: не сопоставлен.
-- смешивание: не сопоставлен.
-- деформация: не сопоставлен.
+- иерархия костей: сопоставлен — boneWorld; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- прямая/обратная кинематика: сопоставлен — boneWorld / twoBoneIK; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- ретаргетинг: сопоставлен — retargetAngles; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- смешивание: сопоставлен — blendAngles; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- деформация: сопоставлен — skinPoint; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## D07 Математические формулы движения
 
@@ -87,11 +87,11 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js).
 
-- шум: не сопоставлен.
-- геометрия: не сопоставлен.
-- ландшафты: не сопоставлен.
-- растения: не сопоставлен.
-- текстуры: не сопоставлен.
+- шум: сопоставлен — procedural / noise; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- геометрия: сопоставлен — procedural / mesh; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- ландшафты: сопоставлен — procedural / terrain; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- растения: сопоставлен — procedural / plant; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- текстуры: сопоставлен — procedural / texture; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## D09 Демонстрационные проекты
 
@@ -206,12 +206,12 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js).
 
-- раскалённые угли: не сопоставлен.
-- красные прожилки в золе: не сопоставлен.
-- тлеющий край бумаги: не сопоставлен.
-- летящие угольки: не сопоставлен.
-- осыпающийся пепел: не сопоставлен.
-- дрожание воздуха над огнём: не сопоставлен.
+- раскалённые угли: сопоставлен — ember / coal; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- красные прожилки в золе: сопоставлен — ember / veins; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- тлеющий край бумаги: сопоставлен — ember / edge; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- летящие угольки: сопоставлен — ember / sparks; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- осыпающийся пепел: сопоставлен — ember / ash; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- дрожание воздуха над огнём: сопоставлен — ember / shimmer; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F09 Искры
 
@@ -298,12 +298,12 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [README.md](../effect-animation/air/dust/README.md).
 
-- пылинки в луче света: не сопоставлен.
-- пыль из-под ног: не сопоставлен.
-- дорожная пыль за машиной: не сопоставлен.
-- песчаный вихрь: не сопоставлен.
-- позёмка из песка: не сопоставлен.
-- оседающий налёт: не сопоставлен.
+- пылинки в луче света: сопоставлен — dust / beam; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- пыль из-под ног: сопоставлен — dust / foot; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- дорожная пыль за машиной: сопоставлен — dust / road; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- песчаный вихрь: сопоставлен — dust / vortex; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- позёмка из песка: сопоставлен — dust / drift; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- оседающий налёт: сопоставлен — dust / deposit; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F16 Ветер
 
@@ -390,12 +390,12 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js).
 
-- морозный узор на стекле: не сопоставлен.
-- нарастающие кристаллы: не сопоставлен.
-- трещины во льду: не сопоставлен.
-- ледяная крошка: не сопоставлен.
-- тающая кромка: не сопоставлен.
-- капли с сосульки: не сопоставлен.
+- морозный узор на стекле: сопоставлен — ice / frost; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- нарастающие кристаллы: сопоставлен — ice / crystal; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- трещины во льду: сопоставлен — ice / crack; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- ледяная крошка: сопоставлен — ice / chips; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- тающая кромка: сопоставлен — ice / melt; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- капли с сосульки: сопоставлен — ice / drip; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F23 Чернила и краски
 
@@ -456,12 +456,12 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [README.md](../effect-animation/light-and-stars/light-spots/README.md), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html), [webgl_postprocessing_outline.html](shaders/outline/three-js/examples/webgl_postprocessing_outline.html).
 
-- солнечный столб в тумане: не сопоставлен.
-- луч через жалюзи: не сопоставлен.
-- ореол вокруг лампы: не сопоставлен.
-- контровой свет по силуэту: не сопоставлен.
-- рассеянное свечение: не сопоставлен.
-- светящийся контур: не сопоставлен.
+- солнечный столб в тумане: сопоставлен — glowSample / sun; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- луч через жалюзи: сопоставлен — glowSample / blinds; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- ореол вокруг лампы: сопоставлен — glowSample / halo; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- контровой свет по силуэту: сопоставлен — glowSample / rim; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- рассеянное свечение: сопоставлен — glowSample / diffuse; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- светящийся контур: сопоставлен — glowSample / outline; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F28 Тени
 
@@ -559,13 +559,13 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [webgl_points_waves.html](geometry/particle-waves/three-js/examples/webgl_points_waves.html).
 
-- фрактальные деревья: не сопоставлен.
-- аттракторы: не сопоставлен.
-- спирографы: не сопоставлен.
-- муаровые полосы: не сопоставлен.
-- калейдоскопы: не сопоставлен.
-- узоры реакции и диффузии: не сопоставлен.
-- контурные линии рельефа: не сопоставлен.
+- фрактальные деревья: сопоставлен — treeBranches; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- аттракторы: сопоставлен — lorenz; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- спирографы: сопоставлен — spiro; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- муаровые полосы: сопоставлен — mathematical / moire; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- калейдоскопы: сопоставлен — mathematical / kaleido; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- узоры реакции и диффузии: сопоставлен — reactionStep; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- контурные линии рельефа: сопоставлен — mathematical / contour; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F36 Деформации
 
@@ -615,13 +615,13 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [manifest.json](../human-animation/manifest.json).
 
-- дыхание стоя: не сопоставлен.
-- переминание с ноги на ногу: не сопоставлен.
-- посадка на стул: не сопоставлен.
-- подъём со стула: не сопоставлен.
-- покачивание ног сидя: не сопоставлен.
-- опора на перила: не сопоставлен.
-- удержание равновесия: не сопоставлен.
+- дыхание стоя: сопоставлен — pose / breath; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- переминание с ноги на ногу: сопоставлен — pose / weight; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- посадка на стул: сопоставлен — pose / sit; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- подъём со стула: сопоставлен — pose / stand; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- покачивание ног сидя: сопоставлен — pose / swing; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- опора на перила: сопоставлен — pose / rail; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- удержание равновесия: сопоставлен — pose / balance; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F40 Голова, взгляд и мимика
 
@@ -668,13 +668,13 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [physics_ammo_cloth.html](physics/wind-cloth/three-js/examples/physics_ammo_cloth.html).
 
-- запаздывание прядей при повороте: не сопоставлен.
-- колебание бороды: не сопоставлен.
-- движение длинной шерсти: не сопоставлен.
-- раскрытие маховых перьев: не сопоставлен.
-- складки рукава: не сопоставлен.
-- раскачивание подола: не сопоставлен.
-- движение шарфа: не сопоставлен.
+- запаздывание прядей при повороте: сопоставлен — flexible / hair; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- колебание бороды: сопоставлен — flexible / beard; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- движение длинной шерсти: сопоставлен — flexible / fur; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- раскрытие маховых перьев: сопоставлен — flexible / feather; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- складки рукава: сопоставлен — flexible / sleeve; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- раскачивание подола: сопоставлен — flexible / hem; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- движение шарфа: сопоставлен — flexible / scarf; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F44 Животные и стаи
 
@@ -737,14 +737,14 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgl_loader_gltf_sheen.html](materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html), [webgl_materials_subsurface_scattering.html](materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html), [webgpu_materials_sss.html](materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html).
 
-- кожа человека: не сопоставлен.
-- бархат: не сопоставлен.
-- шерстяная ткань: не сопоставлен.
-- шёлк: не сопоставлен.
-- мех: не сопоставлен.
-- древесная кора: не сопоставлен.
-- мох: не сопоставлен.
-- влажная земля: не сопоставлен.
+- кожа человека: сопоставлен — softMaterial / skin; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- бархат: сопоставлен — softMaterial / velvet; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- шерстяная ткань: сопоставлен — softMaterial / wool; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- шёлк: сопоставлен — softMaterial / silk; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- мех: сопоставлен — softMaterial / fur; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- древесная кора: сопоставлен — softMaterial / bark; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- мох: сопоставлен — softMaterial / moss; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- влажная земля: сопоставлен — softMaterial / soil; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F49 Следы на поверхностях
 
@@ -930,13 +930,13 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgl_geometry_text.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text.html), [webgl_geometry_text_shapes.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html).
 
-- прорисовка букв: не сопоставлен.
-- появление по слогам: не сопоставлен.
-- караоке-подсветка: не сопоставлен.
-- кинетическая типографика: не сопоставлен.
-- бегущий блик по надписи: не сопоставлен.
-- объёмные буквы: не сопоставлен.
-- подпрыгивание букв в ритм: не сопоставлен.
+- прорисовка букв: сопоставлен — textMotion / draw; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- появление по слогам: сопоставлен — textMotion / syllable; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- караоке-подсветка: сопоставлен — textMotion / karaoke; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- кинетическая типографика: сопоставлен — textMotion / kinetic; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- бегущий блик по надписи: сопоставлен — textMotion / shine; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- объёмные буквы: сопоставлен — textMotion / extrude; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- подпрыгивание букв в ритм: сопоставлен — textMotion / bounce; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F63 Переходы между сценами
 
@@ -1373,13 +1373,13 @@ F50 и 34 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js).
 
-- осциллограммы: не сопоставлен.
-- спектрограммы: не сопоставлен.
-- спектральные ленты: не сопоставлен.
-- радиальные спектры: не сопоставлен.
-- частотные тоннели: не сопоставлен.
-- стереоволны: не сопоставлен.
-- басовые импульсы: не сопоставлен.
-- ритмические сетки: не сопоставлен.
-- звуковой рельеф: не сопоставлен.
+- осциллограммы: сопоставлен — musicForm / wave; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- спектрограммы: сопоставлен — musicForm / spectrogram; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- спектральные ленты: сопоставлен — musicForm / ribbon; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- радиальные спектры: сопоставлен — musicForm / radial; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- частотные тоннели: сопоставлен — musicForm / tunnel; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- стереоволны: сопоставлен — musicForm / stereo; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- басовые импульсы: сопоставлен — musicForm / bass; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- ритмические сетки: сопоставлен — musicForm / grid; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+- звуковой рельеф: сопоставлен — musicForm / relief; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 

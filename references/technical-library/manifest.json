@@ -5825,7 +5825,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -5833,7 +5833,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -6009,7 +6009,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -6017,7 +6017,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -6062,14 +6062,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
+    "lastCycle": "O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "5224d3922bc7efbd5c3c6cdc0fdea0113229b305",
+    "baseCommit": "12d2d73cf575a9094ca40850ae5b778f62ca103f",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6085,9 +6085,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 133,
+      "passed": 145,
       "total": 392,
-      "percent": 33.9,
+      "percent": 37,
       "completeGroups": 0
     },
     "optimization": {
@@ -6099,9 +6099,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 143,
+      "passed": 155,
       "total": 432,
-      "percent": 33.1,
+      "percent": 35.9,
       "completeGroups": 0
     },
     "directions": [
@@ -6109,9 +6109,9 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 12,
+        "passed": 14,
         "total": 40,
-        "percent": 30,
+        "percent": 35,
         "completeGroups": 0
       },
       {
@@ -6127,63 +6127,63 @@
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 9,
+        "passed": 10,
         "total": 24,
-        "percent": 37.5,
+        "percent": 41.7,
         "completeGroups": 0
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 9,
+        "passed": 10,
         "total": 24,
-        "percent": 37.5,
+        "percent": 41.7,
         "completeGroups": 0
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 9,
+        "passed": 10,
         "total": 24,
-        "percent": 37.5,
+        "percent": 41.7,
         "completeGroups": 0
       },
       {
         "number": 6,
         "name": "Свет, тени, отражения и цвет",
         "groups": 6,
-        "passed": 9,
+        "passed": 10,
         "total": 24,
-        "percent": 37.5,
+        "percent": 41.7,
         "completeGroups": 0
       },
       {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 11,
+        "passed": 12,
         "total": 28,
-        "percent": 39.3,
+        "percent": 42.9,
         "completeGroups": 0
       },
       {
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 9,
+        "passed": 11,
         "total": 32,
-        "percent": 28.1,
+        "percent": 34.4,
         "completeGroups": 0
       },
       {
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 10,
+        "passed": 11,
         "total": 28,
-        "percent": 35.7,
+        "percent": 39.3,
         "completeGroups": 0
       },
       {
@@ -6199,18 +6199,18 @@
         "number": 11,
         "name": "Камера, стилизация и переходы",
         "groups": 6,
-        "passed": 9,
+        "passed": 10,
         "total": 24,
-        "percent": 37.5,
+        "percent": 41.7,
         "completeGroups": 0
       },
       {
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 27,
+        "passed": 28,
         "total": 100,
-        "percent": 27,
+        "percent": 28,
         "completeGroups": 0
       },
       {
@@ -6329,19 +6329,20 @@
         "name": "Скелетная анимация",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
           "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js",
           "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
-          "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html"
+          "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D07",
@@ -6372,21 +6373,22 @@
         "name": "Процедурная генерация",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
-          "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js"
+          "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D09",
@@ -6573,16 +6575,17 @@
         "name": "Тление и жар",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F09",
@@ -6701,16 +6704,17 @@
         "name": "Пыль и песок",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../effect-animation/air/dust/README.md"
+          "../effect-animation/air/dust/README.md",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F16",
@@ -6832,17 +6836,18 @@
         "name": "Лёд и иней",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
-          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F23",
@@ -6925,18 +6930,19 @@
         "name": "Лучи и свечение",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "../effect-animation/light-and-stars/light-spots/README.md",
           "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
-          "shaders/outline/three-js/examples/webgl_postprocessing_outline.html"
+          "shaders/outline/three-js/examples/webgl_postprocessing_outline.html",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F28",
@@ -7075,18 +7081,19 @@
         "name": "Математические узоры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
-          "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
+          "geometry/particle-waves/three-js/examples/webgl_points_waves.html",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F36",
@@ -7148,16 +7155,17 @@
         "name": "Позы и повседневные движения",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../human-animation/manifest.json"
+          "../human-animation/manifest.json",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F40",
@@ -7216,18 +7224,19 @@
         "name": "Волосы, шерсть, перья и ткань",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-          "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html"
+          "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F44",
@@ -7311,18 +7320,19 @@
         "name": "Мягкие и природные поверхности",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
           "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
-          "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html"
+          "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F49",
@@ -7580,17 +7590,18 @@
         "name": "Анимация текста",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
-          "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html"
+          "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F63",
@@ -8054,18 +8065,19 @@
         "name": "Музыкальные формы",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
-          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
+          "project-examples/animation-and-materials.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "O01",
@@ -8102,7 +8114,8 @@
           "web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
           "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
           "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
-          "O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт."
+          "O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
+          "O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -8227,7 +8240,8 @@
           "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
           "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
           "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
-          "O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен."
+          "O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
+          "O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -8249,7 +8263,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 2.3,
+    "cycleIncrementPercentagePoints": 2.8,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -8495,35 +8509,61 @@
         "items": [
           {
             "term": "иерархия костей",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "boneWorld",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "прямая/обратная кинематика",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "boneWorld / twoBoneIK",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ретаргетинг",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "retargetAngles",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "смешивание",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "blendAngles",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "деформация",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "skinPoint",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
           "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js",
           "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
-          "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html"
+          "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "motion-math/rotation/three-js/src/math/Quaternion.js",
@@ -8609,28 +8649,53 @@
         "items": [
           {
             "term": "шум",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "procedural / noise",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "геометрия",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "procedural / mesh",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ландшафты",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "procedural / terrain",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "растения",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "procedural / plant",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "текстуры",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "procedural / texture",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
@@ -8639,7 +8704,8 @@
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
-          "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js"
+          "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": []
       },
@@ -9237,31 +9303,62 @@
         "items": [
           {
             "term": "раскалённые угли",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ember / coal",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "красные прожилки в золе",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ember / veins",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "тлеющий край бумаги",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ember / edge",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "летящие угольки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ember / sparks",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "осыпающийся пепел",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ember / ash",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дрожание воздуха над огнём",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ember / shimmer",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js"
@@ -9637,31 +9734,62 @@
         "items": [
           {
             "term": "пылинки в луче света",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "dust / beam",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пыль из-под ног",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "dust / foot",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дорожная пыль за машиной",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "dust / road",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "песчаный вихрь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "dust / vortex",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "позёмка из песка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "dust / drift",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "оседающий налёт",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "dust / deposit",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../effect-animation/air/dust/README.md"
+          "../effect-animation/air/dust/README.md",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "particles/billboards/three-js/examples/webgl_points_billboards.html",
@@ -10070,32 +10198,63 @@
         "items": [
           {
             "term": "морозный узор на стекле",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ice / frost",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "нарастающие кристаллы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ice / crystal",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "трещины во льду",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ice / crack",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ледяная крошка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ice / chips",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "тающая кромка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ice / melt",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "капли с сосульки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "ice / drip",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
-          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": []
       },
@@ -10347,33 +10506,64 @@
         "items": [
           {
             "term": "солнечный столб в тумане",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glowSample / sun",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "луч через жалюзи",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glowSample / blinds",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ореол вокруг лампы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glowSample / halo",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "контровой свет по силуэту",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glowSample / rim",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рассеянное свечение",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glowSample / diffuse",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "светящийся контур",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glowSample / outline",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "../effect-animation/light-and-stars/light-spots/README.md",
           "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
-          "shaders/outline/three-js/examples/webgl_postprocessing_outline.html"
+          "shaders/outline/three-js/examples/webgl_postprocessing_outline.html",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js"
@@ -10831,37 +11021,73 @@
         "items": [
           {
             "term": "фрактальные деревья",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "treeBranches",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "аттракторы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lorenz",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "спирографы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spiro",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "муаровые полосы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mathematical / moire",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "калейдоскопы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mathematical / kaleido",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "узоры реакции и диффузии",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "reactionStep",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "контурные линии рельефа",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mathematical / contour",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
-          "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
+          "geometry/particle-waves/three-js/examples/webgl_points_waves.html",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js",
@@ -11002,35 +11228,71 @@
         "items": [
           {
             "term": "дыхание стоя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / breath",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "переминание с ноги на ногу",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / weight",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "посадка на стул",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / sit",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "подъём со стула",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / stand",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "покачивание ног сидя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / swing",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "опора на перила",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / rail",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "удержание равновесия",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pose / balance",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../human-animation/manifest.json"
+          "../human-animation/manifest.json",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
@@ -11168,37 +11430,73 @@
         "items": [
           {
             "term": "запаздывание прядей при повороте",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / hair",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "колебание бороды",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / beard",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "движение длинной шерсти",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / fur",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "раскрытие маховых перьев",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / feather",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "складки рукава",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / sleeve",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "раскачивание подола",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / hem",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "движение шарфа",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flexible / scarf",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-          "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html"
+          "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js"
@@ -11475,41 +11773,82 @@
         "items": [
           {
             "term": "кожа человека",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / skin",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бархат",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / velvet",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шерстяная ткань",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / wool",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шёлк",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / silk",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мех",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / fur",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "древесная кора",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / bark",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мох",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / moss",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "влажная земля",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "softMaterial / soil",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
           "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
-          "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html"
+          "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": [
           "materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js"
@@ -12292,36 +12631,72 @@
         "items": [
           {
             "term": "прорисовка букв",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / draw",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "появление по слогам",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / syllable",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "караоке-подсветка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / karaoke",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "кинетическая типографика",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / kinetic",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бегущий блик по надписи",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / shine",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "объёмные буквы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / extrude",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "подпрыгивание букв в ритм",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "textMotion / bounce",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
-          "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html"
+          "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": []
       },
@@ -13958,45 +14333,91 @@
         "items": [
           {
             "term": "осциллограммы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / wave",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "спектрограммы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / spectrogram",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "спектральные ленты",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / ribbon",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "радиальные спектры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / radial",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "частотные тоннели",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / tunnel",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "стереоволны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / stereo",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "басовые импульсы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / bass",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ритмические сетки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / grid",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "звуковой рельеф",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicForm / relief",
+            "sources": [
+              "project-examples/animation-and-materials.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
-          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
+          "project-examples/animation-and-materials.mjs"
         ],
         "candidateReferences": []
       }
@@ -14014,7 +14435,9 @@
       "project-examples/physical-motion.mjs",
       "project-examples/test-physical-motion.mjs",
       "project-examples/scene-geometry.mjs",
-      "project-examples/test-scene-geometry.mjs"
+      "project-examples/test-scene-geometry.mjs",
+      "project-examples/animation-and-materials.mjs",
+      "project-examples/test-animation-and-materials.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -14051,8 +14474,20 @@
       "F47",
       "F53",
       "F63",
-      "F84"
+      "F84",
+      "D06",
+      "D08",
+      "F08",
+      "F15",
+      "F22",
+      "F27",
+      "F35",
+      "F39",
+      "F43",
+      "F48",
+      "F62",
+      "F88"
     ],
-    "isolatedAssertions": 6621
+    "isolatedAssertions": 12329
   }
 }
