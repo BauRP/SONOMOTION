@@ -7872,7 +7872,8 @@ function spectrumRingPlan(count){
  return plan;
 }
 function spectrumLayer(c,s,a,w,h,col){
- const count=Math.floor(clamp(a.count??(a.type==='ring'?64:48),8,128)),v=spectrumLevels(s,a.spectrum,count,!!a.mirror);
+ const count=Math.floor(clamp(a.count??(a.type==='ring'?64:48),8,128));
+ return withSpectrumLevels(s,a.spectrum,count,!!a.mirror,v=>{
  if(a.type==='ring'){
   // An explicitly requested physical ratio describes the base ellipse.
   // Without it retain the historical inscribed circular ring.
@@ -7885,6 +7886,7 @@ function spectrumLayer(c,s,a,w,h,col){
   const step=w/count,gap=a.spectrum.gap??.35,reach=a.spectrum.reach??1;
   for(let i=0;i<count;i++){const bh=Math.max(1,v[i]*h*reach),bw=Math.max(1,step*(1-gap));rect(c,-w/2+i*step+(step-bw)/2,-bh,bw,a.mirror?bh*2:bh,col);}
  }
+ });
 }
 // Fit a fixed physical aspect inside the declared layer rectangle.
 export function layerSize(a,w,h){

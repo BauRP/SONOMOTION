@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и восемь групп оригинальных примеров имеют полное соответствие пунктов программному материалу (этап 2, не полный художественный комплект). Новые сторонние кандидаты не считаются подтверждёнными подэффектами. D01–D10 получили рабочую декомпозицию, не новое ТЗ. [Оригинальные примеры](project-examples/README.md).
+F50 и 16 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 106/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -168,11 +168,11 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [segment.py](music-and-equalizers/phrases/librosa/librosa/segment.py).
 
-- нарастание света: не сопоставлен.
-- накопление частиц: не сопоставлен.
-- раскрытие сцены на дропе: не сопоставлен.
-- смена палитры между куплетом и припевом: не сопоставлен.
-- затухание на паузе: не сопоставлен.
+- нарастание света: сопоставлен — phraseFrame / light; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- накопление частиц: сопоставлен — phraseFrame / particles; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- раскрытие сцены на дропе: сопоставлен — phraseFrame / reveal; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- смена палитры между куплетом и припевом: сопоставлен — phraseFrame / paletteMix; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- затухание на паузе: сопоставлен — phraseFrame / opacity; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F06 Музыкальная техника
 
@@ -192,13 +192,13 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [README.md](../effect-animation/fire-and-sparks/fire/README.md).
 
-- огонь свечи: не сопоставлен.
-- пламя факела: не сопоставлен.
-- языки костра: не сопоставлен.
-- газовое пламя: не сопоставлен.
-- огненная струя: не сопоставлен.
-- огненное кольцо: не сопоставлен.
-- бегущая кромка огня: не сопоставлен.
+- огонь свечи: сопоставлен — flameGeometry / candle; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- пламя факела: сопоставлен — flameGeometry / torch; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- языки костра: сопоставлен — flameGeometry / campfire; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- газовое пламя: сопоставлен — flameGeometry / gas; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- огненная струя: сопоставлен — flameGeometry / jet; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- огненное кольцо: сопоставлен — flameGeometry / ring; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- бегущая кромка огня: сопоставлен — flameGeometry / edge; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F08 Тление и жар
 
@@ -219,12 +219,12 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [README.md](../effect-animation/fire-and-sparks/sparks/README.md).
 
-- веер сварочных искр: не сопоставлен.
-- искры от трения металла: не сопоставлен.
-- одиночные отскоки от пола: не сопоставлен.
-- искровой фонтан: не сопоставлен.
-- бенгальский огонь: не сопоставлен.
-- затухающие искровые следы: не сопоставлен.
+- веер сварочных искр: сопоставлен — sparksGeometry / weld; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- искры от трения металла: сопоставлен — sparksGeometry / friction; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- одиночные отскоки от пола: сопоставлен — sparksGeometry / bounce; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- искровой фонтан: сопоставлен — sparksGeometry / fountain; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- бенгальский огонь: сопоставлен — sparksGeometry / sparkler; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- затухающие искровые следы: сопоставлен — sparksGeometry / trail; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F10 Молнии и разряды
 
@@ -271,13 +271,13 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [README.md](../effect-animation/air/smoke/README.md).
 
-- тонкая струйка от свечи: не сопоставлен.
-- клубы дыма: не сопоставлен.
-- дымовое кольцо: не сопоставлен.
-- цветной сценический дым: не сопоставлен.
-- пар из трубы: не сопоставлен.
-- пар над кружкой: не сопоставлен.
-- дыхание на морозе: не сопоставлен.
+- тонкая струйка от свечи: сопоставлен — vaporGeometry / wick; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- клубы дыма: сопоставлен — vaporGeometry / cloud; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- дымовое кольцо: сопоставлен — vaporGeometry / ring; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- цветной сценический дым: сопоставлен — vaporGeometry / stage; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- пар из трубы: сопоставлен — vaporGeometry / pipe; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- пар над кружкой: сопоставлен — vaporGeometry / cup; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- дыхание на морозе: сопоставлен — vaporGeometry / breath; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F14 Туман и дымка
 
@@ -352,13 +352,13 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [sketch.js](physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js), [webgl_shaders_ocean.html](physics/ocean/three-js/examples/webgl_shaders_ocean.html).
 
-- круги от капель: не сопоставлен.
-- мелкая рябь: не сопоставлен.
-- перекрёстные волны: не сопоставлен.
-- озёрная зыбь: не сопоставлен.
-- морской прибой: не сопоставлен.
-- пена на гребне: не сопоставлен.
-- след за лодкой: не сопоставлен.
+- круги от капель: сопоставлен — waterSurface / drop; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- мелкая рябь: сопоставлен — waterSurface / ripple; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- перекрёстные волны: сопоставлен — waterSurface / cross; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- озёрная зыбь: сопоставлен — waterSurface / lake; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- морской прибой: сопоставлен — waterSurface / surf; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- пена на гребне: сопоставлен — waterSurface / foam; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- след за лодкой: сопоставлен — waterSurface / wake; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F20 Течение и брызги
 
@@ -428,13 +428,13 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
 
-- неоновая трубка: не сопоставлен.
-- светодиодная лента: не сопоставлен.
-- лампа накаливания: не сопоставлен.
-- мигающая вывеска: не сопоставлен.
-- автомобильные фары: не сопоставлен.
-- вращающийся маяк: не сопоставлен.
-- свет из окна: не сопоставлен.
+- неоновая трубка: сопоставлен — lightGeometry / neon; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- светодиодная лента: сопоставлен — lightGeometry / led; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- лампа накаливания: сопоставлен — lightGeometry / bulb; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- мигающая вывеска: сопоставлен — lightGeometry / sign; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- автомобильные фары: сопоставлен — lightGeometry / headlights; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- вращающийся маяк: сопоставлен — lightGeometry / beacon; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- свет из окна: сопоставлен — lightGeometry / window; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F26 Сценический свет
 
@@ -520,11 +520,11 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
 
-- сборка портрета из точек: не сопоставлен.
-- распад силуэта: не сопоставлен.
-- формирование букв: не сопоставлен.
-- перетекание одной фигуры в другую: не сопоставлен.
-- осыпание по контуру: не сопоставлен.
+- сборка портрета из точек: сопоставлен — morphGeometry / portrait; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- распад силуэта: сопоставлен — morphGeometry / break; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- формирование букв: сопоставлен — morphGeometry / letters; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- перетекание одной фигуры в другую: сопоставлен — morphGeometry / morph; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- осыпание по контуру: сопоставлен — morphGeometry / edge; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F33 Шлейфы и ленты
 
@@ -863,11 +863,11 @@ F50 и восемь групп оригинальных примеров име�
 
 Сохранённые материалы: [webgl_materials_cubemap_dynamic.html](environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html), [webgl_materials_envmaps.html](environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html).
 
-- параллакс города: не сопоставлен.
-- дальние горные гряды: не сопоставлен.
-- облака на разных высотах: не сопоставлен.
-- проезжающий пейзаж за окном: не сопоставлен.
-- панорама окружения на 360 градусов: не сопоставлен.
+- параллакс города: сопоставлен — backgroundPose / city; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- дальние горные гряды: сопоставлен — backgroundPose / mountains; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- облака на разных высотах: сопоставлен — backgroundPose / clouds; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- проезжающий пейзаж за окном: сопоставлен — backgroundPose / window; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
+- панорама окружения на 360 градусов: сопоставлен — backgroundPose / panorama; [environment-geometry.mjs](project-examples/environment-geometry.mjs).
 
 ## F58 Движения камеры
 

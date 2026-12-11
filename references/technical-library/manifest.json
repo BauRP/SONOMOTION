@@ -2880,9 +2880,9 @@
       "total": 98,
       "percent": 100
     },
-    "cycleNewCode": 40,
+    "cycleNewCode": 0,
     "cycleNewLicenses": 0,
-    "cycleSourceBytes": 232779,
+    "cycleSourceBytes": 0,
     "auditCorrectionGroups": 0,
     "newlyCoveredByNewCode": 0
   },
@@ -3323,10 +3323,58 @@
       "details": "нарастание света, накопление частиц, раскрытие сцены на дропе, смена палитры между куплетом и припевом, затухание на паузе.",
       "previous": [],
       "sources": [
-        "music-and-equalizers/phrases/librosa/librosa/segment.py"
+        "music-and-equalizers/phrases/librosa/librosa/segment.py",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "нарастание света",
+          "status": "source-mapped",
+          "slot": "phraseFrame / light",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "накопление частиц",
+          "status": "source-mapped",
+          "slot": "phraseFrame / particles",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "раскрытие сцены на дропе",
+          "status": "source-mapped",
+          "slot": "phraseFrame / reveal",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "смена палитры между куплетом и припевом",
+          "status": "source-mapped",
+          "slot": "phraseFrame / paletteMix",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "затухание на паузе",
+          "status": "source-mapped",
+          "slot": "phraseFrame / opacity",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F06",
@@ -3353,10 +3401,76 @@
         "../effect-animation/fire-and-sparks/fire/README.md"
       ],
       "sources": [
-        "../effect-animation/fire-and-sparks/fire/README.md"
+        "../effect-animation/fire-and-sparks/fire/README.md",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "огонь свечи",
+          "status": "source-mapped",
+          "slot": "flameGeometry / candle",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пламя факела",
+          "status": "source-mapped",
+          "slot": "flameGeometry / torch",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "языки костра",
+          "status": "source-mapped",
+          "slot": "flameGeometry / campfire",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "газовое пламя",
+          "status": "source-mapped",
+          "slot": "flameGeometry / gas",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "огненная струя",
+          "status": "source-mapped",
+          "slot": "flameGeometry / jet",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "огненное кольцо",
+          "status": "source-mapped",
+          "slot": "flameGeometry / ring",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "бегущая кромка огня",
+          "status": "source-mapped",
+          "slot": "flameGeometry / edge",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F08",
@@ -3379,10 +3493,67 @@
         "../effect-animation/fire-and-sparks/sparks/README.md"
       ],
       "sources": [
-        "../effect-animation/fire-and-sparks/sparks/README.md"
+        "../effect-animation/fire-and-sparks/sparks/README.md",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "веер сварочных искр",
+          "status": "source-mapped",
+          "slot": "sparksGeometry / weld",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "искры от трения металла",
+          "status": "source-mapped",
+          "slot": "sparksGeometry / friction",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "одиночные отскоки от пола",
+          "status": "source-mapped",
+          "slot": "sparksGeometry / bounce",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "искровой фонтан",
+          "status": "source-mapped",
+          "slot": "sparksGeometry / fountain",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "бенгальский огонь",
+          "status": "source-mapped",
+          "slot": "sparksGeometry / sparkler",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "затухающие искровые следы",
+          "status": "source-mapped",
+          "slot": "sparksGeometry / trail",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F10",
@@ -3433,10 +3604,76 @@
         "../effect-animation/air/smoke/README.md"
       ],
       "sources": [
-        "../effect-animation/air/smoke/README.md"
+        "../effect-animation/air/smoke/README.md",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "тонкая струйка от свечи",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / wick",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "клубы дыма",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / cloud",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "дымовое кольцо",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / ring",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "цветной сценический дым",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / stage",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пар из трубы",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / pipe",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пар над кружкой",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / cup",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "дыхание на морозе",
+          "status": "source-mapped",
+          "slot": "vaporGeometry / breath",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F14",
@@ -3515,10 +3752,76 @@
         "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
         "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
         "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
-        "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
+        "physics/ocean/three-js/examples/webgl_shaders_ocean.html",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "круги от капель",
+          "status": "source-mapped",
+          "slot": "waterSurface / drop",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "мелкая рябь",
+          "status": "source-mapped",
+          "slot": "waterSurface / ripple",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "перекрёстные волны",
+          "status": "source-mapped",
+          "slot": "waterSurface / cross",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "озёрная зыбь",
+          "status": "source-mapped",
+          "slot": "waterSurface / lake",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "морской прибой",
+          "status": "source-mapped",
+          "slot": "waterSurface / surf",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пена на гребне",
+          "status": "source-mapped",
+          "slot": "waterSurface / foam",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "след за лодкой",
+          "status": "source-mapped",
+          "slot": "waterSurface / wake",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F20",
@@ -3593,10 +3896,76 @@
       "previous": [],
       "sources": [
         "lighting/point-lights/three-js/src/lights/PointLight.js",
-        "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+        "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "неоновая трубка",
+          "status": "source-mapped",
+          "slot": "lightGeometry / neon",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "светодиодная лента",
+          "status": "source-mapped",
+          "slot": "lightGeometry / led",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "лампа накаливания",
+          "status": "source-mapped",
+          "slot": "lightGeometry / bulb",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "мигающая вывеска",
+          "status": "source-mapped",
+          "slot": "lightGeometry / sign",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "автомобильные фары",
+          "status": "source-mapped",
+          "slot": "lightGeometry / headlights",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "вращающийся маяк",
+          "status": "source-mapped",
+          "slot": "lightGeometry / beacon",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "свет из окна",
+          "status": "source-mapped",
+          "slot": "lightGeometry / window",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F26",
@@ -3821,10 +4190,58 @@
       "details": "сборка портрета из точек, распад силуэта, формирование букв, перетекание одной фигуры в другую, осыпание по контуру.",
       "previous": [],
       "sources": [
-        "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "сборка портрета из точек",
+          "status": "source-mapped",
+          "slot": "morphGeometry / portrait",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "распад силуэта",
+          "status": "source-mapped",
+          "slot": "morphGeometry / break",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "формирование букв",
+          "status": "source-mapped",
+          "slot": "morphGeometry / letters",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "перетекание одной фигуры в другую",
+          "status": "source-mapped",
+          "slot": "morphGeometry / morph",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "осыпание по контуру",
+          "status": "source-mapped",
+          "slot": "morphGeometry / edge",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F33",
@@ -4288,10 +4705,58 @@
       "previous": [],
       "sources": [
         "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
-        "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
+        "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html",
+        "project-examples/environment-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "параллакс города",
+          "status": "source-mapped",
+          "slot": "backgroundPose / city",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "дальние горные гряды",
+          "status": "source-mapped",
+          "slot": "backgroundPose / mountains",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "облака на разных высотах",
+          "status": "source-mapped",
+          "slot": "backgroundPose / clouds",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "проезжающий пейзаж за окном",
+          "status": "source-mapped",
+          "slot": "backgroundPose / window",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "панорама окружения на 360 градусов",
+          "status": "source-mapped",
+          "slot": "backgroundPose / panorama",
+          "sources": [
+            "project-examples/environment-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F58",
@@ -4818,7 +5283,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -4826,7 +5291,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -5001,7 +5466,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -5009,7 +5474,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -5054,14 +5519,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
+    "lastCycle": "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "67591636a484aa4d4a3a26d8f364f60cb70df28f",
+    "baseCommit": "bdc0bcfbc66c6b7a534dc8d7b721b0eb99a215a4",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -5077,9 +5542,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 107,
+      "passed": 115,
       "total": 392,
-      "percent": 27.3,
+      "percent": 29.3,
       "completeGroups": 0
     },
     "optimization": {
@@ -5091,9 +5556,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 117,
+      "passed": 125,
       "total": 432,
-      "percent": 27.1,
+      "percent": 28.9,
       "completeGroups": 0
     },
     "directions": [
@@ -5110,41 +5575,23 @@
         "number": 2,
         "name": "Музыка и эквалайзеры",
         "groups": 6,
-        "passed": 10,
+        "passed": 11,
         "total": 24,
-        "percent": 41.7,
+        "percent": 45.8,
         "completeGroups": 0
       },
       {
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 6,
+        "passed": 8,
         "total": 24,
-        "percent": 25,
+        "percent": 33.3,
         "completeGroups": 0
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
-        "groups": 6,
-        "passed": 6,
-        "total": 24,
-        "percent": 25,
-        "completeGroups": 0
-      },
-      {
-        "number": 5,
-        "name": "Вода, лёд, жидкости и краски",
-        "groups": 6,
-        "passed": 6,
-        "total": 24,
-        "percent": 25,
-        "completeGroups": 0
-      },
-      {
-        "number": 6,
-        "name": "Свет, тени, отражения и цвет",
         "groups": 6,
         "passed": 7,
         "total": 24,
@@ -5152,12 +5599,30 @@
         "completeGroups": 0
       },
       {
+        "number": 5,
+        "name": "Вода, лёд, жидкости и краски",
+        "groups": 6,
+        "passed": 7,
+        "total": 24,
+        "percent": 29.2,
+        "completeGroups": 0
+      },
+      {
+        "number": 6,
+        "name": "Свет, тени, отражения и цвет",
+        "groups": 6,
+        "passed": 8,
+        "total": 24,
+        "percent": 33.3,
+        "completeGroups": 0
+      },
+      {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 9,
+        "passed": 10,
         "total": 28,
-        "percent": 32.1,
+        "percent": 35.7,
         "completeGroups": 0
       },
       {
@@ -5182,9 +5647,9 @@
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 5,
+        "passed": 6,
         "total": 20,
-        "percent": 25,
+        "percent": 30,
         "completeGroups": 0
       },
       {
@@ -5505,16 +5970,17 @@
         "name": "Реакция на музыкальную фразу",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "music-and-equalizers/phrases/librosa/librosa/segment.py"
+          "music-and-equalizers/phrases/librosa/librosa/segment.py",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F06",
@@ -5543,16 +6009,17 @@
         "name": "Пламя",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../effect-animation/fire-and-sparks/fire/README.md"
+          "../effect-animation/fire-and-sparks/fire/README.md",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F08",
@@ -5577,16 +6044,17 @@
         "name": "Искры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../effect-animation/fire-and-sparks/sparks/README.md"
+          "../effect-animation/fire-and-sparks/sparks/README.md",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F10",
@@ -5649,16 +6117,17 @@
         "name": "Дым и пар",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../effect-animation/air/smoke/README.md"
+          "../effect-animation/air/smoke/README.md",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F14",
@@ -5756,19 +6225,20 @@
         "name": "Поверхность воды",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
           "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
-          "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
+          "physics/ocean/three-js/examples/webgl_shaders_ocean.html",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F20",
@@ -5866,17 +6336,18 @@
         "name": "Источники света",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "lighting/point-lights/three-js/src/lights/PointLight.js",
-          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F26",
@@ -5996,16 +6467,17 @@
         "name": "Превращения из частиц",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F33",
@@ -6459,17 +6931,18 @@
         "name": "Многослойные фоны",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
-          "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
+          "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html",
+          "project-examples/environment-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
       },
       {
         "id": "F58",
@@ -7066,7 +7539,8 @@
           "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц.",
           "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
           "web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
-          "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured."
+          "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
+          "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -7188,7 +7662,8 @@
         "evidence": [
           "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц.",
           "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
-          "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured."
+          "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
+          "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -7215,7 +7690,7 @@
   },
   "subeffectAudit": {
     "date": "2026-12-11",
-    "definition": "Кандидаты не равны покрытию. F50 и 8 групп проектных примеров имеют полное адресное соответствие, не полный комплект. Декомпозиция D01–D10 рабочая, не новое ТЗ.",
+    "definition": "Адресные программные соответствия, не полные комплекты. D01–D10 рабочая декомпозиция, не новое ТЗ.",
     "file": "SUBEFFECTS.md",
     "groups": [
       {
@@ -7915,27 +8390,53 @@
         "items": [
           {
             "term": "нарастание света",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "phraseFrame / light",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "накопление частиц",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "phraseFrame / particles",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "раскрытие сцены на дропе",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "phraseFrame / reveal",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "смена палитры между куплетом и припевом",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "phraseFrame / paletteMix",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "затухание на паузе",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "phraseFrame / opacity",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "music-and-equalizers/phrases/librosa/librosa/segment.py"
+          "music-and-equalizers/phrases/librosa/librosa/segment.py",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": [
           "music-and-equalizers/decomposition/librosa/librosa/decompose.py"
@@ -7999,35 +8500,71 @@
         "items": [
           {
             "term": "огонь свечи",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / candle",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пламя факела",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / torch",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "языки костра",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / campfire",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "газовое пламя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / gas",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "огненная струя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / jet",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "огненное кольцо",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / ring",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бегущая кромка огня",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flameGeometry / edge",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../effect-animation/fire-and-sparks/fire/README.md"
+          "../effect-animation/fire-and-sparks/fire/README.md",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -8075,31 +8612,62 @@
         "items": [
           {
             "term": "веер сварочных искр",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "sparksGeometry / weld",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "искры от трения металла",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "sparksGeometry / friction",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "одиночные отскоки от пола",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "sparksGeometry / bounce",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "искровой фонтан",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "sparksGeometry / fountain",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бенгальский огонь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "sparksGeometry / sparkler",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "затухающие искровые следы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "sparksGeometry / trail",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../effect-animation/fire-and-sparks/sparks/README.md"
+          "../effect-animation/fire-and-sparks/sparks/README.md",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": [
           "particles/billboards/three-js/examples/webgl_points_billboards.html",
@@ -8229,35 +8797,71 @@
         "items": [
           {
             "term": "тонкая струйка от свечи",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / wick",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "клубы дыма",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / cloud",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дымовое кольцо",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / ring",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "цветной сценический дым",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / stage",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пар из трубы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / pipe",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пар над кружкой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / cup",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дыхание на морозе",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "vaporGeometry / breath",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../effect-animation/air/smoke/README.md"
+          "../effect-animation/air/smoke/README.md",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": [
           "particles/billboards/three-js/examples/webgl_points_billboards.html"
@@ -8477,38 +9081,74 @@
         "items": [
           {
             "term": "круги от капель",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / drop",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мелкая рябь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / ripple",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "перекрёстные волны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / cross",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "озёрная зыбь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / lake",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "морской прибой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / surf",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пена на гребне",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / foam",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "след за лодкой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waterSurface / wake",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
           "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
-          "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
+          "physics/ocean/three-js/examples/webgl_shaders_ocean.html",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": [
           "physics/water-flow/three-js/examples/jsm/objects/Water2.js",
@@ -8726,36 +9366,72 @@
         "items": [
           {
             "term": "неоновая трубка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / neon",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "светодиодная лента",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / led",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лампа накаливания",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / bulb",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мигающая вывеска",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / sign",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "автомобильные фары",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / headlights",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вращающийся маяк",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / beacon",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "свет из окна",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightGeometry / window",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "lighting/point-lights/three-js/src/lights/PointLight.js",
-          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -9080,27 +9756,53 @@
         "items": [
           {
             "term": "сборка портрета из точек",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "morphGeometry / portrait",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "распад силуэта",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "morphGeometry / break",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "формирование букв",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "morphGeometry / letters",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "перетекание одной фигуры в другую",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "morphGeometry / morph",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "осыпание по контуру",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "morphGeometry / edge",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": [
           "particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js"
@@ -10237,28 +10939,54 @@
         "items": [
           {
             "term": "параллакс города",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "backgroundPose / city",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дальние горные гряды",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "backgroundPose / mountains",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "облака на разных высотах",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "backgroundPose / clouds",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "проезжающий пейзаж за окном",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "backgroundPose / window",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "панорама окружения на 360 градусов",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "backgroundPose / panorama",
+            "sources": [
+              "project-examples/environment-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
-          "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
+          "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html",
+          "project-examples/environment-geometry.mjs"
         ],
         "candidateReferences": [
           "environment/panorama/three-js/examples/webgl_panorama_equirectangular.html"
@@ -12058,7 +12786,9 @@
       "project-examples/audio-geometry.mjs",
       "project-examples/motion-geometry.mjs",
       "project-examples/color-effects.mjs",
-      "project-examples/test.mjs"
+      "project-examples/test.mjs",
+      "project-examples/environment-geometry.mjs",
+      "project-examples/test-environment.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -12069,8 +12799,16 @@
       "F30",
       "F31",
       "F33",
-      "F58"
+      "F58",
+      "F05",
+      "F07",
+      "F09",
+      "F13",
+      "F19",
+      "F25",
+      "F32",
+      "F57"
     ],
-    "isolatedAssertions": 81
+    "isolatedAssertions": 715
   }
 }
