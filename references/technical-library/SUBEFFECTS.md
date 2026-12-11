@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 82 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 636/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 91 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 734/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -818,30 +818,30 @@ F50 и 82 группы оригинальных примеров имеют по
 
 Кандидаты для изучения: [webgl_panorama_equirectangular.html](environment/panorama/three-js/examples/webgl_panorama_equirectangular.html), [webgl_loader_gltf.html](environment/gltf/three-js/examples/webgl_loader_gltf.html).
 
-Сохранённые материалы: [RoomEnvironment.js](environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js), [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html).
+Сохранённые материалы: [RoomEnvironment.js](environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js), [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- музыкальная студия: не сопоставлен.
-- комната у окна: не сопоставлен.
-- офис ночью: не сопоставлен.
-- клубная сцена: не сопоставлен.
-- мастерская: не сопоставлен.
-- промышленный коридор: не сопоставлен.
-- машинный зал: не сопоставлен.
-- кабина автомобиля: не сопоставлен.
+- музыкальная студия: сопоставлен — interior / studio; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- комната у окна: сопоставлен — interior / window; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- офис ночью: сопоставлен — interior / office; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- клубная сцена: сопоставлен — interior / club; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- мастерская: сопоставлен — interior / workshop; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- промышленный коридор: сопоставлен — interior / corridor; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- машинный зал: сопоставлен — interior / machine; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- кабина автомобиля: сопоставлен — interior / car; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F55 Природные сцены
 
 Кандидаты для изучения: [HemisphereLight.js](lighting/hemisphere/three-js/src/lights/HemisphereLight.js).
 
-Сохранённые материалы: [webgl_geometry_terrain.html](environment/terrain/three-js/examples/webgl_geometry_terrain.html), [webgl_geometry_minecraft.html](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html), [webgl_geometry_terrain_raycast.html](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html).
+Сохранённые материалы: [webgl_geometry_terrain.html](environment/terrain/three-js/examples/webgl_geometry_terrain.html), [webgl_geometry_minecraft.html](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html), [webgl_geometry_terrain_raycast.html](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- горное озеро: не сопоставлен.
-- лесная поляна: не сопоставлен.
-- заснеженный лес: не сопоставлен.
-- тропический берег: не сопоставлен.
-- пустынные дюны: не сопоставлен.
-- скалистое побережье: не сопоставлен.
-- деревянный пирс: не сопоставлен.
+- горное озеро: сопоставлен — landscape / lake; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- лесная поляна: сопоставлен — landscape / meadow; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- заснеженный лес: сопоставлен — landscape / snowForest; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- тропический берег: сопоставлен — landscape / tropical; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- пустынные дюны: сопоставлен — landscape / dunes; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- скалистое побережье: сопоставлен — landscape / cliffs; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- деревянный пирс: сопоставлен — landscape / pier; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F56 Космос
 
@@ -1024,20 +1024,20 @@ F50 и 82 группы оригинальных примеров имеют по
 
 ## F68 Холод
 
-Сохранённые материалы: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js).
+Сохранённые материалы: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- лёд: не сопоставлен.
-- иней: не сопоставлен.
-- изморозь: не сопоставлен.
-- сосульки: не сопоставлен.
-- град: не сопоставлен.
-- наледь: не сопоставлен.
-- ледяные узоры: не сопоставлен.
-- ледяные иглы: не сопоставлен.
-- льдины: не сопоставлен.
-- ледяная крошка: не сопоставлен.
-- шуга: не сопоставлен.
-- лавины: не сопоставлен.
+- лёд: сопоставлен — cold / ice; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- иней: сопоставлен — cold / frost; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- изморозь: сопоставлен — cold / rime; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- сосульки: сопоставлен — cold / icicle; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- град: сопоставлен — cold / hail; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- наледь: сопоставлен — cold / glaze; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- ледяные узоры: сопоставлен — cold / pattern; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- ледяные иглы: сопоставлен — cold / needle; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- льдины: сопоставлен — cold / floe; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- ледяная крошка: сопоставлен — cold / chips; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- шуга: сопоставлен — cold / slush; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- лавины: сопоставлен — cold / avalanche; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F69 Жар и тление
 
@@ -1085,93 +1085,93 @@ F50 и 82 группы оригинальных примеров имеют по
 
 ## F72 Разрушение
 
-Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
+Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- трещины: не сопоставлен.
-- разломы: не сопоставлен.
-- сколы: не сопоставлен.
-- осколки: не сопоставлен.
-- обломки: не сопоставлен.
-- обвалы: не сопоставлен.
-- вмятины: не сопоставлен.
-- разрывы: не сопоставлен.
-- расслоение: не сопоставлен.
-- крошение: не сопоставлен.
-- осыпание: не сопоставлен.
+- трещины: сопоставлен — fracture / crack; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- разломы: сопоставлен — fracture / fault; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- сколы: сопоставлен — fracture / chip; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- осколки: сопоставлен — fracture / shard; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- обломки: сопоставлен — fracture / fragment; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- обвалы: сопоставлен — fracture / collapse; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- вмятины: сопоставлен — fracture / dent; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- разрывы: сопоставлен — fracture / tear; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- расслоение: сопоставлен — fracture / layers; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- крошение: сопоставлен — fracture / crumble; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- осыпание: сопоставлен — fracture / shed; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F73 Растения
 
 Кандидаты для изучения: [sketch.js](procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js), [sketch.js](procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js).
 
-Сохранённые материалы: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html).
+Сохранённые материалы: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- трава: не сопоставлен.
-- камыши: не сопоставлен.
-- колосья: не сопоставлен.
-- папоротники: не сопоставлен.
-- ветви: не сопоставлен.
-- кроны: не сопоставлен.
-- листья: не сопоставлен.
-- лепестки: не сопоставлен.
-- бутоны: не сопоставлен.
-- лианы: не сопоставлен.
-- плющ: не сопоставлен.
-- усики: не сопоставлен.
-- корни: не сопоставлен.
-- водоросли: не сопоставлен.
+- трава: сопоставлен — plant / grass; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- камыши: сопоставлен — plant / reed; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- колосья: сопоставлен — plant / wheat; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- папоротники: сопоставлен — plant / fern; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- ветви: сопоставлен — plant / branch; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- кроны: сопоставлен — plant / crown; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- листья: сопоставлен — plant / leaf; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- лепестки: сопоставлен — plant / petal; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- бутоны: сопоставлен — plant / bud; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- лианы: сопоставлен — plant / vine; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- плющ: сопоставлен — plant / ivy; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- усики: сопоставлен — plant / tendril; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- корни: сопоставлен — plant / root; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- водоросли: сопоставлен — plant / algae; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F74 Органические формы
 
 Кандидаты для изучения: [sketch.js](animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js).
 
-Сохранённые материалы: [webgl_geometry_nurbs.html](geometry/organic/three-js/examples/webgl_geometry_nurbs.html), [blob.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js), [sketch.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js).
+Сохранённые материалы: [webgl_geometry_nurbs.html](geometry/organic/three-js/examples/webgl_geometry_nurbs.html), [blob.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js), [sketch.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- кораллы: не сопоставлен.
-- грибница: не сопоставлен.
-- споры: не сопоставлен.
-- пыльца: не сопоставлен.
-- семена: не сопоставлен.
-- пух: не сопоставлен.
-- клетки: не сопоставлен.
-- мембраны: не сопоставлен.
-- колонии: не сопоставлен.
-- щупальца: не сопоставлен.
+- кораллы: сопоставлен — organic / coral; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- грибница: сопоставлен — organic / mycelium; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- споры: сопоставлен — organic / spore; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- пыльца: сопоставлен — organic / pollen; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- семена: сопоставлен — organic / seed; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- пух: сопоставлен — organic / fluff; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- клетки: сопоставлен — organic / cell; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- мембраны: сопоставлен — organic / membrane; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- колонии: сопоставлен — organic / colony; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- щупальца: сопоставлен — organic / tentacle; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F75 Животные и стаи
 
-Сохранённые материалы: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
+Сохранённые материалы: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- стаи птиц: не сопоставлен.
-- косяки рыб: не сопоставлен.
-- рои насекомых: не сопоставлен.
-- бабочки: не сопоставлен.
-- стрекозы: не сопоставлен.
-- мотыльки: не сопоставлен.
-- светлячки: не сопоставлен.
-- медузы: не сопоставлен.
-- скаты: не сопоставлен.
-- змеи: не сопоставлен.
+- стаи птиц: сопоставлен — fauna / flock; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- косяки рыб: сопоставлен — fauna / school; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- рои насекомых: сопоставлен — fauna / swarm; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- бабочки: сопоставлен — fauna / butterfly; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- стрекозы: сопоставлен — fauna / dragonfly; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- мотыльки: сопоставлен — fauna / moth; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- светлячки: сопоставлен — fauna / firefly; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- медузы: сопоставлен — fauna / jellyfish; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- скаты: сопоставлен — fauna / ray; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- змеи: сопоставлен — fauna / snake; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F76 Персонажи
 
 Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js), [webgl_animation_skinning_additive_blending.html](human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html).
 
-Сохранённые материалы: [manifest.json](../human-animation/manifest.json).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- дыхание: не сопоставлен.
-- моргание: не сопоставлен.
-- взгляд: не сопоставлен.
-- мимика: не сопоставлен.
-- артикуляция: не сопоставлен.
-- пение: не сопоставлен.
-- жесты: не сопоставлен.
-- шаги: не сопоставлен.
-- бег: не сопоставлен.
-- прыжки: не сопоставлен.
-- повороты: не сопоставлен.
-- перенос веса: не сопоставлен.
-- покачивание: не сопоставлен.
-- танцы: не сопоставлен.
+- дыхание: сопоставлен — character / breath; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- моргание: сопоставлен — character / blink; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- взгляд: сопоставлен — character / gaze; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- мимика: сопоставлен — character / face; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- артикуляция: сопоставлен — character / speech; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- пение: сопоставлен — character / sing; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- жесты: сопоставлен — character / gesture; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- шаги: сопоставлен — character / walk; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- бег: сопоставлен — character / run; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- прыжки: сопоставлен — character / jump; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- повороты: сопоставлен — character / turn; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- перенос веса: сопоставлен — character / weight; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- покачивание: сопоставлен — character / sway; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- танцы: сопоставлен — character / dance; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F77 Волосы и оперение
 
@@ -1263,20 +1263,20 @@ F50 и 82 группы оригинальных примеров имеют по
 
 Кандидаты для изучения: [Spherical.js](motion-math/spherical/three-js/src/math/Spherical.js).
 
-Сохранённые материалы: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js).
+Сохранённые материалы: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js), [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
-- звёзды: не сопоставлен.
-- созвездия: не сопоставлен.
-- кометы: не сопоставлен.
-- астероиды: не сопоставлен.
-- метеоры: не сопоставлен.
-- планетарные кольца: не сопоставлен.
-- туманности: не сопоставлен.
-- галактики: не сопоставлен.
-- пульсары: не сопоставлен.
-- протуберанцы: не сопоставлен.
-- солнечный ветер: не сопоставлен.
-- аккреционные диски: не сопоставлен.
+- звёзды: сопоставлен — space / star; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- созвездия: сопоставлен — space / constellation; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- кометы: сопоставлен — space / comet; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- астероиды: сопоставлен — space / asteroid; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- метеоры: сопоставлен — space / meteor; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- планетарные кольца: сопоставлен — space / ring; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- туманности: сопоставлен — space / nebula; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- галактики: сопоставлен — space / galaxy; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- пульсары: сопоставлен — space / pulsar; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- протуберанцы: сопоставлен — space / prominence; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- солнечный ветер: сопоставлен — space / solarWind; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+- аккреционные диски: сопоставлен — space / disk; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F83 Превращения материалов
 

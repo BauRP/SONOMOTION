@@ -5825,7 +5825,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -5833,7 +5833,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -6009,7 +6009,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -6017,7 +6017,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -6062,14 +6062,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+    "lastCycle": "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "b897db7658ddd6b645167a7f1221ff516b8fa470",
+    "baseCommit": "9a1b99fa112cf5aa122d421298449a6326595cec",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6085,9 +6085,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 181,
+      "passed": 190,
       "total": 392,
-      "percent": 46.2,
+      "percent": 48.5,
       "completeGroups": 0
     },
     "optimization": {
@@ -6099,9 +6099,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 191,
+      "passed": 200,
       "total": 432,
-      "percent": 44.2,
+      "percent": 46.3,
       "completeGroups": 0
     },
     "directions": [
@@ -6190,9 +6190,9 @@
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 8,
+        "passed": 10,
         "total": 20,
-        "percent": 40,
+        "percent": 50,
         "completeGroups": 0
       },
       {
@@ -6208,9 +6208,9 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 43,
+        "passed": 50,
         "total": 100,
-        "percent": 43,
+        "percent": 50,
         "completeGroups": 0
       },
       {
@@ -7459,17 +7459,18 @@
         "name": "Интерьеры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
-          "environment/interiors/three-js/examples/webgl_mirror.html"
+          "environment/interiors/three-js/examples/webgl_mirror.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F55",
@@ -7477,18 +7478,19 @@
         "name": "Природные сцены",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
           "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
-          "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html"
+          "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F56",
@@ -7726,17 +7728,18 @@
         "name": "Холод",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
-          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F69",
@@ -7801,16 +7804,17 @@
         "name": "Разрушение",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F73",
@@ -7818,16 +7822,17 @@
         "name": "Растения",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F74",
@@ -7835,18 +7840,19 @@
         "name": "Органические формы",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
-          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js"
+          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F75",
@@ -7854,16 +7860,17 @@
         "name": "Животные и стаи",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F76",
@@ -7871,16 +7878,17 @@
         "name": "Персонажи",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../human-animation/manifest.json"
+          "../human-animation/manifest.json",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F77",
@@ -7987,19 +7995,20 @@
         "name": "Космос",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
-          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js",
+          "project-examples/world-and-character-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F83",
@@ -8155,7 +8164,8 @@
           "O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены.",
           "O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены.",
           "O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт.",
-          "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены."
+          "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+          "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -8285,7 +8295,8 @@
           "O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены.",
           "O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены.",
           "O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт.",
-          "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены."
+          "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
+          "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -12883,40 +12894,81 @@
         "items": [
           {
             "term": "музыкальная студия",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / studio",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "комната у окна",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / window",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "офис ночью",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / office",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "клубная сцена",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / club",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мастерская",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / workshop",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "промышленный коридор",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / corridor",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "машинный зал",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / machine",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "кабина автомобиля",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "interior / car",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
-          "environment/interiors/three-js/examples/webgl_mirror.html"
+          "environment/interiors/three-js/examples/webgl_mirror.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": [
           "environment/panorama/three-js/examples/webgl_panorama_equirectangular.html",
@@ -12930,37 +12982,73 @@
         "items": [
           {
             "term": "горное озеро",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / lake",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лесная поляна",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / meadow",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "заснеженный лес",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / snowForest",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "тропический берег",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / tropical",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пустынные дюны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / dunes",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "скалистое побережье",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / cliffs",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "деревянный пирс",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "landscape / pier",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
           "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
-          "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html"
+          "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": [
           "lighting/hemisphere/three-js/src/lights/HemisphereLight.js"
@@ -14092,56 +14180,117 @@
         "items": [
           {
             "term": "лёд",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / ice",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "иней",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / frost",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "изморозь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / rime",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "сосульки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / icicle",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "град",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / hail",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "наледь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / glaze",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ледяные узоры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / pattern",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ледяные иглы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / needle",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "льдины",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / floe",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ледяная крошка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / chips",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шуга",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / slush",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лавины",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cold / avalanche",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
-          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": []
       },
@@ -14452,51 +14601,107 @@
         "items": [
           {
             "term": "трещины",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / crack",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "разломы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / fault",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "сколы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / chip",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "осколки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / shard",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "обломки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / fragment",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "обвалы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / collapse",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вмятины",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / dent",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "разрывы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / tear",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "расслоение",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / layers",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "крошение",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / crumble",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "осыпание",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fracture / shed",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": []
       },
@@ -14507,63 +14712,134 @@
         "items": [
           {
             "term": "трава",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / grass",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "камыши",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / reed",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "колосья",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / wheat",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "папоротники",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / fern",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ветви",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / branch",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "кроны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / crown",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "листья",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / leaf",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лепестки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / petal",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бутоны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / bud",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лианы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / vine",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "плющ",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / ivy",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "усики",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / tendril",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "корни",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / root",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "водоросли",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plant / algae",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": [
           "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
@@ -14577,49 +14853,100 @@
         "items": [
           {
             "term": "кораллы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / coral",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "грибница",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / mycelium",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "споры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / spore",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пыльца",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / pollen",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "семена",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / seed",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пух",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / fluff",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "клетки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / cell",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мембраны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / membrane",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "колонии",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / colony",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "щупальца",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "organic / tentacle",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
-          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js"
+          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": [
           "animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js"
@@ -14632,47 +14959,98 @@
         "items": [
           {
             "term": "стаи птиц",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / flock",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "косяки рыб",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / school",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рои насекомых",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / swarm",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бабочки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / butterfly",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "стрекозы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / dragonfly",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мотыльки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / moth",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "светлячки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / firefly",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "медузы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / jellyfish",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "скаты",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / ray",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "змеи",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fauna / snake",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": []
       },
@@ -14683,63 +15061,134 @@
         "items": [
           {
             "term": "дыхание",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / breath",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "моргание",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / blink",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "взгляд",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / gaze",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мимика",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / face",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "артикуляция",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / speech",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пение",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / sing",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "жесты",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / gesture",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шаги",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / walk",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бег",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / run",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "прыжки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / jump",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "повороты",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / turn",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "перенос веса",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / weight",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "покачивание",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / sway",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "танцы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "character / dance",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../human-animation/manifest.json"
+          "../human-animation/manifest.json",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
@@ -15356,58 +15805,119 @@
         "items": [
           {
             "term": "звёзды",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / star",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "созвездия",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / constellation",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "кометы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / comet",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "астероиды",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / asteroid",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "метеоры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / meteor",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "планетарные кольца",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / ring",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "туманности",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / nebula",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "галактики",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / galaxy",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пульсары",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / pulsar",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "протуберанцы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / prominence",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "солнечный ветер",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / solarWind",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "аккреционные диски",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "space / disk",
+            "sources": [
+              "project-examples/world-and-character-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
-          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js",
+          "project-examples/world-and-character-motion.mjs"
         ],
         "candidateReferences": [
           "motion-math/spherical/three-js/src/math/Spherical.js"
@@ -16140,7 +16650,9 @@
       "project-examples/actors-and-surfaces.mjs",
       "project-examples/test-actors-and-surfaces.mjs",
       "project-examples/material-and-flex-motion.mjs",
-      "project-examples/test-material-and-flex-motion.mjs"
+      "project-examples/test-material-and-flex-motion.mjs",
+      "project-examples/world-and-character-motion.mjs",
+      "project-examples/test-world-and-character-motion.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -16225,8 +16737,17 @@
       "F77",
       "F78",
       "F79",
-      "F83"
+      "F83",
+      "F54",
+      "F55",
+      "F68",
+      "F72",
+      "F73",
+      "F74",
+      "F75",
+      "F76",
+      "F82"
     ],
-    "isolatedAssertions": 40363
+    "isolatedAssertions": 50053
   }
 }
