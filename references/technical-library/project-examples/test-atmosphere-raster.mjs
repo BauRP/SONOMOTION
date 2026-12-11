@@ -10,4 +10,15 @@ for(const [w,h] of [[64,36],[36,64],[48,48],[40,50]]){
  }
  ok(eq(rgba,snap),'source unchanged');
 }
+for(const [w,h] of [[1,1],[1,17],[17,1]]){
+ const rgba=Uint8ClampedArray.from({length:w*h*4},(_,i)=>i%4===3?255:117);
+ for(const [g,modes] of Object.entries(atmosphereModes))for(const mode of modes){
+  const opts={time:.35,seed:7,rgba},a=renderAtmosphere(g,mode,w,h,opts),b=renderAtmosphere(g,mode,w,h,opts);
+  ok(a.length===rgba.length&&eq(a,b),g+mode+' single axis shape/determinism');
+  if(g==='F29'||g==='F61'||g==='F11'&&mode==='distortion'){
+   ok(a.every((v,i)=>i%4===3||a[i-i%4+3]>0||v===0),mode+' single axis alpha');
+   if(['jitter','vhs','pixel','glitch','distortion','rgb'].includes(mode))ok(a.every((v,i)=>v===rgba[i]),mode+' single axis constant source');
+  }
+ }
+}
 console.log('Atmosphere raster: '+count+' assertions PASS');

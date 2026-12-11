@@ -8,4 +8,4 @@ renderAtmosphere(group,mode,w,h,{time,seed,rgba}) возвращает неза�
 - F29 neon/moon/metal/window/thick/prism: выборка предоставленного кадра, приближённая оптика, не трассировка лучей.
 - F56 stars/nebula/galaxy/rings/asteroids/corona/prominence/meteor/eclipse: стилизованный космос, не научная симуляция.
 - F61 grain/leak/jitter/vhs/crt/rgb/pixel/glitch: обработка исходного кадра.
-Проверка: node references/technical-library/project-examples/test-atmosphere-raster.mjs. 1372 утверждений V8 PASS: четыре формата, размер, повтор/перемотка, прозрачность, обязательные кадры, лимит и неизменность входа. Этап 3, расширенная приёмка отдельно. Не готовые сцены или runtime.
+Проверка: node references/technical-library/project-examples/test-atmosphere-raster.mjs. 1591 утверждений V8 PASS: четыре формата, размер, повтор/перемотка, прозрачность, обязательные кадры, лимит и неизменность входа. Дополнительно 1×1, 1×17, 17×1: корректная выборка крайних пикселей и сохранение постоянного кадра. Этап 3, расширенная приёмка отдельно. Не готовые сцены или runtime.

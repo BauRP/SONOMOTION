@@ -8,10 +8,10 @@ export function renderAtmosphere(group,mode,w,h,{time=1,seed=0,rgba}={}){
  const source=group==='F29'||group==='F61'||(group==='F11'&&mode==='distortion');
  if(source&&(!(rgba instanceof Uint8ClampedArray)||rgba.length!==n*4))throw RangeError('source RGBA required');
  const put=(i,col,a=1)=>{const k=i*4,alpha=Math.round(255*clip(a));if(!alpha)return;for(let j=0;j<3;j++)out[k+j]=col[j];out[k+3]=alpha;};
- const read=(x,y)=>4*(Math.round(clip(y)*dy)*w+Math.round(clip(x)*dx));
+ const read=(x,y)=>4*(Math.round(clip(y)*(h-1))*w+Math.round(clip(x)*(w-1)));
  const sample=(i,x,y,a=1)=>{const k=read(x,y);put(i,[rgba[k],rgba[k+1],rgba[k+2]],a*rgba[k+3]/255);};
  const each=fn=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)fn(y*w+x,x/dx,y/dy);};
- const dot=(x,y,r,col,a=1)=>{const px=x*dx,py=y*dy,rr=Math.max(.8,r*Math.min(w,h));for(let j=Math.max(0,Math.floor(py-rr));j<=Math.min(h-1,Math.ceil(py+rr));j++)for(let i=Math.max(0,Math.floor(px-rr));i<=Math.min(w-1,Math.ceil(px+rr));i++){const d=Math.hypot(i-px,j-py)/rr;if(d<=1){const index=j*w+i;if(Math.round(255*clip(a*(1-d*.5)))>=out[index*4+3])put(index,col,a*(1-d*.5));}}};
+ const dot=(x,y,r,col,a=1)=>{const px=x*(w-1),py=y*(h-1),rr=Math.max(.8,r*Math.min(w,h));for(let j=Math.max(0,Math.floor(py-rr));j<=Math.min(h-1,Math.ceil(py+rr));j++)for(let i=Math.max(0,Math.floor(px-rr));i<=Math.min(w-1,Math.ceil(px+rr));i++){const d=Math.hypot(i-px,j-py)/rr;if(d<=1){const index=j*w+i;if(Math.round(255*clip(a*(1-d*.5)))>=out[index*4+3])put(index,col,a*(1-d*.5));}}};
  const line=(x,y,X,Y,col,a=1,r=.004)=>{const steps=Math.max(1,Math.min(2048,Math.ceil(Math.hypot((X-x)*w,(Y-y)*h))));for(let i=0;i<=steps;i++)dot(x+(X-x)*i/steps,y+(Y-y)*i/steps,r,col,a);};
  const rgb=q=>q.map(v=>255*clip(v));
  if(group==='F11'){
