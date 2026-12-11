@@ -6440,11 +6440,13 @@ function miami(c,w,h,s,t,m,img){
  const u=Math.min(w,h),{hy}=miamiLayout(w,h),cx=w/2;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#554ca7'],[.26,'#a765b1'],[.49,'#f69eb5'],[.73,'#ffcca1'],[.875,'#e6a18f'],[1,'#97768e']]));
  glow(c,cx,hy-u*.23,u*.78,'#ffd6a977');atmospheric(c,cx,hy-u*.14,u*.78,'#ffc48b66',.60,.43);
- const windows=miamiWindowLevels(s);
+ const buildings=withSpectrumLevels(s,{curve:'soft'},43,false,windows=>{
  // Distant silhouettes first, then warm detailed building fronts.
  for(let j=0;j<7;j++)miamiPalm(c,w*(.06+j*.15),hy,u*(.00085+rnd(j+2)*.0008),(j%2?-.09:.10),t,'#b16f9470',j,windows[j]);
  const buildings=miamiBuildingPlan(w,h);
  miamiSkylineInk(c,w,h,s,t,buildings,windows);
+ return buildings;
+ });
  rect(c,0,hy-u*.043,w,u*.043,grad(c,0,hy-u*.043,0,hy,[[0,'#ad619100'],[1,'#90588d']]));
  for(const p of miamiShoreReedPlan){const x=w*p.x/270,hh=u*p.height;line(c,[[x,hy],[x+u*.006*p.lean,hy-hh]],'#8a568d91',Math.max(.5,u*.0009));}
  const bars=miamiNeonBars(w,h,s);miamiWater(c,w,h,hy,t,s,bars);miamiWaterFacetInk(c,bars,w,h,hy,t);miamiBuildingReflectionInk(c,buildings,w,h,hy,s,t);miamiWindowWaterInk(c,buildings,w,h,hy,s,t);miamiBarMirrorInk(c,bars,w,h,hy,t);miamiReflectedSpectrum(c,w,h,hy,t,bars);miamiSpectrum(c,w,h,s,bars);
@@ -6537,7 +6539,7 @@ function avatar(c,w,h,s,t,m,img){
  if(img.background){c.save();
  c.filter='grayscale(1)'+(camera.blur>.02?' blur('+camera.blur.toFixed(2)+'px)':'');
  c.globalAlpha=.74;picture(c,img.background,0,0,w,h,'rect',1.015);c.restore();}
- else{const crowd=avatarCrowdLevels(s);for(const p of avatarCrowdPlan){c.save();c.globalAlpha=.24+.10*crowd[p.i];person(c,w*p.x,h*.78,u/720*p.scale,t+p.i,'#15191c',false,crowd[p.i]);c.restore();}}
+ else{withSpectrumLevels(s,{},8,false,crowd=>{for(const p of avatarCrowdPlan){c.save();c.globalAlpha=.24+.10*crowd[p.i];person(c,w*p.x,h*.78,u/720*p.scale,t+p.i,'#15191c',false,crowd[p.i]);c.restore();}});}
  rect(c,0,0,w,h,'#080b1038');
  const spectrum=avatarRenderWings(w,h,r,s,peak),pcm=avatarPcmSamples(s,spectrum[0].bars.length);
  // Thin white core remains across the screen; all active bands rise above
