@@ -8,7 +8,7 @@
     "status": "existing-preserved",
     "license": "mixed; read own manifest; Mixamo excluded"
   },
-  "downloadedAssetCount": 89,
+  "downloadedAssetCount": 144,
   "files": [
     {
       "path": "vfx/particles/kenney-particle-pack/circle_01.png",
@@ -1131,13 +1131,618 @@
       "status": "stored",
       "kind": "asset",
       "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat01.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat01.png",
+      "gitBlob": "6ebdb92a652516a5ec6201d4273cbb1c3046367a",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat02.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat02.png",
+      "gitBlob": "4f24adf2a4ef8f9e2fdf4d329cf6726fceca31fc",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat03.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat03.png",
+      "gitBlob": "e366440e4a49d2644d42faf47ed1bd6d2ce671b0",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat04.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat04.png",
+      "gitBlob": "304428c7fee09463e3ac516f508ea44c57aa6df9",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat06.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat06.png",
+      "gitBlob": "519cfccc8dbd85943da17ec924e21fc83e281c9c",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat07.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat07.png",
+      "gitBlob": "dfdc63fcc383f358b0cd79ad5ca3891e594c35a2",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat08.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat08.png",
+      "gitBlob": "988a593893a1dba41447aac496f00eb4c4c39c8a",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat09.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat09.png",
+      "gitBlob": "3e8036444a577d03fe9723228e14dbf6bb1b0d97",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat11.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat11.png",
+      "gitBlob": "459e44a6336930ef76b0082dd2cda3f96a495435",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat12.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat12.png",
+      "gitBlob": "11e80243daec686a54addea19d88b23c33c444ef",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat13.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat13.png",
+      "gitBlob": "993c1a2ddbed940f9c477016cc276932930d0daa",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat14.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat14.png",
+      "gitBlob": "01e661aa4e8a387729eb15f05e091e91239f5870",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat16.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat16.png",
+      "gitBlob": "ca81e9b81237686299a7c2879d72eb3419c3a806",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat17.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat17.png",
+      "gitBlob": "7a93df1fc19a278ff52ad4aecd9e7ff1d2ed6cfd",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat18.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat18.png",
+      "gitBlob": "cb32934536f717e26f1f9e0f7771b21435f42f31",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat19.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat19.png",
+      "gitBlob": "4d0895f358b6ceae37431c4985c9a6091c5ec0c8",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat21.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat21.png",
+      "gitBlob": "764a6a04a39b37e13c61be76bd8dd3690ca35660",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat22.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat22.png",
+      "gitBlob": "56c4c2075bf35c6857bd59139086bc6e5f092066",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat23.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat23.png",
+      "gitBlob": "1902e01fbecb2329f03666bc6a55f2b908306500",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat24.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat24.png",
+      "gitBlob": "96dc19efce55625dc903ee76d5e46efdd8611a56",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat26.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat26.png",
+      "gitBlob": "ed9bb8f386f5b4b83f959465f3814cbf66838456",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat27.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat27.png",
+      "gitBlob": "a74308421eb9340700e3f7782da0d03b6e8e924f",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat28.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat28.png",
+      "gitBlob": "d327dc6eaa63f98b2923439e2dbafbe9eeeaba44",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat29.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat29.png",
+      "gitBlob": "dfefe4ee63e7a2c4afcb6e936ae1432f547f2bab",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat30.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat30.png",
+      "gitBlob": "b297adb69d3165adcb7269084d89cb9d4bf1e670",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat31.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat31.png",
+      "gitBlob": "1e73d8cecef292a755df7ccf6280f71326844aac",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat32.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat32.png",
+      "gitBlob": "7be8054d5b29931bb9939dc31378dd23fda37854",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat33.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat33.png",
+      "gitBlob": "15226e1244c73a5e034307f691925819483851d3",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat34.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat34.png",
+      "gitBlob": "2c920ffdaaa0cd64b032621a48addea6eb9c3ca8",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/paint/kenney-splat-pack/splat35.png",
+      "source": "https://kenney.nl/assets/splat-pack",
+      "mirror": "https://github.com/zuujis-cc0/opengameart-kenney-2d-art",
+      "mirrorPath": "splat-pack/kenney_splatpack/PNG/Default (256px)/splat35.png",
+      "gitBlob": "862826f0130aac707bcffccb91fa58889b3642af",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_carpet_001.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_carpet_001.ogg",
+      "gitBlob": "2070e55236ce2a1819236494bc5db98ec006d351",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_carpet_002.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_carpet_002.ogg",
+      "gitBlob": "2070e55236ce2a1819236494bc5db98ec006d351",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_carpet_003.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_carpet_003.ogg",
+      "gitBlob": "3b47ba92bfa37271a24e0d6f2b07b3f840eff413",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_carpet_004.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_carpet_004.ogg",
+      "gitBlob": "3b47ba92bfa37271a24e0d6f2b07b3f840eff413",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_concrete_001.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_concrete_001.ogg",
+      "gitBlob": "4c62bac1fbdd2a18594139a34939eab2e1c82ba7",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_concrete_002.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_concrete_002.ogg",
+      "gitBlob": "99aec9818d9da261ba1350a9b50144f7189a20e5",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_concrete_003.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_concrete_003.ogg",
+      "gitBlob": "bfb613ab88407279aabcab0a963c7aaa755c508b",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_concrete_004.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_concrete_004.ogg",
+      "gitBlob": "fe8d18d13d00a85ef7750caef662f83fa4a551e3",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_grass_000.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_grass_000.ogg",
+      "gitBlob": "5b5ec879a5ca457d18ad01a81af805409e35207f",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_grass_001.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_grass_001.ogg",
+      "gitBlob": "56c3a844ccaa5df7dd137141b3eee15ae66fee91",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_grass_002.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_grass_002.ogg",
+      "gitBlob": "aa0b4148594497b2f83e6cf89cebf0efc2c55444",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_grass_003.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_grass_003.ogg",
+      "gitBlob": "fe9e119a60d8889328d997205ff1c2478503925d",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_grass_004.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_grass_004.ogg",
+      "gitBlob": "0dcff840b0dcb07e27586672a0bcdebe0e8f0a38",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_snow_001.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_snow_001.ogg",
+      "gitBlob": "7c162103b38c6936d352b058be9e4fb89f408951",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_snow_002.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_snow_002.ogg",
+      "gitBlob": "e42fb286027588ba5fb672f6dc123da30e898d67",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_snow_003.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_snow_003.ogg",
+      "gitBlob": "70447bf95264b07d6b54a28f61672038ef5dcd8e",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_snow_004.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_snow_004.ogg",
+      "gitBlob": "1360e5ab8c7bb6bc0f142a3fdba29ddfa901f494",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_wood_000.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_wood_000.ogg",
+      "gitBlob": "1a519c74dc71da391a93e033aa63eb641da80dd9",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_wood_001.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_wood_001.ogg",
+      "gitBlob": "069a2b1a32a44d354e9df5bdd2053d2b3710db18",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_wood_002.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_wood_002.ogg",
+      "gitBlob": "bd8d388a3b9697028f091cd1f464ed9079759280",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_wood_003.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_wood_003.ogg",
+      "gitBlob": "7883eaac70699114396db6394acb8c965c36d746",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_wood_004.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_wood_004.ogg",
+      "gitBlob": "79c32dbb7ce3b44c840e9cb28173a9931088a186",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/impactBell_heavy_000.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/impactBell_heavy_000.ogg",
+      "gitBlob": "20299c4ce77ffd2110cf6c768111afe787e3f043",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/impactBell_heavy_001.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/impactBell_heavy_001.ogg",
+      "gitBlob": "9e5da82f083f023ca399708cdcbebe6d1ae1cc35",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/impactBell_heavy_002.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/impactBell_heavy_002.ogg",
+      "gitBlob": "b1bf91f15024c4add55e44c2753c49330326c822",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
     }
   ],
   "pending": [
     {
       "name": "Полные наборы Kenney (включая невыбранные варианты)",
       "url": "https://kenney.nl/assets",
-      "note": "Сохранены прежние выборки 7 наборов; дополнительно импортированы две полные 9-кадровые PNG-последовательности Kenney Explosion Pack (Ground и Regular) с лицензией. Остальные варианты Explosion и оригинальные архивы Kenney остаются.",
+      "note": "Сохранены прежние выборки 7 наборов; дополнительно импортированы две полные 9-кадровые PNG-последовательности Kenney Explosion Pack (Ground и Regular) с лицензией. Остальные варианты Explosion и оригинальные архивы Kenney остаются. Полный набор 36 PNG Splat Pack Default 256px сохранён; другие размеры и архивы отдельно.",
       "status": "not-downloaded-or-partial"
     },
     {
@@ -1161,7 +1766,7 @@
     {
       "name": "Foley/Whoosh/UI audio, все 130 Impact Sounds",
       "url": "https://kenney.nl/assets/impact-sounds",
-      "note": "Impact Sounds: 7/130 OGG, добавлены 2 звука Kenney Interface Sounds и 3 CC0 whoosh Freesound с лицензиями. Остальные звуки не скачаны.",
+      "note": "Impact Sounds: 32/130 OGG, все 25 файлов шагов (ковёр, бетон, трава, снег, дерево) сохранены; осталось 98 файлов Impact Sounds. Также сохранены 2 Interface и 3 CC0 whoosh; полные прочие наборы остаются.",
       "status": "not-downloaded-or-partial"
     },
     {
@@ -1170,5 +1775,43 @@
       "note": "BVH тела не является захватом лица и всех пальцев. Существуют проектные атласы мимики и инструкции; не выдавать за внешний полный facial mocap.",
       "status": "not-downloaded-or-partial"
     }
-  ]
+  ],
+  "progress": {
+    "date": "2026-12-11",
+    "previousAssetCount": 89,
+    "addedAssetCount": 55,
+    "downloadedAssetCount": 144,
+    "humanAnimationManifestEntries": 12,
+    "knownScope": {
+      "description": "Три проверенных каталога зеркал, не вся библиотека",
+      "previous": 28,
+      "stored": 83,
+      "total": 246,
+      "remaining": 163,
+      "sets": [
+        {
+          "name": "Kenney Particle Pack (PNG корневого каталога, без rotated)",
+          "stored": 15,
+          "total": 80
+        },
+        {
+          "name": "Kenney Splat Pack Default 256px",
+          "stored": 36,
+          "total": 36
+        },
+        {
+          "name": "Kenney Impact Sounds",
+          "stored": 32,
+          "total": 130
+        }
+      ]
+    },
+    "categoryCounts": {
+      "vfx": 88,
+      "environment": 9,
+      "weather": 10,
+      "audio": 37
+    },
+    "wholeLibraryTotal": null
+  }
 }
