@@ -617,6 +617,8 @@
 - смена направления: сопоставлен — gait / redirect; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 - остановка с переносом веса: сопоставлен — gait / stop; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
+Собственный комплект: [MOTION-KIT.md](project-examples/MOTION-KIT.md), [код](project-examples/motion-kit.mjs).
+
 ## F39 Позы и повседневные движения
 
 Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [webgl_animation_skinning_additive_blending.html](human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html).
@@ -630,6 +632,8 @@
 - покачивание ног сидя: сопоставлен — pose / swing; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 - опора на перила: сопоставлен — pose / rail; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 - удержание равновесия: сопоставлен — pose / balance; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
+
+Собственный комплект: [MOTION-KIT.md](project-examples/MOTION-KIT.md), [код](project-examples/motion-kit.mjs).
 
 ## F40 Голова, взгляд и мимика
 
@@ -673,6 +677,8 @@
 - движения диджея: сопоставлен — dance / dj; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 - покачивание зрителей: сопоставлен — dance / sway; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 - несинхронные жесты толпы: сопоставлен — dance / crowd; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+
+Собственный комплект: [MOTION-KIT.md](project-examples/MOTION-KIT.md), [код](project-examples/motion-kit.mjs).
 
 ## F43 Волосы, шерсть, перья и ткань
 
@@ -1191,6 +1197,8 @@
 - покачивание: сопоставлен — character / sway; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 - танцы: сопоставлен — character / dance; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
+Собственный комплект: [MOTION-KIT.md](project-examples/MOTION-KIT.md), [код](project-examples/motion-kit.mjs).
+
 ## F77 Волосы и оперение
 
 Сохранённые материалы: [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
@@ -1206,6 +1214,8 @@
 - шерсть: сопоставлен — strands / fur; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 - перья: сопоставлен — strands / feather; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 - крылья: сопоставлен — strands / wing; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+
+Собственный комплект: [TEXTILE-KIT.md](project-examples/TEXTILE-KIT.md), [код](project-examples/textile-kit.mjs).
 
 ## F78 Ткань и гибкие предметы
 
@@ -1228,6 +1238,8 @@
 - кабели: сопоставлен — flexible / cable; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 - сети: сопоставлен — flexible / net; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 - паутина: сопоставлен — flexible / web; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+
+Собственный комплект: [TEXTILE-KIT.md](project-examples/TEXTILE-KIT.md), [код](project-examples/textile-kit.mjs).
 
 ## F79 Мягкие тела
 
@@ -1277,6 +1289,8 @@
 - кассетная лента: сопоставлен — instrument / tape; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 - стрелки индикаторов: сопоставлен — instrument / meter; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
+Собственный комплект: [OBJECTS-KIT.md](project-examples/OBJECTS-KIT.md), [код](project-examples/objects-kit.mjs).
+
 ## F82 Космос
 
 Кандидаты для изучения: [Spherical.js](motion-math/spherical/three-js/src/math/Spherical.js).
@@ -1295,6 +1309,8 @@
 - протуберанцы: сопоставлен — space / prominence; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 - солнечный ветер: сопоставлен — space / solarWind; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 - аккреционные диски: сопоставлен — space / disk; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
+
+Собственный комплект: [OBJECTS-KIT.md](project-examples/OBJECTS-KIT.md), [код](project-examples/objects-kit.mjs).
 
 ## F83 Превращения материалов
 

@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "565cb940e060199eae78ac84a438496ee6aa8d77",
+    "baseCommit": "e89daafcc3445bcd1c5726a650de1d5aa53933e7",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 344,
+      "passed": 353,
       "total": 392,
-      "percent": 87.8,
-      "completeGroups": 74
+      "percent": 90.1,
+      "completeGroups": 75
     },
     "optimization": {
       "groups": 10,
@@ -6561,20 +6561,20 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 354,
+      "passed": 363,
       "total": 432,
-      "percent": 81.9,
-      "completeGroups": 74
+      "percent": 84,
+      "completeGroups": 75
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 28,
+        "passed": 29,
         "total": 40,
-        "percent": 70,
-        "completeGroups": 4
+        "percent": 72.5,
+        "completeGroups": 5
       },
       {
         "number": 2,
@@ -6634,9 +6634,9 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 26,
+        "passed": 29,
         "total": 32,
-        "percent": 81.3,
+        "percent": 90.6,
         "completeGroups": 5
       },
       {
@@ -6670,9 +6670,9 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 70,
+        "passed": 75,
         "total": 100,
-        "percent": 70,
+        "percent": 75,
         "completeGroups": 10
       },
       {
@@ -6772,10 +6772,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "lighting/shadows/three-js/examples/webgl_shadowmap.html",
           "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
@@ -6786,9 +6786,10 @@
           "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
           "project-examples/lighting-kit.mjs",
           "project-examples/test-lighting-kit.mjs",
-          "project-examples/LIGHTING-KIT.md"
+          "project-examples/LIGHTING-KIT.md",
+          "project-examples/test-lighting-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": ""
       },
       {
         "id": "D05",
@@ -7789,17 +7790,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../human-animation/manifest.json",
           "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/motion-kit.mjs",
+          "project-examples/test-motion-kit.mjs",
+          "project-examples/MOTION-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F39",
@@ -7808,16 +7812,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../human-animation/manifest.json",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/motion-kit.mjs",
+          "project-examples/test-motion-kit.mjs",
+          "project-examples/MOTION-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F40",
@@ -7870,16 +7877,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../human-animation/manifest.json",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/motion-kit.mjs",
+          "project-examples/test-motion-kit.mjs",
+          "project-examples/MOTION-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F43",
@@ -8600,16 +8610,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../human-animation/manifest.json",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/motion-kit.mjs",
+          "project-examples/test-motion-kit.mjs",
+          "project-examples/MOTION-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F77",
@@ -8618,16 +8631,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/textile-kit.mjs",
+          "project-examples/test-textile-kit.mjs",
+          "project-examples/TEXTILE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F78",
@@ -8636,18 +8652,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/textile-kit.mjs",
+          "project-examples/test-textile-kit.mjs",
+          "project-examples/TEXTILE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F79",
@@ -8699,20 +8718,23 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/objects-kit.mjs",
+          "project-examples/test-objects-kit.mjs",
+          "project-examples/OBJECTS-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F82",
@@ -8721,19 +8743,22 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/objects-kit.mjs",
+          "project-examples/test-objects-kit.mjs",
+          "project-examples/OBJECTS-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F83",
@@ -8910,7 +8935,8 @@
           "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
-          "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен."
+          "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9053,7 +9079,8 @@
           "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
-          "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен."
+          "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9075,7 +9102,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0.7,
+    "cycleIncrementPercentagePoints": 2.1,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -12585,7 +12612,8 @@
             "status": "source-mapped",
             "slot": "gait / walk",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12594,7 +12622,8 @@
             "status": "source-mapped",
             "slot": "gait / brisk",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12603,7 +12632,8 @@
             "status": "source-mapped",
             "slot": "gait / run",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12612,7 +12642,8 @@
             "status": "source-mapped",
             "slot": "gait / backward",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12621,7 +12652,8 @@
             "status": "source-mapped",
             "slot": "gait / sidestep",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12630,7 +12662,8 @@
             "status": "source-mapped",
             "slot": "gait / turn",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12639,7 +12672,8 @@
             "status": "source-mapped",
             "slot": "gait / redirect",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12648,7 +12682,8 @@
             "status": "source-mapped",
             "slot": "gait / stop",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           }
@@ -12656,7 +12691,8 @@
         "existingReferences": [
           "../human-animation/manifest.json",
           "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/motion-kit.mjs"
         ],
         "candidateReferences": [
           "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js"
@@ -12672,7 +12708,8 @@
             "status": "source-mapped",
             "slot": "pose / breath",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12681,7 +12718,8 @@
             "status": "source-mapped",
             "slot": "pose / weight",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12690,7 +12728,8 @@
             "status": "source-mapped",
             "slot": "pose / sit",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12699,7 +12738,8 @@
             "status": "source-mapped",
             "slot": "pose / stand",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12708,7 +12748,8 @@
             "status": "source-mapped",
             "slot": "pose / swing",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12717,7 +12758,8 @@
             "status": "source-mapped",
             "slot": "pose / rail",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12726,14 +12768,16 @@
             "status": "source-mapped",
             "slot": "pose / balance",
             "sources": [
-              "project-examples/animation-and-materials.mjs"
+              "project-examples/animation-and-materials.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "../human-animation/manifest.json",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/motion-kit.mjs"
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
@@ -12916,7 +12960,8 @@
             "status": "source-mapped",
             "slot": "dance / weight",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12925,7 +12970,8 @@
             "status": "source-mapped",
             "slot": "dance / step",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12934,7 +12980,8 @@
             "status": "source-mapped",
             "slot": "dance / shoulder",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12943,7 +12990,8 @@
             "status": "source-mapped",
             "slot": "dance / wave",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12952,7 +13000,8 @@
             "status": "source-mapped",
             "slot": "dance / ballet",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12961,7 +13010,8 @@
             "status": "source-mapped",
             "slot": "dance / dj",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12970,7 +13020,8 @@
             "status": "source-mapped",
             "slot": "dance / sway",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12979,14 +13030,16 @@
             "status": "source-mapped",
             "slot": "dance / crowd",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "../human-animation/manifest.json",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/motion-kit.mjs"
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
@@ -16115,7 +16168,8 @@
             "status": "source-mapped",
             "slot": "character / breath",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16124,7 +16178,8 @@
             "status": "source-mapped",
             "slot": "character / blink",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16133,7 +16188,8 @@
             "status": "source-mapped",
             "slot": "character / gaze",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16142,7 +16198,8 @@
             "status": "source-mapped",
             "slot": "character / face",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16151,7 +16208,8 @@
             "status": "source-mapped",
             "slot": "character / speech",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16160,7 +16218,8 @@
             "status": "source-mapped",
             "slot": "character / sing",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16169,7 +16228,8 @@
             "status": "source-mapped",
             "slot": "character / gesture",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16178,7 +16238,8 @@
             "status": "source-mapped",
             "slot": "character / walk",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16187,7 +16248,8 @@
             "status": "source-mapped",
             "slot": "character / run",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16196,7 +16258,8 @@
             "status": "source-mapped",
             "slot": "character / jump",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16205,7 +16268,8 @@
             "status": "source-mapped",
             "slot": "character / turn",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16214,7 +16278,8 @@
             "status": "source-mapped",
             "slot": "character / weight",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16223,7 +16288,8 @@
             "status": "source-mapped",
             "slot": "character / sway",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16232,14 +16298,16 @@
             "status": "source-mapped",
             "slot": "character / dance",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/motion-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "../human-animation/manifest.json",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/motion-kit.mjs"
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
@@ -16257,7 +16325,8 @@
             "status": "source-mapped",
             "slot": "strands / strand",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16266,7 +16335,8 @@
             "status": "source-mapped",
             "slot": "strands / curl",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16275,7 +16345,8 @@
             "status": "source-mapped",
             "slot": "strands / bang",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16284,7 +16355,8 @@
             "status": "source-mapped",
             "slot": "strands / braid",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16293,7 +16365,8 @@
             "status": "source-mapped",
             "slot": "strands / tail",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16302,7 +16375,8 @@
             "status": "source-mapped",
             "slot": "strands / beard",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16311,7 +16385,8 @@
             "status": "source-mapped",
             "slot": "strands / moustache",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16320,7 +16395,8 @@
             "status": "source-mapped",
             "slot": "strands / mane",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16329,7 +16405,8 @@
             "status": "source-mapped",
             "slot": "strands / fur",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16338,7 +16415,8 @@
             "status": "source-mapped",
             "slot": "strands / feather",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16347,14 +16425,16 @@
             "status": "source-mapped",
             "slot": "strands / wing",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/textile-kit.mjs"
         ],
         "candidateReferences": []
       },
@@ -16368,7 +16448,8 @@
             "status": "source-mapped",
             "slot": "flexible / flag",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16377,7 +16458,8 @@
             "status": "source-mapped",
             "slot": "flexible / banner",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16386,7 +16468,8 @@
             "status": "source-mapped",
             "slot": "flexible / sail",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16395,7 +16478,8 @@
             "status": "source-mapped",
             "slot": "flexible / curtain",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16404,7 +16488,8 @@
             "status": "source-mapped",
             "slot": "flexible / scarf",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16413,7 +16498,8 @@
             "status": "source-mapped",
             "slot": "flexible / cape",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16422,7 +16508,8 @@
             "status": "source-mapped",
             "slot": "flexible / ribbon",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16431,7 +16518,8 @@
             "status": "source-mapped",
             "slot": "flexible / fringe",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16440,7 +16528,8 @@
             "status": "source-mapped",
             "slot": "flexible / tassel",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16449,7 +16538,8 @@
             "status": "source-mapped",
             "slot": "flexible / cord",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16458,7 +16548,8 @@
             "status": "source-mapped",
             "slot": "flexible / rope",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16467,7 +16558,8 @@
             "status": "source-mapped",
             "slot": "flexible / chain",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16476,7 +16568,8 @@
             "status": "source-mapped",
             "slot": "flexible / cable",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16485,7 +16578,8 @@
             "status": "source-mapped",
             "slot": "flexible / net",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16494,7 +16588,8 @@
             "status": "source-mapped",
             "slot": "flexible / web",
             "sources": [
-              "project-examples/material-and-flex-motion.mjs"
+              "project-examples/material-and-flex-motion.mjs",
+              "project-examples/textile-kit.mjs"
             ],
             "origin": "original project example"
           }
@@ -16503,7 +16598,8 @@
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/textile-kit.mjs"
         ],
         "candidateReferences": [
           "animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js"
@@ -16735,7 +16831,8 @@
             "status": "source-mapped",
             "slot": "instrument / string",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16744,7 +16841,8 @@
             "status": "source-mapped",
             "slot": "instrument / fork",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16753,7 +16851,8 @@
             "status": "source-mapped",
             "slot": "instrument / bell",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16762,7 +16861,8 @@
             "status": "source-mapped",
             "slot": "instrument / cymbal",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16771,7 +16871,8 @@
             "status": "source-mapped",
             "slot": "instrument / drum",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16780,7 +16881,8 @@
             "status": "source-mapped",
             "slot": "instrument / key",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16789,7 +16891,8 @@
             "status": "source-mapped",
             "slot": "instrument / bellows",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16798,7 +16901,8 @@
             "status": "source-mapped",
             "slot": "instrument / speaker",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16807,7 +16911,8 @@
             "status": "source-mapped",
             "slot": "instrument / vinyl",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16816,7 +16921,8 @@
             "status": "source-mapped",
             "slot": "instrument / reel",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16825,7 +16931,8 @@
             "status": "source-mapped",
             "slot": "instrument / tape",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16834,7 +16941,8 @@
             "status": "source-mapped",
             "slot": "instrument / meter",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           }
@@ -16845,7 +16953,8 @@
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/objects-kit.mjs"
         ],
         "candidateReferences": []
       },
@@ -16859,7 +16968,8 @@
             "status": "source-mapped",
             "slot": "space / star",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16868,7 +16978,8 @@
             "status": "source-mapped",
             "slot": "space / constellation",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16877,7 +16988,8 @@
             "status": "source-mapped",
             "slot": "space / comet",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16886,7 +16998,8 @@
             "status": "source-mapped",
             "slot": "space / asteroid",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16895,7 +17008,8 @@
             "status": "source-mapped",
             "slot": "space / meteor",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16904,7 +17018,8 @@
             "status": "source-mapped",
             "slot": "space / ring",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16913,7 +17028,8 @@
             "status": "source-mapped",
             "slot": "space / nebula",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16922,7 +17038,8 @@
             "status": "source-mapped",
             "slot": "space / galaxy",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16931,7 +17048,8 @@
             "status": "source-mapped",
             "slot": "space / pulsar",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16940,7 +17058,8 @@
             "status": "source-mapped",
             "slot": "space / prominence",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16949,7 +17068,8 @@
             "status": "source-mapped",
             "slot": "space / solarWind",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -16958,7 +17078,8 @@
             "status": "source-mapped",
             "slot": "space / disk",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/objects-kit.mjs"
             ],
             "origin": "original project example"
           }
@@ -16968,7 +17089,8 @@
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/objects-kit.mjs"
         ],
         "candidateReferences": [
           "motion-math/spherical/three-js/src/math/Spherical.js"
@@ -17784,7 +17906,17 @@
       "project-examples/test-organic-acceptance.mjs",
       "project-examples/lighting-kit.mjs",
       "project-examples/test-lighting-kit.mjs",
-      "project-examples/LIGHTING-KIT.md"
+      "project-examples/LIGHTING-KIT.md",
+      "project-examples/test-lighting-acceptance.mjs",
+      "project-examples/motion-kit.mjs",
+      "project-examples/test-motion-kit.mjs",
+      "project-examples/MOTION-KIT.md",
+      "project-examples/textile-kit.mjs",
+      "project-examples/test-textile-kit.mjs",
+      "project-examples/TEXTILE-KIT.md",
+      "project-examples/objects-kit.mjs",
+      "project-examples/test-objects-kit.mjs",
+      "project-examples/OBJECTS-KIT.md"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17884,19 +18016,25 @@
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "F41",
-        "F74"
+        "D04"
       ],
-      "assertions": 3160729,
-      "environment": "isolated V8, same test bodies",
+      "assertions": 6000,
+      "environment": "isolated V8, same test body",
       "status": "PASS"
     },
     "latestKits": {
       "groups": [
-        "D04"
+        "F38",
+        "F39",
+        "F42",
+        "F76",
+        "F77",
+        "F78",
+        "F81",
+        "F82"
       ],
-      "assertions": 17504,
-      "environment": "isolated V8, same test body",
+      "assertions": 2085904,
+      "environment": "isolated V8, same test bodies",
       "status": "PASS",
       "stage": "3/4"
     }

@@ -85,3 +85,8 @@
 
 - LIGHTING-KIT.md: D04, точечный/конусный/площадной свет, отрезки теней, отражение, объёмный интеграл. Не GPU-рендер. `node references/technical-library/project-examples/test-lighting-kit.mjs`.
 - F41/F74: расширенная приёмка `test-hand-acceptance.mjs`, `test-organic-acceptance.mjs`.
+
+- D04: расширенная приёмка `test-lighting-acceptance.mjs`.
+- MOTION-KIT.md: F38/F39/F42/F76, раздельные конечности и IK. `node references/technical-library/project-examples/test-motion-kit.mjs`.
+- TEXTILE-KIT.md: F77/F78, пряди, ткань и сетки. `node references/technical-library/project-examples/test-textile-kit.mjs`.
+- OBJECTS-KIT.md: F81/F82, музыкальные предметы и космос. `node references/technical-library/project-examples/test-objects-kit.mjs`.
