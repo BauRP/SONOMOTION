@@ -10768,12 +10768,18 @@ export function moonDriftCamera(t){
  return {mode,phase,yaw:values[0]+.027*v,pitch:values[1]+.015*Math.sin(phase*.7),width:values[2],center:values[3],t:q/1000};
 }
 const moonDriftEnvelope=Array.from({length:64},(_,i)=>.075+.925*Math.exp(-i/16));
+const localSpectrumScratch=[];
+function withLocalSpectrumScratch(s,visit){
+ const data=localSpectrumScratch.pop()||new Float64Array(128);
+ try{for(let i=0;i<64;i++)data[i]=clamp(Number(s.bands?.[i])||0);return visit(data);}
+ finally{if(localSpectrumScratch.length<2)localSpectrumScratch.push(data);}
+}
 export function moonDriftSpectrum(s){
- const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
- const peaks=b.map((v,i)=>{const n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);return (.045*v+.955*Math.max(0,v-n))*moonDriftEnvelope[i];});
+ return withLocalSpectrumScratch(s,b=>{
+ for(let i=0;i<64;i++){const v=b[i],n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);b[64+i]=(.045*v+.955*Math.max(0,v-n))*moonDriftEnvelope[i];}
  const points=[{x:0,y:0}];
- for(let i=0;i<64;i++){const x=(i+.5)/64,amp=peaks[i],prev=peaks[Math.max(0,i-1)],next=peaks[Math.min(63,i+1)];points.push({x:(i+.08)/64,y:.18*prev+.12*amp},{x,y:amp},{x:(i+.92)/64,y:.18*next+.12*amp});}
- points.push({x:1,y:0});return points;
+ for(let i=0;i<64;i++){const x=(i+.5)/64,amp=b[64+i],prev=b[64+Math.max(0,i-1)],next=b[64+Math.min(63,i+1)];points.push({x:(i+.08)/64,y:.18*prev+.12*amp},{x,y:amp},{x:(i+.92)/64,y:.18*next+.12*amp});}
+ points.push({x:1,y:0});return points;});
 }
 // Shared camera projection for every body, wheel, light and ground contact vertex.
 function moonDriftProjector(camera){
@@ -10986,14 +10992,14 @@ export function midnightLyricsCamera(t){
 }
 const midnightWaveShape=Array.from({length:128},(_,i)=>({edge:Math.sin(Math.PI*i/127)**.85,local:Math.exp(-Math.pow((i/127-.29)/.22,2))}));
 export function midnightLyricsWave(s,layer=0){
- const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),raw=s.wave||[],out=[],n=128;
+ return withLocalSpectrumScratch(s,b=>{const raw=s.wave||[],out=[],n=128;
  const beat=clamp(.46*(s.onset||0)+.44*(s.bass||0)+.20*(s.beat||0)),gate=.13+.87*beat;
  for(let i=0;i<n;i++){
   const k=Math.min(63,Math.floor(i/2)),v=b[k],near=(b[Math.max(0,k-1)]+b[Math.min(63,k+1)])*.5,{edge,local}=midnightWaveShape[i];
   const a=.018*v+.38*Math.max(0,v-near),r=clamp(Number(raw[k])||0,-1,1);
   const y=edge*(a*(i%2?1:-1)*.26+r*(.12+.15*beat))*(.40+.60*local)*gate;
   out.push({x:i/(n-1),y:layer===0?y:y*(.64+layer*.12)-edge*local*beat*layer*.084});
- }return out;
+ }return out;});
 }
 // LRC timestamps, including explicitly blank lines, are never replaced with copied lyrics.
 export function midnightLyricsCue(str,t,fallback=''){

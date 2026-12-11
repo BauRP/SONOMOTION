@@ -5116,3 +5116,30 @@ let count=0;for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])fo
    const actual=M.electricSpectrum(w,h,s);assert.deepEqual(actual,expected);actual[0][0]=-999;assert.deepEqual(M.electricSpectrum(w,h,s),expected);
   }
  }
+
+ // Local packed spectrum scratch for moon and midnight wave: compare previous formulas exactly.
+ {
+ const M=await import('../web/engine.js'),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+ const moonDriftEnvelope=Array.from({length:64},(_,i)=>.075+.925*Math.exp(-i/16));
+ const midnightWaveShape=Array.from({length:128},(_,i)=>({edge:Math.sin(Math.PI*i/127)**.85,local:Math.exp(-Math.pow((i/127-.29)/.22,2))}));
+ function priorMoon(s){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const peaks=b.map((v,i)=>{const n=((b[Math.max(0,i-2)]+b[Math.max(0,i-1)]+b[Math.min(63,i+1)]+b[Math.min(63,i+2)])/4);return (.045*v+.955*Math.max(0,v-n))*moonDriftEnvelope[i];});
+ const points=[{x:0,y:0}];
+ for(let i=0;i<64;i++){const x=(i+.5)/64,amp=peaks[i],prev=peaks[Math.max(0,i-1)],next=peaks[Math.min(63,i+1)];points.push({x:(i+.08)/64,y:.18*prev+.12*amp},{x,y:amp},{x:(i+.92)/64,y:.18*next+.12*amp});}
+ points.push({x:1,y:0});return points;
+}
+ function priorMidnight(s,layer=0){
+ const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0)),raw=s.wave||[],out=[],n=128;
+ const beat=clamp(.46*(s.onset||0)+.44*(s.bass||0)+.20*(s.beat||0)),gate=.13+.87*beat;
+ for(let i=0;i<n;i++){
+  const k=Math.min(63,Math.floor(i/2)),v=b[k],near=(b[Math.max(0,k-1)]+b[Math.min(63,k+1)])*.5,{edge,local}=midnightWaveShape[i];
+  const a=.018*v+.38*Math.max(0,v-near),r=clamp(Number(raw[k])||0,-1,1);
+  const y=edge*(a*(i%2?1:-1)*.26+r*(.12+.15*beat))*(.40+.60*local)*gate;
+  out.push({x:i/(n-1),y:layer===0?y:y*(.64+layer*.12)-edge*local*beat*layer*.084});
+ }return out;
+}
+ for(let j=0;j<132;j++){const s={onset:.3,bass:.6,beat:.8};if(j){s.bands=Array.from({length:j===1?1:64},(_,i)=>j===2?NaN:j===3?Infinity:j===4?-Infinity:j<69?(i===j-5?.9:0):Math.sin(i+j));s.wave=Array.from({length:64},(_,i)=>Math.cos(i+j));}assert.deepEqual(M.moonDriftSpectrum(s),priorMoon(s));for(let k=0;k<3;k++){const actual=M.midnightLyricsWave(s,k),expected=priorMidnight(s,k);assert.deepEqual(actual,expected);actual[0].y=999;assert.deepEqual(M.midnightLyricsWave(s,k),expected);}}
+ const s={bands:new Proxy(new Array(64).fill(.5),{get(o,k){if(k==='3')M.moonDriftSpectrum({bands:new Array(64).fill(.9)});return o[k]}})};
+ assert.deepEqual(M.moonDriftSpectrum(s),priorMoon({bands:new Array(64).fill(.5)}));assert.throws(()=>M.moonDriftSpectrum({get bands(){throw Error('sentinel')}}),/sentinel/);assert.deepEqual(M.moonDriftSpectrum({}),priorMoon({}));
+ }

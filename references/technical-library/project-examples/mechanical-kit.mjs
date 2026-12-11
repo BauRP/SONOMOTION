@@ -1,0 +1,25 @@
+// Original standalone geometry for mechanical reference rigs. No external assets, physics engine or runtime imports.
+const TAU=2*Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+export const mechanicalModes=Object.freeze({F51:Object.freeze(['gear','piston','pendulum','fan','cable','pipe','flask','panel','truss']),F80:Object.freeze(['pendulum','spring','gear','piston','lever','hinge','turbine','propeller','fan','flywheel','tracks','conveyor'])});
+const names=new Set(Object.values(mechanicalModes).flat());
+const finite=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
+const point=p=>Array.isArray(p)&&p.length===2&&Array.from(p).every(v=>finite(v,-100,100));
+const rot=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)];
+function pathAt(path,u){let total=0;const len=path.slice(1).map((p,i)=>{const d=Math.hypot(p[0]-path[i][0],p[1]-path[i][1]);total+=d;return d;});if(total===0)return path[0].slice();let d=clamp(u)*total;for(let i=0;i<len.length;i++){if(d<=len[i]&&len[i]>0){const k=d/len[i];return path[i].map((v,j)=>v+(path[i+1][j]-v)*k);}d-=len[i];}return path.at(-1).slice();}
+export function mechanicalRig(mode,t,{level=0,rate=1,teeth=[12,20],radius=.2,rod=.7,anchors=[[0,0],[1,0]],path=[[0,0],[.5,.2],[1,0]],count=12}={}){
+ if(!names.has(mode)||!finite(t,0,1e6)||!finite(level,0,1)||!finite(rate,-10,10)||!finite(radius,.01,2)||!finite(rod,radius,10)||!Number.isInteger(count)||count<3||count>128||!Array.isArray(teeth)||teeth.length!==2||!Array.from(teeth).every(x=>Number.isInteger(x)&&x>=6&&x<=128)||!Array.isArray(anchors)||anchors.length!==2||!Array.from(anchors).every(point)||!Array.isArray(path)||path.length<2||path.length>256||!Array.from(path).every(point))throw RangeError('rig input');
+ const a=t*rate*TAU,vertices=[],edges=[],faces=[],objects=[];
+ const add=p=>{vertices.push(p.slice());return vertices.length-1;},edge=(a,b)=>edges.push([a,b]),line=p=>{const start=vertices.length;p.forEach(add);for(let i=1;i<p.length;i++)edge(start+i-1,start+i);},body=(id,x,y,angle=0)=>objects.push({id,position:[x,y],angle});
+ const ring=(x,y,r,n,angle=0,toothed=false)=>{const start=vertices.length;for(let i=0;i<n;i++){const q=angle+TAU*i/n,k=toothed&&(i%4===0||i%4===3)?.88:1;add([x+r*k*Math.cos(q),y+r*k*Math.sin(q)]);edge(start+i,start+(i+1)%n);}return start;};
+ if(mode==='gear'){const [n,m]=teeth,r=radius*m/n;ring(0,0,radius,n*4,a,true);ring(radius+r,0,r,m*4,Math.PI+Math.PI/m-a*n/m,true);body('driver',0,0,a);body('driven',radius+r,0,Math.PI+Math.PI/m-a*n/m);}
+ else if(mode==='piston'){const pin=rot([radius,0],a),x=pin[0]+Math.sqrt(Math.max(0,rod*rod-pin[1]*pin[1]));ring(0,0,radius,32);line([[0,0],pin,[x,0]]);line([[x,-.1],[x,.1]]);body('crank',...pin,a);body('piston',x,0);}
+ else if(mode==='pendulum'){const angle=.7*Math.sin(a),p=[rod*Math.sin(angle),rod*Math.cos(angle)];line([[0,0],p]);ring(...p,radius,32);body('bob',...p,angle);}
+ else if(['fan','turbine','propeller','flywheel'].includes(mode)){const n=mode==='propeller'?3:mode==='fan'?5:mode==='flywheel'?8:12;ring(0,0,radius*.22,24);if(mode==='flywheel')ring(0,0,radius,48);for(let i=0;i<n;i++){const angle=a+i*TAU/n,shape=[[radius*.18,0],[radius*.72,-radius*.12],[radius,radius*.09],[radius*.55,radius*.18]].map(p=>rot(p,angle));const k=vertices.length;shape.forEach(add);faces.push([k,k+1,k+2],[k,k+2,k+3]);line([...shape,shape[0]]);body('blade-'+i,0,0,angle);}}
+ else if(mode==='cable'||mode==='spring'){const [p,q]=anchors,dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||1;line(Array.from({length:count+1},(_,i)=>{const u=i/count,amp=mode==='spring'?radius*Math.sin(TAU*4*u)*Math.sin(Math.PI*u):radius*4*u*(1-u)*(1+.2*level*Math.sin(a));return [p[0]+dx*u-dy/d*amp,p[1]+dy*u+dx/d*amp];}));}
+ else if(mode==='pipe'||mode==='conveyor'||mode==='tracks'){let route=path.map(p=>p.slice());if(mode==='tracks'&&JSON.stringify(route[0])!==JSON.stringify(route.at(-1)))route.push(route[0].slice());line(route);for(let i=0;i<count;i++){const phase=i/count+t*rate*.2,u=phase-Math.floor(phase),p=pathAt(route,u);body('link-'+i,...p);}}
+ else if(mode==='flask'){const [p,q]=anchors,lo=Math.min(p[0],q[0]),hi=Math.max(p[0],q[0]),cy=(p[1]+q[1])/2;line([[lo,cy-radius],[lo,cy+radius],[hi,cy+radius],[hi,cy-radius]]);const k=vertices.length;for(let i=0;i<=count;i++){const u=i/count,x=lo+(hi-lo)*u,y=cy+radius*(.8-1.6*level)+radius*.1*level*Math.sin(TAU*u-a);add([x,y]);add([x,cy+radius]);if(i){const j=k+i*2;faces.push([j-2,j-1,j],[j,j-1,j+1]);edge(j-2,j);}}}
+ else if(mode==='panel'){ring(0,0,radius,48);const angle=-1.1+2.2*level,p=rot([0,-radius*.85],angle);line([[0,0],p]);body('needle',...p,angle);}
+ else if(mode==='lever'||mode==='hinge'){const angle=.8*Math.sin(a),p=rot([rod,0],angle),q=mode==='lever'?rot([-rod*.5,0],angle):[rod,0];line([q,[0,0],p]);ring(0,0,radius*.2,16);body('arm',...p,angle);}
+ else if(mode==='truss'){const [p,q]=anchors,mid=[(p[0]+q[0])/2,(p[1]+q[1])/2-radius];const k=add(p),j=add(mid),l=add(q);edge(k,j);edge(j,l);edge(l,k);body('joint',...mid);}
+ return {vertices,edges,faces,objects};
+}

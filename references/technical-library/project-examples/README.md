@@ -62,3 +62,8 @@
 - F54/F55: расширенная приёмка 165870 PASS, базовые 375174 PASS; F88: расширенная приёмка 881150 PASS, базовые 314503 PASS. [ART-KIT.md](ART-KIT.md): F60/F62, 15 режимов, 100276 утверждений V8 PASS. Справочные комплекты, не готовые сцены.
 
 - ART-KIT (F60/F62): [описание](ART-KIT.md), расширенная приёмка `node references/technical-library/project-examples/test-art-acceptance.mjs`. Независимые входные кадры/контуры, не готовые сцены.
+
+- MATH-KIT: [инструкция](MATH-KIT.md), `node references/technical-library/project-examples/test-math-kit.mjs`. Справочные модули, расширенная приёмка отдельно.
+- FAUNA-KIT: [инструкция](FAUNA-KIT.md), `node references/technical-library/project-examples/test-fauna-kit.mjs`. Справочные модули, расширенная приёмка отдельно.
+- MECHANICAL-KIT: [инструкция](MECHANICAL-KIT.md), `node references/technical-library/project-examples/test-mechanical-kit.mjs`. Справочные модули, расширенная приёмка отдельно.
+- FRAGMENT-KIT: [инструкция](FRAGMENT-KIT.md), `node references/technical-library/project-examples/test-fragment-kit.mjs`. Справочные модули, расширенная приёмка отдельно.

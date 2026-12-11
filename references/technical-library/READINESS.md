@@ -1,6 +1,33 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 74,8% (323/432), +0,5 п.п. по точной шкале; библиотека №1–12 79,8% (313/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 76,4% (330/432), +1,6 п.п. по точной шкале; библиотека №1–12 81,6% (320/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
+
+## 11.12.2026 — механика, разрушение, животные и математика; повторное использование спектра
+
+- Все 13 направлений 76,4% (330/432), +1,6 п.п. по точной шкале; библиотека №1–12 81,6% (320/392), 59 принятых групп; №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0. Четыре новых собственных модуля справочных алгоритмов, не внешние исходники.
+- F51/F80 50→75%: MECHANICAL-KIT, 17 уникальных режимов; зубчатые колёса, кривошип с постоянной длиной шатуна, отдельные сетки и объекты, перемещение по длине пути, крепления, жидкость в колбе. 46823 утверждения V8 PASS.
+- F52/F72 50→75%: FRAGMENT-KIT, 18 режимов движения переданных полигонов; независимые ID, центры, топология, повороты и координаты сборки. 89093 утверждения V8 PASS. Не генератор трещин и не физический решатель.
+- F44/F75 50→75%: FAUNA-KIT, 15 уникальных режимов, отдельные контуры конечностей, постоянные звенья, входные соседи и скорости. 5260 утверждений V8 PASS. Стилизованные схемы, не реальная запись движения.
+- D07 50→75%: MATH-KIT, 2D-матрицы и обратное преобразование, интерполяция, непрерывный шум, кривые Безье, независимое от частоты кадра экспоненциальное затухание. 21381 утверждение V8 PASS. Расширенная приёмка всех четырёх комплектов отдельно.
+- D05: просмотрены официальные https://motion-database.humanoids.kit.edu/faq/ и https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data; KIT требует учётную запись для скачивания, программный API отключён; ACCAD описывает оборудование рук/лица, но наличие нужных разрешённых файлов не подтверждено. CMU https://mocap.cs.cmu.edu/ предупреждает, что пальцы добавлены для редактирования; не засчитывать как реальные записи пальцев. Новых записей 0, D05 25%, Mixamo не использован.
+- O02/O09: moonDriftSpectrum и midnightLyricsWave используют один эксклюзивный Float64Array(128) из пула до двух, повторное использование амплитуд и пиков без потери точности, возврат finally. 1059 точных сравнений/проверок V8 PASS, включая вложенность, исключения, отсутствующие/некорректные входы и независимость публичных точек. Синтаксис тела движка V8 PASS; штатная регрессия добавлена. Нативный FPS и полный CI не подтверждены, №13 25%. «Один среди толпы» не менялся.
+- Предыдущий CI: №633 (48826347901) queued; новый CI отдельно, установщик последним. Продолжать D05 и расширенную приёмку четырёх комплектов, остальные группы и №13. Ещё не всё сделано.
+
+| № | Направление | Сейчас | Прирост п.п. |
+|---:|---|---:|---:|
+| 2 | Музыка и эквалайзеры | 100,0% | 0 |
+| 3 | Огонь, электричество и энергия | 100,0% | 0 |
+| 4 | Дым, воздух и погода | 100,0% | 0 |
+| 5 | Вода, лёд, жидкости и краски | 100,0% | 0 |
+| 6 | Свет, тени, отражения и цвет | 100,0% | 0 |
+| 7 | Частицы и абстрактная графика | 100,0% | 0 |
+| 10 | Окружение, транспорт и космос | 100,0% | 0 |
+| 11 | Камера, стилизация и переходы | 100,0% | 0 |
+| 9 | Материалы и 3D-объекты | 85,7% | +7,1 |
+| 8 | Люди, животные и природа | 65,6% | +3,1 |
+| 12 | Дополнительные тематические группы | 63,0% | +3,0 |
+| 1 | Десять основных направлений | 50,0% | +2,5 |
+| 13 | Улучшение графики и оптимизация | 25,0% | 0 |
 
 ## 11.12.2026 — рисованная графика и текст приняты, оптимизация электрического спектра, синхронизация шкалы
 
@@ -248,18 +275,18 @@
 
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
-| 1 | Десять основных направлений | 19/40 | 47,5% | +0,0 п.п. |
+| 1 | Десять основных направлений | 20/40 | 50,0% | +2,5 п.п. |
 | 2 | Музыка и эквалайзеры | 24/24 | 100,0% | +0,0 п.п. |
 | 3 | Огонь, электричество и энергия | 24/24 | 100,0% | +0,0 п.п. |
 | 4 | Дым, воздух и погода | 24/24 | 100,0% | +0,0 п.п. |
 | 5 | Вода, лёд, жидкости и краски | 24/24 | 100,0% | +0,0 п.п. |
 | 6 | Свет, тени, отражения и цвет | 24/24 | 100,0% | +0,0 п.п. |
 | 7 | Частицы и абстрактная графика | 28/28 | 100,0% | +0,0 п.п. |
-| 8 | Люди, животные и природа | 20/32 | 62,5% | +0,0 п.п. |
-| 9 | Материалы и 3D-объекты | 22/28 | 78,6% | +0,0 п.п. |
+| 8 | Люди, животные и природа | 21/32 | 65,6% | +3,1 п.п. |
+| 9 | Материалы и 3D-объекты | 24/28 | 85,7% | +7,1 п.п. |
 | 10 | Окружение, транспорт и космос | 20/20 | 100,0% | +0,0 п.п. |
-| 11 | Камера, стилизация и переходы | 24/24 | 100,0% | +8,3 п.п. |
-| 12 | Дополнительные тематические группы | 60/100 | 60,0% | +0,0 п.п. |
+| 11 | Камера, стилизация и переходы | 24/24 | 100,0% | +0,0 п.п. |
+| 12 | Дополнительные тематические группы | 63/100 | 63,0% | +3,0 п.п. |
 | 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +0,0 п.п. |
 
 ## №13 — каждый метод
@@ -298,7 +325,7 @@
 | D04 | Системы освещения | 2/4 | 50% | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js), [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js), [webgpu_volume_caustics.html](physics/underwater/three-js/examples/webgpu_volume_caustics.html), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html) |
 | D05 | Записи реальных движений человека | 1/4 | 25% | [CMU manifest](../human-animation/manifest.json): ходьба, бег, позы, танцы; остаются руки/пальцы, мимика, ракурсы |
 | D06 | Скелетная анимация | 2/4 | 50% | [CCDIKSolver.js](skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js), [SkeletonUtils.js](skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [webgl_animation_skinning_morph.html](human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
-| D07 | Математические формулы движения | 2/4 | 50% | [README.md](../effect-animation/shared/README.md), [MathUtils.js](motion-math/three-js/src/math/MathUtils.js), [ImprovedNoise.js](motion-math/three-js/examples/jsm/math/ImprovedNoise.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [vec2.js](physics/cloth-hair-rope/verlet-js/lib/vec2.js), [webgl_geometry_spline_editor.html](motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html), [Оригинальный пример](project-examples/scene-geometry.mjs) |
+| D07 | Математические формулы движения | 3/4 | 75% | [Самостоятельный комплект](project-examples/MATH-KIT.md) |
 | D08 | Процедурная генерация | 2/4 | 50% | [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | D09 | Демонстрационные проекты | 2/4 | 50% | [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [index.html](music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html), [audio-geometry.mjs](project-examples/audio-geometry.mjs), [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html), [webgl_materials_lightmap.html](environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html) |
 | D10 | Оптимизация графики | 2/4 | 50% | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js), [cacheAsTextureMixin.ts](optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts), [Pool.ts](optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts), [BufferAttribute.js](optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js), [FilterSystem.ts](optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts), [Culler.ts](optimization/04-culling-lod/pixijs/src/culling/Culler.ts), [Batcher.ts](optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts), [ParticleBuffer.ts](optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts), [Runner.js](optimization/07-fixed-timestep/matter-js/src/core/Runner.js), [webgl_worker_offscreencanvas.html](optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html), [PrepareQueue.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts), [PrepareSystem.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts) |
@@ -345,15 +372,15 @@
 | F41 | Руки и взаимодействие с предметами | 2/4 | 50% | [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F42 | Танцы и сценические движения | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F43 | Волосы, шерсть, перья и ткань | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-KIT.md) |
-| F44 | Животные и стаи | 2/4 | 50% | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
+| F44 | Животные и стаи | 3/4 | 75% | [Самостоятельный комплект](project-examples/FAUNA-KIT.md) |
 | F45 | Растительность | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F46 | Металлы и минералы | 4/4 | 100% | [Полная приёмка](project-examples/test-surface-acceptance.mjs) |
 | F47 | Стекло и прозрачные материалы | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F48 | Мягкие и природные поверхности | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-KIT.md) |
 | F49 | Следы на поверхностях | 2/4 | 50% | [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F50 | Карты для 3D-материалов | 4/4 | 100% | [Полная приёмка](project-examples/test-surface-acceptance.mjs) |
-| F51 | Механизмы и реквизит | 2/4 | 50% | [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
-| F52 | Разрушение и сборка | 2/4 | 50% | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
+| F51 | Механизмы и реквизит | 3/4 | 75% | [Самостоятельный комплект](project-examples/MECHANICAL-KIT.md) |
+| F52 | Разрушение и сборка | 3/4 | 75% | [Самостоятельный комплект](project-examples/FRAGMENT-KIT.md) |
 | F53 | Город и транспорт | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F54 | Интерьеры | 4/4 | 100% | [Полная приёмка](project-examples/test-world-acceptance.mjs) |
 | F55 | Природные сцены | 4/4 | 100% | [Полная приёмка](project-examples/test-world-acceptance.mjs) |
@@ -373,15 +400,15 @@
 | F69 | Жар и тление | 2/4 | 50% | [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F70 | Электричество и плазма | 2/4 | 50% | [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F71 | Сыпучие материалы | 2/4 | 50% | [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
-| F72 | Разрушение | 2/4 | 50% | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
+| F72 | Разрушение | 3/4 | 75% | [Самостоятельный комплект](project-examples/FRAGMENT-KIT.md) |
 | F73 | Растения | 2/4 | 50% | [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F74 | Органические формы | 2/4 | 50% | [webgl_geometry_nurbs.html](geometry/organic/three-js/examples/webgl_geometry_nurbs.html), [blob.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js), [sketch.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
-| F75 | Животные и стаи | 2/4 | 50% | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
+| F75 | Животные и стаи | 3/4 | 75% | [Самостоятельный комплект](project-examples/FAUNA-KIT.md) |
 | F76 | Персонажи | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F77 | Волосы и оперение | 2/4 | 50% | [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F78 | Ткань и гибкие предметы | 2/4 | 50% | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F79 | Мягкие тела | 2/4 | 50% | [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [physics_ammo_volume.html](physics/soft-bodies/three-js/examples/physics_ammo_volume.html), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
-| F80 | Механика | 2/4 | 50% | [Оригинальный пример](project-examples/physical-motion.mjs) и [точные соответствия](SUBEFFECTS.md) |
+| F80 | Механика | 3/4 | 75% | [Самостоятельный комплект](project-examples/MECHANICAL-KIT.md) |
 | F81 | Музыкальные предметы | 2/4 | 50% | [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F82 | Космос | 2/4 | 50% | [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F83 | Превращения материалов | 2/4 | 50% | [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |

@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "b23513676771bfee8366c2cfd0d5f69a0fca41c9",
+    "baseCommit": "7a4a6a5bfba7e8884aad6a314ebbb8887256c997",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,9 +6547,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 313,
+      "passed": 320,
       "total": 392,
-      "percent": 79.8,
+      "percent": 81.6,
       "completeGroups": 59
     },
     "optimization": {
@@ -6561,9 +6561,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 323,
+      "passed": 330,
       "total": 432,
-      "percent": 74.8,
+      "percent": 76.4,
       "completeGroups": 59
     },
     "directions": [
@@ -6571,9 +6571,9 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 19,
+        "passed": 20,
         "total": 40,
-        "percent": 47.5,
+        "percent": 50,
         "completeGroups": 0
       },
       {
@@ -6634,18 +6634,18 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 20,
+        "passed": 21,
         "total": 32,
-        "percent": 62.5,
+        "percent": 65.6,
         "completeGroups": 2
       },
       {
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 22,
+        "passed": 24,
         "total": 28,
-        "percent": 78.6,
+        "percent": 85.7,
         "completeGroups": 4
       },
       {
@@ -6670,9 +6670,9 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 60,
+        "passed": 63,
         "total": 100,
-        "percent": 60,
+        "percent": 63,
         "completeGroups": 5
       },
       {
@@ -6840,11 +6840,11 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../effect-animation/shared/README.md",
           "motion-math/three-js/src/math/MathUtils.js",
@@ -6852,9 +6852,12 @@
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
           "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
           "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html",
-          "project-examples/scene-geometry.mjs"
+          "project-examples/scene-geometry.mjs",
+          "project-examples/math-kit.mjs",
+          "project-examples/test-math-kit.mjs",
+          "project-examples/MATH-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "D08",
@@ -7884,16 +7887,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/fauna-kit.mjs",
+          "project-examples/test-fauna-kit.mjs",
+          "project-examples/FAUNA-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F45",
@@ -8041,18 +8047,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/mechanics/matter-js/examples/constraints.js",
           "physics/mechanics/matter-js/examples/newtonsCradle.js",
           "physics/rope/three-js/examples/physics_ammo_rope.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/mechanical-kit.mjs",
+          "project-examples/test-mechanical-kit.mjs",
+          "project-examples/MECHANICAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F52",
@@ -8061,16 +8070,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/fragment-kit.mjs",
+          "project-examples/test-fragment-kit.mjs",
+          "project-examples/FRAGMENT-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F53",
@@ -8467,16 +8479,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/fragment-kit.mjs",
+          "project-examples/test-fragment-kit.mjs",
+          "project-examples/FRAGMENT-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F73",
@@ -8523,16 +8538,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/fauna-kit.mjs",
+          "project-examples/test-fauna-kit.mjs",
+          "project-examples/FAUNA-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F76",
@@ -8616,18 +8634,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/mechanics/matter-js/examples/constraints.js",
           "physics/mechanics/matter-js/examples/newtonsCradle.js",
           "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js",
-          "project-examples/physical-motion.mjs"
+          "project-examples/physical-motion.mjs",
+          "project-examples/mechanical-kit.mjs",
+          "project-examples/test-mechanical-kit.mjs",
+          "project-examples/MECHANICAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F81",
@@ -8841,7 +8862,8 @@
           "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays",
           "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
           "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
-          "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен."
+          "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен.",
+          "web/engine.js: moonDriftSpectrum и midnightLyricsWave — общий ограниченный пул Float64Array(128), эксклюзивная выдача, finally; 1059 точных проверок V8 PASS, включая вложенность, исключения и независимость. Нативный FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -8978,7 +9000,8 @@
           "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays",
           "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
           "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
-          "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен."
+          "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен.",
+          "web/engine.js: moonDriftSpectrum и midnightLyricsWave — общий ограниченный пул Float64Array(128), эксклюзивная выдача, finally; 1059 точных проверок V8 PASS, включая вложенность, исключения и независимость. Нативный FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9000,7 +9023,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0.5,
+    "cycleIncrementPercentagePoints": 1.6,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -17595,7 +17618,15 @@
       "project-examples/test-world-acceptance.mjs",
       "project-examples/test-world-kit.mjs",
       "project-examples/world-kit.mjs",
-      "project-examples/test-art-acceptance.mjs"
+      "project-examples/test-art-acceptance.mjs",
+      "project-examples/math-kit.mjs",
+      "project-examples/test-math-kit.mjs",
+      "project-examples/fauna-kit.mjs",
+      "project-examples/test-fauna-kit.mjs",
+      "project-examples/mechanical-kit.mjs",
+      "project-examples/test-mechanical-kit.mjs",
+      "project-examples/fragment-kit.mjs",
+      "project-examples/test-fragment-kit.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17702,6 +17733,21 @@
       "baselineAssertions": 100276,
       "environment": "isolated V8; same test body, no native raster",
       "status": "PASS"
+    },
+    "latestKits": {
+      "groups": [
+        "D07",
+        "F44",
+        "F75",
+        "F51",
+        "F80",
+        "F52",
+        "F72"
+      ],
+      "assertions": 162557,
+      "environment": "isolated V8, same test bodies",
+      "status": "PASS",
+      "stage": "3/4"
     }
   }
 }
