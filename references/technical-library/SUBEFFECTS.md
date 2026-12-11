@@ -1,125 +1,172 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-Первичные материалы есть по 98 группам. Здесь выделены отдельные пункты задания. Статус «не сопоставлен» не означает, что исходника нет: требуется доказать связь конкретного пункта и кода. Новые кандидаты не считаются завершёнными эффектами. F50 — все семь типов карт сопоставлены, комплект и проверка остаются. Для десяти основных направлений дальнейшая декомпозиция отдельно.
+F50 и восемь групп оригинальных примеров имеют полное соответствие пунктов программному материалу (этап 2, не полный художественный комплект). Новые сторонние кандидаты не считаются подтверждёнными подэффектами. D01–D10 получили рабочую декомпозицию, не новое ТЗ. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
-Ранее сохранённое: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
+Кандидаты для изучения: [GPUComputationRenderer.js](physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js).
 
-- Физические модели: требуется декомпозиция.
+Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
+
+- жидкости и потоки: не сопоставлен.
+- упругость и ограничения: не сопоставлен.
+- твёрдые и мягкие тела: не сопоставлен.
+- частицы и столкновения: не сопоставлен.
+- волны и тепло: не сопоставлен.
 
 ## D02 Готовые системы анимации
 
-Новые материалы для изучения (не доказательство покрытия): [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js).
+Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [Interpolant.js](motion-math/interpolant/three-js/src/math/Interpolant.js).
 
-Ранее сохранённое: [README.md](../effect-animation/shared/README.md), [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [Tween.ts](animation/smooth-motion/tween-js/src/Tween.ts), [AnimationMixer.js](animation/keyframes/three-js/src/animation/AnimationMixer.js), [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html).
+Сохранённые материалы: [README.md](../effect-animation/shared/README.md), [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [Tween.ts](animation/smooth-motion/tween-js/src/Tween.ts), [AnimationMixer.js](animation/keyframes/three-js/src/animation/AnimationMixer.js), [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html).
 
-- Готовые системы анимации: требуется декомпозиция.
+- ключевые кадры: не сопоставлен.
+- смешивание: не сопоставлен.
+- интерполяция: не сопоставлен.
+- слои и маски: не сопоставлен.
+- циклы: не сопоставлен.
 
 ## D03 Шейдеры
 
-Ранее сохранённое: [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js).
+Сохранённые материалы: [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js).
 
-- Шейдеры: требуется декомпозиция.
+- материалы: не сопоставлен.
+- свет и тени: не сопоставлен.
+- вода и отражения: не сопоставлен.
+- цвет и постэффекты: не сопоставлен.
+- частицы: не сопоставлен.
 
 ## D04 Системы освещения
 
-Ранее сохранённое: [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html).
+Кандидаты для изучения: [HemisphereLight.js](lighting/hemisphere/three-js/src/lights/HemisphereLight.js).
 
-- Системы освещения: требуется декомпозиция.
+Сохранённые материалы: [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html).
+
+- источники: не сопоставлен.
+- тени: не сопоставлен.
+- объёмный свет: не сопоставлен.
+- отражение: не сопоставлен.
+- сценические схемы: не сопоставлен.
 
 ## D05 Записи реальных движений человека
 
-Ранее сохранённое: [manifest.json](../human-animation/manifest.json), [BVHLoader.js](human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [BVHLoader.js](human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js).
 
-- Записи реальных движений человека: требуется декомпозиция.
+- походка и бег: не сопоставлен.
+- позы: не сопоставлен.
+- руки и пальцы: не сопоставлен.
+- мимика: не сопоставлен.
+- танцы: не сопоставлен.
+- ракурсы: не сопоставлен.
 
 ## D06 Скелетная анимация
 
-Новые материалы для изучения (не доказательство покрытия): [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
+Кандидаты для изучения: [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
 
-Ранее сохранённое: [CCDIKSolver.js](skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js), [SkeletonUtils.js](skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [webgl_animation_skinning_morph.html](human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html).
+Сохранённые материалы: [CCDIKSolver.js](skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js), [SkeletonUtils.js](skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [webgl_animation_skinning_morph.html](human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html).
 
-- Скелетная анимация: требуется декомпозиция.
+- иерархия костей: не сопоставлен.
+- прямая/обратная кинематика: не сопоставлен.
+- ретаргетинг: не сопоставлен.
+- смешивание: не сопоставлен.
+- деформация: не сопоставлен.
 
 ## D07 Математические формулы движения
 
-Новые материалы для изучения (не доказательство покрытия): [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js).
+Кандидаты для изучения: [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js), [Interpolant.js](motion-math/interpolant/three-js/src/math/Interpolant.js), [Vector3.js](motion-math/vector/three-js/src/math/Vector3.js), [Matrix4.js](motion-math/matrix/three-js/src/math/Matrix4.js).
 
-Ранее сохранённое: [README.md](../effect-animation/shared/README.md), [MathUtils.js](motion-math/three-js/src/math/MathUtils.js), [ImprovedNoise.js](motion-math/three-js/examples/jsm/math/ImprovedNoise.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [vec2.js](physics/cloth-hair-rope/verlet-js/lib/vec2.js), [webgl_geometry_spline_editor.html](motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html).
+Сохранённые материалы: [README.md](../effect-animation/shared/README.md), [MathUtils.js](motion-math/three-js/src/math/MathUtils.js), [ImprovedNoise.js](motion-math/three-js/examples/jsm/math/ImprovedNoise.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [vec2.js](physics/cloth-hair-rope/verlet-js/lib/vec2.js), [webgl_geometry_spline_editor.html](motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html).
 
-- Математические формулы движения: требуется декомпозиция.
+- векторы и матрицы: не сопоставлен.
+- интерполяция: не сопоставлен.
+- шум: не сопоставлен.
+- траектории: не сопоставлен.
+- динамика: не сопоставлен.
 
 ## D08 Процедурная генерация
 
-Ранее сохранённое: [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js).
+Сохранённые материалы: [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js).
 
-- Процедурная генерация: требуется декомпозиция.
+- шум: не сопоставлен.
+- геометрия: не сопоставлен.
+- ландшафты: не сопоставлен.
+- растения: не сопоставлен.
+- текстуры: не сопоставлен.
 
 ## D09 Демонстрационные проекты
 
-Ранее сохранённое: [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html).
+Сохранённые материалы: [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html).
 
-- Демонстрационные проекты: требуется декомпозиция.
+- физические примеры: не сопоставлен.
+- графические эффекты: не сопоставлен.
+- музыкальный анализ: не сопоставлен.
+- анимация: не сопоставлен.
+- сцены: не сопоставлен.
 
 ## D10 Оптимизация графики
 
-Ранее сохранённое: [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js).
+Сохранённые материалы: [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js).
 
-- Оптимизация графики: требуется декомпозиция.
+- кеш: не сопоставлен.
+- пул и массивы: не сопоставлен.
+- локальные эффекты: не сопоставлен.
+- видимость и LOD: не сопоставлен.
+- группировка: не сопоставлен.
+- шаг и worker: не сопоставлен.
+- подготовка: не сопоставлен.
 
 ## F01 Спектры
 
-Ранее сохранённое: [AudioAnalyser.js](music-and-equalizers/three-js/src/audio/AudioAnalyser.js), [webaudio_visualizer.html](music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html), [spectrum.py](music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py).
+Сохранённые материалы: [AudioAnalyser.js](music-and-equalizers/three-js/src/audio/AudioAnalyser.js), [webaudio_visualizer.html](music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html), [spectrum.py](music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py), [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
-- столбики: не сопоставлен.
-- зеркальные полосы: не сопоставлен.
-- круговой спектр: не сопоставлен.
-- полукольцо: не сопоставлен.
-- радиальные лучи: не сопоставлен.
-- частотная сетка: не сопоставлен.
-- спектрограмма-водопад: не сопоставлен.
+- столбики: сопоставлен — spectrumGeometry / bars; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- зеркальные полосы: сопоставлен — spectrumGeometry / mirror; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- круговой спектр: сопоставлен — spectrumGeometry / circle; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- полукольцо: сопоставлен — spectrumGeometry / half; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- радиальные лучи: сопоставлен — spectrumGeometry / rays; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- частотная сетка: сопоставлен — spectrumGeometry / grid; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- спектрограмма-водопад: сопоставлен — spectrumGeometry / waterfall; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
 ## F02 Звуковые волны
 
-Ранее сохранённое: [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [index.html](music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js).
+Сохранённые материалы: [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [index.html](music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js), [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
-- осциллограмма: не сопоставлен.
-- стереоволна: не сопоставлен.
-- ленточная волна: не сопоставлен.
-- волна по контуру: не сопоставлен.
-- фигуры Лиссажу: не сопоставлен.
-- трёхмерная звуковая поверхность: не сопоставлен.
+- осциллограмма: сопоставлен — waveGeometry / oscilloscope; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- стереоволна: сопоставлен — waveGeometry / stereo; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- ленточная волна: сопоставлен — waveGeometry / ribbon; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- волна по контуру: сопоставлен — waveGeometry / contour; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- фигуры Лиссажу: сопоставлен — waveGeometry / lissajous; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- трёхмерная звуковая поверхность: сопоставлен — waveGeometry / surface; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
 ## F03 Реакция на удар
 
-Новые материалы для изучения (не доказательство покрытия): [utils.py](music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py).
+Кандидаты для изучения: [utils.py](music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py).
 
-Ранее сохранённое: [beat.py](music-and-equalizers/onsets/librosa/librosa/beat.py), [onset.py](music-and-equalizers/onsets/librosa/librosa/onset.py), [rhythm.py](music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py).
+Сохранённые материалы: [beat.py](music-and-equalizers/onsets/librosa/librosa/beat.py), [onset.py](music-and-equalizers/onsets/librosa/librosa/onset.py), [rhythm.py](music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py), [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
-- басовый импульс: не сопоставлен.
-- расходящееся кольцо: не сопоставлен.
-- толчок камеры: не сопоставлен.
-- вспышка контура: не сопоставлен.
-- выброс частиц: не сопоставлен.
-- краткая деформация объекта: не сопоставлен.
+- басовый импульс: сопоставлен — beatVisuals / bassScale; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- расходящееся кольцо: сопоставлен — beatVisuals / ring; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- толчок камеры: сопоставлен — beatVisuals / shake; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- вспышка контура: сопоставлен — beatVisuals / outline; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- выброс частиц: сопоставлен — beatVisuals / particles; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- краткая деформация объекта: сопоставлен — beatVisuals / deformation; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
 ## F04 Реакция на частоты
 
-Новые материалы для изучения (не доказательство покрытия): [utils.py](music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py).
+Кандидаты для изучения: [utils.py](music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py).
 
-Ранее сохранённое: [spectral.py](music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py), [spectrum.py](music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py).
+Сохранённые материалы: [spectral.py](music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py), [spectrum.py](music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py), [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
-- пульсация сабвуфера на бас: не сопоставлен.
-- движение фигуры на средние частоты: не сопоставлен.
-- мерцание на высокие: не сопоставлен.
-- раздельная реакция левого и правого каналов: не сопоставлен.
+- пульсация сабвуфера на бас: сопоставлен — frequencyVisuals / speakerScale; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- движение фигуры на средние частоты: сопоставлен — frequencyVisuals / figureOffset; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- мерцание на высокие: сопоставлен — frequencyVisuals / sparkOpacity; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- раздельная реакция левого и правого каналов: сопоставлен — frequencyVisuals / left/right; [audio-geometry.mjs](project-examples/audio-geometry.mjs).
 
 ## F05 Реакция на музыкальную фразу
 
-Новые материалы для изучения (не доказательство покрытия): [decompose.py](music-and-equalizers/decomposition/librosa/librosa/decompose.py).
+Кандидаты для изучения: [decompose.py](music-and-equalizers/decomposition/librosa/librosa/decompose.py).
 
-Ранее сохранённое: [segment.py](music-and-equalizers/phrases/librosa/librosa/segment.py).
+Сохранённые материалы: [segment.py](music-and-equalizers/phrases/librosa/librosa/segment.py).
 
 - нарастание света: не сопоставлен.
 - накопление частиц: не сопоставлен.
@@ -129,7 +176,7 @@
 
 ## F06 Музыкальная техника
 
-Ранее сохранённое: [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts).
+Сохранённые материалы: [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts).
 
 - виниловая пластинка: не сопоставлен.
 - игла проигрывателя: не сопоставлен.
@@ -143,7 +190,7 @@
 
 ## F07 Пламя
 
-Ранее сохранённое: [README.md](../effect-animation/fire-and-sparks/fire/README.md).
+Сохранённые материалы: [README.md](../effect-animation/fire-and-sparks/fire/README.md).
 
 - огонь свечи: не сопоставлен.
 - пламя факела: не сопоставлен.
@@ -155,9 +202,9 @@
 
 ## F08 Тление и жар
 
-Новые материалы для изучения (не доказательство покрытия): [ConvolutionShader.js](shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js).
+Кандидаты для изучения: [ConvolutionShader.js](shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js).
 
-Ранее сохранённое: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js).
+Сохранённые материалы: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js).
 
 - раскалённые угли: не сопоставлен.
 - красные прожилки в золе: не сопоставлен.
@@ -168,7 +215,9 @@
 
 ## F09 Искры
 
-Ранее сохранённое: [README.md](../effect-animation/fire-and-sparks/sparks/README.md).
+Кандидаты для изучения: [webgl_points_billboards.html](particles/billboards/three-js/examples/webgl_points_billboards.html), [MeshSurfaceSampler.js](particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js).
+
+Сохранённые материалы: [README.md](../effect-animation/fire-and-sparks/sparks/README.md).
 
 - веер сварочных искр: не сопоставлен.
 - искры от трения металла: не сопоставлен.
@@ -179,9 +228,9 @@
 
 ## F10 Молнии и разряды
 
-Новые материалы для изучения (не доказательство покрытия): [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js).
+Кандидаты для изучения: [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js).
 
-Ранее сохранённое: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
+Сохранённые материалы: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
 
 - ветвистая молния: не сопоставлен.
 - вспышка внутри облака: не сопоставлен.
@@ -192,7 +241,9 @@
 
 ## F11 Взрывы и ударные волны
 
-Ранее сохранённое: [firework.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js), [particle.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js), [sketch.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js).
+Кандидаты для изучения: [webgl_buffergeometry_instancing.html](particles/instancing/three-js/examples/webgl_buffergeometry_instancing.html).
+
+Сохранённые материалы: [firework.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js), [particle.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js), [sketch.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js).
 
 - огненный шар: не сопоставлен.
 - кольцо давления: не сопоставлен.
@@ -203,7 +254,9 @@
 
 ## F12 Плазма и энергетические поля
 
-Ранее сохранённое: [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
+Кандидаты для изучения: [SphereGeometry.js](geometry/sphere/three-js/src/geometries/SphereGeometry.js), [GPUComputationRenderer.js](physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js).
+
+Сохранённые материалы: [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
 
 - плазменные нити: не сопоставлен.
 - энергетическая сфера: не сопоставлен.
@@ -214,7 +267,9 @@
 
 ## F13 Дым и пар
 
-Ранее сохранённое: [README.md](../effect-animation/air/smoke/README.md).
+Кандидаты для изучения: [webgl_points_billboards.html](particles/billboards/three-js/examples/webgl_points_billboards.html).
+
+Сохранённые материалы: [README.md](../effect-animation/air/smoke/README.md).
 
 - тонкая струйка от свечи: не сопоставлен.
 - клубы дыма: не сопоставлен.
@@ -226,9 +281,9 @@
 
 ## F14 Туман и дымка
 
-Новые материалы для изучения (не доказательство покрытия): [ConvolutionShader.js](shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js).
+Кандидаты для изучения: [ConvolutionShader.js](shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js), [DepthLimitedBlurShader.js](shaders/depth-blur/three-js/examples/jsm/shaders/DepthLimitedBlurShader.js).
 
-Ранее сохранённое: [fog_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js), [fog_pars_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js).
+Сохранённые материалы: [fog_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js), [fog_pars_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js).
 
 - стелющийся туман: не сопоставлен.
 - туман между деревьями: не сопоставлен.
@@ -239,7 +294,9 @@
 
 ## F15 Пыль и песок
 
-Ранее сохранённое: [README.md](../effect-animation/air/dust/README.md).
+Кандидаты для изучения: [webgl_points_billboards.html](particles/billboards/three-js/examples/webgl_points_billboards.html), [webgl_buffergeometry_instancing.html](particles/instancing/three-js/examples/webgl_buffergeometry_instancing.html), [MeshSurfaceSampler.js](particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js).
+
+Сохранённые материалы: [README.md](../effect-animation/air/dust/README.md).
 
 - пылинки в луче света: не сопоставлен.
 - пыль из-под ног: не сопоставлен.
@@ -250,7 +307,7 @@
 
 ## F16 Ветер
 
-Ранее сохранённое: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js).
+Сохранённые материалы: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js).
 
 - порыв по траве: не сопоставлен.
 - волна по верхушкам деревьев: не сопоставлен.
@@ -261,7 +318,9 @@
 
 ## F17 Облака и небо
 
-Ранее сохранённое: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js).
+Кандидаты для изучения: [webgl_shaders_sky.html](weather-and-atmosphere/sky-demo/three-js/examples/webgl_shaders_sky.html).
+
+Сохранённые материалы: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js).
 
 - перистые облака: не сопоставлен.
 - кучевые облака: не сопоставлен.
@@ -274,7 +333,9 @@
 
 ## F18 Дождь и снег
 
-Ранее сохранённое: [drop.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js), [sketch.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js), [sketch.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js), [snowflake.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js).
+Кандидаты для изучения: [webgl_points_billboards.html](particles/billboards/three-js/examples/webgl_points_billboards.html).
+
+Сохранённые материалы: [drop.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js), [sketch.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js), [sketch.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js), [snowflake.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js).
 
 - морось: не сопоставлен.
 - косой ливень: не сопоставлен.
@@ -287,9 +348,9 @@
 
 ## F19 Поверхность воды
 
-Новые материалы для изучения (не доказательство покрытия): [Water2.js](physics/water-flow/three-js/examples/jsm/objects/Water2.js).
+Кандидаты для изучения: [Water2.js](physics/water-flow/three-js/examples/jsm/objects/Water2.js), [GPUComputationRenderer.js](physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js).
 
-Ранее сохранённое: [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [sketch.js](physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js), [webgl_shaders_ocean.html](physics/ocean/three-js/examples/webgl_shaders_ocean.html).
+Сохранённые материалы: [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [sketch.js](physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js), [webgl_shaders_ocean.html](physics/ocean/three-js/examples/webgl_shaders_ocean.html).
 
 - круги от капель: не сопоставлен.
 - мелкая рябь: не сопоставлен.
@@ -301,7 +362,7 @@
 
 ## F20 Течение и брызги
 
-Ранее сохранённое: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
+Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
 
 - ручей: не сопоставлен.
 - водопад: не сопоставлен.
@@ -314,7 +375,9 @@
 
 ## F21 Подводная сцена
 
-Ранее сохранённое: [webgpu_caustics.html](physics/underwater/three-js/examples/webgpu_caustics.html), [webgpu_volume_caustics.html](physics/underwater/three-js/examples/webgpu_volume_caustics.html).
+Кандидаты для изучения: [GPUComputationRenderer.js](physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js).
+
+Сохранённые материалы: [webgpu_caustics.html](physics/underwater/three-js/examples/webgpu_caustics.html), [webgpu_volume_caustics.html](physics/underwater/three-js/examples/webgpu_volume_caustics.html).
 
 - цепочки пузырьков: не сопоставлен.
 - взвесь в воде: не сопоставлен.
@@ -325,7 +388,7 @@
 
 ## F22 Лёд и иней
 
-Ранее сохранённое: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js).
+Сохранённые материалы: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js).
 
 - морозный узор на стекле: не сопоставлен.
 - нарастающие кристаллы: не сопоставлен.
@@ -336,7 +399,7 @@
 
 ## F23 Чернила и краски
 
-Ранее сохранённое: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
+Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
 
 - чернила в воде: не сопоставлен.
 - акварельные разводы: не сопоставлен.
@@ -349,7 +412,9 @@
 
 ## F24 Другие жидкости
 
-Ранее сохранённое: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html).
+Кандидаты для изучения: [GPUComputationRenderer.js](physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js).
+
+Сохранённые материалы: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html).
 
 - тягучая смола: не сопоставлен.
 - расплавленный воск: не сопоставлен.
@@ -361,7 +426,7 @@
 
 ## F25 Источники света
 
-Ранее сохранённое: [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
+Сохранённые материалы: [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
 
 - неоновая трубка: не сопоставлен.
 - светодиодная лента: не сопоставлен.
@@ -373,9 +438,9 @@
 
 ## F26 Сценический свет
 
-Новые материалы для изучения (не доказательство покрытия): [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js).
+Кандидаты для изучения: [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js).
 
-Ранее сохранённое: [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
+Сохранённые материалы: [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
 
 - веер прожекторов: не сопоставлен.
 - пересекающиеся лазеры: не сопоставлен.
@@ -387,9 +452,9 @@
 
 ## F27 Лучи и свечение
 
-Новые материалы для изучения (не доказательство покрытия): [Lensflare.js](lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js).
+Кандидаты для изучения: [Lensflare.js](lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js).
 
-Ранее сохранённое: [README.md](../effect-animation/light-and-stars/light-spots/README.md), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html), [webgl_postprocessing_outline.html](shaders/outline/three-js/examples/webgl_postprocessing_outline.html).
+Сохранённые материалы: [README.md](../effect-animation/light-and-stars/light-spots/README.md), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html), [webgl_postprocessing_outline.html](shaders/outline/three-js/examples/webgl_postprocessing_outline.html).
 
 - солнечный столб в тумане: не сопоставлен.
 - луч через жалюзи: не сопоставлен.
@@ -400,9 +465,9 @@
 
 ## F28 Тени
 
-Новые материалы для изучения (не доказательство покрытия): [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js).
+Кандидаты для изучения: [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js).
 
-Ранее сохранённое: [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html).
+Сохранённые материалы: [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html).
 
 - контактная тень под ногами: не сопоставлен.
 - мягкая тень от окна: не сопоставлен.
@@ -412,7 +477,7 @@
 
 ## F29 Отражения и преломление
 
-Ранее сохранённое: [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [webgl_materials_envmaps.html](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html), [WaterRefractionShader.js](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js).
+Сохранённые материалы: [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [webgl_materials_envmaps.html](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html), [WaterRefractionShader.js](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js).
 
 - неон на мокром асфальте: не сопоставлен.
 - лунная дорожка на воде: не сопоставлен.
@@ -423,31 +488,37 @@
 
 ## F30 Цветовые эффекты
 
-Ранее сохранённое: [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_loader_gltf_iridescence.html](materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html).
+Кандидаты для изучения: [ColorCorrectionShader.js](shaders/color-correction/three-js/examples/jsm/shaders/ColorCorrectionShader.js), [TechnicolorShader.js](shaders/color-correction/three-js/examples/jsm/shaders/TechnicolorShader.js), [BlendShader.js](shaders/blend/three-js/examples/jsm/shaders/BlendShader.js), [Color.js](motion-math/color/three-js/src/math/Color.js), [LuminosityShader.js](shaders/luminance/three-js/examples/jsm/shaders/LuminosityShader.js).
 
-- двухцветная палитра: не сопоставлен.
-- плавный перелив оттенков: не сопоставлен.
-- бегущая граница цвета: не сопоставлен.
-- радужная интерференция: не сопоставлен.
-- цветовой след: не сопоставлен.
-- выборочный цвет: не сопоставлен.
-- цветной герой среди серой толпы: не сопоставлен.
+Сохранённые материалы: [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_loader_gltf_iridescence.html](materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html), [color-effects.mjs](project-examples/color-effects.mjs).
+
+- двухцветная палитра: сопоставлен — colorEffect / duotone; [color-effects.mjs](project-examples/color-effects.mjs).
+- плавный перелив оттенков: сопоставлен — colorEffect / hueShift; [color-effects.mjs](project-examples/color-effects.mjs).
+- бегущая граница цвета: сопоставлен — colorEffect / movingBoundary; [color-effects.mjs](project-examples/color-effects.mjs).
+- радужная интерференция: сопоставлен — colorEffect / interference; [color-effects.mjs](project-examples/color-effects.mjs).
+- цветовой след: сопоставлен — colorEffect / colorTrail; [color-effects.mjs](project-examples/color-effects.mjs).
+- выборочный цвет: сопоставлен — colorEffect / selective; [color-effects.mjs](project-examples/color-effects.mjs).
+- цветной герой среди серой толпы: сопоставлен — colorEffect / hero; [color-effects.mjs](project-examples/color-effects.mjs).
 
 ## F31 Потоки частиц
 
-Ранее сохранённое: [README.md](../effect-animation/shared/README.md).
+Кандидаты для изучения: [rocket.js](animation/steering/coding-train/CodingChallenges/CC_029_SmartRockets/P5/rocket.js), [Vector3.js](motion-math/vector/three-js/src/math/Vector3.js).
 
-- направленная струя: не сопоставлен.
-- спиральный поток: не сопоставлен.
-- орбитальное движение: не сопоставлен.
-- притяжение к точке: не сопоставлен.
-- отталкивание от объекта: не сопоставлен.
-- рой: не сопоставлен.
-- рассеивание по ветру: не сопоставлен.
+Сохранённые материалы: [README.md](../effect-animation/shared/README.md), [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+
+- направленная струя: сопоставлен — flowParticles / jet; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- спиральный поток: сопоставлен — flowParticles / spiral; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- орбитальное движение: сопоставлен — flowParticles / orbit; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- притяжение к точке: сопоставлен — flowParticles / attract; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- отталкивание от объекта: сопоставлен — flowParticles / repel; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- рой: сопоставлен — flowParticles / swarm; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- рассеивание по ветру: сопоставлен — flowParticles / wind; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
 
 ## F32 Превращения из частиц
 
-Ранее сохранённое: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
+Кандидаты для изучения: [MeshSurfaceSampler.js](particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js).
+
+Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
 
 - сборка портрета из точек: не сопоставлен.
 - распад силуэта: не сопоставлен.
@@ -457,22 +528,22 @@
 
 ## F33 Шлейфы и ленты
 
-Новые материалы для изучения (не доказательство покрытия): [AfterimageShader.js](shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js).
+Кандидаты для изучения: [AfterimageShader.js](shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js), [CatmullRomCurve3.js](animation/spline/three-js/src/extras/curves/CatmullRomCurve3.js).
 
-Ранее сохранённое: [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js).
+Сохранённые материалы: [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js), [motion-geometry.mjs](project-examples/motion-geometry.mjs).
 
-- след кометы: не сопоставлен.
-- световой росчерк: не сопоставлен.
-- лента за рукой: не сопоставлен.
-- двойной спиральный след: не сопоставлен.
-- послесвечение при движении: не сопоставлен.
-- следы фар: не сопоставлен.
+- след кометы: сопоставлен — trailGeometry / comet; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- световой росчерк: сопоставлен — trailGeometry / stroke; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- лента за рукой: сопоставлен — trailGeometry / ribbon; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- двойной спиральный след: сопоставлен — trailGeometry / doubleHelix; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- послесвечение при движении: сопоставлен — trailGeometry / afterglow; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- следы фар: сопоставлен — trailGeometry / headlights; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
 
 ## F34 Геометрические формы
 
-Новые материалы для изучения (не доказательство покрытия): [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js), [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js).
+Кандидаты для изучения: [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js), [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js), [PolyhedronGeometry.js](geometry/polyhedra/three-js/src/geometries/PolyhedronGeometry.js), [TorusGeometry.js](geometry/torus/three-js/src/geometries/TorusGeometry.js), [RingGeometry.js](geometry/ring/three-js/src/geometries/RingGeometry.js), [WireframeGeometry.js](geometry/wireframe/three-js/src/geometries/WireframeGeometry.js).
 
-Ранее сохранённое: [webgl_geometry_shapes.html](geometry/shapes/three-js/examples/webgl_geometry_shapes.html), [webgl_geometry_convex.html](geometry/shapes/three-js/examples/webgl_geometry_convex.html), [webgl_clipping.html](geometry/clipping/three-js/examples/webgl_clipping.html).
+Сохранённые материалы: [webgl_geometry_shapes.html](geometry/shapes/three-js/examples/webgl_geometry_shapes.html), [webgl_geometry_convex.html](geometry/shapes/three-js/examples/webgl_geometry_convex.html), [webgl_clipping.html](geometry/clipping/three-js/examples/webgl_clipping.html).
 
 - проволочные многогранники: не сопоставлен.
 - вложенные кольца: не сопоставлен.
@@ -484,7 +555,9 @@
 
 ## F35 Математические узоры
 
-Ранее сохранённое: [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [webgl_points_waves.html](geometry/particle-waves/three-js/examples/webgl_points_waves.html).
+Кандидаты для изучения: [KaleidoShader.js](shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js), [sketch.js](procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js), [sketch.js](motion-math/lorenz/coding-train/CodingChallenges/CC_012_LorenzAttractor/P5/sketch.js).
+
+Сохранённые материалы: [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [webgl_points_waves.html](geometry/particle-waves/three-js/examples/webgl_points_waves.html).
 
 - фрактальные деревья: не сопоставлен.
 - аттракторы: не сопоставлен.
@@ -496,9 +569,9 @@
 
 ## F36 Деформации
 
-Новые материалы для изучения (не доказательство покрытия): [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
+Кандидаты для изучения: [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
 
-Ранее сохранённое: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
+Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
 
 - изгиб: не сопоставлен.
 - скручивание: не сопоставлен.
@@ -510,9 +583,9 @@
 
 ## F37 Бесконечные сцены
 
-Новые материалы для изучения (не доказательство покрытия): [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js).
+Кандидаты для изучения: [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js).
 
-Ранее сохранённое: [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [sketch.js](geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js).
+Сохранённые материалы: [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [sketch.js](geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js).
 
 - полёт сквозь тоннель: не сопоставлен.
 - бесконечная сетка: не сопоставлен.
@@ -523,9 +596,9 @@
 
 ## F38 Перемещение человека
 
-Новые материалы для изучения (не доказательство покрытия): [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
+Кандидаты для изучения: [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
 
-Ранее сохранённое: [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html).
 
 - спокойная походка: не сопоставлен.
 - быстрый шаг: не сопоставлен.
@@ -538,9 +611,9 @@
 
 ## F39 Позы и повседневные движения
 
-Новые материалы для изучения (не доказательство покрытия): [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js).
+Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [webgl_animation_skinning_additive_blending.html](human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html).
 
-Ранее сохранённое: [manifest.json](../human-animation/manifest.json).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json).
 
 - дыхание стоя: не сопоставлен.
 - переминание с ноги на ногу: не сопоставлен.
@@ -552,7 +625,7 @@
 
 ## F40 Голова, взгляд и мимика
 
-Ранее сохранённое: [webgl_morphtargets_face.html](human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html).
+Сохранённые материалы: [webgl_morphtargets_face.html](human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html).
 
 - поворот головы за взглядом: не сопоставлен.
 - моргание: не сопоставлен.
@@ -564,7 +637,7 @@
 
 ## F41 Руки и взаимодействие с предметами
 
-Ранее сохранённое: [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html).
+Сохранённые материалы: [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html).
 
 - захват микрофона: не сопоставлен.
 - смена хвата: не сопоставлен.
@@ -576,9 +649,9 @@
 
 ## F42 Танцы и сценические движения
 
-Новые материалы для изучения (не доказательство покрытия): [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js).
+Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [webgl_animation_skinning_additive_blending.html](human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html).
 
-Ранее сохранённое: [manifest.json](../human-animation/manifest.json).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json).
 
 - перенос веса в такт: не сопоставлен.
 - танцевальный шаг: не сопоставлен.
@@ -591,9 +664,9 @@
 
 ## F43 Волосы, шерсть, перья и ткань
 
-Новые материалы для изучения (не доказательство покрытия): [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
+Кандидаты для изучения: [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
 
-Ранее сохранённое: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [physics_ammo_cloth.html](physics/wind-cloth/three-js/examples/physics_ammo_cloth.html).
+Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [physics_ammo_cloth.html](physics/wind-cloth/three-js/examples/physics_ammo_cloth.html).
 
 - запаздывание прядей при повороте: не сопоставлен.
 - колебание бороды: не сопоставлен.
@@ -605,7 +678,9 @@
 
 ## F44 Животные и стаи
 
-Ранее сохранённое: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
+Кандидаты для изучения: [rocket.js](animation/steering/coding-train/CodingChallenges/CC_029_SmartRockets/P5/rocket.js).
+
+Сохранённые материалы: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
 
 - походка четвероногих: не сопоставлен.
 - движение хвоста: не сопоставлен.
@@ -618,7 +693,9 @@
 
 ## F45 Растительность
 
-Ранее сохранённое: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html).
+Кандидаты для изучения: [sketch.js](procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js), [sketch.js](procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js).
+
+Сохранённые материалы: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html).
 
 - колыхание травы: не сопоставлен.
 - изгиб ветвей: не сопоставлен.
@@ -629,9 +706,9 @@
 
 ## F46 Металлы и минералы
 
-Новые материалы для изучения (не доказательство покрытия): [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js).
+Кандидаты для изучения: [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js).
 
-Ранее сохранённое: [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_clearcoat.html](materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html), [webgl_materials_physical_clearcoat.html](materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html).
+Сохранённые материалы: [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_clearcoat.html](materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html), [webgl_materials_physical_clearcoat.html](materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html).
 
 - полированная сталь: не сопоставлен.
 - шлифованный алюминий: не сопоставлен.
@@ -643,9 +720,9 @@
 
 ## F47 Стекло и прозрачные материалы
 
-Новые материалы для изучения (не доказательство покрытия): [MeshPhysicalMaterial.js](materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js).
+Кандидаты для изучения: [MeshPhysicalMaterial.js](materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js).
 
-Ранее сохранённое: [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_transmission.html](materials/transmission/three-js/examples/webgl_materials_physical_transmission.html), [webgl_materials_physical_transmission_alpha.html](materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html).
+Сохранённые материалы: [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_transmission.html](materials/transmission/three-js/examples/webgl_materials_physical_transmission.html), [webgl_materials_physical_transmission_alpha.html](materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html).
 
 - оконное стекло: не сопоставлен.
 - матовое стекло: не сопоставлен.
@@ -656,9 +733,9 @@
 
 ## F48 Мягкие и природные поверхности
 
-Новые материалы для изучения (не доказательство покрытия): [MeshPhysicalMaterial.js](materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js).
+Кандидаты для изучения: [MeshPhysicalMaterial.js](materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js).
 
-Ранее сохранённое: [webgl_loader_gltf_sheen.html](materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html), [webgl_materials_subsurface_scattering.html](materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html), [webgpu_materials_sss.html](materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html).
+Сохранённые материалы: [webgl_loader_gltf_sheen.html](materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html), [webgl_materials_subsurface_scattering.html](materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html), [webgpu_materials_sss.html](materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html).
 
 - кожа человека: не сопоставлен.
 - бархат: не сопоставлен.
@@ -671,7 +748,7 @@
 
 ## F49 Следы на поверхностях
 
-Ранее сохранённое: [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html).
+Сохранённые материалы: [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html).
 
 - царапины: не сопоставлен.
 - отпечатки пальцев: не сопоставлен.
@@ -684,9 +761,9 @@
 
 ## F50 Карты для 3D-материалов
 
-Новые материалы для изучения (не доказательство покрытия): [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js), [map_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js), [normal_fragment_maps.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js), [displacementmap_vertex.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js), [roughnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js), [metalnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js), [alphamap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js), [emissivemap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js).
+Кандидаты для изучения: [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js), [map_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js), [normal_fragment_maps.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js), [displacementmap_vertex.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js), [roughnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js), [metalnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js), [alphamap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js), [emissivemap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js), [NormalMapShader.js](materials/normal-map/three-js/examples/jsm/shaders/NormalMapShader.js).
 
-Ранее сохранённое: [webgl_materials_bumpmap.html](materials/maps/three-js/examples/webgl_materials_bumpmap.html), [webgl_materials_texture_canvas.html](materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html), [webgl_materials_normalmap.html](materials/maps/three-js/examples/webgl_materials_normalmap.html), [webgl_materials_displacementmap.html](materials/maps/three-js/examples/webgl_materials_displacementmap.html), [webgl_materials_normalmap.html](materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html), [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js), [map_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js), [normal_fragment_maps.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js), [displacementmap_vertex.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js), [roughnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js), [metalnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js), [alphamap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js), [emissivemap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js).
+Сохранённые материалы: [webgl_materials_bumpmap.html](materials/maps/three-js/examples/webgl_materials_bumpmap.html), [webgl_materials_texture_canvas.html](materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html), [webgl_materials_normalmap.html](materials/maps/three-js/examples/webgl_materials_normalmap.html), [webgl_materials_displacementmap.html](materials/maps/three-js/examples/webgl_materials_displacementmap.html), [webgl_materials_normalmap.html](materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html), [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js), [map_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js), [normal_fragment_maps.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js), [displacementmap_vertex.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js), [roughnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js), [metalnessmap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js), [alphamap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js), [emissivemap_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js).
 
 - цвет поверхности: сопоставлен — map; [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js), [map_fragment.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js).
 - рельеф мелких деталей: сопоставлен — normalMap / bumpMap; [MeshStandardMaterial.js](materials/map-slots/three-js/src/materials/MeshStandardMaterial.js), [normal_fragment_maps.glsl.js](materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js).
@@ -698,9 +775,9 @@
 
 ## F51 Механизмы и реквизит
 
-Новые материалы для изучения (не доказательство покрытия): [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js).
+Кандидаты для изучения: [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js), [LatheGeometry.js](geometry/lathe/three-js/src/geometries/LatheGeometry.js).
 
-Ранее сохранённое: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html).
+Сохранённые материалы: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html).
 
 - вращение шестерён: не сопоставлен.
 - ход поршня: не сопоставлен.
@@ -714,7 +791,7 @@
 
 ## F52 Разрушение и сборка
 
-Ранее сохранённое: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
+Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
 
 - раскол стекла: не сопоставлен.
 - трещина по камню: не сопоставлен.
@@ -726,7 +803,7 @@
 
 ## F53 Город и транспорт
 
-Ранее сохранённое: [webgl_materials_car.html](environment/vehicles/three-js/examples/webgl_materials_car.html), [car.js](physics/vehicles/matter-js/examples/car.js).
+Сохранённые материалы: [webgl_materials_car.html](environment/vehicles/three-js/examples/webgl_materials_car.html), [car.js](physics/vehicles/matter-js/examples/car.js).
 
 - мокрая ночная улица: не сопоставлен.
 - окна многоэтажек: не сопоставлен.
@@ -739,7 +816,9 @@
 
 ## F54 Интерьеры
 
-Ранее сохранённое: [RoomEnvironment.js](environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js), [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html).
+Кандидаты для изучения: [webgl_panorama_equirectangular.html](environment/panorama/three-js/examples/webgl_panorama_equirectangular.html), [webgl_loader_gltf.html](environment/gltf/three-js/examples/webgl_loader_gltf.html).
+
+Сохранённые материалы: [RoomEnvironment.js](environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js), [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html).
 
 - музыкальная студия: не сопоставлен.
 - комната у окна: не сопоставлен.
@@ -752,7 +831,9 @@
 
 ## F55 Природные сцены
 
-Ранее сохранённое: [webgl_geometry_terrain.html](environment/terrain/three-js/examples/webgl_geometry_terrain.html), [webgl_geometry_minecraft.html](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html), [webgl_geometry_terrain_raycast.html](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html).
+Кандидаты для изучения: [HemisphereLight.js](lighting/hemisphere/three-js/src/lights/HemisphereLight.js).
+
+Сохранённые материалы: [webgl_geometry_terrain.html](environment/terrain/three-js/examples/webgl_geometry_terrain.html), [webgl_geometry_minecraft.html](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html), [webgl_geometry_terrain_raycast.html](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html).
 
 - горное озеро: не сопоставлен.
 - лесная поляна: не сопоставлен.
@@ -764,7 +845,7 @@
 
 ## F56 Космос
 
-Ранее сохранённое: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js).
+Сохранённые материалы: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js).
 
 - звёздные поля: не сопоставлен.
 - туманности: не сопоставлен.
@@ -778,7 +859,9 @@
 
 ## F57 Многослойные фоны
 
-Ранее сохранённое: [webgl_materials_cubemap_dynamic.html](environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html), [webgl_materials_envmaps.html](environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html).
+Кандидаты для изучения: [webgl_panorama_equirectangular.html](environment/panorama/three-js/examples/webgl_panorama_equirectangular.html).
+
+Сохранённые материалы: [webgl_materials_cubemap_dynamic.html](environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html), [webgl_materials_envmaps.html](environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html).
 
 - параллакс города: не сопоставлен.
 - дальние горные гряды: не сопоставлен.
@@ -788,23 +871,23 @@
 
 ## F58 Движения камеры
 
-Новые материалы для изучения (не доказательство покрытия): [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [Spherical.js](motion-math/spherical/three-js/src/math/Spherical.js).
+Кандидаты для изучения: [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [Spherical.js](motion-math/spherical/three-js/src/math/Spherical.js), [Vector3.js](motion-math/vector/three-js/src/math/Vector3.js), [Matrix4.js](motion-math/matrix/three-js/src/math/Matrix4.js), [CatmullRomCurve3.js](animation/spline/three-js/src/extras/curves/CatmullRomCurve3.js).
 
-Ранее сохранённое: [OrbitControls.js](camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js).
+Сохранённые материалы: [OrbitControls.js](camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js), [motion-geometry.mjs](project-examples/motion-geometry.mjs).
 
-- плавный наезд: не сопоставлен.
-- отъезд: не сопоставлен.
-- облёт вокруг объекта: не сопоставлен.
-- боковое сопровождение героя: не сопоставлен.
-- пролёт над поверхностью: не сопоставлен.
-- смена ракурса на удар: не сопоставлен.
-- ручное покачивание: не сопоставлен.
+- плавный наезд: сопоставлен — cameraPose / push; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- отъезд: сопоставлен — cameraPose / pull; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- облёт вокруг объекта: сопоставлен — cameraPose / orbit; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- боковое сопровождение героя: сопоставлен — cameraPose / follow; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- пролёт над поверхностью: сопоставлен — cameraPose / flyover; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- смена ракурса на удар: сопоставлен — cameraPose / beatAngle; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
+- ручное покачивание: сопоставлен — cameraPose / handheld; [motion-geometry.mjs](project-examples/motion-geometry.mjs).
 
 ## F59 Оптика
 
-Новые материалы для изучения (не доказательство покрытия): [webgl_postprocessing_dof.html](camera-and-stylization/focus/three-js/examples/webgl_postprocessing_dof.html), [Lensflare.js](lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js), [ConvolutionShader.js](shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js).
+Кандидаты для изучения: [webgl_postprocessing_dof.html](camera-and-stylization/focus/three-js/examples/webgl_postprocessing_dof.html), [Lensflare.js](lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js), [ConvolutionShader.js](shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js), [VignetteShader.js](shaders/vignette/three-js/examples/jsm/shaders/VignetteShader.js), [BokehShader.js](camera-and-stylization/bokeh/three-js/examples/jsm/shaders/BokehShader.js), [DepthLimitedBlurShader.js](shaders/depth-blur/three-js/examples/jsm/shaders/DepthLimitedBlurShader.js), [HorizontalTiltShiftShader.js](camera-and-stylization/tilt-shift/three-js/examples/jsm/shaders/HorizontalTiltShiftShader.js), [VerticalTiltShiftShader.js](camera-and-stylization/tilt-shift/three-js/examples/jsm/shaders/VerticalTiltShiftShader.js).
 
-Ранее сохранённое: [BokehPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html).
+Сохранённые материалы: [BokehPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html).
 
 - перевод фокуса с ближнего плана на дальний: не сопоставлен.
 - боке: не сопоставлен.
@@ -815,9 +898,9 @@
 
 ## F60 Рисованная графика
 
-Новые материалы для изучения (не доказательство покрытия): [HalftoneShader.js](camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js), [SobelOperatorShader.js](camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js).
+Кандидаты для изучения: [HalftoneShader.js](camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js), [SobelOperatorShader.js](camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js), [DotScreenShader.js](shaders/dot-screen/three-js/examples/jsm/shaders/DotScreenShader.js).
 
-Ранее сохранённое: [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js).
+Сохранённые материалы: [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js).
 
 - аниме-тени: не сопоставлен.
 - покадровая анимация: не сопоставлен.
@@ -830,9 +913,9 @@
 
 ## F61 Ретро и цифровые эффекты
 
-Новые материалы для изучения (не доказательство покрытия): [HalftoneShader.js](camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js).
+Кандидаты для изучения: [HalftoneShader.js](camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js), [DotScreenShader.js](shaders/dot-screen/three-js/examples/jsm/shaders/DotScreenShader.js), [VignetteShader.js](shaders/vignette/three-js/examples/jsm/shaders/VignetteShader.js), [TechnicolorShader.js](shaders/color-correction/three-js/examples/jsm/shaders/TechnicolorShader.js), [RenderPixelatedPass.js](shaders/pixelation/three-js/examples/jsm/postprocessing/RenderPixelatedPass.js).
 
-Ранее сохранённое: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js).
+Сохранённые материалы: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js).
 
 - плёночное зерно: не сопоставлен.
 - засветка киноплёнки: не сопоставлен.
@@ -845,7 +928,7 @@
 
 ## F62 Анимация текста
 
-Ранее сохранённое: [webgl_geometry_text.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text.html), [webgl_geometry_text_shapes.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html).
+Сохранённые материалы: [webgl_geometry_text.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text.html), [webgl_geometry_text_shapes.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html).
 
 - прорисовка букв: не сопоставлен.
 - появление по слогам: не сопоставлен.
@@ -857,7 +940,9 @@
 
 ## F63 Переходы между сценами
 
-Ранее сохранённое: [webgl_postprocessing_transition.html](camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html), [webgl_postprocessing_masking.html](camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html).
+Кандидаты для изучения: [BlendShader.js](shaders/blend/three-js/examples/jsm/shaders/BlendShader.js), [CopyShader.js](shaders/compositing/three-js/examples/jsm/shaders/CopyShader.js).
+
+Сохранённые материалы: [webgl_postprocessing_transition.html](camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html), [webgl_postprocessing_masking.html](camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html).
 
 - чернильная маска: не сопоставлен.
 - раскрытие по силуэту: не сопоставлен.
@@ -870,7 +955,7 @@
 
 ## F64 Воздух
 
-Ранее сохранённое: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js).
+Сохранённые материалы: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js).
 
 - ветер: не сопоставлен.
 - порывы: не сопоставлен.
@@ -885,7 +970,9 @@
 
 ## F65 Атмосфера
 
-Ранее сохранённое: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js).
+Кандидаты для изучения: [webgl_shaders_sky.html](weather-and-atmosphere/sky-demo/three-js/examples/webgl_shaders_sky.html).
+
+Сохранённые материалы: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js).
 
 - облака: не сопоставлен.
 - пар: не сопоставлен.
@@ -899,9 +986,9 @@
 
 ## F66 Жидкости
 
-Новые материалы для изучения (не доказательство покрытия): [Water2.js](physics/water-flow/three-js/examples/jsm/objects/Water2.js).
+Кандидаты для изучения: [Water2.js](physics/water-flow/three-js/examples/jsm/objects/Water2.js).
 
-Ранее сохранённое: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js).
+Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js).
 
 - капли: не сопоставлен.
 - струи: не сопоставлен.
@@ -920,7 +1007,7 @@
 
 ## F67 Густые вещества
 
-Ранее сохранённое: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html).
+Сохранённые материалы: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html).
 
 - лава: не сопоставлен.
 - магма: не сопоставлен.
@@ -937,7 +1024,7 @@
 
 ## F68 Холод
 
-Ранее сохранённое: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js).
+Сохранённые материалы: [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js).
 
 - лёд: не сопоставлен.
 - иней: не сопоставлен.
@@ -954,7 +1041,7 @@
 
 ## F69 Жар и тление
 
-Ранее сохранённое: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js).
+Сохранённые материалы: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js).
 
 - угли: не сопоставлен.
 - головни: не сопоставлен.
@@ -970,7 +1057,7 @@
 
 ## F70 Электричество и плазма
 
-Ранее сохранённое: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
+Сохранённые материалы: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
 
 - электрические дуги: не сопоставлен.
 - коронные разряды: не сопоставлен.
@@ -982,7 +1069,7 @@
 
 ## F71 Сыпучие материалы
 
-Ранее сохранённое: [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js).
+Сохранённые материалы: [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js).
 
 - песок: не сопоставлен.
 - дюны: не сопоставлен.
@@ -998,7 +1085,7 @@
 
 ## F72 Разрушение
 
-Ранее сохранённое: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
+Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
 
 - трещины: не сопоставлен.
 - разломы: не сопоставлен.
@@ -1014,7 +1101,9 @@
 
 ## F73 Растения
 
-Ранее сохранённое: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html).
+Кандидаты для изучения: [sketch.js](procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js), [sketch.js](procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js).
+
+Сохранённые материалы: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html).
 
 - трава: не сопоставлен.
 - камыши: не сопоставлен.
@@ -1033,7 +1122,9 @@
 
 ## F74 Органические формы
 
-Ранее сохранённое: [webgl_geometry_nurbs.html](geometry/organic/three-js/examples/webgl_geometry_nurbs.html), [blob.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js), [sketch.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js).
+Кандидаты для изучения: [sketch.js](animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js).
+
+Сохранённые материалы: [webgl_geometry_nurbs.html](geometry/organic/three-js/examples/webgl_geometry_nurbs.html), [blob.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js), [sketch.js](geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js).
 
 - кораллы: не сопоставлен.
 - грибница: не сопоставлен.
@@ -1048,7 +1139,7 @@
 
 ## F75 Животные и стаи
 
-Ранее сохранённое: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
+Сохранённые материалы: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
 
 - стаи птиц: не сопоставлен.
 - косяки рыб: не сопоставлен.
@@ -1063,9 +1154,9 @@
 
 ## F76 Персонажи
 
-Новые материалы для изучения (не доказательство покрытия): [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
+Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js), [webgl_animation_skinning_additive_blending.html](human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html).
 
-Ранее сохранённое: [manifest.json](../human-animation/manifest.json).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json).
 
 - дыхание: не сопоставлен.
 - моргание: не сопоставлен.
@@ -1084,7 +1175,7 @@
 
 ## F77 Волосы и оперение
 
-Ранее сохранённое: [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js).
+Сохранённые материалы: [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js).
 
 - пряди: не сопоставлен.
 - локоны: не сопоставлен.
@@ -1100,9 +1191,9 @@
 
 ## F78 Ткань и гибкие предметы
 
-Новые материалы для изучения (не доказательство покрытия): [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
+Кандидаты для изучения: [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
 
-Ранее сохранённое: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
+Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
 
 - флаги: не сопоставлен.
 - знамёна: не сопоставлен.
@@ -1122,7 +1213,7 @@
 
 ## F79 Мягкие тела
 
-Ранее сохранённое: [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [physics_ammo_volume.html](physics/soft-bodies/three-js/examples/physics_ammo_volume.html).
+Сохранённые материалы: [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [physics_ammo_volume.html](physics/soft-bodies/three-js/examples/physics_ammo_volume.html).
 
 - желе: не сопоставлен.
 - резина: не сопоставлен.
@@ -1136,7 +1227,7 @@
 
 ## F80 Механика
 
-Ранее сохранённое: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [sketch.js](physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js).
+Сохранённые материалы: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [sketch.js](physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js).
 
 - маятники: не сопоставлен.
 - пружины: не сопоставлен.
@@ -1153,7 +1244,7 @@
 
 ## F81 Музыкальные предметы
 
-Ранее сохранённое: [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts).
+Сохранённые материалы: [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts).
 
 - струны: не сопоставлен.
 - камертоны: не сопоставлен.
@@ -1170,9 +1261,9 @@
 
 ## F82 Космос
 
-Новые материалы для изучения (не доказательство покрытия): [Spherical.js](motion-math/spherical/three-js/src/math/Spherical.js).
+Кандидаты для изучения: [Spherical.js](motion-math/spherical/three-js/src/math/Spherical.js).
 
-Ранее сохранённое: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js).
+Сохранённые материалы: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js).
 
 - звёзды: не сопоставлен.
 - созвездия: не сопоставлен.
@@ -1189,7 +1280,7 @@
 
 ## F83 Превращения материалов
 
-Ранее сохранённое: [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs).
+Сохранённые материалы: [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs).
 
 - кристаллизация: не сопоставлен.
 - замерзание: не сопоставлен.
@@ -1204,7 +1295,9 @@
 
 ## F84 Узоры
 
-Ранее сохранённое: [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl).
+Кандидаты для изучения: [KaleidoShader.js](shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js), [sketch.js](procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js), [sketch.js](motion-math/lorenz/coding-train/CodingChallenges/CC_012_LorenzAttractor/P5/sketch.js).
+
+Сохранённые материалы: [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl).
 
 - спирали: не сопоставлен.
 - фракталы: не сопоставлен.
@@ -1219,9 +1312,9 @@
 
 ## F85 Объёмные формы
 
-Новые материалы для изучения (не доказательство покрытия): [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js), [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js), [TorusKnotGeometry.js](procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js).
+Кандидаты для изучения: [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js), [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js), [TorusKnotGeometry.js](procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js), [PolyhedronGeometry.js](geometry/polyhedra/three-js/src/geometries/PolyhedronGeometry.js), [TorusGeometry.js](geometry/torus/three-js/src/geometries/TorusGeometry.js), [RingGeometry.js](geometry/ring/three-js/src/geometries/RingGeometry.js), [LatheGeometry.js](geometry/lathe/three-js/src/geometries/LatheGeometry.js), [SphereGeometry.js](geometry/sphere/three-js/src/geometries/SphereGeometry.js), [WireframeGeometry.js](geometry/wireframe/three-js/src/geometries/WireframeGeometry.js).
 
-Ранее сохранённое: [webgl_geometry_extrude_shapes.html](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html), [VolumeShader.js](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js).
+Сохранённые материалы: [webgl_geometry_extrude_shapes.html](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html), [VolumeShader.js](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js).
 
 - торы: не сопоставлен.
 - сферы: не сопоставлен.
@@ -1238,9 +1331,9 @@
 
 ## F86 Движения форм
 
-Новые материалы для изучения (не доказательство покрытия): [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js).
+Кандидаты для изучения: [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [Interpolant.js](motion-math/interpolant/three-js/src/math/Interpolant.js), [sketch.js](animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js).
 
-Ранее сохранённое: [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts).
+Сохранённые материалы: [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts).
 
 - пульсация: не сопоставлен.
 - вибрация: не сопоставлен.
@@ -1260,9 +1353,9 @@
 
 ## F87 Цифровая графика
 
-Новые материалы для изучения (не доказательство покрытия): [SobelOperatorShader.js](camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js), [AfterimageShader.js](shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js).
+Кандидаты для изучения: [SobelOperatorShader.js](camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js), [AfterimageShader.js](shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js), [RenderPixelatedPass.js](shaders/pixelation/three-js/examples/jsm/postprocessing/RenderPixelatedPass.js).
 
-Ранее сохранённое: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js).
+Сохранённые материалы: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js).
 
 - воксели: не сопоставлен.
 - облака точек: не сопоставлен.
@@ -1278,7 +1371,7 @@
 
 ## F88 Музыкальные формы
 
-Ранее сохранённое: [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js).
+Сохранённые материалы: [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js).
 
 - осциллограммы: не сопоставлен.
 - спектрограммы: не сопоставлен.

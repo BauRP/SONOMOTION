@@ -2290,6 +2290,567 @@
         "F14",
         "F59"
       ]
+    },
+    {
+      "path": "geometry/polyhedra/three-js/src/geometries/PolyhedronGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/PolyhedronGeometry.js",
+      "gitBlob": "54bb50b03d463519266f2bbdc2e7986b50b6290c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7514,
+      "candidateGroups": [
+        "F34",
+        "F85"
+      ]
+    },
+    {
+      "path": "geometry/torus/three-js/src/geometries/TorusGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/TorusGeometry.js",
+      "gitBlob": "50d01a198d77121ee2f297fd192fe1f0ecdaab44",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4284,
+      "candidateGroups": [
+        "F34",
+        "F85"
+      ]
+    },
+    {
+      "path": "geometry/ring/three-js/src/geometries/RingGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/RingGeometry.js",
+      "gitBlob": "22434b8bcfa83bfa39bf840c7e3062141d137925",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4123,
+      "candidateGroups": [
+        "F34",
+        "F85"
+      ]
+    },
+    {
+      "path": "geometry/lathe/three-js/src/geometries/LatheGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/LatheGeometry.js",
+      "gitBlob": "80bf315a490eecbc61a05cb178bc613787d77d2d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5418,
+      "candidateGroups": [
+        "F85",
+        "F51"
+      ]
+    },
+    {
+      "path": "shaders/dot-screen/three-js/examples/jsm/shaders/DotScreenShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/DotScreenShader.js",
+      "gitBlob": "be132edae9728b592e4294edcb752d0a7fe7b2b3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1378,
+      "candidateGroups": [
+        "F60",
+        "F61"
+      ]
+    },
+    {
+      "path": "shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/KaleidoShader.js",
+      "gitBlob": "c9e14078894740722918da946c43e8fc18257e79",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1194,
+      "candidateGroups": [
+        "F35",
+        "F84"
+      ]
+    },
+    {
+      "path": "shaders/vignette/three-js/examples/jsm/shaders/VignetteShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/VignetteShader.js",
+      "gitBlob": "3ac5845ac21861413c9b5189072f9e1ecf3352b9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1049,
+      "candidateGroups": [
+        "F59",
+        "F61"
+      ]
+    },
+    {
+      "path": "shaders/color-correction/three-js/examples/jsm/shaders/ColorCorrectionShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/ColorCorrectionShader.js",
+      "gitBlob": "0ae42d99de7fd0cc964dd2cc3beb35c554bc05ba",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1024,
+      "candidateGroups": [
+        "F30"
+      ]
+    },
+    {
+      "path": "shaders/color-correction/three-js/examples/jsm/shaders/TechnicolorShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/TechnicolorShader.js",
+      "gitBlob": "8752a056f59ac1737654a0c6cadfa72699b0cd86",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1043,
+      "candidateGroups": [
+        "F30",
+        "F61"
+      ]
+    },
+    {
+      "path": "shaders/blend/three-js/examples/jsm/shaders/BlendShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/BlendShader.js",
+      "gitBlob": "8fc453120d284847241308ecdc0e7991caf7964b",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 920,
+      "candidateGroups": [
+        "F30",
+        "F63"
+      ]
+    },
+    {
+      "path": "motion-math/color/three-js/src/math/Color.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Color.js",
+      "gitBlob": "ddfc5812e4219b0a6dac7d1f2dd5f571aa913fd5",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 26209,
+      "candidateGroups": [
+        "F30"
+      ]
+    },
+    {
+      "path": "motion-math/interpolant/three-js/src/math/Interpolant.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Interpolant.js",
+      "gitBlob": "fb8c8a735993b18c277c5140bfb89c504222c64d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6228,
+      "candidateGroups": [
+        "D02",
+        "D07",
+        "F86"
+      ]
+    },
+    {
+      "path": "shaders/pixelation/three-js/examples/jsm/postprocessing/RenderPixelatedPass.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/postprocessing/RenderPixelatedPass.js",
+      "gitBlob": "4eebcfa3f5ab83fcaf9e9037a7547a42b80345af",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 8151,
+      "candidateGroups": [
+        "F61",
+        "F87"
+      ]
+    },
+    {
+      "path": "materials/normal-map/three-js/examples/jsm/shaders/NormalMapShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/NormalMapShader.js",
+      "gitBlob": "b600c551b388d01e5f501cad8ec04dfa995aad85",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1165,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "camera-and-stylization/bokeh/three-js/examples/jsm/shaders/BokehShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/BokehShader.js",
+      "gitBlob": "f812757295809655f64446e45f9e4b91ef1dfa2e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5934,
+      "candidateGroups": [
+        "F59"
+      ]
+    },
+    {
+      "path": "shaders/luminance/three-js/examples/jsm/shaders/LuminosityShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/LuminosityShader.js",
+      "gitBlob": "6e2ef6107fb322eeb154179fcbd85aa9972c9470",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 768,
+      "candidateGroups": [
+        "F30"
+      ]
+    },
+    {
+      "path": "shaders/compositing/three-js/examples/jsm/shaders/CopyShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/CopyShader.js",
+      "gitBlob": "6deb24849e1dd080f35af75728d29028920f1fb3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 729,
+      "candidateGroups": [
+        "F63"
+      ]
+    },
+    {
+      "path": "geometry/sphere/three-js/src/geometries/SphereGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/SphereGeometry.js",
+      "gitBlob": "a0eeed5a540a75642a328a1c9776edcbfe24079d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4551,
+      "candidateGroups": [
+        "F12",
+        "F85"
+      ]
+    },
+    {
+      "path": "geometry/wireframe/three-js/src/geometries/WireframeGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/WireframeGeometry.js",
+      "gitBlob": "59bcb1e7f86ef63e98b8c478e2451ea560783688",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3863,
+      "candidateGroups": [
+        "F34",
+        "F85"
+      ]
+    },
+    {
+      "path": "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_014_FractalTree/P5/sketch.js",
+      "gitBlob": "2479bd82b59160d459454180867fb8b98b1fe48e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 618,
+      "candidateGroups": [
+        "F35",
+        "F45",
+        "F73"
+      ]
+    },
+    {
+      "path": "procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js",
+      "gitBlob": "62a30dbd0d302a8b9fd6da8b69cb7f34ee71173c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 645,
+      "candidateGroups": [
+        "F45",
+        "F73",
+        "F84"
+      ]
+    },
+    {
+      "path": "animation/steering/coding-train/CodingChallenges/CC_029_SmartRockets/P5/rocket.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_029_SmartRockets/P5/rocket.js",
+      "gitBlob": "7d02a60607fb227ebd8f0ee4b3fde20994b32565",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2772,
+      "candidateGroups": [
+        "F31",
+        "F44"
+      ]
+    },
+    {
+      "path": "shaders/depth-blur/three-js/examples/jsm/shaders/DepthLimitedBlurShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/DepthLimitedBlurShader.js",
+      "gitBlob": "b1aa8c2bc6ce8400bd2a5b36a0b0499b7e411cfe",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4187,
+      "candidateGroups": [
+        "F14",
+        "F59"
+      ]
+    },
+    {
+      "path": "motion-math/vector/three-js/src/math/Vector3.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Vector3.js",
+      "gitBlob": "b54d67a7842d989a9a3391559f96f0439ee9d5f0",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 28286,
+      "candidateGroups": [
+        "D07",
+        "F31",
+        "F58"
+      ]
+    },
+    {
+      "path": "motion-math/matrix/three-js/src/math/Matrix4.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Matrix4.js",
+      "gitBlob": "45460ce1c0f15b2f3d89017de48721b432344638",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 34076,
+      "candidateGroups": [
+        "D07",
+        "F58"
+      ]
+    },
+    {
+      "path": "animation/spline/three-js/src/extras/curves/CatmullRomCurve3.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/extras/curves/CatmullRomCurve3.js",
+      "gitBlob": "e53fa6a433c5c00c867c75d7954feac6c4edeb64",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7481,
+      "candidateGroups": [
+        "F33",
+        "F58"
+      ]
+    },
+    {
+      "path": "camera-and-stylization/tilt-shift/three-js/examples/jsm/shaders/HorizontalTiltShiftShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/HorizontalTiltShiftShader.js",
+      "gitBlob": "2d4a90261064c57ebe48b603f7b69bbf182bbd5d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1792,
+      "candidateGroups": [
+        "F59"
+      ]
+    },
+    {
+      "path": "camera-and-stylization/tilt-shift/three-js/examples/jsm/shaders/VerticalTiltShiftShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/VerticalTiltShiftShader.js",
+      "gitBlob": "f4442b4ef84b05c6a4a96dc11123c1ff8644d949",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1779,
+      "candidateGroups": [
+        "F59"
+      ]
+    },
+    {
+      "path": "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/UnpackDepthRGBAShader.js",
+      "gitBlob": "4d9fa445ab37e84a9b395c4191705c6b28d7212e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 972,
+      "candidateGroups": [
+        "F28"
+      ]
+    },
+    {
+      "path": "motion-math/lorenz/coding-train/CodingChallenges/CC_012_LorenzAttractor/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_012_LorenzAttractor/P5/sketch.js",
+      "gitBlob": "88af94d40a4e505c1ff2a15f150194b2e5c2b875",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 979,
+      "candidateGroups": [
+        "F35",
+        "F84"
+      ]
+    },
+    {
+      "path": "animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_006_Mitosis/P5/sketch.js",
+      "gitBlob": "a70e79482776013209d7f5f0c3f1ec07f8d15c7e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 597,
+      "candidateGroups": [
+        "F74",
+        "F86"
+      ]
+    },
+    {
+      "path": "particles/billboards/three-js/examples/webgl_points_billboards.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_points_billboards.html",
+      "gitBlob": "48bd5e2b0d18c7adb91923c4bccdc7bbe502f031",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3965,
+      "candidateGroups": [
+        "F09",
+        "F13",
+        "F15",
+        "F18"
+      ]
+    },
+    {
+      "path": "particles/instancing/three-js/examples/webgl_buffergeometry_instancing.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_buffergeometry_instancing.html",
+      "gitBlob": "6e301ee1ae461725690d7ef9eaa9519343c06b7d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6068,
+      "candidateGroups": [
+        "F11",
+        "F15"
+      ]
+    },
+    {
+      "path": "weather-and-atmosphere/sky-demo/three-js/examples/webgl_shaders_sky.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_shaders_sky.html",
+      "gitBlob": "89c98fcdafa445f10d3d2a5922132ca8f7f51191",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 8225,
+      "candidateGroups": [
+        "F17",
+        "F65"
+      ]
+    },
+    {
+      "path": "human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_animation_skinning_additive_blending.html",
+      "gitBlob": "4b0f5c513c9f6d151b81ab1532bf9bf8c19d2bb4",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10433,
+      "candidateGroups": [
+        "F39",
+        "F42",
+        "F76"
+      ]
+    },
+    {
+      "path": "environment/panorama/three-js/examples/webgl_panorama_equirectangular.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_panorama_equirectangular.html",
+      "gitBlob": "d798ef8d0634aaef55e2bc49ba817b897ce71b1d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4326,
+      "candidateGroups": [
+        "F54",
+        "F57"
+      ]
+    },
+    {
+      "path": "environment/gltf/three-js/examples/webgl_loader_gltf.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_loader_gltf.html",
+      "gitBlob": "f53b44870e0a1c0ef9e2c85a491f77d94e0fd70c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6200,
+      "candidateGroups": [
+        "F54"
+      ]
+    },
+    {
+      "path": "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/misc/GPUComputationRenderer.js",
+      "gitBlob": "daaee9eb378d7a471fffc6275bec3b81239f3153",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 14157,
+      "candidateGroups": [
+        "D01",
+        "F12",
+        "F19",
+        "F21",
+        "F24"
+      ]
+    },
+    {
+      "path": "particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/math/MeshSurfaceSampler.js",
+      "gitBlob": "a218f734f24fd72d7b5cbb53cdacfc811ed0b42e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 8161,
+      "candidateGroups": [
+        "F09",
+        "F15",
+        "F32"
+      ]
+    },
+    {
+      "path": "lighting/hemisphere/three-js/src/lights/HemisphereLight.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/lights/HemisphereLight.js",
+      "gitBlob": "adb332b2ec1b5283ebf44989ba3670a068e9309d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1515,
+      "candidateGroups": [
+        "D04",
+        "F55"
+      ]
     }
   ],
   "date": "2026-12-11",
@@ -2303,9 +2864,9 @@
     "baselinePercent": 100,
     "percent": 100,
     "incrementPercentagePoints": 0,
-    "uniqueNewCode": 205,
+    "uniqueNewCode": 245,
     "newLicenses": 13,
-    "sourceBytes": 1722539,
+    "sourceBytes": 1955318,
     "sourceProjects": 12,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
@@ -2319,9 +2880,9 @@
       "total": 98,
       "percent": 100
     },
-    "cycleNewCode": 28,
+    "cycleNewCode": 40,
     "cycleNewLicenses": 0,
-    "cycleSourceBytes": 193235,
+    "cycleSourceBytes": 232779,
     "auditCorrectionGroups": 0,
     "newlyCoveredByNewCode": 0
   },
@@ -2489,10 +3050,76 @@
       "sources": [
         "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
         "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
-        "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+        "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+        "project-examples/audio-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "столбики",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / bars",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "зеркальные полосы",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / mirror",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "круговой спектр",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / circle",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "полукольцо",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / half",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "радиальные лучи",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / rays",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "частотная сетка",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / grid",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "спектрограмма-водопад",
+          "status": "source-mapped",
+          "slot": "spectrumGeometry / waterfall",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F02",
@@ -2504,10 +3131,67 @@
         "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
         "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
         "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
-        "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+        "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
+        "project-examples/audio-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "осциллограмма",
+          "status": "source-mapped",
+          "slot": "waveGeometry / oscilloscope",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "стереоволна",
+          "status": "source-mapped",
+          "slot": "waveGeometry / stereo",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "ленточная волна",
+          "status": "source-mapped",
+          "slot": "waveGeometry / ribbon",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "волна по контуру",
+          "status": "source-mapped",
+          "slot": "waveGeometry / contour",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "фигуры Лиссажу",
+          "status": "source-mapped",
+          "slot": "waveGeometry / lissajous",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "трёхмерная звуковая поверхность",
+          "status": "source-mapped",
+          "slot": "waveGeometry / surface",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F03",
@@ -2518,10 +3202,67 @@
       "sources": [
         "music-and-equalizers/onsets/librosa/librosa/beat.py",
         "music-and-equalizers/onsets/librosa/librosa/onset.py",
-        "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py"
+        "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py",
+        "project-examples/audio-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "басовый импульс",
+          "status": "source-mapped",
+          "slot": "beatVisuals / bassScale",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "расходящееся кольцо",
+          "status": "source-mapped",
+          "slot": "beatVisuals / ring",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "толчок камеры",
+          "status": "source-mapped",
+          "slot": "beatVisuals / shake",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "вспышка контура",
+          "status": "source-mapped",
+          "slot": "beatVisuals / outline",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "выброс частиц",
+          "status": "source-mapped",
+          "slot": "beatVisuals / particles",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "краткая деформация объекта",
+          "status": "source-mapped",
+          "slot": "beatVisuals / deformation",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F04",
@@ -2531,10 +3272,49 @@
       "previous": [],
       "sources": [
         "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
-        "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+        "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+        "project-examples/audio-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "пульсация сабвуфера на бас",
+          "status": "source-mapped",
+          "slot": "frequencyVisuals / speakerScale",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "движение фигуры на средние частоты",
+          "status": "source-mapped",
+          "slot": "frequencyVisuals / figureOffset",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "мерцание на высокие",
+          "status": "source-mapped",
+          "slot": "frequencyVisuals / sparkOpacity",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "раздельная реакция левого и правого каналов",
+          "status": "source-mapped",
+          "slot": "frequencyVisuals / left/right",
+          "sources": [
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F05",
@@ -2883,10 +3663,76 @@
       "previous": [],
       "sources": [
         "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
-        "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html"
+        "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html",
+        "project-examples/color-effects.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "двухцветная палитра",
+          "status": "source-mapped",
+          "slot": "colorEffect / duotone",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "плавный перелив оттенков",
+          "status": "source-mapped",
+          "slot": "colorEffect / hueShift",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "бегущая граница цвета",
+          "status": "source-mapped",
+          "slot": "colorEffect / movingBoundary",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "радужная интерференция",
+          "status": "source-mapped",
+          "slot": "colorEffect / interference",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "цветовой след",
+          "status": "source-mapped",
+          "slot": "colorEffect / colorTrail",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "выборочный цвет",
+          "status": "source-mapped",
+          "slot": "colorEffect / selective",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "цветной герой среди серой толпы",
+          "status": "source-mapped",
+          "slot": "colorEffect / hero",
+          "sources": [
+            "project-examples/color-effects.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F31",
@@ -2897,10 +3743,76 @@
         "../effect-animation/shared/README.md"
       ],
       "sources": [
-        "../effect-animation/shared/README.md"
+        "../effect-animation/shared/README.md",
+        "project-examples/motion-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "направленная струя",
+          "status": "source-mapped",
+          "slot": "flowParticles / jet",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "спиральный поток",
+          "status": "source-mapped",
+          "slot": "flowParticles / spiral",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "орбитальное движение",
+          "status": "source-mapped",
+          "slot": "flowParticles / orbit",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "притяжение к точке",
+          "status": "source-mapped",
+          "slot": "flowParticles / attract",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "отталкивание от объекта",
+          "status": "source-mapped",
+          "slot": "flowParticles / repel",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "рой",
+          "status": "source-mapped",
+          "slot": "flowParticles / swarm",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "рассеивание по ветру",
+          "status": "source-mapped",
+          "slot": "flowParticles / wind",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F32",
@@ -2921,10 +3833,67 @@
       "details": "след кометы, световой росчерк, лента за рукой, двойной спиральный след, послесвечение при движении, следы фар.",
       "previous": [],
       "sources": [
-        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+        "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
+        "project-examples/motion-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "след кометы",
+          "status": "source-mapped",
+          "slot": "trailGeometry / comet",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "световой росчерк",
+          "status": "source-mapped",
+          "slot": "trailGeometry / stroke",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "лента за рукой",
+          "status": "source-mapped",
+          "slot": "trailGeometry / ribbon",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "двойной спиральный след",
+          "status": "source-mapped",
+          "slot": "trailGeometry / doubleHelix",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "послесвечение при движении",
+          "status": "source-mapped",
+          "slot": "trailGeometry / afterglow",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "следы фар",
+          "status": "source-mapped",
+          "slot": "trailGeometry / headlights",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F34",
@@ -3331,10 +4300,76 @@
       "details": "плавный наезд, отъезд, облёт вокруг объекта, боковое сопровождение героя, пролёт над поверхностью, смена ракурса на удар, ручное покачивание.",
       "previous": [],
       "sources": [
-        "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js"
+        "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js",
+        "project-examples/motion-geometry.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "плавный наезд",
+          "status": "source-mapped",
+          "slot": "cameraPose / push",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "отъезд",
+          "status": "source-mapped",
+          "slot": "cameraPose / pull",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "облёт вокруг объекта",
+          "status": "source-mapped",
+          "slot": "cameraPose / orbit",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "боковое сопровождение героя",
+          "status": "source-mapped",
+          "slot": "cameraPose / follow",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пролёт над поверхностью",
+          "status": "source-mapped",
+          "slot": "cameraPose / flyover",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "смена ракурса на удар",
+          "status": "source-mapped",
+          "slot": "cameraPose / beatAngle",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "ручное покачивание",
+          "status": "source-mapped",
+          "slot": "cameraPose / handheld",
+          "sources": [
+            "project-examples/motion-geometry.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F59",
@@ -3791,7 +4826,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -3974,7 +5009,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -4019,14 +5054,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "web/engine.js: snowForestRenderFlakes uses 30 Hz absolute-time wind samples for 420 flakes, bounded two Float64Array cache, interpolation at render time; public exact geometry kept. V8 isolated 1748240 assertions PASS; max position error 0.000686205 px and alpha 0.000007472 in four formats, deterministic seek. Not a full physical integrator or FPS benchmark.",
+    "lastCycle": "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "e1e45363732d9b3ce7c54e3bf342983cb92ef12a",
+    "baseCommit": "67591636a484aa4d4a3a26d8f364f60cb70df28f",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -4042,9 +5077,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 99,
+      "passed": 107,
       "total": 392,
-      "percent": 25.3,
+      "percent": 27.3,
       "completeGroups": 0
     },
     "optimization": {
@@ -4056,9 +5091,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 109,
+      "passed": 117,
       "total": 432,
-      "percent": 25.2,
+      "percent": 27.1,
       "completeGroups": 0
     },
     "directions": [
@@ -4075,9 +5110,9 @@
         "number": 2,
         "name": "Музыка и эквалайзеры",
         "groups": 6,
-        "passed": 6,
+        "passed": 10,
         "total": 24,
-        "percent": 25,
+        "percent": 41.7,
         "completeGroups": 0
       },
       {
@@ -4111,18 +5146,18 @@
         "number": 6,
         "name": "Свет, тени, отражения и цвет",
         "groups": 6,
-        "passed": 6,
+        "passed": 7,
         "total": 24,
-        "percent": 25,
+        "percent": 29.2,
         "completeGroups": 0
       },
       {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 7,
+        "passed": 9,
         "total": 28,
-        "percent": 25,
+        "percent": 32.1,
         "completeGroups": 0
       },
       {
@@ -4156,9 +5191,9 @@
         "number": 11,
         "name": "Камера, стилизация и переходы",
         "groups": 6,
-        "passed": 6,
+        "passed": 7,
         "total": 24,
-        "percent": 25,
+        "percent": 29.2,
         "completeGroups": 0
       },
       {
@@ -4390,18 +5425,19 @@
         "name": "Спектры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
           "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
-          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+          "project-examples/audio-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F02",
@@ -4409,19 +5445,20 @@
         "name": "Звуковые волны",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
           "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
-          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
+          "project-examples/audio-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F03",
@@ -4429,18 +5466,19 @@
         "name": "Реакция на удар",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "music-and-equalizers/onsets/librosa/librosa/beat.py",
           "music-and-equalizers/onsets/librosa/librosa/onset.py",
-          "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py"
+          "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py",
+          "project-examples/audio-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F04",
@@ -4448,17 +5486,18 @@
         "name": "Реакция на частоты",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
-          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+          "project-examples/audio-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F05",
@@ -4920,17 +5959,18 @@
         "name": "Цветовые эффекты",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
-          "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html"
+          "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html",
+          "project-examples/color-effects.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F31",
@@ -4938,16 +5978,17 @@
         "name": "Потоки частиц",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "../effect-animation/shared/README.md"
+          "../effect-animation/shared/README.md",
+          "project-examples/motion-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F32",
@@ -4972,16 +6013,17 @@
         "name": "Шлейфы и ленты",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
+          "project-examples/motion-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F34",
@@ -5435,16 +6477,17 @@
         "name": "Движения камеры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js"
+          "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js",
+          "project-examples/motion-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
       },
       {
         "id": "F59",
@@ -6022,7 +7065,8 @@
         "evidence": [
           "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц.",
           "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
-          "web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster)."
+          "web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
+          "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -6143,7 +7187,8 @@
         "percent": 25,
         "evidence": [
           "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц.",
-          "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured."
+          "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
+          "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -6165,12 +7210,12 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0.5,
+    "cycleIncrementPercentagePoints": 1.9,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
     "date": "2026-12-11",
-    "definition": "Candidate references are not completed subeffects. Only F50 has complete item-to-source mapping; dependencies and tests remain.",
+    "definition": "Кандидаты не равны покрытию. F50 и 8 групп проектных примеров имеют полное адресное соответствие, не полный комплект. Декомпозиция D01–D10 рабочая, не новое ТЗ.",
     "file": "SUBEFFECTS.md",
     "groups": [
       {
@@ -6179,8 +7224,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Физические модели",
-            "status": "requires-decomposition"
+            "term": "жидкости и потоки",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "упругость и ограничения",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "твёрдые и мягкие тела",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "частицы и столкновения",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "волны и тепло",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6188,7 +7254,9 @@
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
+        ]
       },
       {
         "id": "D02",
@@ -6196,8 +7264,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Готовые системы анимации",
-            "status": "requires-decomposition"
+            "term": "ключевые кадры",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "смешивание",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "интерполяция",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "слои и маски",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "циклы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6209,7 +7298,8 @@
           "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
         ],
         "candidateReferences": [
-          "animation/action-blend/three-js/src/animation/AnimationAction.js"
+          "animation/action-blend/three-js/src/animation/AnimationAction.js",
+          "motion-math/interpolant/three-js/src/math/Interpolant.js"
         ]
       },
       {
@@ -6218,8 +7308,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Шейдеры",
-            "status": "requires-decomposition"
+            "term": "материалы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "свет и тени",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "вода и отражения",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "цвет и постэффекты",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "частицы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6237,15 +7348,38 @@
         "section": 0,
         "items": [
           {
-            "term": "Системы освещения",
-            "status": "requires-decomposition"
+            "term": "источники",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "тени",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "объёмный свет",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "отражение",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "сценические схемы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
           "lighting/shadows/three-js/examples/webgl_shadowmap.html",
           "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "lighting/hemisphere/three-js/src/lights/HemisphereLight.js"
+        ]
       },
       {
         "id": "D05",
@@ -6253,8 +7387,34 @@
         "section": 0,
         "items": [
           {
-            "term": "Записи реальных движений человека",
-            "status": "requires-decomposition"
+            "term": "походка и бег",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "позы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "руки и пальцы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "мимика",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "танцы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "ракурсы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6269,8 +7429,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Скелетная анимация",
-            "status": "requires-decomposition"
+            "term": "иерархия костей",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "прямая/обратная кинематика",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "ретаргетинг",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "смешивание",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "деформация",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6290,8 +7471,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Математические формулы движения",
-            "status": "requires-decomposition"
+            "term": "векторы и матрицы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "интерполяция",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "шум",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "траектории",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "динамика",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6303,7 +7505,10 @@
           "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html"
         ],
         "candidateReferences": [
-          "motion-math/cylindrical/three-js/src/math/Cylindrical.js"
+          "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
+          "motion-math/interpolant/three-js/src/math/Interpolant.js",
+          "motion-math/vector/three-js/src/math/Vector3.js",
+          "motion-math/matrix/three-js/src/math/Matrix4.js"
         ]
       },
       {
@@ -6312,8 +7517,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Процедурная генерация",
-            "status": "requires-decomposition"
+            "term": "шум",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "геометрия",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "ландшафты",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "растения",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "текстуры",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6332,8 +7558,29 @@
         "section": 0,
         "items": [
           {
-            "term": "Демонстрационные проекты",
-            "status": "requires-decomposition"
+            "term": "физические примеры",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "графические эффекты",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "музыкальный анализ",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "анимация",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "сцены",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6351,8 +7598,39 @@
         "section": 0,
         "items": [
           {
-            "term": "Оптимизация графики",
-            "status": "requires-decomposition"
+            "term": "кеш",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "пул и массивы",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "локальные эффекты",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "видимость и LOD",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "группировка",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "шаг и worker",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
+          },
+          {
+            "term": "подготовка",
+            "status": "not-yet-mapped",
+            "note": "working decomposition; not a new owner requirement"
           }
         ],
         "existingReferences": [
@@ -6370,37 +7648,73 @@
         "items": [
           {
             "term": "столбики",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / bars",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "зеркальные полосы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / mirror",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "круговой спектр",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / circle",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "полукольцо",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / half",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "радиальные лучи",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / rays",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "частотная сетка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / grid",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "спектрограмма-водопад",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "spectrumGeometry / waterfall",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
           "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
-          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+          "project-examples/audio-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -6411,34 +7725,65 @@
         "items": [
           {
             "term": "осциллограмма",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waveGeometry / oscilloscope",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "стереоволна",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waveGeometry / stereo",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ленточная волна",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waveGeometry / ribbon",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "волна по контуру",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waveGeometry / contour",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "фигуры Лиссажу",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waveGeometry / lissajous",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "трёхмерная звуковая поверхность",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "waveGeometry / surface",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
           "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
-          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
+          "project-examples/audio-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -6449,33 +7794,64 @@
         "items": [
           {
             "term": "басовый импульс",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "beatVisuals / bassScale",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "расходящееся кольцо",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "beatVisuals / ring",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "толчок камеры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "beatVisuals / shake",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вспышка контура",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "beatVisuals / outline",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "выброс частиц",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "beatVisuals / particles",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "краткая деформация объекта",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "beatVisuals / deformation",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "music-and-equalizers/onsets/librosa/librosa/beat.py",
           "music-and-equalizers/onsets/librosa/librosa/onset.py",
-          "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py"
+          "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py",
+          "project-examples/audio-geometry.mjs"
         ],
         "candidateReferences": [
           "music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py"
@@ -6488,24 +7864,45 @@
         "items": [
           {
             "term": "пульсация сабвуфера на бас",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "frequencyVisuals / speakerScale",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "движение фигуры на средние частоты",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "frequencyVisuals / figureOffset",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мерцание на высокие",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "frequencyVisuals / sparkOpacity",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "раздельная реакция левого и правого каналов",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "frequencyVisuals / left/right",
+            "sources": [
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
-          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+          "project-examples/audio-geometry.mjs"
         ],
         "candidateReferences": [
           "music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py"
@@ -6704,7 +8101,10 @@
         "existingReferences": [
           "../effect-animation/fire-and-sparks/sparks/README.md"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "particles/billboards/three-js/examples/webgl_points_billboards.html",
+          "particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js"
+        ]
       },
       {
         "id": "F10",
@@ -6780,7 +8180,9 @@
           "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js",
           "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "particles/instancing/three-js/examples/webgl_buffergeometry_instancing.html"
+        ]
       },
       {
         "id": "F12",
@@ -6815,7 +8217,10 @@
         "existingReferences": [
           "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "geometry/sphere/three-js/src/geometries/SphereGeometry.js",
+          "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
+        ]
       },
       {
         "id": "F13",
@@ -6854,7 +8259,9 @@
         "existingReferences": [
           "../effect-animation/air/smoke/README.md"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "particles/billboards/three-js/examples/webgl_points_billboards.html"
+        ]
       },
       {
         "id": "F14",
@@ -6891,7 +8298,8 @@
           "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
         ],
         "candidateReferences": [
-          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js"
+          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js",
+          "shaders/depth-blur/three-js/examples/jsm/shaders/DepthLimitedBlurShader.js"
         ]
       },
       {
@@ -6927,7 +8335,11 @@
         "existingReferences": [
           "../effect-animation/air/dust/README.md"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "particles/billboards/three-js/examples/webgl_points_billboards.html",
+          "particles/instancing/three-js/examples/webgl_buffergeometry_instancing.html",
+          "particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js"
+        ]
       },
       {
         "id": "F16",
@@ -7006,7 +8418,9 @@
         "existingReferences": [
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "weather-and-atmosphere/sky-demo/three-js/examples/webgl_shaders_sky.html"
+        ]
       },
       {
         "id": "F18",
@@ -7052,7 +8466,9 @@
           "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js",
           "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "particles/billboards/three-js/examples/webgl_points_billboards.html"
+        ]
       },
       {
         "id": "F19",
@@ -7095,7 +8511,8 @@
           "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
         ],
         "candidateReferences": [
-          "physics/water-flow/three-js/examples/jsm/objects/Water2.js"
+          "physics/water-flow/three-js/examples/jsm/objects/Water2.js",
+          "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
         ]
       },
       {
@@ -7175,7 +8592,9 @@
           "physics/underwater/three-js/examples/webgpu_caustics.html",
           "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
+        ]
       },
       {
         "id": "F22",
@@ -7296,7 +8715,9 @@
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
           "energy/lava/three-js/examples/webgl_shader_lava.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
+        ]
       },
       {
         "id": "F25",
@@ -7449,7 +8870,8 @@
           "lighting/shadows/three-js/examples/webgl_shadowmap.html"
         ],
         "candidateReferences": [
-          "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
+          "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
+          "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js"
         ]
       },
       {
@@ -7498,38 +8920,80 @@
         "items": [
           {
             "term": "двухцветная палитра",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / duotone",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "плавный перелив оттенков",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / hueShift",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бегущая граница цвета",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / movingBoundary",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "радужная интерференция",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / interference",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "цветовой след",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / colorTrail",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "выборочный цвет",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / selective",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "цветной герой среди серой толпы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "colorEffect / hero",
+            "sources": [
+              "project-examples/color-effects.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
-          "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html"
+          "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html",
+          "project-examples/color-effects.mjs"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "shaders/color-correction/three-js/examples/jsm/shaders/ColorCorrectionShader.js",
+          "shaders/color-correction/three-js/examples/jsm/shaders/TechnicolorShader.js",
+          "shaders/blend/three-js/examples/jsm/shaders/BlendShader.js",
+          "motion-math/color/three-js/src/math/Color.js",
+          "shaders/luminance/three-js/examples/jsm/shaders/LuminosityShader.js"
+        ]
       },
       {
         "id": "F31",
@@ -7538,37 +9002,76 @@
         "items": [
           {
             "term": "направленная струя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / jet",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "спиральный поток",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / spiral",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "орбитальное движение",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / orbit",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "притяжение к точке",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / attract",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "отталкивание от объекта",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / repel",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / swarm",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рассеивание по ветру",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "flowParticles / wind",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "../effect-animation/shared/README.md"
+          "../effect-animation/shared/README.md",
+          "project-examples/motion-geometry.mjs"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "animation/steering/coding-train/CodingChallenges/CC_029_SmartRockets/P5/rocket.js",
+          "motion-math/vector/three-js/src/math/Vector3.js"
+        ]
       },
       {
         "id": "F32",
@@ -7599,7 +9102,9 @@
         "existingReferences": [
           "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "particles/surface/three-js/examples/jsm/math/MeshSurfaceSampler.js"
+        ]
       },
       {
         "id": "F33",
@@ -7608,34 +9113,66 @@
         "items": [
           {
             "term": "след кометы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "trailGeometry / comet",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "световой росчерк",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "trailGeometry / stroke",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лента за рукой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "trailGeometry / ribbon",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "двойной спиральный след",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "trailGeometry / doubleHelix",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "послесвечение при движении",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "trailGeometry / afterglow",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "следы фар",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "trailGeometry / headlights",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
+          "project-examples/motion-geometry.mjs"
         ],
         "candidateReferences": [
-          "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js"
+          "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js",
+          "animation/spline/three-js/src/extras/curves/CatmullRomCurve3.js"
         ]
       },
       {
@@ -7679,7 +9216,11 @@
         ],
         "candidateReferences": [
           "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
-          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js"
+          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js",
+          "geometry/polyhedra/three-js/src/geometries/PolyhedronGeometry.js",
+          "geometry/torus/three-js/src/geometries/TorusGeometry.js",
+          "geometry/ring/three-js/src/geometries/RingGeometry.js",
+          "geometry/wireframe/three-js/src/geometries/WireframeGeometry.js"
         ]
       },
       {
@@ -7721,7 +9262,11 @@
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
           "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js",
+          "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
+          "motion-math/lorenz/coding-train/CodingChallenges/CC_012_LorenzAttractor/P5/sketch.js"
+        ]
       },
       {
         "id": "F36",
@@ -7887,7 +9432,8 @@
           "../human-animation/manifest.json"
         ],
         "candidateReferences": [
-          "animation/action-blend/three-js/src/animation/AnimationAction.js"
+          "animation/action-blend/three-js/src/animation/AnimationAction.js",
+          "human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html"
         ]
       },
       {
@@ -8010,7 +9556,8 @@
           "../human-animation/manifest.json"
         ],
         "candidateReferences": [
-          "animation/action-blend/three-js/src/animation/AnimationAction.js"
+          "animation/action-blend/three-js/src/animation/AnimationAction.js",
+          "human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html"
         ]
       },
       {
@@ -8097,7 +9644,9 @@
         "existingReferences": [
           "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "animation/steering/coding-train/CodingChallenges/CC_029_SmartRockets/P5/rocket.js"
+        ]
       },
       {
         "id": "F45",
@@ -8132,7 +9681,10 @@
         "existingReferences": [
           "physics/cloth-hair-rope/verlet-js/examples/tree.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
+          "procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js"
+        ]
       },
       {
         "id": "F46",
@@ -8399,7 +9951,8 @@
           "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
           "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
           "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
-          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js",
+          "materials/normal-map/three-js/examples/jsm/shaders/NormalMapShader.js"
         ]
       },
       {
@@ -8450,7 +10003,8 @@
           "physics/rope/three-js/examples/physics_ammo_rope.html"
         ],
         "candidateReferences": [
-          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js"
+          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js",
+          "geometry/lathe/three-js/src/geometries/LatheGeometry.js"
         ]
       },
       {
@@ -8578,7 +10132,10 @@
           "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
           "environment/interiors/three-js/examples/webgl_mirror.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "environment/panorama/three-js/examples/webgl_panorama_equirectangular.html",
+          "environment/gltf/three-js/examples/webgl_loader_gltf.html"
+        ]
       },
       {
         "id": "F55",
@@ -8619,7 +10176,9 @@
           "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
           "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "lighting/hemisphere/three-js/src/lights/HemisphereLight.js"
+        ]
       },
       {
         "id": "F56",
@@ -8701,7 +10260,9 @@
           "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
           "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "environment/panorama/three-js/examples/webgl_panorama_equirectangular.html"
+        ]
       },
       {
         "id": "F58",
@@ -8710,39 +10271,78 @@
         "items": [
           {
             "term": "плавный наезд",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / push",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "отъезд",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / pull",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "облёт вокруг объекта",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / orbit",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "боковое сопровождение героя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / follow",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пролёт над поверхностью",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / flyover",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "смена ракурса на удар",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / beatAngle",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ручное покачивание",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "cameraPose / handheld",
+            "sources": [
+              "project-examples/motion-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js"
+          "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js",
+          "project-examples/motion-geometry.mjs"
         ],
         "candidateReferences": [
           "motion-math/rotation/three-js/src/math/Quaternion.js",
-          "motion-math/spherical/three-js/src/math/Spherical.js"
+          "motion-math/spherical/three-js/src/math/Spherical.js",
+          "motion-math/vector/three-js/src/math/Vector3.js",
+          "motion-math/matrix/three-js/src/math/Matrix4.js",
+          "animation/spline/three-js/src/extras/curves/CatmullRomCurve3.js"
         ]
       },
       {
@@ -8782,7 +10382,12 @@
         "candidateReferences": [
           "camera-and-stylization/focus/three-js/examples/webgl_postprocessing_dof.html",
           "lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js",
-          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js"
+          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js",
+          "shaders/vignette/three-js/examples/jsm/shaders/VignetteShader.js",
+          "camera-and-stylization/bokeh/three-js/examples/jsm/shaders/BokehShader.js",
+          "shaders/depth-blur/three-js/examples/jsm/shaders/DepthLimitedBlurShader.js",
+          "camera-and-stylization/tilt-shift/three-js/examples/jsm/shaders/HorizontalTiltShiftShader.js",
+          "camera-and-stylization/tilt-shift/three-js/examples/jsm/shaders/VerticalTiltShiftShader.js"
         ]
       },
       {
@@ -8828,7 +10433,8 @@
         ],
         "candidateReferences": [
           "camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js",
-          "camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js"
+          "camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js",
+          "shaders/dot-screen/three-js/examples/jsm/shaders/DotScreenShader.js"
         ]
       },
       {
@@ -8875,7 +10481,11 @@
           "shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js"
         ],
         "candidateReferences": [
-          "camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js"
+          "camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js",
+          "shaders/dot-screen/three-js/examples/jsm/shaders/DotScreenShader.js",
+          "shaders/vignette/three-js/examples/jsm/shaders/VignetteShader.js",
+          "shaders/color-correction/three-js/examples/jsm/shaders/TechnicolorShader.js",
+          "shaders/pixelation/three-js/examples/jsm/postprocessing/RenderPixelatedPass.js"
         ]
       },
       {
@@ -8960,7 +10570,10 @@
           "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
           "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "shaders/blend/three-js/examples/jsm/shaders/BlendShader.js",
+          "shaders/compositing/three-js/examples/jsm/shaders/CopyShader.js"
+        ]
       },
       {
         "id": "F64",
@@ -9059,7 +10672,9 @@
         "existingReferences": [
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "weather-and-atmosphere/sky-demo/three-js/examples/webgl_shaders_sky.html"
+        ]
       },
       {
         "id": "F66",
@@ -9525,7 +11140,10 @@
         "existingReferences": [
           "physics/cloth-hair-rope/verlet-js/examples/tree.html"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
+          "procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js"
+        ]
       },
       {
         "id": "F74",
@@ -9578,7 +11196,9 @@
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js"
+        ]
       },
       {
         "id": "F75",
@@ -9698,7 +11318,8 @@
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
-          "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js"
+          "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js",
+          "human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html"
         ]
       },
       {
@@ -10168,7 +11789,11 @@
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
         ],
-        "candidateReferences": []
+        "candidateReferences": [
+          "shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js",
+          "procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js",
+          "motion-math/lorenz/coding-train/CodingChallenges/CC_012_LorenzAttractor/P5/sketch.js"
+        ]
       },
       {
         "id": "F85",
@@ -10231,7 +11856,13 @@
         "candidateReferences": [
           "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
           "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js",
-          "procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js"
+          "procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js",
+          "geometry/polyhedra/three-js/src/geometries/PolyhedronGeometry.js",
+          "geometry/torus/three-js/src/geometries/TorusGeometry.js",
+          "geometry/ring/three-js/src/geometries/RingGeometry.js",
+          "geometry/lathe/three-js/src/geometries/LatheGeometry.js",
+          "geometry/sphere/three-js/src/geometries/SphereGeometry.js",
+          "geometry/wireframe/three-js/src/geometries/WireframeGeometry.js"
         ]
       },
       {
@@ -10305,7 +11936,9 @@
           "animation/smooth-motion/tween-js/src/Interpolation.ts"
         ],
         "candidateReferences": [
-          "motion-math/rotation/three-js/src/math/Quaternion.js"
+          "motion-math/rotation/three-js/src/math/Quaternion.js",
+          "motion-math/interpolant/three-js/src/math/Interpolant.js",
+          "animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js"
         ]
       },
       {
@@ -10364,7 +11997,8 @@
         ],
         "candidateReferences": [
           "camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js",
-          "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js"
+          "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js",
+          "shaders/pixelation/three-js/examples/jsm/postprocessing/RenderPixelatedPass.js"
         ]
       },
       {
@@ -10417,5 +12051,26 @@
         "candidateReferences": []
       }
     ]
+  },
+  "projectExamples": {
+    "path": "project-examples/README.md",
+    "files": [
+      "project-examples/audio-geometry.mjs",
+      "project-examples/motion-geometry.mjs",
+      "project-examples/color-effects.mjs",
+      "project-examples/test.mjs"
+    ],
+    "origin": "original project reference code; not downloaded; not runtime",
+    "groups": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F30",
+      "F31",
+      "F33",
+      "F58"
+    ],
+    "isolatedAssertions": 81
   }
 }

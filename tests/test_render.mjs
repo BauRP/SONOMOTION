@@ -2073,8 +2073,19 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestRenderFlakes,snowForestTrunks,snowForestMistDensity}=await import('../web/engine.js');
+ const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestRenderFlakes,withSnowForestDrawData,snowForestTrunks,snowForestMistDensity}=await import('../web/engine.js');
  // Fixed coefficients must preserve every seeded particle, including long absolute times.
+ // The sprite-only path must match the public render geometry exactly and
+ // return its scratch buffer even if a nested renderer or callback throws.
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(const time of [0,1/60,1/30,1.417,59.99,3600.017,-.017,604801]){
+  const exact=snowForestRenderFlakes(w,h,time);
+  withSnowForestDrawData(w,h,time,data=>{
+   for(let i=0;i<exact.length;i++)assert.deepEqual(Array.from(data.subarray(i*3,i*3+3)),[exact[i].x,exact[i].y,exact[i].alpha]);
+   const copy=data.slice();withSnowForestDrawData(h,w,time+1,other=>assert.notEqual(other,data));assert.deepEqual(data,copy);
+  });
+ }
+ let released;assert.throws(()=>withSnowForestDrawData(640,360,1,data=>{released=data;throw Error('snow scratch');}),/snow scratch/);
+ withSnowForestDrawData(640,360,2,data=>assert.equal(data,released));
  const originalFlakes=(w,h,t)=>{
   const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
   const u=Math.min(w,h),out=[],wrap=v=>((v%1)+1)%1;

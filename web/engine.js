@@ -8841,16 +8841,26 @@ export function snowForestRenderFlakes(w,h,t){
 export function snowForestFlakes(w,h,t){
  return snowForestFlakeGeometry(w,h,t,null);
 }
-function snowForestFlakeGeometry(w,h,t,wind){
- const u=Math.min(w,h),out=[],wrap=v=>((v%1)+1)%1;
+// Only x/y/opacity are needed by the sprite atlas. Borrow a bounded buffer
+// for both depth passes; reentrant rendering cannot overwrite an active buffer.
+const snowForestDrawPool=[];
+export function withSnowForestDrawData(w,h,t,visit){
+ const data=snowForestDrawPool.pop()||new Float64Array(snowForestSeeds.length*3);
+ try{snowForestFlakeGeometry(w,h,t,snowForestWindSamples(t),data);return visit(data);}
+ finally{if(snowForestDrawPool.length<2)snowForestDrawPool.push(data);}
+}
+function snowForestFlakeGeometry(w,h,t,wind,packed=null){
+ const u=Math.min(w,h),out=packed?null:[],wrap=v=>((v%1)+1)%1;
  for(let i=0;i<snowForestSeeds.length;i++){
   const {d,kind,v,slope,near,point,px:initialX,py:initialY,soft}=snowForestSeeds[i];
   const gust=wind?wind.a[i]+(wind.b[i]-wind.a[i])*wind.mix:.0032*Math.sin(t*.72+i*.13)+.0016*Math.sin(t*1.35+i*.61);
   const py=wrap(initialY-t*v*slope+gust*.37),px=wrap(initialX+t*v*u/w+gust*u/w);
   const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24);
   const twinkle=.72+.28*Math.sin(t*(.7+kind*1.8)+i*3.1);
+  const alpha=(.038+.45*d*d)*fade*twinkle;
+  if(packed){const j=i*3;packed[j]=px*w;packed[j+1]=py*h;packed[j+2]=alpha;continue;}
   const r=u*(.00040+.00185*d*d)*(near?1.18:1);
-  out.push({x:px*w,y:py*h,depth:d,alpha:(.038+.45*d*d)*fade*twinkle,r,tail:point?0:u*(.0012+.017*d*d*d)*(.72+.50*kind),slope,point,soft});
+  out.push({x:px*w,y:py*h,depth:d,alpha,r,tail:point?0:u*(.0012+.017*d*d*d)*(.72+.50*kind),slope,point,soft});
  }return out;
 }
 export function snowForestTrunks(w,h){
@@ -9024,16 +9034,19 @@ function snowForestSpriteAtlas(c){
 }
 function snowForest(c,w,h,s,t,m){
  const l=snowForestLayout(w,h),u=l.u,bg=snowForestBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);
- const flakes=snowForestRenderFlakes(w,h,t),atlas=snowForestSpriteAtlas(c),factor=u/720/atlas.scale;
- function drawFlake(p,i){
-  if(p.alpha<.002)return;
-  c.globalAlpha=p.alpha;
-  c.drawImage(atlas.im,(i%atlas.cols)*atlas.cellW,Math.floor(i/atlas.cols)*atlas.cellH,atlas.cellW,atlas.cellH,p.x-atlas.anchorX*factor,p.y-atlas.anchorY*factor,atlas.cellW*factor,atlas.cellH*factor);
- }
- c.save();for(let i=0;i<flakes.length;i++)if(flakes[i].depth<.62)drawFlake(flakes[i],i);c.restore();
- // Two gently drifting noise textures retain coherent mist over time, in silence too.
- c.save();for(let i=0;i<2;i++){const shift=w*.036*Math.sin(t*(.105+.047*i)+i*1.8);c.globalAlpha=i===0?.44:.29;c.drawImage(bg.mist[i+1],-w*.06+shift,0,w*1.12,h);}c.restore();
- c.save();for(let i=0;i<flakes.length;i++)if(flakes[i].depth>=.62)drawFlake(flakes[i],i);c.restore();
+ const atlas=snowForestSpriteAtlas(c),factor=u/720/atlas.scale;
+ const dw=atlas.cellW*factor,dh=atlas.cellH*factor,ax=atlas.anchorX*factor,ay=atlas.anchorY*factor;
+ withSnowForestDrawData(w,h,t,data=>{
+  function drawFlake(i){
+   const j=i*3,alpha=data[j+2];if(alpha<.002)return;
+   c.globalAlpha=alpha;
+   c.drawImage(atlas.im,(i%atlas.cols)*atlas.cellW,Math.floor(i/atlas.cols)*atlas.cellH,atlas.cellW,atlas.cellH,data[j]-ax,data[j+1]-ay,dw,dh);
+  }
+  c.save();try{for(let i=0;i<snowForestSeeds.length;i++)if(snowForestSeeds[i].d<.62)drawFlake(i);}finally{c.restore();}
+  // Two gently drifting noise textures retain coherent mist over time, in silence too.
+  c.save();try{for(let i=0;i<2;i++){const shift=w*.036*Math.sin(t*(.105+.047*i)+i*1.8);c.globalAlpha=i===0?.44:.29;c.drawImage(bg.mist[i+1],-w*.06+shift,0,w*1.12,h);}}finally{c.restore();}
+  c.save();try{for(let i=0;i<snowForestSeeds.length;i++)if(snowForestSeeds[i].d>=.62)drawFlake(i);}finally{c.restore();}
+ });
  snowForestMark(c,l);
  const bars=snowForestSpectrum(w,h,s);c.save();c.globalAlpha=.81;for(const b of bars){line(c,[[b.x,b.y],[b.x,b.y-Math.max(u*.0013,b.height)]],'#d5dcda',Math.max(.42,b.width*.87));}c.restore();
  styledCaption(c,m,'title',l.title,[{font:'"Segoe UI Light", "Segoe UI", "DejaVu Sans", sans-serif',weight:'300',color:'#d9dfdd'}]);

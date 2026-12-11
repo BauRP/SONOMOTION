@@ -1,11 +1,14 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 25,2% (109/432), +0,5 п.п. по неокруглённой шкале (отображаемые 24,8→25,2%); библиотека №1–12 25,3% (99/392); №13 25,0% (10/40), +2,5 п.п., полное внедрение 0/10. Начальное наличие 108/108 (100%), остаток 0; 28 новых исходников, 0 новых лицензий (193235 байт), всего 205+17=222.**
+**Все 13 направлений 27,1% (117/432), +1,9 п.п.; библиотека №1–12 27,3% (107/392); №13 25,0% (10/40), +0 п.п., полное внедрение 0/10. Начальное наличие 108/108 (100%), остаток 0; 40 новых скачанных исходников, 0 новых лицензий (232779 байт), всего 245+17=262. Отдельно 3 оригинальных модуля и тест.**
 
 Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.
 
 
 Адресный реестр [SUBEFFECTS.md](SUBEFFECTS.md): 98 групп, 724 строки (включая 10 ещё не декомпозированных основных направлений), 7 точных соответствий F50. Новые 28 исходников Three.js (MIT) и librosa (ISC), точные upstream SHA/лицензии сохранены; остальные новые материалы — кандидаты, не подтверждённое покрытие каждого эффекта. F50: все 7 типов карт имеют прямой программный материал, этап 2 закрыт, комплект зависимостей и проверка не завершены. O07: расчёт медленного ветра 420 снежинок на фиксированной сетке 30 Гц, две кешированные Float64Array, интерполяция при отрисовке; аналитический точный публичный расчёт сохранён. 1748240 адресных проверок V8 PASS, максимальное отклонение 0,000686205 px, прозрачность 0,000007472; перемотка детерминирована. Не полный физический интегратор и не замер FPS.
+
+
+8 групп F01/F02/F03/F04/F30/F31/F33/F58 получили адресные соответствия через [оригинальные примеры проекта](project-examples/README.md), без внешних зависимостей. 50 новых соответствий, всего 57 из 767 строк реестра; D01–D10 декомпозированы как рабочая карта. 81 адресное утверждение V8 PASS. Не считать это скачанными файлами или готовыми сценами. Новые 40 внешних исходников MIT — кандидаты для следующего этапа; часть требует отсутствующих зависимостей и моделей. O02/O09: повторно используемый буфер 420×3 Float64Array в «Снежном лесу», исключены 420 временных объектов на кадр и ненужные расчёты радиуса/хвоста; 828037 проверок V8 PASS, точное совпадение публичного расчёта и данных отрисовки, вложенность и возврат после исключения. Полный объём методов не завершён; FPS не измерен.
 
 ## Шкала библиотеки №1–12
 
@@ -26,32 +29,32 @@
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
 | 1 | Десять основных направлений | 10/40 | 25,0% | +0,0 п.п. |
-| 2 | Музыка и эквалайзеры | 6/24 | 25,0% | +0,0 п.п. |
+| 2 | Музыка и эквалайзеры | 10/24 | 41,7% | +16,7 п.п. |
 | 3 | Огонь, электричество и энергия | 6/24 | 25,0% | +0,0 п.п. |
 | 4 | Дым, воздух и погода | 6/24 | 25,0% | +0,0 п.п. |
 | 5 | Вода, лёд, жидкости и краски | 6/24 | 25,0% | +0,0 п.п. |
-| 6 | Свет, тени, отражения и цвет | 6/24 | 25,0% | +0,0 п.п. |
-| 7 | Частицы и абстрактная графика | 7/28 | 25,0% | +0,0 п.п. |
+| 6 | Свет, тени, отражения и цвет | 7/24 | 29,2% | +4,2 п.п. |
+| 7 | Частицы и абстрактная графика | 9/28 | 32,1% | +7,1 п.п. |
 | 8 | Люди, животные и природа | 8/32 | 25,0% | +0,0 п.п. |
-| 9 | Материалы и 3D-объекты | 8/28 | 28,6% | +3,6 п.п. |
+| 9 | Материалы и 3D-объекты | 8/28 | 28,6% | +0,0 п.п. |
 | 10 | Окружение, транспорт и космос | 5/20 | 25,0% | +0,0 п.п. |
-| 11 | Камера, стилизация и переходы | 6/24 | 25,0% | +0,0 п.п. |
+| 11 | Камера, стилизация и переходы | 7/24 | 29,2% | +4,2 п.п. |
 | 12 | Дополнительные тематические группы | 25/100 | 25,0% | +0,0 п.п. |
-| 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +2,5 п.п. |
+| 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +0,0 п.п. |
 
 ## №13 — каждый метод
 
 | Метод | Готовность | Что реально есть | Что осталось |
 |---|---:|---|---|
 | O01 Кэширование графики | 25% | web/engine.js: stageCanvas (507), miamiStaticSkyline (6367): существующий кэш фона. | Расширить и проверить применимые кэши, инвалидирование и бюджет памяти. |
-| O02 Повторное использование частиц | 25% | web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. Дополнительно: упакованные Float64 параметры и направления частиц. Дополнительно: draw-local пул 15 записей и переиспользование групп. | Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. |
+| O02 Повторное использование частиц | 25% | web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. Дополнительно: упакованные Float64 параметры и направления частиц. Дополнительно: draw-local пул 15 записей и переиспользование групп. Дополнительно: withSnowForestDrawData — повторное использование 420×3 Float64Array, 828037 проверок V8 PASS. | Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. |
 | O03 Уменьшение нагрузки тяжёлых эффектов | 25% | web/engine.js: haloLightBufferSize (5771), haloLight (5880–5884): уменьшенный буфер свечения и резкий основной проход. | Проверить/расширить тяжёлые мягкие эффекты, разные форматы и качество. |
 | O04 Умная отрисовка объектов | 25% | web/engine.js: cyanCrowdVisible (13777), glitchParticleVisible (14637): отбрасывание невидимых объектов; существующие пути. | Проверить применимые сцены, уровни детализации, границы и плавность смены. |
 | O05 Групповая отрисовка графики | 25% | web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching. | Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения. |
 | O06 Локальная обработка графических эффектов | 25% | web/engine.js: radio mirror pass (6772), ограничение отражения снизу и размытие локального слоя; локальная графика тени (9413). | Ограничить применимые области тяжёлых эффектов, учесть радиусы размытия и шлейфов. |
 | O07 Раздельный расчёт движения и отрисовки | 25% | web/engine.js: snowForestRenderFlakes — медленный ветер 420 снежинок на сетке 30 Гц, две Float64Array, интерполяция по абсолютному времени, прямой публичный расчёт сохранён. 1748240 проверок PASS в V8. | Расширить на применимые системы, полноценные физические интеграторы и проверки полного объёма; нативный рендер и FPS не подтверждены. |
 | O08 Распределение работы между ядрами процессора | 25% | web/engine.js: prepareStageTextures, requestStageAtlasFrames, stageAtlasWorkerFrame; web/stage-atlas-worker.js: preparation of 200 stage atlas textures with same OffscreenCanvas painter, one transferred ImageBitmap at a time, termination/abort/timeout/fallback. server.py and package_inventory.py include worker. V8 isolated fake-worker protocol 13 assertions PASS; real Windows WebView/bitmap raster and benefit not yet verified. | Проверить реальные Worker/OffscreenCanvas/ImageBitmap на Windows, нативное совпадение растров и выигрыш; оценить остальные применимые CPU-тяжёлые задачи. Полный метод не закрыт. |
-| O09 Компактное хранение данных объектов | 25% | web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: упакованные Float64 параметры и направления частиц. | Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. |
+| O09 Компактное хранение данных объектов | 25% | web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: упакованные Float64 параметры и направления частиц. Дополнительно: withSnowForestDrawData — повторное использование 420×3 Float64Array, 828037 проверок V8 PASS. | Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. |
 | O10 Предварительная подготовка графики | 25% | web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен. | Расширить только нужные подготовки, проверить отмену, первый кадр, время и память. |
 
 ## №6 — каждый раздел
@@ -79,10 +82,10 @@
 | D08 | Процедурная генерация | 1/4 | 25% | [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html), [sketch.js](procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js) |
 | D09 | Демонстрационные проекты | 1/4 | 25% | [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html) |
 | D10 | Оптимизация графики | 1/4 | 25% | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js) |
-| F01 | Спектры | 1/4 | 25% | [AudioAnalyser.js](music-and-equalizers/three-js/src/audio/AudioAnalyser.js), [webaudio_visualizer.html](music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html), [spectrum.py](music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py) |
-| F02 | Звуковые волны | 1/4 | 25% | [curve.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js), [sketch.js](music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js), [index.html](music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html), [app.js](music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js) |
-| F03 | Реакция на удар | 1/4 | 25% | [beat.py](music-and-equalizers/onsets/librosa/librosa/beat.py), [onset.py](music-and-equalizers/onsets/librosa/librosa/onset.py), [rhythm.py](music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py) |
-| F04 | Реакция на частоты | 1/4 | 25% | [spectral.py](music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py), [spectrum.py](music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py) |
+| F01 | Спектры | 2/4 | 50% | [Оригинальный пример](project-examples/audio-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
+| F02 | Звуковые волны | 2/4 | 50% | [Оригинальный пример](project-examples/audio-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
+| F03 | Реакция на удар | 2/4 | 50% | [Оригинальный пример](project-examples/audio-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
+| F04 | Реакция на частоты | 2/4 | 50% | [Оригинальный пример](project-examples/audio-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F05 | Реакция на музыкальную фразу | 1/4 | 25% | [segment.py](music-and-equalizers/phrases/librosa/librosa/segment.py) |
 | F06 | Музыкальная техника | 1/4 | 25% | [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts) |
 | F07 | Пламя | 1/4 | 25% | [README.md](../effect-animation/fire-and-sparks/fire/README.md) |
@@ -108,10 +111,10 @@
 | F27 | Лучи и свечение | 1/4 | 25% | [README.md](../effect-animation/light-and-stars/light-spots/README.md), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html), [webgl_postprocessing_outline.html](shaders/outline/three-js/examples/webgl_postprocessing_outline.html) |
 | F28 | Тени | 1/4 | 25% | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html) |
 | F29 | Отражения и преломление | 1/4 | 25% | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [webgl_materials_envmaps.html](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html), [WaterRefractionShader.js](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js) |
-| F30 | Цветовые эффекты | 1/4 | 25% | [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_loader_gltf_iridescence.html](materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html) |
-| F31 | Потоки частиц | 1/4 | 25% | [README.md](../effect-animation/shared/README.md) |
+| F30 | Цветовые эффекты | 2/4 | 50% | [Оригинальный пример](project-examples/color-effects.mjs) и [точные соответствия](SUBEFFECTS.md) |
+| F31 | Потоки частиц | 2/4 | 50% | [Оригинальный пример](project-examples/motion-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F32 | Превращения из частиц | 1/4 | 25% | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html) |
-| F33 | Шлейфы и ленты | 1/4 | 25% | [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js) |
+| F33 | Шлейфы и ленты | 2/4 | 50% | [Оригинальный пример](project-examples/motion-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F34 | Геометрические формы | 1/4 | 25% | [webgl_geometry_shapes.html](geometry/shapes/three-js/examples/webgl_geometry_shapes.html), [webgl_geometry_convex.html](geometry/shapes/three-js/examples/webgl_geometry_convex.html), [webgl_clipping.html](geometry/clipping/three-js/examples/webgl_clipping.html) |
 | F35 | Математические узоры | 1/4 | 25% | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [webgl_points_waves.html](geometry/particle-waves/three-js/examples/webgl_points_waves.html) |
 | F36 | Деформации | 1/4 | 25% | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
@@ -136,7 +139,7 @@
 | F55 | Природные сцены | 1/4 | 25% | [webgl_geometry_terrain.html](environment/terrain/three-js/examples/webgl_geometry_terrain.html), [webgl_geometry_minecraft.html](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html), [webgl_geometry_terrain_raycast.html](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html) |
 | F56 | Космос | 1/4 | 25% | [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js) |
 | F57 | Многослойные фоны | 1/4 | 25% | [webgl_materials_cubemap_dynamic.html](environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html), [webgl_materials_envmaps.html](environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html) |
-| F58 | Движения камеры | 1/4 | 25% | [OrbitControls.js](camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js) |
+| F58 | Движения камеры | 2/4 | 50% | [Оригинальный пример](project-examples/motion-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F59 | Оптика | 1/4 | 25% | [BokehPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html) |
 | F60 | Рисованная графика | 1/4 | 25% | [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js) |
 | F61 | Ретро и цифровые эффекты | 1/4 | 25% | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js) |
