@@ -4818,3 +4818,12 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(let j=0;j<64;j++){const s={bands:Float32Array.from({length:64},(_,i)=>(i*13+j*7)%67/67)};const expected=spectrumLevels(s,{curve:'soft'},128);withSpectrumLevels(s,{curve:'soft'},128,false,outer=>{assert.deepEqual(outer,expected);withSpectrumLevels(s,{curve:'soft'},128,false,inner=>{assert.notEqual(inner,outer);assert.deepEqual(inner,expected);});assert.deepEqual(outer,expected);});}
  console.log('Optimization: Glitch spectrum scratch PASS');
 }
+
+// Glitch row scratch: same double-precision values and isolated, bounded reuse.
+{
+ const {withGlitchFieldScratch,fillGlitchFieldLevels,glitchMeasuredGroupLevels}=await import('../web/engine.js');
+ let outer;withGlitchFieldScratch(s=>{outer=s;for(const n of [127,99]){const bands=Float32Array.from({length:128},(_,i)=>(i*13%129)/128),indices=Array.from({length:n},(_,i)=>Math.min(127,Math.round(i*127/(n-1))));fillGlitchFieldLevels(bands,indices,.7,s);const local=glitchMeasuredGroupLevels(bands,indices);assert.deepEqual(Array.from(s.localLevels.slice(0,n)),local);assert.deepEqual(Array.from(s.levels.slice(0,n)),local.map(v=>Math.min(1,Math.max(0,.72*v+.28*.7))));}s.pts.push(s.pool[0]);withGlitchFieldScratch(inner=>assert.notEqual(inner,s));assert.equal(s.pts.length,1);});
+ assert.throws(()=>withGlitchFieldScratch(s=>{assert.equal(s,outer);s.pts.push(s.pool[0]);throw Error('scratch test');}),/scratch test/);
+ withGlitchFieldScratch(s=>{assert.equal(s,outer);assert(s.batches.every(b=>b.length===0));assert(s.sums.every(v=>v===0));});
+ console.log('Optimization: Glitch field scratch PASS');
+}

@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 46 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 313/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 60 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 416/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -245,12 +245,12 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [firework.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js), [particle.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js), [sketch.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js).
 
-- огненный шар: не сопоставлен.
-- кольцо давления: не сопоставлен.
-- пылевой фронт: не сопоставлен.
-- разлёт осколков: не сопоставлен.
-- осыпание обломков: не сопоставлен.
-- волна искажения воздуха: не сопоставлен.
+- огненный шар: сопоставлен — burst / fireball; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- кольцо давления: сопоставлен — burst / pressure; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- пылевой фронт: сопоставлен — burst / dust; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- разлёт осколков: сопоставлен — burst / shards; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- осыпание обломков: сопоставлен — burst / debris; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- волна искажения воздуха: сопоставлен — burst / distortion; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F12 Плазма и энергетические поля
 
@@ -258,12 +258,12 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
 
-- плазменные нити: не сопоставлен.
-- энергетическая сфера: не сопоставлен.
-- пульсирующее ядро: не сопоставлен.
-- вращающийся портал: не сопоставлен.
-- силовой купол: не сопоставлен.
-- светящиеся силовые линии: не сопоставлен.
+- плазменные нити: сопоставлен — plasma / filament; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- энергетическая сфера: сопоставлен — plasma / sphere; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- пульсирующее ядро: сопоставлен — plasma / core; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- вращающийся портал: сопоставлен — plasma / portal; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- силовой купол: сопоставлен — plasma / dome; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- светящиеся силовые линии: сопоставлен — plasma / field; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F13 Дым и пар
 
@@ -322,14 +322,14 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js).
 
-- перистые облака: не сопоставлен.
-- кучевые облака: не сопоставлен.
-- грозовой фронт: не сопоставлен.
-- разрыв в облаках: не сопоставлен.
-- облачная тень по земле: не сопоставлен.
-- рассвет: не сопоставлен.
-- сумерки: не сопоставлен.
-- северное сияние: не сопоставлен.
+- перистые облака: сопоставлен — sky / cirrus; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- кучевые облака: сопоставлен — sky / cumulus; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- грозовой фронт: сопоставлен — sky / storm; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- разрыв в облаках: сопоставлен — sky / gap; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- облачная тень по земле: сопоставлен — sky / shadow; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- рассвет: сопоставлен — sky / dawn; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- сумерки: сопоставлен — sky / dusk; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- северное сияние: сопоставлен — sky / aurora; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F18 Дождь и снег
 
@@ -337,14 +337,14 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [drop.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js), [sketch.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js), [sketch.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js), [snowflake.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js).
 
-- морось: не сопоставлен.
-- косой ливень: не сопоставлен.
-- дождь в свете фар: не сопоставлен.
-- капли на стекле: не сопоставлен.
-- крупные хлопья снега: не сопоставлен.
-- снежная крупа: не сопоставлен.
-- метель: не сопоставлен.
-- снежный след от шага: не сопоставлен.
+- морось: сопоставлен — weather / drizzle; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- косой ливень: сопоставлен — weather / rain; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- дождь в свете фар: сопоставлен — weather / headlights; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- капли на стекле: сопоставлен — weather / glass; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- крупные хлопья снега: сопоставлен — weather / flakes; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- снежная крупа: сопоставлен — weather / graupel; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- метель: сопоставлен — weather / blizzard; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- снежный след от шага: сопоставлен — weather / footprint; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F19 Поверхность воды
 
@@ -401,14 +401,14 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
 
-- чернила в воде: не сопоставлен.
-- акварельные разводы: не сопоставлен.
-- растекание по бумаге: не сопоставлен.
-- густые потёки: не сопоставлен.
-- мазок кисти: не сопоставлен.
-- аэрозольная краска: не сопоставлен.
-- смешение пигментов: не сопоставлен.
-- мраморные разводы: не сопоставлен.
+- чернила в воде: сопоставлен — pigment / ink; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- акварельные разводы: сопоставлен — pigment / wash; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- растекание по бумаге: сопоставлен — pigment / paper; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- густые потёки: сопоставлен — pigment / drip; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- мазок кисти: сопоставлен — pigment / brush; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- аэрозольная краска: сопоставлен — pigment / spray; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- смешение пигментов: сопоставлен — pigment / mix; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- мраморные разводы: сопоставлен — pigment / marble; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F24 Другие жидкости
 
@@ -416,13 +416,13 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html).
 
-- тягучая смола: не сопоставлен.
-- расплавленный воск: не сопоставлен.
-- лава с тёмной коркой: не сопоставлен.
-- жидкий металл: не сопоставлен.
-- магнитная жидкость: не сопоставлен.
-- масляная плёнка: не сопоставлен.
-- переливы мыльного пузыря: не сопоставлен.
+- тягучая смола: сопоставлен — liquid / resin; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- расплавленный воск: сопоставлен — liquid / wax; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- лава с тёмной коркой: сопоставлен — liquid / lava; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- жидкий металл: сопоставлен — liquid / metal; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- магнитная жидкость: сопоставлен — liquid / ferro; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- масляная плёнка: сопоставлен — liquid / oil; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- переливы мыльного пузыря: сопоставлен — liquid / bubble; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F25 Источники света
 
@@ -469,22 +469,22 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html).
 
-- контактная тень под ногами: не сопоставлен.
-- мягкая тень от окна: не сопоставлен.
-- жёсткая тень прожектора: не сопоставлен.
-- тень сквозь листву: не сопоставлен.
-- движущаяся тень вентилятора: не сопоставлен.
+- контактная тень под ногами: сопоставлен — shadow / contact; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- мягкая тень от окна: сопоставлен — shadow / window; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- жёсткая тень прожектора: сопоставлен — shadow / spot; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- тень сквозь листву: сопоставлен — shadow / leaves; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- движущаяся тень вентилятора: сопоставлен — shadow / fan; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F29 Отражения и преломление
 
 Сохранённые материалы: [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [webgl_materials_envmaps.html](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html), [WaterRefractionShader.js](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js).
 
-- неон на мокром асфальте: не сопоставлен.
-- лунная дорожка на воде: не сопоставлен.
-- вытянутый блик на металле: не сопоставлен.
-- отражение в витрине: не сопоставлен.
-- искажение через толстое стекло: не сопоставлен.
-- радужное расщепление света призмой: не сопоставлен.
+- неон на мокром асфальте: сопоставлен — reflection / neon; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- лунная дорожка на воде: сопоставлен — reflection / moon; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- вытянутый блик на металле: сопоставлен — reflection / metal; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- отражение в витрине: сопоставлен — reflection / window; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- искажение через толстое стекло: сопоставлен — reflection / thick; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- радужное расщепление света призмой: сопоставлен — reflection / prism; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F30 Цветовые эффекты
 
@@ -573,13 +573,13 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
 
-- изгиб: не сопоставлен.
-- скручивание: не сопоставлен.
-- растяжение: не сопоставлен.
-- пульсация поверхности: не сопоставлен.
-- волна по сетке: не сопоставлен.
-- выворачивание оболочки: не сопоставлен.
-- плавное слияние объёмов: не сопоставлен.
+- изгиб: сопоставлен — deform / bend; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- скручивание: сопоставлен — deform / twist; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- растяжение: сопоставлен — deform / stretch; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- пульсация поверхности: сопоставлен — deform / pulse; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- волна по сетке: сопоставлен — deform / wave; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- выворачивание оболочки: сопоставлен — deform / invert; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- плавное слияние объёмов: сопоставлен — deform / merge; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F37 Бесконечные сцены
 
@@ -587,12 +587,12 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [sketch.js](geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js).
 
-- полёт сквозь тоннель: не сопоставлен.
-- бесконечная сетка: не сопоставлен.
-- повторяющийся коридор: не сопоставлен.
-- вложенные рамки: не сопоставлен.
-- рекурсивное приближение: не сопоставлен.
-- зеркальный лабиринт: не сопоставлен.
+- полёт сквозь тоннель: сопоставлен — endless / tunnel; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- бесконечная сетка: сопоставлен — endless / grid; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- повторяющийся коридор: сопоставлен — endless / corridor; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- вложенные рамки: сопоставлен — endless / frames; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- рекурсивное приближение: сопоставлен — endless / zoom; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- зеркальный лабиринт: сопоставлен — endless / mirrors; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F38 Перемещение человека
 
@@ -627,13 +627,13 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgl_morphtargets_face.html](human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html).
 
-- поворот головы за взглядом: не сопоставлен.
-- моргание: не сопоставлен.
-- движение бровей: не сопоставлен.
-- улыбка: не сопоставлен.
-- движения губ при пении: не сопоставлен.
-- движение челюсти: не сопоставлен.
-- кивок в ритм: не сопоставлен.
+- поворот головы за взглядом: сопоставлен — face / gaze; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- моргание: сопоставлен — face / blink; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- движение бровей: сопоставлен — face / brow; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- улыбка: сопоставлен — face / smile; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- движения губ при пении: сопоставлен — face / sing; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- движение челюсти: сопоставлен — face / jaw; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- кивок в ритм: сопоставлен — face / nod; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F41 Руки и взаимодействие с предметами
 
@@ -847,15 +847,15 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js).
 
-- звёздные поля: не сопоставлен.
-- туманности: не сопоставлен.
-- спиральные галактики: не сопоставлен.
-- кольца планет: не сопоставлен.
-- астероидные пояса: не сопоставлен.
-- солнечная корона: не сопоставлен.
-- протуберанцы: не сопоставлен.
-- метеорные следы: не сопоставлен.
-- затмения: не сопоставлен.
+- звёздные поля: сопоставлен — cosmos / stars; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- туманности: сопоставлен — cosmos / nebula; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- спиральные галактики: сопоставлен — cosmos / galaxy; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- кольца планет: сопоставлен — cosmos / rings; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- астероидные пояса: сопоставлен — cosmos / asteroids; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- солнечная корона: сопоставлен — cosmos / corona; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- протуберанцы: сопоставлен — cosmos / prominence; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- метеорные следы: сопоставлен — cosmos / meteor; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- затмения: сопоставлен — cosmos / eclipse; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F57 Многослойные фоны
 
@@ -917,14 +917,14 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js).
 
-- плёночное зерно: не сопоставлен.
-- засветка киноплёнки: не сопоставлен.
-- дрожание кадра: не сопоставлен.
-- VHS-трекинг: не сопоставлен.
-- строки ЭЛТ-экрана: не сопоставлен.
-- смещение цветовых каналов: не сопоставлен.
-- пиксельная мозаика: не сопоставлен.
-- цифровые сбои: не сопоставлен.
+- плёночное зерно: сопоставлен — retro / grain; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- засветка киноплёнки: сопоставлен — retro / leak; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- дрожание кадра: сопоставлен — retro / jitter; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- VHS-трекинг: сопоставлен — retro / vhs; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- строки ЭЛТ-экрана: сопоставлен — retro / crt; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- смещение цветовых каналов: сопоставлен — retro / rgb; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- пиксельная мозаика: сопоставлен — retro / pixel; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- цифровые сбои: сопоставлен — retro / glitch; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F62 Анимация текста
 
@@ -1246,18 +1246,18 @@ F50 и 46 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts).
 
-- струны: не сопоставлен.
-- камертоны: не сопоставлен.
-- колокола: не сопоставлен.
-- тарелки: не сопоставлен.
-- барабанные мембраны: не сопоставлен.
-- клавиши: не сопоставлен.
-- мехи аккордеона: не сопоставлен.
-- диффузоры динамиков: не сопоставлен.
-- виниловые пластинки: не сопоставлен.
-- катушки магнитофона: не сопоставлен.
-- кассетная лента: не сопоставлен.
-- стрелки индикаторов: не сопоставлен.
+- струны: сопоставлен — instrument / string; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- камертоны: сопоставлен — instrument / fork; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- колокола: сопоставлен — instrument / bell; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- тарелки: сопоставлен — instrument / cymbal; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- барабанные мембраны: сопоставлен — instrument / drum; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- клавиши: сопоставлен — instrument / key; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- мехи аккордеона: сопоставлен — instrument / bellows; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- диффузоры динамиков: сопоставлен — instrument / speaker; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- виниловые пластинки: сопоставлен — instrument / vinyl; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- катушки магнитофона: сопоставлен — instrument / reel; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- кассетная лента: сопоставлен — instrument / tape; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
+- стрелки индикаторов: сопоставлен — instrument / meter; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
 
 ## F82 Космос
 
