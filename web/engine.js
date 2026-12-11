@@ -12958,7 +12958,7 @@ export function sunsetVinylPose(l,t){
 // Each of the 64 measured frequency bands has two visible marks.
 const vinylMarkX=Float64Array.from({length:128},(_,i)=>i/127);
 const vinylWaveEnvelope=Float64Array.from({length:128},(_,i)=>.68+.32*Math.sin(Math.PI*i/127));
-export function vinylBandLevels(s){
+function vinylBandGeometry(s,make){
  const out=new Array(128);
  // Evaluate each measured band once; the two submarks keep the original independent heights.
  for(let j=0;j<64;j++){
@@ -12966,13 +12966,14 @@ export function vinylBandLevels(s){
   const gain=j<8?1:j<24?1.06:j<43?1.22:1.45;
   const channel=j<8?'sub':j<20?'bass':j<43?'mid':'high',measured=clamp(Number(s[channel])||0);
   const base=(Math.pow(v,.49)*.90+local*.10+measured*.10)*gain,i=j*2;
-  out[i]={x:vinylMarkX[i],level:Math.min(1,base)};
-  out[i+1]={x:vinylMarkX[i+1],level:Math.min(1,base*(.86+.14*local))};
+  out[i]=make(vinylMarkX[i],Math.min(1,base),i);
+  out[i+1]=make(vinylMarkX[i+1],Math.min(1,base*(.86+.14*local)),i+1);
  }
  return out;
 }
+export function vinylBandLevels(s){return vinylBandGeometry(s,(x,level)=>({x,level}));}
 export function sunsetVinylWave(s){
- return vinylBandLevels(s).map((p,i)=>({x:p.x,y:p.level*vinylWaveEnvelope[i]*48}));
+ return vinylBandGeometry(s,(x,level,i)=>({x,y:level*vinylWaveEnvelope[i]*48}));
 }
 // Don't draw the progress strip over the still-opening artwork in portrait/square layouts.
 export function sunsetVinylWaveOpacity(l,pose){
@@ -13168,7 +13169,7 @@ export function crimsonVinylLayout(w,h){
 }
 export function crimsonVinylAngle(t){return Math.max(0,Number.isFinite(t)?t:0)*2.414;}
 export function crimsonVinylSpectrum(s){
- return vinylBandLevels(s).map((p,i)=>({x:p.x,height:3+102*p.level*(i<32?1:i<80?.92:.82),upper:1+40*p.level}));
+ return vinylBandGeometry(s,(x,level,i)=>({x,height:3+102*level*(i<32?1:i<80?.92:.82),upper:1+40*level}));
 }
 let crimsonPortraitCache=null,crimsonDiscCache=null;
 function crimsonPortrait(c){

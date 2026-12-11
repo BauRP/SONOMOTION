@@ -23,13 +23,25 @@ def tools_ready():
 
 
 def install(options):
-    prefix = ['timeout', '--kill-after=10s', '180s', 'sudo', 'apt-get', *APT_OPTIONS, *options]
+    apt = ['sudo', 'apt-get', *APT_OPTIONS, *options]
+    def bounded(seconds, command):
+        subprocess.run(['timeout', '--kill-after=10s', f'{seconds}s', *command], check=True)
     try:
-        subprocess.run([*prefix, '-o', 'APT::Update::Error-Mode=any', 'update'], check=True)
-        subprocess.run([*prefix, 'install', '-y', 'ffmpeg'], check=True)
+        bounded(180, [*apt, '-o', 'APT::Update::Error-Mode=any', 'update'])
+        # Download before modifying dpkg; skip optional driver packages.
+        bounded(300, [*apt, 'install', '-y', '--no-install-recommends', '--download-only', 'ffmpeg'])
     except (OSError, subprocess.SubprocessError) as exc:
-        print(f'CI package preparation failed: {exc}', flush=True)
+        print(f'CI package download failed: {exc}', flush=True)
         return False
+    try:
+        bounded(300, [*apt, 'install', '-y', '--no-install-recommends', '--no-download', 'ffmpeg'])
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f'CI package installation failed: {exc}', flush=True)
+        try:
+            bounded(120, ['sudo', 'dpkg', '--configure', '-a'])
+        except (OSError, subprocess.SubprocessError) as repair:
+            print(f'CI dpkg recovery failed: {repair}', flush=True)
+        return tools_ready()
     return tools_ready()
 
 

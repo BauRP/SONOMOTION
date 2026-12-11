@@ -5031,3 +5031,15 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   M.withSpectrumLevels(s,{},2,false,v=>{assert.deepEqual(v,owned);M.withSpectrumLevels(s,{},2,false,w=>{assert.notEqual(v,w);assert.deepEqual(w,owned);});assert.deepEqual(v,owned);});
  }
 }
+
+// Direct vinyl geometry must preserve every original band and independent public array.
+{
+ const M=await import('../web/engine.js');
+ for(let j=0;j<67;j++){
+  const s=M.emptySignal();if(j===0)delete s.bands;else if(j===1)s.bands.fill(NaN);else if(j===2)s.bands.fill(0);else{s.bands.fill(0);s.bands[j-3]=.83;}
+  const v=M.vinylBandLevels(s),w=M.sunsetVinylWave(s),c=M.crimsonVinylSpectrum(s);
+  assert.deepEqual(w,v.map((p,i)=>({x:p.x,y:p.level*(.68+.32*Math.sin(Math.PI*i/127))*48})));
+  assert.deepEqual(c,v.map((p,i)=>({x:p.x,height:3+102*p.level*(i<32?1:i<80?.92:.82),upper:1+40*p.level})));
+  v[0].level=-100;assert.notEqual(M.vinylBandLevels(s)[0].level,-100);
+ }
+}

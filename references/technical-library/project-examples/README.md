@@ -49,3 +49,6 @@
 
 - `node references/technical-library/project-examples/test-material-atmosphere-acceptance.mjs`: полная справочная приёмка MATERIAL-KIT/ATMOSPHERE-KIT, 98 режимов, 77446 утверждений.
 - [SPATIAL-KIT.md](SPATIAL-KIT.md): F31/F58, 14 режимов частиц и перспективы; независимые растровые примеры, реальные 3D-точки, тесты; не runtime.
+
+- [SURFACE-KIT.md](SURFACE-KIT.md): F21/F46/F50/F59, 26 режимов, настоящие входные кадры/глубина/маски, 90401 утверждение PASS; F21 этап 4, остальные этап 3.
+- test-spatial-acceptance.mjs: F31/F58 этап 4, 5076 дополнительных утверждений PASS.
