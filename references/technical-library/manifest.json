@@ -5825,7 +5825,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -5833,7 +5833,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -5914,8 +5914,9 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching.",
-        "readinessRemaining": "Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения."
+        "readinessEvidence": "web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
+        "readinessRemaining": "Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения.",
+        "runtimeEvidence": "undefined O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт."
       },
       {
         "id": "O06",
@@ -6061,14 +6062,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
+    "lastCycle": "O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "d5773979fe4bf4054179f6a960a720453685d4a3",
+    "baseCommit": "5224d3922bc7efbd5c3c6cdc0fdea0113229b305",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6084,9 +6085,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 123,
+      "passed": 133,
       "total": 392,
-      "percent": 31.4,
+      "percent": 33.9,
       "completeGroups": 0
     },
     "optimization": {
@@ -6098,9 +6099,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 133,
+      "passed": 143,
       "total": 432,
-      "percent": 30.8,
+      "percent": 33.1,
       "completeGroups": 0
     },
     "directions": [
@@ -6108,9 +6109,9 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 11,
+        "passed": 12,
         "total": 40,
-        "percent": 27.5,
+        "percent": 30,
         "completeGroups": 0
       },
       {
@@ -6126,45 +6127,45 @@
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 8,
+        "passed": 9,
         "total": 24,
-        "percent": 33.3,
+        "percent": 37.5,
         "completeGroups": 0
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 8,
+        "passed": 9,
         "total": 24,
-        "percent": 33.3,
+        "percent": 37.5,
         "completeGroups": 0
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 8,
+        "passed": 9,
         "total": 24,
-        "percent": 33.3,
+        "percent": 37.5,
         "completeGroups": 0
       },
       {
         "number": 6,
         "name": "Свет, тени, отражения и цвет",
         "groups": 6,
-        "passed": 8,
+        "passed": 9,
         "total": 24,
-        "percent": 33.3,
+        "percent": 37.5,
         "completeGroups": 0
       },
       {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 10,
+        "passed": 11,
         "total": 28,
-        "percent": 35.7,
+        "percent": 39.3,
         "completeGroups": 0
       },
       {
@@ -6180,36 +6181,36 @@
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 9,
+        "passed": 10,
         "total": 28,
-        "percent": 32.1,
+        "percent": 35.7,
         "completeGroups": 0
       },
       {
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 6,
+        "passed": 7,
         "total": 20,
-        "percent": 30,
+        "percent": 35,
         "completeGroups": 0
       },
       {
         "number": 11,
         "name": "Камера, стилизация и переходы",
         "groups": 6,
-        "passed": 8,
+        "passed": 9,
         "total": 24,
-        "percent": 33.3,
+        "percent": 37.5,
         "completeGroups": 0
       },
       {
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 26,
+        "passed": 27,
         "total": 100,
-        "percent": 26,
+        "percent": 27,
         "completeGroups": 0
       },
       {
@@ -6348,21 +6349,22 @@
         "name": "Математические формулы движения",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "../effect-animation/shared/README.md",
           "motion-math/three-js/src/math/MathUtils.js",
           "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
           "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
-          "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html"
+          "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D08",
@@ -6606,18 +6608,19 @@
         "name": "Молнии и разряды",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
           "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
-          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F11",
@@ -6715,17 +6718,18 @@
         "name": "Ветер",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
-          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F17",
@@ -6791,16 +6795,17 @@
         "name": "Течение и брызги",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F21",
@@ -6901,17 +6906,18 @@
         "name": "Сценический свет",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
-          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F27",
@@ -7049,18 +7055,19 @@
         "name": "Геометрические формы",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "geometry/shapes/three-js/examples/webgl_geometry_shapes.html",
           "geometry/shapes/three-js/examples/webgl_geometry_convex.html",
-          "geometry/clipping/three-js/examples/webgl_clipping.html"
+          "geometry/clipping/three-js/examples/webgl_clipping.html",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F35",
@@ -7283,19 +7290,20 @@
         "name": "Стекло и прозрачные материалы",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html",
-          "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html"
+          "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F48",
@@ -7404,17 +7412,18 @@
         "name": "Город и транспорт",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "environment/vehicles/three-js/examples/webgl_materials_car.html",
-          "physics/vehicles/matter-js/examples/car.js"
+          "physics/vehicles/matter-js/examples/car.js",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F54",
@@ -7589,17 +7598,18 @@
         "name": "Переходы между сценами",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
-          "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html"
+          "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F64",
@@ -7971,17 +7981,18 @@
         "name": "Узоры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
-          "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+          "project-examples/scene-geometry.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F85",
@@ -8090,7 +8101,8 @@
           "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
           "web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
           "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
-          "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены."
+          "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+          "O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -8141,7 +8153,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching."
+          "web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching.",
+          "O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт."
         ],
         "remaining": "Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения."
       },
@@ -8236,7 +8249,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 1.9,
+    "cycleIncrementPercentagePoints": 2.3,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -8524,28 +8537,53 @@
         "items": [
           {
             "term": "векторы и матрицы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "affine",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "интерполяция",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "L/E",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шум",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "noise",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "траектории",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "bezier",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "динамика",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "damp",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
@@ -8554,7 +8592,8 @@
           "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
           "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
-          "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html"
+          "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
@@ -9304,33 +9343,64 @@
         "items": [
           {
             "term": "ветвистая молния",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightning / branch",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вспышка внутри облака",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightning / cloud",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дуга между контактами",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightning / arc",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "разряд вдоль провода",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightning / wire",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пробой между буквами",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightning / letters",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "коронный разряд",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "lightning / corona",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
           "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
-          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js"
@@ -9606,32 +9676,63 @@
         "items": [
           {
             "term": "порыв по траве",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "wind / grass",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "волна по верхушкам деревьев",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "wind / canopy",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "развевающийся флаг",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "wind / flag",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "летящие листья",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "wind / leaf",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вихрь лепестков",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "wind / petal",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "перекатывающаяся бумага",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "wind / paper",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
-          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -9816,39 +9917,80 @@
         "items": [
           {
             "term": "ручей",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / stream",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "водопад",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / fall",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "водоворот",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / vortex",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "фонтан",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / fountain",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "удар капли с короной",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / crown",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "всплеск от шага",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / step",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "струйки по стене",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / wall",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "капля на краю предмета",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "water / edge",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -10127,36 +10269,72 @@
         "items": [
           {
             "term": "веер прожекторов",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / fan",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пересекающиеся лазеры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / cross",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "лазерная плоскость в дыму",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / plane",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бегущий свет",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / chase",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "стробоскоп",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / strobe",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "световой занавес",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / curtain",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "узор от диско-шара",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "stage / disco",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
-          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
@@ -10569,37 +10747,73 @@
         "items": [
           {
             "term": "проволочные многогранники",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / polyhedron",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вложенные кольца",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / rings",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вращающийся тор",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / torus",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "спиральные лестницы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / stairs",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мозаика Вороного",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / voronoi",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шестиугольные соты",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / hex",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "облака точек",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "shape / cloud",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "geometry/shapes/three-js/examples/webgl_geometry_shapes.html",
           "geometry/shapes/three-js/examples/webgl_geometry_convex.html",
-          "geometry/clipping/three-js/examples/webgl_clipping.html"
+          "geometry/clipping/three-js/examples/webgl_clipping.html",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
@@ -11190,34 +11404,65 @@
         "items": [
           {
             "term": "оконное стекло",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glass / window",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "матовое стекло",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glass / frosted",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "цветной витраж",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glass / stained",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "запотевшая колба",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glass / condensed",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "поцарапанный пластик",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glass / scratched",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "прозрачная смола",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "glass / resin",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html",
-          "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html"
+          "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js"
@@ -11507,40 +11752,81 @@
         "items": [
           {
             "term": "мокрая ночная улица",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / wet",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "окна многоэтажек",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / windows",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "светофоры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / traffic",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "поток машин",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / cars",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мигающие поворотники",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / indicator",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вращение колёс",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / wheel",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "движение дворников",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / wiper",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "тоннельные огни",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "city / tunnel",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "environment/vehicles/three-js/examples/webgl_materials_car.html",
-          "physics/vehicles/matter-js/examples/car.js"
+          "physics/vehicles/matter-js/examples/car.js",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": []
       },
@@ -12046,40 +12332,81 @@
         "items": [
           {
             "term": "чернильная маска",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / ink",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "раскрытие по силуэту",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / silhouette",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "световая шторка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / light",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "выгорание бумаги",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / burn",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рассыпание на точки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / points",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "переход через отражение",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / reflection",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "совмещение по форме",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / match",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "бесшовная петля",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "transition / loop",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
-          "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html"
+          "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "shaders/blend/three-js/examples/jsm/shaders/BlendShader.js",
@@ -13318,48 +13645,99 @@
         "items": [
           {
             "term": "спирали",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / spiral",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "фракталы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / fractal",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "калейдоскопы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / kaleidoscope",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мандалы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / mandala",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "муар",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / moire",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "интерференционные полосы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / interference",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "фигуры Лиссажу",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / lissajous",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "фигуры Хладни",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / chladni",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ячейки Вороного",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / voronoi",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "расходящиеся кольца",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "pattern / rings",
+            "sources": [
+              "project-examples/scene-geometry.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
-          "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+          "project-examples/scene-geometry.mjs"
         ],
         "candidateReferences": [
           "shaders/kaleidoscope/three-js/examples/jsm/shaders/KaleidoShader.js",
@@ -13634,7 +14012,9 @@
       "project-examples/environment-geometry.mjs",
       "project-examples/test-environment.mjs",
       "project-examples/physical-motion.mjs",
-      "project-examples/test-physical-motion.mjs"
+      "project-examples/test-physical-motion.mjs",
+      "project-examples/scene-geometry.mjs",
+      "project-examples/test-scene-geometry.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -13661,8 +14041,18 @@
       "F45",
       "F46",
       "F59",
-      "F80"
+      "F80",
+      "D07",
+      "F10",
+      "F16",
+      "F20",
+      "F26",
+      "F34",
+      "F47",
+      "F53",
+      "F63",
+      "F84"
     ],
-    "isolatedAssertions": 2506
+    "isolatedAssertions": 6621
   }
 }

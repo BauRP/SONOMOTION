@@ -4804,3 +4804,10 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  }
  console.log('Optimization: packed frequency plan PASS');
 }
+
+// Exact endpoints of inline halo tick draw path.
+{
+ const {haloTickCore}=await import('../web/engine.js');
+ for(let i=0;i<1000;i++){const p={x:Math.sin(i)*2000,y:Math.cos(i)*2000,ex:Math.sin(i*.7)*2000,ey:Math.cos(i*.3)*2000,alpha:(i%100)/100};const q=haloTickCore(p);assert.deepEqual([q.x,q.y,q.ex,q.ey],[p.x+(p.ex-p.x)*.68,p.y+(p.ey-p.y)*.68,p.ex,p.ey]);}
+ console.log('Optimization: halo tick endpoints PASS');
+}

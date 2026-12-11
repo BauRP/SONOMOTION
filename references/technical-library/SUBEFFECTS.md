@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 24 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 163/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 34 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 234/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -77,11 +77,11 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [README.md](../effect-animation/shared/README.md), [MathUtils.js](motion-math/three-js/src/math/MathUtils.js), [ImprovedNoise.js](motion-math/three-js/examples/jsm/math/ImprovedNoise.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [vec2.js](physics/cloth-hair-rope/verlet-js/lib/vec2.js), [webgl_geometry_spline_editor.html](motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html).
 
-- векторы и матрицы: не сопоставлен.
-- интерполяция: не сопоставлен.
-- шум: не сопоставлен.
-- траектории: не сопоставлен.
-- динамика: не сопоставлен.
+- векторы и матрицы: сопоставлен — affine; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- интерполяция: сопоставлен — L/E; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- шум: сопоставлен — noise; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- траектории: сопоставлен — bezier; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- динамика: сопоставлен — damp; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## D08 Процедурная генерация
 
@@ -232,12 +232,12 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
 
-- ветвистая молния: не сопоставлен.
-- вспышка внутри облака: не сопоставлен.
-- дуга между контактами: не сопоставлен.
-- разряд вдоль провода: не сопоставлен.
-- пробой между буквами: не сопоставлен.
-- коронный разряд: не сопоставлен.
+- ветвистая молния: сопоставлен — lightning / branch; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- вспышка внутри облака: сопоставлен — lightning / cloud; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- дуга между контактами: сопоставлен — lightning / arc; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- разряд вдоль провода: сопоставлен — lightning / wire; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- пробой между буквами: сопоставлен — lightning / letters; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- коронный разряд: сопоставлен — lightning / corona; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F11 Взрывы и ударные волны
 
@@ -309,12 +309,12 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js).
 
-- порыв по траве: не сопоставлен.
-- волна по верхушкам деревьев: не сопоставлен.
-- развевающийся флаг: не сопоставлен.
-- летящие листья: не сопоставлен.
-- вихрь лепестков: не сопоставлен.
-- перекатывающаяся бумага: не сопоставлен.
+- порыв по траве: сопоставлен — wind / grass; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- волна по верхушкам деревьев: сопоставлен — wind / canopy; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- развевающийся флаг: сопоставлен — wind / flag; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- летящие листья: сопоставлен — wind / leaf; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- вихрь лепестков: сопоставлен — wind / petal; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- перекатывающаяся бумага: сопоставлен — wind / paper; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F17 Облака и небо
 
@@ -364,14 +364,14 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
 
-- ручей: не сопоставлен.
-- водопад: не сопоставлен.
-- водоворот: не сопоставлен.
-- фонтан: не сопоставлен.
-- удар капли с короной: не сопоставлен.
-- всплеск от шага: не сопоставлен.
-- струйки по стене: не сопоставлен.
-- капля на краю предмета: не сопоставлен.
+- ручей: сопоставлен — water / stream; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- водопад: сопоставлен — water / fall; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- водоворот: сопоставлен — water / vortex; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- фонтан: сопоставлен — water / fountain; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- удар капли с короной: сопоставлен — water / crown; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- всплеск от шага: сопоставлен — water / step; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- струйки по стене: сопоставлен — water / wall; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- капля на краю предмета: сопоставлен — water / edge; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F21 Подводная сцена
 
@@ -442,13 +442,13 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
 
-- веер прожекторов: не сопоставлен.
-- пересекающиеся лазеры: не сопоставлен.
-- лазерная плоскость в дыму: не сопоставлен.
-- бегущий свет: не сопоставлен.
-- стробоскоп: не сопоставлен.
-- световой занавес: не сопоставлен.
-- узор от диско-шара: не сопоставлен.
+- веер прожекторов: сопоставлен — stage / fan; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- пересекающиеся лазеры: сопоставлен — stage / cross; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- лазерная плоскость в дыму: сопоставлен — stage / plane; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- бегущий свет: сопоставлен — stage / chase; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- стробоскоп: сопоставлен — stage / strobe; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- световой занавес: сопоставлен — stage / curtain; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- узор от диско-шара: сопоставлен — stage / disco; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F27 Лучи и свечение
 
@@ -545,13 +545,13 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [webgl_geometry_shapes.html](geometry/shapes/three-js/examples/webgl_geometry_shapes.html), [webgl_geometry_convex.html](geometry/shapes/three-js/examples/webgl_geometry_convex.html), [webgl_clipping.html](geometry/clipping/three-js/examples/webgl_clipping.html).
 
-- проволочные многогранники: не сопоставлен.
-- вложенные кольца: не сопоставлен.
-- вращающийся тор: не сопоставлен.
-- спиральные лестницы: не сопоставлен.
-- мозаика Вороного: не сопоставлен.
-- шестиугольные соты: не сопоставлен.
-- облака точек: не сопоставлен.
+- проволочные многогранники: сопоставлен — shape / polyhedron; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- вложенные кольца: сопоставлен — shape / rings; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- вращающийся тор: сопоставлен — shape / torus; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- спиральные лестницы: сопоставлен — shape / stairs; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- мозаика Вороного: сопоставлен — shape / voronoi; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- шестиугольные соты: сопоставлен — shape / hex; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- облака точек: сопоставлен — shape / cloud; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F35 Математические узоры
 
@@ -724,12 +724,12 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_transmission.html](materials/transmission/three-js/examples/webgl_materials_physical_transmission.html), [webgl_materials_physical_transmission_alpha.html](materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html).
 
-- оконное стекло: не сопоставлен.
-- матовое стекло: не сопоставлен.
-- цветной витраж: не сопоставлен.
-- запотевшая колба: не сопоставлен.
-- поцарапанный пластик: не сопоставлен.
-- прозрачная смола: не сопоставлен.
+- оконное стекло: сопоставлен — glass / window; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- матовое стекло: сопоставлен — glass / frosted; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- цветной витраж: сопоставлен — glass / stained; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- запотевшая колба: сопоставлен — glass / condensed; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- поцарапанный пластик: сопоставлен — glass / scratched; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- прозрачная смола: сопоставлен — glass / resin; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F48 Мягкие и природные поверхности
 
@@ -805,14 +805,14 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [webgl_materials_car.html](environment/vehicles/three-js/examples/webgl_materials_car.html), [car.js](physics/vehicles/matter-js/examples/car.js).
 
-- мокрая ночная улица: не сопоставлен.
-- окна многоэтажек: не сопоставлен.
-- светофоры: не сопоставлен.
-- поток машин: не сопоставлен.
-- мигающие поворотники: не сопоставлен.
-- вращение колёс: не сопоставлен.
-- движение дворников: не сопоставлен.
-- тоннельные огни: не сопоставлен.
+- мокрая ночная улица: сопоставлен — city / wet; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- окна многоэтажек: сопоставлен — city / windows; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- светофоры: сопоставлен — city / traffic; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- поток машин: сопоставлен — city / cars; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- мигающие поворотники: сопоставлен — city / indicator; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- вращение колёс: сопоставлен — city / wheel; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- движение дворников: сопоставлен — city / wiper; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- тоннельные огни: сопоставлен — city / tunnel; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F54 Интерьеры
 
@@ -944,14 +944,14 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [webgl_postprocessing_transition.html](camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html), [webgl_postprocessing_masking.html](camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html).
 
-- чернильная маска: не сопоставлен.
-- раскрытие по силуэту: не сопоставлен.
-- световая шторка: не сопоставлен.
-- выгорание бумаги: не сопоставлен.
-- рассыпание на точки: не сопоставлен.
-- переход через отражение: не сопоставлен.
-- совмещение по форме: не сопоставлен.
-- бесшовная петля: не сопоставлен.
+- чернильная маска: сопоставлен — transition / ink; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- раскрытие по силуэту: сопоставлен — transition / silhouette; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- световая шторка: сопоставлен — transition / light; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- выгорание бумаги: сопоставлен — transition / burn; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- рассыпание на точки: сопоставлен — transition / points; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- переход через отражение: сопоставлен — transition / reflection; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- совмещение по форме: сопоставлен — transition / match; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- бесшовная петля: сопоставлен — transition / loop; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F64 Воздух
 
@@ -1299,16 +1299,16 @@ F50 и 24 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl).
 
-- спирали: не сопоставлен.
-- фракталы: не сопоставлен.
-- калейдоскопы: не сопоставлен.
-- мандалы: не сопоставлен.
-- муар: не сопоставлен.
-- интерференционные полосы: не сопоставлен.
-- фигуры Лиссажу: не сопоставлен.
-- фигуры Хладни: не сопоставлен.
-- ячейки Вороного: не сопоставлен.
-- расходящиеся кольца: не сопоставлен.
+- спирали: сопоставлен — pattern / spiral; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- фракталы: сопоставлен — pattern / fractal; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- калейдоскопы: сопоставлен — pattern / kaleidoscope; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- мандалы: сопоставлен — pattern / mandala; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- муар: сопоставлен — pattern / moire; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- интерференционные полосы: сопоставлен — pattern / interference; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- фигуры Лиссажу: сопоставлен — pattern / lissajous; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- фигуры Хладни: сопоставлен — pattern / chladni; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- ячейки Вороного: сопоставлен — pattern / voronoi; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
+- расходящиеся кольца: сопоставлен — pattern / rings; [scene-geometry.mjs](project-examples/scene-geometry.mjs).
 
 ## F85 Объёмные формы
 

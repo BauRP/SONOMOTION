@@ -5890,7 +5890,7 @@ function haloLight(c,w,h,s,q,spectra,tickPlans,t=0){
   // Fine optical ticks illuminate independently, including the clipped poles.
   const ticks=tickPlans[side<0?0:1];
   const batches=haloTickBatch(ticks);for(const batch of batches){if(!batch.points.length)continue;c.save();c.globalAlpha=batch.alpha;c.strokeStyle=col;c.lineWidth=Math.max(.5,unit*.8);c.beginPath();for(const p of batch.points){c.moveTo(p.x,p.y);c.lineTo(p.ex,p.ey);}c.stroke();c.restore();}
-   for(const batch of batches){if(!batch.points.length)continue;c.save();c.globalAlpha=batch.alpha*.78;c.strokeStyle='#f4ffff';c.lineWidth=Math.max(.45,unit*.55);c.beginPath();for(const p of batch.points){const q=haloTickCore(p);c.moveTo(q.x,q.y);c.lineTo(q.ex,q.ey);}c.stroke();c.restore();}
+   for(const batch of batches){if(!batch.points.length)continue;c.save();c.globalAlpha=batch.alpha*.78;c.strokeStyle='#f4ffff';c.lineWidth=Math.max(.45,unit*.55);c.beginPath();for(const p of batch.points){c.moveTo(p.x+(p.ex-p.x)*.68,p.y+(p.ey-p.y)*.68);c.lineTo(p.ex,p.ey);}c.stroke();c.restore();}
   // Axial micro-indicators and dotted diagonal guides converge towards the cover.
   for(let j=0;j<42;j++){
    const f=j/41,rr=r*(.24+.88*f*f),y=cy+side*rr,v=lines[j%34]||0,xx=r*(.014+.024*f),ww=r*(.005+.017*f+.023*v*f);
