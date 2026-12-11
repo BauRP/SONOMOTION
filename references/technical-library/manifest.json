@@ -805,7 +805,7 @@
   "date": "2026-12-11",
   "purpose": "Reference only, no runtime integration, no images or sound imports",
   "progress": {
-    "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов.",
+    "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов. Это историческая метрика наличия первых материалов, не главный график; актуальная шкала readiness.",
     "total": 108,
     "baseline": 56,
     "covered": 66,
@@ -2017,7 +2017,16 @@
         ],
         "reuse": [],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: stageCanvas (507), miamiStaticSkyline (6367): существующий кэш фона.",
+        "readinessRemaining": "Расширить и проверить применимые кэши, инвалидирование и бюджет памяти."
       },
       {
         "id": "O02",
@@ -2035,7 +2044,16 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения."
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц.",
+        "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
         "id": "O03",
@@ -2052,7 +2070,16 @@
           "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js"
         ],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: haloLightBufferSize (5771), haloLight (5880–5884): уменьшенный буфер свечения и резкий основной проход.",
+        "readinessRemaining": "Проверить/расширить тяжёлые мягкие эффекты, разные форматы и качество."
       },
       {
         "id": "O04",
@@ -2070,7 +2097,16 @@
           "optimization/spatial-index/three-js/examples/jsm/math/Octree.js"
         ],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: cyanCrowdVisible (13777), glitchParticleVisible (14637): отбрасывание невидимых объектов; существующие пути.",
+        "readinessRemaining": "Проверить применимые сцены, уровни детализации, границы и плавность смены."
       },
       {
         "id": "O05",
@@ -2089,7 +2125,16 @@
           "optimization/instancing/three-js/examples/webgl_instancing_performance.html"
         ],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching.",
+        "readinessRemaining": "Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения."
       },
       {
         "id": "O06",
@@ -2103,7 +2148,16 @@
         ],
         "reuse": [],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: radio mirror pass (6772), ограничение отражения снизу и размытие локального слоя; локальная графика тени (9413).",
+        "readinessRemaining": "Ограничить применимые области тяжёлых эффектов, учесть радиусы размытия и шлейфов."
       },
       {
         "id": "O07",
@@ -2119,7 +2173,16 @@
           "animation/smooth-motion/tween-js/src/Interpolation.ts"
         ],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 0,
+        "readinessCheckpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "Не подтверждён конкретный графический путь с фиксированным шагом физики и интерполяцией 30/60. Абсолютное время само по себе не равно этому методу.",
+        "readinessRemaining": "Выбрать медленную систему, реализовать шаг и интерполяцию, проверить перемотку и музыкальные удары."
       },
       {
         "id": "O08",
@@ -2136,7 +2199,16 @@
         ],
         "reuse": [],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 0,
+        "readinessCheckpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/app.js: Worker (1250) относится к анализу музыки, не подтверждает распределение именно графических вычислений.",
+        "readinessRemaining": "Выбрать независимую CPU-тяжёлую графическую работу, реализовать worker, отмену, fallback и проверить обмен данными."
       },
       {
         "id": "O09",
@@ -2153,7 +2225,16 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения."
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц.",
+        "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
         "id": "O10",
@@ -2170,7 +2251,16 @@
         ],
         "reuse": [],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "readinessPercent": 25,
+        "readinessCheckpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "readinessEvidence": "web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен.",
+        "readinessRemaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
     "cycleCodeBytes": 181162,
@@ -2184,6 +2274,1965 @@
       "checks": 1520,
       "change": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
       "measuredFps": null
-    }
+    },
+    "readinessPercent": 20,
+    "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
+  },
+  "readiness": {
+    "schemaVersion": 1,
+    "date": "2026-12-11",
+    "baseCommit": "4cedc026346a3e5bffbded5fc258fec2453dd791",
+    "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
+    "libraryCheckpoints": [
+      "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
+      "Все перечисленные владельцем подэффекты обеспечены непосредственно относящимися исходниками или записями; каждому пункту соответствует материал.",
+      "Собран полный пригодный для изучения комплект, включая необходимые части, лицензии и понятные инструкции; учтены зависимости и ограничения.",
+      "Полный комплект принят по проверяемому перечню: примеры/данные проверены в доступной среде, нет известных пропущенных пунктов. Это готовность библиотеки, не внедрение всех эффектов в приложение."
+    ],
+    "optimizationCheckpoints": [
+      "В рабочем коде найден хотя бы один конкретный частичный путь применения метода; скачанные материалы не считаются.",
+      "Реализован полный согласованный объём метода во всех применимых путях; не требуется применять метод там, где он не полезен.",
+      "Необходимые автоматические проверки полного объёма подтверждают качество, корректность и синхронизацию предпросмотра и экспорта.",
+      "Подтверждена польза и отсутствие критических регрессий в доступной среде; ручная проверка на ПК владельца отдельно, не блокирует программную готовность."
+    ],
+    "library": {
+      "groups": 98,
+      "passed": 56,
+      "total": 392,
+      "percent": 14.3,
+      "completeGroups": 0
+    },
+    "optimization": {
+      "groups": 10,
+      "passed": 8,
+      "total": 40,
+      "percent": 20,
+      "completeGroups": 0
+    },
+    "overall": {
+      "groups": 108,
+      "passed": 64,
+      "total": 432,
+      "percent": 14.8,
+      "completeGroups": 0
+    },
+    "directions": [
+      {
+        "number": 1,
+        "name": "Десять основных направлений",
+        "groups": 10,
+        "passed": 10,
+        "total": 40,
+        "percent": 25,
+        "completeGroups": 0
+      },
+      {
+        "number": 2,
+        "name": "Музыка и эквалайзеры",
+        "groups": 6,
+        "passed": 1,
+        "total": 24,
+        "percent": 4.2,
+        "completeGroups": 0
+      },
+      {
+        "number": 3,
+        "name": "Огонь, электричество и энергия",
+        "groups": 6,
+        "passed": 2,
+        "total": 24,
+        "percent": 8.3,
+        "completeGroups": 0
+      },
+      {
+        "number": 4,
+        "name": "Дым, воздух и погода",
+        "groups": 6,
+        "passed": 4,
+        "total": 24,
+        "percent": 16.7,
+        "completeGroups": 0
+      },
+      {
+        "number": 5,
+        "name": "Вода, лёд, жидкости и краски",
+        "groups": 6,
+        "passed": 3,
+        "total": 24,
+        "percent": 12.5,
+        "completeGroups": 0
+      },
+      {
+        "number": 6,
+        "name": "Свет, тени, отражения и цвет",
+        "groups": 6,
+        "passed": 6,
+        "total": 24,
+        "percent": 25,
+        "completeGroups": 0
+      },
+      {
+        "number": 7,
+        "name": "Частицы и абстрактная графика",
+        "groups": 7,
+        "passed": 5,
+        "total": 28,
+        "percent": 17.9,
+        "completeGroups": 0
+      },
+      {
+        "number": 8,
+        "name": "Люди, животные и природа",
+        "groups": 8,
+        "passed": 7,
+        "total": 32,
+        "percent": 21.9,
+        "completeGroups": 0
+      },
+      {
+        "number": 9,
+        "name": "Материалы и 3D-объекты",
+        "groups": 7,
+        "passed": 3,
+        "total": 28,
+        "percent": 10.7,
+        "completeGroups": 0
+      },
+      {
+        "number": 10,
+        "name": "Окружение, транспорт и космос",
+        "groups": 5,
+        "passed": 0,
+        "total": 20,
+        "percent": 0,
+        "completeGroups": 0
+      },
+      {
+        "number": 11,
+        "name": "Камера, стилизация и переходы",
+        "groups": 6,
+        "passed": 4,
+        "total": 24,
+        "percent": 16.7,
+        "completeGroups": 0
+      },
+      {
+        "number": 12,
+        "name": "Дополнительные тематические группы",
+        "groups": 25,
+        "passed": 11,
+        "total": 100,
+        "percent": 11,
+        "completeGroups": 0
+      },
+      {
+        "number": 13,
+        "name": "Улучшение графики и оптимизация",
+        "groups": 10,
+        "passed": 8,
+        "total": 40,
+        "percent": 20,
+        "completeGroups": 0
+      }
+    ],
+    "rows": [
+      {
+        "id": "D01",
+        "category": 1,
+        "name": "Физические модели",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D02",
+        "category": 1,
+        "name": "Готовые системы анимации",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/shared/README.md",
+          "animation/smooth-motion/tween-js/src/Easing.ts",
+          "animation/smooth-motion/tween-js/src/Interpolation.ts",
+          "animation/smooth-motion/tween-js/src/Tween.ts",
+          "animation/keyframes/three-js/src/animation/AnimationMixer.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D03",
+        "category": 1,
+        "name": "Шейдеры",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+          "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D04",
+        "category": 1,
+        "name": "Системы освещения",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D05",
+        "category": 1,
+        "name": "Записи реальных движений человека",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../human-animation/manifest.json",
+          "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D06",
+        "category": 1,
+        "name": "Скелетная анимация",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
+          "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D07",
+        "category": 1,
+        "name": "Математические формулы движения",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/shared/README.md",
+          "motion-math/three-js/src/math/MathUtils.js",
+          "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+          "physics/cloth-hair-rope/verlet-js/lib/vec2.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D08",
+        "category": 1,
+        "name": "Процедурная генерация",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+          "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
+          "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+          "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D09",
+        "category": 1,
+        "name": "Демонстрационные проекты",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/fire-and-sparks/fire/README.md",
+          "../effect-animation/fire-and-sparks/sparks/README.md",
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
+          "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "D10",
+        "category": 1,
+        "name": "Оптимизация графики",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
+          "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
+          "optimization/three-js/src/objects/LOD.js",
+          "optimization/three-js/src/math/Frustum.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F01",
+        "category": 2,
+        "name": "Спектры",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/three-js/src/audio/AudioAnalyser.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F02",
+        "category": 2,
+        "name": "Звуковые волны",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F03",
+        "category": 2,
+        "name": "Реакция на удар",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F04",
+        "category": 2,
+        "name": "Реакция на частоты",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F05",
+        "category": 2,
+        "name": "Реакция на музыкальную фразу",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F06",
+        "category": 2,
+        "name": "Музыкальная техника",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F07",
+        "category": 3,
+        "name": "Пламя",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/fire-and-sparks/fire/README.md"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F08",
+        "category": 3,
+        "name": "Тление и жар",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F09",
+        "category": 3,
+        "name": "Искры",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/fire-and-sparks/sparks/README.md"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F10",
+        "category": 3,
+        "name": "Молнии и разряды",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F11",
+        "category": 3,
+        "name": "Взрывы и ударные волны",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F12",
+        "category": 3,
+        "name": "Плазма и энергетические поля",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F13",
+        "category": 4,
+        "name": "Дым и пар",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/air/smoke/README.md"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F14",
+        "category": 4,
+        "name": "Туман и дымка",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
+          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F15",
+        "category": 4,
+        "name": "Пыль и песок",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/air/dust/README.md"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F16",
+        "category": 4,
+        "name": "Ветер",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F17",
+        "category": 4,
+        "name": "Облака и небо",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F18",
+        "category": 4,
+        "name": "Дождь и снег",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F19",
+        "category": 5,
+        "name": "Поверхность воды",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+          "demonstrations/water/three-js/examples/webgl_gpgpu_water.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F20",
+        "category": 5,
+        "name": "Течение и брызги",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F21",
+        "category": 5,
+        "name": "Подводная сцена",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F22",
+        "category": 5,
+        "name": "Лёд и иней",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F23",
+        "category": 5,
+        "name": "Чернила и краски",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F24",
+        "category": 5,
+        "name": "Другие жидкости",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F25",
+        "category": 6,
+        "name": "Источники света",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "lighting/point-lights/three-js/src/lights/PointLight.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F26",
+        "category": 6,
+        "name": "Сценический свет",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F27",
+        "category": 6,
+        "name": "Лучи и свечение",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/light-and-stars/light-spots/README.md"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F28",
+        "category": 6,
+        "name": "Тени",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F29",
+        "category": 6,
+        "name": "Отражения и преломление",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F30",
+        "category": 6,
+        "name": "Цветовые эффекты",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F31",
+        "category": 7,
+        "name": "Потоки частиц",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../effect-animation/shared/README.md"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F32",
+        "category": 7,
+        "name": "Превращения из частиц",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F33",
+        "category": 7,
+        "name": "Шлейфы и ленты",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F34",
+        "category": 7,
+        "name": "Геометрические формы",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F35",
+        "category": 7,
+        "name": "Математические узоры",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F36",
+        "category": 7,
+        "name": "Деформации",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F37",
+        "category": 7,
+        "name": "Бесконечные сцены",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F38",
+        "category": 8,
+        "name": "Перемещение человека",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../human-animation/manifest.json"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F39",
+        "category": 8,
+        "name": "Позы и повседневные движения",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../human-animation/manifest.json"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F40",
+        "category": 8,
+        "name": "Голова, взгляд и мимика",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F41",
+        "category": 8,
+        "name": "Руки и взаимодействие с предметами",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F42",
+        "category": 8,
+        "name": "Танцы и сценические движения",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../human-animation/manifest.json"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F43",
+        "category": 8,
+        "name": "Волосы, шерсть, перья и ткань",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F44",
+        "category": 8,
+        "name": "Животные и стаи",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F45",
+        "category": 8,
+        "name": "Растительность",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F46",
+        "category": 9,
+        "name": "Металлы и минералы",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F47",
+        "category": 9,
+        "name": "Стекло и прозрачные материалы",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F48",
+        "category": 9,
+        "name": "Мягкие и природные поверхности",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F49",
+        "category": 9,
+        "name": "Следы на поверхностях",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F50",
+        "category": 9,
+        "name": "Карты для 3D-материалов",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F51",
+        "category": 9,
+        "name": "Механизмы и реквизит",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F52",
+        "category": 9,
+        "name": "Разрушение и сборка",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F53",
+        "category": 10,
+        "name": "Город и транспорт",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F54",
+        "category": 10,
+        "name": "Интерьеры",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F55",
+        "category": 10,
+        "name": "Природные сцены",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F56",
+        "category": 10,
+        "name": "Космос",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F57",
+        "category": 10,
+        "name": "Многослойные фоны",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F58",
+        "category": 11,
+        "name": "Движения камеры",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F59",
+        "category": 11,
+        "name": "Оптика",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F60",
+        "category": 11,
+        "name": "Рисованная графика",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F61",
+        "category": 11,
+        "name": "Ретро и цифровые эффекты",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F62",
+        "category": 11,
+        "name": "Анимация текста",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F63",
+        "category": 11,
+        "name": "Переходы между сценами",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F64",
+        "category": 12,
+        "name": "Воздух",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F65",
+        "category": 12,
+        "name": "Атмосфера",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F66",
+        "category": 12,
+        "name": "Жидкости",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F67",
+        "category": 12,
+        "name": "Густые вещества",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F68",
+        "category": 12,
+        "name": "Холод",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F69",
+        "category": 12,
+        "name": "Жар и тление",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F70",
+        "category": 12,
+        "name": "Электричество и плазма",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F71",
+        "category": 12,
+        "name": "Сыпучие материалы",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F72",
+        "category": 12,
+        "name": "Разрушение",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F73",
+        "category": 12,
+        "name": "Растения",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F74",
+        "category": 12,
+        "name": "Органические формы",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F75",
+        "category": 12,
+        "name": "Животные и стаи",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F76",
+        "category": 12,
+        "name": "Персонажи",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "../human-animation/manifest.json"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F77",
+        "category": 12,
+        "name": "Волосы и оперение",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F78",
+        "category": 12,
+        "name": "Ткань и гибкие предметы",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F79",
+        "category": 12,
+        "name": "Мягкие тела",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F80",
+        "category": 12,
+        "name": "Механика",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F81",
+        "category": 12,
+        "name": "Музыкальные предметы",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F82",
+        "category": 12,
+        "name": "Космос",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F83",
+        "category": 12,
+        "name": "Превращения материалов",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F84",
+        "category": 12,
+        "name": "Узоры",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F85",
+        "category": 12,
+        "name": "Объёмные формы",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "F86",
+        "category": 12,
+        "name": "Движения форм",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "animation/smooth-motion/tween-js/src/Easing.ts",
+          "animation/smooth-motion/tween-js/src/Interpolation.ts"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F87",
+        "category": 12,
+        "name": "Цифровая графика",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+        ],
+        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+      },
+      {
+        "id": "F88",
+        "category": 12,
+        "name": "Музыкальные формы",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [],
+        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+      },
+      {
+        "id": "O01",
+        "category": 13,
+        "name": "Кэширование графики",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: stageCanvas (507), miamiStaticSkyline (6367): существующий кэш фона."
+        ],
+        "remaining": "Расширить и проверить применимые кэши, инвалидирование и бюджет памяти."
+      },
+      {
+        "id": "O02",
+        "category": 13,
+        "name": "Повторное использование частиц",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц."
+        ],
+        "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
+      },
+      {
+        "id": "O03",
+        "category": 13,
+        "name": "Уменьшение нагрузки тяжёлых эффектов",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: haloLightBufferSize (5771), haloLight (5880–5884): уменьшенный буфер свечения и резкий основной проход."
+        ],
+        "remaining": "Проверить/расширить тяжёлые мягкие эффекты, разные форматы и качество."
+      },
+      {
+        "id": "O04",
+        "category": 13,
+        "name": "Умная отрисовка объектов",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: cyanCrowdVisible (13777), glitchParticleVisible (14637): отбрасывание невидимых объектов; существующие пути."
+        ],
+        "remaining": "Проверить применимые сцены, уровни детализации, границы и плавность смены."
+      },
+      {
+        "id": "O05",
+        "category": 13,
+        "name": "Групповая отрисовка графики",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching."
+        ],
+        "remaining": "Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения."
+      },
+      {
+        "id": "O06",
+        "category": 13,
+        "name": "Локальная обработка графических эффектов",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: radio mirror pass (6772), ограничение отражения снизу и размытие локального слоя; локальная графика тени (9413)."
+        ],
+        "remaining": "Ограничить применимые области тяжёлых эффектов, учесть радиусы размытия и шлейфов."
+      },
+      {
+        "id": "O07",
+        "category": 13,
+        "name": "Раздельный расчёт движения и отрисовки",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [
+          "Не подтверждён конкретный графический путь с фиксированным шагом физики и интерполяцией 30/60. Абсолютное время само по себе не равно этому методу."
+        ],
+        "remaining": "Выбрать медленную систему, реализовать шаг и интерполяцию, проверить перемотку и музыкальные удары."
+      },
+      {
+        "id": "O08",
+        "category": 13,
+        "name": "Распределение работы между ядрами процессора",
+        "checkpoints": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "points": 0,
+        "percent": 0,
+        "evidence": [
+          "web/app.js: Worker (1250) относится к анализу музыки, не подтверждает распределение именно графических вычислений."
+        ],
+        "remaining": "Выбрать независимую CPU-тяжёлую графическую работу, реализовать worker, отмену, fallback и проверить обмен данными."
+      },
+      {
+        "id": "O09",
+        "category": 13,
+        "name": "Компактное хранение данных объектов",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц."
+        ],
+        "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
+      },
+      {
+        "id": "O10",
+        "category": 13,
+        "name": "Предварительная подготовка графики",
+        "checkpoints": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен."
+        ],
+        "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
+      }
+    ],
+    "cycleIncrementPercentagePoints": 0,
+    "priorScaleNotComparable": true
   }
 }
