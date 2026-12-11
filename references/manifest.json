@@ -2132,20 +2132,41 @@
     "manifest": "technical-library/manifest.json",
     "coverage": "technical-library/COVERAGE.md",
     "ownerRequest": "technical-library/OWNER-REQUEST.txt",
-    "definition": "Initial reference coverage only: at least one directly relevant physical source or existing project motion asset for the named group. Does not mean all subeffects or implementation are complete. Overlapping groups retain original requested scope; files are counted uniquely separately. No links-only credits.",
-    "total": 98,
-    "baseline": 13,
-    "covered": 46,
+    "definition": "Первичный охват исходных 98 групп плюс 10 согласованных способов оптимизации. Наличие исходника не означает внедрение. D10 остаётся прежней общей строкой, O01–O10 — новые отдельные конкретные задачи; не считать один файл дважды.",
+    "total": 108,
+    "baseline": 46,
+    "covered": 56,
     "remaining": 52,
-    "baselinePercent": 13.3,
-    "percent": 46.9,
-    "incrementPercentagePoints": 33.7,
-    "uniqueNewCode": 44,
-    "newLicenses": 5,
-    "sourceBytes": 410919,
-    "sourceProjects": 5,
+    "baselinePercent": 42.6,
+    "percent": 51.9,
+    "incrementPercentagePoints": 9.3,
+    "uniqueNewCode": 65,
+    "newLicenses": 7,
+    "sourceBytes": 594265,
+    "sourceProjects": 7,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
-    "runtimeIntegrated": false
+    "runtimeIntegrated": false,
+    "previousReported": {
+      "covered": 46,
+      "total": 98,
+      "percent": 46.9
+    },
+    "legacyScope": {
+      "covered": 46,
+      "total": 98,
+      "percent": 46.9
+    },
+    "cycleNewCode": 21,
+    "cycleNewLicenses": 2,
+    "cycleSourceBytes": 183346,
+    "optimizationProgram": {
+      "name": "Улучшение графики и оптимизация",
+      "reportDirection": 13,
+      "methods": 10,
+      "referenceReady": 10,
+      "runtimeVerified": 0,
+      "path": "technical-library/optimization/README.md"
+    }
   }
 }

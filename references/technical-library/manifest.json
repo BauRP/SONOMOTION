@@ -490,25 +490,268 @@
       "license": "MIT",
       "kind": "code",
       "bytes": 8360
+    },
+    {
+      "path": "optimization/licenses/pixijs/LICENSE",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "LICENSE",
+      "gitBlob": "13f706e9d211dabcd69c80951b0f834f9c70f6c6",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1092
+    },
+    {
+      "path": "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/scene/container/container-mixins/cacheAsTextureMixin.ts",
+      "gitBlob": "8fbba3ca5fee9bc62cd4294323b8f3de36789ffc",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3783
+    },
+    {
+      "path": "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/utils/pool/Pool.ts",
+      "gitBlob": "5740da21710c1de4533e5c1dfedc797cab317d57",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3461
+    },
+    {
+      "path": "optimization/04-culling-lod/pixijs/src/culling/Culler.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/culling/Culler.ts",
+      "gitBlob": "429a68a0f9796a0149b6399771cbe751f1456e33",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5578
+    },
+    {
+      "path": "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/rendering/batcher/shared/Batcher.ts",
+      "gitBlob": "d3e6fb5030d7ce64782d0f1811884bd110befe8a",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 23991
+    },
+    {
+      "path": "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleContainer.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/scene/particle-container/shared/ParticleContainer.ts",
+      "gitBlob": "c8e86e4be570205ac4629d2af1ba527d3eb7db82",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 28194
+    },
+    {
+      "path": "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/scene/particle-container/shared/ParticleBuffer.ts",
+      "gitBlob": "5b582002b3ecaf024fe46368e74b835926ac3dec",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7893
+    },
+    {
+      "path": "optimization/05-batching/pixijs/src/scene/particle-container/gl/GlParticleContainerAdaptor.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/scene/particle-container/gl/GlParticleContainerAdaptor.ts",
+      "gitBlob": "d25622e55714f566da33e67e923e4c03a4c710d2",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1345
+    },
+    {
+      "path": "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/filters/FilterSystem.ts",
+      "gitBlob": "fb92281799dadb4105c168fb8222e42a8533b280",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 37452
+    },
+    {
+      "path": "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/prepare/PrepareSystem.ts",
+      "gitBlob": "9f6471e4c74510f78b899461e8c4096c5cb3e038",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1708
+    },
+    {
+      "path": "optimization/10-prewarming/pixijs/src/prepare/PrepareBase.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/prepare/PrepareBase.ts",
+      "gitBlob": "b82324f88cf31d39011a1e03b4bc378167a2aff8",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6285
+    },
+    {
+      "path": "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/prepare/PrepareQueue.ts",
+      "gitBlob": "452ba2e467917ac72109dd5ee9fd1f66672b1e96",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3953
+    },
+    {
+      "path": "optimization/10-prewarming/pixijs/src/prepare/PrepareUpload.ts",
+      "source": "pixijs/pixijs",
+      "ref": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sourcePath": "src/prepare/PrepareUpload.ts",
+      "gitBlob": "c2ac4e72634e742c949bef267e458bff55c60b8c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2845
+    },
+    {
+      "path": "optimization/03-multi-resolution/three-js/examples/jsm/shaders/HorizontalBlurShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/HorizontalBlurShader.js",
+      "gitBlob": "46c7892a4d29290796dc14457bb557344600aad4",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1667
+    },
+    {
+      "path": "optimization/03-multi-resolution/three-js/examples/jsm/shaders/VerticalBlurShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/VerticalBlurShader.js",
+      "gitBlob": "e4c953a8c4a6c952032d7cf427404f0a964696ab",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1639
+    },
+    {
+      "path": "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_worker_offscreencanvas.html",
+      "gitBlob": "1f8b6c84d4adf24aabcfb56658f7eff4592362d2",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3596
+    },
+    {
+      "path": "optimization/08-workers/three-js/examples/jsm/offscreen/jank.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/offscreen/jank.js",
+      "gitBlob": "2a4f1e78268869dfc640023513f7bff1f0b12edf",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 645
+    },
+    {
+      "path": "optimization/08-workers/three-js/examples/jsm/offscreen/offscreen.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/offscreen/offscreen.js",
+      "gitBlob": "ba69f0a4d5d64548551268ecbf0bc502ac9c6d81",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 188
+    },
+    {
+      "path": "optimization/08-workers/three-js/examples/jsm/offscreen/scene.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/offscreen/scene.js",
+      "gitBlob": "fa18baafe5d5c6810e0ecf4558994fd277432a7e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2078
+    },
+    {
+      "path": "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/core/BufferAttribute.js",
+      "gitBlob": "16f7b8507ea33d32d6dce4237a3be3d7afdc4bc9",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 23581
+    },
+    {
+      "path": "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_buffergeometry_custom_attributes_particles.html",
+      "gitBlob": "0b4b2e4cf7579d8abfe534c3e7b5823bcb4b28b8",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4570
+    },
+    {
+      "path": "optimization/07-fixed-timestep/matter-js/src/core/Runner.js",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "src/core/Runner.js",
+      "gitBlob": "089c80777f6c63b666fd43caa9ac4fba1a08b11d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 16710
+    },
+    {
+      "path": "optimization/licenses/matter-js/LICENSE",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "LICENSE",
+      "gitBlob": "0e1ed72ff0030ea67071620dc7466093da8ff047",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1092
     }
   ],
   "date": "2026-12-11",
   "purpose": "Reference only, no runtime integration, no images or sound imports",
   "progress": {
-    "definition": "Initial reference coverage only: at least one directly relevant physical source or existing project motion asset for the named group. Does not mean all subeffects or implementation are complete. Overlapping groups retain original requested scope; files are counted uniquely separately. No links-only credits.",
-    "total": 98,
-    "baseline": 13,
-    "covered": 46,
+    "definition": "Первичный охват исходных 98 групп плюс 10 согласованных способов оптимизации. Наличие исходника не означает внедрение. D10 остаётся прежней общей строкой, O01–O10 — новые отдельные конкретные задачи; не считать один файл дважды.",
+    "total": 108,
+    "baseline": 46,
+    "covered": 56,
     "remaining": 52,
-    "baselinePercent": 13.3,
-    "percent": 46.9,
-    "incrementPercentagePoints": 33.7,
-    "uniqueNewCode": 44,
-    "newLicenses": 5,
-    "sourceBytes": 410919,
-    "sourceProjects": 5,
+    "baselinePercent": 42.6,
+    "percent": 51.9,
+    "incrementPercentagePoints": 9.3,
+    "uniqueNewCode": 65,
+    "newLicenses": 7,
+    "sourceBytes": 594265,
+    "sourceProjects": 7,
     "videoFiles": 0,
-    "newMotionCaptureFiles": 0
+    "newMotionCaptureFiles": 0,
+    "previousReported": {
+      "covered": 46,
+      "total": 98,
+      "percent": 46.9
+    },
+    "legacyScope": {
+      "covered": 46,
+      "total": 98,
+      "percent": 46.9
+    },
+    "cycleNewCode": 21,
+    "cycleNewLicenses": 2,
+    "cycleSourceBytes": 183346
   },
   "directions": [
     {
@@ -1646,5 +1889,182 @@
     }
   ],
   "runtimeIntegrated": false,
-  "sourcePolicy": "Selected upstream sources, may require missing dependencies. Preserve original license and author; no commercial-restricted or unauthorized media. No Mixamo."
+  "sourcePolicy": "Selected upstream sources, may require missing dependencies. Preserve original license and author; no commercial-restricted or unauthorized media. No Mixamo.",
+  "optimizationProgram": {
+    "name": "Улучшение графики и оптимизация",
+    "reportDirection": 13,
+    "methodCount": 10,
+    "referenceReady": 10,
+    "runtimeVerified": 0,
+    "referencePercent": 100,
+    "runtimeVerifiedPercent": 0,
+    "methods": [
+      {
+        "id": "O01",
+        "name": "Кэширование графики",
+        "dir": "optimization/01-cache",
+        "priority": 10,
+        "approach": "Предварительно отрисовывать неподвижные или повторяющиеся слои; инвалидировать кэш при изменении размера, темы, ресурса и настроек. Отдельно анимировать живые части. Ограничивать байты и освобождать старые поверхности.",
+        "checks": "Уже есть OffscreenCanvas и кэши: развивать, не дублировать. Сравнить качество, время кадра и память при смене сцены.",
+        "sources": [
+          "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts"
+        ],
+        "reuse": [],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O02",
+        "name": "Повторное использование частиц",
+        "dir": "optimization/02-object-pool",
+        "priority": 10,
+        "approach": "Повторно использовать записи частиц и временные буферы; ограничить ёмкость, полностью сбрасывать состояние при возврате. Сохранять детерминированность по времени.",
+        "checks": "Проверить сброс, переполнение, повторяемость перемотки и отсутствие роста памяти.",
+        "sources": [
+          "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts"
+        ],
+        "reuse": [
+          "../effect-animation/shared/proton/src/core/Pool.js"
+        ],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O03",
+        "name": "Уменьшение нагрузки тяжёлых эффектов",
+        "dir": "optimization/03-multi-resolution",
+        "priority": 10,
+        "approach": "Мягкий дым, туман, свечение и размытие рисовать в меньшем разрешении локального слоя; текст, контуры героя и выходное видео оставить в целевом разрешении. 960×540 — 25% пикселей слоя 1920×1080; это не прирост FPS всего приложения.",
+        "checks": "Проверить границы, ореолы, цвет, качество при 720p/1080p и разных пропорциях; масштаб выбирать по измерениям.",
+        "sources": [
+          "optimization/03-multi-resolution/three-js/examples/jsm/shaders/HorizontalBlurShader.js",
+          "optimization/03-multi-resolution/three-js/examples/jsm/shaders/VerticalBlurShader.js"
+        ],
+        "reuse": [
+          "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js"
+        ],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O04",
+        "name": "Умная отрисовка объектов",
+        "dir": "optimization/04-culling-lod",
+        "priority": 9,
+        "approach": "Не рисовать полностью невидимые объекты; учитывать радиус свечения, тени и шлейфы. Для дальнего плана применять детализацию с гистерезисом/плавным переходом, не менять физику движения.",
+        "checks": "Проверить проход через край кадра, отсутствие скачков, одинаковые фазы preview/export; измерить стоимость проверки.",
+        "sources": [
+          "optimization/04-culling-lod/pixijs/src/culling/Culler.ts"
+        ],
+        "reuse": [
+          "optimization/three-js/src/objects/LOD.js",
+          "optimization/three-js/src/math/Frustum.js",
+          "optimization/spatial-index/three-js/examples/jsm/math/Octree.js"
+        ],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O05",
+        "name": "Групповая отрисовка графики",
+        "dir": "optimization/05-batching",
+        "priority": 9,
+        "approach": "В Canvas группировать совместимые операции и состояние, сохраняя порядок слоёв, прозрачность и смешивание. GPU batching/instancing изучать по исходникам; полноценный WebGL требует отдельной реализации, не переходить на новый движок без разрешения.",
+        "checks": "Проверить порядок прозрачных объектов, цвет и время кадра. Не считать Canvas-группировку равной GPU batching.",
+        "sources": [
+          "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+          "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleContainer.ts",
+          "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts",
+          "optimization/05-batching/pixijs/src/scene/particle-container/gl/GlParticleContainerAdaptor.ts"
+        ],
+        "reuse": [
+          "optimization/instancing/three-js/examples/webgl_instancing_performance.html"
+        ],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O06",
+        "name": "Локальная обработка графических эффектов",
+        "dir": "optimization/06-local-effects",
+        "priority": 10,
+        "approach": "Обрабатывать только прямоугольник вокруг источника свечения, дыма, молнии или тени; расширять его на радиус фильтра, корректно обрезать за экраном. Совмещать с №3.",
+        "checks": "Сравнить края свечения и шлейфа на движении, отсутствие обрезки и лишних полноэкранных проходов.",
+        "sources": [
+          "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts"
+        ],
+        "reuse": [],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O07",
+        "name": "Раздельный расчёт движения и отрисовки",
+        "dir": "optimization/07-fixed-timestep",
+        "priority": 10,
+        "approach": "Для подходящих медленных систем использовать фиксированный шаг и интерполяцию; 30 Гц расчёт/60 FPS только после проверки. Удары музыки и резкие изменения рассчитывать достаточно часто. Экспорт и предпросмотр используют единое время и seed; перемотка воспроизводима. Runner — пример шага, интерполяция отдельно по Tween.",
+        "checks": "Проверить паузу, перемотку, 30/60 FPS, музыкальные удары и отсутствие накопленной ошибки. Ограничить шаги догоняющего расчёта.",
+        "sources": [
+          "optimization/07-fixed-timestep/matter-js/src/core/Runner.js"
+        ],
+        "reuse": [
+          "animation/smooth-motion/tween-js/src/Interpolation.ts"
+        ],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O08",
+        "name": "Распределение работы между ядрами процессора",
+        "dir": "optimization/08-workers",
+        "priority": 9,
+        "approach": "Выносить измеренные CPU-тяжёлые независимые задачи в ограниченное число Web Workers; передавать компактные буферы, учитывать стоимость копирования. Нужен fallback и проверка доступности OffscreenCanvas/worker в Windows-среде; не конкурировать с кодированием MP4.",
+        "checks": "Проверить завершение воркеров при смене сцены, порядок результатов, отсутствие зависания интерфейса, одинаковое состояние кадра.",
+        "sources": [
+          "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html",
+          "optimization/08-workers/three-js/examples/jsm/offscreen/jank.js",
+          "optimization/08-workers/three-js/examples/jsm/offscreen/offscreen.js",
+          "optimization/08-workers/three-js/examples/jsm/offscreen/scene.js"
+        ],
+        "reuse": [],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O09",
+        "name": "Компактное хранение данных объектов",
+        "dir": "optimization/09-typed-arrays",
+        "priority": 9,
+        "approach": "Хранить массовые координаты, скорости, возраст и размер в TypedArray с заранее выделенной ёмкостью; использовать совместно с пулом, избегать преобразований каждый кадр. Не менять точность расчёта без проверки.",
+        "checks": "Проверить численные границы, воспроизводимость, рост памяти и время расчёта на больших сценах.",
+        "sources": [
+          "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js",
+          "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html"
+        ],
+        "reuse": [],
+        "referenceReady": true,
+        "runtimeVerified": false
+      },
+      {
+        "id": "O10",
+        "name": "Предварительная подготовка графики",
+        "dir": "optimization/10-prewarming",
+        "priority": 10,
+        "approach": "Заранее декодировать и подготовить только нужные ресурсы выбранного визуализатора, ограничивать объём и разбивать работу на порции. Отменять устаревшую подготовку при переключении. Не задерживать музыкальную синхронизацию.",
+        "checks": "Проверить первый кадр, старт музыки, переключение, повторный запуск и память; не загружать все сцены одновременно.",
+        "sources": [
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareBase.ts",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareUpload.ts"
+        ],
+        "reuse": [],
+        "referenceReady": true,
+        "runtimeVerified": false
+      }
+    ],
+    "cycleCodeBytes": 181162,
+    "cycleTotalBytes": 183346,
+    "policy": "При каждом «продолжай работу по всем направлениям» вести №13 параллельно остальным открытым направлениям, внедрять применимые способы в существующий движок в рамках согласованного цикла; не автоматически активировать все технологии в каждой сцене, не переписывать движок. Если указана одна конкретная задача, соблюдать её границы. Без новой графики/звуков/зависимостей."
+  }
 }
