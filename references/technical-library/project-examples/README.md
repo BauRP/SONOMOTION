@@ -67,3 +67,10 @@
 - FAUNA-KIT: [инструкция](FAUNA-KIT.md), `node references/technical-library/project-examples/test-fauna-kit.mjs`. Справочные модули, расширенная приёмка отдельно.
 - MECHANICAL-KIT: [инструкция](MECHANICAL-KIT.md), `node references/technical-library/project-examples/test-mechanical-kit.mjs`. Справочные модули, расширенная приёмка отдельно.
 - FRAGMENT-KIT: [инструкция](FRAGMENT-KIT.md), `node references/technical-library/project-examples/test-fragment-kit.mjs`. Справочные модули, расширенная приёмка отдельно.
+
+- MATH-KIT: расширенная приёмка `node references/technical-library/project-examples/test-math-acceptance.mjs`, справочный комплект принят.
+- FAUNA-KIT: расширенная приёмка `node references/technical-library/project-examples/test-fauna-acceptance.mjs`, справочный комплект принят.
+- MECHANICAL-KIT: расширенная приёмка `node references/technical-library/project-examples/test-mechanical-acceptance.mjs`, справочный комплект принят.
+- FRAGMENT-KIT: расширенная приёмка `node references/technical-library/project-examples/test-fragment-acceptance.mjs`, справочный комплект принят.
+- SKELETON-KIT: [инструкция](SKELETON-KIT.md), `node references/technical-library/project-examples/test-skeleton-kit.mjs`. Справочный модуль, расширенная приёмка отдельно.
+- DECAL-KIT: [инструкция](DECAL-KIT.md), `node references/technical-library/project-examples/test-decal-kit.mjs`. Справочный модуль, расширенная приёмка отдельно.

@@ -5143,3 +5143,26 @@ let count=0;for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])fo
  const s={bands:new Proxy(new Array(64).fill(.5),{get(o,k){if(k==='3')M.moonDriftSpectrum({bands:new Array(64).fill(.9)});return o[k]}})};
  assert.deepEqual(M.moonDriftSpectrum(s),priorMoon({bands:new Array(64).fill(.5)}));assert.throws(()=>M.moonDriftSpectrum({get bands(){throw Error('sentinel')}}),/sentinel/);assert.deepEqual(M.moonDriftSpectrum({}),priorMoon({}));
  }
+
+ // Neon Hex spectrum: use prior formulas, not the new scratch implementation.
+ {
+ const M=await import('../web/engine.js'),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+ const neonHexRibPlan=Array.from({length:11},(_,j)=>{const u=j/10,x=155*Math.pow(3.8,u);return {x,z:clamp((x-130)/430),spread:18+.35*x};});
+const neonHexRowPlan=Array.from({length:32},(_,i)=>{const a=Math.abs(2*i-31)/31;return {group:Math.min(i,31-i),lobe:.46+.54*Math.exp(-Math.pow((a-.48)/.34,2)),offset:(2*i-31)/31};});
+ function priorNeonHex(s,t){
+ const bands=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
+ const pulse=clamp(.58*(s.onset||0)+.42*(s.beat||0)),bass=clamp(.65*(s.bass||0)+.35*(s.sub||0));
+ const groups=Array.from({length:16},(_,i)=>{const b=bands.slice(i*4,i*4+4);return .70*Math.max(...b)+.30*b.reduce((a,v)=>a+v,0)/4;});
+ const powers=groups.map(v=>Math.pow(v,.76)),ribs=[];
+ for(let j=0;j<11;j++){
+  const {x,z,spread}=neonHexRibPlan[j],rows=[];
+  const wave=s.neonHexHistory?.length===11?clamp(s.neonHexHistory[j]||0):clamp(pulse*(.58+.42*bass));
+  for(let i=0;i<32;i++){
+   const {group,lobe,offset}=neonHexRowPlan[i];
+   rows.push({v:clamp(.70*powers[group]*(.65+.35*lobe)+(.08*bass+.36*wave)*lobe),dy:offset*spread});
+  }ribs.push({z,x,spread,rows,wave});
+ }return {pulse,bass,ribs,energy:clamp(.53*(s.energy||0)+.22*bass+.25*pulse)};
+}
+ for(let j=0;j<132;j++)for(const history of [undefined,Array(11).fill(0),Array.from({length:11},(_,i)=>Math.sin(i+j)),Array(11).fill(NaN)]){const sig={bass:.5,sub:.2,onset:.3,beat:.7,energy:.6,neonHexHistory:history};if(j)sig.bands=Array.from({length:j===1?1:64},(_,i)=>j===2?NaN:j===3?Infinity:j===4?-Infinity:j<69?(i===j-5?.9:0):Math.sin(i+j));const expected=priorNeonHex(sig,0),actual=M.neonHexSpectrum(sig,0);assert.deepEqual(actual,expected);actual.ribs[0].rows[0].v=999;assert.deepEqual(M.neonHexSpectrum(sig,0),expected);}
+ const nested={bands:new Proxy(Array(64).fill(.4),{get(o,k){if(k==='3')M.neonHexSpectrum({bands:Array(64).fill(.8)},0);return o[k]}})};assert.deepEqual(M.neonHexSpectrum(nested,0),priorNeonHex({bands:Array(64).fill(.4)},0));assert.throws(()=>M.neonHexSpectrum({get bands(){throw Error('sentinel')}},0),/sentinel/);assert.deepEqual(M.neonHexSpectrum({},0),priorNeonHex({},0));
+ }

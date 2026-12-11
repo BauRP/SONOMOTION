@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import {forwardRig,solveTwoBone,blendRig,retargetRig,skinRig} from './skeleton-kit.mjs';
+let n=0;const ok=(v,m)=>{assert(v,m);n++;},near=(a,b)=>Math.abs(a-b)<1e-8,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),eq=(a,b)=>a.every((v,i)=>near(v,b[i]));
+const bones=[{id:'arm',parent:-1,offset:[.1,.2],length:.4},{id:'hand',parent:0,offset:[.4,0],length:.3}],rest=[0,0],vertices=[{position:[.5,.2],weights:[{bone:0,weight:.2},{bone:1,weight:.8}]}];
+for(let j=0;j<128;j++)for(const side of [-1,1]){const a=j*.12,t=[.1+.9*Math.cos(a),.2+.9*Math.sin(a)];for(const r of [.1,.3,.7,.9]){const target=[.1+r*Math.cos(a),.2+r*Math.sin(a)],q=solveTwoBone([.1,.2],target,.4,.3,side),pose=forwardRig(bones,q.angles);ok(near(dist(q.joint,[.1,.2]),.4)&&near(dist(q.end,q.joint),.3),'lengths');ok(eq(q.end,pose[1].tip),'IK FK agreement');if(r>.1&&r<.7)ok(eq(q.end,target),'reachable target');}
+ const pose=forwardRig(bones,[a,-a*.5]);ok(eq(pose[0].tip,pose[1].root),'hierarchy');ok(eq(skinRig(bones,rest,rest,vertices)[0],vertices[0].position),'bind identity');ok(eq(skinRig(bones,rest,[a,-a*.5],vertices)[0],pose[1].root),'shared joint weights');ok(eq(retargetRig(bones,rest,[.1,.2],bones,[.3,.4]),[.4,.6]),'retarget delta');ok(near(blendRig([Math.PI-.1],[-Math.PI+.1],.5)[0],Math.PI),'shortest arc');ok(blendRig([0],[1],1,[0])[0]===0,'mask');}
+for(const f of [()=>forwardRig([{id:'a',parent:0,offset:[0,0],length:1}],[0]),()=>solveTwoBone([0,0],[1,0],0,1),()=>skinRig(bones,rest,rest,[{position:[0,0],weights:[{bone:0,weight:0}]}]),()=>blendRig([0],[1],2)]){let caught=false;try{f()}catch(e){caught=e instanceof RangeError;}ok(caught,'invalid');}
+console.log('Skeleton kit: '+n+' assertions PASS');
