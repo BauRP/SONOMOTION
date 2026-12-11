@@ -15002,6 +15002,8 @@ function filmDollPaint(c,img,side,skeleton){
 }
 function filmDollRand(i){let x=Math.imul(i|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967296;}
 export function filmDollSpectrum(s){return Array.from({length:32},(_,i)=>{const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));return clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));});}
+const filmDollScratch=[];
+export function withFilmDollLevels(s,visit){const levels=filmDollScratch.pop()||new Float64Array(32);try{for(let i=0;i<32;i++){const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));levels[i]=clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));}return visit(levels);}finally{if(filmDollScratch.length<2)filmDollScratch.push(levels);}}
 function filmDolls(c,w,h,s,t,m,images={}){
  const l=filmDollLayout(w,h),events=s.filmDollMotion||filmDollFallback(s,t),time=Math.floor(Math.max(0,t)*18),u=l.cw/1280;
  c.fillStyle='#0b0a09';c.fillRect(0,0,w,h);
@@ -15032,8 +15034,9 @@ function filmDolls(c,w,h,s,t,m,images={}){
  c.fillStyle='#a38251';c.font=`${Math.max(8,l.rail*.38)}px Arial`;c.textAlign='center';c.textBaseline='middle';
  for(let i=0;i<3;i++)c.fillText(String(29+i),l.panels[i].x+l.panels[i].w*.5,l.y+l.rail+l.ph+l.rail*.82);
  c.fillStyle='#0b0b0b';c.fillRect(l.x,l.footY,l.cw,l.footer);c.fillStyle='#3c3932';c.fillRect(l.x,l.footY,l.cw,Math.max(1,u));
- const eq=l.eq,levels=filmDollSpectrum(s),bw=eq.w/levels.length,base=eq.y+eq.h*.80;
- for(let i=0;i<levels.length;i++){const a=levels[i],height=eq.h*.73*a,steps=9,n=Math.ceil(a*steps);for(let j=0;j<n;j++){const sy=base-(j+1)*eq.h*.73/steps;const alpha=.48+.48*j/steps;c.fillStyle=`rgba(223,221,211,${alpha})`;const segH=Math.min(eq.h*.73/steps*.72,Math.max(0,height-j*eq.h*.73/steps));if(segH>0)c.fillRect(eq.x+i*bw,sy+eq.h*.73/steps*.72-segH,bw*.72,segH);}c.fillStyle='#565451';c.fillRect(eq.x+i*bw,base+1,bw*.72,Math.max(1,u));}
+ const eq=l.eq,base=eq.y+eq.h*.80;
+ withFilmDollLevels(s,levels=>{const bw=eq.w/levels.length;
+ for(let i=0;i<levels.length;i++){const a=levels[i],height=eq.h*.73*a,steps=9,n=Math.ceil(a*steps);for(let j=0;j<n;j++){const sy=base-(j+1)*eq.h*.73/steps;const alpha=.48+.48*j/steps;c.fillStyle=`rgba(223,221,211,${alpha})`;const segH=Math.min(eq.h*.73/steps*.72,Math.max(0,height-j*eq.h*.73/steps));if(segH>0)c.fillRect(eq.x+i*bw,sy+eq.h*.73/steps*.72-segH,bw*.72,segH);}c.fillStyle='#565451';c.fillRect(eq.x+i*bw,base+1,bw*.72,Math.max(1,u));}});
  const tx=l.text,fs=Math.min(tx.h*.48,tx.w*.10),as=Math.min(tx.h*.32,tx.w*.065);
  c.fillStyle='#6c665c';c.fillRect(tx.x-l.cw*.022,tx.y,Math.max(1,u),tx.h);
  // Shared text styling, appearance settings and language fonts from SONOMOTION.

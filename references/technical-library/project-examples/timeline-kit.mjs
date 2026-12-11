@@ -7,11 +7,11 @@ export function compileTimeline(keys,{loop=false,interpolation='linear'}={}){
  const start=frames[0].time,end=frames.at(-1).time,duration=end-start;
  return Object.freeze({start,end,duration,channels:n,sample(t){
   if(!finite(t)||Math.abs(t)>1e12)throw RangeError('time');
-  if(loop){const offset=(t-start)%duration;t=start+(offset<0?offset+duration:offset);}
+  if(loop&&(t<start||t>=end)){const offset=(t-start)%duration;t=start+(offset<0?offset+duration:offset);}
   if(t<=start)return frames[0].value.slice();if(t>=end)return frames.at(-1).value.slice();
   let lo=0,hi=frames.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(frames[mid].time<=t)lo=mid;else hi=mid;}
   const a=frames[lo],b=frames[hi];let u=(t-a.time)/(b.time-a.time);if(interpolation==='step')u=0;else if(interpolation==='smooth')u=u*u*(3-2*u);
-  return a.value.map((v,i)=>v*(1-u)+b.value[i]*u);
+  return a.value.map((v,i)=>{const x=v*(1-u)+b.value[i]*u;if(!finite(x))throw RangeError('sample overflow');return x;});
  }});
 }
 export function layerPose(base,layers){

@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "e2a61b00a7a6a569cec2f36d3b2b5a07a6841699",
+    "baseCommit": "7433fd8c15a09ac03fca1b8e88934a2f0ca63089",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 332,
+      "passed": 335,
       "total": 392,
-      "percent": 84.7,
-      "completeGroups": 68
+      "percent": 85.5,
+      "completeGroups": 69
     },
     "optimization": {
       "groups": 10,
@@ -6561,20 +6561,20 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 342,
+      "passed": 345,
       "total": 432,
-      "percent": 79.2,
-      "completeGroups": 68
+      "percent": 79.9,
+      "completeGroups": 69
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 24,
+        "passed": 25,
         "total": 40,
-        "percent": 60,
-        "completeGroups": 2
+        "percent": 62.5,
+        "completeGroups": 3
       },
       {
         "number": 2,
@@ -6634,9 +6634,9 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 22,
+        "passed": 23,
         "total": 32,
-        "percent": 68.8,
+        "percent": 71.9,
         "completeGroups": 3
       },
       {
@@ -6670,9 +6670,9 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 66,
+        "passed": 67,
         "total": 100,
-        "percent": 66,
+        "percent": 67,
         "completeGroups": 8
       },
       {
@@ -6719,10 +6719,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../effect-animation/shared/README.md",
           "animation/smooth-motion/tween-js/src/Easing.ts",
@@ -6733,9 +6733,10 @@
           "project-examples/physical-motion.mjs",
           "project-examples/timeline-kit.mjs",
           "project-examples/test-timeline-kit.mjs",
-          "project-examples/TIMELINE-KIT.md"
+          "project-examples/TIMELINE-KIT.md",
+          "project-examples/test-timeline-acceptance.mjs"
         ],
-        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
+        "remaining": "Справочный комплект принят; интеграция в сцены отдельно."
       },
       {
         "id": "D03",
@@ -7818,16 +7819,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/face-kit.mjs",
+          "project-examples/test-face-kit.mjs",
+          "project-examples/FACE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F41",
@@ -8516,16 +8520,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/plant-kit.mjs",
+          "project-examples/test-plant-kit.mjs",
+          "project-examples/PLANT-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка самостоятельного комплекта; интеграция отдельно."
       },
       {
         "id": "F74",
@@ -8883,7 +8890,8 @@
           "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен.",
           "web/engine.js: moonDriftSpectrum и midnightLyricsWave — общий ограниченный пул Float64Array(128), эксклюзивная выдача, finally; 1059 точных проверок V8 PASS, включая вложенность, исключения и независимость. Нативный FPS не измерен.",
           "web/engine.js: neonHexSpectrum — существующий эксклюзивный пул Float64Array(128), 16 групп без slice/reduce и временных массивов; 1059 сравнений/проверок V8 PASS, вложенность и исключения; нативный FPS не измерен.",
-          "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен."
+          "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9023,7 +9031,8 @@
           "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен.",
           "web/engine.js: moonDriftSpectrum и midnightLyricsWave — общий ограниченный пул Float64Array(128), эксклюзивная выдача, finally; 1059 точных проверок V8 PASS, включая вложенность, исключения и независимость. Нативный FPS не измерен.",
           "web/engine.js: neonHexSpectrum — существующий эксклюзивный пул Float64Array(128), 16 групп без slice/reduce и временных массивов; 1059 сравнений/проверок V8 PASS, вложенность и исключения; нативный FPS не измерен.",
-          "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен."
+          "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -12708,7 +12717,8 @@
             "status": "source-mapped",
             "slot": "face / gaze",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12717,7 +12727,8 @@
             "status": "source-mapped",
             "slot": "face / blink",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12726,7 +12737,8 @@
             "status": "source-mapped",
             "slot": "face / brow",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12735,7 +12747,8 @@
             "status": "source-mapped",
             "slot": "face / smile",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12744,7 +12757,8 @@
             "status": "source-mapped",
             "slot": "face / sing",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12753,7 +12767,8 @@
             "status": "source-mapped",
             "slot": "face / jaw",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12762,14 +12777,16 @@
             "status": "source-mapped",
             "slot": "face / nod",
             "sources": [
-              "project-examples/atmosphere-and-motion.mjs"
+              "project-examples/atmosphere-and-motion.mjs",
+              "project-examples/face-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/face-kit.mjs"
         ],
         "candidateReferences": []
       },
@@ -15682,7 +15699,8 @@
             "status": "source-mapped",
             "slot": "plant / grass",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15691,7 +15709,8 @@
             "status": "source-mapped",
             "slot": "plant / reed",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15700,7 +15719,8 @@
             "status": "source-mapped",
             "slot": "plant / wheat",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15709,7 +15729,8 @@
             "status": "source-mapped",
             "slot": "plant / fern",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15718,7 +15739,8 @@
             "status": "source-mapped",
             "slot": "plant / branch",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15727,7 +15749,8 @@
             "status": "source-mapped",
             "slot": "plant / crown",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15736,7 +15759,8 @@
             "status": "source-mapped",
             "slot": "plant / leaf",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15745,7 +15769,8 @@
             "status": "source-mapped",
             "slot": "plant / petal",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15754,7 +15779,8 @@
             "status": "source-mapped",
             "slot": "plant / bud",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15763,7 +15789,8 @@
             "status": "source-mapped",
             "slot": "plant / vine",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15772,7 +15799,8 @@
             "status": "source-mapped",
             "slot": "plant / ivy",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15781,7 +15809,8 @@
             "status": "source-mapped",
             "slot": "plant / tendril",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15790,7 +15819,8 @@
             "status": "source-mapped",
             "slot": "plant / root",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15799,14 +15829,16 @@
             "status": "source-mapped",
             "slot": "plant / algae",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/plant-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/plant-kit.mjs"
         ],
         "candidateReferences": [
           "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
@@ -17681,7 +17713,12 @@
       "project-examples/test-decal-acceptance.mjs",
       "project-examples/test-skeleton-acceptance.mjs",
       "project-examples/timeline-kit.mjs",
-      "project-examples/test-timeline-kit.mjs"
+      "project-examples/test-timeline-kit.mjs",
+      "project-examples/test-timeline-acceptance.mjs",
+      "project-examples/face-kit.mjs",
+      "project-examples/test-face-kit.mjs",
+      "project-examples/plant-kit.mjs",
+      "project-examples/test-plant-kit.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17780,18 +17817,18 @@
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "D06",
-        "F49"
+        "D02"
       ],
-      "assertions": 506943,
-      "environment": "isolated V8, same test bodies",
+      "assertions": 40295,
+      "environment": "isolated V8, same test body",
       "status": "PASS"
     },
     "latestKits": {
       "groups": [
-        "D02"
+        "F40",
+        "F73"
       ],
-      "assertions": 11042,
+      "assertions": 119477,
       "environment": "isolated V8, same test bodies",
       "status": "PASS",
       "stage": "3/4"

@@ -5172,3 +5172,9 @@ const neonHexRowPlan=Array.from({length:32},(_,i)=>{const a=Math.abs(2*i-31)/31;
  const {turbineSpectrum,withTurbineHeights}=await import("../web/engine.js");
  let checks=0;const ok=(x)=>{assert(x,'turbine height');checks++};for(let j=0;j<140;j++){const s=j===0?{}:{bands:Array.from({length:j===1?1:64},(_,i)=>j===2?NaN:j===3?Infinity:j===4?-Infinity:Math.sin(i+j))};const expected=turbineSpectrum(s).map(b=>b.height);withTurbineHeights(s,a=>{ok(a.every((v,i)=>Object.is(v,expected[i])));withTurbineHeights({bands:Array(64).fill(.9)},b=>{ok(a!==b);ok(b.every((v,i)=>Object.is(v,turbineSpectrum({bands:Array(64).fill(.9)})[i].height)));});ok(a.every((v,i)=>Object.is(v,expected[i])));});}let caught=false;try{withTurbineHeights({},()=>{throw Error('sentinel')})}catch(e){caught=e.message==='sentinel'}ok(caught);withTurbineHeights({},a=>ok(a.every((v,i)=>Object.is(v,turbineSpectrum({})[i].height))));console.log('Turbine: '+checks+' assertions PASS');
 }
+
+// Film doll spectrum scratch: exact values and nested calls.
+{
+ const {filmDollSpectrum,withFilmDollLevels}=await import('../web/engine.js');
+let n=0;const ok=v=>{assert(v,'film spectrum');n++};for(let j=0;j<140;j++){const s=j===0?{}:{bands:Array.from({length:j===1?1:64},(_,i)=>j===2?NaN:j===3?Infinity:j===4?-Infinity:Math.sin(i+j))};const expected=filmDollSpectrum(s);withFilmDollLevels(s,a=>{ok(a.every((v,i)=>Object.is(v,expected[i])));withFilmDollLevels({bands:Array(64).fill(.8)},b=>{ok(a!==b);ok(b.every((v,i)=>Object.is(v,filmDollSpectrum({bands:Array(64).fill(.8)})[i])));});ok(a.every((v,i)=>Object.is(v,expected[i])));});}let caught=false;try{withFilmDollLevels({},()=>{throw Error('sentinel')})}catch(e){caught=e.message==='sentinel'}ok(caught);withFilmDollLevels({},a=>ok(a.every((v,i)=>Object.is(v,filmDollSpectrum({})[i]))));console.log('Film doll: '+n+' assertions PASS');
+}

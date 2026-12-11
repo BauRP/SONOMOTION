@@ -629,6 +629,8 @@
 
 ## F40 Голова, взгляд и мимика
 
+Самостоятельный комплект: [face-kit.mjs](project-examples/face-kit.mjs).
+
 Сохранённые материалы: [webgl_morphtargets_face.html](human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html).
 
 - поворот головы за взглядом: сопоставлен — face / gaze; [atmosphere-and-motion.mjs](project-examples/atmosphere-and-motion.mjs).
@@ -1106,6 +1108,8 @@
 - осыпание: сопоставлен — fracture / shed; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F73 Растения
+
+Самостоятельный комплект: [plant-kit.mjs](project-examples/plant-kit.mjs).
 
 Кандидаты для изучения: [sketch.js](procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js), [sketch.js](procedural-generation/phyllotaxis/coding-train/CodingChallenges/CC_030_Phyllotaxis/P5/sketch.js).
 
