@@ -8861,6 +8861,11 @@ export function snowForestSpectrum(w,h,s){
   out.push({x:b.x-b.w/2+b.w*f,y:b.y,height:b.amp*Math.pow(v,1.45)*weight,width:b.w/64*.40});
  }return out;
 }
+export function visitSnowForestBars(w,h,s,visit){
+ const u=Math.min(w,h),bw=w/h<1.4?w*.49:w*.177,x=w*.5-bw/2,y=h*.769,amp=u*.058,width=bw/64*.40;
+ for(let i=0;i<64;i++){const f=i/63,v=clamp(Number(s.bands?.[i])||0);visit(x+bw*f,y,amp*Math.pow(v,1.45)*snowForestSpectrumWeights[i],width,i);}
+}
+
 // The 420 particle identities and immutable coefficients are independent of time.
 const snowForestSeeds=Array.from({length:420},(_,i)=>{
  const d=rnd(1261+i*11),kind=rnd(i*61+817),v=.014+.145*d*d*(.62+.72*kind);
@@ -9099,7 +9104,7 @@ function snowForest(c,w,h,s,t,m){
   c.save();try{for(let i=0;i<snowForestSeeds.length;i++)if(snowForestSeeds[i].d>=.62)drawFlake(i);}finally{c.restore();}
  });
  snowForestMark(c,l);
- const bars=snowForestSpectrum(w,h,s);c.save();c.globalAlpha=.81;for(const b of bars){line(c,[[b.x,b.y],[b.x,b.y-Math.max(u*.0013,b.height)]],'#d5dcda',Math.max(.42,b.width*.87));}c.restore();
+ c.save();c.globalAlpha=.81;visitSnowForestBars(w,h,s,(x,y,height,width)=>{line(c,[[x,y],[x,y-Math.max(u*.0013,height)]],'#d5dcda',Math.max(.42,width*.87));});c.restore();
  styledCaption(c,m,'title',l.title,[{font:'"Segoe UI Light", "Segoe UI", "DejaVu Sans", sans-serif',weight:'300',color:'#d9dfdd'}]);
 }
 
@@ -9313,6 +9318,11 @@ export function darkWatersSpectrum(w,h,s){
  return Array.from({length:64},(_,i)=>{const f=i/63,v=clamp(Number(s.bands?.[i])||0),env=darkWatersEnvelope[i],peak=Math.pow(v,1.62);
  return {x:w*(.135+.73*f),y:l.hy-h*.010,height:h*.126*peak*env,width:Math.max(.85,l.u*.0021)};});
 }
+export function visitDarkWatersBars(w,h,s,visit){
+ const u=Math.min(w,h),y=h*.476-h*.010,width=Math.max(.85,u*.0021);
+ for(let i=0;i<64;i++){const f=i/63,v=clamp(Number(s.bands?.[i])||0),peak=Math.pow(v,1.62);visit(w*(.135+.73*f),y,h*.126*peak*darkWatersEnvelope[i],width,i);}
+}
+
 export function darkWatersBoatPose(w,h,t){
  const b=darkWatersLayout(w,h).boat;
  return {...b,x:b.x+b.w*.004*Math.sin(t*.55),y:b.y+b.h*.020*Math.sin(t*.94)+b.h*.009*Math.sin(t*1.63+.7),angle:.012*Math.sin(t*.85+.3)+.004*Math.sin(t*1.71)};
@@ -9486,7 +9496,7 @@ function darkWatersCaption(c,m,k,b,small,s){
 function darkWaters(c,w,h,s,t,m,images){
  const l=darkWatersLayout(w,h);darkWatersDrawSky(c,w,h,images?.['dark-sky.jpg']);darkWatersWater(c,w,h,t);
  darkWatersFog(c,w,h,t);
- for(const a of darkWatersSpectrum(w,h,s)){if(a.height<=0)continue;c.fillStyle=grad(c,0,a.y-a.height,0,a.y,[[0,'#b1daefb3'],[.30,'#89bad895'],[.76,'#729eba58'],[1,'#557e970d']]);c.fillRect(a.x-a.width/2,a.y-a.height,a.width,a.height);}
+ visitDarkWatersBars(w,h,s,(x,y,height,width)=>{if(height<=0)return;c.fillStyle=grad(c,0,y-height,0,y,[[0,'#b1daefb3'],[.30,'#89bad895'],[.76,'#729eba58'],[1,'#557e970d']]);c.fillRect(x-width/2,y-height,width,height);});
  darkWatersBoat(c,w,h,t,images?.['dark-boat.webp']);
  darkWatersCaption(c,m,'subtitle',l.subtitle,true,s);darkWatersCaption(c,m,'title',l.title,false,s);
 }

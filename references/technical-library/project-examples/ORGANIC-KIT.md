@@ -1,0 +1,2 @@
+# F74 — органические формы
+10 режимов coral/mycelium/spore/pollen/seed/fluff/cell/membrane/colony/tentacle. Независимые цепочки и замкнутые контуры; фиксированные длины звеньев, явный root, size, seed, время и ветер. Контуры замыкаются при рисовании, без дублирования вершины; не биологическая симуляция. `node references/technical-library/project-examples/test-organic-kit.mjs` — 614164 assertions PASS в изолированном V8. Расширенная приёмка отдельно.

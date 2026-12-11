@@ -6524,14 +6524,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
+    "lastCycle": "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "c49ea1512f61a694d1243e0cb55592f5d2e1fe34",
+    "baseCommit": "1a22eaa48052ee807ef2b887305532212aeb9293",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 338,
+      "passed": 341,
       "total": 392,
-      "percent": 86.2,
-      "completeGroups": 71
+      "percent": 87,
+      "completeGroups": 72
     },
     "optimization": {
       "groups": 10,
@@ -6561,20 +6561,20 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 348,
+      "passed": 351,
       "total": 432,
-      "percent": 80.6,
-      "completeGroups": 71
+      "percent": 81.3,
+      "completeGroups": 72
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 26,
+        "passed": 27,
         "total": 40,
-        "percent": 65,
-        "completeGroups": 3
+        "percent": 67.5,
+        "completeGroups": 4
       },
       {
         "number": 2,
@@ -6634,9 +6634,9 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 24,
+        "passed": 25,
         "total": 32,
-        "percent": 75,
+        "percent": 78.1,
         "completeGroups": 4
       },
       {
@@ -6670,9 +6670,9 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 68,
+        "passed": 69,
         "total": 100,
-        "percent": 68,
+        "percent": 69,
         "completeGroups": 9
       },
       {
@@ -6814,7 +6814,7 @@
           "../human-animation/cmu/82_01.bvh",
           "../human-animation/cmu/76_04.bvh"
         ],
-        "remaining": "Остались руки и пальцы, мимика и ракурсы. Ходьба, бег, позы и танцы сопоставлены."
+        "remaining": "Остались руки и пальцы, мимика и ракурсы. Ходьба, бег, позы и танцы сопоставлены. KIT Kinematic Grasping Dataset, motion #3390 (https://motion-database.humanoids.kit.edu/details/motions/3390/?listpage=4): три glove.csv и C3D захвата шара четырьмя пальцами, помечены PUBLIC; скачивание требует учётную запись согласно https://motion-database.humanoids.kit.edu/faq/, API отключён, разрешение на публикацию исходников в нашем публичном репозитории не подтверждено. Power Grasp Dataset #3535 https://motion-database.humanoids.kit.edu/details/datasets/3535/?listpage=1 содержит углы пальцев и IMU, но на странице набора нет прикреплённых файлов. Новых файлов не получено; мимика/ракурсы также остаются. Mixamo не использован."
       },
       {
         "id": "D06",
@@ -6876,10 +6876,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
@@ -6890,9 +6890,10 @@
           "project-examples/animation-and-materials.mjs",
           "project-examples/procedural-kit.mjs",
           "project-examples/test-procedural-kit.mjs",
-          "project-examples/PROCEDURAL-KIT.md"
+          "project-examples/PROCEDURAL-KIT.md",
+          "project-examples/test-procedural-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; интеграция в сцены отдельно."
       },
       {
         "id": "D09",
@@ -7844,16 +7845,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/hand-kit.mjs",
+          "project-examples/test-hand-kit.mjs",
+          "project-examples/HAND-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F42",
@@ -8546,18 +8550,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/organic-kit.mjs",
+          "project-examples/test-organic-kit.mjs",
+          "project-examples/ORGANIC-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F75",
@@ -8897,7 +8904,8 @@
           "web/engine.js: neonHexSpectrum — существующий эксклюзивный пул Float64Array(128), 16 групп без slice/reduce и временных массивов; 1059 сравнений/проверок V8 PASS, вложенность и исключения; нативный FPS не измерен.",
           "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
-          "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен."
+          "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
+          "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9039,7 +9047,8 @@
           "web/engine.js: neonHexSpectrum — существующий эксклюзивный пул Float64Array(128), 16 групп без slice/reduce и временных массивов; 1059 сравнений/проверок V8 PASS, вложенность и исключения; нативный FPS не измерен.",
           "web/engine.js: withTurbineHeights — эксклюзивный Float64Array(64), пул до двух буферов, finally; 64 временных записи и массив результата исключены из отрисовки, публичная turbineSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
-          "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен."
+          "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
+          "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -12813,7 +12822,8 @@
             "status": "source-mapped",
             "slot": "handAction / mic",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12822,7 +12832,8 @@
             "status": "source-mapped",
             "slot": "handAction / regrip",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12831,7 +12842,8 @@
             "status": "source-mapped",
             "slot": "handAction / key",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12840,7 +12852,8 @@
             "status": "source-mapped",
             "slot": "handAction / knob",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12849,7 +12862,8 @@
             "status": "source-mapped",
             "slot": "handAction / drum",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12858,7 +12872,8 @@
             "status": "source-mapped",
             "slot": "handAction / string",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -12867,14 +12882,16 @@
             "status": "source-mapped",
             "slot": "handAction / clap",
             "sources": [
-              "project-examples/actors-and-surfaces.mjs"
+              "project-examples/actors-and-surfaces.mjs",
+              "project-examples/hand-kit.mjs"
             ],
             "origin": "original project example"
           }
         ],
         "existingReferences": [
           "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/hand-kit.mjs"
         ],
         "candidateReferences": []
       },
@@ -15868,7 +15885,8 @@
             "status": "source-mapped",
             "slot": "organic / coral",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15877,7 +15895,8 @@
             "status": "source-mapped",
             "slot": "organic / mycelium",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15886,7 +15905,8 @@
             "status": "source-mapped",
             "slot": "organic / spore",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15895,7 +15915,8 @@
             "status": "source-mapped",
             "slot": "organic / pollen",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15904,7 +15925,8 @@
             "status": "source-mapped",
             "slot": "organic / seed",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15913,7 +15935,8 @@
             "status": "source-mapped",
             "slot": "organic / fluff",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15922,7 +15945,8 @@
             "status": "source-mapped",
             "slot": "organic / cell",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15931,7 +15955,8 @@
             "status": "source-mapped",
             "slot": "organic / membrane",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15940,7 +15965,8 @@
             "status": "source-mapped",
             "slot": "organic / colony",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           },
@@ -15949,7 +15975,8 @@
             "status": "source-mapped",
             "slot": "organic / tentacle",
             "sources": [
-              "project-examples/world-and-character-motion.mjs"
+              "project-examples/world-and-character-motion.mjs",
+              "project-examples/organic-kit.mjs"
             ],
             "origin": "original project example"
           }
@@ -15958,7 +15985,8 @@
           "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/organic-kit.mjs"
         ],
         "candidateReferences": [
           "animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js"
@@ -17735,7 +17763,12 @@
       "project-examples/test-face-acceptance.mjs",
       "project-examples/test-plant-acceptance.mjs",
       "project-examples/procedural-kit.mjs",
-      "project-examples/test-procedural-kit.mjs"
+      "project-examples/test-procedural-kit.mjs",
+      "project-examples/test-procedural-acceptance.mjs",
+      "project-examples/hand-kit.mjs",
+      "project-examples/test-hand-kit.mjs",
+      "project-examples/organic-kit.mjs",
+      "project-examples/test-organic-kit.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17834,19 +17867,19 @@
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "F40",
-        "F73"
+        "D08"
       ],
-      "assertions": 1154970,
-      "environment": "isolated V8, same test bodies",
+      "assertions": 1497487,
+      "environment": "isolated V8, same test body",
       "status": "PASS"
     },
     "latestKits": {
       "groups": [
-        "D08"
+        "F41",
+        "F74"
       ],
-      "assertions": 1092040,
-      "environment": "isolated V8, same test body",
+      "assertions": 740223,
+      "environment": "isolated V8, same test bodies",
       "status": "PASS",
       "stage": "3/4"
     }

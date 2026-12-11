@@ -80,3 +80,5 @@
 - [TIMELINE-KIT](TIMELINE-KIT.md): D02 принята расширенная проверка, 40295 утверждений V8 PASS. [FACE-KIT](FACE-KIT.md) F40 и [PLANT-KIT](PLANT-KIT.md) F73, новые самостоятельные справочные комплекты, 2027 и 117450 утверждений V8 PASS. Не runtime.
 
 - PROCEDURAL-KIT.md / procedural-kit.mjs — D08, пять справочных типов генерации; 1092040 утверждений V8 PASS. FACE-KIT и PLANT-KIT прошли расширенную приёмку (41213 и 1113757).
+
+- HAND-KIT.md / hand-kit.mjs (F41) — семь действий рук с заданной целью, IK и фалангами, 126059 утверждений V8 PASS. ORGANIC-KIT.md / organic-kit.mjs (F74) — десять режимов органических форм, 614164 утверждений V8 PASS. PROCEDURAL-KIT прошёл расширенную приёмку (1497487).

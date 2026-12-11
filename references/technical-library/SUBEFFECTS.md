@@ -645,6 +645,8 @@
 
 ## F41 Руки и взаимодействие с предметами
 
+Самостоятельный комплект: [hand-kit.mjs](project-examples/hand-kit.mjs).
+
 Сохранённые материалы: [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 - захват микрофона: сопоставлен — handAction / mic; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
@@ -1133,6 +1135,8 @@
 - водоросли: сопоставлен — plant / algae; [world-and-character-motion.mjs](project-examples/world-and-character-motion.mjs).
 
 ## F74 Органические формы
+
+Самостоятельный комплект: [organic-kit.mjs](project-examples/organic-kit.mjs).
 
 Кандидаты для изучения: [sketch.js](animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js).
 
