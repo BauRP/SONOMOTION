@@ -4840,3 +4840,23 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(const side of [-1,1]){const p=stageLampPose(w,h,1,s,side),v=lamps[side<0?0:1];assert.deepEqual(stageIndependentLamp(w,h,1,s,side),{...p,power:Math.max(0,Math.min(1,p.power+.22*v*(1-p.power))),spread:p.spread*(1+.12*v)});}
  }
 }
+
+// Scoped spectrum buffers: exact geometry on six additional scenes, with the production analyser path.
+{
+ const {clubDisplaySpectrum,haloCoverRays,haloCoverBandArcs,hudMeasuredDiagonals,avatarRingSegments,radioVolumetricFog,spectrumLevels,clamp}=await import('../web/engine.js');
+ const TAU=Math.PI*2;
+ function old_clubDisplaySpectrum(s,x,w,base,h){const levels=spectrumLevels(s,{curve:'soft'},96),step=w/levels.length;return Array.from(levels,(v,i)=>{const f=i/(levels.length-1),height=v>0?Math.pow(v,.66)*h*(1-.19*f):0;return {x:x+i*step,y:base-height,width:Math.max(.5,step*.63),height,v};});}
+function old_haloCoverRays(s,ir){const levels=spectrumLevels(s,{curve:'soft'},64);return Array.from(levels,(v,i)=>({a:i*TAU/64,inner:ir*1.055,outer:ir*(1.055+.12*v),alpha:.46*v}));}
+function old_haloCoverBandArcs(s,ir){return Array.from(spectrumLevels(s,{curve:'soft'},64),(v,i)=>({a:i*TAU/64,span:TAU/64*(.28+.55*v),radius:ir*(1.19+.04*v),alpha:.48*v}));}
+function old_hudMeasuredDiagonals(mesh,s){const bands=spectrumLevels(s,{curve:'soft'},64),out=[];for(let j=2;j<8;j+=2)for(let i=0;i<62;i+=2){const v=Math.max(bands[i],bands[i+2]);if(v<=.016)continue;const k=j%4?i:i+2;out.push({a:mesh[j][k],b:mesh[j+1][j%4?i+2:i],alpha:.10+.28*v});}return out;}
+function old_avatarRingSegments(s,r){return Array.from(spectrumLevels(s,{curve:'soft'},64),(v,i)=>({a:i*TAU/64,inner:r*1.047,outer:r*(1.047+.055*v),alpha:.32*v}));}
+function old_radioVolumetricFog(w,hy,s,t){const bands=spectrumLevels(s,{curve:'soft'},12),u=Math.min(w,hy);return Array.from(bands,(v,i)=>{const side=i<6?-1:1,f=(i%6+.5)/6,phase=t*(.28+.16*f)+i*.72;return {side,x:w*(.5+side*(.12+.24*f))+.035*w*Math.sin(phase),y:hy*(.19+.57*f)+hy*.04*Math.cos(phase*.81),radius:u*(.12+.15*f),squash:.19+.12*f,alpha:.20*v*(.64+.36*Math.sin(phase)**2)};}).filter(p=>p.alpha>0);}
+ const mesh=Array.from({length:10},(_,j)=>Array.from({length:64},(_,i)=>[i,j]));
+ for(let k=0;k<16;k++)for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]]){
+ const s={bands:Float32Array.from({length:64},(_,i)=>k===0?0:k===1?1:((i*13+k*7)%67)/67)},radius=w/4;
+ const args=[[s,12,w,h*.7,h*.3],[s,radius],[s,radius],[mesh,s],[s,radius],[w,h*.6,s,k/9]];
+ const before=[old_clubDisplaySpectrum,old_haloCoverRays,old_haloCoverBandArcs,old_hudMeasuredDiagonals,old_avatarRingSegments,old_radioVolumetricFog],after=[clubDisplaySpectrum,haloCoverRays,haloCoverBandArcs,hudMeasuredDiagonals,avatarRingSegments,radioVolumetricFog];
+ for(let i=0;i<after.length;i++)assert.deepEqual(after[i](...args[i]),before[i](...args[i]));
+ }
+ console.log('Optimization: six scoped spectrum geometry paths PASS');
+}

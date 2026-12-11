@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 65 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 478/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 73 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 542/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -598,16 +598,16 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
 
-Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- спокойная походка: не сопоставлен.
-- быстрый шаг: не сопоставлен.
-- бег: не сопоставлен.
-- движение спиной: не сопоставлен.
-- боковой шаг: не сопоставлен.
-- разворот на месте: не сопоставлен.
-- смена направления: не сопоставлен.
-- остановка с переносом веса: не сопоставлен.
+- спокойная походка: сопоставлен — gait / walk; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- быстрый шаг: сопоставлен — gait / brisk; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- бег: сопоставлен — gait / run; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- движение спиной: сопоставлен — gait / backward; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- боковой шаг: сопоставлен — gait / sidestep; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- разворот на месте: сопоставлен — gait / turn; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- смена направления: сопоставлен — gait / redirect; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- остановка с переносом веса: сопоставлен — gait / stop; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F39 Позы и повседневные движения
 
@@ -637,15 +637,15 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 ## F41 Руки и взаимодействие с предметами
 
-Сохранённые материалы: [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html).
+Сохранённые материалы: [webgl_animation_skinning_ik.html](human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- захват микрофона: не сопоставлен.
-- смена хвата: не сопоставлен.
-- нажатие клавиши: не сопоставлен.
-- вращение ручки микшера: не сопоставлен.
-- удар палочкой: не сопоставлен.
-- перебор струн: не сопоставлен.
-- хлопок ладонями: не сопоставлен.
+- захват микрофона: сопоставлен — handAction / mic; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- смена хвата: сопоставлен — handAction / regrip; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- нажатие клавиши: сопоставлен — handAction / key; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- вращение ручки микшера: сопоставлен — handAction / knob; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- удар палочкой: сопоставлен — handAction / drum; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- перебор струн: сопоставлен — handAction / string; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- хлопок ладонями: сопоставлен — handAction / clap; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F42 Танцы и сценические движения
 
@@ -680,16 +680,16 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [rocket.js](animation/steering/coding-train/CodingChallenges/CC_029_SmartRockets/P5/rocket.js).
 
-Сохранённые материалы: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
+Сохранённые материалы: [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- походка четвероногих: не сопоставлен.
-- движение хвоста: не сопоставлен.
-- взмах крыльев: не сопоставлен.
-- планирование птицы: не сопоставлен.
-- поворот стаи: не сопоставлен.
-- движение косяка рыб: не сопоставлен.
-- полёт бабочек: не сопоставлен.
-- мерцание светлячков: не сопоставлен.
+- походка четвероногих: сопоставлен — animalMotion / quadruped; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- движение хвоста: сопоставлен — animalMotion / tail; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- взмах крыльев: сопоставлен — animalMotion / flap; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- планирование птицы: сопоставлен — animalMotion / glide; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- поворот стаи: сопоставлен — animalMotion / flock; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- движение косяка рыб: сопоставлен — animalMotion / fish; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- полёт бабочек: сопоставлен — animalMotion / butterfly; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- мерцание светлячков: сопоставлен — animalMotion / firefly; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F45 Растительность
 
@@ -748,16 +748,16 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 ## F49 Следы на поверхностях
 
-Сохранённые материалы: [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html).
+Сохранённые материалы: [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- царапины: не сопоставлен.
-- отпечатки пальцев: не сопоставлен.
-- пыль в углублениях: не сопоставлен.
-- облупившаяся краска: не сопоставлен.
-- потёки воды: не сопоставлен.
-- трещины: не сопоставлен.
-- следы обуви: не сопоставлен.
-- мокрые отпечатки: не сопоставлен.
+- царапины: сопоставлен — surfaceMark / scratch; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- отпечатки пальцев: сопоставлен — surfaceMark / fingerprint; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- пыль в углублениях: сопоставлен — surfaceMark / dust; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- облупившаяся краска: сопоставлен — surfaceMark / peel; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- потёки воды: сопоставлен — surfaceMark / drip; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- трещины: сопоставлен — surfaceMark / crack; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- следы обуви: сопоставлен — surfaceMark / shoe; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- мокрые отпечатки: сопоставлен — surfaceMark / wet; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F50 Карты для 3D-материалов
 
@@ -777,29 +777,29 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js), [LatheGeometry.js](geometry/lathe/three-js/src/geometries/LatheGeometry.js).
 
-Сохранённые материалы: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html).
+Сохранённые материалы: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- вращение шестерён: не сопоставлен.
-- ход поршня: не сопоставлен.
-- колебание подвеса: не сопоставлен.
-- вентиляторы: не сопоставлен.
-- кабели: не сопоставлен.
-- трубы: не сопоставлен.
-- колбы с жидкостью: не сопоставлен.
-- приборные панели: не сопоставлен.
-- сценические конструкции: не сопоставлен.
+- вращение шестерён: сопоставлен — mechanism / gear; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- ход поршня: сопоставлен — mechanism / piston; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- колебание подвеса: сопоставлен — mechanism / pendulum; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- вентиляторы: сопоставлен — mechanism / fan; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- кабели: сопоставлен — mechanism / cable; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- трубы: сопоставлен — mechanism / pipe; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- колбы с жидкостью: сопоставлен — mechanism / flask; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- приборные панели: сопоставлен — mechanism / panel; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- сценические конструкции: сопоставлен — mechanism / truss; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F52 Разрушение и сборка
 
-Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
+Сохранённые материалы: [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- раскол стекла: не сопоставлен.
-- трещина по камню: не сопоставлен.
-- крошение края: не сопоставлен.
-- разборка на детали: не сопоставлен.
-- разлёт панелей: не сопоставлен.
-- магнитная сборка: не сопоставлен.
-- восстановление формы: не сопоставлен.
+- раскол стекла: сопоставлен — fracture / glass; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- трещина по камню: сопоставлен — fracture / stone; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- крошение края: сопоставлен — fracture / edge; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- разборка на детали: сопоставлен — fracture / disassemble; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- разлёт панелей: сопоставлен — fracture / panels; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- магнитная сборка: сопоставлен — fracture / magnet; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- восстановление формы: сопоставлен — fracture / restore; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F53 Город и транспорт
 
@@ -900,16 +900,16 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [HalftoneShader.js](camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js), [SobelOperatorShader.js](camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js), [DotScreenShader.js](shaders/dot-screen/three-js/examples/jsm/shaders/DotScreenShader.js).
 
-Сохранённые материалы: [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js).
+Сохранённые материалы: [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- аниме-тени: не сопоставлен.
-- покадровая анимация: не сопоставлен.
-- живая контурная линия: не сопоставлен.
-- карандашная штриховка: не сопоставлен.
-- акварель: не сопоставлен.
-- комиксный растр: не сопоставлен.
-- бумажная перекладка: не сопоставлен.
-- силуэтный театр: не сопоставлен.
+- аниме-тени: сопоставлен — drawing / cel; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- покадровая анимация: сопоставлен — drawing / frames; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- живая контурная линия: сопоставлен — drawing / outline; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- карандашная штриховка: сопоставлен — drawing / hatch; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- акварель: сопоставлен — drawing / watercolor; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- комиксный растр: сопоставлен — drawing / halftone; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- бумажная перекладка: сопоставлен — drawing / cutout; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- силуэтный театр: сопоставлен — drawing / silhouette; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F61 Ретро и цифровые эффекты
 
@@ -972,17 +972,17 @@ F50 и 65 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [webgl_shaders_sky.html](weather-and-atmosphere/sky-demo/three-js/examples/webgl_shaders_sky.html).
 
-Сохранённые материалы: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js).
+Сохранённые материалы: [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
-- облака: не сопоставлен.
-- пар: не сопоставлен.
-- испарения: не сопоставлен.
-- миражи: не сопоставлен.
-- марево: не сопоставлен.
-- облачные воронки: не сопоставлен.
-- северное сияние: не сопоставлен.
-- метеорные следы: не сопоставлен.
-- полярные ленты: не сопоставлен.
+- облака: сопоставлен — atmosphere / cloud; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- пар: сопоставлен — atmosphere / steam; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- испарения: сопоставлен — atmosphere / evaporation; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- миражи: сопоставлен — atmosphere / mirage; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- марево: сопоставлен — atmosphere / shimmer; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- облачные воронки: сопоставлен — atmosphere / funnel; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- северное сияние: сопоставлен — atmosphere / aurora; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- метеорные следы: сопоставлен — atmosphere / meteor; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
+- полярные ленты: сопоставлен — atmosphere / ribbon; [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 
 ## F66 Жидкости
 
