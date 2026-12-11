@@ -2086,6 +2086,45 @@
     "codeAndExampleCount": 17,
     "licenseCount": 3,
     "coverage": 6,
-    "runtimeIntegrated": false
+    "runtimeIntegrated": false,
+    "categories": [
+      {
+        "effect": "smoke",
+        "titleRu": "Дым",
+        "directory": "air/smoke/",
+        "readme": "air/smoke/README.md"
+      },
+      {
+        "effect": "dust",
+        "titleRu": "Пыль",
+        "directory": "air/dust/",
+        "readme": "air/dust/README.md"
+      },
+      {
+        "effect": "fire",
+        "titleRu": "Огонь",
+        "directory": "fire-and-sparks/fire/",
+        "readme": "fire-and-sparks/fire/README.md"
+      },
+      {
+        "effect": "sparks",
+        "titleRu": "Искры",
+        "directory": "fire-and-sparks/sparks/",
+        "readme": "fire-and-sparks/sparks/README.md"
+      },
+      {
+        "effect": "light-spots",
+        "titleRu": "Световые пятна",
+        "directory": "light-and-stars/light-spots/",
+        "readme": "light-and-stars/light-spots/README.md"
+      },
+      {
+        "effect": "stars",
+        "titleRu": "Звёзды",
+        "directory": "light-and-stars/stars/",
+        "readme": "light-and-stars/stars/README.md"
+      }
+    ],
+    "codePlacementCount": 53
   }
 }

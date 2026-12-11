@@ -7,164 +7,358 @@
   "licenseCount": 3,
   "files": [
     {
-      "path": "upstream/proton/LICENSE",
+      "path": "licenses/proton/LICENSE",
       "gitBlob": "80581130edcb0ae3a6a5c24602d25f45f5625704",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "LICENSE",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/LICENSE",
+      "paths": [
+        "licenses/proton/LICENSE"
+      ],
+      "effects": []
     },
     {
-      "path": "upstream/proton/example/behaviour/force/star.html",
+      "path": "light-and-stars/stars/proton/example/behaviour/force/star.html",
       "gitBlob": "3c3eb02a0419714d527357ad59a65c98d8afe7d7",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "example/behaviour/force/star.html",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/example/behaviour/force/star.html",
+      "paths": [
+        "light-and-stars/stars/proton/example/behaviour/force/star.html"
+      ],
+      "effects": [
+        "stars"
+      ]
     },
     {
-      "path": "upstream/proton/example/behaviour/repulsion/fireflies.html",
+      "path": "light-and-stars/light-spots/proton/example/behaviour/repulsion/fireflies.html",
       "gitBlob": "982606871a78c5cbab231f02b00614f4c3d88a22",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "example/behaviour/repulsion/fireflies.html",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/example/behaviour/repulsion/fireflies.html",
+      "paths": [
+        "light-and-stars/light-spots/proton/example/behaviour/repulsion/fireflies.html"
+      ],
+      "effects": [
+        "light-spots"
+      ]
     },
     {
-      "path": "upstream/proton/example/sparks/bigfire/bigfire.html",
+      "path": "fire-and-sparks/fire/proton/example/sparks/bigfire/bigfire.html",
       "gitBlob": "75e4d549623dbb526e43ac2fd4a19216be420950",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "example/sparks/bigfire/bigfire.html",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/example/sparks/bigfire/bigfire.html",
+      "paths": [
+        "fire-and-sparks/fire/proton/example/sparks/bigfire/bigfire.html"
+      ],
+      "effects": [
+        "fire"
+      ]
     },
     {
-      "path": "upstream/proton/example/sparks/firework/fireworks.html",
+      "path": "fire-and-sparks/sparks/proton/example/sparks/firework/fireworks.html",
       "gitBlob": "e703f7306d2ef16594849437c7e4d063dd1ebf1d",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "example/sparks/firework/fireworks.html",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/example/sparks/firework/fireworks.html",
+      "paths": [
+        "fire-and-sparks/sparks/proton/example/sparks/firework/fireworks.html"
+      ],
+      "effects": [
+        "sparks"
+      ]
     },
     {
-      "path": "upstream/proton/src/behaviour/Alpha.js",
+      "path": "shared/proton/src/behaviour/Alpha.js",
       "gitBlob": "0fde59f8d91bc811c964bfd6193b83f80f44f8ea",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/behaviour/Alpha.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/behaviour/Alpha.js",
+      "paths": [
+        "shared/proton/src/behaviour/Alpha.js",
+        "air/smoke/proton/src/behaviour/Alpha.js",
+        "air/dust/proton/src/behaviour/Alpha.js",
+        "fire-and-sparks/fire/proton/src/behaviour/Alpha.js",
+        "fire-and-sparks/sparks/proton/src/behaviour/Alpha.js",
+        "light-and-stars/light-spots/proton/src/behaviour/Alpha.js",
+        "light-and-stars/stars/proton/src/behaviour/Alpha.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust",
+        "fire",
+        "sparks",
+        "light-spots",
+        "stars"
+      ]
     },
     {
-      "path": "upstream/proton/src/behaviour/Color.js",
+      "path": "shared/proton/src/behaviour/Color.js",
       "gitBlob": "cbe5bdb80094d5f183e6bc0e3adce3faf8b3b46a",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/behaviour/Color.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/behaviour/Color.js",
+      "paths": [
+        "shared/proton/src/behaviour/Color.js",
+        "fire-and-sparks/fire/proton/src/behaviour/Color.js",
+        "light-and-stars/light-spots/proton/src/behaviour/Color.js"
+      ],
+      "effects": [
+        "fire",
+        "light-spots"
+      ]
     },
     {
-      "path": "upstream/proton/src/behaviour/Gravity.js",
+      "path": "shared/proton/src/behaviour/Gravity.js",
       "gitBlob": "683f22c9538531da4c3e02693d92978cf968fcc7",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/behaviour/Gravity.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/behaviour/Gravity.js",
+      "paths": [
+        "shared/proton/src/behaviour/Gravity.js",
+        "air/dust/proton/src/behaviour/Gravity.js",
+        "fire-and-sparks/sparks/proton/src/behaviour/Gravity.js"
+      ],
+      "effects": [
+        "dust",
+        "sparks"
+      ]
     },
     {
-      "path": "upstream/proton/src/behaviour/RandomDrift.js",
+      "path": "shared/proton/src/behaviour/RandomDrift.js",
       "gitBlob": "1ee70283f6df107cc20cfe6cad9d553d58c0775a",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/behaviour/RandomDrift.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/behaviour/RandomDrift.js",
+      "paths": [
+        "shared/proton/src/behaviour/RandomDrift.js",
+        "air/smoke/proton/src/behaviour/RandomDrift.js",
+        "air/dust/proton/src/behaviour/RandomDrift.js",
+        "fire-and-sparks/fire/proton/src/behaviour/RandomDrift.js",
+        "light-and-stars/light-spots/proton/src/behaviour/RandomDrift.js",
+        "light-and-stars/stars/proton/src/behaviour/RandomDrift.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust",
+        "fire",
+        "light-spots",
+        "stars"
+      ]
     },
     {
-      "path": "upstream/proton/src/behaviour/Scale.js",
+      "path": "shared/proton/src/behaviour/Scale.js",
       "gitBlob": "4653afa6b7050c54c1a5bdc823227da063bdb431",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/behaviour/Scale.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/behaviour/Scale.js",
+      "paths": [
+        "shared/proton/src/behaviour/Scale.js",
+        "air/smoke/proton/src/behaviour/Scale.js",
+        "air/dust/proton/src/behaviour/Scale.js",
+        "fire-and-sparks/fire/proton/src/behaviour/Scale.js",
+        "light-and-stars/light-spots/proton/src/behaviour/Scale.js",
+        "light-and-stars/stars/proton/src/behaviour/Scale.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust",
+        "fire",
+        "light-spots",
+        "stars"
+      ]
     },
     {
-      "path": "upstream/proton/src/core/Particle.js",
+      "path": "shared/proton/src/core/Particle.js",
       "gitBlob": "aed490e2ad4859d8daa16c950bc1bbd987b27134",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/core/Particle.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/core/Particle.js",
+      "paths": [
+        "shared/proton/src/core/Particle.js"
+      ],
+      "effects": []
     },
     {
-      "path": "upstream/proton/src/core/Pool.js",
+      "path": "shared/proton/src/core/Pool.js",
       "gitBlob": "bf53328acedda491bece738a08b24aeb4da5cd7f",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/core/Pool.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/core/Pool.js",
+      "paths": [
+        "shared/proton/src/core/Pool.js"
+      ],
+      "effects": []
     },
     {
-      "path": "upstream/proton/src/initialize/Life.js",
+      "path": "shared/proton/src/initialize/Life.js",
       "gitBlob": "c84c5e24355b0674909d22b2a160144c6db8ae42",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/initialize/Life.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/initialize/Life.js",
+      "paths": [
+        "shared/proton/src/initialize/Life.js",
+        "air/smoke/proton/src/initialize/Life.js",
+        "air/dust/proton/src/initialize/Life.js",
+        "fire-and-sparks/fire/proton/src/initialize/Life.js",
+        "fire-and-sparks/sparks/proton/src/initialize/Life.js",
+        "light-and-stars/light-spots/proton/src/initialize/Life.js",
+        "light-and-stars/stars/proton/src/initialize/Life.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust",
+        "fire",
+        "sparks",
+        "light-spots",
+        "stars"
+      ]
     },
     {
-      "path": "upstream/proton/src/initialize/Rate.js",
+      "path": "shared/proton/src/initialize/Rate.js",
       "gitBlob": "0f8b29804540755e6892ede347246e55966915d6",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/initialize/Rate.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/initialize/Rate.js",
+      "paths": [
+        "shared/proton/src/initialize/Rate.js",
+        "air/smoke/proton/src/initialize/Rate.js",
+        "air/dust/proton/src/initialize/Rate.js",
+        "fire-and-sparks/fire/proton/src/initialize/Rate.js",
+        "fire-and-sparks/sparks/proton/src/initialize/Rate.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust",
+        "fire",
+        "sparks"
+      ]
     },
     {
-      "path": "upstream/proton/src/math/Integration.js",
+      "path": "shared/proton/src/math/Integration.js",
       "gitBlob": "63635ce977efac88647ffccad2a2929dab6cb704",
       "source": "drawcall/Proton",
       "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
       "sourcePath": "src/math/Integration.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/proton/src/math/Integration.js",
+      "paths": [
+        "shared/proton/src/math/Integration.js",
+        "air/smoke/proton/src/math/Integration.js",
+        "air/dust/proton/src/math/Integration.js",
+        "fire-and-sparks/fire/proton/src/math/Integration.js",
+        "fire-and-sparks/sparks/proton/src/math/Integration.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust",
+        "fire",
+        "sparks"
+      ]
     },
     {
-      "path": "upstream/spxparticles/LICENSE",
+      "path": "licenses/spxparticles/LICENSE",
       "gitBlob": "e08ed7b8c3daf1e72075c221fec6ab02e9eace83",
       "source": "TuomoKu/spxparticles",
       "ref": "3bb9bef7563462fd26ea6ffb38d293955714c86a",
       "sourcePath": "LICENSE",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/spxparticles/LICENSE",
+      "paths": [
+        "licenses/spxparticles/LICENSE"
+      ],
+      "effects": []
     },
     {
-      "path": "upstream/spxparticles/demo-5.html",
+      "path": "air/smoke/spxparticles/demo-5.html",
       "gitBlob": "cf9094462d63e1d7a6ca007b76fb6aeffca78720",
       "source": "TuomoKu/spxparticles",
       "ref": "3bb9bef7563462fd26ea6ffb38d293955714c86a",
       "sourcePath": "demo-5.html",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/spxparticles/demo-5.html",
+      "paths": [
+        "air/smoke/spxparticles/demo-5.html"
+      ],
+      "effects": [
+        "smoke"
+      ]
     },
     {
-      "path": "upstream/spxparticles/js/spxparticles.js",
+      "path": "air/smoke/spxparticles/js/spxparticles.js",
       "gitBlob": "4db6a62413cae0256a286b80ac1651f4e5c7da4d",
       "source": "TuomoKu/spxparticles",
       "ref": "3bb9bef7563462fd26ea6ffb38d293955714c86a",
       "sourcePath": "js/spxparticles.js",
-      "license": "MIT"
+      "license": "MIT",
+      "previousPath": "upstream/spxparticles/js/spxparticles.js",
+      "paths": [
+        "air/smoke/spxparticles/js/spxparticles.js",
+        "air/dust/spxparticles/js/spxparticles.js"
+      ],
+      "effects": [
+        "smoke",
+        "dust"
+      ]
     },
     {
-      "path": "upstream/canvas-confetti/LICENSE",
+      "path": "licenses/canvas-confetti/LICENSE",
       "gitBlob": "d703e2ecc9af0d5919992e4326d7f85ca8e7c95f",
       "source": "catdad/canvas-confetti",
       "ref": "20eebad51dde793070c373d594099a7ed8d96e22",
       "sourcePath": "LICENSE",
-      "license": "ISC"
+      "license": "ISC",
+      "previousPath": "upstream/canvas-confetti/LICENSE",
+      "paths": [
+        "licenses/canvas-confetti/LICENSE"
+      ],
+      "effects": []
     },
     {
-      "path": "upstream/canvas-confetti/src/confetti.js",
+      "path": "fire-and-sparks/sparks/canvas-confetti/src/confetti.js",
       "gitBlob": "3eec864ebf6d07511b062d77cc3047c2108c6ee2",
       "source": "catdad/canvas-confetti",
       "ref": "20eebad51dde793070c373d594099a7ed8d96e22",
       "sourcePath": "src/confetti.js",
-      "license": "ISC"
+      "license": "ISC",
+      "previousPath": "upstream/canvas-confetti/src/confetti.js",
+      "paths": [
+        "fire-and-sparks/sparks/canvas-confetti/src/confetti.js",
+        "light-and-stars/stars/canvas-confetti/src/confetti.js"
+      ],
+      "effects": [
+        "sparks",
+        "stars"
+      ]
     }
   ],
   "coverage": [
@@ -175,5 +369,46 @@
     "light-spots",
     "stars"
   ],
-  "runtimeIntegrated": false
+  "runtimeIntegrated": false,
+  "layoutVersion": 2,
+  "categories": [
+    {
+      "effect": "smoke",
+      "titleRu": "Дым",
+      "directory": "air/smoke/",
+      "readme": "air/smoke/README.md"
+    },
+    {
+      "effect": "dust",
+      "titleRu": "Пыль",
+      "directory": "air/dust/",
+      "readme": "air/dust/README.md"
+    },
+    {
+      "effect": "fire",
+      "titleRu": "Огонь",
+      "directory": "fire-and-sparks/fire/",
+      "readme": "fire-and-sparks/fire/README.md"
+    },
+    {
+      "effect": "sparks",
+      "titleRu": "Искры",
+      "directory": "fire-and-sparks/sparks/",
+      "readme": "fire-and-sparks/sparks/README.md"
+    },
+    {
+      "effect": "light-spots",
+      "titleRu": "Световые пятна",
+      "directory": "light-and-stars/light-spots/",
+      "readme": "light-and-stars/light-spots/README.md"
+    },
+    {
+      "effect": "stars",
+      "titleRu": "Звёзды",
+      "directory": "light-and-stars/stars/",
+      "readme": "light-and-stars/stars/README.md"
+    }
+  ],
+  "codePlacementCount": 53,
+  "uniqueCountRule": "17 distinct original source/example files; repeated placements are unchanged copies and do not increase unique counts"
 }
