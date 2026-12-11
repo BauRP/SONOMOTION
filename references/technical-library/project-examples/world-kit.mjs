@@ -12,6 +12,12 @@ export function roomGeometry(mode,t,level=0){
  // Each object has its own origin and motion data; no rotation of the room shell.
  const lights=q.animated.filter(a=>a.name==='light').map(a=>({position:[.5,.72,.5],intensity:a.intensity}));
  const motion=q.animated.filter(a=>a.name!=='light').map(a=>{const o=q.boxes.find(b=>b.name===a.name),[x,y,z,w,h,d]=o.bounds;return {...a,pivot:[x+w/2,y+h/2,z+d/2]};});
+ // Pose the named object only, about its own z-axis pivot, preserving its shape.
+ for(const o of objects){const m=motion.find(a=>a.name===o.name);
+  if(!m){o.posed=o.vertices.map(p=>p.slice());continue;}
+  const [x,y,z]=m.pivot,c=Math.cos(m.angle),s=Math.sin(m.angle);
+  o.posed=o.vertices.map(p=>[x+(p[0]-x)*c-(p[1]-y)*s,y+(p[0]-x)*s+(p[1]-y)*c,p[2]]);
+ }
  return {objects,lights,motion,camera:q.camera.slice(),target:q.target.slice()};
 }
 // Screen-space layered landscape strips. Depth is normalized ordering, not a
@@ -21,7 +27,7 @@ export function landscapeGeometry(mode,t,{samples=64,seed=1}={}){
  const terrain=[],water=[],objects=[],reflection=[];
  for(let i=0;i<=samples;i++){
   const x=i/samples,q=landscape(mode,t,x,seed);
-  terrain.push([x,q.terrain]);if(q.water!==null){water.push([x,q.water]);reflection.push({x,y:q.water,sourceY:q.terrain,strength:q.reflection});}
+  terrain.push([x,q.terrain]);if(q.water!==null){water.push([x,q.water]);reflection.push({x,y:q.water,sourceY:q.terrain,strength:q.reflection,reflectedY:Math.min(1,Math.max(q.water,2*q.water-q.terrain)),visible:q.terrain<q.water});}
   if(i===samples)continue;
   for(let j=0;j<q.objects.length;j++){const o=q.objects[j];objects.push({...o,id:i*4+j});}
  }

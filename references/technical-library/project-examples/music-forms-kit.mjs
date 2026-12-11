@@ -24,7 +24,7 @@ export function musicGeometry(mode,{pcm,left,right,spectrum,history=[],beat=0,t=
   for(let j=0;j<rows.length;j++){
    const row=rows[j],z=x(j,rows.length);
    if(mode==='tunnel'){path(Array.from(row,(v,i)=>{const a=i*TAU/n,r=.1+.15*v;return [r*Math.cos(a),r*Math.sin(a),z];}),true);}
-   else for(let i=0;i<n;i++){vertices.push([x(i,n),z,mode==='relief'?.2*row[i]:0]);values.push(row[i]);}
+   else for(let i=0;i<n;i++){vertices.push([x(i,n),z,mode==='relief'?.2*row[i]:0]);values.push(row[i]);if(i)edges.push([j*n+i-1,j*n+i]);}
    if(j)for(let i=0;i<n;i++){let k=j*n+i;edges.push([k-n,k]);if(i&&mode!=='tunnel')triangles.push(k-n-1,k-n,k-1,k-1,k-n,k);}
   }
  }

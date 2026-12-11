@@ -7806,25 +7806,34 @@ export function waveformPoints(s,w,h,options={}){
  }
  return points;
 }
+// Scoped packed points: public waveformPoints still returns independent arrays.
+const styledWaveScratch=[];
 function styledWave(c,s,a,w,h,col){
- const o=a.waveform,pts=waveformPoints(s,w,h,o),width=o.thickness??2;
- c.save();try{
-  c.shadowColor=col;c.shadowBlur=o.glow??7;
-  const paint=mirror=>{
-   const y=value=>mirror?-value:value;
-   if(o.style==='dots'){for(const [x,v] of pts)circle(c,x,y(v),width/2,col);return;}
-   c.beginPath();
-   if(o.style==='fill'){
-    c.moveTo(-w/2,0);for(const [x,v] of pts)c.lineTo(x,y(v));c.lineTo(w/2,0);
-    c.closePath();c.fillStyle=col;c.fill();
-   }else{
-    c.moveTo(pts[0][0],y(pts[0][1]));
-    for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],y(pts[i][1]));
-    c.strokeStyle=col;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();
-   }
-  };
-  paint(false);if(a.mirror)paint(true);
- }finally{c.restore();}
+ const o=a.waveform,width=o.thickness??2,points=styledWaveScratch.pop()||new Float64Array(128);
+ try{
+  const inputGain=o.gain??1,gain=Number.isFinite(inputGain)?inputGain:0;
+  for(let i=0;i<64;i++){
+   const index=o.direction==='reverse'?63-i:i,v=visualWaveSample(s,index),value=o.rectified?Math.abs(v):v;
+   points[2*i]=-w/2+i/63*w;points[2*i+1]=clamp(value*gain,-1,1)*h/2;
+  }
+  c.save();try{
+   c.shadowColor=col;c.shadowBlur=o.glow??7;
+   const paint=mirror=>{
+    const y=value=>mirror?-value:value;
+    if(o.style==='dots'){for(let i=0;i<128;i+=2)circle(c,points[i],y(points[i+1]),width/2,col);return;}
+    c.beginPath();
+    if(o.style==='fill'){
+     c.moveTo(-w/2,0);for(let i=0;i<128;i+=2)c.lineTo(points[i],y(points[i+1]));c.lineTo(w/2,0);
+     c.closePath();c.fillStyle=col;c.fill();
+    }else{
+     c.moveTo(points[0],y(points[1]));
+     for(let i=2;i<128;i+=2)c.lineTo(points[i],y(points[i+1]));
+     c.strokeStyle=col;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();
+    }
+   };
+   paint(false);if(a.mirror)paint(true);
+  }finally{c.restore();}
+ }finally{if(styledWaveScratch.length<2)styledWaveScratch.push(points);}
 }
 // Convert an inclusive source band range to equally spaced display bins.
 const spectrumPlans=new Map();
