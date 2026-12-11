@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {organicGeometry,organicModes} from './organic-kit.mjs';
+let n=0;const ok=(v,m)=>{assert(v,m);n++},near=(a,b)=>Math.abs(a-b)<2e-8,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+for(const mode of organicModes)for(const size of [.002,.07,.9,10,100])for(const time of [-999999,-2.5,0,1.8,999999])for(const wind of [-1,-.3,0,.8,1])for(const seed of [-1000000,-1,0,1,1000000]){
+ const root=[3,-7],q=organicGeometry(mode,{root,size,time,wind,seed}),r=organicGeometry(mode,{root,size:size/2,time,wind,seed});const a=[...q.paths,...q.bodies],b=[...r.paths,...r.bodies];ok(a.length===b.length,'topology');
+ for(let i=0;i<a.length;i++){const x=a[i],y=b[i];ok(x.id===y.id&&x.points.length===y.points.length,'stable IDs');for(let j=0;j<x.points.length;j++)for(let k=0;k<2;k++)ok(near(x.points[j][k]-root[k],2*(y.points[j][k]-root[k])),'scale');}
+ for(const x of q.paths){let total=mode==='tentacle'?size:x.id==='trunk'?size:x.id.startsWith('fiber')?size*.07:size*(.4-Number(x.id.match(/branch(\d+)/)[1])*.02);for(let j=1;j<x.points.length;j++)ok(near(dist(x.points[j-1],x.points[j]),total/(x.points.length-1)),'exact segment');if(x.id.startsWith('fiber')){const i=Number(x.id.match(/fiber(\d+)/)[1]);ok(dist(x.points[0],q.bodies[i].center)<2e-8,'fiber anchor');}else if(x.id.startsWith('branch'))ok(dist(x.points[0],q.paths[0].points[Number(x.id.match(/branch(\d+)/)[1])])<2e-8,'branch anchor');else ok(dist(x.points[0],root)<2e-8,'root');}
+ for(const x of q.bodies){const isN=x.id.startsWith('nucleus'),isCell=x.id.startsWith('cell'),rad=isN?size*(mode==='colony'?.18:.42)*.35:isCell?size*(mode==='colony'?.18:.42):size*.045;for(let j=0;j<x.points.length;j++){const angle=2*Math.PI*j/x.points.length;const factor=isCell?1+.09*Math.sin(3*angle+time*1.3+Number(x.id.slice(4))):mode==='pollen'?(j%2?1:.6):mode==='seed'?.65+.35*Math.abs(Math.cos(angle)):1;ok(near(dist(x.center,x.points[j]),rad*factor),'radius formula');}if(isN)ok(dist(x.center,q.bodies.find(y=>y.id==='cell'+x.id.slice(7)).center)<2e-8,'nucleus anchor');}
+ if(q.bodies.length>1){const p=q.bodies[1].points[0][0];q.bodies[0].points[0][0]=999;ok(q.bodies[1].points[0][0]===p,'independence');}ok(root[0]===3&&root[1]===-7,'input untouched');
+}
+for(const o of [{root:[,0]},{seed:1000001},{wind:NaN},{size:101},{time:-1000001}]){assert.throws(()=>organicGeometry('cell',o),RangeError);n++;}
+assert.throws(()=>organicGeometry('invalid'),RangeError);n++;console.log('Organic acceptance: '+n+' assertions PASS');

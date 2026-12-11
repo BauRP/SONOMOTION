@@ -50,6 +50,8 @@
 - отражение: сопоставлен — reflection target; [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js).
 - сценические схемы: сопоставлен — spotlight and area-light scenes; [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
 
+Собственный комплект для всех пяти позиций: [LIGHTING-KIT](project-examples/LIGHTING-KIT.md), [код](project-examples/lighting-kit.mjs).
+
 ## D05 Записи реальных движений человека
 
 Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [BVHLoader.js](human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js).

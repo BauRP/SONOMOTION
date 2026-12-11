@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "1a22eaa48052ee807ef2b887305532212aeb9293",
+    "baseCommit": "565cb940e060199eae78ac84a438496ee6aa8d77",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 341,
+      "passed": 344,
       "total": 392,
-      "percent": 87,
-      "completeGroups": 72
+      "percent": 87.8,
+      "completeGroups": 74
     },
     "optimization": {
       "groups": 10,
@@ -6561,19 +6561,19 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 351,
+      "passed": 354,
       "total": 432,
-      "percent": 81.3,
-      "completeGroups": 72
+      "percent": 81.9,
+      "completeGroups": 74
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 27,
+        "passed": 28,
         "total": 40,
-        "percent": 67.5,
+        "percent": 70,
         "completeGroups": 4
       },
       {
@@ -6634,10 +6634,10 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 25,
+        "passed": 26,
         "total": 32,
-        "percent": 78.1,
-        "completeGroups": 4
+        "percent": 81.3,
+        "completeGroups": 5
       },
       {
         "number": 9,
@@ -6670,10 +6670,10 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 69,
+        "passed": 70,
         "total": 100,
-        "percent": 69,
-        "completeGroups": 9
+        "percent": 70,
+        "completeGroups": 10
       },
       {
         "number": 13,
@@ -6771,11 +6771,11 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "lighting/shadows/three-js/examples/webgl_shadowmap.html",
           "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
@@ -6783,9 +6783,12 @@
           "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
           "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
           "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
-          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+          "project-examples/lighting-kit.mjs",
+          "project-examples/test-lighting-kit.mjs",
+          "project-examples/LIGHTING-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "D05",
@@ -7846,18 +7849,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html",
           "project-examples/actors-and-surfaces.mjs",
           "project-examples/hand-kit.mjs",
           "project-examples/test-hand-kit.mjs",
-          "project-examples/HAND-KIT.md"
+          "project-examples/HAND-KIT.md",
+          "project-examples/test-hand-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": ""
       },
       {
         "id": "F42",
@@ -8551,10 +8555,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
           "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
@@ -8562,9 +8566,10 @@
           "project-examples/world-and-character-motion.mjs",
           "project-examples/organic-kit.mjs",
           "project-examples/test-organic-kit.mjs",
-          "project-examples/ORGANIC-KIT.md"
+          "project-examples/ORGANIC-KIT.md",
+          "project-examples/test-organic-acceptance.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": ""
       },
       {
         "id": "F75",
@@ -9313,7 +9318,8 @@
             "slot": "point / spot sources",
             "sources": [
               "lighting/point-lights/three-js/src/lights/PointLight.js",
-              "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
+              "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
+              "project-examples/lighting-kit.mjs"
             ],
             "origin": "existing upstream source / original reference where indicated"
           },
@@ -9323,7 +9329,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "shadow mapping",
             "sources": [
-              "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+              "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+              "project-examples/lighting-kit.mjs"
             ],
             "origin": "existing upstream source / original reference where indicated"
           },
@@ -9333,7 +9340,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "volumetric caustics",
             "sources": [
-              "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+              "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+              "project-examples/lighting-kit.mjs"
             ],
             "origin": "existing upstream source / original reference where indicated"
           },
@@ -9343,7 +9351,8 @@
             "note": "working decomposition; not a new owner requirement",
             "slot": "reflection target",
             "sources": [
-              "shaders/reflection/three-js/examples/jsm/objects/Reflector.js"
+              "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
+              "project-examples/lighting-kit.mjs"
             ],
             "origin": "existing upstream source / original reference where indicated"
           },
@@ -9354,7 +9363,8 @@
             "slot": "spotlight and area-light scenes",
             "sources": [
               "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
-              "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+              "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+              "project-examples/lighting-kit.mjs"
             ],
             "origin": "existing upstream source / original reference where indicated"
           }
@@ -9366,7 +9376,8 @@
           "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
           "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
           "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
-          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html",
+          "project-examples/lighting-kit.mjs"
         ],
         "candidateReferences": [
           "lighting/hemisphere/three-js/src/lights/HemisphereLight.js"
@@ -17768,7 +17779,12 @@
       "project-examples/hand-kit.mjs",
       "project-examples/test-hand-kit.mjs",
       "project-examples/organic-kit.mjs",
-      "project-examples/test-organic-kit.mjs"
+      "project-examples/test-organic-kit.mjs",
+      "project-examples/test-hand-acceptance.mjs",
+      "project-examples/test-organic-acceptance.mjs",
+      "project-examples/lighting-kit.mjs",
+      "project-examples/test-lighting-kit.mjs",
+      "project-examples/LIGHTING-KIT.md"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17862,24 +17878,25 @@
       "F74",
       "F75",
       "F76",
-      "F82"
+      "F82",
+      "D04"
     ],
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "D08"
+        "F41",
+        "F74"
       ],
-      "assertions": 1497487,
-      "environment": "isolated V8, same test body",
+      "assertions": 3160729,
+      "environment": "isolated V8, same test bodies",
       "status": "PASS"
     },
     "latestKits": {
       "groups": [
-        "F41",
-        "F74"
+        "D04"
       ],
-      "assertions": 740223,
-      "environment": "isolated V8, same test bodies",
+      "assertions": 17504,
+      "environment": "isolated V8, same test body",
       "status": "PASS",
       "stage": "3/4"
     }

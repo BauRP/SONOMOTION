@@ -82,3 +82,6 @@
 - PROCEDURAL-KIT.md / procedural-kit.mjs — D08, пять справочных типов генерации; 1092040 утверждений V8 PASS. FACE-KIT и PLANT-KIT прошли расширенную приёмку (41213 и 1113757).
 
 - HAND-KIT.md / hand-kit.mjs (F41) — семь действий рук с заданной целью, IK и фалангами, 126059 утверждений V8 PASS. ORGANIC-KIT.md / organic-kit.mjs (F74) — десять режимов органических форм, 614164 утверждений V8 PASS. PROCEDURAL-KIT прошёл расширенную приёмку (1497487).
+
+- LIGHTING-KIT.md: D04, точечный/конусный/площадной свет, отрезки теней, отражение, объёмный интеграл. Не GPU-рендер. `node references/technical-library/project-examples/test-lighting-kit.mjs`.
+- F41/F74: расширенная приёмка `test-hand-acceptance.mjs`, `test-organic-acceptance.mjs`.

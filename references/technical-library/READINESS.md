@@ -1,6 +1,31 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 81,3% (351/432), +0,7 п.п. по точной шкале; библиотека №1–12 87,0% (341/392), 72 принятые группы (+1); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 81,9% (354/432), +0,7 п.п. по точной шкале; библиотека №1–12 87,8% (344/392), 74 принятые группы (+2); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+
+## 11.12.2026 — приняты руки и органические формы; комплект света и экономия аллокаций Алого винила
+
+- Все 13 направлений 81,9% (354/432), +0,7 п.п. по точной шкале; библиотека №1–12 87,8% (344/392), 74 принятые группы (+2); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.
+- F41 75→100%: HAND-KIT, 268848 утверждений расширенной приёмки V8 PASS; независимые формулы фазы, контакта, достижимого диапазона, фаланг, перенос и независимость рук. Плоская стилизованная модель, не MoCap и не физика хвата пальцев.
+- F74 75→100%: ORGANIC-KIT, 2891881 утверждение расширенной приёмки V8 PASS; все 10 режимов, точные длины, масштаб, радиусы контуров, опоры ветвей, волокон и ядер, независимость. Не биологическая симуляция.
+- D04 50→75%: LIGHTING-KIT: точечный, конусный и линейный площадной свет, пересечения теней, отражение, интеграл объёмного света; 17504 утверждения V8 PASS. Справочная 2D-модель, не GPU-рендер, расширенная приёмка отдельно.
+- O02/O09: web/engine.js: withCrimsonVinylLevels — эксклюзивный Float64Array(256), пул до двух, finally; 128 временных объектов и массив исключены из двух проходов отрисовки Алого винила, публичная геометрия и формулы сохранены. 77401 точное сравнение/проверка V8 PASS, синтаксис тела движка PASS, штатная регрессия добавлена. Нативный FPS не измерен; №13 25%.
+- D05 25%: новых разрешённых записей не получено; прежние ограничения KIT/ACCAD/CMU сохраняются, Mixamo не использован. «Один среди толпы», звук и художественный дизайн не изменены. Предыдущий HEAD 565cb94; новый CI отдельно, установщик последним. Продолжать D04 расширенную приёмку, D05, остальные группы №1/8/12 и №13. Ещё не всё сделано.
+
+| № | Направление | Сейчас | Прирост п.п. |
+|---:|---|---:|---:|
+| 2 | Музыка и эквалайзеры | 100,0% | 0 |
+| 3 | Огонь, электричество и энергия | 100,0% | 0 |
+| 4 | Дым, воздух и погода | 100,0% | 0 |
+| 5 | Вода, лёд, жидкости и краски | 100,0% | 0 |
+| 6 | Свет, тени, отражения и цвет | 100,0% | 0 |
+| 7 | Частицы и абстрактная графика | 100,0% | 0 |
+| 9 | Материалы и 3D-объекты | 100,0% | 0 |
+| 10 | Окружение, транспорт и космос | 100,0% | 0 |
+| 11 | Камера, стилизация и переходы | 100,0% | 0 |
+| 8 | Люди, животные и природа | 81,3% | +3,1 |
+| 1 | Десять основных направлений | 70,0% | +2,5 |
+| 12 | Дополнительные тематические группы | 70,0% | +1,0 |
+| 13 | Улучшение графики и оптимизация | 25,0% | 0 |
 
 ## 11.12.2026 — принята процедурная генерация; руки, органические формы и спектры двух сцен
 
@@ -454,7 +479,7 @@
 | D01 | Физические модели | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [particle.js](physics/fluids/canvas-fluid-solver/src/particle.js), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [heat-diffusion.mjs](project-examples/heat-diffusion.mjs) |
 | D02 | Готовые системы анимации | 4/4 | 100% | [Полная приёмка](project-examples/test-timeline-acceptance.mjs) |
 | D03 | Шейдеры | 2/4 | 50% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html) |
-| D04 | Системы освещения | 2/4 | 50% | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js), [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js), [webgpu_volume_caustics.html](physics/underwater/three-js/examples/webgpu_volume_caustics.html), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html) |
+| D04 | Системы освещения | 3/4 | 75% | [Самостоятельный комплект](project-examples/LIGHTING-KIT.md) |
 | D05 | Записи реальных движений человека | 1/4 | 25% | [CMU manifest](../human-animation/manifest.json): ходьба, бег, позы, танцы; остаются руки/пальцы, мимика, ракурсы |
 | D06 | Скелетная анимация | 4/4 | 100% | [Полная приёмка](project-examples/test-skeleton-acceptance.mjs) |
 | D07 | Математические формулы движения | 4/4 | 100% | [Полная приёмка](project-examples/test-math-acceptance.mjs) |
@@ -501,7 +526,7 @@
 | F38 | Перемещение человека | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [webgl_animation_skinning_blending.html](human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F39 | Позы и повседневные движения | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F40 | Голова, взгляд и мимика | 4/4 | 100% | [Самостоятельный комплект](project-examples/FACE-KIT.md) |
-| F41 | Руки и взаимодействие с предметами | 3/4 | 75% | [Самостоятельный комплект](project-examples/HAND-KIT.md) |
+| F41 | Руки и взаимодействие с предметами | 4/4 | 100% | [Полная приёмка](project-examples/test-hand-acceptance.mjs) |
 | F42 | Танцы и сценические движения | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F43 | Волосы, шерсть, перья и ткань | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-KIT.md) |
 | F44 | Животные и стаи | 4/4 | 100% | [Полная приёмка](project-examples/test-fauna-acceptance.mjs) |
@@ -534,7 +559,7 @@
 | F71 | Сыпучие материалы | 2/4 | 50% | [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
 | F72 | Разрушение | 4/4 | 100% | [Полная приёмка](project-examples/test-fragment-acceptance.mjs) |
 | F73 | Растения | 4/4 | 100% | [Самостоятельный комплект](project-examples/PLANT-KIT.md) |
-| F74 | Органические формы | 3/4 | 75% | [Самостоятельный комплект](project-examples/ORGANIC-KIT.md) |
+| F74 | Органические формы | 4/4 | 100% | [Полная приёмка](project-examples/test-organic-acceptance.mjs) |
 | F75 | Животные и стаи | 4/4 | 100% | [Полная приёмка](project-examples/test-fauna-acceptance.mjs) |
 | F76 | Персонажи | 2/4 | 50% | [manifest.json](../human-animation/manifest.json), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F77 | Волосы и оперение | 2/4 | 50% | [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |

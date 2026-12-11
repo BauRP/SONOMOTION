@@ -13001,19 +13001,18 @@ export function sunsetVinylPose(l,t){
 // Each of the 64 measured frequency bands has two visible marks.
 const vinylMarkX=Float64Array.from({length:128},(_,i)=>i/127);
 const vinylWaveEnvelope=Float64Array.from({length:128},(_,i)=>.68+.32*Math.sin(Math.PI*i/127));
-function vinylBandGeometry(s,make){
- const out=new Array(128);
+function visitVinylBandGeometry(s,visit){
  // Evaluate each measured band once; the two submarks keep the original independent heights.
  for(let j=0;j<64;j++){
   const v=clamp(Number(s.bands?.[j])||0),local=clamp(Math.abs(Number(s.wave?.[j])||0));
   const gain=j<8?1:j<24?1.06:j<43?1.22:1.45;
   const channel=j<8?'sub':j<20?'bass':j<43?'mid':'high',measured=clamp(Number(s[channel])||0);
   const base=(Math.pow(v,.49)*.90+local*.10+measured*.10)*gain,i=j*2;
-  out[i]=make(vinylMarkX[i],Math.min(1,base),i);
-  out[i+1]=make(vinylMarkX[i+1],Math.min(1,base*(.86+.14*local)),i+1);
+  visit(vinylMarkX[i],Math.min(1,base),i);
+  visit(vinylMarkX[i+1],Math.min(1,base*(.86+.14*local)),i+1);
  }
- return out;
 }
+function vinylBandGeometry(s,make){const out=new Array(128);visitVinylBandGeometry(s,(x,level,i)=>{out[i]=make(x,level,i);});return out;}
 export function vinylBandLevels(s){return vinylBandGeometry(s,(x,level)=>({x,level}));}
 export function sunsetVinylWave(s){
  return vinylBandGeometry(s,(x,level,i)=>({x,y:level*vinylWaveEnvelope[i]*48}));
@@ -13214,6 +13213,9 @@ export function crimsonVinylAngle(t){return Math.max(0,Number.isFinite(t)?t:0)*2
 export function crimsonVinylSpectrum(s){
  return vinylBandGeometry(s,(x,level,i)=>({x,height:3+102*level*(i<32?1:i<80?.92:.82),upper:1+40*level}));
 }
+
+const crimsonVinylScratch=[];
+export function withCrimsonVinylLevels(s,visit){const levels=crimsonVinylScratch.pop()||new Float64Array(256);try{visitVinylBandGeometry(s,(x,level,i)=>{levels[2*i]=3+102*level*(i<32?1:i<80?.92:.82);levels[2*i+1]=1+40*level;});return visit(levels);}finally{if(crimsonVinylScratch.length<2)crimsonVinylScratch.push(levels);}}
 let crimsonPortraitCache=null,crimsonDiscCache=null;
 function crimsonPortrait(c){
  if(crimsonPortraitCache)return crimsonPortraitCache;
@@ -13351,8 +13353,8 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  const px=pg.x+clockTrack.width*clock.fraction;line(c,[[pg.x,pg.y],[px,pg.y]],'#e82916',3*k);circle(c,px,pg.y,4*k,'#e82916');
  c.textAlign='left';c.textBaseline='middle';c.fillStyle='#292c2e';if(clockTrack.labelMax>0)c.fillText(clock.text,clockTrack.labelX,pg.y,clockTrack.labelMax);
  c.save();c.lineCap='round';c.lineWidth=Math.min(2.35*k,b.w/127*.67);
- const bars=crimsonVinylSpectrum(s);c.beginPath();for(const q of bars){const x=b.x+q.x*b.w;c.moveTo(x,b.y);c.lineTo(x,b.y+q.height*k);}c.strokeStyle='#26282a';c.stroke();
- c.beginPath();for(const q of bars){const x=b.x+q.x*b.w,extent=vinylSpectrumBounds(b.y,pg.y,q.upper*k,0,k);c.moveTo(x,b.y-1*k);c.lineTo(x,b.y-extent.up);}c.strokeStyle='#eb2918';c.stroke();c.restore();
+ withCrimsonVinylLevels(s,levels=>{c.beginPath();for(let i=0;i<128;i++){const x=b.x+vinylMarkX[i]*b.w;c.moveTo(x,b.y);c.lineTo(x,b.y+levels[i*2]*k);}c.strokeStyle='#26282a';c.stroke();
+ c.beginPath();for(let i=0;i<128;i++){const x=b.x+vinylMarkX[i]*b.w,extent=vinylSpectrumBounds(b.y,pg.y,levels[i*2+1]*k,0,k);c.moveTo(x,b.y-1*k);c.lineTo(x,b.y-extent.up);}c.strokeStyle='#eb2918';c.stroke();});c.restore();
  // Neutral non-interactive pill replaces the original channel promotion.
  const z=l.badge;c.save();c.translate(z.x-z.w/2,z.y-z.h/2);c.scale(k,k);c.shadowColor='rgba(237,40,19,.27)';c.shadowBlur=7*k;c.fillStyle='#ee210e';c.beginPath();c.roundRect(0,0,z.w/k,z.h/k,13);c.fill();c.shadowBlur=0;c.font='700 10px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText('SONOMOTION',z.w/(2*k),z.h/(2*k));c.restore();
 }
