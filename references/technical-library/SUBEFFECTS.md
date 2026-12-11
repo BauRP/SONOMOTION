@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 91 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 734/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+97 групп имеют полное адресное соответствие (этап 2, не готовый комплект); D05 частично. 762/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -8,11 +8,11 @@ F50 и 91 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
 
-- жидкости и потоки: не сопоставлен.
-- упругость и ограничения: не сопоставлен.
-- твёрдые и мягкие тела: не сопоставлен.
-- частицы и столкновения: не сопоставлен.
-- волны и тепло: не сопоставлен.
+- жидкости и потоки: сопоставлен — liquid solver; [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js).
+- упругость и ограничения: сопоставлен — Verlet constraints; [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
+- твёрдые и мягкие тела: сопоставлен — rigid and soft bodies; [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js).
+- частицы и столкновения: сопоставлен — granular collisions; [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [particle.js](physics/fluids/canvas-fluid-solver/src/particle.js).
+- волны и тепло: сопоставлен — wave equation and heat diffusion; [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [heat-diffusion.mjs](project-examples/heat-diffusion.mjs).
 
 ## D02 Готовые системы анимации
 
@@ -30,11 +30,11 @@ F50 и 91 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js).
 
-- материалы: не сопоставлен.
-- свет и тени: не сопоставлен.
-- вода и отражения: не сопоставлен.
-- цвет и постэффекты: не сопоставлен.
-- частицы: не сопоставлен.
+- материалы: сопоставлен — physical material shader; [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js).
+- свет и тени: сопоставлен — shadow map demo / depth shader; [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js).
+- вода и отражения: сопоставлен — water and mirror shaders; [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js).
+- цвет и постэффекты: сопоставлен — color and bloom; [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js).
+- частицы: сопоставлен — particle shader demo; [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html).
 
 ## D04 Системы освещения
 
@@ -42,11 +42,11 @@ F50 и 91 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html).
 
-- источники: не сопоставлен.
-- тени: не сопоставлен.
-- объёмный свет: не сопоставлен.
-- отражение: не сопоставлен.
-- сценические схемы: не сопоставлен.
+- источники: сопоставлен — point / spot sources; [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js), [SpotLight.js](lighting/spotlight-source/three-js/src/lights/SpotLight.js).
+- тени: сопоставлен — shadow mapping; [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html).
+- объёмный свет: сопоставлен — volumetric caustics; [webgpu_volume_caustics.html](physics/underwater/three-js/examples/webgpu_volume_caustics.html).
+- отражение: сопоставлен — reflection target; [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js).
+- сценические схемы: сопоставлен — spotlight and area-light scenes; [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html).
 
 ## D05 Записи реальных движений человека
 
@@ -56,7 +56,7 @@ F50 и 91 группы оригинальных примеров имеют по
 - позы: не сопоставлен.
 - руки и пальцы: не сопоставлен.
 - мимика: не сопоставлен.
-- танцы: не сопоставлен.
+- танцы: сопоставлен — four captured CMU dance recordings; [05_03.bvh](../human-animation/cmu/05_03.bvh), [05_11.bvh](../human-animation/cmu/05_11.bvh), [93_03.bvh](../human-animation/cmu/93_03.bvh), [93_06.bvh](../human-animation/cmu/93_06.bvh).
 - ракурсы: не сопоставлен.
 
 ## D06 Скелетная анимация
@@ -97,23 +97,23 @@ F50 и 91 группы оригинальных примеров имеют по
 
 Сохранённые материалы: [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html).
 
-- физические примеры: не сопоставлен.
-- графические эффекты: не сопоставлен.
-- музыкальный анализ: не сопоставлен.
-- анимация: не сопоставлен.
-- сцены: не сопоставлен.
+- физические примеры: сопоставлен — cloth and granular physics; [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [avalanche.js](physics/granular/matter-js/examples/avalanche.js).
+- графические эффекты: сопоставлен — dynamic point effects; [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html).
+- музыкальный анализ: сопоставлен — FFT / PCM analysis only; [index.html](music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html), [audio-geometry.mjs](project-examples/audio-geometry.mjs).
+- анимация: сопоставлен — keyframe animation; [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html).
+- сцены: сопоставлен — scene lighting / water / flocking; [webgl_materials_lightmap.html](environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html).
 
 ## D10 Оптимизация графики
 
 Сохранённые материалы: [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js).
 
-- кеш: не сопоставлен.
-- пул и массивы: не сопоставлен.
-- локальные эффекты: не сопоставлен.
-- видимость и LOD: не сопоставлен.
-- группировка: не сопоставлен.
-- шаг и worker: не сопоставлен.
-- подготовка: не сопоставлен.
+- кеш: сопоставлен — cacheAsTexture; [cacheAsTextureMixin.ts](optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts).
+- пул и массивы: сопоставлен — pool and typed attributes; [Pool.ts](optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts), [BufferAttribute.js](optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js).
+- локальные эффекты: сопоставлен — filter bounds; [FilterSystem.ts](optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts).
+- видимость и LOD: сопоставлен — culling and LOD; [Culler.ts](optimization/04-culling-lod/pixijs/src/culling/Culler.ts), [LOD.js](optimization/three-js/src/objects/LOD.js).
+- группировка: сопоставлен — batcher and particle buffer; [Batcher.ts](optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts), [ParticleBuffer.ts](optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts).
+- шаг и worker: сопоставлен — fixed step and worker; [Runner.js](optimization/07-fixed-timestep/matter-js/src/core/Runner.js), [webgl_worker_offscreencanvas.html](optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html).
+- подготовка: сопоставлен — prepare queue; [PrepareQueue.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts), [PrepareSystem.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts).
 
 ## F01 Спектры
 

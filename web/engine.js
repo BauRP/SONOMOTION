@@ -367,7 +367,7 @@ export function speakerPulse(s,driver='bass'){
 function speaker(c,x,y,r,s,light='#ec3a91',pulse=speakerPulse(s)){let bounce=1+.065*pulse+.018*s.beat;circle(c,x,y,r,'#070a10','#555763',2);circle(c,x,y,r*.90,grad(c,x-r,y-r,x+r,y+r,[[0,'#49515e'],[.45,'#101118'],[1,'#07080d']]),'#121621',3);circle(c,x,y,r*.72*bounce,grad(c,x-r,y-r,x+r,y+r,[[0,'#55515b'],[.45,'#25252d'],[1,'#121217']]),'#111',2);for(let i=0;i<6;i++)circle(c,x,y,r*(.35+i*.065)*bounce,null,'rgba(255,255,255,.055)',1);circle(c,x,y,r*.30*bounce,grad(c,x-r*.25,y-r*.25,x+r*.25,y+r*.25,[[0,'#5b5d68'],[.35,'#292b36'],[1,'#080910']]),'#53535c',1.5);for(let i=0;i<8;i++){let a=i*TAU/8,xx=x+Math.cos(a)*r*.965,yy=y+Math.sin(a)*r*.965;circle(c,xx,yy,Math.max(1,r*.026),'#90919b','#0a0a11',.8);line(c,[[xx-r*.012,yy],[xx+r*.012,yy]],'#26272f',.8)}if(light){c.save();c.globalAlpha=.15+.50*pulse;c.shadowColor=light;c.shadowBlur=12;circle(c,x,y,r*.93,null,light,2);c.restore();}}
 export function sunsetDisplayBars(s,x,y,w,h){
  const step=w/32;
- return Array.from(spectrumLevels(s,{curve:'soft'},32),(v,i)=>({x:x+step*i,y:y-h*v,height:h*v,width:step*.63,color:i<8?'#ffb051':i<16?'#ef6a79':i<24?'#d872fa':'#73c4ff'}));
+ return withSpectrumLevels(s,{curve:'soft'},32,false,levels=>Array.from(levels,(v,i)=>({x:x+step*i,y:y-h*v,height:h*v,width:step*.63,color:i<8?'#ffb051':i<16?'#ef6a79':i<24?'#d872fa':'#73c4ff'})));
 }
 function sunsetDisplay(c,s,x,y,w,h){
  for(const b of sunsetDisplayBars(s,x,y,w,h)){
@@ -972,7 +972,7 @@ export function sunsetDeckLayout(w,h){
  const portrait=w<h,bw=socialShape(w,h)?w*(w===h?.68:.78):portrait?w*.88:w*.36,bh=bw*.49,cy=h*(socialShape(w,h)?.56:portrait?.55:.573);
  return {bw,bh,cy,reflectionStart:cy+bh*.5,reflectionEnd:h*(portrait?.94:.985)};
 }
-export function sunsetDeckSegments(s){return Array.from(spectrumLevels(s,{curve:'soft'},24),v=>15*v);}
+export function sunsetDeckSegments(s){return withSpectrumLevels(s,{curve:'soft'},24,false,levels=>Array.from(levels,v=>15*v));}
 export function sunsetSegmentFill(height){const h=clamp(height,0,15),whole=Math.floor(h);return {whole,part:h-whole};}
 export function sunsetFractionalCell(height){const {whole,part}=sunsetSegmentFill(height);return {whole,part,y:82-whole*3.7+2.65*(1-part),height:2.65*part};}
 export function sunsetSegmentTip(height){return .42*clamp(height/3)*clamp(height,0,1);}
@@ -987,7 +987,7 @@ function sunsetDriver(c,x,y,r,s,side){
  if(p>0){c.save();c.globalAlpha=.42*p;c.beginPath();c.arc(x,y,cone*.96,3.55,5.25);c.strokeStyle='#e8b69c';c.lineWidth=1.4;c.stroke();c.restore();}
  sunsetSuspensionInk(c,x,y,r,p);const shine=sunsetConeCapLight(p);if(shine.alpha>0){c.save();c.globalAlpha=shine.alpha;c.beginPath();c.arc(x+side*r*shine.offset,y-r*shine.offset,cap*.78,3.6,5.05);c.strokeStyle='#f0c9b3';c.lineWidth=.8;c.stroke();c.restore();}
 }
-export function sunsetDeckIndicators(s){return Array.from(spectrumLevels(s,{curve:'soft'},5),v=>({v,alpha:.16+.68*v}));}
+export function sunsetDeckIndicators(s){return withSpectrumLevels(s,{curve:'soft'},5,false,levels=>Array.from(levels,v=>({v,alpha:.16+.68*v})));}
 export function sunsetIndicatorOptics(v){const a=clamp(v||0);return {radius:1.7+2.4*a,alpha:.24*a};}
 function sunsetDeckHardware(c,s){const levels=sunsetDeckIndicators(s);for(let i=0;i<5;i++){const x=73.5+i*21,v=levels[i];circle(c,x,-1.4,1.55,'#181520','#9c7569',.35);c.save();c.globalAlpha=v.alpha;circle(c,x,-1.4,1.0,i<2?'#ff9961':'#ffd09d');const halo=sunsetIndicatorOptics(v.v);if(halo.alpha>0){c.globalAlpha=halo.alpha;glow(c,x,-1.4,halo.radius,'#ffbf86');}c.restore();}for(const px of [76,323]){for(let j=0;j<8;j++){const a=j*TAU/8,x=px+Math.cos(a)*47.6,y=92+Math.sin(a)*47.6;circle(c,x,y,1.45,'#7e7882','#141725',.45);line(c,[[x-.65,y+.25],[x+.65,y-.25]],'#343340',.45);}}for(const x of [130,265])line(c,[[x,104],[x,157]],'#aba0a54d',.6);}
 export function sunsetDisplayGlass(levels){return Array.from(levels,(height,i)=>{const a=clamp(height/15),q=sunsetFractionalCell(height),partial=q.part>0,h=partial?q.height:q.whole>0?2.65:0,y=partial?q.y:82-Math.max(0,q.whole-1)*3.7;return {x:133+i*5.46,y,height:h,alpha:.24*a*(partial?q.part:1)};});}
@@ -1154,7 +1154,7 @@ export function sunsetRippleShimmer(alpha,phase){return clamp(alpha*(1+.24*Math.
 export const sunsetWaterStrokePlan=Object.freeze(Array.from({length:3},(_,index)=>Object.freeze(Array.from({length:22},(_,j)=>{const f=(j+.5)/22,seed=j+index*83;return Object.freeze({f,seed,span:.50+.50*rnd(177+seed),offset:rnd(601+seed*17)-.5});}))));
 export function sunsetWaterSpark(alpha,bass,depth){return clamp(alpha*(1+.30*clamp(bass||0)*(1-clamp(depth))));}
 export function sunsetRippleCrests(r,t){const a=clamp(r.alpha||0),f=clamp(r.phase||0);return Array.from({length:5},(_,i)=>{const angle=.30+i*.62+.05*Math.sin(t*2+i),span=.09+.13*f;return {start:angle-span,end:angle+span,alpha:a*(.35+.40*Math.sin(Math.PI*f))};});}
-export function sunsetSpectralWater(p,s,t,levels=spectrumLevels(s,{curve:'soft'},12)){return Array.from(levels,(v,i)=>{const z=(i+1)/13,phase=t*(.95+.22*z)+i*.83;return {x:p.cx+p.rx*.35*Math.sin(phase),y:p.top+p.depth*z,span:p.rx*(.08+.35*z)*Math.sqrt(v),bend:p.depth*.015*(1+v)*Math.sin(phase),alpha:.23*v*(.65+.35*Math.cos(phase))};}).filter(q=>q.alpha>0);}
+export function sunsetSpectralWater(p,s,t,levels=undefined){if(levels===undefined)return withSpectrumLevels(s,{curve:'soft'},12,false,values=>sunsetSpectralWater(p,s,t,values));return Array.from(levels,(v,i)=>{const z=(i+1)/13,phase=t*(.95+.22*z)+i*.83;return {x:p.cx+p.rx*.35*Math.sin(phase),y:p.top+p.depth*z,span:p.rx*(.08+.35*z)*Math.sqrt(v),bend:p.depth*.015*(1+v)*Math.sin(phase),alpha:.23*v*(.65+.35*Math.cos(phase))};}).filter(q=>q.alpha>0);}
 function sunsetSpectralWaterInk(c,p,s,t,u,levels){c.save();c.lineWidth=Math.max(.55,u*.0012);c.lineCap='round';c.strokeStyle='#ffe2cd';for(const q of sunsetSpectralWater(p,s,t,levels)){c.globalAlpha=q.alpha;c.beginPath();c.moveTo(q.x-q.span,q.y);c.quadraticCurveTo(q.x,q.y+q.bend,q.x+q.span,q.y);c.stroke();}c.restore();}
 export function sunsetWaterSource(texture,index,strip){const w=texture?.width,h=texture?.height;if(!Number.isFinite(w)||!Number.isFinite(h)||w<192||h<96||w!==2*h||!Number.isInteger(index)||index<0||index>2||!Number.isInteger(strip)||strip<0||strip>15)return null;const k=h/96;return [0,(index*32+strip*2)*k,w,2*k];}
 export function sunsetWater(c,w,h,s,t,layout,texture){
@@ -1196,7 +1196,7 @@ export function sunsetWater(c,w,h,s,t,layout,texture){
  }
 }
 
-export function sunsetSeaMotion(t,s,levels=spectrumLevels(s,{curve:'soft'},24)){return Array.from(levels,(v,i)=>{const f=(i+1)/25,x=180+520*stageHash(i,1,751),y=351+34*f,span=(10+46*f)*(.65+.35*stageHash(i,2,752));return {x:x+Math.sin(t*(.34+.2*f)+i)*16*f,y:y+Math.sin(t*.9+i*.48)*1.5,span,alpha:(.07+.30*v)*(.68+.32*Math.sin(t*.83+i*.78)**2)};});}
+export function sunsetSeaMotion(t,s,levels=undefined){if(levels===undefined)return withSpectrumLevels(s,{curve:'soft'},24,false,values=>sunsetSeaMotion(t,s,values));return Array.from(levels,(v,i)=>{const f=(i+1)/25,x=180+520*stageHash(i,1,751),y=351+34*f,span=(10+46*f)*(.65+.35*stageHash(i,2,752));return {x:x+Math.sin(t*(.34+.2*f)+i)*16*f,y:y+Math.sin(t*.9+i*.48)*1.5,span,alpha:(.07+.30*v)*(.68+.32*Math.sin(t*.83+i*.78)**2)};});}
 function sunsetSeaInk(c,w,h,art,srcW,t,s,motion=sunsetSeaMotion(t,s)){c.save();c.scale(w/srcW,h/art.height);c.translate(-(art.width-srcW)/2,0);c.scale(art.width/1080,art.height/606);c.beginPath();c.rect(174,351,563,36);c.clip();for(const p of motion){c.globalAlpha=p.alpha;c.strokeStyle='#ffc18a';c.lineWidth=.55+p.span*.014;c.beginPath();c.moveTo(p.x-p.span,p.y);c.quadraticCurveTo(p.x,p.y-1.4,p.x+p.span,p.y);c.stroke();}c.restore();}
 export function sunsetMovingCloudPlan(w,h,t,s){const levels=sunsetCloudLevels(s);return [0,3,5,8,12,17].map(i=>{const p=sunsetCloudShape(w,h,i,t*.52);return {...p,i,alpha:.19+.22*levels[i]};});}
 function sunsetMovingCloudInk(c,w,h,t,s){for(const p of sunsetMovingCloudPlan(w,h,t,s)){c.save();c.globalAlpha=p.alpha;const g=grad(c,p.x,p.y-p.ry,p.x,p.y+p.ry,[[0,'#5b344b00'],[.48,'#a0545960'],[.80,'#f5a16d70'],[1,'#ee9b5700']]);c.fillStyle=g;c.beginPath();c.ellipse(p.x,p.y,p.rx,p.ry,0,0,TAU);c.fill();c.restore();}}
@@ -14647,7 +14647,7 @@ function retroRoadPatchInk(c,d,t,powers=null){c.save();c.beginPath();c.rect(0,43
 /* Motion of real scene surfaces, preserving fixed attachment points and silence. */
 export function stageFragmentAligned(p,event,pose){const d=stagePigmentStretch(event,pose),x=p.x*d.x,y=p.y*d.y,a=d.turn;return {...p,x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)};}
 export function sunsetRefractionDrive(v,s,f){const b=clamp(s.bass||0),a=clamp(v||0);return clamp(a+.20*b*(1-a)*clamp(f));}
-export function sunsetWaterRefraction(p,t,s,levels=spectrumLevels(s,{curve:'soft'},16)){return Array.from(levels,(v,i)=>{const f=(i+.5)/16,phase=t*(1.05+.35*f)+i*.71;const q=sunsetRefractionDrive(v,s,f);return {shift:p.rx*.035*q*f*Math.sin(phase),stretch:1+.025*q*f*Math.cos(phase)};});}
+export function sunsetWaterRefraction(p,t,s,levels=undefined){if(levels===undefined)return withSpectrumLevels(s,{curve:'soft'},16,false,values=>sunsetWaterRefraction(p,t,s,values));return Array.from(levels,(v,i)=>{const f=(i+.5)/16,phase=t*(1.05+.35*f)+i*.71;const q=sunsetRefractionDrive(v,s,f);return {shift:p.rx*.035*q*f*Math.sin(phase),stretch:1+.025*q*f*Math.cos(phase)};});}
 export function walkSoleShape(pose){const v=walkShoeFlex(pose),toe=18-.7*v;return {toe,top:.2-1.25*v,sole:.7-.9*v,arch:2.0-.45*v,tip:toe+.35*v};}
 export function clubConeMesh(p){const a=clamp(p.drive||0),scale=clamp(p.scale||1,.85,1.15),offset=clamp(p.offset||0,-.04,.04);return Array.from({length:24},(_,i)=>{const f=i*TAU/24,r0=.30*scale,r1=Math.min(.73,.66*scale),dx=Math.cos(f),dy=Math.sin(f);return {x:dx*r0,y:dy*r0+offset,ex:dx*r1,ey:dy*r1+offset*.32,alpha:.045+.13*a*(.45+.55*Math.max(0,-dy))};});}
 export function clubConeRidge(q){const at=f=>[q.x+(q.ex-q.x)*f,q.y+(q.ey-q.y)*f];return {a:at(.12),b:at(.82),alpha:q.alpha*.58};}
@@ -14665,7 +14665,7 @@ export function radioMirrorStretchPlan(width,height,s,t){return withSpectrumLeve
 export function cassetteGlobeTileDrive(s,row,col){const i=((row*7+col*3)%64+64)%64;return clamp(Number(s.bands?.[i])||0);}
 export function glitchParticleCombined(q,v,layer,phase){return glitchParticleCombinedInto({},q,v,layer,phase);}
 function glitchParticleCombinedInto(out,q,v,layer,phase){const a=clamp(v||0),z=clamp(q.depth||0),sn=Math.sin(phase);out.size=q.size*(1+.12*a*(.45+.55*z));out.alpha=clamp(clamp(q.alpha*(1+.20*a*(layer===0?.65:1)))*(1+.08*a*z));out.depth=q.depth;out.softness=q.softness;out.x=q.x;out.y=q.y;out.stretch=(1+.40*a*z)*(1+.12*a*z*sn**2);out.angle=.36*a*sn+.15*a*z*Math.cos(phase);return out;}
-export function retroHeadlightLocal(s,side,flare,b=spectrumLevels(s,{curve:'soft'},2)){const v=b[side===0?0:1];return clamp(flare*(.82+.18*v)+.12*v*(1-flare));}
+export function retroHeadlightLocal(s,side,flare,b=undefined){if(b===undefined)return withSpectrumLevels(s,{curve:'soft'},2,false,values=>retroHeadlightLocal(s,side,flare,values));const v=b[side===0?0:1];return clamp(flare*(.82+.18*v)+.12*v*(1-flare));}
 
 
 /* Surface animation shares the exact geometry of the source objects. */
@@ -14673,7 +14673,7 @@ export function sunsetSuspensionGeometry(pulse){const v=clamp(pulse||0),cone=.71
 function sunsetSuspensionInk(c,x,y,r,pulse){c.save();c.lineWidth=.65;c.strokeStyle='#a7a5b2';for(const q of sunsetSuspensionGeometry(pulse)){c.globalAlpha=q.alpha;c.beginPath();c.arc(x,y,r*q.radius,0,TAU);c.stroke();}c.restore();}
 export function sunsetTapePath(t,duration){const a=sunsetReelGeometry(t,duration,0),b=sunsetReelGeometry(t,duration,1),r0=6.5*a.radius,r1=6.5*b.radius;return {points:[[151,142+r0],[175,153],[222,153],[246,142+r1]],r0,r1};}
 function sunsetTapePathInk(c,t,duration){const q=sunsetTapePath(t,duration);line(c,q.points,'#241b1a',1.45);line(c,q.points,'#9e7050a0',.55);}
-export function sunsetReflectiveWaveEdges(p,s,t,levels=spectrumLevels(s,{curve:'soft'},16)){return Array.from(levels,(v,i)=>{const f=(i+.5)/16,phase=t*1.2+i*.83,y=p.top+p.depth*f,x=p.cx+p.rx*.22*Math.sin(phase),span=p.rx*(.035+.23*f)*Math.sqrt(v);return {x,y,span,alpha:.20*v*(.5+.5*f),bend:p.depth*.008*v*Math.cos(phase)};}).filter(q=>q.alpha>0);}
+export function sunsetReflectiveWaveEdges(p,s,t,levels=undefined){if(levels===undefined)return withSpectrumLevels(s,{curve:'soft'},16,false,values=>sunsetReflectiveWaveEdges(p,s,t,values));return Array.from(levels,(v,i)=>{const f=(i+.5)/16,phase=t*1.2+i*.83,y=p.top+p.depth*f,x=p.cx+p.rx*.22*Math.sin(phase),span=p.rx*(.035+.23*f)*Math.sqrt(v);return {x,y,span,alpha:.20*v*(.5+.5*f),bend:p.depth*.008*v*Math.cos(phase)};}).filter(q=>q.alpha>0);}
 export function sunsetWaterFacets(p,s,t,edges=sunsetReflectiveWaveEdges(p,s,t)){return edges.map(q=>({...q,thickness:Math.max(.35,p.depth*.012),alpha:q.alpha*.42}));}
 export function sunsetFacetHighlight(q){return {x:q.x,y:q.y+q.thickness*.2,span:q.span*.52,bend:q.bend*.52,alpha:q.alpha*.62};}
 function sunsetWaterFacetInk(c,p,s,t,u,edges){c.save();c.globalCompositeOperation='screen';c.fillStyle='#ffd8b8';for(const q of sunsetWaterFacets(p,s,t,edges)){c.globalAlpha=q.alpha;c.beginPath();c.moveTo(q.x-q.span,q.y);c.bezierCurveTo(q.x-q.span*.5,q.y+q.bend,q.x+q.span*.5,q.y-q.bend,q.x+q.span,q.y);c.quadraticCurveTo(q.x,q.y+q.thickness,q.x-q.span,q.y);c.closePath();c.fill();const z=sunsetFacetHighlight(q);c.globalAlpha=z.alpha;c.strokeStyle='#fff2d5';c.lineWidth=Math.max(.35,u*.0007);c.beginPath();c.moveTo(z.x-z.span,z.y);c.quadraticCurveTo(z.x,z.y+z.bend,z.x+z.span,z.y);c.stroke();}c.restore();}

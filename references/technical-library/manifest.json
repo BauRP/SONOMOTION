@@ -2895,10 +2895,71 @@
       "sources": [
         "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
         "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-        "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+        "physics/mechanics/matter-js/examples/newtonsCradle.js",
+        "physics/soft-bodies/matter-js/examples/softBody.js",
+        "physics/granular/matter-js/examples/avalanche.js",
+        "physics/fluids/canvas-fluid-solver/src/particle.js",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+        "project-examples/heat-diffusion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "жидкости и потоки",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "liquid solver",
+          "sources": [
+            "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "упругость и ограничения",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "Verlet constraints",
+          "sources": [
+            "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "твёрдые и мягкие тела",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "rigid and soft bodies",
+          "sources": [
+            "physics/mechanics/matter-js/examples/newtonsCradle.js",
+            "physics/soft-bodies/matter-js/examples/softBody.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "частицы и столкновения",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "granular collisions",
+          "sources": [
+            "physics/granular/matter-js/examples/avalanche.js",
+            "physics/fluids/canvas-fluid-solver/src/particle.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "волны и тепло",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "wave equation and heat diffusion",
+          "sources": [
+            "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+            "project-examples/heat-diffusion.mjs"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        }
+      ]
     },
     {
       "id": "D02",
@@ -2981,10 +3042,70 @@
         "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
         "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
         "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
-        "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js"
+        "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+        "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+        "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js",
+        "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js",
+        "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+        "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "материалы",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "physical material shader",
+          "sources": [
+            "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "свет и тени",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "shadow map demo / depth shader",
+          "sources": [
+            "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+            "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "вода и отражения",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "water and mirror shaders",
+          "sources": [
+            "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+            "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "цвет и постэффекты",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "color and bloom",
+          "sources": [
+            "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+            "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "частицы",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "particle shader demo",
+          "sources": [
+            "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        }
+      ]
     },
     {
       "id": "D04",
@@ -2993,10 +3114,69 @@
       "previous": [],
       "sources": [
         "lighting/shadows/three-js/examples/webgl_shadowmap.html",
-        "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+        "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+        "lighting/point-lights/three-js/src/lights/PointLight.js",
+        "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
+        "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+        "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
+        "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "источники",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "point / spot sources",
+          "sources": [
+            "lighting/point-lights/three-js/src/lights/PointLight.js",
+            "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "тени",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "shadow mapping",
+          "sources": [
+            "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "объёмный свет",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "volumetric caustics",
+          "sources": [
+            "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "отражение",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "reflection target",
+          "sources": [
+            "shaders/reflection/three-js/examples/jsm/objects/Reflector.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "сценические схемы",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "spotlight and area-light scenes",
+          "sources": [
+            "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+            "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        }
+      ]
     },
     {
       "id": "D05",
@@ -3007,10 +3187,54 @@
       ],
       "sources": [
         "../human-animation/manifest.json",
-        "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js"
+        "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
+        "../human-animation/cmu/05_03.bvh",
+        "../human-animation/cmu/05_11.bvh",
+        "../human-animation/cmu/93_03.bvh",
+        "../human-animation/cmu/93_06.bvh"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "походка и бег",
+          "status": "not-yet-mapped",
+          "note": "working decomposition; not a new owner requirement"
+        },
+        {
+          "term": "позы",
+          "status": "not-yet-mapped",
+          "note": "working decomposition; not a new owner requirement"
+        },
+        {
+          "term": "руки и пальцы",
+          "status": "not-yet-mapped",
+          "note": "working decomposition; not a new owner requirement"
+        },
+        {
+          "term": "мимика",
+          "status": "not-yet-mapped",
+          "note": "working decomposition; not a new owner requirement"
+        },
+        {
+          "term": "танцы",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "four captured CMU dance recordings",
+          "sources": [
+            "../human-animation/cmu/05_03.bvh",
+            "../human-animation/cmu/05_11.bvh",
+            "../human-animation/cmu/93_03.bvh",
+            "../human-animation/cmu/93_06.bvh"
+          ],
+          "origin": "existing real motion capture"
+        },
+        {
+          "term": "ракурсы",
+          "status": "not-yet-mapped",
+          "note": "working decomposition; not a new owner requirement"
+        }
+      ]
     },
     {
       "id": "D06",
@@ -3073,10 +3297,72 @@
         "../effect-animation/fire-and-sparks/sparks/README.md",
         "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
         "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
-        "physics/cloth-hair-rope/verlet-js/examples/cloth.html"
+        "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+        "physics/granular/matter-js/examples/avalanche.js",
+        "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+        "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+        "project-examples/audio-geometry.mjs",
+        "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+        "environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "физические примеры",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "cloth and granular physics",
+          "sources": [
+            "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+            "physics/granular/matter-js/examples/avalanche.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "графические эффекты",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "dynamic point effects",
+          "sources": [
+            "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "музыкальный анализ",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "FFT / PCM analysis only",
+          "sources": [
+            "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+            "project-examples/audio-geometry.mjs"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "анимация",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "keyframe animation",
+          "sources": [
+            "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "сцены",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "scene lighting / water / flocking",
+          "sources": [
+            "environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html",
+            "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+            "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        }
+      ]
     },
     {
       "id": "D10",
@@ -3087,10 +3373,98 @@
         "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
         "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
         "optimization/three-js/src/objects/LOD.js",
-        "optimization/three-js/src/math/Frustum.js"
+        "optimization/three-js/src/math/Frustum.js",
+        "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts",
+        "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts",
+        "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js",
+        "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts",
+        "optimization/04-culling-lod/pixijs/src/culling/Culler.ts",
+        "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+        "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts",
+        "optimization/07-fixed-timestep/matter-js/src/core/Runner.js",
+        "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html",
+        "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+        "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "кеш",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "cacheAsTexture",
+          "sources": [
+            "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "пул и массивы",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "pool and typed attributes",
+          "sources": [
+            "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts",
+            "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "локальные эффекты",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "filter bounds",
+          "sources": [
+            "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "видимость и LOD",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "culling and LOD",
+          "sources": [
+            "optimization/04-culling-lod/pixijs/src/culling/Culler.ts",
+            "optimization/three-js/src/objects/LOD.js"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "группировка",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "batcher and particle buffer",
+          "sources": [
+            "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+            "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "шаг и worker",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "fixed step and worker",
+          "sources": [
+            "optimization/07-fixed-timestep/matter-js/src/core/Runner.js",
+            "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        },
+        {
+          "term": "подготовка",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "prepare queue",
+          "sources": [
+            "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+            "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts"
+          ],
+          "origin": "existing upstream source / original reference where indicated"
+        }
+      ]
     }
   ],
   "groups": [
@@ -6069,7 +6443,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "9a1b99fa112cf5aa122d421298449a6326595cec",
+    "baseCommit": "8c659f019ef4ddb0951207743c7b3594bc75a527",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6085,9 +6459,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 190,
+      "passed": 195,
       "total": 392,
-      "percent": 48.5,
+      "percent": 49.7,
       "completeGroups": 0
     },
     "optimization": {
@@ -6099,9 +6473,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 200,
+      "passed": 205,
       "total": 432,
-      "percent": 46.3,
+      "percent": 47.5,
       "completeGroups": 0
     },
     "directions": [
@@ -6109,9 +6483,9 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 14,
+        "passed": 19,
         "total": 40,
-        "percent": 35,
+        "percent": 47.5,
         "completeGroups": 0
       },
       {
@@ -6230,18 +6604,24 @@
         "name": "Физические модели",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+          "physics/mechanics/matter-js/examples/newtonsCradle.js",
+          "physics/soft-bodies/matter-js/examples/softBody.js",
+          "physics/granular/matter-js/examples/avalanche.js",
+          "physics/fluids/canvas-fluid-solver/src/particle.js",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+          "project-examples/heat-diffusion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D02",
@@ -6272,20 +6652,25 @@
         "name": "Шейдеры",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
-          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js"
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+          "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+          "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js",
+          "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js",
+          "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+          "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D04",
@@ -6293,17 +6678,22 @@
         "name": "Системы освещения",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "lighting/shadows/three-js/examples/webgl_shadowmap.html",
-          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+          "lighting/point-lights/three-js/src/lights/PointLight.js",
+          "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
+          "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+          "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D05",
@@ -6319,9 +6709,13 @@
         "percent": 25,
         "evidence": [
           "../human-animation/manifest.json",
-          "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js"
+          "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
+          "../human-animation/cmu/05_03.bvh",
+          "../human-animation/cmu/05_11.bvh",
+          "../human-animation/cmu/93_03.bvh",
+          "../human-animation/cmu/93_06.bvh"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Остались реальные записи бега, отдельных поз, пальцев, мимики и ракурсов. Имеются ходьба и танцы."
       },
       {
         "id": "D06",
@@ -6396,20 +6790,26 @@
         "name": "Демонстрационные проекты",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "../effect-animation/fire-and-sparks/fire/README.md",
           "../effect-animation/fire-and-sparks/sparks/README.md",
           "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
           "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
-          "physics/cloth-hair-rope/verlet-js/examples/cloth.html"
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/granular/matter-js/examples/avalanche.js",
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+          "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+          "project-examples/audio-geometry.mjs",
+          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+          "environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D10",
@@ -6417,19 +6817,30 @@
         "name": "Оптимизация графики",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
           "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
           "optimization/three-js/src/objects/LOD.js",
-          "optimization/three-js/src/math/Frustum.js"
+          "optimization/three-js/src/math/Frustum.js",
+          "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts",
+          "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts",
+          "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js",
+          "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts",
+          "optimization/04-culling-lod/pixijs/src/culling/Culler.ts",
+          "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+          "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts",
+          "optimization/07-fixed-timestep/matter-js/src/core/Runner.js",
+          "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F01",
@@ -8165,7 +8576,8 @@
           "O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены.",
           "O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт.",
           "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
-          "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены."
+          "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
+          "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -8296,7 +8708,8 @@
           "O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены.",
           "O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт.",
           "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
-          "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены."
+          "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
+          "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -8318,7 +8731,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 2.1,
+    "cycleIncrementPercentagePoints": 1.2,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -8333,34 +8746,68 @@
         "items": [
           {
             "term": "жидкости и потоки",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "liquid solver",
+            "sources": [
+              "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "упругость и ограничения",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "Verlet constraints",
+            "sources": [
+              "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "твёрдые и мягкие тела",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "rigid and soft bodies",
+            "sources": [
+              "physics/mechanics/matter-js/examples/newtonsCradle.js",
+              "physics/soft-bodies/matter-js/examples/softBody.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "частицы и столкновения",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "granular collisions",
+            "sources": [
+              "physics/granular/matter-js/examples/avalanche.js",
+              "physics/fluids/canvas-fluid-solver/src/particle.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "волны и тепло",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "wave equation and heat diffusion",
+            "sources": [
+              "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+              "project-examples/heat-diffusion.mjs"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           }
         ],
         "existingReferences": [
           "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+          "physics/mechanics/matter-js/examples/newtonsCradle.js",
+          "physics/soft-bodies/matter-js/examples/softBody.js",
+          "physics/granular/matter-js/examples/avalanche.js",
+          "physics/fluids/canvas-fluid-solver/src/particle.js",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+          "project-examples/heat-diffusion.mjs"
         ],
         "candidateReferences": [
           "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
@@ -8443,28 +8890,56 @@
         "items": [
           {
             "term": "материалы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "physical material shader",
+            "sources": [
+              "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "свет и тени",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "shadow map demo / depth shader",
+            "sources": [
+              "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+              "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "вода и отражения",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "water and mirror shaders",
+            "sources": [
+              "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+              "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "цвет и постэффекты",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "color and bloom",
+            "sources": [
+              "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+              "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "частицы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "particle shader demo",
+            "sources": [
+              "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           }
         ],
         "existingReferences": [
@@ -8472,7 +8947,12 @@
           "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
-          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js"
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+          "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+          "lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js",
+          "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js",
+          "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+          "optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html"
         ],
         "candidateReferences": []
       },
@@ -8483,33 +8963,65 @@
         "items": [
           {
             "term": "источники",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "point / spot sources",
+            "sources": [
+              "lighting/point-lights/three-js/src/lights/PointLight.js",
+              "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "тени",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "shadow mapping",
+            "sources": [
+              "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "объёмный свет",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "volumetric caustics",
+            "sources": [
+              "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "отражение",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "reflection target",
+            "sources": [
+              "shaders/reflection/three-js/examples/jsm/objects/Reflector.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "сценические схемы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "spotlight and area-light scenes",
+            "sources": [
+              "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+              "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           }
         ],
         "existingReferences": [
           "lighting/shadows/three-js/examples/webgl_shadowmap.html",
-          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+          "lighting/point-lights/three-js/src/lights/PointLight.js",
+          "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
+          "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+          "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
         ],
         "candidateReferences": [
           "lighting/hemisphere/three-js/src/lights/HemisphereLight.js"
@@ -8542,8 +9054,16 @@
           },
           {
             "term": "танцы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "four captured CMU dance recordings",
+            "sources": [
+              "../human-animation/cmu/05_03.bvh",
+              "../human-animation/cmu/05_11.bvh",
+              "../human-animation/cmu/93_03.bvh",
+              "../human-animation/cmu/93_06.bvh"
+            ],
+            "origin": "existing real motion capture"
           },
           {
             "term": "ракурсы",
@@ -8553,7 +9073,11 @@
         ],
         "existingReferences": [
           "../human-animation/manifest.json",
-          "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js"
+          "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
+          "../human-animation/cmu/05_03.bvh",
+          "../human-animation/cmu/05_11.bvh",
+          "../human-animation/cmu/93_03.bvh",
+          "../human-animation/cmu/93_06.bvh"
         ],
         "candidateReferences": []
       },
@@ -8771,28 +9295,57 @@
         "items": [
           {
             "term": "физические примеры",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "cloth and granular physics",
+            "sources": [
+              "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+              "physics/granular/matter-js/examples/avalanche.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "графические эффекты",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "dynamic point effects",
+            "sources": [
+              "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "музыкальный анализ",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "FFT / PCM analysis only",
+            "sources": [
+              "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+              "project-examples/audio-geometry.mjs"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "анимация",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "keyframe animation",
+            "sources": [
+              "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "сцены",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "scene lighting / water / flocking",
+            "sources": [
+              "environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html",
+              "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+              "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           }
         ],
         "existingReferences": [
@@ -8800,7 +9353,13 @@
           "../effect-animation/fire-and-sparks/sparks/README.md",
           "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
           "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
-          "physics/cloth-hair-rope/verlet-js/examples/cloth.html"
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/granular/matter-js/examples/avalanche.js",
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+          "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+          "project-examples/audio-geometry.mjs",
+          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+          "environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html"
         ],
         "candidateReferences": []
       },
@@ -8811,45 +9370,96 @@
         "items": [
           {
             "term": "кеш",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "cacheAsTexture",
+            "sources": [
+              "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "пул и массивы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "pool and typed attributes",
+            "sources": [
+              "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts",
+              "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "локальные эффекты",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "filter bounds",
+            "sources": [
+              "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "видимость и LOD",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "culling and LOD",
+            "sources": [
+              "optimization/04-culling-lod/pixijs/src/culling/Culler.ts",
+              "optimization/three-js/src/objects/LOD.js"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "группировка",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "batcher and particle buffer",
+            "sources": [
+              "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+              "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "шаг и worker",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "fixed step and worker",
+            "sources": [
+              "optimization/07-fixed-timestep/matter-js/src/core/Runner.js",
+              "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           },
           {
             "term": "подготовка",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "prepare queue",
+            "sources": [
+              "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+              "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts"
+            ],
+            "origin": "existing upstream source / original reference where indicated"
           }
         ],
         "existingReferences": [
           "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
           "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
           "optimization/three-js/src/objects/LOD.js",
-          "optimization/three-js/src/math/Frustum.js"
+          "optimization/three-js/src/math/Frustum.js",
+          "optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts",
+          "optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts",
+          "optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js",
+          "optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts",
+          "optimization/04-culling-lod/pixijs/src/culling/Culler.ts",
+          "optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts",
+          "optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts",
+          "optimization/07-fixed-timestep/matter-js/src/core/Runner.js",
+          "optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts",
+          "optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts"
         ],
         "candidateReferences": []
       },
@@ -16652,7 +17262,9 @@
       "project-examples/material-and-flex-motion.mjs",
       "project-examples/test-material-and-flex-motion.mjs",
       "project-examples/world-and-character-motion.mjs",
-      "project-examples/test-world-and-character-motion.mjs"
+      "project-examples/test-world-and-character-motion.mjs",
+      "project-examples/heat-diffusion.mjs",
+      "project-examples/test-heat-diffusion.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -16748,6 +17360,6 @@
       "F76",
       "F82"
     ],
-    "isolatedAssertions": 50053
+    "isolatedAssertions": 50159
   }
 }

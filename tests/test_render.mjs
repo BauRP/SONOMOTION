@@ -4906,3 +4906,29 @@ function compare(old,now,names){
 }
  console.log('Optimization: '+compare([old_sunsetDetailedCloudMotion,old_radioSpectralMirror,old_cassetteWindowReflections,old_stageBeamFilaments,old_radioLocalConeArcs,old_cassetteMirrorOptics,old_clubMeasuredMembrane,old_radioConeSurface,old_radioMirrorStretchPlan,old_retroHeadlightPair,old_sunsetDriverLocalPulse],[sunsetDetailedCloudMotion,radioSpectralMirror,cassetteWindowReflections,stageBeamFilaments,radioLocalConeArcs,cassetteMirrorOptics,clubMeasuredMembrane,radioConeSurface,radioMirrorStretchPlan,retroHeadlightPair,sunsetDriverLocalPulse],["sunsetDetailedCloudMotion","radioSpectralMirror","cassetteWindowReflections","stageBeamFilaments","radioLocalConeArcs","cassetteMirrorOptics","clubMeasuredMembrane","radioConeSurface","radioMirrorStretchPlan","retroHeadlightPair","sunsetDriverLocalPulse"])+' exact geometry assertions PASS');
 }
+
+// Borrowed spectrum geometry preserves the allocating implementation.
+{
+ const {spectrumLevels,sunsetRefractionDrive,sunsetDisplayBars,sunsetDeckSegments,sunsetDeckIndicators,sunsetSpectralWater,sunsetSeaMotion,sunsetWaterRefraction,sunsetReflectiveWaveEdges,retroHeadlightLocal}=await import('../web/engine.js');
+function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+function old_sunsetDisplayBars(s,x,y,w,h){
+ const step=w/32;
+ return Array.from(spectrumLevels(s,{curve:'soft'},32),(v,i)=>({x:x+step*i,y:y-h*v,height:h*v,width:step*.63,color:i<8?'#ffb051':i<16?'#ef6a79':i<24?'#d872fa':'#73c4ff'}));
+}
+function old_sunsetDeckSegments(s){return Array.from(spectrumLevels(s,{curve:'soft'},24),v=>15*v);}
+function old_sunsetDeckIndicators(s){return Array.from(spectrumLevels(s,{curve:'soft'},5),v=>({v,alpha:.16+.68*v}));}
+function old_sunsetSpectralWater(p,s,t,levels=spectrumLevels(s,{curve:'soft'},12)){return Array.from(levels,(v,i)=>{const z=(i+1)/13,phase=t*(.95+.22*z)+i*.83;return {x:p.cx+p.rx*.35*Math.sin(phase),y:p.top+p.depth*z,span:p.rx*(.08+.35*z)*Math.sqrt(v),bend:p.depth*.015*(1+v)*Math.sin(phase),alpha:.23*v*(.65+.35*Math.cos(phase))};}).filter(q=>q.alpha>0);}
+function old_sunsetSeaMotion(t,s,levels=spectrumLevels(s,{curve:'soft'},24)){return Array.from(levels,(v,i)=>{const f=(i+1)/25,x=180+520*stageHash(i,1,751),y=351+34*f,span=(10+46*f)*(.65+.35*stageHash(i,2,752));return {x:x+Math.sin(t*(.34+.2*f)+i)*16*f,y:y+Math.sin(t*.9+i*.48)*1.5,span,alpha:(.07+.30*v)*(.68+.32*Math.sin(t*.83+i*.78)**2)};});}
+function old_sunsetWaterRefraction(p,t,s,levels=spectrumLevels(s,{curve:'soft'},16)){return Array.from(levels,(v,i)=>{const f=(i+.5)/16,phase=t*(1.05+.35*f)+i*.71;const q=sunsetRefractionDrive(v,s,f);return {shift:p.rx*.035*q*f*Math.sin(phase),stretch:1+.025*q*f*Math.cos(phase)};});}
+function old_sunsetReflectiveWaveEdges(p,s,t,levels=spectrumLevels(s,{curve:'soft'},16)){return Array.from(levels,(v,i)=>{const f=(i+.5)/16,phase=t*1.2+i*.83,y=p.top+p.depth*f,x=p.cx+p.rx*.22*Math.sin(phase),span=p.rx*(.035+.23*f)*Math.sqrt(v);return {x,y,span,alpha:.20*v*(.5+.5*f),bend:p.depth*.008*v*Math.cos(phase)};}).filter(q=>q.alpha>0);}
+function old_retroHeadlightLocal(s,side,flare,b=spectrumLevels(s,{curve:'soft'},2)){const v=b[side===0?0:1];return clamp(flare*(.82+.18*v)+.12*v*(1-flare));}
+function compare(before,after){let count=0;function same(a,b){if(Object.is(a,b))return true;if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const k=Object.keys(a),j=Object.keys(b);return k.length===j.length&&k.every((x,i)=>x===j[i]&&same(a[x],b[x]));}
+for(let k=0;k<48;k++)for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]]){
+const s={bass:k/47,...(k===0?{}:{bands:Float32Array.from({length:64},(_,i)=>k===1?0:k===2?1:k===3?(i%2?NaN:Infinity):((i*13+k*7)%67)/67)})},t=k*.17,p={cx:w*.5,rx:w*.3,top:h*.6,depth:h*.3};
+const cases=[[s,0,0,w,h],[s],[s],[p,s,t],[t,s],[p,t,s],[p,s,t],[s,k%2,k/47]];
+for(let i=0;i<cases.length;i++){const a=before[i](...cases[i]),b=after[i](...cases[i]);if(!same(a,b))throw Error('geometry '+i);count++;after[i](...cases[i]);if(!same(a,b))throw Error('ownership '+i);count++;}
+for(const [i,args,n] of [[3,cases[3],12],[4,cases[4],24],[5,cases[5],16],[6,cases[6],16],[7,cases[7],2]]){const v=Float32Array.from({length:n},(_,j)=>j/n);if(!same(before[i](...args,v),after[i](...args,v)))throw Error('explicit levels '+i);count++;}
+}return count;}
+console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_sunsetDeckSegments,old_sunsetDeckIndicators,old_sunsetSpectralWater,old_sunsetSeaMotion,old_sunsetWaterRefraction,old_sunsetReflectiveWaveEdges,old_retroHeadlightLocal],[sunsetDisplayBars,sunsetDeckSegments,sunsetDeckIndicators,sunsetSpectralWater,sunsetSeaMotion,sunsetWaterRefraction,sunsetReflectiveWaveEdges,retroHeadlightLocal])+' assertions PASS');
+}
