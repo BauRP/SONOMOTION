@@ -5104,3 +5104,15 @@ let count=0;for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])fo
  const s=k===0?{}:{wave:Float64Array.from({length:k===1?1:64},(_,i)=>k===2?NaN:k===3?Infinity:Math.sin(i+k)*1.6)},args=[s,{mirror,waveform:{style,direction,rectified,gain:[1,0,-2,NaN,2,.3,1,4][k],thickness:3}},w,h,'#fff'];assert.deepEqual(capture(a,args,fail),capture(b,args,fail));count++;
 }console.log('Styled wave: '+count+' command comparisons PASS');
 }
+
+ // Electric spectrum must retain exact double-precision geometry and independent public points.
+ {
+  const M=await import('../web/engine.js');
+  for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let k=0;k<68;k++){
+   const s={bass:.5,sub:.2,onset:.1,beat:.9,energy:.3};
+   if(k)s.bands=Array.from({length:k===1?1:64},(_,i)=>k===2?NaN:k===3?Infinity:Math.sin(i+k));
+   const l=M.electricLayout(w,h),p=M.electricPulse(s),levels=Array.from({length:64},(_,i)=>Math.pow(Math.min(1,Math.max(0,Number(s.bands?.[i])||0)),1.15));
+   const expected=Array.from({length:128},(_,i)=>{const a=i/128*(Math.PI*2)-Math.PI/2,top=Math.pow(Math.max(0,-Math.sin(a)),5),envelope=.32+.68*Math.pow(Math.abs(Math.sin(i*2.79+1)),5),spike=levels[i%64]*envelope,r=l.r*(1.025+(.17+.45*top)*spike*(.55+.45*p.ring));return [l.x+Math.cos(a)*r,l.y+Math.sin(a)*r];});
+   const actual=M.electricSpectrum(w,h,s);assert.deepEqual(actual,expected);actual[0][0]=-999;assert.deepEqual(M.electricSpectrum(w,h,s),expected);
+  }
+ }

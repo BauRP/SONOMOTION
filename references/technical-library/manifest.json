@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "d610b38c41ba7213bc0c1c2a7c1a465bd398f025",
+    "baseCommit": "b23513676771bfee8366c2cfd0d5f69a0fca41c9",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 260,
+      "passed": 313,
       "total": 392,
-      "percent": 66.3,
-      "completeGroups": 29
+      "percent": 79.8,
+      "completeGroups": 59
     },
     "optimization": {
       "groups": 10,
@@ -6561,10 +6561,10 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 270,
+      "passed": 323,
       "total": 432,
-      "percent": 62.5,
-      "completeGroups": 29
+      "percent": 74.8,
+      "completeGroups": 59
     },
     "directions": [
       {
@@ -6589,91 +6589,91 @@
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 21,
+        "passed": 24,
         "total": 24,
-        "percent": 87.5,
-        "completeGroups": 4
+        "percent": 100,
+        "completeGroups": 6
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 21,
+        "passed": 24,
         "total": 24,
-        "percent": 87.5,
-        "completeGroups": 4
+        "percent": 100,
+        "completeGroups": 6
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 17,
+        "passed": 24,
         "total": 24,
-        "percent": 70.8,
-        "completeGroups": 2
+        "percent": 100,
+        "completeGroups": 6
       },
       {
         "number": 6,
         "name": "Свет, тени, отражения и цвет",
         "groups": 6,
-        "passed": 21,
+        "passed": 24,
         "total": 24,
-        "percent": 87.5,
-        "completeGroups": 4
+        "percent": 100,
+        "completeGroups": 6
       },
       {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 21,
+        "passed": 28,
         "total": 28,
-        "percent": 75,
-        "completeGroups": 3
+        "percent": 100,
+        "completeGroups": 7
       },
       {
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 19,
+        "passed": 20,
         "total": 32,
-        "percent": 59.4,
-        "completeGroups": 1
+        "percent": 62.5,
+        "completeGroups": 2
       },
       {
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 17,
+        "passed": 22,
         "total": 28,
-        "percent": 60.7,
-        "completeGroups": 1
+        "percent": 78.6,
+        "completeGroups": 4
       },
       {
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 14,
+        "passed": 20,
         "total": 20,
-        "percent": 70,
-        "completeGroups": 2
+        "percent": 100,
+        "completeGroups": 5
       },
       {
         "number": 11,
         "name": "Камера, стилизация и переходы",
         "groups": 6,
-        "passed": 14,
+        "passed": 24,
         "total": 24,
-        "percent": 58.3,
-        "completeGroups": 1
+        "percent": 100,
+        "completeGroups": 6
       },
       {
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 52,
+        "passed": 60,
         "total": 100,
-        "percent": 52,
-        "completeGroups": 1
+        "percent": 60,
+        "completeGroups": 5
       },
       {
         "number": 13,
@@ -7111,10 +7111,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
           "project-examples/animation-and-materials.mjs",
@@ -7122,7 +7122,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F09",
@@ -7177,18 +7177,19 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js",
           "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js",
           "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F12",
@@ -7265,10 +7266,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../effect-animation/air/dust/README.md",
           "project-examples/animation-and-materials.mjs",
@@ -7276,7 +7277,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F16",
@@ -7330,19 +7331,20 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js",
           "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js",
           "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js",
           "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F19",
@@ -7398,17 +7400,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/underwater/three-js/examples/webgpu_caustics.html",
           "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
-          "project-examples/physical-motion.mjs"
+          "project-examples/physical-motion.mjs",
+          "project-examples/SURFACE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F22",
@@ -7418,10 +7421,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
@@ -7430,7 +7433,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F23",
@@ -7439,16 +7442,17 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F24",
@@ -7457,19 +7461,20 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
           "energy/lava/three-js/examples/webgl_shader_lava.html",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F25",
@@ -7525,10 +7530,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../effect-animation/light-and-stars/light-spots/README.md",
           "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
@@ -7538,7 +7543,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F28",
@@ -7569,20 +7574,21 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
           "materials/environment-maps/three-js/examples/webgl_materials_envmaps.html",
           "shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js",
           "shaders/reflection/three-js/examples/jsm/objects/Reflector.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F30",
@@ -7614,16 +7620,17 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../effect-animation/shared/README.md",
-          "project-examples/motion-geometry.mjs"
+          "project-examples/motion-geometry.mjs",
+          "project-examples/SPATIAL-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F32",
@@ -7701,10 +7708,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
@@ -7714,7 +7721,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F36",
@@ -7723,17 +7730,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/test-geometry-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F37",
@@ -7742,17 +7750,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "environment/interiors/three-js/examples/webgl_mirror.html",
           "geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/test-geometry-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F38",
@@ -7853,10 +7862,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
@@ -7866,7 +7875,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F44",
@@ -7915,18 +7924,19 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
           "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html",
-          "project-examples/physical-motion.mjs"
+          "project-examples/physical-motion.mjs",
+          "project-examples/test-surface-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F47",
@@ -7961,10 +7971,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
           "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
@@ -7974,7 +7984,7 @@
           "project-examples/test-material-raster.mjs",
           "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F49",
@@ -8001,11 +8011,11 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
           "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
@@ -8019,9 +8029,10 @@
           "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
           "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
           "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
-          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js",
+          "project-examples/test-surface-acceptance.mjs"
         ],
-        "remaining": "Все 7 типов карт сопоставлены с материалом и исполняющими GLSL-фрагментами; полный автономный комплект зависимостей и проверка не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F51",
@@ -8091,17 +8102,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
           "environment/interiors/three-js/examples/webgl_mirror.html",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/test-world-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F55",
@@ -8110,18 +8122,19 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
           "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
           "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/test-world-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F56",
@@ -8130,19 +8143,20 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
           "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
           "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F57",
@@ -8174,16 +8188,17 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js",
-          "project-examples/motion-geometry.mjs"
+          "project-examples/motion-geometry.mjs",
+          "project-examples/SPATIAL-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F59",
@@ -8192,17 +8207,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
           "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
-          "project-examples/physical-motion.mjs"
+          "project-examples/physical-motion.mjs",
+          "project-examples/test-surface-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F60",
@@ -8211,16 +8227,19 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/ART-KIT.md",
+          "project-examples/art-kit.mjs",
+          "project-examples/test-art-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F61",
@@ -8229,18 +8248,19 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
           "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
           "shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/ATMOSPHERE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F62",
@@ -8249,17 +8269,20 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
           "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/ART-KIT.md",
+          "project-examples/art-kit.mjs",
+          "project-examples/test-art-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F63",
@@ -8697,17 +8720,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html",
           "geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js",
-          "project-examples/flow-and-forms.mjs"
+          "project-examples/flow-and-forms.mjs",
+          "project-examples/test-geometry-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F86",
@@ -8716,17 +8740,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "animation/smooth-motion/tween-js/src/Easing.ts",
           "animation/smooth-motion/tween-js/src/Interpolation.ts",
-          "project-examples/flow-and-forms.mjs"
+          "project-examples/flow-and-forms.mjs",
+          "project-examples/test-geometry-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F87",
@@ -8735,17 +8760,18 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
-          "project-examples/flow-and-forms.mjs"
+          "project-examples/flow-and-forms.mjs",
+          "project-examples/test-digital-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "F88",
@@ -8754,18 +8780,19 @@
         "checkpoints": [
           true,
           true,
-          false,
-          false
+          true,
+          true
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
           "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/test-music-forms-acceptance.mjs"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Справочный комплект принят; интеграция и художественная приёмка конкретной сцены отдельно."
       },
       {
         "id": "O01",
@@ -8813,7 +8840,8 @@
           "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage",
           "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays",
           "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
-          "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены."
+          "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
+          "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -8949,7 +8977,8 @@
           "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage",
           "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays",
           "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
-          "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены."
+          "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
+          "web/engine.js: electricSpectrum — эксклюзивный Float64Array(64), пул до двух буферов, возврат finally; 544 точных сравнений и проверки независимости результата V8 PASS; FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -8971,7 +9000,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 1.6,
+    "cycleIncrementPercentagePoints": 0.5,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -17542,7 +17571,31 @@
       "project-examples/test-visual-raster.mjs",
       "project-examples/test-visual-acceptance.mjs",
       "project-examples/material-raster.mjs",
-      "project-examples/test-material-raster.mjs"
+      "project-examples/test-material-raster.mjs",
+      "project-examples/art-kit.mjs",
+      "project-examples/atmosphere-raster.mjs",
+      "project-examples/digital-kit.mjs",
+      "project-examples/geometry-kit.mjs",
+      "project-examples/music-forms-kit.mjs",
+      "project-examples/spatial-raster.mjs",
+      "project-examples/surface-raster.mjs",
+      "project-examples/test-art-kit.mjs",
+      "project-examples/test-atmosphere-raster.mjs",
+      "project-examples/test-digital-acceptance.mjs",
+      "project-examples/test-digital-kit.mjs",
+      "project-examples/test-geometry-acceptance.mjs",
+      "project-examples/test-geometry-kit.mjs",
+      "project-examples/test-material-atmosphere-acceptance.mjs",
+      "project-examples/test-music-forms-acceptance.mjs",
+      "project-examples/test-music-forms-kit.mjs",
+      "project-examples/test-spatial-acceptance.mjs",
+      "project-examples/test-spatial-raster.mjs",
+      "project-examples/test-surface-acceptance.mjs",
+      "project-examples/test-surface-raster.mjs",
+      "project-examples/test-world-acceptance.mjs",
+      "project-examples/test-world-kit.mjs",
+      "project-examples/world-kit.mjs",
+      "project-examples/test-art-acceptance.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17638,6 +17691,17 @@
       "F76",
       "F82"
     ],
-    "isolatedAssertions": 109362
+    "isolatedAssertions": 109362,
+    "latestAcceptance": {
+      "groups": [
+        "F60",
+        "F62"
+      ],
+      "test": "project-examples/test-art-acceptance.mjs",
+      "assertions": 169028,
+      "baselineAssertions": 100276,
+      "environment": "isolated V8; same test body, no native raster",
+      "status": "PASS"
+    }
   }
 }

@@ -21,7 +21,7 @@ export function illustrate(mode,frame,w,h,t,{frames=[],fps=12,seed=1}={}){
  }return out;
 }
 function path(p){if(!Array.isArray(p)||p.length<1||p.length>4096||!Array.from(p).every(v=>Array.isArray(v)&&v.length===2&&Array.from(v).every(x=>Number.isFinite(x)&&Math.abs(x)<=16)))throw RangeError('glyph path');}
-function partial(p,u){const lens=[];let total=0;for(let i=1;i<p.length;i++){total+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);lens.push(total);}const out=[p[0].slice()];if(u<=0)return out;if(u>=1)return p.map(v=>v.slice());const goal=u*total;for(let i=1;i<p.length;i++){if(lens[i-1]<=goal)out.push(p[i].slice());else{const prev=i>1?lens[i-2]:0,k=(goal-prev)/(lens[i-1]-prev);out.push(p[i-1].map((v,j)=>v+(p[i][j]-v)*k));break;}}return out;}
+function partial(p,u){const lens=[];let total=0;for(let i=1;i<p.length;i++){total+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);lens.push(total);}const out=[p[0].slice()];if(u<=0)return out;if(u>=1)return p.map(v=>v.slice());const goal=u*total;for(let i=1;i<p.length;i++){if(lens[i-1]<=goal)out.push(p[i].slice());else{const prev=i>1?lens[i-2]:0;if(goal>prev){const k=(goal-prev)/(lens[i-1]-prev);out.push(p[i-1].map((v,j)=>v+(p[i][j]-v)*k));}break;}}return out;}
 // Each glyph has a real polyline, optional explicit syllable timing, and its own pose.
 export function textGeometry(mode,glyphs,t,{start=0,end=1,beat=0,depth=.04}={}){
  time(t);if(!artModes.F62.includes(mode)||!Array.isArray(glyphs)||glyphs.length<1||glyphs.length>128||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>1e6||!Number.isFinite(beat)||beat<0||beat>1||!Number.isFinite(depth)||depth<0||depth>1)throw RangeError('text inputs');
