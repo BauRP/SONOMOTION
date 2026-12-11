@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 60 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 416/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 65 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 478/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -955,18 +955,18 @@ F50 и 60 групп оригинальных примеров имеют пол
 
 ## F64 Воздух
 
-Сохранённые материалы: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js).
+Сохранённые материалы: [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
-- ветер: не сопоставлен.
-- порывы: не сопоставлен.
-- сквозняки: не сопоставлен.
-- вихри: не сопоставлен.
-- смерчи: не сопоставлен.
-- торнадо: не сопоставлен.
-- воздушные струи: не сопоставлен.
-- завихрения: не сопоставлен.
-- восходящие потоки: не сопоставлен.
-- ударные волны: не сопоставлен.
+- ветер: сопоставлен — air / wind; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- порывы: сопоставлен — air / gust; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- сквозняки: сопоставлен — air / draft; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- вихри: сопоставлен — air / eddy; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- смерчи: сопоставлен — air / whirl; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- торнадо: сопоставлен — air / tornado; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- воздушные струи: сопоставлен — air / jet; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- завихрения: сопоставлен — air / turbulence; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- восходящие потоки: сопоставлен — air / updraft; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- ударные волны: сопоставлен — air / shock; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
 ## F65 Атмосфера
 
@@ -988,22 +988,22 @@ F50 и 60 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [Water2.js](physics/water-flow/three-js/examples/jsm/objects/Water2.js).
 
-Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js).
+Сохранённые материалы: [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
-- капли: не сопоставлен.
-- струи: не сопоставлен.
-- ручьи: не сопоставлен.
-- водопады: не сопоставлен.
-- фонтаны: не сопоставлен.
-- гейзеры: не сопоставлен.
-- водовороты: не сопоставлен.
-- воронки: не сопоставлен.
-- рябь: не сопоставлен.
-- зыбь: не сопоставлен.
-- прибой: не сопоставлен.
-- буруны: не сопоставлен.
-- пена: не сопоставлен.
-- пузыри: не сопоставлен.
+- капли: сопоставлен — liquid / drop; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- струи: сопоставлен — liquid / jet; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- ручьи: сопоставлен — liquid / stream; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- водопады: сопоставлен — liquid / waterfall; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- фонтаны: сопоставлен — liquid / fountain; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- гейзеры: сопоставлен — liquid / geyser; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- водовороты: сопоставлен — liquid / whirlpool; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- воронки: сопоставлен — liquid / funnel; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- рябь: сопоставлен — liquid / ripple; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- зыбь: сопоставлен — liquid / swell; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- прибой: сопоставлен — liquid / surf; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- буруны: сопоставлен — liquid / breaker; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- пена: сопоставлен — liquid / foam; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- пузыри: сопоставлен — liquid / bubble; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
 ## F67 Густые вещества
 
@@ -1314,60 +1314,60 @@ F50 и 60 групп оригинальных примеров имеют пол
 
 Кандидаты для изучения: [Cylindrical.js](motion-math/cylindrical/three-js/src/math/Cylindrical.js), [TubeGeometry.js](procedural-generation/tube/three-js/src/geometries/TubeGeometry.js), [TorusKnotGeometry.js](procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js), [PolyhedronGeometry.js](geometry/polyhedra/three-js/src/geometries/PolyhedronGeometry.js), [TorusGeometry.js](geometry/torus/three-js/src/geometries/TorusGeometry.js), [RingGeometry.js](geometry/ring/three-js/src/geometries/RingGeometry.js), [LatheGeometry.js](geometry/lathe/three-js/src/geometries/LatheGeometry.js), [SphereGeometry.js](geometry/sphere/three-js/src/geometries/SphereGeometry.js), [WireframeGeometry.js](geometry/wireframe/three-js/src/geometries/WireframeGeometry.js).
 
-Сохранённые материалы: [webgl_geometry_extrude_shapes.html](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html), [VolumeShader.js](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js).
+Сохранённые материалы: [webgl_geometry_extrude_shapes.html](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html), [VolumeShader.js](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
-- торы: не сопоставлен.
-- сферы: не сопоставлен.
-- многогранники: не сопоставлен.
-- каркасы: не сопоставлен.
-- решётки: не сопоставлен.
-- соты: не сопоставлен.
-- тоннели: не сопоставлен.
-- воронки: не сопоставлен.
-- двойные спирали: не сопоставлен.
-- узлы: не сопоставлен.
-- ленты Мёбиуса: не сопоставлен.
-- сливающиеся капли: не сопоставлен.
+- торы: сопоставлен — volume / torus; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- сферы: сопоставлен — volume / sphere; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- многогранники: сопоставлен — volume / polyhedron; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- каркасы: сопоставлен — volume / wireframe; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- решётки: сопоставлен — volume / lattice; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- соты: сопоставлен — volume / honeycomb; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- тоннели: сопоставлен — volume / tunnel; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- воронки: сопоставлен — volume / funnel; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- двойные спирали: сопоставлен — volume / doubleHelix; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- узлы: сопоставлен — volume / knot; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- ленты Мёбиуса: сопоставлен — volume / mobius; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- сливающиеся капли: сопоставлен — mergedDrops / signed distance; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
 ## F86 Движения форм
 
 Кандидаты для изучения: [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [Interpolant.js](motion-math/interpolant/three-js/src/math/Interpolant.js), [sketch.js](animation/cell-division/coding-train/CodingChallenges/CC_006_Mitosis/P5/sketch.js).
 
-Сохранённые материалы: [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts).
+Сохранённые материалы: [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
-- пульсация: не сопоставлен.
-- вибрация: не сопоставлен.
-- колебание: не сопоставлен.
-- вращение: не сопоставлен.
-- прецессия: не сопоставлен.
-- скручивание: не сопоставлен.
-- изгиб: не сопоставлен.
-- сжатие: не сопоставлен.
-- растяжение: не сопоставлен.
-- раскачивание: не сопоставлен.
-- отскок: не сопоставлен.
-- дробление: не сопоставлен.
-- слияние: не сопоставлен.
-- распад: не сопоставлен.
-- сборка: не сопоставлен.
+- пульсация: сопоставлен — deform / pulse; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- вибрация: сопоставлен — deform / vibrate; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- колебание: сопоставлен — deform / oscillate; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- вращение: сопоставлен — deform / rotate; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- прецессия: сопоставлен — deform / precess; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- скручивание: сопоставлен — deform / twist; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- изгиб: сопоставлен — deform / bend; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- сжатие: сопоставлен — deform / compress; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- растяжение: сопоставлен — deform / stretch; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- раскачивание: сопоставлен — deform / sway; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- отскок: сопоставлен — deform / bounce; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- дробление: сопоставлен — deform / fragment; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- слияние: сопоставлен — deform / merge; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- распад: сопоставлен — deform / dissolve; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- сборка: сопоставлен — deform / assemble; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
 ## F87 Цифровая графика
 
 Кандидаты для изучения: [SobelOperatorShader.js](camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js), [AfterimageShader.js](shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js), [RenderPixelatedPass.js](shaders/pixelation/three-js/examples/jsm/postprocessing/RenderPixelatedPass.js).
 
-Сохранённые материалы: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js).
+Сохранённые материалы: [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
-- воксели: не сопоставлен.
-- облака точек: не сопоставлен.
-- пиксельные потоки: не сопоставлен.
-- голограммы: не сопоставлен.
-- линии сканирования: не сопоставлен.
-- глитчи: не сопоставлен.
-- цифровая мозаика: не сопоставлен.
-- контурные волны: не сопоставлен.
-- бегущие штрихи: не сопоставлен.
-- шлейфы: не сопоставлен.
-- послеследы: не сопоставлен.
+- воксели: сопоставлен — digital / voxel; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- облака точек: сопоставлен — digital / pointCloud; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- пиксельные потоки: сопоставлен — digital / pixelFlow; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- голограммы: сопоставлен — digital / hologram; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- линии сканирования: сопоставлен — digital / scanlines; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- глитчи: сопоставлен — digital / glitch; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- цифровая мозаика: сопоставлен — digital / mosaic; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- контурные волны: сопоставлен — digital / contour; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- бегущие штрихи: сопоставлен — digital / streak; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- шлейфы: сопоставлен — digital / trail; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
+- послеследы: сопоставлен — digital / afterimage; [flow-and-forms.mjs](project-examples/flow-and-forms.mjs).
 
 ## F88 Музыкальные формы
 

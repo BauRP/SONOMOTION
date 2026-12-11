@@ -4827,3 +4827,16 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  withGlitchFieldScratch(s=>{assert.equal(s,outer);assert(s.batches.every(b=>b.length===0));assert(s.sums.every(v=>v===0));});
  console.log('Optimization: Glitch field scratch PASS');
 }
+
+// Stage spectrum scratch: compare to independently owned spectrum arrays.
+{
+ const {stageWaveLobes,stageIndependentLamp,stageLampPose,spectrumLevels}=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const level of [0,.03,.5,1]){
+ const s={bass:level,mid:level,high:level,rms:level,beat:0,bands:Array.from({length:64},(_,i)=>level*i/63)};
+ const pts=Array.from({length:33},(_,i)=>[i,Math.sin(i)]),bands=spectrumLevels(s,{curve:'soft'},64);
+ const expected=pts.slice(0,-1).flatMap((a,i)=>{const v=bands[Math.min(63,Math.floor(i*64/(pts.length-1)))];return v<=.008?[]:[{a,b:pts[i+1],alpha:.32*v,width:Math.max(.6,Math.min(w,h)*(.0012+.0022*v))}];});
+ assert.deepEqual(stageWaveLobes(s,w,h,pts),expected);
+ const lamps=spectrumLevels(s,{curve:'soft'},2);
+ for(const side of [-1,1]){const p=stageLampPose(w,h,1,s,side),v=lamps[side<0?0:1];assert.deepEqual(stageIndependentLamp(w,h,1,s,side),{...p,power:Math.max(0,Math.min(1,p.power+.22*v*(1-p.power))),spread:p.spread*(1+.12*v)});}
+ }
+}
