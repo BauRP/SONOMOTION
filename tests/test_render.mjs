@@ -5003,3 +5003,21 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   });
  }
 }
+
+ // Halo: both spectral halves remain independent for both optical passes.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<67;j++){
+  const s=M.emptySignal();if(j===0)delete s.bands;else if(j===1)s.bands.fill(NaN);else if(j===2)s.bands.fill(0);else{s.bands.fill(0);s.bands[j-3]=.83;}
+  const l=M.haloSpectrum(s,-1),r=M.haloSpectrum(s,1);
+  M.withHaloSpectrum(s,-1,a=>M.withHaloSpectrum(s,1,b=>{
+   for(const k of Object.keys(l)){assert.deepEqual(a[k],l[k]);assert.deepEqual(b[k],r[k]);assert.notEqual(a[k],b[k]);}
+   assert.deepEqual(M.haloTickPlan(w,h,-1,a.lines,.4),M.haloTickPlan(w,h,-1,l.lines,.4));
+   assert.deepEqual(M.haloTickPlan(w,h,1,b.lines,.4),M.haloTickPlan(w,h,1,r.lines,.4));
+   M.withHaloSpectrum(s,-1,c=>{for(const k of Object.keys(l)){assert.notEqual(c[k],a[k]);assert.notEqual(c[k],b[k]);assert.deepEqual(c[k],l[k]);}});
+   assert.deepEqual(a,l);assert.deepEqual(b,r);
+  }));
+  assert.throws(()=>M.withHaloSpectrum(s,-1,()=>{throw Error('sentinel')}),/sentinel/);
+  M.withHaloSpectrum(s,-1,c=>assert.deepEqual(c,l));
+ }
+}

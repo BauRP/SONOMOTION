@@ -4027,7 +4027,10 @@
       "details": "раскалённые угли, красные прожилки в золе, тлеющий край бумаги, летящие угольки, осыпающийся пепел, дрожание воздуха над огнём.",
       "previous": [],
       "sources": [
-        "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+        "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -4314,7 +4317,10 @@
         "../effect-animation/air/dust/README.md"
       ],
       "sources": [
-        "../effect-animation/air/dust/README.md"
+        "../effect-animation/air/dust/README.md",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -4536,7 +4542,10 @@
       "previous": [],
       "sources": [
         "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
-        "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+        "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -4671,7 +4680,10 @@
       "sources": [
         "../effect-animation/light-and-stars/light-spots/README.md",
         "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
-        "shaders/outline/three-js/examples/webgl_postprocessing_outline.html"
+        "shaders/outline/three-js/examples/webgl_postprocessing_outline.html",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -5024,7 +5036,10 @@
       "sources": [
         "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
         "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
-        "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
+        "geometry/particle-waves/three-js/examples/webgl_points_waves.html",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -5132,7 +5147,10 @@
       "sources": [
         "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
         "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
-        "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html"
+        "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -5325,7 +5343,10 @@
       "sources": [
         "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
         "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
-        "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html"
+        "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html",
+        "project-examples/material-raster.mjs",
+        "project-examples/test-material-raster.mjs",
+        "project-examples/MATERIAL-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -6266,7 +6287,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены. O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -6274,7 +6295,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster). Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O02/O05: haloLight — исключён временный объект haloTickCore на световой штрих. Координаты, порядок Canvas-команд, прозрачность и публичная функция сохранены. 40000 точных сравнений координат V8 PASS; нативный рендер/FPS не измерены, полный этап не закрыт. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены. O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -6450,7 +6471,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены. O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -6458,7 +6479,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. Дополнительно: web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. Дополнительно: O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. Дополнительно: O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен. Дополнительно: O02/O09: glitchField теперь заимствует 128-элементный Float32Array через существующий withSpectrumLevels; повторное использование вместо нового спектра на каждый кадр. Вся обработка обоих слоёв синхронна в callback, возврат буфера при исключении, public spectrumLevels без изменений. Формулы/порядок отрисовки сохранены; нативный рендер и FPS не подтверждены. Дополнительно: O02/O09: glitchField теперь повторно использует до 15 записей частицы/эллипса, 3 массива групп и два Float64Array по 127 значений вместо их создания на каждый кадр. Один сохранённый scratch, эксклюзивное заимствование, сброс групп/сумм в finally; вложенный вызов получает отдельный экземпляр. Все используемые свойства частиц перезаписываются штатными функциями. 57862 точных сравнений/проверок жизненного цикла PASS в V8; нативный рендер/FPS и полный метод не подтверждены. Дополнительно: O02/O09: stageWaveLobes и stageIndependentLamp заимствуют существующие спектральные буферы 64 и 2 ячейки вместо новых Float32Array при каждом вызове. Результаты геометрии независимы от буфера. 576 точных сравнений старой/новой функции с имитацией спектра PASS; штатная регрессия добавлена, полный CI и FPS не подтверждены. Дополнительно: O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт. O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены. O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены. O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены. O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -6503,14 +6524,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+    "lastCycle": "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "da9a87d5e2e034bc51ba1830ee77dfd1ab4c260a",
+    "baseCommit": "d610b38c41ba7213bc0c1c2a7c1a465bd398f025",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6526,9 +6547,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 253,
+      "passed": 260,
       "total": 392,
-      "percent": 64.5,
+      "percent": 66.3,
       "completeGroups": 29
     },
     "optimization": {
@@ -6540,9 +6561,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 263,
+      "passed": 270,
       "total": 432,
-      "percent": 60.9,
+      "percent": 62.5,
       "completeGroups": 29
     },
     "directions": [
@@ -6568,63 +6589,63 @@
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 20,
+        "passed": 21,
         "total": 24,
-        "percent": 83.3,
+        "percent": 87.5,
         "completeGroups": 4
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 20,
+        "passed": 21,
         "total": 24,
-        "percent": 83.3,
+        "percent": 87.5,
         "completeGroups": 4
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 16,
+        "passed": 17,
         "total": 24,
-        "percent": 66.7,
+        "percent": 70.8,
         "completeGroups": 2
       },
       {
         "number": 6,
         "name": "Свет, тени, отражения и цвет",
         "groups": 6,
-        "passed": 20,
+        "passed": 21,
         "total": 24,
-        "percent": 83.3,
+        "percent": 87.5,
         "completeGroups": 4
       },
       {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 20,
+        "passed": 21,
         "total": 28,
-        "percent": 71.4,
+        "percent": 75,
         "completeGroups": 3
       },
       {
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 18,
+        "passed": 19,
         "total": 32,
-        "percent": 56.3,
+        "percent": 59.4,
         "completeGroups": 1
       },
       {
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 16,
+        "passed": 17,
         "total": 28,
-        "percent": 57.1,
+        "percent": 60.7,
         "completeGroups": 1
       },
       {
@@ -7089,16 +7110,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F09",
@@ -7240,16 +7264,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../effect-animation/air/dust/README.md",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F16",
@@ -7390,17 +7417,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F23",
@@ -7494,18 +7524,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../effect-animation/light-and-stars/light-spots/README.md",
           "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
           "shaders/outline/three-js/examples/webgl_postprocessing_outline.html",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F28",
@@ -7667,18 +7700,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
           "geometry/particle-waves/three-js/examples/webgl_points_waves.html",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F36",
@@ -7816,18 +7852,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
           "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F44",
@@ -7921,18 +7960,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
           "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
           "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html",
-          "project-examples/animation-and-materials.mjs"
+          "project-examples/animation-and-materials.mjs",
+          "project-examples/material-raster.mjs",
+          "project-examples/test-material-raster.mjs",
+          "project-examples/MATERIAL-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, расширенная приёмка остаётся."
       },
       {
         "id": "F49",
@@ -8770,7 +8812,8 @@
           "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены.",
           "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage",
           "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays",
-          "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены."
+          "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+          "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -8905,7 +8948,8 @@
           "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены.",
           "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage",
           "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays",
-          "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены."
+          "O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены.",
+          "O02/O09: «Неоновое кольцо» заимствует спектры обеих половин (12/34/24/22) через scoped callback на два прохода света; каждый размер сохраняет один буфер, вложенные половины независимы. 5628 адресных V8 сравнений PASS: четыре формата, тишина, некорректный и одиночный спектр, геометрия, вложенность, исключения. Полный нативный рендер и FPS не измерены."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -8927,7 +8971,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 1.4,
+    "cycleIncrementPercentagePoints": 1.6,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -17496,7 +17540,9 @@
       "project-examples/test-motion-acceptance.mjs",
       "project-examples/visual-raster.mjs",
       "project-examples/test-visual-raster.mjs",
-      "project-examples/test-visual-acceptance.mjs"
+      "project-examples/test-visual-acceptance.mjs",
+      "project-examples/material-raster.mjs",
+      "project-examples/test-material-raster.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17592,6 +17638,6 @@
       "F76",
       "F82"
     ],
-    "isolatedAssertions": 108154
+    "isolatedAssertions": 109362
   }
 }

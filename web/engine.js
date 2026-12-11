@@ -5768,6 +5768,15 @@ export function haloSpectrum(s,side){
  const band=side<0?[0,31]:[32,63];
  return {arcs:spectrumLevels(s,{band,curve:'soft'},12),lines:spectrumLevels(s,{band,curve:'soft'},34),sparks:spectrumLevels(s,{band,curve:'soft'},24),edges:spectrumLevels(s,{band,curve:'soft',direction:'reverse'},22)};
 }
+// Keep both halves live for the two light passes, without exposing scratch buffers
+// outside the synchronous callback. The public haloSpectrum still owns its data.
+export function withHaloSpectrum(s,side,visit){
+ const band=side<0?[0,31]:[32,63],opts={band,curve:'soft'};
+ return withSpectrumLevels(s,opts,12,false,arcs=>
+  withSpectrumLevels(s,opts,34,false,lines=>
+   withSpectrumLevels(s,opts,24,false,sparks=>
+    withSpectrumLevels(s,{...opts,direction:'reverse'},22,false,edges=>visit({arcs,lines,sparks,edges})))));
+}
 // Radial ticks originate on the ring; cap travel before the visible frame edge.
 export function haloRadialTick(w,h,side,j,v,accent){
  const {cx,cy,r}=haloLayout(w,h),mid=side*Math.PI/2,a=mid-1.31+2.62*j/47;
@@ -5935,10 +5944,12 @@ function halo(c,w,h,s,t,m,img){
  rect(c,0,0,w,h,'#07151f');c.save();c.translate(cx,cy);c.rotate(q.tilt*Math.sin(t*7.3));c.scale(q.zoom,q.zoom);c.translate(-cx,-cy);c.drawImage(art,0,0,w,h);
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.48*q.flash;glow(c,cx,cy,r*2.1,'#428cb6a0');c.restore();
  const {width:lw,height:lh}=haloLightBufferSize(w,h),layer=haloSurface(c,socialShape(w,h)|| (portrait?'light-p':'light-l'),lw,lh),g=layer.getContext('2d');
- const spectra=[haloSpectrum(s,-1),haloSpectrum(s,1)],tickPlans=[-1,1].map((side,i)=>haloTickPlan(w,h,side,spectra[i].lines,q.flash));
+ withHaloSpectrum(s,-1,left=>withHaloSpectrum(s,1,right=>{
+ const spectra=[left,right],tickPlans=[-1,1].map((side,i)=>haloTickPlan(w,h,side,spectra[i].lines,q.flash));
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,lw,lh);g.save();g.scale(lw/w,lh/h);haloLight(g,w,h,s,q,spectra,tickPlans,t);g.restore();
  c.save();c.globalCompositeOperation='screen';c.filter='blur('+Math.max(2,r*.061)+'px)';c.globalAlpha=.32+.68*q.flash;c.drawImage(layer,0,0,w,h);
  c.filter='blur('+Math.max(1,r*.018)+'px)';c.globalAlpha=.30+.58*q.flash;c.drawImage(layer,0,0,w,h);c.restore();haloLight(c,w,h,s,q,spectra,tickPlans,t);
+ }));
  for(const side of [-1,1])for(let j=0;j<35;j++){const f=j/34,x=cx+side*r*(.25+.75*f);c.save();c.globalAlpha=.08+.24*f+.30*q.flash;circle(c,x,cy,Math.max(.45,r*.0025*f),'#e2faff');c.restore();}
  const coverGradient=c.createRadialGradient(cx-ir*.28,iy-ir*.36,0,cx,iy,ir);coverGradient.addColorStop(0,'#344c5d');coverGradient.addColorStop(1,'#142936');
  circle(c,cx,iy,ir,coverGradient,'#f1faff',Math.max(1.6,r*.006));
