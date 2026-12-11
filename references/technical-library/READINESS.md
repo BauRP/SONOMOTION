@@ -1,6 +1,6 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 54,9% (237/432), +3,9 п.п.; библиотека №1–12 57,9% (227/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 56,7% (245/432), +1,9 п.п.; библиотека №1–12 59,9% (235/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
 
 Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.
 
@@ -42,6 +42,10 @@
 - F01/F02/F03/F04/F07/F09/F12/F13/F14/F17/F19/F28/F30/F33/F45 75→100%: полная справочная приёмка 94 режимов, 1885 новых утверждений, прежние 6278 и 1473 PASS. Исправлен RGB при округлении альфы в ноль. F10/F63 50→75%: [самостоятельный комплект](project-examples/SCENE-KIT.md), 14 режимов, 261 утверждение PASS; расширенная приёмка остаётся. Не runtime, не готовые художественные сцены.
 - O02/O09: scoped спектры 24/23/9 в отрисовке воды Sunset, стоечных индикаторов Club и пальм Miami. 1152 точных сравнений старых/новых участков с имитацией команд, включая вложенные заимствования, V8 PASS; синтаксис движка PASS, штатная регрессия добавлена. Не нативный рендер, FPS не измерен; №13 остаётся 25% до полного объёма метода. «Один среди толпы» не менялся. Установщик последним. Далее D05, остальные комплекты и №13 параллельно. Ещё не всё сделано.
 
+- Все 13 направлений 56,7% (245/432), +1,9 п.п.; библиотека №1–12 59,9% (235/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0. 17 полностью принятых справочных групп, 764/767 соответствий; D05 остаются реальные руки/пальцы, мимика, ракурсы.
+- F05/F06/F16/F20/F26/F84 50→75%: [самостоятельный комплект](project-examples/MOTION-KIT.md), 45 режимов, 779 утверждений V8 PASS: музыкальные фразы, техника, ветер, жидкости, сценический свет (стробоскоп выключен по умолчанию), узоры. F10/F63 75→100%: 476 дополнительных утверждений V8 PASS, исправлена асимметрия округления петли, прежние 261 PASS. Не runtime, не готовые художественные сцены.
+- O02/O09: scoped спектр деревьев и отражений, облаков и воды Sunset (12/16/24 и число деревьев); 1536 точных сравнений старых/новых участков с имитацией команд, включая вложенные заимствования, V8 PASS; синтаксис движка PASS, штатная регрессия добавлена. FPS и нативный рендер не измерены; №13 остаётся 25% до полного объёма метода. «Один среди толпы» не менялся. Предыдущий CI 48728248997 queued на момент проверки; новый CI отдельно. Установщик последним. Далее D05, остальные комплекты и №13 параллельно. Ещё не всё сделано.
+
 ## Шкала библиотеки №1–12
 
 1. +25 п.п. — Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).
@@ -61,17 +65,17 @@
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
 | 1 | Десять основных направлений | 19/40 | 47,5% | +0,0 п.п. |
-| 2 | Музыка и эквалайзеры | 20/24 | 83,3% | +16,7 п.п. |
-| 3 | Огонь, электричество и энергия | 19/24 | 79,2% | +16,7 п.п. |
-| 4 | Дым, воздух и погода | 18/24 | 75,0% | +12,5 п.п. |
-| 5 | Вода, лёд, жидкости и краски | 14/24 | 58,3% | +4,2 п.п. |
-| 6 | Свет, тени, отражения и цвет | 16/24 | 66,7% | +8,3 п.п. |
-| 7 | Частицы и абстрактная графика | 16/28 | 57,1% | +3,6 п.п. |
-| 8 | Люди, животные и природа | 18/32 | 56,3% | +3,1 п.п. |
+| 2 | Музыка и эквалайзеры | 22/24 | 91,7% | +8,3 п.п. |
+| 3 | Огонь, электричество и энергия | 20/24 | 83,3% | +4,2 п.п. |
+| 4 | Дым, воздух и погода | 19/24 | 79,2% | +4,2 п.п. |
+| 5 | Вода, лёд, жидкости и краски | 15/24 | 62,5% | +4,2 п.п. |
+| 6 | Свет, тени, отражения и цвет | 17/24 | 70,8% | +4,2 п.п. |
+| 7 | Частицы и абстрактная графика | 16/28 | 57,1% | +0,0 п.п. |
+| 8 | Люди, животные и природа | 18/32 | 56,3% | +0,0 п.п. |
 | 9 | Материалы и 3D-объекты | 14/28 | 50,0% | +0,0 п.п. |
 | 10 | Окружение, транспорт и космос | 10/20 | 50,0% | +0,0 п.п. |
-| 11 | Камера, стилизация и переходы | 13/24 | 54,2% | +4,2 п.п. |
-| 12 | Дополнительные тематические группы | 50/100 | 50,0% | +0,0 п.п. |
+| 11 | Камера, стилизация и переходы | 14/24 | 58,3% | +4,2 п.п. |
+| 12 | Дополнительные тематические группы | 51/100 | 51,0% | +1,0 п.п. |
 | 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +0,0 п.п. |
 
 ## №13 — каждый метод
@@ -118,28 +122,28 @@
 | F02 | Звуковые волны | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F03 | Реакция на удар | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F04 | Реакция на частоты | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
-| F05 | Реакция на музыкальную фразу | 2/4 | 50% | [Оригинальный пример](project-examples/environment-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
-| F06 | Музыкальная техника | 2/4 | 50% | [Оригинальный пример](project-examples/physical-motion.mjs) и [точные соответствия](SUBEFFECTS.md) |
+| F05 | Реакция на музыкальную фразу | 3/4 | 75% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
+| F06 | Музыкальная техника | 3/4 | 75% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
 | F07 | Пламя | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F08 | Тление и жар | 2/4 | 50% | [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F09 | Искры | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
-| F10 | Молнии и разряды | 3/4 | 75% | [Самостоятельный комплект](project-examples/SCENE-KIT.md) |
+| F10 | Молнии и разряды | 4/4 | 100% | [Полная приёмка](project-examples/test-scene-acceptance.mjs) |
 | F11 | Взрывы и ударные волны | 2/4 | 50% | [firework.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js), [particle.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js), [sketch.js](energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F12 | Плазма и энергетические поля | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F13 | Дым и пар | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F14 | Туман и дымка | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F15 | Пыль и песок | 2/4 | 50% | [README.md](../effect-animation/air/dust/README.md), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
-| F16 | Ветер | 2/4 | 50% | [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js), [Оригинальный пример](project-examples/scene-geometry.mjs) |
+| F16 | Ветер | 3/4 | 75% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
 | F17 | Облака и небо | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F18 | Дождь и снег | 2/4 | 50% | [drop.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js), [sketch.js](weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js), [sketch.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js), [snowflake.js](weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F19 | Поверхность воды | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
-| F20 | Течение и брызги | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Оригинальный пример](project-examples/scene-geometry.mjs) |
+| F20 | Течение и брызги | 3/4 | 75% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
 | F21 | Подводная сцена | 2/4 | 50% | [Оригинальный пример](project-examples/physical-motion.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F22 | Лёд и иней | 2/4 | 50% | [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F23 | Чернила и краски | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F24 | Другие жидкости | 2/4 | 50% | [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F25 | Источники света | 2/4 | 50% | [Оригинальный пример](project-examples/environment-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
-| F26 | Сценический свет | 2/4 | 50% | [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html), [webgl_lights_rectarealight.html](lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html), [Оригинальный пример](project-examples/scene-geometry.mjs) |
+| F26 | Сценический свет | 3/4 | 75% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
 | F27 | Лучи и свечение | 2/4 | 50% | [README.md](../effect-animation/light-and-stars/light-spots/README.md), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html), [webgl_postprocessing_outline.html](shaders/outline/three-js/examples/webgl_postprocessing_outline.html), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F28 | Тени | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F29 | Отражения и преломление | 2/4 | 50% | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [webgl_materials_envmaps.html](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html), [WaterRefractionShader.js](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
@@ -176,7 +180,7 @@
 | F60 | Рисованная графика | 2/4 | 50% | [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F61 | Ретро и цифровые эффекты | 2/4 | 50% | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F62 | Анимация текста | 2/4 | 50% | [webgl_geometry_text.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text.html), [webgl_geometry_text_shapes.html](camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
-| F63 | Переходы между сценами | 3/4 | 75% | [Самостоятельный комплект](project-examples/SCENE-KIT.md) |
+| F63 | Переходы между сценами | 4/4 | 100% | [Полная приёмка](project-examples/test-scene-acceptance.mjs) |
 | F64 | Воздух | 2/4 | 50% | [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
 | F65 | Атмосфера | 2/4 | 50% | [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F66 | Жидкости | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
@@ -197,7 +201,7 @@
 | F81 | Музыкальные предметы | 2/4 | 50% | [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F82 | Космос | 2/4 | 50% | [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F83 | Превращения материалов | 2/4 | 50% | [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
-| F84 | Узоры | 2/4 | 50% | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [Оригинальный пример](project-examples/scene-geometry.mjs) |
+| F84 | Узоры | 3/4 | 75% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
 | F85 | Объёмные формы | 2/4 | 50% | [webgl_geometry_extrude_shapes.html](geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html), [VolumeShader.js](geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
 | F86 | Движения форм | 2/4 | 50% | [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
 | F87 | Цифровая графика | 2/4 | 50% | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |

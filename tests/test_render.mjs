@@ -4965,3 +4965,14 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   M.withSpectrumLevels(s,opts,count,false,v=>{assert.deepEqual(v,expected);M.withSpectrumLevels(s,opts,count,false,inner=>{assert.notEqual(inner,v);assert.deepEqual(inner,expected);});assert.deepEqual(v,expected);});
  }
 }
+
+// Sunset water/tree/cloud spectrum ownership, same numerical data under nested borrows.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<48;j++){
+  const s=j===0?{}:{bands:Float32Array.from({length:64},(_,i)=>j===1?NaN:(i*17+j*13)%67/66)};
+  const cloud=M.sunsetMovingCloudPlan(w,h,j/9,s);M.withSpectrumLevels(s,{},24,false,()=>assert.deepEqual(M.sunsetMovingCloudPlan(w,h,j/9,s),cloud));
+  const p=M.sunsetPools(w,h)[0],a=M.spectrumLevels(s,{curve:'soft'},16),b=M.spectrumLevels(s,{curve:'soft'},12);
+  M.withSpectrumLevels(s,{curve:'soft'},16,false,x=>M.withSpectrumLevels(s,{curve:'soft'},12,false,y=>{assert.deepEqual(x,a);assert.deepEqual(y,b);assert.deepEqual(M.sunsetWaterRefraction(p,j/9,s,x),M.sunsetWaterRefraction(p,j/9,s,a));assert.deepEqual(M.sunsetSpectralWater(p,s,j/9,y),M.sunsetSpectralWater(p,s,j/9,b));}));
+ }
+}

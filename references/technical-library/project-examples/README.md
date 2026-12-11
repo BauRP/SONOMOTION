@@ -34,3 +34,6 @@
 
 - [SCENE-KIT.md](SCENE-KIT.md): самостоятельные F10/F63, 14 режимов; RGBA, реальные входные кадры, контакты, маски. Расширенная приёмка отдельно.
 - `node references/technical-library/project-examples/test-kit-acceptance.mjs`: полная справочная приёмка RASTER-KIT/NATURE-KIT, 94 режима, 1885 утверждений.
+
+- [MOTION-KIT.md](MOTION-KIT.md): самостоятельные F05/F06/F16/F20/F26/F84, 45 режимов; RGBA, музыкальные параметры, ветер/вода/свет/узоры. Расширенная приёмка отдельно.
+- `node references/technical-library/project-examples/test-scene-acceptance.mjs`: полная справочная приёмка SCENE-KIT, 14 режимов, 476 утверждений.

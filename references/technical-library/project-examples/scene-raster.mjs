@@ -8,7 +8,7 @@ function point(p){return Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFin
 function maskOK(mask,n){if(!mask||mask.length!==n)throw RangeError('mask required');}
 export function mixTransition(mode,w,h,from,to,{progress=0,mask,seed=0}={}){
  const n=size(w,h);frame(from,n);frame(to,n);if(!extraModes.F63.includes(mode)||!Number.isFinite(progress)||!Number.isFinite(seed))throw RangeError('transition input');if(['silhouette','match'].includes(mode)||mask!=null)maskOK(mask,n);
- const out=new Uint8ClampedArray(n*4);for(let i=0;i<n;i++){const k=i*4,p=transition(mode,(i%w)/Math.max(1,w-1),Math.floor(i/w)/Math.max(1,h-1),progress,mask?sat(mask[i]):0,seed);if(p===0){out.set(from.subarray(k,k+4),k);continue;}if(p===1){out.set(to.subarray(k,k+4),k);continue;}
+ const out=new Uint8ClampedArray(n*4);for(let i=0;i<n;i++){const k=i*4,p=transition(mode,(i%w)/Math.max(1,w-1),Math.floor(i/w)/Math.max(1,h-1),mode==='loop'?Math.min(sat(progress),1-sat(progress)):progress,mask?sat(mask[i]):0,seed);if(p===0){out.set(from.subarray(k,k+4),k);continue;}if(p===1){out.set(to.subarray(k,k+4),k);continue;}
  const a=from[k+3]/255*(1-p),b=to[k+3]/255*p,total=a+b;if(Math.round(total*255)===0)continue;for(let j=0;j<3;j++)out[k+j]=(from[k+j]*a+to[k+j]*b)/total;out[k+3]=Math.round(total*255);}
  return out;
 }
