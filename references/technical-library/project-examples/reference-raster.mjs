@@ -7,7 +7,7 @@ function frame(w,h){if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h
 export function renderAudio(group,mode,w,h,input={}){
  if(!modes[group]?.includes(mode)||group==='F30')throw RangeError('unknown audio mode');
  const out=frame(w,h),{spectrum=[],left=[],right=[],history=[],age=0,strength=0,seed=0,sampleRate=48000,fftSize=1024,time=0}=input;
- const dot=(x,y,c=[80,210,255],alpha=1)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const i=(y*w+x)*4;out[i]=c[0];out[i+1]=c[1];out[i+2]=c[2];out[i+3]=Math.round(limit(alpha)*255);};
+ const dot=(x,y,c=[80,210,255],alpha=1)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const a=Math.round(limit(alpha)*255);if(!a)return;const i=(y*w+x)*4;out[i]=c[0];out[i+1]=c[1];out[i+2]=c[2];out[i+3]=a;};
  const line=(x0,y0,x1,y1,c,a=1)=>{x0=limit(x0,-1,2)*(w-1);x1=limit(x1,-1,2)*(w-1);y0=limit(y0,-1,2)*(h-1);y1=limit(y1,-1,2)*(h-1);const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)dot(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,c,a);};
  const rect=(x0,y0,x1,y1,c,a=1)=>{const loX=Math.max(0,Math.ceil(Math.min(x0,x1)*(w-1))),hiX=Math.min(w-1,Math.floor(Math.max(x0,x1)*(w-1))),loY=Math.max(0,Math.ceil(Math.min(y0,y1)*(h-1))),hiY=Math.min(h-1,Math.floor(Math.max(y0,y1)*(h-1)));for(let y=loY;y<=hiY;y++)for(let x=loX;x<=hiX;x++)dot(x,y,c,a);};
  const ring=(x,y,rx,ry,c,a=1)=>{for(let i=0;i<96;i++){const p=i*Math.PI/48,q=(i+1)*Math.PI/48;line(x+rx*Math.cos(p),y+ry*Math.sin(p),x+rx*Math.cos(q),y+ry*Math.sin(q),c,a);}};

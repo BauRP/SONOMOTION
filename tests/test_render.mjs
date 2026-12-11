@@ -4955,3 +4955,13 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   const a=trace(),b=trace();M.perspectiveWater(a,w,h,h*.56,j/9,'#fff',s);M.withSpectrumLevels(s,{},60,false,()=>M.perspectiveWater(b,w,h,h*.56,j/9,'#fff',s));assert.deepEqual(a.calls,b.calls);
  }
 }
+
+// The shared spectrum remains identical when drawing holds a scoped borrow.
+{
+ const M=await import('../web/engine.js');
+ for(const count of [9,23,24])for(let j=0;j<65;j++){
+  const s=j===0?{}:{bands:Float32Array.from({length:64},(_,i)=>j===1?NaN:(i*17+j*13)%71/70)};
+  const opts=count===9?{}:{curve:'soft'},expected=M.spectrumLevels(s,opts,count);
+  M.withSpectrumLevels(s,opts,count,false,v=>{assert.deepEqual(v,expected);M.withSpectrumLevels(s,opts,count,false,inner=>{assert.notEqual(inner,v);assert.deepEqual(inner,expected);});assert.deepEqual(v,expected);});
+ }
+}

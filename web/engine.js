@@ -1213,7 +1213,7 @@ function sunsetDetailedCloudInk(c,w,h,art,srcW,t,s){c.save();c.scale(w/srcW,h/ar
 function sunset(c,w,h,s,t,m,img){
  const cx=w/2,portrait=w<h,art=sunsetBackground(c,portrait||!!socialShape(w,h)),srcW=portrait||socialShape(w,h)?art.height*w/h:art.width;
  const motion=sunsetMotion(s,t,w,h);c.save();c.translate(cx+motion.dx,h*.5+motion.dy);c.scale(motion.z,motion.z);c.translate(-cx,-h*.5);
- c.drawImage(art,(art.width-srcW)/2,0,srcW,art.height,0,0,w,h);sunsetFarCloudInk(c,w,h,art,srcW,t,s);sunsetDetailedCloudInk(c,w,h,art,srcW,t,s);sunsetMovingCloudInk(c,w,h,t,s);const seaBands=spectrumLevels(s,{curve:'soft'},24),seaMotion=sunsetSeaMotion(t,s,seaBands);sunsetSeaInk(c,w,h,art,srcW,t,s,seaMotion);sunsetSeaCrestInk(c,w,h,art,srcW,t,s,sunsetSeaCrests(t,s,seaBands,seaMotion));sunsetTreeReflectionInk(c,w,h,art,srcW,t,s,portrait||!!socialShape(w,h));sunsetTreeInk(c,w,h,art,srcW,t,s,portrait||!!socialShape(w,h));
+ c.drawImage(art,(art.width-srcW)/2,0,srcW,art.height,0,0,w,h);sunsetFarCloudInk(c,w,h,art,srcW,t,s);sunsetDetailedCloudInk(c,w,h,art,srcW,t,s);sunsetMovingCloudInk(c,w,h,t,s);withSpectrumLevels(s,{curve:'soft'},24,false,seaBands=>{const seaMotion=sunsetSeaMotion(t,s,seaBands);sunsetSeaInk(c,w,h,art,srcW,t,s,seaMotion);sunsetSeaCrestInk(c,w,h,art,srcW,t,s,sunsetSeaCrests(t,s,seaBands,seaMotion));});sunsetTreeReflectionInk(c,w,h,art,srcW,t,s,portrait||!!socialShape(w,h));sunsetTreeInk(c,w,h,art,srcW,t,s,portrait||!!socialShape(w,h));
  const layout=sunsetDeckLayout(w,h),{bw,bh,cy,reflectionStart}=layout;
  sunsetWater(c,w,h,s,t,layout,img?.['sunset-water.jpg']);
  c.save();c.translate(cx,reflectionStart);c.scale(1,.12);glow(c,0,0,bw*.66,'#060914c0');c.restore();
@@ -5720,8 +5720,7 @@ function club(c,w,h,s,t,m,img){
  const g=room.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,room.width,room.height);g.scale(room.width/1074,room.height/600);
  g.drawImage(art,0,0,1074,600);
  // The rack meters are independent of the stationary metal texture.
- const rackLevels=spectrumLevels(s,{curve:'soft'},23);
- for(const q of clubRacks)for(let j=0;j<23;j++){const v=rackLevels[j],n=v*12;if(j%3!==2&&n>0){g.save();for(let k=0;k<n;k++){g.globalAlpha=(.5+.45*v)*clamp(n-k);poly(g,clubFace(q,.12+k*.034,j/23+.029,.022,.006),'#7ce4ff');}g.restore();}}
+ withSpectrumLevels(s,{curve:'soft'},23,false,rackLevels=>{for(const q of clubRacks)for(let j=0;j<23;j++){const v=rackLevels[j],n=v*12;if(j%3!==2&&n>0){g.save();for(let k=0;k<n;k++){g.globalAlpha=(.5+.45*v)*clamp(n-k);poly(g,clubFace(q,.12+k*.034,j/23+.029,.022,.006),'#7ce4ff');}g.restore();}}});
  for(let i=0;i<clubPanels.length;i++)for(const d of clubDriverSpecs(i))clubRing(g,clubPanels[i],d,i,s,ports,driver,t);
  // Apply a low-frequency wash to the side surfaces, then the beams.
  const spotGain=clubSpotGain(s),beams=Array.from({length:6},(_,i)=>clubBeamPose(t,i,clamp(levels[i]+.28*(spotGain-1))));
@@ -6436,8 +6435,7 @@ function miami(c,w,h,s,t,m,img){
  rect(c,0,hy-u*.043,w,u*.043,grad(c,0,hy-u*.043,0,hy,[[0,'#ad619100'],[1,'#90588d']]));
  for(const p of miamiShoreReedPlan){const x=w*p.x/270,hh=u*p.height;line(c,[[x,hy],[x+u*.006*p.lean,hy-hh]],'#8a568d91',Math.max(.5,u*.0009));}
  const bars=miamiNeonBars(w,h,s);miamiWater(c,w,h,hy,t,s,bars);miamiWaterFacetInk(c,bars,w,h,hy,t);miamiBuildingReflectionInk(c,buildings,w,h,hy,s,t);miamiWindowWaterInk(c,buildings,w,h,hy,s,t);miamiBarMirrorInk(c,bars,w,h,hy,t);miamiReflectedSpectrum(c,w,h,hy,t,bars);miamiSpectrum(c,w,h,s,bars);
- const palms=spectrumLevels(s,{},9);
- for(const p of miamiPalmLayout(w,h))miamiPalm(c,p.x,p.y,p.k,p.lean,t,p.color,p.variant,palms[p.variant%9]);
+ withSpectrumLevels(s,{},9,false,palms=>{for(const p of miamiPalmLayout(w,h))miamiPalm(c,p.x,p.y,p.k,p.lean,t,p.color,p.variant,palms[p.variant%9]);});
  particle(c,s,t,w,h,'#ffd9df',25);
  // Keep neon ink in front of foliage and particles in every output format.
  const captions=miamiCaptionBoxes(w,h,1+.012*clamp(s.bass||0));
