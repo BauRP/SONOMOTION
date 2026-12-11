@@ -16,6 +16,8 @@
 
 ## D02 Готовые системы анимации
 
+Самостоятельный комплект: [timeline-kit.mjs](project-examples/timeline-kit.mjs).
+
 Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [Interpolant.js](motion-math/interpolant/three-js/src/math/Interpolant.js).
 
 Сохранённые материалы: [README.md](../effect-animation/shared/README.md), [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [Tween.ts](animation/smooth-motion/tween-js/src/Tween.ts), [AnimationMixer.js](animation/keyframes/three-js/src/animation/AnimationMixer.js), [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html).
@@ -60,6 +62,8 @@
 - ракурсы: не сопоставлен.
 
 ## D06 Скелетная анимация
+
+Самостоятельный комплект: [skeleton-kit.mjs](project-examples/skeleton-kit.mjs).
 
 Кандидаты для изучения: [Quaternion.js](motion-math/rotation/three-js/src/math/Quaternion.js), [SkinnedMesh.js](skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js).
 
@@ -747,6 +751,8 @@
 - влажная земля: сопоставлен — softMaterial / soil; [animation-and-materials.mjs](project-examples/animation-and-materials.mjs).
 
 ## F49 Следы на поверхностях
+
+Самостоятельный комплект: [decal-kit.mjs](project-examples/decal-kit.mjs).
 
 Сохранённые материалы: [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs).
 

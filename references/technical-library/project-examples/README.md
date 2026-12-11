@@ -74,3 +74,5 @@
 - FRAGMENT-KIT: расширенная приёмка `node references/technical-library/project-examples/test-fragment-acceptance.mjs`, справочный комплект принят.
 - SKELETON-KIT: [инструкция](SKELETON-KIT.md), `node references/technical-library/project-examples/test-skeleton-kit.mjs`. Справочный модуль, расширенная приёмка отдельно.
 - DECAL-KIT: [инструкция](DECAL-KIT.md), `node references/technical-library/project-examples/test-decal-kit.mjs`. Справочный модуль, расширенная приёмка отдельно.
+
+- [TIMELINE-KIT](TIMELINE-KIT.md): D02, самостоятельные ключевые кадры, циклы, слои и маски; 11042 утверждения V8 PASS. [DECAL-KIT](DECAL-KIT.md) и [SKELETON-KIT](SKELETON-KIT.md) прошли расширенную приёмку, соответственно 475785 и 31158 утверждений V8 PASS. Не runtime.

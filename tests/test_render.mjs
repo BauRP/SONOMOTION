@@ -5166,3 +5166,9 @@ const neonHexRowPlan=Array.from({length:32},(_,i)=>{const a=Math.abs(2*i-31)/31;
  for(let j=0;j<132;j++)for(const history of [undefined,Array(11).fill(0),Array.from({length:11},(_,i)=>Math.sin(i+j)),Array(11).fill(NaN)]){const sig={bass:.5,sub:.2,onset:.3,beat:.7,energy:.6,neonHexHistory:history};if(j)sig.bands=Array.from({length:j===1?1:64},(_,i)=>j===2?NaN:j===3?Infinity:j===4?-Infinity:j<69?(i===j-5?.9:0):Math.sin(i+j));const expected=priorNeonHex(sig,0),actual=M.neonHexSpectrum(sig,0);assert.deepEqual(actual,expected);actual.ribs[0].rows[0].v=999;assert.deepEqual(M.neonHexSpectrum(sig,0),expected);}
  const nested={bands:new Proxy(Array(64).fill(.4),{get(o,k){if(k==='3')M.neonHexSpectrum({bands:Array(64).fill(.8)},0);return o[k]}})};assert.deepEqual(M.neonHexSpectrum(nested,0),priorNeonHex({bands:Array(64).fill(.4)},0));assert.throws(()=>M.neonHexSpectrum({get bands(){throw Error('sentinel')}},0),/sentinel/);assert.deepEqual(M.neonHexSpectrum({},0),priorNeonHex({},0));
  }
+
+// Turbine spectrum scratch: exact heights, nested borrowing and exceptions.
+{
+ const {turbineSpectrum,withTurbineHeights}=await import("../web/engine.js");
+ let checks=0;const ok=(x)=>{assert(x,'turbine height');checks++};for(let j=0;j<140;j++){const s=j===0?{}:{bands:Array.from({length:j===1?1:64},(_,i)=>j===2?NaN:j===3?Infinity:j===4?-Infinity:Math.sin(i+j))};const expected=turbineSpectrum(s).map(b=>b.height);withTurbineHeights(s,a=>{ok(a.every((v,i)=>Object.is(v,expected[i])));withTurbineHeights({bands:Array(64).fill(.9)},b=>{ok(a!==b);ok(b.every((v,i)=>Object.is(v,turbineSpectrum({bands:Array(64).fill(.9)})[i].height)));});ok(a.every((v,i)=>Object.is(v,expected[i])));});}let caught=false;try{withTurbineHeights({},()=>{throw Error('sentinel')})}catch(e){caught=e.message==='sentinel'}ok(caught);withTurbineHeights({},a=>ok(a.every((v,i)=>Object.is(v,turbineSpectrum({})[i].height))));console.log('Turbine: '+checks+' assertions PASS');
+}

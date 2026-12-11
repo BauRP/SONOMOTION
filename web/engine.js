@@ -10117,6 +10117,9 @@ export function turbineLights(s){
 }
 const turbineSpectrumEnvelope=Array.from({length:64},(_,i)=>.15+.85*Math.exp(-i/15));
 export function turbineSpectrum(s){return Array.from({length:64},(_,i)=>{const v=clamp(Number(s.bands?.[i])||0);return {i,v,height:.0018+.043*Math.pow(v,1.5)*turbineSpectrumEnvelope[i]};});}
+// Keep public geometry independent; the synchronous renderer needs only heights.
+const turbineHeightScratch=[];
+export function withTurbineHeights(s,visit){const heights=turbineHeightScratch.pop()||new Float64Array(64);try{for(let i=0;i<64;i++){const v=clamp(Number(s.bands?.[i])||0);heights[i]=.0018+.043*Math.pow(v,1.5)*turbineSpectrumEnvelope[i];}return visit(heights);}finally{if(turbineHeightScratch.length<2)turbineHeightScratch.push(heights);}}
 function turbineFace(c,cam,points,fill,stroke,width=1){
  // Clip in world space against the near plane before projecting.
  const z=cam.z+cam.near,out=[];for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],ia=a[2]>=z,ib=b[2]>=z;if(ia)out.push(a);if(ia!==ib){const k=(z-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,z+1e-7]);}}
@@ -10330,7 +10333,7 @@ function turbineCorridor(c,w,h,s,t,m,img={}){
  if(textStyle(m,'track'))styledCaption(c,m,'track',title,[{font,weight:'900',color:'#f6f7f9'}]);else{c.save();c.translate(cx,0);c.scale(.66,1);c.translate(-cx,0);styledCaption(c,m,'track',{...title,w:title.w/.66},[{font,weight:'900',color:'#f6f7f9'}]);c.restore();}
  styledCaption(c,m,'artist',{x:cx,y:h*.803,w:w*.80,h:h*.033,size:u*.022,safeInk:true},[{font,weight:'400',color:'#326db5'}]);
  const base=h*.878,left=cx-boxW/2,step=boxW/64;
- for(const b of turbineSpectrum(s)){const bh=b.height*h;c.fillStyle='#e0e5e9';c.fillRect(left+b.i*step,base-bh,Math.max(.65,step*.43),bh);}
+ withTurbineHeights(s,heights=>{for(let i=0;i<heights.length;i++){const bh=heights[i]*h;c.fillStyle='#e0e5e9';c.fillRect(left+i*step,base-bh,Math.max(.65,step*.43),bh);}});
  const progress=silverOrbitClock(t,s.duration),py=h*.907;c.fillStyle='#888e98';c.fillRect(left,py,boxW,Math.max(1,u*.0017));c.fillStyle='#e8edf3';c.fillRect(left,py,boxW*progress.fraction,Math.max(1,u*.0017));circle(c,left+boxW*progress.fraction,py,Math.max(1.7,u*.0042),'#e8edf3');
  const clock=progress.text.split(' - ').map(x=>x.startsWith('00:')?x.slice(3):x);sceneCaption(c,clock[0],{x:left+boxW*.12,y:h*.934,w:boxW*.24,h:h*.024,size:u*.013,safeInk:true},[{font,weight:'700',color:'#2864b7'}]);sceneCaption(c,clock[1],{x:left+boxW*.88,y:h*.934,w:boxW*.24,h:h*.024,size:u*.013,safeInk:true},[{font,weight:'700',color:'#2864b7'}]);
 }
