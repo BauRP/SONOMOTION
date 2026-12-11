@@ -2073,7 +2073,7 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
 }
 
 {
- const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestTrunks,snowForestMistDensity}=await import('../web/engine.js');
+ const {snowForestLayout,snowForestSpectrum,snowForestFlakes,snowForestRenderFlakes,snowForestTrunks,snowForestMistDensity}=await import('../web/engine.js');
  // Fixed coefficients must preserve every seeded particle, including long absolute times.
  const originalFlakes=(w,h,t)=>{
   const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
@@ -2088,6 +2088,23 @@ console.log('Cassette adaptive projection: subpixel error, contiguous strips, ex
   }return out;
  };
  for(const [w,h] of [[960,540],[540,960],[540,540],[540,675]])for(const t of [0,1/60,1.4,59.99,3600,21600])assert.deepEqual(snowForestFlakes(w,h,t),originalFlakes(w,h,t));
+
+// The slow wind is sampled on a fixed 30 Hz grid, interpolated at render
+// time. Compare periodic coordinates (wrap at screen edge), opacity and
+// static identity against the original exact formula. Seek is deterministic.
+ for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]])for(const time of [0,1/60,1/30,1.4,1.417,59.99,3600.017,21600.019,-.017,604801]){
+  const exact=snowForestFlakes(w,h,time),sample=snowForestRenderFlakes(w,h,time);
+  const distance=(a,b,period)=>Math.min(Math.abs(a-b),period-Math.abs(a-b));
+  for(let i=0;i<exact.length;i++){
+   const a=exact[i],b=sample[i];
+   assert(distance(a.x,b.x,w)<.002&&distance(a.y,b.y,h)<.002);
+   assert(Math.abs(a.alpha-b.alpha)<.00003);
+   for(const key of ['depth','r','tail','slope','point','soft'])assert.equal(a[key],b[key]);
+  }
+  snowForestRenderFlakes(w,h,time+7.123);snowForestRenderFlakes(w,h,time-3.7);
+  assert.deepEqual(snowForestRenderFlakes(w,h,time),sample);
+ }
+
 
  for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){const q=emptySignal(),l=snowForestLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w);assert(snowForestSpectrum(w,h,q).every(b=>b.height===0));for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;const bars=snowForestSpectrum(w,h,s);assert.equal(bars.length,64);assert(bars[i].height>0);assert(bars.every((b,j)=>j===i||b.height===0));}const flakes=snowForestFlakes(w,h,8);assert.equal(flakes.length,420);assert.deepEqual(flakes,snowForestFlakes(w,h,8));assert.notDeepEqual(flakes,snowForestFlakes(w,h,8+1/60));assert(flakes.every(p=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&p.alpha>=0&&p.alpha<=1&&p.slope>=.28&&p.slope<=.79));const trunks=snowForestTrunks(w,h);assert.equal(trunks.length,194);assert(trunks.every(p=>p.width>0&&p.base>h*.6&&p.base<h));const next=snowForestFlakes(w,h,8+1/60);const moving=flakes.filter((p,i)=>p.x>w*.1&&p.x<w*.9&&p.y>h*.1&&p.y<h*.9&&next[i].x>p.x&&next[i].y<p.y);assert(moving.length>flakes.length*.35);}
  for(let layer=0;layer<3;layer++)for(let i=0;i<=100;i++)for(let j=0;j<=30;j++){const x=i/100,y=j/30,a=snowForestMistDensity(x,y,layer);assert(a>=0&&a<=1);assert(Math.abs(a-snowForestMistDensity(x+.0001,y,layer))<.015);}

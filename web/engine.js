@@ -8816,11 +8816,36 @@ const snowForestSeeds=Array.from({length:420},(_,i)=>{
  const slope=.28+.51*rnd(i*73+127),near=d>.87,point=kind<.33||d<.30;
  return {d,kind,v,slope,near,point,px:rnd(811+i*17),py:rnd(911+i*13),soft:near?2:d<.36?1:0};
 });
+// Sample only the slow wind displacement on the 30 Hz simulation grid.
+// Two bounded samples are reused between render frames; seek uses absolute
+// ticks, never elapsed render history. The direct public geometry is retained.
+const snowForestWindTicks=new Map();
+function snowForestWindAtTick(tick){
+ let a=snowForestWindTicks.get(tick);
+ if(a){snowForestWindTicks.delete(tick);snowForestWindTicks.set(tick,a);return a;}
+ const time=tick/30;a=new Float64Array(snowForestSeeds.length);
+ for(let i=0;i<a.length;i++)a[i]=.0032*Math.sin(time*.72+i*.13)+.0016*Math.sin(time*1.35+i*.61);
+ snowForestWindTicks.set(tick,a);
+ if(snowForestWindTicks.size>2)snowForestWindTicks.delete(snowForestWindTicks.keys().next().value);
+ return a;
+}
+function snowForestWindSamples(t){
+ const step=t*30;
+ if(!Number.isFinite(step)||Math.abs(step)>30*86400*7)return null;
+ const tick=Math.floor(step),mix=step-tick,a=snowForestWindAtTick(tick);
+ return {a,b:mix?snowForestWindAtTick(tick+1):a,mix};
+}
+export function snowForestRenderFlakes(w,h,t){
+ return snowForestFlakeGeometry(w,h,t,snowForestWindSamples(t));
+}
 export function snowForestFlakes(w,h,t){
+ return snowForestFlakeGeometry(w,h,t,null);
+}
+function snowForestFlakeGeometry(w,h,t,wind){
  const u=Math.min(w,h),out=[],wrap=v=>((v%1)+1)%1;
  for(let i=0;i<snowForestSeeds.length;i++){
   const {d,kind,v,slope,near,point,px:initialX,py:initialY,soft}=snowForestSeeds[i];
-  const gust=.0032*Math.sin(t*.72+i*.13)+.0016*Math.sin(t*1.35+i*.61);
+  const gust=wind?wind.a[i]+(wind.b[i]-wind.a[i])*wind.mix:.0032*Math.sin(t*.72+i*.13)+.0016*Math.sin(t*1.35+i*.61);
   const py=wrap(initialY-t*v*slope+gust*.37),px=wrap(initialX+t*v*u/w+gust*u/w);
   const fade=Math.min(1,px*28,(1-px)*28,py*24,(1-py)*24);
   const twinkle=.72+.28*Math.sin(t*(.7+kind*1.8)+i*3.1);
@@ -8999,7 +9024,7 @@ function snowForestSpriteAtlas(c){
 }
 function snowForest(c,w,h,s,t,m){
  const l=snowForestLayout(w,h),u=l.u,bg=snowForestBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);
- const flakes=snowForestFlakes(w,h,t),atlas=snowForestSpriteAtlas(c),factor=u/720/atlas.scale;
+ const flakes=snowForestRenderFlakes(w,h,t),atlas=snowForestSpriteAtlas(c),factor=u/720/atlas.scale;
  function drawFlake(p,i){
   if(p.alpha<.002)return;
   c.globalAlpha=p.alpha;

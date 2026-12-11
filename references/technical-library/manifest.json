@@ -1900,6 +1900,396 @@
       "license": "MIT",
       "kind": "code",
       "bytes": 10650
+    },
+    {
+      "path": "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/materials/MeshStandardMaterial.js",
+      "gitBlob": "0ed24ad8e01e4757cfdf68c619096f21b0836a53",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 14332,
+      "candidateGroups": [
+        "F50",
+        "F46"
+      ]
+    },
+    {
+      "path": "materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/materials/MeshPhysicalMaterial.js",
+      "gitBlob": "fbdf1c400cc60821d0a3c94d60f998b322e780dc",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 18442,
+      "candidateGroups": [
+        "F47",
+        "F48"
+      ]
+    },
+    {
+      "path": "camera-and-stylization/focus/three-js/examples/webgl_postprocessing_dof.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_postprocessing_dof.html",
+      "gitBlob": "3e72fa7d8a17e91b20299a2b469979e6be137e45",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6545,
+      "candidateGroups": [
+        "F59"
+      ]
+    },
+    {
+      "path": "physics/water-flow/three-js/examples/jsm/objects/Water2.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/objects/Water2.js",
+      "gitBlob": "f9ea801e39942a6ae1c9c54e8cd663ecfcc35aaa",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 11323,
+      "candidateGroups": [
+        "F19",
+        "F66"
+      ]
+    },
+    {
+      "path": "music-and-equalizers/decomposition/librosa/librosa/decompose.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/decompose.py",
+      "gitBlob": "895e48389a708fa5def4cdb1797333d7b23de888",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 20672,
+      "candidateGroups": [
+        "F05"
+      ]
+    },
+    {
+      "path": "music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/feature/utils.py",
+      "gitBlob": "b69d9fc81b053e0404478d8bc73a8be2a997e29f",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 9929,
+      "candidateGroups": [
+        "F03",
+        "F04"
+      ]
+    },
+    {
+      "path": "lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/objects/Lensflare.js",
+      "gitBlob": "67bfde8eeb67b20fc51a04cfa507d5673ce61c58",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 11125,
+      "candidateGroups": [
+        "F27",
+        "F59"
+      ]
+    },
+    {
+      "path": "camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/HalftoneShader.js",
+      "gitBlob": "afafea3ac785aadd086adbfbc23855c0a6175e38",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 9187,
+      "candidateGroups": [
+        "F60",
+        "F61"
+      ]
+    },
+    {
+      "path": "camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/SobelOperatorShader.js",
+      "gitBlob": "43d190f93a7295f5a9c1a90a2163d0212d1ff47b",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2546,
+      "candidateGroups": [
+        "F60",
+        "F87"
+      ]
+    },
+    {
+      "path": "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Cylindrical.js",
+      "gitBlob": "0f3c63e8c67f9560978a3713a4de7f6c59522da5",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2601,
+      "candidateGroups": [
+        "D07",
+        "F34",
+        "F85"
+      ]
+    },
+    {
+      "path": "motion-math/rotation/three-js/src/math/Quaternion.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Quaternion.js",
+      "gitBlob": "c9faca31665218cee87a7110e2badc7ba868beca",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 20496,
+      "candidateGroups": [
+        "D06",
+        "F58",
+        "F86"
+      ]
+    },
+    {
+      "path": "animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/modifiers/CurveModifier.js",
+      "gitBlob": "77a076ee6535906efcdd838a627c8f34bb4ce854",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10538,
+      "candidateGroups": [
+        "F36",
+        "F43",
+        "F78"
+      ]
+    },
+    {
+      "path": "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/AfterimageShader.js",
+      "gitBlob": "feea31b7e44252c05ddbf5fddc3f64f44b743877",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1048,
+      "candidateGroups": [
+        "F33",
+        "F87"
+      ]
+    },
+    {
+      "path": "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/MirrorShader.js",
+      "gitBlob": "7850e0f206297fb5a208d09d34511e98fc083df2",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1066,
+      "candidateGroups": [
+        "F37"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/map_fragment.glsl.js",
+      "gitBlob": "7ed5866818478c38b5077410e9ab99de7e1b7d13",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 355,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+      "gitBlob": "18ae7ee7d47f524993b554eb67fd87c4bb447f59",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 768,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js",
+      "gitBlob": "84ada47906b3b213215d1841fbd0ea79ba7968aa",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 205,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
+      "gitBlob": "a9c8833dceb0abed4501351f2759b83b09cb514c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 294,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
+      "gitBlob": "5e8b5c45027d15a7b5c04aebf8e67c04aecc99ff",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 294,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
+      "gitBlob": "98296ae1fc0dce0ea0607d805dfef3245129fc2f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 116,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js",
+      "gitBlob": "76fa3e461bd9e4673a057a541b52b13e664e005f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 377,
+      "candidateGroups": [
+        "F50"
+      ]
+    },
+    {
+      "path": "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/TubeGeometry.js",
+      "gitBlob": "31ac44389402edb3669bea2c3f83efd5f846b190",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6475,
+      "candidateGroups": [
+        "F10",
+        "F34",
+        "F51",
+        "F85"
+      ]
+    },
+    {
+      "path": "procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/geometries/TorusKnotGeometry.js",
+      "gitBlob": "a2a9b7786536a95299120971283babe7387855da",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5767,
+      "candidateGroups": [
+        "F85"
+      ]
+    },
+    {
+      "path": "animation/action-blend/three-js/src/animation/AnimationAction.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/animation/AnimationAction.js",
+      "gitBlob": "858d0a50daa9f3997545c9846b0baf7ebb42a567",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 20161,
+      "candidateGroups": [
+        "D02",
+        "F39",
+        "F42",
+        "F76"
+      ]
+    },
+    {
+      "path": "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/objects/SkinnedMesh.js",
+      "gitBlob": "3df7833b3f1de0e1b4aa73940894ec72a18924ba",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 9100,
+      "candidateGroups": [
+        "D06",
+        "F38",
+        "F76"
+      ]
+    },
+    {
+      "path": "motion-math/spherical/three-js/src/math/Spherical.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/math/Spherical.js",
+      "gitBlob": "43a986b016d6679174890a35c2042a37473dcb8d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3232,
+      "candidateGroups": [
+        "F58",
+        "F82"
+      ]
+    },
+    {
+      "path": "lighting/spotlight-source/three-js/src/lights/SpotLight.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/lights/SpotLight.js",
+      "gitBlob": "7989524defad0820ecfab836ef2ff0987ea45b7f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4960,
+      "candidateGroups": [
+        "F26",
+        "F28"
+      ]
+    },
+    {
+      "path": "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/ConvolutionShader.js",
+      "gitBlob": "5db1cdf2bef318ec914f59da43d5c300c6886c89",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1281,
+      "candidateGroups": [
+        "F08",
+        "F14",
+        "F59"
+      ]
     }
   ],
   "date": "2026-12-11",
@@ -1907,33 +2297,33 @@
   "progress": {
     "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов. Это историческая метрика наличия первых материалов, не главный график; актуальная шкала readiness.",
     "total": 108,
-    "baseline": 101,
+    "baseline": 108,
     "covered": 108,
     "remaining": 0,
-    "baselinePercent": 93.5,
+    "baselinePercent": 100,
     "percent": 100,
-    "incrementPercentagePoints": 6.5,
-    "uniqueNewCode": 177,
+    "incrementPercentagePoints": 0,
+    "uniqueNewCode": 205,
     "newLicenses": 13,
-    "sourceBytes": 1529304,
+    "sourceBytes": 1722539,
     "sourceProjects": 12,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
     "previousReported": {
-      "covered": 101,
+      "covered": 108,
       "total": 108,
-      "percent": 93.5
+      "percent": 100
     },
     "legacyScope": {
       "covered": 98,
       "total": 98,
       "percent": 100
     },
-    "cycleNewCode": 21,
-    "cycleNewLicenses": 2,
-    "cycleSourceBytes": 154888,
+    "cycleNewCode": 28,
+    "cycleNewLicenses": 0,
+    "cycleSourceBytes": 193235,
     "auditCorrectionGroups": 0,
-    "newlyCoveredByNewCode": 7
+    "newlyCoveredByNewCode": 0
   },
   "directions": [
     {
@@ -2762,10 +3152,83 @@
         "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
         "materials/maps/three-js/examples/webgl_materials_normalmap.html",
         "materials/maps/three-js/examples/webgl_materials_displacementmap.html",
-        "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html"
+        "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html",
+        "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
+        "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "цвет поверхности",
+          "status": "source-mapped",
+          "slot": "map",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js"
+          ]
+        },
+        {
+          "term": "рельеф мелких деталей",
+          "status": "source-mapped",
+          "slot": "normalMap / bumpMap",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js"
+          ]
+        },
+        {
+          "term": "высота",
+          "status": "source-mapped",
+          "slot": "displacementMap",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js"
+          ]
+        },
+        {
+          "term": "шероховатость",
+          "status": "source-mapped",
+          "slot": "roughnessMap",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js"
+          ]
+        },
+        {
+          "term": "металличность",
+          "status": "source-mapped",
+          "slot": "metalnessMap",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js"
+          ]
+        },
+        {
+          "term": "прозрачность",
+          "status": "source-mapped",
+          "slot": "alphaMap",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js"
+          ]
+        },
+        {
+          "term": "собственное свечение",
+          "status": "source-mapped",
+          "slot": "emissiveMap",
+          "sources": [
+            "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+            "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
+          ]
+        }
+      ]
     },
     {
       "id": "F51",
@@ -3450,15 +3913,15 @@
         ],
         "referenceReady": true,
         "runtimeVerified": false,
-        "readinessPercent": 0,
+        "readinessPercent": 25,
         "readinessCheckpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "readinessEvidence": "Не подтверждён конкретный графический путь с фиксированным шагом физики и интерполяцией 30/60. Абсолютное время само по себе не равно этому методу.",
-        "readinessRemaining": "Выбрать медленную систему, реализовать шаг и интерполяцию, проверить перемотку и музыкальные удары."
+        "readinessEvidence": "web/engine.js: snowForestRenderFlakes uses 30 Hz absolute-time wind samples for 420 flakes, bounded two Float64Array cache, interpolation at render time; public exact geometry kept. V8 isolated 1748240 assertions PASS; max position error 0.000686205 px and alpha 0.000007472 in four formats, deterministic seek. Not a full physical integrator or FPS benchmark.",
+        "readinessRemaining": "Расширить на применимые медленные системы; отдельные физические интеграторы, автоматические проверки полного объёма и замер пользы не завершены."
       },
       {
         "id": "O08",
@@ -3551,18 +4014,19 @@
       "O04",
       "O05",
       "O06",
+      "O07",
       "O08",
       "O09",
       "O10"
     ],
-    "lastCycle": "O08: first actual graphics worker path; 13 isolated protocol assertions PASS; native rendering/benefit unverified.",
-    "readinessPercent": 22.5,
+    "lastCycle": "web/engine.js: snowForestRenderFlakes uses 30 Hz absolute-time wind samples for 420 flakes, bounded two Float64Array cache, interpolation at render time; public exact geometry kept. V8 isolated 1748240 assertions PASS; max position error 0.000686205 px and alpha 0.000007472 in four formats, deterministic seek. Not a full physical integrator or FPS benchmark.",
+    "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "fb7ddac303b2babebae1aafd3d7882d2244e838f",
+    "baseCommit": "e1e45363732d9b3ce7c54e3bf342983cb92ef12a",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -3578,23 +4042,23 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 98,
+      "passed": 99,
       "total": 392,
-      "percent": 25,
+      "percent": 25.3,
       "completeGroups": 0
     },
     "optimization": {
       "groups": 10,
-      "passed": 9,
+      "passed": 10,
       "total": 40,
-      "percent": 22.5,
+      "percent": 25,
       "completeGroups": 0
     },
     "overall": {
       "groups": 108,
-      "passed": 107,
+      "passed": 109,
       "total": 432,
-      "percent": 24.8,
+      "percent": 25.2,
       "completeGroups": 0
     },
     "directions": [
@@ -3674,9 +4138,9 @@
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 7,
+        "passed": 8,
         "total": 28,
-        "percent": 25,
+        "percent": 28.6,
         "completeGroups": 0
       },
       {
@@ -3710,9 +4174,9 @@
         "number": 13,
         "name": "Улучшение графики и оптимизация",
         "groups": 10,
-        "passed": 9,
+        "passed": 10,
         "total": 40,
-        "percent": 22.5,
+        "percent": 25,
         "completeGroups": 0
       }
     ],
@@ -4813,20 +5277,28 @@
         "name": "Карты для 3D-материалов",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
           "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
           "materials/maps/three-js/examples/webgl_materials_normalmap.html",
           "materials/maps/three-js/examples/webgl_materials_displacementmap.html",
-          "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html"
+          "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html",
+          "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Все 7 типов карт сопоставлены с материалом и исполняющими GLSL-фрагментами; полный автономный комплект зависимостей и проверка не завершены."
       },
       {
         "id": "F51",
@@ -5627,17 +6099,17 @@
         "category": 13,
         "name": "Раздельный расчёт движения и отрисовки",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
+        "points": 1,
+        "percent": 25,
         "evidence": [
-          "Не подтверждён конкретный графический путь с фиксированным шагом физики и интерполяцией 30/60. Абсолютное время само по себе не равно этому методу."
+          "web/engine.js: snowForestRenderFlakes uses 30 Hz absolute-time wind samples for 420 flakes, bounded two Float64Array cache, interpolation at render time; public exact geometry kept. V8 isolated 1748240 assertions PASS; max position error 0.000686205 px and alpha 0.000007472 in four formats, deterministic seek. Not a full physical integrator or FPS benchmark."
         ],
-        "remaining": "Выбрать медленную систему, реализовать шаг и интерполяцию, проверить перемотку и музыкальные удары."
+        "remaining": "Расширить на применимые медленные системы; отдельные физические интеграторы, автоматические проверки полного объёма и замер пользы не завершены."
       },
       {
         "id": "O08",
@@ -5693,7 +6165,4257 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 1.9,
+    "cycleIncrementPercentagePoints": 0.5,
     "priorScaleNotComparable": true
+  },
+  "subeffectAudit": {
+    "date": "2026-12-11",
+    "definition": "Candidate references are not completed subeffects. Only F50 has complete item-to-source mapping; dependencies and tests remain.",
+    "file": "SUBEFFECTS.md",
+    "groups": [
+      {
+        "id": "D01",
+        "name": "Физические модели",
+        "section": 0,
+        "items": [
+          {
+            "term": "Физические модели",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "D02",
+        "name": "Готовые системы анимации",
+        "section": 0,
+        "items": [
+          {
+            "term": "Готовые системы анимации",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/shared/README.md",
+          "animation/smooth-motion/tween-js/src/Easing.ts",
+          "animation/smooth-motion/tween-js/src/Interpolation.ts",
+          "animation/smooth-motion/tween-js/src/Tween.ts",
+          "animation/keyframes/three-js/src/animation/AnimationMixer.js",
+          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
+        ],
+        "candidateReferences": [
+          "animation/action-blend/three-js/src/animation/AnimationAction.js"
+        ]
+      },
+      {
+        "id": "D03",
+        "name": "Шейдеры",
+        "section": 0,
+        "items": [
+          {
+            "term": "Шейдеры",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+          "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "D04",
+        "name": "Системы освещения",
+        "section": 0,
+        "items": [
+          {
+            "term": "Системы освещения",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "D05",
+        "name": "Записи реальных движений человека",
+        "section": 0,
+        "items": [
+          {
+            "term": "Записи реальных движений человека",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "../human-animation/manifest.json",
+          "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "D06",
+        "name": "Скелетная анимация",
+        "section": 0,
+        "items": [
+          {
+            "term": "Скелетная анимация",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
+          "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js",
+          "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
+          "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html"
+        ],
+        "candidateReferences": [
+          "motion-math/rotation/three-js/src/math/Quaternion.js",
+          "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js"
+        ]
+      },
+      {
+        "id": "D07",
+        "name": "Математические формулы движения",
+        "section": 0,
+        "items": [
+          {
+            "term": "Математические формулы движения",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/shared/README.md",
+          "motion-math/three-js/src/math/MathUtils.js",
+          "motion-math/three-js/examples/jsm/math/ImprovedNoise.js",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js",
+          "physics/cloth-hair-rope/verlet-js/lib/vec2.js",
+          "motion-math/spline/three-js/examples/webgl_geometry_spline_editor.html"
+        ],
+        "candidateReferences": [
+          "motion-math/cylindrical/three-js/src/math/Cylindrical.js"
+        ]
+      },
+      {
+        "id": "D08",
+        "name": "Процедурная генерация",
+        "section": 0,
+        "items": [
+          {
+            "term": "Процедурная генерация",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+          "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
+          "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+          "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+          "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "D09",
+        "name": "Демонстрационные проекты",
+        "section": 0,
+        "items": [
+          {
+            "term": "Демонстрационные проекты",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/fire-and-sparks/fire/README.md",
+          "../effect-animation/fire-and-sparks/sparks/README.md",
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html",
+          "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "D10",
+        "name": "Оптимизация графики",
+        "section": 0,
+        "items": [
+          {
+            "term": "Оптимизация графики",
+            "status": "requires-decomposition"
+          }
+        ],
+        "existingReferences": [
+          "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
+          "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
+          "optimization/three-js/src/objects/LOD.js",
+          "optimization/three-js/src/math/Frustum.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F01",
+        "name": "Спектры",
+        "section": 1,
+        "items": [
+          {
+            "term": "столбики",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "зеркальные полосы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "круговой спектр",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "полукольцо",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "радиальные лучи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "частотная сетка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спектрограмма-водопад",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
+          "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F02",
+        "name": "Звуковые волны",
+        "section": 1,
+        "items": [
+          {
+            "term": "осциллограмма",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стереоволна",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ленточная волна",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "волна по контуру",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "фигуры Лиссажу",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "трёхмерная звуковая поверхность",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+          "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F03",
+        "name": "Реакция на удар",
+        "section": 1,
+        "items": [
+          {
+            "term": "басовый импульс",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "расходящееся кольцо",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "толчок камеры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вспышка контура",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "выброс частиц",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "краткая деформация объекта",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/onsets/librosa/librosa/beat.py",
+          "music-and-equalizers/onsets/librosa/librosa/onset.py",
+          "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py"
+        ],
+        "candidateReferences": [
+          "music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py"
+        ]
+      },
+      {
+        "id": "F04",
+        "name": "Реакция на частоты",
+        "section": 1,
+        "items": [
+          {
+            "term": "пульсация сабвуфера на бас",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение фигуры на средние частоты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мерцание на высокие",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раздельная реакция левого и правого каналов",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+        ],
+        "candidateReferences": [
+          "music-and-equalizers/feature-delta/librosa/librosa/feature/utils.py"
+        ]
+      },
+      {
+        "id": "F05",
+        "name": "Реакция на музыкальную фразу",
+        "section": 1,
+        "items": [
+          {
+            "term": "нарастание света",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "накопление частиц",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскрытие сцены на дропе",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смена палитры между куплетом и припевом",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "затухание на паузе",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/phrases/librosa/librosa/segment.py"
+        ],
+        "candidateReferences": [
+          "music-and-equalizers/decomposition/librosa/librosa/decompose.py"
+        ]
+      },
+      {
+        "id": "F06",
+        "name": "Музыкальная техника",
+        "section": 1,
+        "items": [
+          {
+            "term": "виниловая пластинка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "игла проигрывателя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кассетная лента",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "магнитофонные катушки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стрелочный индикатор уровня",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мембрана динамика",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "клавиши",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "струны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "барабанная мембрана",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F07",
+        "name": "Пламя",
+        "section": 2,
+        "items": [
+          {
+            "term": "огонь свечи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пламя факела",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "языки костра",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "газовое пламя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "огненная струя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "огненное кольцо",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бегущая кромка огня",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/fire-and-sparks/fire/README.md"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F08",
+        "name": "Тление и жар",
+        "section": 2,
+        "items": [
+          {
+            "term": "раскалённые угли",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "красные прожилки в золе",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тлеющий край бумаги",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "летящие угольки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "осыпающийся пепел",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дрожание воздуха над огнём",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+        ],
+        "candidateReferences": [
+          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js"
+        ]
+      },
+      {
+        "id": "F09",
+        "name": "Искры",
+        "section": 2,
+        "items": [
+          {
+            "term": "веер сварочных искр",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "искры от трения металла",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "одиночные отскоки от пола",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "искровой фонтан",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бенгальский огонь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "затухающие искровые следы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/fire-and-sparks/sparks/README.md"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F10",
+        "name": "Молнии и разряды",
+        "section": 2,
+        "items": [
+          {
+            "term": "ветвистая молния",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вспышка внутри облака",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дуга между контактами",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разряд вдоль провода",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пробой между буквами",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "коронный разряд",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+          "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        ],
+        "candidateReferences": [
+          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js"
+        ]
+      },
+      {
+        "id": "F11",
+        "name": "Взрывы и ударные волны",
+        "section": 2,
+        "items": [
+          {
+            "term": "огненный шар",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кольцо давления",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пылевой фронт",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разлёт осколков",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "осыпание обломков",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "волна искажения воздуха",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js",
+          "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js",
+          "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F12",
+        "name": "Плазма и энергетические поля",
+        "section": 2,
+        "items": [
+          {
+            "term": "плазменные нити",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "энергетическая сфера",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пульсирующее ядро",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вращающийся портал",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "силовой купол",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "светящиеся силовые линии",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F13",
+        "name": "Дым и пар",
+        "section": 3,
+        "items": [
+          {
+            "term": "тонкая струйка от свечи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "клубы дыма",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дымовое кольцо",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цветной сценический дым",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пар из трубы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пар над кружкой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дыхание на морозе",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/air/smoke/README.md"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F14",
+        "name": "Туман и дымка",
+        "section": 3,
+        "items": [
+          {
+            "term": "стелющийся туман",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "туман между деревьями",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "полосы тумана над водой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "горная дымка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "городской смог",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "просветы в тумане",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
+          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
+        ],
+        "candidateReferences": [
+          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js"
+        ]
+      },
+      {
+        "id": "F15",
+        "name": "Пыль и песок",
+        "section": 3,
+        "items": [
+          {
+            "term": "пылинки в луче света",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пыль из-под ног",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дорожная пыль за машиной",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "песчаный вихрь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "позёмка из песка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "оседающий налёт",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/air/dust/README.md"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F16",
+        "name": "Ветер",
+        "section": 3,
+        "items": [
+          {
+            "term": "порыв по траве",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "волна по верхушкам деревьев",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "развевающийся флаг",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "летящие листья",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вихрь лепестков",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "перекатывающаяся бумага",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F17",
+        "name": "Облака и небо",
+        "section": 3,
+        "items": [
+          {
+            "term": "перистые облака",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кучевые облака",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "грозовой фронт",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разрыв в облаках",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облачная тень по земле",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рассвет",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сумерки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "северное сияние",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F18",
+        "name": "Дождь и снег",
+        "section": 3,
+        "items": [
+          {
+            "term": "морось",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "косой ливень",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дождь в свете фар",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "капли на стекле",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "крупные хлопья снега",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "снежная крупа",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "метель",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "снежный след от шага",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js",
+          "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js",
+          "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js",
+          "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F19",
+        "name": "Поверхность воды",
+        "section": 4,
+        "items": [
+          {
+            "term": "круги от капель",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мелкая рябь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "перекрёстные волны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "озёрная зыбь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "морской прибой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пена на гребне",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "след за лодкой",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+          "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+          "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
+          "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
+        ],
+        "candidateReferences": [
+          "physics/water-flow/three-js/examples/jsm/objects/Water2.js"
+        ]
+      },
+      {
+        "id": "F20",
+        "name": "Течение и брызги",
+        "section": 4,
+        "items": [
+          {
+            "term": "ручей",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "водопад",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "водоворот",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "фонтан",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "удар капли с короной",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "всплеск от шага",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "струйки по стене",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "капля на краю предмета",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F21",
+        "name": "Подводная сцена",
+        "section": 4,
+        "items": [
+          {
+            "term": "цепочки пузырьков",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "взвесь в воде",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "солнечные лучи с поверхности",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "световая рябь на дне",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колебание водорослей",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "искажение силуэта под водой",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/underwater/three-js/examples/webgpu_caustics.html",
+          "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F22",
+        "name": "Лёд и иней",
+        "section": 4,
+        "items": [
+          {
+            "term": "морозный узор на стекле",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "нарастающие кристаллы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "трещины во льду",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ледяная крошка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тающая кромка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "капли с сосульки",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F23",
+        "name": "Чернила и краски",
+        "section": 4,
+        "items": [
+          {
+            "term": "чернила в воде",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "акварельные разводы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "растекание по бумаге",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "густые потёки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мазок кисти",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "аэрозольная краска",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смешение пигментов",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мраморные разводы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F24",
+        "name": "Другие жидкости",
+        "section": 4,
+        "items": [
+          {
+            "term": "тягучая смола",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "расплавленный воск",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лава с тёмной коркой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "жидкий металл",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "магнитная жидкость",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "масляная плёнка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "переливы мыльного пузыря",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+          "energy/lava/three-js/examples/webgl_shader_lava.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F25",
+        "name": "Источники света",
+        "section": 5,
+        "items": [
+          {
+            "term": "неоновая трубка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "светодиодная лента",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лампа накаливания",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мигающая вывеска",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "автомобильные фары",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вращающийся маяк",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "свет из окна",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "lighting/point-lights/three-js/src/lights/PointLight.js",
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F26",
+        "name": "Сценический свет",
+        "section": 5,
+        "items": [
+          {
+            "term": "веер прожекторов",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пересекающиеся лазеры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лазерная плоскость в дыму",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бегущий свет",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стробоскоп",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "световой занавес",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "узор от диско-шара",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "lighting/spotlights/three-js/examples/webgl_lights_spotlight.html",
+          "lighting/area-lights/three-js/examples/webgl_lights_rectarealight.html"
+        ],
+        "candidateReferences": [
+          "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
+        ]
+      },
+      {
+        "id": "F27",
+        "name": "Лучи и свечение",
+        "section": 5,
+        "items": [
+          {
+            "term": "солнечный столб в тумане",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "луч через жалюзи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ореол вокруг лампы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "контровой свет по силуэту",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рассеянное свечение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "светящийся контур",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/light-and-stars/light-spots/README.md",
+          "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+          "shaders/outline/three-js/examples/webgl_postprocessing_outline.html"
+        ],
+        "candidateReferences": [
+          "lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js"
+        ]
+      },
+      {
+        "id": "F28",
+        "name": "Тени",
+        "section": 5,
+        "items": [
+          {
+            "term": "контактная тень под ногами",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мягкая тень от окна",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "жёсткая тень прожектора",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тень сквозь листву",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движущаяся тень вентилятора",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+        ],
+        "candidateReferences": [
+          "lighting/spotlight-source/three-js/src/lights/SpotLight.js"
+        ]
+      },
+      {
+        "id": "F29",
+        "name": "Отражения и преломление",
+        "section": 5,
+        "items": [
+          {
+            "term": "неон на мокром асфальте",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лунная дорожка на воде",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вытянутый блик на металле",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "отражение в витрине",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "искажение через толстое стекло",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "радужное расщепление света призмой",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+          "materials/environment-maps/three-js/examples/webgl_materials_envmaps.html",
+          "shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js",
+          "shaders/reflection/three-js/examples/jsm/objects/Reflector.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F30",
+        "name": "Цветовые эффекты",
+        "section": 5,
+        "items": [
+          {
+            "term": "двухцветная палитра",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плавный перелив оттенков",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бегущая граница цвета",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "радужная интерференция",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цветовой след",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "выборочный цвет",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цветной герой среди серой толпы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+          "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F31",
+        "name": "Потоки частиц",
+        "section": 6,
+        "items": [
+          {
+            "term": "направленная струя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спиральный поток",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "орбитальное движение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "притяжение к точке",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "отталкивание от объекта",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рассеивание по ветру",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../effect-animation/shared/README.md"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F32",
+        "name": "Превращения из частиц",
+        "section": 6,
+        "items": [
+          {
+            "term": "сборка портрета из точек",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "распад силуэта",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "формирование букв",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "перетекание одной фигуры в другую",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "осыпание по контуру",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F33",
+        "name": "Шлейфы и ленты",
+        "section": 6,
+        "items": [
+          {
+            "term": "след кометы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "световой росчерк",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лента за рукой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "двойной спиральный след",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "послесвечение при движении",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "следы фар",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+        ],
+        "candidateReferences": [
+          "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js"
+        ]
+      },
+      {
+        "id": "F34",
+        "name": "Геометрические формы",
+        "section": 6,
+        "items": [
+          {
+            "term": "проволочные многогранники",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вложенные кольца",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вращающийся тор",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спиральные лестницы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мозаика Вороного",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шестиугольные соты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облака точек",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "geometry/shapes/three-js/examples/webgl_geometry_shapes.html",
+          "geometry/shapes/three-js/examples/webgl_geometry_convex.html",
+          "geometry/clipping/three-js/examples/webgl_clipping.html"
+        ],
+        "candidateReferences": [
+          "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
+          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js"
+        ]
+      },
+      {
+        "id": "F35",
+        "name": "Математические узоры",
+        "section": 6,
+        "items": [
+          {
+            "term": "фрактальные деревья",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "аттракторы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спирографы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "муаровые полосы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "калейдоскопы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "узоры реакции и диффузии",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "контурные линии рельефа",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl",
+          "geometry/particle-waves/three-js/examples/webgl_points_waves.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F36",
+        "name": "Деформации",
+        "section": 6,
+        "items": [
+          {
+            "term": "изгиб",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "скручивание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "растяжение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пульсация поверхности",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "волна по сетке",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "выворачивание оболочки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плавное слияние объёмов",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        ],
+        "candidateReferences": [
+          "animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js"
+        ]
+      },
+      {
+        "id": "F37",
+        "name": "Бесконечные сцены",
+        "section": 6,
+        "items": [
+          {
+            "term": "полёт сквозь тоннель",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бесконечная сетка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "повторяющийся коридор",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вложенные рамки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рекурсивное приближение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "зеркальный лабиринт",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/interiors/three-js/examples/webgl_mirror.html",
+          "geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js"
+        ],
+        "candidateReferences": [
+          "shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js"
+        ]
+      },
+      {
+        "id": "F38",
+        "name": "Перемещение человека",
+        "section": 7,
+        "items": [
+          {
+            "term": "спокойная походка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "быстрый шаг",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бег",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение спиной",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "боковой шаг",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разворот на месте",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смена направления",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "остановка с переносом веса",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../human-animation/manifest.json",
+          "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html"
+        ],
+        "candidateReferences": [
+          "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js"
+        ]
+      },
+      {
+        "id": "F39",
+        "name": "Позы и повседневные движения",
+        "section": 7,
+        "items": [
+          {
+            "term": "дыхание стоя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "переминание с ноги на ногу",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "посадка на стул",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "подъём со стула",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "покачивание ног сидя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "опора на перила",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "удержание равновесия",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../human-animation/manifest.json"
+        ],
+        "candidateReferences": [
+          "animation/action-blend/three-js/src/animation/AnimationAction.js"
+        ]
+      },
+      {
+        "id": "F40",
+        "name": "Голова, взгляд и мимика",
+        "section": 7,
+        "items": [
+          {
+            "term": "поворот головы за взглядом",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "моргание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение бровей",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "улыбка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движения губ при пении",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение челюсти",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кивок в ритм",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F41",
+        "name": "Руки и взаимодействие с предметами",
+        "section": 7,
+        "items": [
+          {
+            "term": "захват микрофона",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смена хвата",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "нажатие клавиши",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вращение ручки микшера",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "удар палочкой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "перебор струн",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "хлопок ладонями",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "human-motion/hand-ik/three-js/examples/webgl_animation_skinning_ik.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F42",
+        "name": "Танцы и сценические движения",
+        "section": 7,
+        "items": [
+          {
+            "term": "перенос веса в такт",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "танцевальный шаг",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "изоляция плеч",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "волна руками",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "балетные позы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движения диджея",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "покачивание зрителей",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "несинхронные жесты толпы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../human-animation/manifest.json"
+        ],
+        "candidateReferences": [
+          "animation/action-blend/three-js/src/animation/AnimationAction.js"
+        ]
+      },
+      {
+        "id": "F43",
+        "name": "Волосы, шерсть, перья и ткань",
+        "section": 7,
+        "items": [
+          {
+            "term": "запаздывание прядей при повороте",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колебание бороды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение длинной шерсти",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскрытие маховых перьев",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "складки рукава",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскачивание подола",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение шарфа",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+          "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html"
+        ],
+        "candidateReferences": [
+          "animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js"
+        ]
+      },
+      {
+        "id": "F44",
+        "name": "Животные и стаи",
+        "section": 7,
+        "items": [
+          {
+            "term": "походка четвероногих",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение хвоста",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "взмах крыльев",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "планирование птицы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "поворот стаи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение косяка рыб",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "полёт бабочек",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мерцание светлячков",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F45",
+        "name": "Растительность",
+        "section": 7,
+        "items": [
+          {
+            "term": "колыхание травы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "изгиб ветвей",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дрожание листьев",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскрытие бутона",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рост корней",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "распространение света по прожилкам листа",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F46",
+        "name": "Металлы и минералы",
+        "section": 8,
+        "items": [
+          {
+            "term": "полированная сталь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шлифованный алюминий",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "потёртая медь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ржавое железо",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "обсидиан",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "слоистый камень",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "гранёный кристалл",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+          "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
+          "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html"
+        ],
+        "candidateReferences": [
+          "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js"
+        ]
+      },
+      {
+        "id": "F47",
+        "name": "Стекло и прозрачные материалы",
+        "section": 8,
+        "items": [
+          {
+            "term": "оконное стекло",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "матовое стекло",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цветной витраж",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "запотевшая колба",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "поцарапанный пластик",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "прозрачная смола",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
+          "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
+          "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html",
+          "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html"
+        ],
+        "candidateReferences": [
+          "materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js"
+        ]
+      },
+      {
+        "id": "F48",
+        "name": "Мягкие и природные поверхности",
+        "section": 8,
+        "items": [
+          {
+            "term": "кожа человека",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бархат",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шерстяная ткань",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шёлк",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мех",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "древесная кора",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мох",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "влажная земля",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
+          "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
+          "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html"
+        ],
+        "candidateReferences": [
+          "materials/physical-material/three-js/src/materials/MeshPhysicalMaterial.js"
+        ]
+      },
+      {
+        "id": "F49",
+        "name": "Следы на поверхностях",
+        "section": 8,
+        "items": [
+          {
+            "term": "царапины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "отпечатки пальцев",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пыль в углублениях",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облупившаяся краска",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "потёки воды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "трещины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "следы обуви",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мокрые отпечатки",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "materials/decals/three-js/examples/webgl_decals.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F50",
+        "name": "Карты для 3D-материалов",
+        "section": 8,
+        "items": [
+          {
+            "term": "цвет поверхности",
+            "status": "source-mapped",
+            "slot": "map",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js"
+            ]
+          },
+          {
+            "term": "рельеф мелких деталей",
+            "status": "source-mapped",
+            "slot": "normalMap / bumpMap",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js"
+            ]
+          },
+          {
+            "term": "высота",
+            "status": "source-mapped",
+            "slot": "displacementMap",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js"
+            ]
+          },
+          {
+            "term": "шероховатость",
+            "status": "source-mapped",
+            "slot": "roughnessMap",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js"
+            ]
+          },
+          {
+            "term": "металличность",
+            "status": "source-mapped",
+            "slot": "metalnessMap",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js"
+            ]
+          },
+          {
+            "term": "прозрачность",
+            "status": "source-mapped",
+            "slot": "alphaMap",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js"
+            ]
+          },
+          {
+            "term": "собственное свечение",
+            "status": "source-mapped",
+            "slot": "emissiveMap",
+            "sources": [
+              "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+              "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
+            ]
+          }
+        ],
+        "existingReferences": [
+          "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
+          "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
+          "materials/maps/three-js/examples/webgl_materials_normalmap.html",
+          "materials/maps/three-js/examples/webgl_materials_displacementmap.html",
+          "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html",
+          "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
+        ],
+        "candidateReferences": [
+          "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/map_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/roughnessmap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/metalnessmap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
+          "materials/map-slots/three-js/src/renderers/shaders/ShaderChunk/emissivemap_fragment.glsl.js"
+        ]
+      },
+      {
+        "id": "F51",
+        "name": "Механизмы и реквизит",
+        "section": 8,
+        "items": [
+          {
+            "term": "вращение шестерён",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ход поршня",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колебание подвеса",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вентиляторы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кабели",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "трубы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колбы с жидкостью",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "приборные панели",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сценические конструкции",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/mechanics/matter-js/examples/constraints.js",
+          "physics/mechanics/matter-js/examples/newtonsCradle.js",
+          "physics/rope/three-js/examples/physics_ammo_rope.html"
+        ],
+        "candidateReferences": [
+          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js"
+        ]
+      },
+      {
+        "id": "F52",
+        "name": "Разрушение и сборка",
+        "section": 8,
+        "items": [
+          {
+            "term": "раскол стекла",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "трещина по камню",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "крошение края",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разборка на детали",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разлёт панелей",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "магнитная сборка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "восстановление формы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F53",
+        "name": "Город и транспорт",
+        "section": 9,
+        "items": [
+          {
+            "term": "мокрая ночная улица",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "окна многоэтажек",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "светофоры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "поток машин",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мигающие поворотники",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вращение колёс",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "движение дворников",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тоннельные огни",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/vehicles/three-js/examples/webgl_materials_car.html",
+          "physics/vehicles/matter-js/examples/car.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F54",
+        "name": "Интерьеры",
+        "section": 9,
+        "items": [
+          {
+            "term": "музыкальная студия",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "комната у окна",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "офис ночью",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "клубная сцена",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мастерская",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "промышленный коридор",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "машинный зал",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кабина автомобиля",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
+          "environment/interiors/three-js/examples/webgl_mirror.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F55",
+        "name": "Природные сцены",
+        "section": 9,
+        "items": [
+          {
+            "term": "горное озеро",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лесная поляна",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "заснеженный лес",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тропический берег",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пустынные дюны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "скалистое побережье",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "деревянный пирс",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/terrain/three-js/examples/webgl_geometry_terrain.html",
+          "environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html",
+          "environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F56",
+        "name": "Космос",
+        "section": 9,
+        "items": [
+          {
+            "term": "звёздные поля",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "туманности",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спиральные галактики",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кольца планет",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "астероидные пояса",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "солнечная корона",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "протуберанцы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "метеорные следы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "затмения",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F57",
+        "name": "Многослойные фоны",
+        "section": 9,
+        "items": [
+          {
+            "term": "параллакс города",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дальние горные гряды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облака на разных высотах",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "проезжающий пейзаж за окном",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "панорама окружения на 360 градусов",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
+          "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F58",
+        "name": "Движения камеры",
+        "section": 10,
+        "items": [
+          {
+            "term": "плавный наезд",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "отъезд",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облёт вокруг объекта",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "боковое сопровождение героя",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пролёт над поверхностью",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смена ракурса на удар",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ручное покачивание",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js"
+        ],
+        "candidateReferences": [
+          "motion-math/rotation/three-js/src/math/Quaternion.js",
+          "motion-math/spherical/three-js/src/math/Spherical.js"
+        ]
+      },
+      {
+        "id": "F59",
+        "name": "Оптика",
+        "section": 10,
+        "items": [
+          {
+            "term": "перевод фокуса с ближнего плана на дальний",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "боке",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "размытие движения",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шлейф длинной выдержки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "блик объектива",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "искажение «рыбий глаз»",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
+          "lighting/lens-flares/three-js/examples/webgl_lensflares.html"
+        ],
+        "candidateReferences": [
+          "camera-and-stylization/focus/three-js/examples/webgl_postprocessing_dof.html",
+          "lighting/lens-flare/three-js/examples/jsm/objects/Lensflare.js",
+          "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js"
+        ]
+      },
+      {
+        "id": "F60",
+        "name": "Рисованная графика",
+        "section": 10,
+        "items": [
+          {
+            "term": "аниме-тени",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "покадровая анимация",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "живая контурная линия",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "карандашная штриховка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "акварель",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "комиксный растр",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бумажная перекладка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "силуэтный театр",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js"
+        ],
+        "candidateReferences": [
+          "camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js",
+          "camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js"
+        ]
+      },
+      {
+        "id": "F61",
+        "name": "Ретро и цифровые эффекты",
+        "section": 10,
+        "items": [
+          {
+            "term": "плёночное зерно",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "засветка киноплёнки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дрожание кадра",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "VHS-трекинг",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "строки ЭЛТ-экрана",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смещение цветовых каналов",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пиксельная мозаика",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цифровые сбои",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js"
+        ],
+        "candidateReferences": [
+          "camera-and-stylization/halftone/three-js/examples/jsm/shaders/HalftoneShader.js"
+        ]
+      },
+      {
+        "id": "F62",
+        "name": "Анимация текста",
+        "section": 10,
+        "items": [
+          {
+            "term": "прорисовка букв",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "появление по слогам",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "караоке-подсветка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кинетическая типографика",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бегущий блик по надписи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "объёмные буквы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "подпрыгивание букв в ритм",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "camera-and-stylization/text/three-js/examples/webgl_geometry_text.html",
+          "camera-and-stylization/text/three-js/examples/webgl_geometry_text_shapes.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F63",
+        "name": "Переходы между сценами",
+        "section": 10,
+        "items": [
+          {
+            "term": "чернильная маска",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскрытие по силуэту",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "световая шторка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "выгорание бумаги",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рассыпание на точки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "переход через отражение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "совмещение по форме",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бесшовная петля",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
+          "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F64",
+        "name": "Воздух",
+        "section": 11,
+        "items": [
+          {
+            "term": "ветер",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "порывы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сквозняки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вихри",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смерчи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "торнадо",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "воздушные струи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "завихрения",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "восходящие потоки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ударные волны",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F65",
+        "name": "Атмосфера",
+        "section": 11,
+        "items": [
+          {
+            "term": "облака",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пар",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "испарения",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "миражи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "марево",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облачные воронки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "северное сияние",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "метеорные следы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "полярные ленты",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F66",
+        "name": "Жидкости",
+        "section": 11,
+        "items": [
+          {
+            "term": "капли",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "струи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ручьи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "водопады",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "фонтаны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "гейзеры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "водовороты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "воронки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рябь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "зыбь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "прибой",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "буруны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пена",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пузыри",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
+          "shaders/water-reflection/three-js/examples/jsm/objects/Water.js"
+        ],
+        "candidateReferences": [
+          "physics/water-flow/three-js/examples/jsm/objects/Water2.js"
+        ]
+      },
+      {
+        "id": "F67",
+        "name": "Густые вещества",
+        "section": 11,
+        "items": [
+          {
+            "term": "лава",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "магма",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "смола",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "воск",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мёд",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сироп",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "масло",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "гель",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "слизь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ртуть",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "жидкий металл",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "магнитная жидкость",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+          "energy/lava/three-js/examples/webgl_shader_lava.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F68",
+        "name": "Холод",
+        "section": 11,
+        "items": [
+          {
+            "term": "лёд",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "иней",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "изморозь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сосульки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "град",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "наледь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ледяные узоры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ледяные иглы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "льдины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ледяная крошка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шуга",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лавины",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F69",
+        "name": "Жар и тление",
+        "section": 11,
+        "items": [
+          {
+            "term": "угли",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "головни",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пепел",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "зола",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "окалина",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскалённые трещины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "обугливание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плавление",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кипение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "испарение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тепловое марево",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F70",
+        "name": "Электричество и плазма",
+        "section": 11,
+        "items": [
+          {
+            "term": "электрические дуги",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "коронные разряды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шаровые разряды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плазменные нити",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плазменные сферы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "электрические импульсы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "магнитные поля",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+          "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F71",
+        "name": "Сыпучие материалы",
+        "section": 11,
+        "items": [
+          {
+            "term": "песок",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дюны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "гравий",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "галька",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "щебень",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "опилки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стружка",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "гранулы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "крупинки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "каменная осыпь",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "оползни",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js",
+          "physics/granular/matter-js/examples/avalanche.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F72",
+        "name": "Разрушение",
+        "section": 11,
+        "items": [
+          {
+            "term": "трещины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разломы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сколы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "осколки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "обломки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "обвалы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вмятины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "разрывы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "расслоение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "крошение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "осыпание",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F73",
+        "name": "Растения",
+        "section": 11,
+        "items": [
+          {
+            "term": "трава",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "камыши",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колосья",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "папоротники",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ветви",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кроны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "листья",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лепестки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бутоны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "лианы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плющ",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "усики",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "корни",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "водоросли",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F74",
+        "name": "Органические формы",
+        "section": 11,
+        "items": [
+          {
+            "term": "кораллы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "грибница",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "споры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пыльца",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "семена",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пух",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "клетки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мембраны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колонии",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "щупальца",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
+          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
+          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F75",
+        "name": "Животные и стаи",
+        "section": 11,
+        "items": [
+          {
+            "term": "стаи птиц",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "косяки рыб",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рои насекомых",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бабочки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стрекозы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мотыльки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "светлячки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "медузы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "скаты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "змеи",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F76",
+        "name": "Персонажи",
+        "section": 11,
+        "items": [
+          {
+            "term": "дыхание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "моргание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "взгляд",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мимика",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "артикуляция",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "жесты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шаги",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бег",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "прыжки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "повороты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "перенос веса",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "покачивание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "танцы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "../human-animation/manifest.json"
+        ],
+        "candidateReferences": [
+          "animation/action-blend/three-js/src/animation/AnimationAction.js",
+          "skeletal-animation/skinned-mesh/three-js/src/objects/SkinnedMesh.js"
+        ]
+      },
+      {
+        "id": "F77",
+        "name": "Волосы и оперение",
+        "section": 11,
+        "items": [
+          {
+            "term": "пряди",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "локоны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "чёлки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "косы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "хвосты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бороды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "усы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "грива",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шерсть",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "перья",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "крылья",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F78",
+        "name": "Ткань и гибкие предметы",
+        "section": 11,
+        "items": [
+          {
+            "term": "флаги",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "знамёна",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "паруса",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "занавесы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шарфы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "плащи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ленты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бахрома",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кисти",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шнуры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "канаты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цепи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кабели",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сети",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "паутина",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
+          "physics/cloth-hair-rope/verlet-js/examples/spiderweb.html",
+          "physics/cloth-hair-rope/verlet-js/lib/constraint.js"
+        ],
+        "candidateReferences": [
+          "animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js"
+        ]
+      },
+      {
+        "id": "F79",
+        "name": "Мягкие тела",
+        "section": 11,
+        "items": [
+          {
+            "term": "желе",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "резина",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "губки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "подушки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "воздушные шары",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мыльные плёнки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "эластичные оболочки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "складки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "волны деформации",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/soft-bodies/matter-js/examples/softBody.js",
+          "physics/soft-bodies/three-js/examples/physics_ammo_volume.html"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F80",
+        "name": "Механика",
+        "section": 11,
+        "items": [
+          {
+            "term": "маятники",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пружины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шестерни",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "поршни",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "рычаги",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шарниры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "турбины",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пропеллеры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вентиляторы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "маховики",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "гусеницы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "конвейеры",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/mechanics/matter-js/examples/constraints.js",
+          "physics/mechanics/matter-js/examples/newtonsCradle.js",
+          "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F81",
+        "name": "Музыкальные предметы",
+        "section": 11,
+        "items": [
+          {
+            "term": "струны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "камертоны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колокола",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тарелки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "барабанные мембраны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "клавиши",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мехи аккордеона",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "диффузоры динамиков",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "виниловые пластинки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "катушки магнитофона",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кассетная лента",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стрелки индикаторов",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F82",
+        "name": "Космос",
+        "section": 11,
+        "items": [
+          {
+            "term": "звёзды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "созвездия",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "кометы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "астероиды",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "метеоры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "планетарные кольца",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "туманности",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "галактики",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пульсары",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "протуберанцы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "солнечный ветер",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "аккреционные диски",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+        ],
+        "candidateReferences": [
+          "motion-math/spherical/three-js/src/math/Spherical.js"
+        ]
+      },
+      {
+        "id": "F83",
+        "name": "Превращения материалов",
+        "section": 11,
+        "items": [
+          {
+            "term": "кристаллизация",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "замерзание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "оттаивание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "конденсация",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "высыхание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "набухание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "растворение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "эрозия",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "окисление",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "отслаивание",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F84",
+        "name": "Узоры",
+        "section": 11,
+        "items": [
+          {
+            "term": "спирали",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "фракталы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "калейдоскопы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "мандалы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "муар",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "интерференционные полосы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "фигуры Лиссажу",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "фигуры Хладни",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ячейки Вороного",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "расходящиеся кольца",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
+          "procedural-generation/noise/webgl-noise/src/noise2D.glsl"
+        ],
+        "candidateReferences": []
+      },
+      {
+        "id": "F85",
+        "name": "Объёмные формы",
+        "section": 11,
+        "items": [
+          {
+            "term": "торы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сферы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "многогранники",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "каркасы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "решётки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "соты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "тоннели",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "воронки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "двойные спирали",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "узлы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ленты Мёбиуса",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сливающиеся капли",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "geometry/volume/three-js/examples/webgl_geometry_extrude_shapes.html",
+          "geometry/volume/three-js/examples/jsm/shaders/VolumeShader.js"
+        ],
+        "candidateReferences": [
+          "motion-math/cylindrical/three-js/src/math/Cylindrical.js",
+          "procedural-generation/tube/three-js/src/geometries/TubeGeometry.js",
+          "procedural-generation/torus-knot/three-js/src/geometries/TorusKnotGeometry.js"
+        ]
+      },
+      {
+        "id": "F86",
+        "name": "Движения форм",
+        "section": 11,
+        "items": [
+          {
+            "term": "пульсация",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вибрация",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "колебание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "вращение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "прецессия",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "скручивание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "изгиб",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сжатие",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "растяжение",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "раскачивание",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "отскок",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "дробление",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "слияние",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "распад",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "сборка",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "animation/smooth-motion/tween-js/src/Easing.ts",
+          "animation/smooth-motion/tween-js/src/Interpolation.ts"
+        ],
+        "candidateReferences": [
+          "motion-math/rotation/three-js/src/math/Quaternion.js"
+        ]
+      },
+      {
+        "id": "F87",
+        "name": "Цифровая графика",
+        "section": 11,
+        "items": [
+          {
+            "term": "воксели",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "облака точек",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "пиксельные потоки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "голограммы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "линии сканирования",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "глитчи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "цифровая мозаика",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "контурные волны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "бегущие штрихи",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "шлейфы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "послеследы",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js",
+          "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js"
+        ],
+        "candidateReferences": [
+          "camera-and-stylization/outline/three-js/examples/jsm/shaders/SobelOperatorShader.js",
+          "shaders/afterimage/three-js/examples/jsm/shaders/AfterimageShader.js"
+        ]
+      },
+      {
+        "id": "F88",
+        "name": "Музыкальные формы",
+        "section": 11,
+        "items": [
+          {
+            "term": "осциллограммы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спектрограммы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "спектральные ленты",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "радиальные спектры",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "частотные тоннели",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "стереоволны",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "басовые импульсы",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "ритмические сетки",
+            "status": "not-yet-mapped"
+          },
+          {
+            "term": "звуковой рельеф",
+            "status": "not-yet-mapped"
+          }
+        ],
+        "existingReferences": [
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+        ],
+        "candidateReferences": []
+      }
+    ]
   }
 }

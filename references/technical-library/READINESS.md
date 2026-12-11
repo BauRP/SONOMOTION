@@ -1,8 +1,11 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 24,8% (107/432), +1,9 п.п.; библиотека №1–12 25,0% (98/392); №13 22,5% (9/40), +2,5 п.п., полное внедрение 0/10. Начальное наличие 108/108 (100,0%), остаток 0; 21 новых исходник, 2 лицензии (154888 байт), всего 177+17=194.**
+**Все 13 направлений 25,2% (109/432), +0,5 п.п. по неокруглённой шкале (отображаемые 24,8→25,2%); библиотека №1–12 25,3% (99/392); №13 25,0% (10/40), +2,5 п.п., полное внедрение 0/10. Начальное наличие 108/108 (100%), остаток 0; 28 новых исходников, 0 новых лицензий (193235 байт), всего 205+17=222.**
 
 Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.
+
+
+Адресный реестр [SUBEFFECTS.md](SUBEFFECTS.md): 98 групп, 724 строки (включая 10 ещё не декомпозированных основных направлений), 7 точных соответствий F50. Новые 28 исходников Three.js (MIT) и librosa (ISC), точные upstream SHA/лицензии сохранены; остальные новые материалы — кандидаты, не подтверждённое покрытие каждого эффекта. F50: все 7 типов карт имеют прямой программный материал, этап 2 закрыт, комплект зависимостей и проверка не завершены. O07: расчёт медленного ветра 420 снежинок на фиксированной сетке 30 Гц, две кешированные Float64Array, интерполяция при отрисовке; аналитический точный публичный расчёт сохранён. 1748240 адресных проверок V8 PASS, максимальное отклонение 0,000686205 px, прозрачность 0,000007472; перемотка детерминирована. Не полный физический интегратор и не замер FPS.
 
 ## Шкала библиотеки №1–12
 
@@ -23,18 +26,18 @@
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
 | 1 | Десять основных направлений | 10/40 | 25,0% | +0,0 п.п. |
-| 2 | Музыка и эквалайзеры | 6/24 | 25,0% | +4,2 п.п. |
+| 2 | Музыка и эквалайзеры | 6/24 | 25,0% | +0,0 п.п. |
 | 3 | Огонь, электричество и энергия | 6/24 | 25,0% | +0,0 п.п. |
 | 4 | Дым, воздух и погода | 6/24 | 25,0% | +0,0 п.п. |
-| 5 | Вода, лёд, жидкости и краски | 6/24 | 25,0% | +4,2 п.п. |
+| 5 | Вода, лёд, жидкости и краски | 6/24 | 25,0% | +0,0 п.п. |
 | 6 | Свет, тени, отражения и цвет | 6/24 | 25,0% | +0,0 п.п. |
-| 7 | Частицы и абстрактная графика | 7/28 | 25,0% | +3,6 п.п. |
+| 7 | Частицы и абстрактная графика | 7/28 | 25,0% | +0,0 п.п. |
 | 8 | Люди, животные и природа | 8/32 | 25,0% | +0,0 п.п. |
-| 9 | Материалы и 3D-объекты | 7/28 | 25,0% | +3,6 п.п. |
-| 10 | Окружение, транспорт и космос | 5/20 | 25,0% | +5,0 п.п. |
+| 9 | Материалы и 3D-объекты | 8/28 | 28,6% | +3,6 п.п. |
+| 10 | Окружение, транспорт и космос | 5/20 | 25,0% | +0,0 п.п. |
 | 11 | Камера, стилизация и переходы | 6/24 | 25,0% | +0,0 п.п. |
-| 12 | Дополнительные тематические группы | 25/100 | 25,0% | +2,0 п.п. |
-| 13 | Улучшение графики и оптимизация | 9/40 | 22,5% | +2,5 п.п. |
+| 12 | Дополнительные тематические группы | 25/100 | 25,0% | +0,0 п.п. |
+| 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +2,5 п.п. |
 
 ## №13 — каждый метод
 
@@ -46,7 +49,7 @@
 | O04 Умная отрисовка объектов | 25% | web/engine.js: cyanCrowdVisible (13777), glitchParticleVisible (14637): отбрасывание невидимых объектов; существующие пути. | Проверить применимые сцены, уровни детализации, границы и плавность смены. |
 | O05 Групповая отрисовка графики | 25% | web/engine.js: haloTickBatch (5795), применение (5836): группировка линий Canvas. Это не GPU batching. | Расширить совместимые группы с сохранением порядка, прозрачности и качества; не менять движок без разрешения. |
 | O06 Локальная обработка графических эффектов | 25% | web/engine.js: radio mirror pass (6772), ограничение отражения снизу и размытие локального слоя; локальная графика тени (9413). | Ограничить применимые области тяжёлых эффектов, учесть радиусы размытия и шлейфов. |
-| O07 Раздельный расчёт движения и отрисовки | 0% | Не подтверждён конкретный графический путь с фиксированным шагом физики и интерполяцией 30/60. Абсолютное время само по себе не равно этому методу. | Выбрать медленную систему, реализовать шаг и интерполяцию, проверить перемотку и музыкальные удары. |
+| O07 Раздельный расчёт движения и отрисовки | 25% | web/engine.js: snowForestRenderFlakes — медленный ветер 420 снежинок на сетке 30 Гц, две Float64Array, интерполяция по абсолютному времени, прямой публичный расчёт сохранён. 1748240 проверок PASS в V8. | Расширить на применимые системы, полноценные физические интеграторы и проверки полного объёма; нативный рендер и FPS не подтверждены. |
 | O08 Распределение работы между ядрами процессора | 25% | web/engine.js: prepareStageTextures, requestStageAtlasFrames, stageAtlasWorkerFrame; web/stage-atlas-worker.js: preparation of 200 stage atlas textures with same OffscreenCanvas painter, one transferred ImageBitmap at a time, termination/abort/timeout/fallback. server.py and package_inventory.py include worker. V8 isolated fake-worker protocol 13 assertions PASS; real Windows WebView/bitmap raster and benefit not yet verified. | Проверить реальные Worker/OffscreenCanvas/ImageBitmap на Windows, нативное совпадение растров и выигрыш; оценить остальные применимые CPU-тяжёлые задачи. Полный метод не закрыт. |
 | O09 Компактное хранение данных объектов | 25% | web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. Дополнительно: упакованные Float64 параметры и направления частиц. | Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. |
 | O10 Предварительная подготовка графики | 25% | web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен. | Расширить только нужные подготовки, проверить отмену, первый кадр, время и память. |
@@ -125,7 +128,7 @@
 | F47 | Стекло и прозрачные материалы | 1/4 | 25% | [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_transmission.html](materials/transmission/three-js/examples/webgl_materials_physical_transmission.html), [webgl_materials_physical_transmission_alpha.html](materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html) |
 | F48 | Мягкие и природные поверхности | 1/4 | 25% | [webgl_loader_gltf_sheen.html](materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html), [webgl_materials_subsurface_scattering.html](materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html), [webgpu_materials_sss.html](materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html) |
 | F49 | Следы на поверхностях | 1/4 | 25% | [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html) |
-| F50 | Карты для 3D-материалов | 1/4 | 25% | [webgl_materials_bumpmap.html](materials/maps/three-js/examples/webgl_materials_bumpmap.html), [webgl_materials_texture_canvas.html](materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html), [webgl_materials_normalmap.html](materials/maps/three-js/examples/webgl_materials_normalmap.html), [webgl_materials_displacementmap.html](materials/maps/three-js/examples/webgl_materials_displacementmap.html), [webgl_materials_normalmap.html](materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html) |
+| F50 | Карты для 3D-материалов | 2/4 | 50% | [Семь типов карт и точные исходники](SUBEFFECTS.md#f50-карты-для-3d-материалов) |
 | F51 | Механизмы и реквизит | 1/4 | 25% | [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html) |
 | F52 | Разрушение и сборка | 1/4 | 25% | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html) |
 | F53 | Город и транспорт | 1/4 | 25% | [webgl_materials_car.html](environment/vehicles/three-js/examples/webgl_materials_car.html), [car.js](physics/vehicles/matter-js/examples/car.js) |
