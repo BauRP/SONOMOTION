@@ -1,185 +1,182 @@
-# График наполнения — 11.12.2026
+# График первичного справочного наполнения — 11.12.2026
 
-**Текущий расширенный охват: 56/108 (51,9%); без первичного материала 52.** На одинаковой новой шкале 46/108 (42,6%) → 56/108 (51,9%), +9,3 п.п. Предыдущая шкала 98 групп остаётся 46/98 (46,9%). Ниже сохранены исторические сведения первого пакета.
+**Первичный справочный охват: 56/108 → 66/108 (61,1%; +9,3 п.п.), +1 исправление учёта ранее сохранённых танцев, +9 групп от новых исходников. Осталось 42. 8 новых уникальных исходников (67886 байт); 73 технических + 17 прежних = 90. №13: материалы 10/10; полное внедрение 0/10; O02/O09 частично доработаны.**
 
-Всего 65 исходников и 7 лицензий в технической библиотеке. №13: 10/10 справочных наборов; подтверждённое внедрение 0/10.
+Не готовность приложения. Каждая заполненная группа содержит первый материал, не все эффекты. Исторические значения 46/98 и 56/108. Все 108 строк проверены по идентификаторам и путям в реестрах; старые файлы повторно побайтово не сверялись. Новые файлы получены из закреплённого upstream SHA.
 
-13/98 (13.3%) → 46/98 (46.9%), +33.7 п.п. Осталось 52 групп без первичного источника.
+## 1. Десять основных направлений (10/10)
 
-10 согласованных направлений + 63 группы из основных разделов файла + 25 дополнительных групп = 98 строк. Это первичный охват, не завершение каждого перечисленного эффекта; все группы остаются открыты для расширения. Оригинальный перечень с каждым названием сохранён в [OWNER-REQUEST.txt](OWNER-REQUEST.txt). Один исходник может служить нескольким связанным группам, но считается одним файлом. Отдельно: 44 новых исходника, 5 лицензий, 0 видео, 0 новых записей движений.
-
-## Десять направлений
-
-| ID | Направление | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| D01 | Физические модели | Есть первичный материал | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
-| D02 | Готовые системы анимации | Есть первичный материал | [README.md](../effect-animation/shared/README.md), [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [Tween.ts](animation/smooth-motion/tween-js/src/Tween.ts), [AnimationMixer.js](animation/keyframes/three-js/src/animation/AnimationMixer.js) |
-| D03 | Шейдеры | Есть первичный материал | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js) |
-| D04 | Системы освещения | Есть первичный материал | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html) |
-| D05 | Записи реальных движений человека | Есть первичный материал | [manifest.json](../human-animation/manifest.json), [BVHLoader.js](human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js) |
-| D06 | Скелетная анимация | Есть первичный материал | [CCDIKSolver.js](skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js), [SkeletonUtils.js](skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js) |
-| D07 | Математические формулы движения | Есть первичный материал | [README.md](../effect-animation/shared/README.md), [MathUtils.js](motion-math/three-js/src/math/MathUtils.js), [ImprovedNoise.js](motion-math/three-js/examples/jsm/math/ImprovedNoise.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [vec2.js](physics/cloth-hair-rope/verlet-js/lib/vec2.js) |
-| D08 | Процедурная генерация | Есть первичный материал | [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html) |
-| D09 | Демонстрационные проекты | Есть первичный материал | [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html) |
-| D10 | Оптимизация графики | Есть первичный материал | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js) |
+| D01 | Физические модели | Есть | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
+| D02 | Готовые системы анимации | Есть | [README.md](../effect-animation/shared/README.md), [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [Tween.ts](animation/smooth-motion/tween-js/src/Tween.ts), [AnimationMixer.js](animation/keyframes/three-js/src/animation/AnimationMixer.js) |
+| D03 | Шейдеры | Есть | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js) |
+| D04 | Системы освещения | Есть | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html) |
+| D05 | Записи реальных движений человека | Есть | [manifest.json](../human-animation/manifest.json), [BVHLoader.js](human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js) |
+| D06 | Скелетная анимация | Есть | [CCDIKSolver.js](skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js), [SkeletonUtils.js](skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js) |
+| D07 | Математические формулы движения | Есть | [README.md](../effect-animation/shared/README.md), [MathUtils.js](motion-math/three-js/src/math/MathUtils.js), [ImprovedNoise.js](motion-math/three-js/examples/jsm/math/ImprovedNoise.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [vec2.js](physics/cloth-hair-rope/verlet-js/lib/vec2.js) |
+| D08 | Процедурная генерация | Есть | [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [noise3D.glsl](procedural-generation/noise/webgl-noise/src/noise3D.glsl), [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html) |
+| D09 | Демонстрационные проекты | Есть | [README.md](../effect-animation/fire-and-sparks/fire/README.md), [README.md](../effect-animation/fire-and-sparks/sparks/README.md), [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html), [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html) |
+| D10 | Оптимизация графики | Есть | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js) |
 
-## 1. Музыка и эквалайзеры (1/6)
+## 2. Музыка и эквалайзеры (1/6)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F01 | Спектры | Есть первичный материал | [AudioAnalyser.js](music-and-equalizers/three-js/src/audio/AudioAnalyser.js) |
-| F02 | Звуковые волны | Нет материала | — |
-| F03 | Реакция на удар | Нет материала | — |
-| F04 | Реакция на частоты | Нет материала | — |
-| F05 | Реакция на музыкальную фразу | Нет материала | — |
-| F06 | Музыкальная техника | Нет материала | — |
+| F01 | Спектры | Есть | [AudioAnalyser.js](music-and-equalizers/three-js/src/audio/AudioAnalyser.js) |
+| F02 | Звуковые волны | Нет | — |
+| F03 | Реакция на удар | Нет | — |
+| F04 | Реакция на частоты | Нет | — |
+| F05 | Реакция на музыкальную фразу | Нет | — |
+| F06 | Музыкальная техника | Нет | — |
 
-## 2. Огонь, электричество и энергия (2/6)
+## 3. Огонь, электричество и энергия (2/6)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F07 | Пламя | Есть первичный материал | [README.md](../effect-animation/fire-and-sparks/fire/README.md) |
-| F08 | Тление и жар | Нет материала | — |
-| F09 | Искры | Есть первичный материал | [README.md](../effect-animation/fire-and-sparks/sparks/README.md) |
-| F10 | Молнии и разряды | Нет материала | — |
-| F11 | Взрывы и ударные волны | Нет материала | — |
-| F12 | Плазма и энергетические поля | Нет материала | — |
+| F07 | Пламя | Есть | [README.md](../effect-animation/fire-and-sparks/fire/README.md) |
+| F08 | Тление и жар | Нет | — |
+| F09 | Искры | Есть | [README.md](../effect-animation/fire-and-sparks/sparks/README.md) |
+| F10 | Молнии и разряды | Нет | — |
+| F11 | Взрывы и ударные волны | Нет | — |
+| F12 | Плазма и энергетические поля | Нет | — |
 
-## 3. Дым, воздух и погода (3/6)
+## 4. Дым, воздух и погода (4/6)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F13 | Дым и пар | Есть первичный материал | [README.md](../effect-animation/air/smoke/README.md) |
-| F14 | Туман и дымка | Нет материала | — |
-| F15 | Пыль и песок | Есть первичный материал | [README.md](../effect-animation/air/dust/README.md) |
-| F16 | Ветер | Нет материала | — |
-| F17 | Облака и небо | Есть первичный материал | [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js) |
-| F18 | Дождь и снег | Нет материала | — |
+| F13 | Дым и пар | Есть | [README.md](../effect-animation/air/smoke/README.md) |
+| F14 | Туман и дымка | Есть | [fog_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js), [fog_pars_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js) |
+| F15 | Пыль и песок | Есть | [README.md](../effect-animation/air/dust/README.md) |
+| F16 | Ветер | Нет | — |
+| F17 | Облака и небо | Есть | [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js) |
+| F18 | Дождь и снег | Нет | — |
 
-## 4. Вода, лёд, жидкости и краски (3/6)
+## 5. Вода, лёд, жидкости и краски (3/6)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F19 | Поверхность воды | Есть первичный материал | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html) |
-| F20 | Течение и брызги | Есть первичный материал | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js) |
-| F21 | Подводная сцена | Нет материала | — |
-| F22 | Лёд и иней | Нет материала | — |
-| F23 | Чернила и краски | Есть первичный материал | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js) |
-| F24 | Другие жидкости | Нет материала | — |
+| F19 | Поверхность воды | Есть | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [webgl_gpgpu_water.html](demonstrations/water/three-js/examples/webgl_gpgpu_water.html) |
+| F20 | Течение и брызги | Есть | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js) |
+| F21 | Подводная сцена | Нет | — |
+| F22 | Лёд и иней | Нет | — |
+| F23 | Чернила и краски | Есть | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js) |
+| F24 | Другие жидкости | Нет | — |
 
-## 5. Свет, тени, отражения и цвет (4/6)
+## 6. Свет, тени, отражения и цвет (6/6)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F25 | Источники света | Нет материала | — |
-| F26 | Сценический свет | Есть первичный материал | [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html) |
-| F27 | Лучи и свечение | Есть первичный материал | [README.md](../effect-animation/light-and-stars/light-spots/README.md) |
-| F28 | Тени | Есть первичный материал | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html) |
-| F29 | Отражения и преломление | Есть первичный материал | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js) |
-| F30 | Цветовые эффекты | Нет материала | — |
+| F25 | Источники света | Есть | [PointLight.js](lighting/point-lights/three-js/src/lights/PointLight.js) |
+| F26 | Сценический свет | Есть | [webgl_lights_spotlight.html](lighting/spotlights/three-js/examples/webgl_lights_spotlight.html) |
+| F27 | Лучи и свечение | Есть | [README.md](../effect-animation/light-and-stars/light-spots/README.md) |
+| F28 | Тени | Есть | [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html) |
+| F29 | Отражения и преломление | Есть | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js) |
+| F30 | Цветовые эффекты | Есть | [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js) |
 
-## 6. Частицы, геометрия и абстрактная графика (4/7)
+## 7. Частицы, геометрия и абстрактная графика (5/7)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F31 | Потоки частиц | Есть первичный материал | [README.md](../effect-animation/shared/README.md) |
-| F32 | Превращения из частиц | Нет материала | — |
-| F33 | Шлейфы и ленты | Есть первичный материал | [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js) |
-| F34 | Геометрические формы | Нет материала | — |
-| F35 | Математические узоры | Есть первичный материал | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl) |
-| F36 | Деформации | Есть первичный материал | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
-| F37 | Бесконечные сцены | Нет материала | — |
+| F31 | Потоки частиц | Есть | [README.md](../effect-animation/shared/README.md) |
+| F32 | Превращения из частиц | Есть | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html) |
+| F33 | Шлейфы и ленты | Есть | [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js) |
+| F34 | Геометрические формы | Нет | — |
+| F35 | Математические узоры | Есть | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl) |
+| F36 | Деформации | Есть | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
+| F37 | Бесконечные сцены | Нет | — |
 
-## 7. Люди, животные и живая природа (5/8)
+## 8. Люди, животные и живая природа (7/8)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F38 | Перемещение человека | Есть первичный материал | [manifest.json](../human-animation/manifest.json) |
-| F39 | Позы и повседневные движения | Есть первичный материал | [manifest.json](../human-animation/manifest.json) |
-| F40 | Голова, взгляд и мимика | Нет материала | — |
-| F41 | Руки и взаимодействие с предметами | Нет материала | — |
-| F42 | Танцы и сценические движения | Нет материала | — |
-| F43 | Волосы, шерсть, перья и ткань | Есть первичный материал | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js) |
-| F44 | Животные и стаи | Есть первичный материал | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html) |
-| F45 | Растительность | Есть первичный материал | [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html) |
+| F38 | Перемещение человека | Есть | [manifest.json](../human-animation/manifest.json) |
+| F39 | Позы и повседневные движения | Есть | [manifest.json](../human-animation/manifest.json) |
+| F40 | Голова, взгляд и мимика | Есть | [webgl_morphtargets_face.html](human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html) |
+| F41 | Руки и взаимодействие с предметами | Нет | — |
+| F42 | Танцы и сценические движения | Есть | [manifest.json](../human-animation/manifest.json) |
+| F43 | Волосы, шерсть, перья и ткань | Есть | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js) |
+| F44 | Животные и стаи | Есть | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html) |
+| F45 | Растительность | Есть | [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html) |
 
-## 8. Материалы, поверхности и 3D-объекты (2/7)
+## 9. Материалы, поверхности и 3D-объекты (3/7)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F46 | Металлы и минералы | Есть первичный материал | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js) |
-| F47 | Стекло и прозрачные материалы | Есть первичный материал | [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js) |
-| F48 | Мягкие и природные поверхности | Нет материала | — |
-| F49 | Следы на поверхностях | Нет материала | — |
-| F50 | Карты для 3D-материалов | Нет материала | — |
-| F51 | Механизмы и реквизит | Нет материала | — |
-| F52 | Разрушение и сборка | Нет материала | — |
+| F46 | Металлы и минералы | Есть | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js) |
+| F47 | Стекло и прозрачные материалы | Есть | [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js) |
+| F48 | Мягкие и природные поверхности | Нет | — |
+| F49 | Следы на поверхностях | Нет | — |
+| F50 | Карты для 3D-материалов | Нет | — |
+| F51 | Механизмы и реквизит | Нет | — |
+| F52 | Разрушение и сборка | Есть | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html) |
 
-## 9. Окружение, транспорт и космос (0/5)
+## 10. Окружение, транспорт и космос (0/5)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F53 | Город и транспорт | Нет материала | — |
-| F54 | Интерьеры | Нет материала | — |
-| F55 | Природные сцены | Нет материала | — |
-| F56 | Космос | Нет материала | — |
-| F57 | Многослойные фоны | Нет материала | — |
+| F53 | Город и транспорт | Нет | — |
+| F54 | Интерьеры | Нет | — |
+| F55 | Природные сцены | Нет | — |
+| F56 | Космос | Нет | — |
+| F57 | Многослойные фоны | Нет | — |
 
-## 10. Камера, стилизация, надписи и переходы (2/6)
+## 11. Камера, стилизация, надписи и переходы (4/6)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F58 | Движения камеры | Нет материала | — |
-| F59 | Оптика | Есть первичный материал | [BokehPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js) |
-| F60 | Рисованная графика | Нет материала | — |
-| F61 | Ретро и цифровые эффекты | Есть первичный материал | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js) |
-| F62 | Анимация текста | Нет материала | — |
-| F63 | Переходы между сценами | Нет материала | — |
+| F58 | Движения камеры | Есть | [OrbitControls.js](camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js) |
+| F59 | Оптика | Есть | [BokehPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js) |
+| F60 | Рисованная графика | Есть | [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js) |
+| F61 | Ретро и цифровые эффекты | Есть | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [RGBShiftShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/RGBShiftShader.js) |
+| F62 | Анимация текста | Нет | — |
+| F63 | Переходы между сценами | Нет | — |
 
-## 11. Дополнительные тематические списки (10/25)
+## 12. Дополнительные тематические списки (11/25)
 
-| ID | Группа | Статус | Материалы |
+| ID | Группа | Первичный материал | Источники |
 |---|---|---|---|
-| F64 | Воздух | Нет материала | — |
-| F65 | Атмосфера | Есть первичный материал | [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js) |
-| F66 | Жидкости | Есть первичный материал | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js) |
-| F67 | Густые вещества | Нет материала | — |
-| F68 | Холод | Нет материала | — |
-| F69 | Жар и тление | Нет материала | — |
-| F70 | Электричество и плазма | Нет материала | — |
-| F71 | Сыпучие материалы | Нет материала | — |
-| F72 | Разрушение | Нет материала | — |
-| F73 | Растения | Есть первичный материал | [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html) |
-| F74 | Органические формы | Нет материала | — |
-| F75 | Животные и стаи | Есть первичный материал | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html) |
-| F76 | Персонажи | Есть первичный материал | [manifest.json](../human-animation/manifest.json) |
-| F77 | Волосы и оперение | Есть первичный материал | [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js) |
-| F78 | Ткань и гибкие предметы | Есть первичный материал | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
-| F79 | Мягкие тела | Нет материала | — |
-| F80 | Механика | Нет материала | — |
-| F81 | Музыкальные предметы | Нет материала | — |
-| F82 | Космос | Нет материала | — |
-| F83 | Превращения материалов | Нет материала | — |
-| F84 | Узоры | Есть первичный материал | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl) |
-| F85 | Объёмные формы | Нет материала | — |
-| F86 | Движения форм | Есть первичный материал | [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts) |
-| F87 | Цифровая графика | Есть первичный материал | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js) |
-| F88 | Музыкальные формы | Нет материала | — |
+| F64 | Воздух | Нет | — |
+| F65 | Атмосфера | Есть | [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js) |
+| F66 | Жидкости | Есть | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js) |
+| F67 | Густые вещества | Нет | — |
+| F68 | Холод | Нет | — |
+| F69 | Жар и тление | Нет | — |
+| F70 | Электричество и плазма | Нет | — |
+| F71 | Сыпучие материалы | Нет | — |
+| F72 | Разрушение | Есть | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html) |
+| F73 | Растения | Есть | [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html) |
+| F74 | Органические формы | Нет | — |
+| F75 | Животные и стаи | Есть | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html) |
+| F76 | Персонажи | Есть | [manifest.json](../human-animation/manifest.json) |
+| F77 | Волосы и оперение | Есть | [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js) |
+| F78 | Ткань и гибкие предметы | Есть | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js) |
+| F79 | Мягкие тела | Нет | — |
+| F80 | Механика | Нет | — |
+| F81 | Музыкальные предметы | Нет | — |
+| F82 | Космос | Нет | — |
+| F83 | Превращения материалов | Нет | — |
+| F84 | Узоры | Есть | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl) |
+| F85 | Объёмные формы | Нет | — |
+| F86 | Движения форм | Есть | [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts) |
+| F87 | Цифровая графика | Есть | [GlitchPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/GlitchPass.js), [AfterimagePass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js) |
+| F88 | Музыкальные формы | Нет | — |
 
+## 13. Улучшение графики и оптимизация
 
-## Направление отчёта №13. Улучшение графики и оптимизация (10/10)
+Материалы 10/10 (100%); полное внедрение 0/10 (0%). Частично доработаны O02/O09.
 
-| ID | Метод | Материалы | Подтверждённое внедрение |
+| ID | Метод | Материалы | Внедрение |
 |---|---|---|---|
-| O01 | [Кэширование графики](optimization/01-cache/README.md) | 1 новых исходников | Не подтверждено |
-| O02 | [Повторное использование частиц](optimization/02-object-pool/README.md) | 1 новых исходников | Не подтверждено |
-| O03 | [Уменьшение нагрузки тяжёлых эффектов](optimization/03-multi-resolution/README.md) | 2 новых исходников | Не подтверждено |
-| O04 | [Умная отрисовка объектов](optimization/04-culling-lod/README.md) | 1 новых исходников | Не подтверждено |
-| O05 | [Групповая отрисовка графики](optimization/05-batching/README.md) | 4 новых исходников | Не подтверждено |
-| O06 | [Локальная обработка графических эффектов](optimization/06-local-effects/README.md) | 1 новых исходников | Не подтверждено |
-| O07 | [Раздельный расчёт движения и отрисовки](optimization/07-fixed-timestep/README.md) | 1 новых исходников | Не подтверждено |
-| O08 | [Распределение работы между ядрами процессора](optimization/08-workers/README.md) | 4 новых исходников | Не подтверждено |
-| O09 | [Компактное хранение данных объектов](optimization/09-typed-arrays/README.md) | 2 новых исходников | Не подтверждено |
-| O10 | [Предварительная подготовка графики](optimization/10-prewarming/README.md) | 4 новых исходников | Не подтверждено |
+| O01 | [Кэширование графики](optimization/01-cache/README.md) | Есть | Полное не подтверждено |
+| O02 | [Повторное использование частиц](optimization/02-object-pool/README.md) | Есть | Частичная доработка |
+| O03 | [Уменьшение нагрузки тяжёлых эффектов](optimization/03-multi-resolution/README.md) | Есть | Полное не подтверждено |
+| O04 | [Умная отрисовка объектов](optimization/04-culling-lod/README.md) | Есть | Полное не подтверждено |
+| O05 | [Групповая отрисовка графики](optimization/05-batching/README.md) | Есть | Полное не подтверждено |
+| O06 | [Локальная обработка графических эффектов](optimization/06-local-effects/README.md) | Есть | Полное не подтверждено |
+| O07 | [Раздельный расчёт движения и отрисовки](optimization/07-fixed-timestep/README.md) | Есть | Полное не подтверждено |
+| O08 | [Распределение работы между ядрами процессора](optimization/08-workers/README.md) | Есть | Полное не подтверждено |
+| O09 | [Компактное хранение данных объектов](optimization/09-typed-arrays/README.md) | Есть | Частичная доработка |
+| O10 | [Предварительная подготовка графики](optimization/10-prewarming/README.md) | Есть | Полное не подтверждено |
 
-[Порядок совместной работы](optimization/README.md).
+Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.

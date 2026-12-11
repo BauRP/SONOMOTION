@@ -329,11 +329,11 @@ function drawLayerText(c,value,a,w,h,baseSize,color,sig){
 }
 function picture(c,img,x,y,w,h,shape='rect',scale=1,fit='cover'){c.save();try{c.beginPath();if(shape==='circle')c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,TAU);else c.roundRect(x,y,w,h,Math.min(w,h)*.035);c.clip();if(!img||photoOpacity(img)===1)rect(c,x,y,w,h,grad(c,x,y,x+w,y+h,[[0,'#283c63'],[.6,'#713f69'],[1,'#141826']]));let iw0=img?.videoWidth||img?.naturalWidth||img?.width,ih0=img?.videoHeight||img?.naturalHeight||img?.height;if(iw0&&ih0){let s=(fit==='contain'?Math.min(w/iw0,h/ih0):Math.max(w/iw0,h/ih0))*scale;let iw=iw0*s,ih=ih0*s;drawPhoto(c,img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}else{circle(c,x+w*.5,y+h*.35,w*.12,'#a9bbd9');c.beginPath();c.ellipse(x+w*.5,y+h*.86,w*.27,h*.32,0,0,TAU);c.fillStyle='#a9bbd9';c.fill()}}finally{c.restore()}}
 // Legacy v1 bars use the same complete frequency mapping as configured spectra.
-function bands(c,s,x,y,w,h,color,mirror=false,n=48){const levels=spectrumLevels(s,{},n,mirror),step=w/n;for(let i=0;i<n;i++){const bh=Math.max(1,levels[i]*h);rect(c,x+i*step,y-bh,Math.max(1,step*.65),mirror?bh*2:bh,color)}}
+function bands(c,s,x,y,w,h,color,mirror=false,n=48){const step=w/n;withSpectrumLevels(s,{},n,mirror,levels=>{for(let i=0;i<n;i++){const bh=Math.max(1,levels[i]*h);rect(c,x+i*step,y-bh,Math.max(1,step*.65),mirror?bh*2:bh,color);}});}
 // Integrate all source bands, even with fewer display bars.
 function musicalBands(c,s,x,y,w,h,color,n){
- const levels=spectrumLevels(s,{},n),step=w/n;
- for(let i=0;i<n;i++){const bh=Math.max(1,levels[i]*h);rect(c,x+i*step,y-bh,Math.max(1,step*.65),bh,color);}
+ const step=w/n;
+ withSpectrumLevels(s,{},n,false,levels=>{for(let i=0;i<n;i++){const bh=Math.max(1,levels[i]*h);rect(c,x+i*step,y-bh,Math.max(1,step*.65),bh,color);}});
 }
 // Audio decoders may return floating-point PCM beyond full scale.
 export function visualWaveSample(s,index){
@@ -346,7 +346,7 @@ function wave(c,s,x,y,w,h,color,mirror=false){
 export function musicalParticleLevels(s,n){return spectrumLevels(s,{},n);}
 const legacyParticleSeed=i=>[rnd(i+1),rnd(i+44),rnd(i+2),rnd(i+88),rnd(i),rnd(i+9)];
 const legacyParticleSeeds=Array.from({length:180},(_,i)=>legacyParticleSeed(i));
-function particle(c,s,t,w,h,col,n=50){const alpha=c.globalAlpha,levels=musicalParticleLevels(s,n);try{for(let i=0;i<n;i++){const [rx,vx,ry,vy,a,r]=legacyParticleSeeds[i]||legacyParticleSeed(i);let x=(rx*w+t*(10+25*vx))%w,y=(ry*h-t*(7+15*vy))%h;if(y<0)y+=h;const v=levels[i];c.globalAlpha=alpha*clamp(.15+.55*s.high*a+.25*v);circle(c,x,y,(.8+2*r)*(1+.4*v),col)}}finally{c.globalAlpha=alpha;}}
+function particle(c,s,t,w,h,col,n=50){const alpha=c.globalAlpha;withSpectrumLevels(s,{},n,false,levels=>{try{for(let i=0;i<n;i++){const [rx,vx,ry,vy,a,r]=legacyParticleSeeds[i]||legacyParticleSeed(i);let x=(rx*w+t*(10+25*vx))%w,y=(ry*h-t*(7+15*vy))%h;if(y<0)y+=h;const v=levels[i];c.globalAlpha=alpha*clamp(.15+.55*s.high*a+.25*v);circle(c,x,y,(.8+2*r)*(1+.4*v),col)}}finally{c.globalAlpha=alpha;}});}
 export function cassettePalmLevels(s){return spectrumLevels(s,{},9);}
 function palm(c,x,y,s,angle,t,levels=null){c.save();c.translate(x,y);c.rotate(angle);c.scale(s,s);let bend=Math.sin(t*.42+x)*4;c.beginPath();c.moveTo(-8,0);c.quadraticCurveTo(10,-85,bend+22,-170);c.lineTo(bend+28,-170);c.quadraticCurveTo(22,-80,5,0);c.fillStyle='#160e2c';c.fill();c.translate(bend+25,-170);for(let j=0;j<9;j++){c.save();c.rotate(-2.8+j*.59+Math.sin(t*.65+j)*(.035+.035*(levels?.[j]||0)));c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(53,-35,112,5);c.quadraticCurveTo(61,-6,0,0);c.fillStyle='#18102b';c.fill();for(let k=0;k<10;k++){let a=k/10,xx=15+a*80,yy=-13*Math.sin(a*Math.PI);poly(c,[[xx,yy],[xx+12,yy-12-8*Math.sin(a*Math.PI)],[xx+21,yy+3]],'#18102b')}c.restore()}c.restore()}
 function sky(c,w,h,t,pink=false){let horizon=h*.63;rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,pink?'#46317c':'#10254b'],[.26,pink?'#a64f9b':'#9c245d'],[.6,'#ff9872'],[.72,'#ef8c6e'],[1,'#3b3158']]));for(let i=0;i<15;i++){let x=(rnd(i+11)*w+t*(1+i%3))%(w+240)-100,y=h*(.08+rnd(i+77)*.32),r=45+rnd(i+111)*100;c.globalAlpha=.35;glow(c,x,y,r,pink?'#ffa7d5':'#ff6c5b')}c.globalAlpha=1;circle(c,w*.68,horizon-28,h*.11,'#ffcc8a');rect(c,0,horizon,w,h-horizon,grad(c,0,horizon,0,h,[[0,'#bc617e'],[.4,'#403756'],[1,'#18192e']]));for(let i=0;i<55;i++){let y=horizon+rnd(i+49)*(h-horizon),x=rnd(i+100)*w,ww=15+rnd(i+7)*100;line(c,[[x,y],[x+ww,y]],i%3?'rgba(255,143,142,.17)':'rgba(255,203,151,.25)',1.5)}return horizon;}
@@ -7756,11 +7756,23 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
 }
 export function spectrumLevels(s,options,count,mirror=false){
  if(!Number.isSafeInteger(count)||count<=0||count>MAX_SPECTRUM_CELLS)return new Float32Array(0);
+ return writeSpectrumLevels(s,options,count,mirror,new Float32Array(count));
+}
+// Scoped scratch storage for synchronous drawing only; spectrumLevels keeps owned storage.
+const spectrumScratch=new Map();
+export function withSpectrumLevels(s,options,count,mirror,visit){
+ if(!Number.isSafeInteger(count)||count<=0||count>180)return visit(spectrumLevels(s,options,count,mirror));
+ const values=spectrumScratch.get(count)||new Float32Array(count);
+ spectrumScratch.delete(count);
+ try{return visit(writeSpectrumLevels(s,options,count,mirror,values));}
+ finally{spectrumScratch.set(count,values);while(spectrumScratch.size>16)spectrumScratch.delete(spectrumScratch.keys().next().value);}
+}
+function writeSpectrumLevels(s,options,count,mirror,values){
  options=options??{};
- const values=new Float32Array(count),band=options.band??[0,63],threshold=options.threshold??0,gain=options.gain??1;
- if(!validBandRange(band)||!Number.isFinite(threshold)||threshold<0||threshold>=1||!Number.isFinite(gain))return values;
+ const band=options.band??[0,63],threshold=options.threshold??0,gain=options.gain??1;
+ if(!validBandRange(band)||!Number.isFinite(threshold)||threshold<0||threshold>=1||!Number.isFinite(gain)){values.fill(0);return values;}
  const [lo,hi]=band,bands=s?.bands;
- if(!bands)return values;
+ if(!bands){values.fill(0);return values;}
  const plan=spectrumPlan(lo,hi,count,mirror,options.direction==='reverse');
  const unique=mirror?Math.ceil(count/2):count;
  let lastIndex=-1;

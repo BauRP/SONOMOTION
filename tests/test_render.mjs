@@ -4701,3 +4701,16 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  const second=ellipses;render(g,640,360,s,3,{},{});assert(ellipses-second<2000,'Legacy graphics are cached');
  console.log('Violet tree: petal-only mask and lazy legacy rendering PASS');
 }
+
+// Direction 13: scoped spectrum scratch reuse, isolation and reset.
+{
+ const {spectrumLevels:fresh,withSpectrumLevels:borrow}=await import('../web/engine.js');
+ const s={bands:Float32Array.from({length:64},(_,i)=>(i*13%63)/63)};
+ for(const n of [1,3,32,48,64,65,96,180,181])for(const mirror of [false,true])for(const o of [{},{band:[3,17],threshold:.2,gain:2,curve:'smooth'},{direction:'reverse',curve:'soft'},{band:[-1,63]},{gain:NaN}])borrow(s,o,n,mirror,v=>assert.deepEqual(v,fresh(s,o,n,mirror)));
+ let first;borrow(s,{},48,false,v=>{first=v;const expected=v.slice();borrow({}, {},48,false,w=>{assert.notEqual(w,v);assert(w.every(x=>x===0));});assert.deepEqual(v,expected);});
+ borrow({}, {},48,false,v=>{assert.equal(v,first);assert(v.every(x=>x===0));});
+ assert.throws(()=>borrow(s,{},48,false,()=>{throw new Error('borrow-test');}),/borrow-test/);
+ borrow(s,{},48,false,v=>assert.equal(v,first));
+ assert.notEqual(fresh(s,{},48),fresh(s,{},48));
+ console.log('Optimization: scoped spectrum scratch PASS');
+}

@@ -720,38 +720,120 @@
       "license": "MIT",
       "kind": "license",
       "bytes": 1092
+    },
+    {
+      "path": "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
+      "gitBlob": "2b4f28252cd6100cd915e0d2787d60be322cb88c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 303
+    },
+    {
+      "path": "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
+      "gitBlob": "faade1fe9b156b6a3246f4ccf150004b0ccdef06",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 218
+    },
+    {
+      "path": "lighting/point-lights/three-js/src/lights/PointLight.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "src/lights/PointLight.js",
+      "gitBlob": "102f48cac20e06b81138af7da7f6613162642511",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3099
+    },
+    {
+      "path": "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/HueSaturationShader.js",
+      "gitBlob": "08bf3cd6b4929aa1f79886a820f82570d129edff",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1678
+    },
+    {
+      "path": "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_points_dynamic.html",
+      "gitBlob": "84b40b53c6274c18c7bf3ecd82c422ae467f323c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10048
+    },
+    {
+      "path": "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_morphtargets_face.html",
+      "gitBlob": "0e18dc726990309495286c97653808101349df26",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4385
+    },
+    {
+      "path": "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/controls/OrbitControls.js",
+      "gitBlob": "99070ef81d89370db84fad07aeed48e1e806d565",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 41008
+    },
+    {
+      "path": "camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/shaders/ToonShader.js",
+      "gitBlob": "59daae98f2616852b03e92021a59755bfe5fc428",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7147
     }
   ],
   "date": "2026-12-11",
   "purpose": "Reference only, no runtime integration, no images or sound imports",
   "progress": {
-    "definition": "Первичный охват исходных 98 групп плюс 10 согласованных способов оптимизации. Наличие исходника не означает внедрение. D10 остаётся прежней общей строкой, O01–O10 — новые отдельные конкретные задачи; не считать один файл дважды.",
+    "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов.",
     "total": 108,
-    "baseline": 46,
-    "covered": 56,
-    "remaining": 52,
-    "baselinePercent": 42.6,
-    "percent": 51.9,
+    "baseline": 56,
+    "covered": 66,
+    "remaining": 42,
+    "baselinePercent": 51.9,
+    "percent": 61.1,
     "incrementPercentagePoints": 9.3,
-    "uniqueNewCode": 65,
+    "uniqueNewCode": 73,
     "newLicenses": 7,
-    "sourceBytes": 594265,
+    "sourceBytes": 662151,
     "sourceProjects": 7,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
     "previousReported": {
-      "covered": 46,
-      "total": 98,
-      "percent": 46.9
+      "covered": 56,
+      "total": 108,
+      "percent": 51.9
     },
     "legacyScope": {
-      "covered": 46,
+      "covered": 56,
       "total": 98,
-      "percent": 46.9
+      "percent": 57.1
     },
-    "cycleNewCode": 21,
-    "cycleNewLicenses": 2,
-    "cycleSourceBytes": 183346
+    "cycleNewCode": 8,
+    "cycleNewLicenses": 0,
+    "cycleSourceBytes": 67886,
+    "auditCorrectionGroups": 1,
+    "newlyCoveredByNewCode": 9
   },
   "directions": [
     {
@@ -1053,8 +1135,11 @@
       "name": "Туман и дымка",
       "details": "стелющийся туман, туман между деревьями, полосы тумана над водой, горная дымка, городской смог, просветы в тумане.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
+        "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1176,8 +1261,10 @@
       "name": "Источники света",
       "details": "неоновая трубка, светодиодная лента, лампа накаливания, мигающая вывеска, автомобильные фары, вращающийся маяк, свет из окна.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "lighting/point-lights/three-js/src/lights/PointLight.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1237,8 +1324,10 @@
       "name": "Цветовые эффекты",
       "details": "двухцветная палитра, плавный перелив оттенков, бегущая граница цвета, радужная интерференция, цветовой след, выборочный цвет, цветной герой среди серой толпы.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1261,8 +1350,10 @@
       "name": "Превращения из частиц",
       "details": "сборка портрета из точек, распад силуэта, формирование букв, перетекание одной фигуры в другую, осыпание по контуру.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1357,8 +1448,10 @@
       "name": "Голова, взгляд и мимика",
       "details": "поворот головы за взглядом, моргание, движение бровей, улыбка, движения губ при пении, движение челюсти, кивок в ритм.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "human-motion/facial-morph/three-js/examples/webgl_morphtargets_face.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1376,10 +1469,15 @@
       "section": 7,
       "name": "Танцы и сценические движения",
       "details": "перенос веса в такт, танцевальный шаг, изоляция плеч, волна руками, балетные позы, движения диджея, покачивание зрителей, несинхронные жесты толпы.",
-      "previous": [],
-      "sources": [],
-      "status": "pending",
-      "complete": false
+      "previous": [
+        "../human-animation/manifest.json"
+      ],
+      "sources": [
+        "../human-animation/manifest.json"
+      ],
+      "status": "initial-reference",
+      "complete": false,
+      "note": "Исправление учёта: четыре прежних танца CMU 05_03, 05_11, 93_03, 93_06; не новые загрузки."
     },
     {
       "id": "F43",
@@ -1489,8 +1587,10 @@
       "name": "Разрушение и сборка",
       "details": "раскол стекла, трещина по камню, крошение края, разборка на детали, разлёт панелей, магнитная сборка, восстановление формы.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1549,8 +1649,10 @@
       "name": "Движения камеры",
       "details": "плавный наезд, отъезд, облёт вокруг объекта, боковое сопровождение героя, пролёт над поверхностью, смена ракурса на удар, ручное покачивание.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "camera-and-stylization/camera/three-js/examples/jsm/controls/OrbitControls.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1571,8 +1673,10 @@
       "name": "Рисованная графика",
       "details": "аниме-тени, покадровая анимация, живая контурная линия, карандашная штриховка, акварель, комиксный растр, бумажная перекладка, силуэтный театр.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1700,8 +1804,10 @@
       "name": "Разрушение",
       "details": "трещины, разломы, сколы, осколки, обломки, обвалы, вмятины, разрывы, расслоение, крошение, осыпание.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1927,7 +2033,9 @@
           "../effect-animation/shared/proton/src/core/Pool.js"
         ],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "runtimePartial": true,
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения."
       },
       {
         "id": "O03",
@@ -2043,7 +2151,9 @@
         ],
         "reuse": [],
         "referenceReady": true,
-        "runtimeVerified": false
+        "runtimeVerified": false,
+        "runtimePartial": true,
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения."
       },
       {
         "id": "O10",
@@ -2065,6 +2175,15 @@
     ],
     "cycleCodeBytes": 181162,
     "cycleTotalBytes": 183346,
-    "policy": "При каждом «продолжай работу по всем направлениям» вести №13 параллельно остальным открытым направлениям, внедрять применимые способы в существующий движок в рамках согласованного цикла; не автоматически активировать все технологии в каждой сцене, не переписывать движок. Если указана одна конкретная задача, соблюдать её границы. Без новой графики/звуков/зависимостей."
+    "policy": "При каждом «продолжай работу по всем направлениям» вести №13 параллельно остальным открытым направлениям, внедрять применимые способы в существующий движок в рамках согласованного цикла; не автоматически активировать все технологии в каждой сцене, не переписывать движок. Если указана одна конкретная задача, соблюдать её границы. Без новой графики/звуков/зависимостей.",
+    "partialImplementedMethods": [
+      "O02",
+      "O09"
+    ],
+    "lastCycle": {
+      "checks": 1520,
+      "change": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
+      "measuredFps": null
+    }
   }
 }
