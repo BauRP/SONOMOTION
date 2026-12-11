@@ -4987,3 +4987,19 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   }
  }
 }
+
+// HUD terrain, isolated crest and surface share one scoped spectrum. The native
+// catalog test above renders the entire scene, including both formerly failing paths.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<66;j++){
+  const s=M.emptySignal();if(j===0)delete s.bands;else if(j===1)s.bands.fill(NaN);else if(j===2)s.bands.fill(0);else{s.bands.fill(0);s.bands[(j-3)%64]=.8;}
+  const args=[w,w*.896,s,h*.68,h*.2,h*.24,j*.13],owned=M.spectrumLevels(s,{curve:'soft'},64),expected=M.hudOrderedTerrain(M.hudAnimatedTerrain(...args)),u=Math.min(w,h);
+  M.withSpectrumLevels(s,{curve:'soft'},64,false,measured=>{
+   const actual=M.hudOrderedTerrain(M.hudAnimatedTerrain(...args,measured));assert.deepEqual(actual,expected);
+   assert.deepEqual(M.hudCrestSurfacePlan(actual,measured,u),M.hudCrestSurfacePlan(expected,owned,u));
+   M.withSpectrumLevels(s,{curve:'soft'},64,false,inner=>assert.notEqual(inner,measured));assert.deepEqual(measured,owned);
+   assert.deepEqual(M.hudIsolatedCrestPlan(actual,measured,u),M.hudIsolatedCrestPlan(expected,owned,u));
+  });
+ }
+}

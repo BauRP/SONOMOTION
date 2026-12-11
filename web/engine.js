@@ -6242,7 +6242,8 @@ function hud(c,w,h,s,t,m,img){
   withTextField(c,m,'artist',caps.title,font=>hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true,i===0?1.01:.94,font,!!socialShape(w,h)));
  }
  // The fill, contour rows and bright crest use identical smooth curves.
- const mesh=hudOrderedTerrain(hudAnimatedTerrain(w,cw,s,l.base,l.depth,l.amplitude,t)),crest=mesh[9],curves=hudOrderedCurves(mesh);
+ return withSpectrumLevels(s,{curve:'soft'},64,false,measured=>{
+ const mesh=hudOrderedTerrain(hudAnimatedTerrain(w,cw,s,l.base,l.depth,l.amplitude,t,measured)),crest=mesh[9],curves=hudOrderedCurves(mesh);
  const peak=crest.map(p=>(l.base-p[1])/(l.amplitude+l.depth));
  c.save();c.beginPath();c.rect(left,h*.055,cw,l.base-h*.055+5);c.clip();
  c.globalCompositeOperation='screen';
@@ -6273,6 +6274,7 @@ function hud(c,w,h,s,t,m,img){
  line(c,mesh[0],'#f0f6ff',Math.max(.8,h*.0014));c.restore();
  c.restore();
  const tr=caps.track;withTextField(c,m,'track',tr,font=>hudTechText(c,m.track,left,tr.y-tr.h*.5,tr.w,tr.h,false,.96,font));
+ });
 }
 // The leaf geometry is fixed. Only wind and measured musical accent
 // change the transform; do not rebuild hundreds of identical points per tree.

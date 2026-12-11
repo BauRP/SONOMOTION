@@ -1,8 +1,14 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 59,5% (257/432), +2,8 п.п.; библиотека №1–12 63,0% (247/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 60,9% (263/432), +1,4 п.п.; библиотека №1–12 64,5% (253/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0.**
 
-## Последний цикл — 11.12.2026
+## Последний цикл — 11.12.2026 — приёмка 38 визуальных режимов и исправление HUD
+
+- Все 13 направлений 60,9% (263/432), +1,4 п.п.; библиотека №1–12 64,5% (253/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0. 29 принятых справочных групп, 764/767 соответствий; D05: руки/пальцы, мимика, ракурсы остаются.
+- F25/F32/F34/F47/F53/F57 75→100%: 44855 дополнительных утверждений V8 PASS по 38 режимам, прежние 780 PASS. Исключены временные subarray на пиксель для стекла с нулевой маской и параллакса; 361548 точных сравнений RGBA старого/нового кода PASS. Справочные комплекты, не готовые сцены или runtime.
+- O02/O09: HUD восстановлен scoped спектр 64 для геометрии и двух слоёв гребня; 1320 V8 сравнений PASS (четыре формата, пустой/некорректный/разреженный спектр, вложенность). Нативный CI и FPS нового коммита не подтверждены. Причина четырёх падений CI 48731689191: ReferenceError measured is not defined в hud, не npm; исправлено совместным заимствованием спектра для рельефа и гребня; добавлена регрессия. Новый CI отдельно, установщик последним. «Один среди толпы» не менялся; продолжать D05, прочие комплекты и №13. Ещё не всё сделано.
+
+## Предыдущий цикл — 11.12.2026
 
 - Все 13 направлений 59,5% (257/432), +2,8 п.п.; библиотека №1–12 63,0% (247/392); №13 25%, полное внедрение 0/10. Первичный охват 108/108; 262 технических исходника, новых внешних загрузок 0. 23 полностью принятых справочных группы, 764/767 соответствий; D05 остаются реальные руки/пальцы, мимика, ракурсы.
 - F05/F06/F16/F20/F26/F84 75→100%: 1208 дополнительных утверждений V8 PASS, прежние 779 PASS, все 45 режимов. №2 «Музыка и эквалайзеры» 100% (24/24) по справочной библиотеке, не по внедрению. Стробоскоп строго выключен без булева true. F25/F32/F34/F47/F53/F57 50→75%: [самостоятельный комплект](project-examples/VISUAL-KIT.md), 38 режимов, 780 утверждений V8 PASS, свет/морфинг/объёмные формы/стекло/город/параллакс. Расширенная приёмка отдельно; не runtime или готовые художественные сцены.
@@ -72,17 +78,17 @@
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
 | 1 | Десять основных направлений | 19/40 | 47,5% | +0,0 п.п. |
-| 2 | Музыка и эквалайзеры | 24/24 | 100,0% | +8,3 п.п. |
+| 2 | Музыка и эквалайзеры | 24/24 | 100,0% | +0,0 п.п. |
 | 3 | Огонь, электричество и энергия | 20/24 | 83,3% | +0,0 п.п. |
-| 4 | Дым, воздух и погода | 20/24 | 83,3% | +4,2 п.п. |
-| 5 | Вода, лёд, жидкости и краски | 16/24 | 66,7% | +4,2 п.п. |
-| 6 | Свет, тени, отражения и цвет | 19/24 | 79,2% | +8,3 п.п. |
-| 7 | Частицы и абстрактная графика | 18/28 | 64,3% | +7,1 п.п. |
+| 4 | Дым, воздух и погода | 20/24 | 83,3% | +0,0 п.п. |
+| 5 | Вода, лёд, жидкости и краски | 16/24 | 66,7% | +0,0 п.п. |
+| 6 | Свет, тени, отражения и цвет | 20/24 | 83,3% | +4,2 п.п. |
+| 7 | Частицы и абстрактная графика | 20/28 | 71,4% | +7,1 п.п. |
 | 8 | Люди, животные и природа | 18/32 | 56,3% | +0,0 п.п. |
-| 9 | Материалы и 3D-объекты | 15/28 | 53,6% | +3,6 п.п. |
-| 10 | Окружение, транспорт и космос | 12/20 | 60,0% | +10,0 п.п. |
+| 9 | Материалы и 3D-объекты | 16/28 | 57,1% | +3,6 п.п. |
+| 10 | Окружение, транспорт и космос | 14/20 | 70,0% | +10,0 п.п. |
 | 11 | Камера, стилизация и переходы | 14/24 | 58,3% | +0,0 п.п. |
-| 12 | Дополнительные тематические группы | 52/100 | 52,0% | +1,0 п.п. |
+| 12 | Дополнительные тематические группы | 52/100 | 52,0% | +0,0 п.п. |
 | 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +0,0 п.п. |
 
 ## №13 — каждый метод
@@ -149,16 +155,16 @@
 | F22 | Лёд и иней | 2/4 | 50% | [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F23 | Чернила и краски | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F24 | Другие жидкости | 2/4 | 50% | [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
-| F25 | Источники света | 3/4 | 75% | [Самостоятельный комплект](project-examples/VISUAL-KIT.md) |
+| F25 | Источники света | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F26 | Сценический свет | 4/4 | 100% | [Полная приёмка](project-examples/test-motion-acceptance.mjs) |
 | F27 | Лучи и свечение | 2/4 | 50% | [README.md](../effect-animation/light-and-stars/light-spots/README.md), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html), [webgl_postprocessing_outline.html](shaders/outline/three-js/examples/webgl_postprocessing_outline.html), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F28 | Тени | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F29 | Отражения и преломление | 2/4 | 50% | [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [webgl_materials_envmaps.html](materials/environment-maps/three-js/examples/webgl_materials_envmaps.html), [WaterRefractionShader.js](shaders/water-refraction/three-js/examples/jsm/shaders/WaterRefractionShader.js), [Reflector.js](shaders/reflection/three-js/examples/jsm/objects/Reflector.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F30 | Цветовые эффекты | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F31 | Потоки частиц | 2/4 | 50% | [Оригинальный пример](project-examples/motion-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
-| F32 | Превращения из частиц | 3/4 | 75% | [Самостоятельный комплект](project-examples/VISUAL-KIT.md) |
+| F32 | Превращения из частиц | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F33 | Шлейфы и ленты | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
-| F34 | Геометрические формы | 3/4 | 75% | [Самостоятельный комплект](project-examples/VISUAL-KIT.md) |
+| F34 | Геометрические формы | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F35 | Математические узоры | 2/4 | 50% | [cellular2D.glsl](procedural-generation/noise/webgl-noise/src/cellular2D.glsl), [noise2D.glsl](procedural-generation/noise/webgl-noise/src/noise2D.glsl), [webgl_points_waves.html](geometry/particle-waves/three-js/examples/webgl_points_waves.html), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F36 | Деформации | 2/4 | 50% | [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
 | F37 | Бесконечные сцены | 2/4 | 50% | [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [sketch.js](geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
@@ -171,17 +177,17 @@
 | F44 | Животные и стаи | 2/4 | 50% | [webgl_gpgpu_birds.html](demonstrations/flocking/three-js/examples/webgl_gpgpu_birds.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F45 | Растительность | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F46 | Металлы и минералы | 2/4 | 50% | [Оригинальный пример](project-examples/physical-motion.mjs) и [точные соответствия](SUBEFFECTS.md) |
-| F47 | Стекло и прозрачные материалы | 3/4 | 75% | [Самостоятельный комплект](project-examples/VISUAL-KIT.md) |
+| F47 | Стекло и прозрачные материалы | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F48 | Мягкие и природные поверхности | 2/4 | 50% | [webgl_loader_gltf_sheen.html](materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html), [webgl_materials_subsurface_scattering.html](materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html), [webgpu_materials_sss.html](materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html), [Оригинальный пример](project-examples/animation-and-materials.mjs) |
 | F49 | Следы на поверхностях | 2/4 | 50% | [webgl_decals.html](materials/decals/three-js/examples/webgl_decals.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F50 | Карты для 3D-материалов | 2/4 | 50% | [Семь типов карт и точные исходники](SUBEFFECTS.md#f50-карты-для-3d-материалов) |
 | F51 | Механизмы и реквизит | 2/4 | 50% | [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [physics_ammo_rope.html](physics/rope/three-js/examples/physics_ammo_rope.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
 | F52 | Разрушение и сборка | 2/4 | 50% | [webgl_points_dynamic.html](demonstrations/particle-morph/three-js/examples/webgl_points_dynamic.html), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
-| F53 | Город и транспорт | 3/4 | 75% | [Самостоятельный комплект](project-examples/VISUAL-KIT.md) |
+| F53 | Город и транспорт | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F54 | Интерьеры | 2/4 | 50% | [RoomEnvironment.js](environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js), [webgl_mirror.html](environment/interiors/three-js/examples/webgl_mirror.html), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F55 | Природные сцены | 2/4 | 50% | [webgl_geometry_terrain.html](environment/terrain/three-js/examples/webgl_geometry_terrain.html), [webgl_geometry_minecraft.html](environment/voxel-terrain/three-js/examples/webgl_geometry_minecraft.html), [webgl_geometry_terrain_raycast.html](environment/terrain/three-js/examples/webgl_geometry_terrain_raycast.html), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
 | F56 | Космос | 2/4 | 50% | [planet.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js), [sketch.js](environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js), [Star.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js), [sketch.js](environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js), [Оригинальный пример](project-examples/atmosphere-and-motion.mjs) |
-| F57 | Многослойные фоны | 3/4 | 75% | [Самостоятельный комплект](project-examples/VISUAL-KIT.md) |
+| F57 | Многослойные фоны | 4/4 | 100% | [Полная справочная приёмка](project-examples/test-visual-acceptance.mjs) |
 | F58 | Движения камеры | 2/4 | 50% | [Оригинальный пример](project-examples/motion-geometry.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F59 | Оптика | 2/4 | 50% | [Оригинальный пример](project-examples/physical-motion.mjs) и [точные соответствия](SUBEFFECTS.md) |
 | F60 | Рисованная графика | 2/4 | 50% | [ToonShader.js](camera-and-stylization/toon/three-js/examples/jsm/shaders/ToonShader.js), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |

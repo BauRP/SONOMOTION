@@ -40,3 +40,5 @@
 
 - [VISUAL-KIT.md](VISUAL-KIT.md): самостоятельные F25/F32/F34/F47/F53/F57, 38 режимов; RGBA, геометрия, маски, реальные текстуры и отражение. Расширенная приёмка отдельно.
 - `node references/technical-library/project-examples/test-motion-acceptance.mjs`: полная справочная приёмка MOTION-KIT, 45 режимов, 1208 утверждений.
+
+- `node references/technical-library/project-examples/test-visual-acceptance.mjs`: полная справочная приёмка VISUAL-KIT, 38 режимов, 44855 утверждений.

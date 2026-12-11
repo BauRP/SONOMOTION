@@ -39,7 +39,7 @@ export function renderVisual(group,mode,w,h,{time=0,seed=0,progress=0,from,to,rg
   else for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=shape(mode,time,x/Math.max(1,w-1),y/Math.max(1,h-1));pixel(x,y,blue,C(1-p.edge*45));}
  }else if(group==='F47'){
   if(!isFrame(rgba,n)||!isFrame(reflection,n)||!mask||mask.length!==n)throw RangeError('glass inputs');
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,k=i*4,q=glass(mode,x/Math.max(1,w-1),y/Math.max(1,h-1),angle),m=C(mask[i]);if(!m){out.set(rgba.subarray(k,k+4),k);continue;}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,k=i*4,q=glass(mode,x/Math.max(1,w-1),y/Math.max(1,h-1),angle),m=C(mask[i]);if(!m){for(let j=0;j<4;j++)out[k+j]=rgba[k+j];continue;}
    const radius=Math.round(q.roughness*3),sx=clamp(Math.round(x+q.normal[0]*w*.08),0,w-1),sy=clamp(Math.round(y+q.normal[1]*h*.08),0,h-1),sum=[0,0,0],alpha={v:0};let count=0;
    for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){const a=(clamp(sy+dy,0,h-1)*w+clamp(sx+dx,0,w-1))*4,weight=rgba[a+3]/255;for(let j=0;j<3;j++)sum[j]+=rgba[a+j]*weight;alpha.v+=weight;count++;}
    const base=rgba[k+3]/255*(1-m),trans=alpha.v/count*m*q.transmission*(1-q.reflection),refl=reflection[k+3]/255*m*q.reflection,total=base+trans+refl;if(Math.round(total*255)===0)continue;for(let j=0;j<3;j++)out[k+j]=(rgba[k+j]*base+(alpha.v?sum[j]/alpha.v:0)*q.tint[j]*trans+reflection[k+j]*refl)/total;out[k+3]=255*total;
@@ -55,7 +55,7 @@ export function renderVisual(group,mode,w,h,{time=0,seed=0,progress=0,from,to,rg
   else for(let i=0;i<24;i++){const q=city(mode,time,i/24,seed),r=.06+.4*q.scale;line([.5-r,.5-r],[.5-r,.5+r],blue,q.scale,.008);line([.5+r,.5-r],[.5+r,.5+r],pink,q.scale,.008);}
  }else{
   if(!isFrame(rgba,n))throw RangeError('source texture required');const q=backgroundPose(mode,time,depth,heading);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=F(x/w/q.scale+q.offset),v=clamp(Math.floor((y/h+(q.altitude??0)*.12)*h),0,h-1),i=(v*w+Math.min(w-1,Math.floor(u*w)))*4;out.set(rgba.subarray(i,i+4),(y*w+x)*4);}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=F(x/w/q.scale+q.offset),v=clamp(Math.floor((y/h+(q.altitude??0)*.12)*h),0,h-1),i=(v*w+Math.min(w-1,Math.floor(u*w)))*4;const k=(y*w+x)*4;for(let j=0;j<4;j++)out[k+j]=rgba[i+j];}
  }
  return out;
 }
