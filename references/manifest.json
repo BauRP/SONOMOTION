@@ -8,7 +8,7 @@
     "status": "existing-preserved",
     "license": "mixed; read own manifest; Mixamo excluded"
   },
-  "downloadedAssetCount": 59,
+  "downloadedAssetCount": 89,
   "files": [
     {
       "path": "vfx/particles/kenney-particle-pack/circle_01.png",
@@ -768,25 +768,388 @@
       "status": "stored",
       "kind": "license-or-source",
       "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-impact-sounds/footstep_carpet_000.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-combat",
+      "mirrorPath": "assets/kenney/impact-sounds/Audio/footstep_carpet_000.ogg",
+      "gitBlob": "775aea005b47e03f1abecba3578766b276d8a2c2",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-interface-sounds/LICENSE.txt",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-ui",
+      "mirrorPath": "LICENSES/kenney-interface-sounds-license.txt",
+      "gitBlob": "1fc5acf8243a8ac899403e7297f8c5efdc4258f2",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "license-or-source",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-interface-sounds/back_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-ui",
+      "mirrorPath": "assets/kenney/interface-sounds/Audio/back_001.ogg",
+      "gitBlob": "06c5e72c4fd2773438de35ce26bd90caad730031",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/kenney-interface-sounds/click_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "mirror": "https://github.com/GeorgeQLe/assets-sfx-ui",
+      "mirrorPath": "assets/kenney/interface-sounds/Audio/click_001.ogg",
+      "gitBlob": "7ca77c7186126ce177640aad0c7ccc4c59bf4446",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/whoosh/freesound/SOURCE-LICENSES.md",
+      "source": "https://github.com/Barty-Bart/motion-graphics/blob/main/skills/sound-effects/LICENSES.md",
+      "mirror": "https://github.com/Barty-Bart/motion-graphics",
+      "mirrorPath": "skills/sound-effects/LICENSES.md",
+      "gitBlob": "a0088cdeddcb1b90bb65fb199cd308e752fdefd3",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "license-or-source",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/whoosh/freesound/fs393811.ogg",
+      "source": "https://freesound.org/s/393811/",
+      "mirror": "https://github.com/Barty-Bart/motion-graphics",
+      "mirrorPath": "skills/sound-effects/sfx/whoosh/fs393811.ogg",
+      "gitBlob": "63b018a900de47668221c53d6efcb40958bb8aed",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/whoosh/freesound/fs810485.ogg",
+      "source": "https://freesound.org/s/810485/",
+      "mirror": "https://github.com/Barty-Bart/motion-graphics",
+      "mirrorPath": "skills/sound-effects/sfx/whoosh/fs810485.ogg",
+      "gitBlob": "7b2f01cc90200511ac3b345715adaf87edf29ee9",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "audio/whoosh/freesound/fs830856.ogg",
+      "source": "https://freesound.org/s/830856/",
+      "mirror": "https://github.com/Barty-Bart/motion-graphics",
+      "mirrorPath": "skills/sound-effects/sfx/whoosh/fs830856.ogg",
+      "gitBlob": "1fc764b7d3dfe0cb28894bbac8c908f2e85db6e5",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "environment/materials/ambientcg/asphalt031-color.webp",
+      "source": "https://ambientcg.com/view?id=Asphalt031",
+      "mirror": "https://github.com/cktang88/3d-fps",
+      "mirrorPath": "public/assets/textures/Asphalt031/Color.webp",
+      "gitBlob": "3ea2ad5a662d0a4ea4b0ca6f8423562542a027e7",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "environment/materials/poly-haven/concrete-floor-color.webp",
+      "source": "https://polyhaven.com/a/concrete_floor",
+      "mirror": "https://github.com/cktang88/3d-fps",
+      "mirrorPath": "public/assets/textures/concrete_floor/Color.webp",
+      "gitBlob": "75a24891687b7dfc59111698e7b4790c7998105d",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "environment/materials/poly-haven/rusty-painted-metal-normal-gl.webp",
+      "source": "https://polyhaven.com/a/rusty_painted_metal",
+      "mirror": "https://github.com/cktang88/3d-fps",
+      "mirrorPath": "public/assets/textures/rusty_painted_metal/NormalGL.webp",
+      "gitBlob": "e7d1bdab1590284a0fc9a40c0fb8b1ba25fbce45",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion00.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion00.png",
+      "gitBlob": "703d0f5a3f479b4769f057b607fde69681d86ee8",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion01.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion01.png",
+      "gitBlob": "07a7dc7d1c79969eca88c47608aad75d2428f9a1",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion02.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion02.png",
+      "gitBlob": "7045ee1867d903ffeb2699cccdd4fae93a940365",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion03.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion03.png",
+      "gitBlob": "3c30329bbd30fc5111e3a37eea7937c0e6791cf1",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion04.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion04.png",
+      "gitBlob": "597dc39ae5684188eee5fd894231cd3dd5f055b3",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion05.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion05.png",
+      "gitBlob": "d940b42761b2922cafe2a8e51cca9882261badc8",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion06.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion06.png",
+      "gitBlob": "349b6943001110f1b1533a57172da2fcb8d53b3f",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion07.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion07.png",
+      "gitBlob": "acf08807bfe0038c6f59f20e721e77928dc38ebd",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Ground explosion/groundExplosion08.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Ground explosion/groundExplosion08.png",
+      "gitBlob": "948a80f225e6e87c7cc45a2692a070c5319c998c",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/LICENSE.txt",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "LICENSE.txt",
+      "gitBlob": "aa24b63ec09d264958193889040cf3348b62b8fc",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "license-or-source",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion00.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion00.png",
+      "gitBlob": "c021839bd782695624fa1b40211f52c69182e690",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion01.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion01.png",
+      "gitBlob": "bc014993878417926e51ab36ee210759c4ab1fa1",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion02.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion02.png",
+      "gitBlob": "a65c727cfbd3d46eedb26d563e89953e1c5c103b",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion03.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion03.png",
+      "gitBlob": "4da7708325dbdbed01a322f6856cd730c975d540",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion04.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion04.png",
+      "gitBlob": "9699afaadd8fad77c467ef19aedf317a64830dc5",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion05.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion05.png",
+      "gitBlob": "5cdf9145001fe2eb028ef28793e720c8d7e4317c",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion06.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion06.png",
+      "gitBlob": "31e9e0dff85e6dafc8c66711f9397ff3d74b675b",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion07.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion07.png",
+      "gitBlob": "a8b834d95fb47109edb43c346f46021878834286",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "vfx/smoke-explosions/kenney-explosion-pack/Regular explosion/regularExplosion08.png",
+      "source": "https://kenney.nl/assets/explosion-pack",
+      "mirror": "https://github.com/shorepine/kenney",
+      "mirrorPath": "2d/Explosion Pack/Regular explosion/regularExplosion08.png",
+      "gitBlob": "bd19d35e4fb37362be572635b067c6952141dfe0",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "weather/rain-glass/ambientcg/Leaking013A/color.jpg",
+      "source": "https://ambientcg.com/view?id=Leaking013A",
+      "mirror": "https://github.com/zuujis-cc0/ambientcg-decals",
+      "mirrorPath": "Leaking013A/1K-JPG/Leaking013A_1K-JPG_Color.jpg",
+      "gitBlob": "a8fd30c4dd14dab97e0c96df490125609c3810b2",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "weather/rain-glass/ambientcg/Leaking013A/displacement.jpg",
+      "source": "https://ambientcg.com/view?id=Leaking013A",
+      "mirror": "https://github.com/zuujis-cc0/ambientcg-decals",
+      "mirrorPath": "Leaking013A/1K-JPG/Leaking013A_1K-JPG_Displacement.jpg",
+      "gitBlob": "58ac034fb8c66d824008137b3964cb361bb0fe6a",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
+    },
+    {
+      "path": "weather/rain-glass/ambientcg/Leaking013A/roughness.jpg",
+      "source": "https://ambientcg.com/view?id=Leaking013A",
+      "mirror": "https://github.com/zuujis-cc0/ambientcg-decals",
+      "mirrorPath": "Leaking013A/1K-JPG/Leaking013A_1K-JPG_Roughness.jpg",
+      "gitBlob": "b611434a4854a805accd534b3b491d64cc5587c1",
+      "license": "CC0-1.0",
+      "status": "stored",
+      "kind": "asset",
+      "changes": "Copied unchanged from mirror; source and destination Git blob SHA matched."
     }
   ],
   "pending": [
     {
       "name": "Полные наборы Kenney (включая невыбранные варианты)",
       "url": "https://kenney.nl/assets",
-      "note": "Сохранены выборки 7 наборов, не полный каталог; Explosion Pack отдельно не скачан. Каталог: https://kenney.nl/data/itch/preview/",
+      "note": "Сохранены прежние выборки 7 наборов; дополнительно импортированы две полные 9-кадровые PNG-последовательности Kenney Explosion Pack (Ground и Regular) с лицензией. Остальные варианты Explosion и оригинальные архивы Kenney остаются.",
       "status": "not-downloaded-or-partial"
     },
     {
       "name": "Полные анимированные PBR-карты дождя Leaking013A/B, 017A, 018C, 015C, 019B",
       "url": "https://ambientcg.com/",
-      "note": "Сохранены шесть статических NormalGL. Анимированные архивы 123 МБ и более; брать при наличии доступа, отбирать кадры и уменьшать размер.",
+      "note": "Сохранены шесть статических NormalGL; Leaking013A дополнен Color, Roughness, Displacement. Полные анимированные архивы 123 МБ и более не скачаны.",
       "status": "not-downloaded-or-partial"
     },
     {
       "name": "HDRI ночного города и интерьера, 3D-модели, мокрые/стеклянные материалы",
       "url": "https://polyhaven.com/hdris",
-      "note": "Каталог, не скачанные HDRI/3D. Выбирать конкретные CC0-ресурсы по сцене. Например https://polyhaven.com/a/moonless_golf",
+      "note": "Дополнены карты асфальта, бетона, металла. HDRI Shanghai Bund, Empty Warehouse 01 и Moonless Golf найдены в CC0-зеркале https://github.com/Arakuma-Studio/JasperEngine (NOTICE.md, editor/resources/titleart/hdri/), но большой перенос превысил лимит времени. HDRI, 3D-модели и мокрое стекло пока не сохранены.",
       "status": "not-downloaded-or-partial"
     },
     {
@@ -798,7 +1161,7 @@
     {
       "name": "Foley/Whoosh/UI audio, все 130 Impact Sounds",
       "url": "https://kenney.nl/assets/impact-sounds",
-      "note": "6 OGG сохранены; остальные записи и дополнительные пакеты не скачаны.",
+      "note": "Impact Sounds: 7/130 OGG, добавлены 2 звука Kenney Interface Sounds и 3 CC0 whoosh Freesound с лицензиями. Остальные звуки не скачаны.",
       "status": "not-downloaded-or-partial"
     },
     {
