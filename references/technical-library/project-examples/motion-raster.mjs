@@ -38,7 +38,7 @@ export function renderMotion(group,mode,w,h,{time=0,seed=0,level=.7,wave=.3,beat
  }else if(group==='F20'){
   for(let i=0;i<96;i++){const u=i/95,p=water(mode,time,u,seed+i%11),q=water(mode,time-.035,u,seed+i%11);const x=p[0],y=p[1]-(mode==='crown'||mode==='step'?p[2]*.25:0),X=q[0],Y=q[1]-(mode==='crown'||mode==='step'?q[2]*.25:0);if(Math.hypot(x-X,y-Y)<.16)line([X,Y],[x,y],cyan,.65,.006);disc(x,y,mode==='edge'?p[2]:.009,white,mode==='edge'?p[3]:.75);}
  }else if(group==='F26'){
-  if(mode==='strobe'&&!allowStrobe)return out;
+  if(mode==='strobe'&&allowStrobe!==true)return out;
   if(mode==='strobe'){const q=stage(mode,time,.5);field(()=>[white,q.intensity*.7]);}
   else if(['fan','cross','plane'].includes(mode)){for(let i=0;i<17;i++){const q=stage(mode,time,i/16),x=.5+.8*Math.sin(q.angle);line([.5,.94],[x,.05],i%2?cyan:pink,q.intensity*.45,mode==='plane'?.013:.006);}}
   else for(let i=0;i<24;i++){const q=stage(mode,time,i/23);if(mode==='disco')disc(q.x,q.y,.023,gold,q.intensity);else if(mode==='curtain')line([q.position,.05],[q.position,.94],cyan,q.intensity,.008);else disc(.06+.88*i/23,.5,.026,pink,q.intensity);}

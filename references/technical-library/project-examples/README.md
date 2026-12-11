@@ -37,3 +37,6 @@
 
 - [MOTION-KIT.md](MOTION-KIT.md): самостоятельные F05/F06/F16/F20/F26/F84, 45 режимов; RGBA, музыкальные параметры, ветер/вода/свет/узоры. Расширенная приёмка отдельно.
 - `node references/technical-library/project-examples/test-scene-acceptance.mjs`: полная справочная приёмка SCENE-KIT, 14 режимов, 476 утверждений.
+
+- [VISUAL-KIT.md](VISUAL-KIT.md): самостоятельные F25/F32/F34/F47/F53/F57, 38 режимов; RGBA, геометрия, маски, реальные текстуры и отражение. Расширенная приёмка отдельно.
+- `node references/technical-library/project-examples/test-motion-acceptance.mjs`: полная справочная приёмка MOTION-KIT, 45 режимов, 1208 утверждений.

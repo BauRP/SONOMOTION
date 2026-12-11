@@ -4976,3 +4976,14 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   M.withSpectrumLevels(s,{curve:'soft'},16,false,x=>M.withSpectrumLevels(s,{curve:'soft'},12,false,y=>{assert.deepEqual(x,a);assert.deepEqual(y,b);assert.deepEqual(M.sunsetWaterRefraction(p,j/9,s,x),M.sunsetWaterRefraction(p,j/9,s,a));assert.deepEqual(M.sunsetSpectralWater(p,s,j/9,y),M.sunsetSpectralWater(p,s,j/9,b));}));
  }
 }
+
+// Drawing paths borrow these fixed-size spectra without altering public owned arrays.
+{
+ const M=await import('../web/engine.js');
+ for(let j=0;j<64;j++){
+  const s=j===0?{}:{bands:Float32Array.from({length:64},(_,i)=>j===1?NaN:(i*17+j*13)%67/66)};
+  for(const [count,opts,read] of [[24,{},M.cityWindowLevels],[32,{curve:'soft'},M.hudPanelLevels],[2,{},M.cassetteHeadphoneLevels],[16,{curve:'soft'},M.clubPortLevels]]){
+   const expected=read(s);M.withSpectrumLevels(s,opts,count,false,v=>{assert.deepEqual(v,expected);M.withSpectrumLevels(s,opts,count,false,inner=>{assert.notEqual(v,inner);assert.deepEqual(inner,expected);});assert.deepEqual(v,expected);});
+  }
+ }
+}
