@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-11",
+  "purpose": "Visual motion algorithm references only; no runtime integration or audio",
+  "sourceCount": 3,
+  "codeAndExampleCount": 17,
+  "licenseCount": 3,
+  "files": [
+    {
+      "path": "upstream/proton/LICENSE",
+      "gitBlob": "80581130edcb0ae3a6a5c24602d25f45f5625704",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "LICENSE",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/example/behaviour/force/star.html",
+      "gitBlob": "3c3eb02a0419714d527357ad59a65c98d8afe7d7",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "example/behaviour/force/star.html",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/example/behaviour/repulsion/fireflies.html",
+      "gitBlob": "982606871a78c5cbab231f02b00614f4c3d88a22",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "example/behaviour/repulsion/fireflies.html",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/example/sparks/bigfire/bigfire.html",
+      "gitBlob": "75e4d549623dbb526e43ac2fd4a19216be420950",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "example/sparks/bigfire/bigfire.html",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/example/sparks/firework/fireworks.html",
+      "gitBlob": "e703f7306d2ef16594849437c7e4d063dd1ebf1d",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "example/sparks/firework/fireworks.html",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/behaviour/Alpha.js",
+      "gitBlob": "0fde59f8d91bc811c964bfd6193b83f80f44f8ea",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/behaviour/Alpha.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/behaviour/Color.js",
+      "gitBlob": "cbe5bdb80094d5f183e6bc0e3adce3faf8b3b46a",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/behaviour/Color.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/behaviour/Gravity.js",
+      "gitBlob": "683f22c9538531da4c3e02693d92978cf968fcc7",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/behaviour/Gravity.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/behaviour/RandomDrift.js",
+      "gitBlob": "1ee70283f6df107cc20cfe6cad9d553d58c0775a",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/behaviour/RandomDrift.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/behaviour/Scale.js",
+      "gitBlob": "4653afa6b7050c54c1a5bdc823227da063bdb431",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/behaviour/Scale.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/core/Particle.js",
+      "gitBlob": "aed490e2ad4859d8daa16c950bc1bbd987b27134",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/core/Particle.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/core/Pool.js",
+      "gitBlob": "bf53328acedda491bece738a08b24aeb4da5cd7f",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/core/Pool.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/initialize/Life.js",
+      "gitBlob": "c84c5e24355b0674909d22b2a160144c6db8ae42",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/initialize/Life.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/initialize/Rate.js",
+      "gitBlob": "0f8b29804540755e6892ede347246e55966915d6",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/initialize/Rate.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/proton/src/math/Integration.js",
+      "gitBlob": "63635ce977efac88647ffccad2a2929dab6cb704",
+      "source": "drawcall/Proton",
+      "ref": "b4fdef5e5416d70a788978bec0fb4a1be26514b4",
+      "sourcePath": "src/math/Integration.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/spxparticles/LICENSE",
+      "gitBlob": "e08ed7b8c3daf1e72075c221fec6ab02e9eace83",
+      "source": "TuomoKu/spxparticles",
+      "ref": "3bb9bef7563462fd26ea6ffb38d293955714c86a",
+      "sourcePath": "LICENSE",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/spxparticles/demo-5.html",
+      "gitBlob": "cf9094462d63e1d7a6ca007b76fb6aeffca78720",
+      "source": "TuomoKu/spxparticles",
+      "ref": "3bb9bef7563462fd26ea6ffb38d293955714c86a",
+      "sourcePath": "demo-5.html",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/spxparticles/js/spxparticles.js",
+      "gitBlob": "4db6a62413cae0256a286b80ac1651f4e5c7da4d",
+      "source": "TuomoKu/spxparticles",
+      "ref": "3bb9bef7563462fd26ea6ffb38d293955714c86a",
+      "sourcePath": "js/spxparticles.js",
+      "license": "MIT"
+    },
+    {
+      "path": "upstream/canvas-confetti/LICENSE",
+      "gitBlob": "d703e2ecc9af0d5919992e4326d7f85ca8e7c95f",
+      "source": "catdad/canvas-confetti",
+      "ref": "20eebad51dde793070c373d594099a7ed8d96e22",
+      "sourcePath": "LICENSE",
+      "license": "ISC"
+    },
+    {
+      "path": "upstream/canvas-confetti/src/confetti.js",
+      "gitBlob": "3eec864ebf6d07511b062d77cc3047c2108c6ee2",
+      "source": "catdad/canvas-confetti",
+      "ref": "20eebad51dde793070c373d594099a7ed8d96e22",
+      "sourcePath": "src/confetti.js",
+      "license": "ISC"
+    }
+  ],
+  "coverage": [
+    "smoke",
+    "dust",
+    "fire",
+    "sparks",
+    "light-spots",
+    "stars"
+  ],
+  "runtimeIntegrated": false
+}

@@ -2078,5 +2078,14 @@
       "weather": 10
     },
     "wholeLibraryTotal": null
+  },
+  "effectAnimation": {
+    "directory": "effect-animation/",
+    "manifest": "effect-animation/manifest.json",
+    "sourceCount": 3,
+    "codeAndExampleCount": 17,
+    "licenseCount": 3,
+    "coverage": 6,
+    "runtimeIntegrated": false
   }
 }
