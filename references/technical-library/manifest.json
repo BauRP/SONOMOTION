@@ -1670,6 +1670,236 @@
       "license": "MIT",
       "kind": "code",
       "bytes": 1252
+    },
+    {
+      "path": "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_postprocessing_masking.html",
+      "gitBlob": "ff4b7247a0d9847c20c140a8a9afd5bd2cf9163b",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4158
+    },
+    {
+      "path": "energy/lava/three-js/examples/webgl_shader_lava.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_shader_lava.html",
+      "gitBlob": "cdec8f3f2987b2694ce16e01c7d5b76f07695a66",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 5697
+    },
+    {
+      "path": "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/jsm/environments/RoomEnvironment.js",
+      "gitBlob": "f18392e2505f18d1e39de6d1d6747091edb36c20",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4980
+    },
+    {
+      "path": "environment/interiors/three-js/examples/webgl_mirror.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_mirror.html",
+      "gitBlob": "3b1d436a4339054cd08c6f1e3116e094597d3f5d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7132
+    },
+    {
+      "path": "geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_021_Mandelbrot/P5/sketch.js",
+      "gitBlob": "476704ddb4f040d2aee07991fefd2808873f20c4",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1331
+    },
+    {
+      "path": "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_animation_skinning_blending.html",
+      "gitBlob": "6ae2e648a36b5699f592ce188955751159d95037",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 12767
+    },
+    {
+      "path": "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_animation_skinning_morph.html",
+      "gitBlob": "b935ca6f032a49c9b4bb8c9fe5719ce0f9b6f408",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6672
+    },
+    {
+      "path": "licenses/hydraulic-erosion/hydraulic-erosion/LICENSE",
+      "source": "SebLague/Hydraulic-Erosion",
+      "ref": "f245576d204978e3186f41c8abbd75c326c6857e",
+      "sourcePath": "LICENSE",
+      "gitBlob": "d5d099a2b1bd92ee7a40ff77c5051b1d9f09da38",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1072
+    },
+    {
+      "path": "licenses/myphysicslab/myphysicslab/LICENSE",
+      "source": "myphysicslab/myphysicslab",
+      "ref": "4b0bb8e1fa3b00889bb20dfa0d238674ac2e0b3c",
+      "sourcePath": "LICENSE",
+      "gitBlob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
+      "license": "Apache-2.0",
+      "kind": "license",
+      "bytes": 10173
+    },
+    {
+      "path": "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_loader_gltf_iridescence.html",
+      "gitBlob": "f3dc4ce5c2795de263ceb1ba85634fed7c9f03e6",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3485
+    },
+    {
+      "path": "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_loader_gltf_sheen.html",
+      "gitBlob": "de978cf96130a814ca9c96f0e0e9609514d75888",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3586
+    },
+    {
+      "path": "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_subsurface_scattering.html",
+      "gitBlob": "a8a735c7f7610a7cf0d3b308d559c9f224879cf0",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6763
+    },
+    {
+      "path": "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgpu_materials_sss.html",
+      "gitBlob": "f13363d436a3fb8495bc2c758061b59abed96066",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6418
+    },
+    {
+      "path": "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+      "source": "myphysicslab/myphysicslab",
+      "ref": "4b0bb8e1fa3b00889bb20dfa0d238674ac2e0b3c",
+      "sourcePath": "src/sims/pde/AbstractStringShape.ts",
+      "gitBlob": "b30ea0d66627990c367a56c179b0de05298c3a1b",
+      "license": "Apache-2.0",
+      "kind": "code",
+      "bytes": 2524
+    },
+    {
+      "path": "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+      "source": "myphysicslab/myphysicslab",
+      "ref": "4b0bb8e1fa3b00889bb20dfa0d238674ac2e0b3c",
+      "sourcePath": "src/sims/pde/StringAdvance.ts",
+      "gitBlob": "bd4a9be712762c5023a20888534292c2b960bccc",
+      "license": "Apache-2.0",
+      "kind": "code",
+      "bytes": 2201
+    },
+    {
+      "path": "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+      "source": "myphysicslab/myphysicslab",
+      "ref": "4b0bb8e1fa3b00889bb20dfa0d238674ac2e0b3c",
+      "sourcePath": "src/sims/pde/StringShape.ts",
+      "gitBlob": "ce94867e2a057f4db096535c219b45f3fa6fd168",
+      "license": "Apache-2.0",
+      "kind": "code",
+      "bytes": 2345
+    },
+    {
+      "path": "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+      "source": "myphysicslab/myphysicslab",
+      "ref": "4b0bb8e1fa3b00889bb20dfa0d238674ac2e0b3c",
+      "sourcePath": "src/sims/pde/StringShapes.ts",
+      "gitBlob": "7ab25ad6842f499ec416c13325841055a6813cf9",
+      "license": "Apache-2.0",
+      "kind": "code",
+      "bytes": 6906
+    },
+    {
+      "path": "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts",
+      "source": "myphysicslab/myphysicslab",
+      "ref": "4b0bb8e1fa3b00889bb20dfa0d238674ac2e0b3c",
+      "sourcePath": "src/sims/pde/StringSim.ts",
+      "gitBlob": "0b6839cedcdb606d74986e2a68628bca25bce386",
+      "license": "Apache-2.0",
+      "kind": "code",
+      "bytes": 17337
+    },
+    {
+      "path": "physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs",
+      "source": "SebLague/Hydraulic-Erosion",
+      "ref": "f245576d204978e3186f41c8abbd75c326c6857e",
+      "sourcePath": "Assets/Scripts/Erosion.cs",
+      "gitBlob": "f35cc492a206087f770a2b3f9a1d294d229900b7",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10059
+    },
+    {
+      "path": "physics/ocean/three-js/examples/webgl_shaders_ocean.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_shaders_ocean.html",
+      "gitBlob": "a83091b3db27ef5083e3a34e0c68750a25c97085",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6881
+    },
+    {
+      "path": "physics/soft-bodies/three-js/examples/physics_ammo_volume.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/physics_ammo_volume.html",
+      "gitBlob": "e14c6b15d773d9c5fcfb0f9001173509b3357d15",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 14367
+    },
+    {
+      "path": "physics/underwater/three-js/examples/webgpu_caustics.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgpu_caustics.html",
+      "gitBlob": "c99c9d902b7145bb4ffbee611d840cb9bb921bb5",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7384
+    },
+    {
+      "path": "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgpu_volume_caustics.html",
+      "gitBlob": "88a56a24531ab0c75907292a7f9c3aa85e0281f1",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 10650
     }
   ],
   "date": "2026-12-11",
@@ -1677,33 +1907,33 @@
   "progress": {
     "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов. Это историческая метрика наличия первых материалов, не главный график; актуальная шкала readiness.",
     "total": 108,
-    "baseline": 75,
-    "covered": 101,
-    "remaining": 7,
-    "baselinePercent": 69.4,
-    "percent": 93.5,
-    "incrementPercentagePoints": 24.1,
-    "uniqueNewCode": 156,
-    "newLicenses": 11,
-    "sourceBytes": 1374416,
-    "sourceProjects": 10,
+    "baseline": 101,
+    "covered": 108,
+    "remaining": 0,
+    "baselinePercent": 93.5,
+    "percent": 100,
+    "incrementPercentagePoints": 6.5,
+    "uniqueNewCode": 177,
+    "newLicenses": 13,
+    "sourceBytes": 1529304,
+    "sourceProjects": 12,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
     "previousReported": {
-      "covered": 75,
+      "covered": 101,
       "total": 108,
-      "percent": 69.4
+      "percent": 93.5
     },
     "legacyScope": {
-      "covered": 91,
+      "covered": 98,
       "total": 98,
-      "percent": 92.9
+      "percent": 100
     },
-    "cycleNewCode": 52,
-    "cycleNewLicenses": 4,
-    "cycleSourceBytes": 506163,
+    "cycleNewCode": 21,
+    "cycleNewLicenses": 2,
+    "cycleSourceBytes": 154888,
     "auditCorrectionGroups": 0,
-    "newlyCoveredByNewCode": 26
+    "newlyCoveredByNewCode": 7
   },
   "directions": [
     {
@@ -1785,7 +2015,9 @@
       "previous": [],
       "sources": [
         "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
-        "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js"
+        "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js",
+        "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
+        "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1932,8 +2164,14 @@
       "name": "Музыкальная техника",
       "details": "виниловая пластинка, игла проигрывателя, кассетная лента, магнитофонные катушки, стрелочный индикатор уровня, мембрана динамика, клавиши, струны, барабанная мембрана.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2106,7 +2344,8 @@
       "sources": [
         "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
         "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
-        "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js"
+        "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
+        "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2129,8 +2368,11 @@
       "name": "Подводная сцена",
       "details": "цепочки пузырьков, взвесь в воде, солнечные лучи с поверхности, световая рябь на дне, колебание водорослей, искажение силуэта под водой.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/underwater/three-js/examples/webgpu_caustics.html",
+        "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2167,7 +2409,8 @@
       "sources": [
         "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
         "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
-        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+        "energy/lava/three-js/examples/webgl_shader_lava.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2249,7 +2492,8 @@
       "details": "двухцветная палитра, плавный перелив оттенков, бегущая граница цвета, радужная интерференция, цветовой след, выборочный цвет, цветной герой среди серой толпы.",
       "previous": [],
       "sources": [
-        "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js"
+        "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+        "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2339,8 +2583,11 @@
       "name": "Бесконечные сцены",
       "details": "полёт сквозь тоннель, бесконечная сетка, повторяющийся коридор, вложенные рамки, рекурсивное приближение, зеркальный лабиринт.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/interiors/three-js/examples/webgl_mirror.html",
+        "geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2352,7 +2599,8 @@
         "../human-animation/manifest.json"
       ],
       "sources": [
-        "../human-animation/manifest.json"
+        "../human-animation/manifest.json",
+        "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2483,8 +2731,12 @@
       "name": "Мягкие и природные поверхности",
       "details": "кожа человека, бархат, шерстяная ткань, шёлк, мех, древесная кора, мох, влажная земля.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
+        "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
+        "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2560,8 +2812,11 @@
       "name": "Интерьеры",
       "details": "музыкальная студия, комната у окна, офис ночью, клубная сцена, мастерская, промышленный коридор, машинный зал, кабина автомобиля.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
+        "environment/interiors/three-js/examples/webgl_mirror.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2677,7 +2932,8 @@
       "details": "чернильная маска, раскрытие по силуэту, световая шторка, выгорание бумаги, рассыпание на точки, переход через отражение, совмещение по форме, бесшовная петля.",
       "previous": [],
       "sources": [
-        "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html"
+        "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
+        "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2729,7 +2985,8 @@
       "sources": [
         "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
         "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
-        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+        "energy/lava/three-js/examples/webgl_shader_lava.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2883,7 +3140,8 @@
       "details": "желе, резина, губки, подушки, воздушные шары, мыльные плёнки, эластичные оболочки, складки, волны деформации.",
       "previous": [],
       "sources": [
-        "physics/soft-bodies/matter-js/examples/softBody.js"
+        "physics/soft-bodies/matter-js/examples/softBody.js",
+        "physics/soft-bodies/three-js/examples/physics_ammo_volume.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2908,8 +3166,14 @@
       "name": "Музыкальные предметы",
       "details": "струны, камертоны, колокола, тарелки, барабанные мембраны, клавиши, мехи аккордеона, диффузоры динамиков, виниловые пластинки, катушки магнитофона, кассетная лента, стрелки индикаторов.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2933,8 +3197,10 @@
       "name": "Превращения материалов",
       "details": "кристаллизация, замерзание, оттаивание, конденсация, высыхание, набухание, растворение, эрозия, окисление, отслаивание.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -3210,15 +3476,17 @@
         "reuse": [],
         "referenceReady": true,
         "runtimeVerified": false,
-        "readinessPercent": 0,
+        "readinessPercent": 25,
         "readinessCheckpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "readinessEvidence": "web/app.js: Worker (1250) относится к анализу музыки, не подтверждает распределение именно графических вычислений.",
-        "readinessRemaining": "Выбрать независимую CPU-тяжёлую графическую работу, реализовать worker, отмену, fallback и проверить обмен данными."
+        "readinessEvidence": "web/engine.js: prepareStageTextures, requestStageAtlasFrames, stageAtlasWorkerFrame; web/stage-atlas-worker.js: preparation of 200 stage atlas textures with same OffscreenCanvas painter, one transferred ImageBitmap at a time, termination/abort/timeout/fallback. server.py and package_inventory.py include worker. V8 isolated fake-worker protocol 13 assertions PASS; real Windows WebView/bitmap raster and benefit not yet verified.",
+        "readinessRemaining": "Проверить реальные Worker/OffscreenCanvas/ImageBitmap на Windows, нативное совпадение растров и выигрыш; оценить остальные применимые CPU-тяжёлые задачи. Полный метод не закрыт.",
+        "runtimePartial": true,
+        "runtimeEvidence": "web/engine.js: prepareStageTextures, requestStageAtlasFrames, stageAtlasWorkerFrame; web/stage-atlas-worker.js: preparation of 200 stage atlas textures with same OffscreenCanvas painter, one transferred ImageBitmap at a time, termination/abort/timeout/fallback. server.py and package_inventory.py include worker. V8 isolated fake-worker protocol 13 assertions PASS; real Windows WebView/bitmap raster and benefit not yet verified."
       },
       {
         "id": "O09",
@@ -3277,21 +3545,24 @@
     "cycleTotalBytes": 183346,
     "policy": "При каждом «продолжай работу по всем направлениям» вести №13 параллельно остальным открытым направлениям, внедрять применимые способы в существующий движок в рамках согласованного цикла; не автоматически активировать все технологии в каждой сцене, не переписывать движок. Если указана одна конкретная задача, соблюдать её границы. Без новой графики/звуков/зависимостей.",
     "partialImplementedMethods": [
+      "O01",
       "O02",
-      "O09"
+      "O03",
+      "O04",
+      "O05",
+      "O06",
+      "O08",
+      "O09",
+      "O10"
     ],
-    "lastCycle": {
-      "checks": 1520,
-      "change": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.",
-      "measuredFps": null
-    },
-    "readinessPercent": 20,
+    "lastCycle": "O08: first actual graphics worker path; 13 isolated protocol assertions PASS; native rendering/benefit unverified.",
+    "readinessPercent": 22.5,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "9131833f6765a765cf795b71fe63f539a42e8a18",
+    "baseCommit": "fb7ddac303b2babebae1aafd3d7882d2244e838f",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -3307,23 +3578,23 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 91,
+      "passed": 98,
       "total": 392,
-      "percent": 23.2,
+      "percent": 25,
       "completeGroups": 0
     },
     "optimization": {
       "groups": 10,
-      "passed": 8,
+      "passed": 9,
       "total": 40,
-      "percent": 20,
+      "percent": 22.5,
       "completeGroups": 0
     },
     "overall": {
       "groups": 108,
-      "passed": 99,
+      "passed": 107,
       "total": 432,
-      "percent": 22.9,
+      "percent": 24.8,
       "completeGroups": 0
     },
     "directions": [
@@ -3340,9 +3611,9 @@
         "number": 2,
         "name": "Музыка и эквалайзеры",
         "groups": 6,
-        "passed": 5,
+        "passed": 6,
         "total": 24,
-        "percent": 20.8,
+        "percent": 25,
         "completeGroups": 0
       },
       {
@@ -3367,9 +3638,9 @@
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 5,
+        "passed": 6,
         "total": 24,
-        "percent": 20.8,
+        "percent": 25,
         "completeGroups": 0
       },
       {
@@ -3385,9 +3656,9 @@
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 6,
+        "passed": 7,
         "total": 28,
-        "percent": 21.4,
+        "percent": 25,
         "completeGroups": 0
       },
       {
@@ -3403,18 +3674,18 @@
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 6,
+        "passed": 7,
         "total": 28,
-        "percent": 21.4,
+        "percent": 25,
         "completeGroups": 0
       },
       {
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 4,
+        "passed": 5,
         "total": 20,
-        "percent": 20,
+        "percent": 25,
         "completeGroups": 0
       },
       {
@@ -3430,18 +3701,18 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 23,
+        "passed": 25,
         "total": 100,
-        "percent": 23,
+        "percent": 25,
         "completeGroups": 0
       },
       {
         "number": 13,
         "name": "Улучшение графики и оптимизация",
         "groups": 10,
-        "passed": 8,
+        "passed": 9,
         "total": 40,
-        "percent": 20,
+        "percent": 22.5,
         "completeGroups": 0
       }
     ],
@@ -3558,7 +3829,9 @@
         "percent": 25,
         "evidence": [
           "skeletal-animation/inverse-kinematics/three-js/examples/jsm/animation/CCDIKSolver.js",
-          "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js"
+          "skeletal-animation/retargeting/three-js/examples/jsm/utils/SkeletonUtils.js",
+          "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html",
+          "human-motion/skin-morph/three-js/examples/webgl_animation_skinning_morph.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3745,14 +4018,20 @@
         "category": 2,
         "name": "Музыкальная техника",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3983,7 +4262,8 @@
         "evidence": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
-          "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js"
+          "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
+          "physics/ocean/three-js/examples/webgl_shaders_ocean.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -4009,14 +4289,17 @@
         "category": 5,
         "name": "Подводная сцена",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/underwater/three-js/examples/webgpu_caustics.html",
+          "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4069,7 +4352,8 @@
         "evidence": [
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
-          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+          "energy/lava/three-js/examples/webgl_shader_lava.html"
         ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
@@ -4179,7 +4463,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js"
+          "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
+          "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -4295,14 +4580,17 @@
         "category": 7,
         "name": "Бесконечные сцены",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/interiors/three-js/examples/webgl_mirror.html",
+          "geometry/fractal-zoom/coding-train/CodingChallenges/CC_021_Mandelbrot/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4318,7 +4606,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "../human-animation/manifest.json"
+          "../human-animation/manifest.json",
+          "human-motion/skin-blending/three-js/examples/webgl_animation_skinning_blending.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -4487,14 +4776,18 @@
         "category": 9,
         "name": "Мягкие и природные поверхности",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "materials/soft-surfaces/three-js/examples/webgl_loader_gltf_sheen.html",
+          "materials/soft-surfaces/three-js/examples/webgl_materials_subsurface_scattering.html",
+          "materials/soft-surfaces/three-js/examples/webgpu_materials_sss.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4594,14 +4887,17 @@
         "category": 10,
         "name": "Интерьеры",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/interiors/three-js/examples/jsm/environments/RoomEnvironment.js",
+          "environment/interiors/three-js/examples/webgl_mirror.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4763,7 +5059,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html"
+          "camera-and-stylization/transitions/three-js/examples/webgl_postprocessing_transition.html",
+          "camera-and-stylization/masking/three-js/examples/webgl_postprocessing_masking.html"
         ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
@@ -4835,7 +5132,8 @@
         "evidence": [
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
-          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+          "energy/lava/three-js/examples/webgl_shader_lava.html"
         ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
@@ -5047,7 +5345,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "physics/soft-bodies/matter-js/examples/softBody.js"
+          "physics/soft-bodies/matter-js/examples/softBody.js",
+          "physics/soft-bodies/three-js/examples/physics_ammo_volume.html"
         ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
@@ -5075,14 +5374,20 @@
         "category": 12,
         "name": "Музыкальные предметы",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -5110,14 +5415,16 @@
         "category": 12,
         "name": "Превращения материалов",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -5337,17 +5644,18 @@
         "category": 13,
         "name": "Распределение работы между ядрами процессора",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
+        "points": 1,
+        "percent": 25,
         "evidence": [
-          "web/app.js: Worker (1250) относится к анализу музыки, не подтверждает распределение именно графических вычислений."
+          "web/app.js: Worker (1250) относится к анализу музыки, не подтверждает распределение именно графических вычислений.",
+          "web/engine.js: prepareStageTextures, requestStageAtlasFrames, stageAtlasWorkerFrame; web/stage-atlas-worker.js: preparation of 200 stage atlas textures with same OffscreenCanvas painter, one transferred ImageBitmap at a time, termination/abort/timeout/fallback. server.py and package_inventory.py include worker. V8 isolated fake-worker protocol 13 assertions PASS; real Windows WebView/bitmap raster and benefit not yet verified."
         ],
-        "remaining": "Выбрать независимую CPU-тяжёлую графическую работу, реализовать worker, отмену, fallback и проверить обмен данными."
+        "remaining": "Проверить реальные Worker/OffscreenCanvas/ImageBitmap на Windows, нативное совпадение растров и выигрыш; оценить остальные применимые CPU-тяжёлые задачи. Полный метод не закрыт."
       },
       {
         "id": "O09",
@@ -5385,7 +5693,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 6,
+    "cycleIncrementPercentagePoints": 1.9,
     "priorScaleNotComparable": true
   }
 }

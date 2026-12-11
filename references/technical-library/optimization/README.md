@@ -46,3 +46,8 @@
 
 Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения.
 1520 адресных утверждений V8 PASS, нативный CI отдельно. FPS не измерен.
+
+## 11.12.2026 — O08: первый рабочий путь графического worker
+
+web/engine.js: prepareStageTextures, requestStageAtlasFrames, stageAtlasWorkerFrame; web/stage-atlas-worker.js: preparation of 200 stage atlas textures with same OffscreenCanvas painter, one transferred ImageBitmap at a time, termination/abort/timeout/fallback. server.py and package_inventory.py include worker. V8 isolated fake-worker protocol 13 assertions PASS; real Windows WebView/bitmap raster and benefit not yet verified.
+Готовность направления: 9/40, 22,5%; полных методов 0/10.

@@ -656,10 +656,66 @@ function stageBurstTexture(c,variant,phase,color){
  const image=typeof a.transferToImageBitmap==='function'?a.transferToImageBitmap():a;
  stageBurstCache.set(key,image);stageTextureBuilds++;return image;
 }
-// Explicitly prepare while playback is stopped. Yield between small batches so
-// selecting a different preset or closing the application remains responsive.
+// The worker uses exactly the same painter as synchronous preview/export.
+export function stageAtlasWorkerFrame(variant,phase){
+ if(typeof OffscreenCanvas==='undefined'||!Number.isInteger(variant)||variant<0||variant>=stageColors.length||!Number.isInteger(phase)||phase<0||phase>=STAGE_PHASES)throw Error('Invalid stage atlas worker request');
+ const key=variant+':'+phase,image=stageBurstTexture(null,variant,phase,stageColors[variant]);
+ stageBurstCache.delete(key); // transfer ownership; never keep a detached bitmap
+ if(typeof ImageBitmap==='undefined'||!(image instanceof ImageBitmap))throw Error('ImageBitmap unavailable');
+ return image;
+}
+// At most one bitmap is in flight. Cancellation, malformed replies and worker
+// failure terminate the worker; the caller can finish the missing frames locally.
+export async function requestStageAtlasFrames(worker,keys,signal,accept,timeout=15000){
+ let pending=null,timer=null;
+ const clear=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
+ const fail=error=>{clear();if(pending){const p=pending;pending=null;p.reject(error);}};
+ const aborted=()=>fail(Error('Подготовка визуализации отменена'));
+ worker.onmessage=event=>{
+  const d=event.data,p=pending,bitmap=d?.bitmap;
+  if(!p){bitmap?.close?.();return;}
+  if(d?.error||d?.variant!==p.variant||d?.phase!==p.phase||!bitmap||bitmap.width!==384||bitmap.height!==384||typeof bitmap.close!=='function'){
+   bitmap?.close?.();fail(Error('Invalid stage atlas worker reply'));return;
+  }
+  clear();pending=null;p.resolve(bitmap);
+ };
+ worker.onerror=()=>fail(Error('Stage atlas worker failed'));
+ worker.onmessageerror=()=>fail(Error('Stage atlas worker message failed'));
+ signal?.addEventListener?.('abort',aborted);
+ try{
+  for(const [variant,phase] of keys){
+   if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+   const bitmap=await new Promise((resolve,reject)=>{
+    pending={variant,phase,resolve,reject};
+    timer=setTimeout(()=>fail(Error('Stage atlas worker timed out')),timeout);
+    try{worker.postMessage({variant,phase});}catch(error){fail(error);}
+   });
+   if(signal?.aborted){bitmap.close();throw Error('Подготовка визуализации отменена');}
+   try{accept(variant,phase,bitmap);}catch(error){bitmap.close();throw error;}
+  }
+ }finally{
+  clear();signal?.removeEventListener?.('abort',aborted);
+  worker.terminate();
+ }
+}
+// Explicitly prepare while playback is stopped. Offload the procedural
+// raster work when supported, retaining the original synchronous painter as
+// a bounded, yielding fallback for unsupported WebViews and worker errors.
 export async function prepareStageTextures(c,signal){
  if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+ if(stageTextureDiagnostics().ready)return;
+ if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof ImageBitmap==='function'){
+  const keys=[];
+  for(let variant=0;variant<stageColors.length;variant++)for(let phase=0;phase<STAGE_PHASES;phase++)if(!stageBurstCache.has(variant+':'+phase))keys.push([variant,phase]);
+  try{
+   const worker=new Worker('./stage-atlas-worker.js',{type:'module'});
+   await requestStageAtlasFrames(worker,keys,signal,(variant,phase,bitmap)=>{
+    const key=variant+':'+phase;
+    if(stageBurstCache.has(key)){bitmap.close();return;}
+    stageBurstCache.set(key,bitmap);stageTextureBuilds++;
+   });
+  }catch(error){if(signal?.aborted)throw error;}
+ }
  if(stageTextureDiagnostics().ready)return;
  for(let variant=0;variant<stageColors.length;variant++){
   for(let phase=0;phase<STAGE_PHASES;phase++){

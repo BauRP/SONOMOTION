@@ -4745,3 +4745,21 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  render(g,p,m,emptySignal(),12,w,h);render(g,p,m,s,1.5,w,h);assert(first.equals(c.toBufferSync('png')));
  console.log('Optimization: draw-local glitch particle pool isolation PASS');
 }
+
+// Direction 13: graphically expensive atlas preparation uses a bounded worker protocol.
+{
+ const {requestStageAtlasFrames}=await import('../web/engine.js');
+ function fake(mode='ok'){
+  const state={terminated:0,closed:0,posted:[],accepted:[]};
+  const bitmap=()=>({width:384,height:384,close(){state.closed++;}});
+  const worker={postMessage({variant,phase}){state.posted.push([variant,phase]);if(mode==='ok')this.onmessage({data:{variant,phase,bitmap:bitmap()}});else if(mode==='bad')this.onmessage({data:{variant,phase:phase+1,bitmap:bitmap()}});else if(mode==='error')this.onerror();else if(mode==='throw')throw Error('post failed');},terminate(){state.terminated++;}};
+  return {state,worker,bitmap};
+ }
+ let x=fake();await requestStageAtlasFrames(x.worker,[[0,0],[0,1],[7,24]],null,(v,p,b)=>x.state.accepted.push([v,p,b.width]));
+ assert.deepEqual(x.state.accepted,[[0,0,384],[0,1,384],[7,24,384]]);assert.equal(x.state.terminated,1);assert.equal(x.state.closed,0);
+ for(const mode of ['bad','error','throw']){x=fake(mode);await assert.rejects(requestStageAtlasFrames(x.worker,[[1,2]],null,()=>assert.fail('accepted invalid reply')));assert.equal(x.state.terminated,1);assert.equal(x.state.closed,mode==='bad'?1:0);}
+ x=fake('wait');const controller=new AbortController(),job=requestStageAtlasFrames(x.worker,[[0,0],[0,1]],controller.signal,()=>assert.fail('accepted cancelled reply'));controller.abort();await assert.rejects(job,/отменена/);assert.equal(x.state.terminated,1);assert.equal(x.state.posted.length,1);x.worker.onmessage({data:{variant:0,phase:0,bitmap:x.bitmap()}});assert.equal(x.state.closed,1);
+ x=fake('wait');await assert.rejects(requestStageAtlasFrames(x.worker,[[0,0]],null,()=>assert.fail('accepted timeout'),2),/timed out/);assert.equal(x.state.terminated,1);
+ x=fake();await assert.rejects(requestStageAtlasFrames(x.worker,[[0,0]],null,()=>{throw Error('accept failed');}),/accept failed/);assert.equal(x.state.closed,1);assert.equal(x.state.terminated,1);
+ console.log('Optimization: stage atlas graphics worker protocol PASS');
+}
