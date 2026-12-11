@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 73 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 542/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 82 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 636/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -651,16 +651,16 @@ F50 и 73 группы оригинальных примеров имеют по
 
 Кандидаты для изучения: [AnimationAction.js](animation/action-blend/three-js/src/animation/AnimationAction.js), [webgl_animation_skinning_additive_blending.html](human-motion/additive-blend/three-js/examples/webgl_animation_skinning_additive_blending.html).
 
-Сохранённые материалы: [manifest.json](../human-animation/manifest.json).
+Сохранённые материалы: [manifest.json](../human-animation/manifest.json), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- перенос веса в такт: не сопоставлен.
-- танцевальный шаг: не сопоставлен.
-- изоляция плеч: не сопоставлен.
-- волна руками: не сопоставлен.
-- балетные позы: не сопоставлен.
-- движения диджея: не сопоставлен.
-- покачивание зрителей: не сопоставлен.
-- несинхронные жесты толпы: не сопоставлен.
+- перенос веса в такт: сопоставлен — dance / weight; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- танцевальный шаг: сопоставлен — dance / step; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- изоляция плеч: сопоставлен — dance / shoulder; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- волна руками: сопоставлен — dance / wave; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- балетные позы: сопоставлен — dance / ballet; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- движения диджея: сопоставлен — dance / dj; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- покачивание зрителей: сопоставлен — dance / sway; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- несинхронные жесты толпы: сопоставлен — dance / crowd; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F43 Волосы, шерсть, перья и ткань
 
@@ -1007,20 +1007,20 @@ F50 и 73 группы оригинальных примеров имеют по
 
 ## F67 Густые вещества
 
-Сохранённые материалы: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html).
+Сохранённые материалы: [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- лава: не сопоставлен.
-- магма: не сопоставлен.
-- смола: не сопоставлен.
-- воск: не сопоставлен.
-- мёд: не сопоставлен.
-- сироп: не сопоставлен.
-- масло: не сопоставлен.
-- гель: не сопоставлен.
-- слизь: не сопоставлен.
-- ртуть: не сопоставлен.
-- жидкий металл: не сопоставлен.
-- магнитная жидкость: не сопоставлен.
+- лава: сопоставлен — viscous / lava; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- магма: сопоставлен — viscous / magma; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- смола: сопоставлен — viscous / resin; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- воск: сопоставлен — viscous / wax; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- мёд: сопоставлен — viscous / honey; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- сироп: сопоставлен — viscous / syrup; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- масло: сопоставлен — viscous / oil; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- гель: сопоставлен — viscous / gel; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- слизь: сопоставлен — viscous / slime; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- ртуть: сопоставлен — viscous / mercury; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- жидкий металл: сопоставлен — viscous / metal; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- магнитная жидкость: сопоставлен — viscous / ferro; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F68 Холод
 
@@ -1041,47 +1041,47 @@ F50 и 73 группы оригинальных примеров имеют по
 
 ## F69 Жар и тление
 
-Сохранённые материалы: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js).
+Сохранённые материалы: [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- угли: не сопоставлен.
-- головни: не сопоставлен.
-- пепел: не сопоставлен.
-- зола: не сопоставлен.
-- окалина: не сопоставлен.
-- раскалённые трещины: не сопоставлен.
-- обугливание: не сопоставлен.
-- плавление: не сопоставлен.
-- кипение: не сопоставлен.
-- испарение: не сопоставлен.
-- тепловое марево: не сопоставлен.
+- угли: сопоставлен — thermal / ember; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- головни: сопоставлен — thermal / brand; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- пепел: сопоставлен — thermal / ashAir; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- зола: сопоставлен — thermal / ashBed; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- окалина: сопоставлен — thermal / scale; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- раскалённые трещины: сопоставлен — thermal / cracks; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- обугливание: сопоставлен — thermal / char; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- плавление: сопоставлен — thermal / melt; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- кипение: сопоставлен — thermal / boil; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- испарение: сопоставлен — thermal / evaporate; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- тепловое марево: сопоставлен — thermal / shimmer; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F70 Электричество и плазма
 
-Сохранённые материалы: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html).
+Сохранённые материалы: [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- электрические дуги: не сопоставлен.
-- коронные разряды: не сопоставлен.
-- шаровые разряды: не сопоставлен.
-- плазменные нити: не сопоставлен.
-- плазменные сферы: не сопоставлен.
-- электрические импульсы: не сопоставлен.
-- магнитные поля: не сопоставлен.
+- электрические дуги: сопоставлен — electric / arc; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- коронные разряды: сопоставлен — electric / corona; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- шаровые разряды: сопоставлен — electric / ball; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- плазменные нити: сопоставлен — electric / filament; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- плазменные сферы: сопоставлен — electric / sphere; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- электрические импульсы: сопоставлен — electric / pulse; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- магнитные поля: сопоставлен — electric / magnetic; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F71 Сыпучие материалы
 
-Сохранённые материалы: [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js).
+Сохранённые материалы: [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- песок: не сопоставлен.
-- дюны: не сопоставлен.
-- гравий: не сопоставлен.
-- галька: не сопоставлен.
-- щебень: не сопоставлен.
-- опилки: не сопоставлен.
-- стружка: не сопоставлен.
-- гранулы: не сопоставлен.
-- крупинки: не сопоставлен.
-- каменная осыпь: не сопоставлен.
-- оползни: не сопоставлен.
+- песок: сопоставлен — granular / sand; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- дюны: сопоставлен — granular / dune; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- гравий: сопоставлен — granular / gravel; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- галька: сопоставлен — granular / pebble; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- щебень: сопоставлен — granular / rubble; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- опилки: сопоставлен — granular / sawdust; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- стружка: сопоставлен — granular / shaving; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- гранулы: сопоставлен — granular / pellet; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- крупинки: сопоставлен — granular / grain; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- каменная осыпь: сопоставлен — granular / scree; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- оползни: сопоставлен — granular / slide; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F72 Разрушение
 
@@ -1175,55 +1175,55 @@ F50 и 73 группы оригинальных примеров имеют по
 
 ## F77 Волосы и оперение
 
-Сохранённые материалы: [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js).
+Сохранённые материалы: [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- пряди: не сопоставлен.
-- локоны: не сопоставлен.
-- чёлки: не сопоставлен.
-- косы: не сопоставлен.
-- хвосты: не сопоставлен.
-- бороды: не сопоставлен.
-- усы: не сопоставлен.
-- грива: не сопоставлен.
-- шерсть: не сопоставлен.
-- перья: не сопоставлен.
-- крылья: не сопоставлен.
+- пряди: сопоставлен — strands / strand; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- локоны: сопоставлен — strands / curl; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- чёлки: сопоставлен — strands / bang; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- косы: сопоставлен — strands / braid; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- хвосты: сопоставлен — strands / tail; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- бороды: сопоставлен — strands / beard; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- усы: сопоставлен — strands / moustache; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- грива: сопоставлен — strands / mane; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- шерсть: сопоставлен — strands / fur; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- перья: сопоставлен — strands / feather; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- крылья: сопоставлен — strands / wing; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F78 Ткань и гибкие предметы
 
 Кандидаты для изучения: [CurveModifier.js](animation/curve-bend/three-js/examples/jsm/modifiers/CurveModifier.js).
 
-Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js).
+Сохранённые материалы: [cloth.html](physics/cloth-hair-rope/verlet-js/examples/cloth.html), [spiderweb.html](physics/cloth-hair-rope/verlet-js/examples/spiderweb.html), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- флаги: не сопоставлен.
-- знамёна: не сопоставлен.
-- паруса: не сопоставлен.
-- занавесы: не сопоставлен.
-- шарфы: не сопоставлен.
-- плащи: не сопоставлен.
-- ленты: не сопоставлен.
-- бахрома: не сопоставлен.
-- кисти: не сопоставлен.
-- шнуры: не сопоставлен.
-- канаты: не сопоставлен.
-- цепи: не сопоставлен.
-- кабели: не сопоставлен.
-- сети: не сопоставлен.
-- паутина: не сопоставлен.
+- флаги: сопоставлен — flexible / flag; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- знамёна: сопоставлен — flexible / banner; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- паруса: сопоставлен — flexible / sail; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- занавесы: сопоставлен — flexible / curtain; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- шарфы: сопоставлен — flexible / scarf; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- плащи: сопоставлен — flexible / cape; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- ленты: сопоставлен — flexible / ribbon; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- бахрома: сопоставлен — flexible / fringe; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- кисти: сопоставлен — flexible / tassel; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- шнуры: сопоставлен — flexible / cord; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- канаты: сопоставлен — flexible / rope; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- цепи: сопоставлен — flexible / chain; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- кабели: сопоставлен — flexible / cable; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- сети: сопоставлен — flexible / net; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- паутина: сопоставлен — flexible / web; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F79 Мягкие тела
 
-Сохранённые материалы: [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [physics_ammo_volume.html](physics/soft-bodies/three-js/examples/physics_ammo_volume.html).
+Сохранённые материалы: [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [physics_ammo_volume.html](physics/soft-bodies/three-js/examples/physics_ammo_volume.html), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- желе: не сопоставлен.
-- резина: не сопоставлен.
-- губки: не сопоставлен.
-- подушки: не сопоставлен.
-- воздушные шары: не сопоставлен.
-- мыльные плёнки: не сопоставлен.
-- эластичные оболочки: не сопоставлен.
-- складки: не сопоставлен.
-- волны деформации: не сопоставлен.
+- желе: сопоставлен — softBody / jelly; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- резина: сопоставлен — softBody / rubber; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- губки: сопоставлен — softBody / sponge; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- подушки: сопоставлен — softBody / pillow; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- воздушные шары: сопоставлен — softBody / balloon; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- мыльные плёнки: сопоставлен — softBody / film; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- эластичные оболочки: сопоставлен — softBody / shell; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- складки: сопоставлен — softBody / fold; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- волны деформации: сопоставлен — softBody / wave; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F80 Механика
 
@@ -1280,18 +1280,18 @@ F50 и 73 группы оригинальных примеров имеют по
 
 ## F83 Превращения материалов
 
-Сохранённые материалы: [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs).
+Сохранённые материалы: [Erosion.cs](physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs), [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
-- кристаллизация: не сопоставлен.
-- замерзание: не сопоставлен.
-- оттаивание: не сопоставлен.
-- конденсация: не сопоставлен.
-- высыхание: не сопоставлен.
-- набухание: не сопоставлен.
-- растворение: не сопоставлен.
-- эрозия: не сопоставлен.
-- окисление: не сопоставлен.
-- отслаивание: не сопоставлен.
+- кристаллизация: сопоставлен — transform / crystal; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- замерзание: сопоставлен — transform / freeze; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- оттаивание: сопоставлен — transform / thaw; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- конденсация: сопоставлен — transform / condense; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- высыхание: сопоставлен — transform / dry; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- набухание: сопоставлен — transform / swell; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- растворение: сопоставлен — transform / dissolve; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- эрозия: сопоставлен — transform / erode; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- окисление: сопоставлен — transform / oxidize; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
+- отслаивание: сопоставлен — transform / delaminate; [material-and-flex-motion.mjs](project-examples/material-and-flex-motion.mjs).
 
 ## F84 Узоры
 
