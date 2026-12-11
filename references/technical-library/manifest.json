@@ -2869,7 +2869,7 @@
     "sourceBytes": 1955318,
     "sourceProjects": 12,
     "videoFiles": 0,
-    "newMotionCaptureFiles": 4,
+    "newMotionCaptureFiles": 0,
     "previousReported": {
       "covered": 108,
       "total": 108,
@@ -3947,7 +3947,10 @@
       ],
       "sources": [
         "../effect-animation/fire-and-sparks/fire/README.md",
-        "project-examples/environment-geometry.mjs"
+        "project-examples/environment-geometry.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -4039,7 +4042,10 @@
       ],
       "sources": [
         "../effect-animation/fire-and-sparks/sparks/README.md",
-        "project-examples/environment-geometry.mjs"
+        "project-examples/environment-geometry.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -4135,7 +4141,10 @@
       "details": "плазменные нити, энергетическая сфера, пульсирующее ядро, вращающийся портал, силовой купол, светящиеся силовые линии.",
       "previous": [],
       "sources": [
-        "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -4150,7 +4159,10 @@
       ],
       "sources": [
         "../effect-animation/air/smoke/README.md",
-        "project-examples/environment-geometry.mjs"
+        "project-examples/environment-geometry.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -4229,7 +4241,10 @@
       "sources": [
         "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
         "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
-        "project-examples/physical-motion.mjs"
+        "project-examples/physical-motion.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -4324,7 +4339,10 @@
       "details": "перистые облака, кучевые облака, грозовой фронт, разрыв в облаках, облачная тень по земле, рассвет, сумерки, северное сияние.",
       "previous": [],
       "sources": [
-        "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js"
+        "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -4355,7 +4373,10 @@
         "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
         "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
         "physics/ocean/three-js/examples/webgl_shaders_ocean.html",
-        "project-examples/environment-geometry.mjs"
+        "project-examples/environment-geometry.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -4662,7 +4683,10 @@
       "details": "контактная тень под ногами, мягкая тень от окна, жёсткая тень прожектора, тень сквозь листву, движущаяся тень вентилятора.",
       "previous": [],
       "sources": [
-        "lighting/shadows/three-js/examples/webgl_shadowmap.html"
+        "lighting/shadows/three-js/examples/webgl_shadowmap.html",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false
@@ -4913,7 +4937,10 @@
       "previous": [],
       "sources": [
         "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
-        "project-examples/motion-geometry.mjs"
+        "project-examples/motion-geometry.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -5130,7 +5157,10 @@
       "previous": [],
       "sources": [
         "physics/cloth-hair-rope/verlet-js/examples/tree.html",
-        "project-examples/physical-motion.mjs"
+        "project-examples/physical-motion.mjs",
+        "project-examples/nature-raster.mjs",
+        "project-examples/test-nature-raster.mjs",
+        "project-examples/NATURE-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -6480,7 +6510,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "ffc5c818fa8cc0af7e93900f07e87624acb3aed2",
+    "baseCommit": "aa00487747c91d633a0278b1d24bc9251f387328",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6496,9 +6526,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 200,
+      "passed": 210,
       "total": 392,
-      "percent": 51,
+      "percent": 53.6,
       "completeGroups": 0
     },
     "optimization": {
@@ -6510,9 +6540,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 210,
+      "passed": 220,
       "total": 432,
-      "percent": 48.6,
+      "percent": 50.9,
       "completeGroups": 0
     },
     "directions": [
@@ -6538,32 +6568,23 @@
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 12,
+        "passed": 15,
         "total": 24,
-        "percent": 50,
+        "percent": 62.5,
         "completeGroups": 0
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 12,
+        "passed": 15,
         "total": 24,
-        "percent": 50,
+        "percent": 62.5,
         "completeGroups": 0
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
-        "groups": 6,
-        "passed": 12,
-        "total": 24,
-        "percent": 50,
-        "completeGroups": 0
-      },
-      {
-        "number": 6,
-        "name": "Свет, тени, отражения и цвет",
         "groups": 6,
         "passed": 13,
         "total": 24,
@@ -6571,21 +6592,30 @@
         "completeGroups": 0
       },
       {
+        "number": 6,
+        "name": "Свет, тени, отражения и цвет",
+        "groups": 6,
+        "passed": 14,
+        "total": 24,
+        "percent": 58.3,
+        "completeGroups": 0
+      },
+      {
         "number": 7,
         "name": "Частицы и абстрактная графика",
         "groups": 7,
-        "passed": 14,
+        "passed": 15,
         "total": 28,
-        "percent": 50,
+        "percent": 53.6,
         "completeGroups": 0
       },
       {
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 16,
+        "passed": 17,
         "total": 32,
-        "percent": 50,
+        "percent": 53.1,
         "completeGroups": 0
       },
       {
@@ -7025,16 +7055,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../effect-animation/fire-and-sparks/fire/README.md",
-          "project-examples/environment-geometry.mjs"
+          "project-examples/environment-geometry.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F08",
@@ -7061,16 +7094,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../effect-animation/fire-and-sparks/sparks/README.md",
-          "project-examples/environment-geometry.mjs"
+          "project-examples/environment-geometry.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F10",
@@ -7119,16 +7155,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F13",
@@ -7137,16 +7176,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../effect-animation/air/smoke/README.md",
-          "project-examples/environment-geometry.mjs"
+          "project-examples/environment-geometry.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F14",
@@ -7155,17 +7197,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
           "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
-          "project-examples/physical-motion.mjs"
+          "project-examples/physical-motion.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F15",
@@ -7211,16 +7256,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F18",
@@ -7250,19 +7298,22 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
           "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
           "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
           "physics/ocean/three-js/examples/webgl_shaders_ocean.html",
-          "project-examples/environment-geometry.mjs"
+          "project-examples/environment-geometry.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект, адаптация и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F20",
@@ -7424,16 +7475,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "lighting/shadows/three-js/examples/webgl_shadowmap.html",
-          "project-examples/atmosphere-and-motion.mjs"
+          "project-examples/atmosphere-and-motion.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F29",
@@ -7522,16 +7576,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/AfterimagePass.js",
-          "project-examples/motion-geometry.mjs"
+          "project-examples/motion-geometry.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F34",
@@ -7747,16 +7804,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/tree.html",
-          "project-examples/physical-motion.mjs"
+          "project-examples/physical-motion.mjs",
+          "project-examples/nature-raster.mjs",
+          "project-examples/test-nature-raster.mjs",
+          "project-examples/NATURE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F46",
@@ -8637,7 +8697,8 @@
           "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
           "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
           "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены.",
-          "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage"
+          "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage",
+          "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays"
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -8770,7 +8831,8 @@
           "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
           "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
           "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены.",
-          "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage"
+          "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage",
+          "web/engine.js: perspectiveWater, miamiShoreline and HUD terrain reuse scoped spectrum arrays"
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -8792,7 +8854,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 1.2,
+    "cycleIncrementPercentagePoints": 2.3,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -17349,7 +17411,9 @@
       "project-examples/heat-diffusion.mjs",
       "project-examples/test-heat-diffusion.mjs",
       "project-examples/reference-raster.mjs",
-      "project-examples/test-reference-raster.mjs"
+      "project-examples/test-reference-raster.mjs",
+      "project-examples/nature-raster.mjs",
+      "project-examples/test-nature-raster.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17445,6 +17509,6 @@
       "F76",
       "F82"
     ],
-    "isolatedAssertions": 56437
+    "isolatedAssertions": 57910
   }
 }

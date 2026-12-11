@@ -29,3 +29,5 @@
 - heat-diffusion.mjs (D01): explicit 2-D scalar diffusion with insulating boundaries; alpha = diffusivity × dt / dx² in [0, 0.25], maximum 1,048,576 cells. Independent Float64 output, no external assets; not a fluid or radiation solver. Test: `node references/technical-library/project-examples/test-heat-diffusion.mjs`.
 
 - [Самостоятельный растровый комплект F01/F02/F03/F04/F30](RASTER-KIT.md): 30 режимов, независимый RGBA, собственные исходники, инструкции и тесты; не runtime.
+
+- [Самостоятельный комплект природных эффектов](NATURE-KIT.md): 64 режимов, RGBA, маски, траектории, инструкции и тесты; не runtime.

@@ -4943,3 +4943,15 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   const g={x:100,y:100,bw:300,bh:200,dx:20,dy:20,tilt:10,taper:5},pose=M.cassetteCablePose(g,s,t,w,h),v=M.spectrumLevels(s,{curve:'soft'},4),cable={...pose,points:pose.points.map(([x,y],i)=>i<4?[x,y+h*.004*v[i]*Math.sin(t*2.1-i*.75)]:[x,y])};assert.deepEqual(M.cassetteCableLocalPose(g,s,t,w,h),cable);M.withSpectrumLevels(s,{curve:'soft'},4,false,()=>assert.deepEqual(M.cassetteCableLocalPose(g,s,t,w,h),cable));
  }
 }
+
+// Scoped spectrum in water and shoreline; preserve complete geometry and Canvas command trace.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<65;j++){
+  const s=M.emptySignal();s.bands=Float32Array.from({length:64},(_,i)=>j===64?NaN:(i*17+j*13)%71/70);if(j===63)delete s.bands;s.energy=.2;s.bass=.7;s.high=.5;
+  const expected=M.miamiShoreline(w,h,s);M.withSpectrumLevels(s,{},64,false,()=>assert.deepEqual(M.miamiShoreline(w,h,s),expected));
+  const levels=M.spectrumLevels(s,{},64);for(let i=0;i<64;i++){const smooth=.14*levels[Math.max(0,i-2)]+.21*levels[Math.max(0,i-1)]+.30*levels[i]+.21*levels[Math.min(63,i+1)]+.14*levels[Math.min(63,i+2)];assert.equal(expected[i].v,M.clamp(smooth*(1+.40*(1-smooth))));}
+  const trace=()=>{const calls=[];return new Proxy({calls},{get(o,k){return k==='calls'?calls:(...a)=>calls.push([k,...a]);},set(o,k,v){calls.push([k,v]);return true;}});};
+  const a=trace(),b=trace();M.perspectiveWater(a,w,h,h*.56,j/9,'#fff',s);M.withSpectrumLevels(s,{},60,false,()=>M.perspectiveWater(b,w,h,h*.56,j/9,'#fff',s));assert.deepEqual(a.calls,b.calls);
+ }
+}

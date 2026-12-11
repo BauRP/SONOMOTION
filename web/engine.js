@@ -382,8 +382,9 @@ function atmospheric(c,x,y,r,col,opacity=1,squash=1){
  c.save();c.translate(x,y);c.scale(1,squash);c.globalAlpha=clamp(opacity);c.globalCompositeOperation='screen';glow(c,0,0,r,col);c.restore();
 }
 export function perspectiveWater(c,w,h,hy,t,col,s){
- const {energy,bass,high}=s,levels=spectrumLevels(s,{},60),depth=h-hy;
+ const {energy,bass,high}=s,depth=h-hy;
  if(depth<=0)return;
+ return withSpectrumLevels(s,{},60,false,levels=>{
  c.save();c.beginPath();c.rect(0,hy,w,depth);c.clip();
  for(let i=0;i<60;i++){
   const f=(i+.7)/60,y=hy+depth*f*f,x=(rnd(i+211)*w+t*(1+3*f))%(w*1.2)-w*.1,len=w*(.012+.12*f)*(.4+.6*rnd(i+39));
@@ -393,6 +394,7 @@ export function perspectiveWater(c,w,h,hy,t,col,s){
   line(c,[[x,y],[x+span*.35,y+ripple],[x+span,y]],col,Math.max(.6,f*2)*(1+.25*level));
  }
  c.restore();
+ });
 }
 // Discrete peak groups preserve short, narrow impulses in the plasma effect.
 export function plasmaPeaks(s){
@@ -6241,7 +6243,7 @@ function hud(c,w,h,s,t,m,img){
   withTextField(c,m,'artist',caps.title,font=>hudTechText(c,rows[i].trim()+add,left,rowStart+i*(rowHeight+gap),caps.title.w,rowHeight,true,i===0?1.01:.94,font,!!socialShape(w,h)));
  }
  // The fill, contour rows and bright crest use identical smooth curves.
- const measured=spectrumLevels(s,{curve:'soft'},64),mesh=hudOrderedTerrain(hudAnimatedTerrain(w,cw,s,l.base,l.depth,l.amplitude,t,measured)),crest=mesh[9],curves=hudOrderedCurves(mesh);
+ const mesh=hudOrderedTerrain(hudAnimatedTerrain(w,cw,s,l.base,l.depth,l.amplitude,t)),crest=mesh[9],curves=hudOrderedCurves(mesh);
  const peak=crest.map(p=>(l.base-p[1])/(l.amplitude+l.depth));
  c.save();c.beginPath();c.rect(left,h*.055,cw,l.base-h*.055+5);c.clip();
  c.globalCompositeOperation='screen';
@@ -6295,12 +6297,12 @@ export function miamiLayout(w,h){
 }
 export function miamiWindowLevels(s){return spectrumLevels(s,{curve:'soft'},43);}
 export function miamiShoreline(w,h,s){
- const u=Math.min(w,h),{hy}=miamiLayout(w,h),levels=spectrumLevels(s,{},64);
- return Array.from({length:64},(_,i)=>{
+ const u=Math.min(w,h),{hy}=miamiLayout(w,h);
+ return withSpectrumLevels(s,{},64,false,levels=>Array.from({length:64},(_,i)=>{
   const smooth=.14*levels[Math.max(0,i-2)]+.21*levels[Math.max(0,i-1)]+.30*levels[i]+.21*levels[Math.min(63,i+1)]+.14*levels[Math.min(63,i+2)];
   const v=clamp(smooth*(1+.40*(1-smooth)));
   return {x:w*i/63,y:hy-u*.075*v,base:hy,v};
- });
+ }));
 }
 // Interpolate the measured 64-band profile into a dense row of neon tubes.
 // No motion or peaks are invented in silence.
