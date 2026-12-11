@@ -7520,7 +7520,8 @@ function glitchPointSeed(row,col,far){
  return cache[i]??(cache[i]={r:stageHash(col,row,far?1810:1811),j:stageHash(row,col,far?1812:1813)});
 }
 const glitchCoordinatePlan=[{rows:45,cols:127},{rows:27,cols:99}].map(({rows,cols})=>({rows:Array.from({length:rows},(_,i)=>i/(rows-1)),cols:Array.from({length:cols},(_,i)=>i/(cols-1))}));
-export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
+export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){return glitchParticlePointInto({},w,h,side,row,col,t,level,layer);}
+function glitchParticlePointInto(out,w,h,side,row,col,t,level,layer){
  const u=Math.min(w,h),far=layer===0,rows=far?45:27,cols=far?127:99;
  const plan=glitchCoordinatePlan[far?0:1],f=plan.rows[row]??row/(rows-1),q=plan.cols[col]??col/(cols-1),z=far?.12+.38*f:.40+.60*f;
  const rowShape=Number.isInteger(row)&&row>=0&&row<rows?glitchRowShapes[far?0:1][row]:null;
@@ -7547,7 +7548,7 @@ export function glitchParticlePoint(w,h,side,row,col,t,level=0,layer=0){
  const twinkle=.78+.22*Math.sin(t*(1.1+1.6*j)+row*.31+col*.77);
  const size=u*(far?(.00165+.00175*z):(.00105+.0049*z*z))*(.70+.62*r)*(1+.16*level);
  const alpha=clamp((far?.34+.52*z:.29+.56*z)*(.75+.35*r)*taper*twinkle*(.84+.28*level));
- return {x,y,size,alpha,depth:z,softness:far?1.6-.45*f:.78-.51*f};
+ out.x=x;out.y=y;out.size=size;out.alpha=alpha;out.depth=z;out.softness=far?1.6-.45*f:.78-.51*f;return out;
 }
 export function glitchFieldBudget(w,h,preview=false){
  const scale=Math.min(1,preview?720/Math.max(w,h):1280/w);
@@ -7555,15 +7556,20 @@ export function glitchFieldBudget(w,h,preview=false){
 }
 const glitchFieldBandIndices=[127,99].map(cols=>Array.from({length:cols},(_,i)=>Math.min(127,Math.round(i*127/(cols-1)))));
 export function glitchParticleAudio(q,level,layer){const v=clamp(level||0),z=clamp(q.depth||0);return {size:q.size*(1+.12*v*(.45+.55*z)),alpha:clamp(q.alpha*(1+.20*v*(layer===0?.65:1))),depth:q.depth,softness:q.softness,x:q.x,y:q.y};}
-export function glitchLocalDisplacement(q,w,h,side,level,t,col,row){const v=clamp(level||0),depth=clamp(q.depth||0);if(!v)return q;const dy=h*.017*v*depth*Math.sin(t*(1.5+depth)+col*.18+row*.11),dx=w*.008*v*depth*Math.sin(t*1.17+col*.24-row*.09);return {...q,x:q.x+dx,y:h*.5+side*Math.max(h*.101,Math.abs(q.y-h*.5)+dy)};}
+export function glitchLocalDisplacement(q,w,h,side,level,t,col,row){return glitchLocalDisplacementInto(q,w,h,side,level,t,col,row,false);}
+function glitchLocalDisplacementInto(q,w,h,side,level,t,col,row,inPlace){const v=clamp(level||0),depth=clamp(q.depth||0);if(!v)return q;const dy=h*.017*v*depth*Math.sin(t*(1.5+depth)+col*.18+row*.11),dx=w*.008*v*depth*Math.sin(t*1.17+col*.24-row*.09),x=q.x+dx,y=h*.5+side*Math.max(h*.101,Math.abs(q.y-h*.5)+dy);if(inPlace){q.x=x;q.y=y;return q;}return {...q,x,y};}
 export function glitchParticleShape(q,level,phase){const v=clamp(level||0),z=clamp(q.depth||0),stretch=1+.40*v*z,angle=.36*v*Math.sin(phase);return {...q,stretch,angle};}
 export function glitchGroupHue(base,levels,lo,hi){let sum=0,peak=0;for(let i=lo;i<hi;i++){const v=clamp(levels[i]||0);sum+=v;peak=Math.max(peak,v);}const level=hi>lo?.65*sum/(hi-lo)+.35*peak:0;return ((base+42*level)%360+360)%360;}
 export function glitchMeasuredGroupLevels(bands,indices){return indices.map(i=>clamp(Number(bands[i])||0));}
-export function glitchWaveRipple(q,w,h,side,v,t,i,row){const a=clamp(v||0);if(!a)return q;const f=clamp(q.depth||0),phase=t*1.75-i*.09+row*.19,dy=h*.007*a*f*Math.sin(phase);return {...q,y:h*.5+side*Math.max(h*.101,Math.abs(q.y-h*.5)+dy)};}
+export function glitchWaveRipple(q,w,h,side,v,t,i,row){return glitchWaveRippleInto(q,w,h,side,v,t,i,row,false);}
+function glitchWaveRippleInto(q,w,h,side,v,t,i,row,inPlace){const a=clamp(v||0);if(!a)return q;const f=clamp(q.depth||0),phase=t*1.75-i*.09+row*.19,dy=h*.007*a*f*Math.sin(phase),y=h*.5+side*Math.max(h*.101,Math.abs(q.y-h*.5)+dy);if(inPlace){q.y=y;return q;}return {...q,y};}
 function glitchField(c,w,h,s,t,p){
  const budget=glitchFieldBudget(w,h,s.previewPerformance===true),fw=budget.width,fh=budget.height,sx=fw/w,sy=fh/h,u=Math.min(w,h),stride=budget.step;
  glitchFieldSurface=glitchSurface(c,glitchFieldSurface,fw,fh);
  const g=glitchFieldSurface.getContext('2d'),bands=spectrumLevels(s,{curve:'soft'},128);
+ // One row-group needs at most ceil(127/9)=15 records. Scope the scratch
+ // to this draw; nested calls and exceptions cannot expose or share it.
+ const pool=Array.from({length:15},()=>({ellipse:{}})),pts=[],scratch={batches:[pts,[],[]],sums:[0,0,0]};
  for(const layer of [0,1]){
   const rows=layer===0?45:27,cols=layer===0?127:99,groups=9,localLevels=glitchMeasuredGroupLevels(bands,glitchFieldBandIndices[layer]),levels=localLevels.map(v=>clamp(.72*v+.28*p.field));
   g.save();try{
@@ -7572,16 +7578,20 @@ function glitchField(c,w,h,s,t,p){
    for(const side of [-1,1])for(let row=0;row<rows;row+=stride)for(let group=0;group<groups;group++){
     const lo=Math.floor(group*cols/groups),hi=Math.floor((group+1)*cols/groups),f=row/(rows-1);
     const hue=glitchGroupHue(p.palette+group*25+row*(layer===0?4.1:2.8)+side*10+36*Math.sin(t*.81+group*.68+f*4),localLevels,lo,hi);
-    const pts=[];let total=0;
+    pts.length=0;let total=0;
     for(let i=lo+((stride===2&&(row/stride+group)%2)?1:0);i<hi;i+=stride){
      const level=levels[i];
-     const local=bands[glitchFieldBandIndices[layer][i]],base=glitchParticlePoint(w,h,side,row,i,t,level,layer),q=glitchParticleCombined(glitchWaveRipple(glitchLocalDisplacement(base,w,h,side,local,t,i,row),w,h,side,local,t,i,row),local,layer,t*1.6+i*.19+row*.24);
-     q.ellipse=glitchParticleEllipse(q,stride);if(!glitchParticleVisible(q,q.ellipse,w,h))continue;pts.push(q);total+=q.alpha;
+     const local=bands[glitchFieldBandIndices[layer][i]],q=pool[pts.length];
+     glitchParticlePointInto(q,w,h,side,row,i,t,level,layer);
+     glitchLocalDisplacementInto(q,w,h,side,local,t,i,row,true);
+     glitchWaveRippleInto(q,w,h,side,local,t,i,row,true);
+     glitchParticleCombinedInto(q,q,local,layer,t*1.6+i*.19+row*.24);
+     glitchParticleEllipseInto(q.ellipse,q,stride);if(!glitchParticleVisible(q,q.ellipse,w,h))continue;pts.push(q);total+=q.alpha;
     }
     if(!pts.length)continue;
     // A dim, finite halo followed by the smaller luminous core. Both use
     // the same projected point and depth; no blur creates a connecting band.
-    const {batches,sums}=glitchParticleBatches(pts,total);
+    const {batches,sums}=glitchParticleBatchesInto(pts,total,scratch);
     for(let mode=0;mode<3;mode++){
      const halo=mode===0,selected=batches[mode];if(!selected.length)continue;
      g.beginPath();
@@ -14548,7 +14558,8 @@ export function avatarRingSurfaceBatches(s,r,segments=avatarRingSegments(s,r)){c
 function avatarRingSurfaceInk(c,cx,cy,r,s,segments=avatarRingSegments(s,r)){c.save();c.globalCompositeOperation='screen';c.fillStyle='#36d9ff';for(const batch of avatarRingSurfaceBatches(s,r,segments)){c.globalAlpha=batch.alpha;c.beginPath();for(const q of batch.items){if(q.arc){c.moveTo(cx+q.outer*Math.cos(q.a),cy+q.outer*Math.sin(q.a));c.arc(cx,cy,q.outer,q.a,q.b);c.arc(cx,cy,q.inner,q.b,q.a,true);}else{c.moveTo(cx+q.inner*Math.cos(q.a),cy+q.inner*Math.sin(q.a));c.lineTo(cx+q.outer*Math.cos(q.a),cy+q.outer*Math.sin(q.a));c.lineTo(cx+q.end*Math.cos(q.b),cy+q.end*Math.sin(q.b));c.lineTo(cx+q.inner*Math.cos(q.b),cy+q.inner*Math.sin(q.b));}c.closePath();}c.fill();}c.restore();}
 export function radioMirrorStretchPlan(width,height,s,t){const b=spectrumLevels(s,{curve:'soft'},12);return radioSpectralMirror(width,height,s,t).map((p,i)=>{const z=(p.y+p.h*.5)/height,v=b[Math.min(11,Math.floor(p.y*12/height))];return {...p,stretch:1+.020*v*z*Math.sin(t*1.5+i*.84)};});}
 export function cassetteGlobeTileDrive(s,row,col){const i=((row*7+col*3)%64+64)%64;return clamp(Number(s.bands?.[i])||0);}
-export function glitchParticleCombined(q,v,layer,phase){const a=clamp(v||0),z=clamp(q.depth||0),sn=Math.sin(phase);return {size:q.size*(1+.12*a*(.45+.55*z)),alpha:clamp(clamp(q.alpha*(1+.20*a*(layer===0?.65:1)))*(1+.08*a*z)),depth:q.depth,softness:q.softness,x:q.x,y:q.y,stretch:(1+.40*a*z)*(1+.12*a*z*sn**2),angle:.36*a*sn+.15*a*z*Math.cos(phase)};}
+export function glitchParticleCombined(q,v,layer,phase){return glitchParticleCombinedInto({},q,v,layer,phase);}
+function glitchParticleCombinedInto(out,q,v,layer,phase){const a=clamp(v||0),z=clamp(q.depth||0),sn=Math.sin(phase);out.size=q.size*(1+.12*a*(.45+.55*z));out.alpha=clamp(clamp(q.alpha*(1+.20*a*(layer===0?.65:1)))*(1+.08*a*z));out.depth=q.depth;out.softness=q.softness;out.x=q.x;out.y=q.y;out.stretch=(1+.40*a*z)*(1+.12*a*z*sn**2);out.angle=.36*a*sn+.15*a*z*Math.cos(phase);return out;}
 export function retroHeadlightLocal(s,side,flare,b=spectrumLevels(s,{curve:'soft'},2)){const v=b[side===0?0:1];return clamp(flare*(.82+.18*v)+.12*v*(1-flare));}
 
 
@@ -14588,7 +14599,8 @@ export function radioGrilleGeometry(w,h){const step=Math.max(2.5,Math.min(w,h)*.
 const radioGrilleTextures=new Map();
 function radioCachedGrille(c,x,y,w,h){const key=w+':'+h;let a=radioGrilleTextures.get(key);if(!a){const z=Math.min(2,512/Math.max(w,h)),aw=Math.max(1,Math.ceil(w*z)),ah=Math.max(1,Math.ceil(h*z));a=stageCanvas(c,aw,ah);const g=a.getContext('2d');g.scale(aw/w,ah/h);g.beginPath();g.roundRect(0,0,w,h,3);g.clip();const p=radioGrilleGeometry(w,h);g.fillStyle='#4c4e5260';g.beginPath();for(const [xx,yy] of p.holes){g.moveTo(xx+p.step*.18,yy);g.arc(xx,yy,p.step*.18,0,TAU);}g.fill();radioGrilleTextures.set(key,a);while(radioGrilleTextures.size>8)radioGrilleTextures.delete(radioGrilleTextures.keys().next().value);}c.drawImage(a,x,y,w,h);}
 export function cassetteCableLocalPose(g,s,t,w,h){const q=cassetteCablePose(g,s,t,w,h),levels=spectrumLevels(s,{curve:'soft'},4);return {...q,points:q.points.map(([x,y],i)=>i<4?[x,y+h*.004*levels[i]*Math.sin(t*2.1-i*.75)]:[x,y])};}
-export function glitchParticleBatches(pts,total){if(!pts.length)return {batches:[[],[],[]],sums:[0,0,0]};const mean=total/pts.length,low=[],high=[];let lo=0,hi=0;for(const q of pts){if(q.alpha>=mean){high.push(q);hi+=q.alpha;}else{low.push(q);lo+=q.alpha;}}return {batches:[pts,low,high],sums:[total,lo,hi]};}
+export function glitchParticleBatches(pts,total){if(!pts.length)return {batches:[[],[],[]],sums:[0,0,0]};return glitchParticleBatchesInto(pts,total,{batches:[pts,[],[]],sums:[0,0,0]});}
+function glitchParticleBatchesInto(pts,total,scratch){const low=scratch.batches[1],high=scratch.batches[2],sums=scratch.sums;low.length=high.length=0;const mean=pts.length?total/pts.length:0;let lo=0,hi=0;for(const q of pts){if(q.alpha>=mean){high.push(q);hi+=q.alpha;}else{low.push(q);lo+=q.alpha;}}sums[0]=pts.length?total:0;sums[1]=lo;sums[2]=hi;return scratch;}
 export function retroHeadlightPair(s,flare){const b=spectrumLevels(s,{curve:'soft'},2);return [retroHeadlightLocal(s,0,flare,b),retroHeadlightLocal(s,1,flare,b)];}
 
 
@@ -14644,7 +14656,8 @@ export function cassetteCoreTaper(b){return {x:b.x+(b.width-b.core)/2,y:b.y,w:b.
 export function cassetteCoreGlint(q){return {x:q.x+q.w*.38,y:q.y+q.h*.08,width:q.w*.24,height:q.h*.58,alpha:q.alpha*.60};}
 function cassetteWindowColorInk(c,bars){c.save();c.globalCompositeOperation='screen';c.fillStyle='#fff5d2';const cores=cassetteWindowColorCells(bars).map(cassetteCoreTaper);for(let bin=0;bin<4;bin++){let n=0,sum=0;c.beginPath();for(const q of cores){if(Math.min(3,Math.floor(q.alpha/.4*4))!==bin)continue;const x=q.x+q.w/2;c.moveTo(q.x,q.y);c.lineTo(q.x+q.w,q.y);c.lineTo(x+q.bottom/2,q.y+q.h);c.lineTo(x-q.bottom/2,q.y+q.h);c.closePath();sum+=q.alpha;n++;}if(n){c.globalAlpha=sum/n;c.fill();c.globalAlpha=sum/n*.60;c.beginPath();for(const q of cores){if(Math.min(3,Math.floor(q.alpha/.4*4))!==bin)continue;const p=cassetteCoreGlint(q);c.rect(p.x,p.y,p.width,p.height);}c.fill();}}c.restore();}
 export function glitchParticleVisible(q,e,w,h){const x=e.halo*Math.hypot(e.rx*e.cos,e.ry*e.sin),y=e.halo*Math.hypot(e.rx*e.sin,e.ry*e.cos);return q.x+x>=0&&q.x-x<=w&&q.y+y>=0&&q.y-y<=h;}
-export function glitchParticleEllipse(q,stride){const r=q.size*(stride===2?1.17:1),rx=r*q.stretch,ry=r*(.83+.17*q.depth)/Math.sqrt(q.stretch);return {rx,ry,cos:Math.cos(q.angle),sin:Math.sin(q.angle),halo:1.42+.26*q.softness};}
+export function glitchParticleEllipse(q,stride){return glitchParticleEllipseInto({},q,stride);}
+function glitchParticleEllipseInto(out,q,stride){const r=q.size*(stride===2?1.17:1);out.rx=r*q.stretch;out.ry=r*(.83+.17*q.depth)/Math.sqrt(q.stretch);out.cos=Math.cos(q.angle);out.sin=Math.sin(q.angle);out.halo=1.42+.26*q.softness;return out;}
 export function glitchParticleBatchTone(hue,mode,alpha){const v=clamp(alpha);return {hue:hue+(mode===0?0:mode===1?-8*v:9*v),light:mode===0?53:mode===1?64+6*v:70+9*v};}
 export function retroSpectrumCoreSegments(b){const a=clamp(b.alpha||0),v=clamp(a/.48),h=Math.max(0,b.h||0),tail=Math.max(0,b.tail||0);if(!a)return [];return [...(h?[{y:316-h*.92,end:316-h*(.68-.22*v),alpha:.45*a}]:[]),...(tail?[{y:316+tail*.12,end:316+tail*(.46+.32*v),alpha:.24*a}]:[])];}
 

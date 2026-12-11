@@ -1110,6 +1110,566 @@
       "license": "MIT",
       "kind": "code",
       "bytes": 4143
+    },
+    {
+      "path": "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_027_FireWorks/P5/firework.js",
+      "gitBlob": "f25e7ad40300d961b9294d05b2486f3f53cf06d3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1321
+    },
+    {
+      "path": "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_027_FireWorks/P5/particle.js",
+      "gitBlob": "b2479dbca0aa21fcc11defa313cbeed18dd7f870",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1092
+    },
+    {
+      "path": "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_027_FireWorks/P5/sketch.js",
+      "gitBlob": "185ef183ddc6ee8724c4311ba8d3436f356aab7e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 613
+    },
+    {
+      "path": "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_103_Flames/P5/sketch.js",
+      "gitBlob": "1a1feafacf5268bfffb3500936ef9325b842f543",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3501
+    },
+    {
+      "path": "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/jsm/geometries/LightningStrike.js",
+      "gitBlob": "0d29a41283a616a2fda1f6bef75a1bda203b8af7",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 32742
+    },
+    {
+      "path": "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/jsm/objects/LightningStorm.js",
+      "gitBlob": "8423e7f3dc2239c2b2ab8ed91941657038517a9c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7502
+    },
+    {
+      "path": "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/webgl_lightningstrike.html",
+      "gitBlob": "aded95b47f0bed032a6ecee4ff11c233a80328eb",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 22360
+    },
+    {
+      "path": "environment/interiors/three-js-r150/examples/webgl_materials_lightmap.html",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/webgl_materials_lightmap.html",
+      "gitBlob": "c9f3e8b6ed363c2a3560663e0f8f5baab4722d72",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3450
+    },
+    {
+      "path": "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/webgl_materials_cubemap_dynamic.html",
+      "gitBlob": "75df77cf882a1520ba434d83c6cd6d8672abbeb7",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4287
+    },
+    {
+      "path": "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/webgl_materials_envmaps.html",
+      "gitBlob": "c9a9e550e00779f7352c32b776949a05ce98153c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4158
+    },
+    {
+      "path": "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+      "gitBlob": "070c5e0c8d7ab6c8aa32b715a39c228a299f62af",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 953
+    },
+    {
+      "path": "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+      "gitBlob": "a13348c5b262f3b2c67deb5a27d5fe3825ef2c8f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 287
+    },
+    {
+      "path": "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_001_StarField/P5/Star.js",
+      "gitBlob": "cedf360700eb99d785565d37986aebb698eb52de",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 882
+    },
+    {
+      "path": "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_001_StarField/P5/sketch.js",
+      "gitBlob": "fb59a61c92c1740fd780db763b367683b8253b67",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 465
+    },
+    {
+      "path": "environment/vehicles/three-js/examples/webgl_materials_car.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_car.html",
+      "gitBlob": "fe0ce25f710d22f9b88f740e7901106f3c0971ec",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6601
+    },
+    {
+      "path": "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_028_MetaBalls/P5/blob.js",
+      "gitBlob": "fe4bdfa26b6c135b55c22c6cecdcb744bafc4739",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 626
+    },
+    {
+      "path": "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_028_MetaBalls/P5/sketch.js",
+      "gitBlob": "44a3ac4d9d3150a8ee9ccfbfa5194de76b15dec1",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 737
+    },
+    {
+      "path": "licenses/coding-train/coding-train/LICENSE",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "LICENSE",
+      "gitBlob": "44f8f810bbf2a43e2eed579973ab293da164cc09",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1069
+    },
+    {
+      "path": "licenses/librosa/librosa/LICENSE.md",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "LICENSE.md",
+      "gitBlob": "411cf1d10c431eea48f5a50d1b85387a16e35eda",
+      "license": "ISC",
+      "kind": "license",
+      "bytes": 766
+    },
+    {
+      "path": "licenses/mdn-webaudio/mdn-webaudio/LICENSE",
+      "source": "mdn/webaudio-examples",
+      "ref": "5582dbc39f241117c27c516b21243b041dc69fcb",
+      "sourcePath": "LICENSE",
+      "gitBlob": "670154e3538863b2d9891fd5483160fbdfc89164",
+      "license": "CC0-1.0",
+      "kind": "license",
+      "bytes": 6555
+    },
+    {
+      "path": "licenses/three-js-r150/three-js-r150/LICENSE",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "LICENSE",
+      "gitBlob": "d07e209686512b9ac93d7df5481a4a6f622093e7",
+      "license": "MIT",
+      "kind": "license",
+      "bytes": 1081
+    },
+    {
+      "path": "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/webgl_materials_physical_clearcoat.html",
+      "gitBlob": "ee3202d0e8402a4be0818a59619fa907e8520944",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6536
+    },
+    {
+      "path": "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html",
+      "source": "mrdoob/three.js",
+      "ref": "9b274fef1d2b9ba0fc47410d06593e1f34f4df0e",
+      "sourcePath": "examples/webgl_materials_normalmap.html",
+      "gitBlob": "ae5abdca31aafce042e7f39b42d9a61bc084efc4",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 6187
+    },
+    {
+      "path": "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/webgl_materials_physical_transmission_alpha.html",
+      "gitBlob": "0377322cc33b4e064ff4523ac0b3c058919f302b",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 7604
+    },
+    {
+      "path": "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/feature/spectral.py",
+      "gitBlob": "eea1bbcd3e77d8b31051537cbde93606e90d1aec",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 76549
+    },
+    {
+      "path": "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_116_Lissajous/P5/curve.js",
+      "gitBlob": "9c596e0bdc86093f3c1e1dd063939e0a6f005779",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 577
+    },
+    {
+      "path": "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+      "gitBlob": "e0a92f7ddfee1ec3fe0fcdc3bff4ddfb5eb72f03",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2049
+    },
+    {
+      "path": "music-and-equalizers/onsets/librosa/librosa/beat.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/beat.py",
+      "gitBlob": "1a19005dd3c1d47bff338b5a11d075c009e831df",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 25312
+    },
+    {
+      "path": "music-and-equalizers/onsets/librosa/librosa/onset.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/onset.py",
+      "gitBlob": "0090b4e3b82389cee1e3ba583670455596544c29",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 21517
+    },
+    {
+      "path": "music-and-equalizers/phrases/librosa/librosa/segment.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/segment.py",
+      "gitBlob": "bf29ed15b216b1fa9ed297fc379e0e003d1bd81a",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 50865
+    },
+    {
+      "path": "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/feature/rhythm.py",
+      "gitBlob": "c1181eb6958d78522bd7fb94180209cfafc70136",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 24389
+    },
+    {
+      "path": "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
+      "source": "librosa/librosa",
+      "ref": "af8c839fb15317fa2712ea66e7a22da6a9267b32",
+      "sourcePath": "librosa/core/spectrum.py",
+      "gitBlob": "f552736fa0220658f9ab7b1f568a73a1336597a6",
+      "license": "ISC",
+      "kind": "code",
+      "bytes": 100040
+    },
+    {
+      "path": "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+      "source": "mdn/webaudio-examples",
+      "ref": "5582dbc39f241117c27c516b21243b041dc69fcb",
+      "sourcePath": "audio-analyser/index.html",
+      "gitBlob": "3c087ae223ebbd659bd26df1c9df03c20bf30aa6",
+      "license": "CC0-1.0",
+      "kind": "code",
+      "bytes": 4601
+    },
+    {
+      "path": "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
+      "source": "mdn/webaudio-examples",
+      "ref": "5582dbc39f241117c27c516b21243b041dc69fcb",
+      "sourcePath": "voice-change-o-matic/scripts/app.js",
+      "gitBlob": "f32c911314e03ea454ee475d28fc3c78eb25063e",
+      "license": "CC0-1.0",
+      "kind": "code",
+      "bytes": 8110
+    },
+    {
+      "path": "physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_107_sandpiles/P5/sketch.js",
+      "gitBlob": "9dc3b13be1ebcbc601351247c0414b19d7ed2407",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1865
+    },
+    {
+      "path": "physics/granular/matter-js/examples/avalanche.js",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "examples/avalanche.js",
+      "gitBlob": "cb625d1bd044857366ff92f371abbc922257861c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3142
+    },
+    {
+      "path": "physics/mechanics/matter-js/examples/constraints.js",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "examples/constraints.js",
+      "gitBlob": "b0aaa00f603cd64ab8079d72f5785098f9800728",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4946
+    },
+    {
+      "path": "physics/mechanics/matter-js/examples/newtonsCradle.js",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "examples/newtonsCradle.js",
+      "gitBlob": "049cecffe5831243d1ff37574997fd59c176945f",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3278
+    },
+    {
+      "path": "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_093_DoublePendulum/P5/sketch.js",
+      "gitBlob": "8b2f299159bfe769a6faebb41dfd35ebda6ceda0",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1778
+    },
+    {
+      "path": "physics/rope/three-js/examples/physics_ammo_rope.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/physics_ammo_rope.html",
+      "gitBlob": "ab4f2a21eb491362a8474456546e17250ec710c6",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 13447
+    },
+    {
+      "path": "physics/soft-bodies/matter-js/examples/softBody.js",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "examples/softBody.js",
+      "gitBlob": "1d2e3ca710b03f8331c30f668094196545c4c4fd",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3696
+    },
+    {
+      "path": "physics/vehicles/matter-js/examples/car.js",
+      "source": "liabru/matter-js",
+      "ref": "8a67787735585f02c4b46eabf7b9fcc1c7c321da",
+      "sourcePath": "examples/car.js",
+      "gitBlob": "8474684d1ad7cf3c7df258f813cae16f4e5b2f8d",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 4735
+    },
+    {
+      "path": "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+      "gitBlob": "2351f9bdd0219b2eb067ed762dd31a8531fec3b7",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2131
+    },
+    {
+      "path": "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+      "gitBlob": "736cd97a8176da375ee3f28638af943284dfc3a7",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 3717
+    },
+    {
+      "path": "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
+      "gitBlob": "e8b9bf4b8107f2a2986ff3098215c43f88e4cf28",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 612
+    },
+    {
+      "path": "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_102_WaterRipples/P5/sketch.js",
+      "gitBlob": "53502a5e52481ae005540c0a8072d50971c75fad",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1774
+    },
+    {
+      "path": "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html",
+      "source": "mrdoob/three.js",
+      "ref": "ab9d9c0d294a0c6dcd615af0fa552e56b60fc717",
+      "sourcePath": "examples/physics_ammo_cloth.html",
+      "gitBlob": "3125769f9cb7251a307287c10d637465d6652e41",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 13666
+    },
+    {
+      "path": "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js",
+      "gitBlob": "5973e2e65c0a598cc2f384574c923c350db72c96",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2555
+    },
+    {
+      "path": "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+      "gitBlob": "c578746a13c55d560e35ad82cf6714e1242e14d1",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1028
+    },
+    {
+      "path": "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
+      "gitBlob": "20ff74bd18d62160853ce9023933197a41e6cd48",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1074
+    },
+    {
+      "path": "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_004_PurpleRain/P5/drop.js",
+      "gitBlob": "986cfd6a4baee249fe6f5778141ec1b4c92f7059",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 749
+    },
+    {
+      "path": "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_004_PurpleRain/P5/sketch.js",
+      "gitBlob": "7bcba50524bcfd592b60ab267591e749136ced10",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 454
+    },
+    {
+      "path": "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_088_snowfall/P5/sketch.js",
+      "gitBlob": "8612834e2f794e3ca8f03348c27c0033b59f4fb3",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1301
+    },
+    {
+      "path": "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_088_snowfall/P5/snowflake.js",
+      "gitBlob": "850a94eb28283e0f67a5004de70bff45184c584e",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 2096
+    },
+    {
+      "path": "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+      "gitBlob": "dadb5da84ed5aa4dc92434be808ff94fcea37190",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1483
+    },
+    {
+      "path": "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js",
+      "source": "CodingTrain/website-archive",
+      "ref": "2376ce633dfb610f70a5c4cb193910e39a10c894",
+      "sourcePath": "CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js",
+      "gitBlob": "0e5950f01001fb693ab4527c6b55007a1703cb3c",
+      "license": "MIT",
+      "kind": "code",
+      "bytes": 1252
     }
   ],
   "date": "2026-12-11",
@@ -1117,33 +1677,33 @@
   "progress": {
     "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов. Это историческая метрика наличия первых материалов, не главный график; актуальная шкала readiness.",
     "total": 108,
-    "baseline": 66,
-    "covered": 75,
-    "remaining": 33,
-    "baselinePercent": 61.1,
-    "percent": 69.4,
-    "incrementPercentagePoints": 8.3,
-    "uniqueNewCode": 104,
-    "newLicenses": 7,
-    "sourceBytes": 868253,
-    "sourceProjects": 7,
+    "baseline": 75,
+    "covered": 101,
+    "remaining": 7,
+    "baselinePercent": 69.4,
+    "percent": 93.5,
+    "incrementPercentagePoints": 24.1,
+    "uniqueNewCode": 156,
+    "newLicenses": 11,
+    "sourceBytes": 1374416,
+    "sourceProjects": 10,
     "videoFiles": 0,
     "newMotionCaptureFiles": 0,
     "previousReported": {
-      "covered": 66,
+      "covered": 75,
       "total": 108,
-      "percent": 61.1
+      "percent": 69.4
     },
     "legacyScope": {
-      "covered": 65,
+      "covered": 91,
       "total": 98,
-      "percent": 66.3
+      "percent": 92.9
     },
-    "cycleNewCode": 31,
-    "cycleNewLicenses": 0,
-    "cycleSourceBytes": 206102,
+    "cycleNewCode": 52,
+    "cycleNewLicenses": 4,
+    "cycleSourceBytes": 506163,
     "auditCorrectionGroups": 0,
-    "newlyCoveredByNewCode": 9
+    "newlyCoveredByNewCode": 26
   },
   "directions": [
     {
@@ -1258,7 +1818,8 @@
         "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
         "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
         "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
-        "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+        "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1305,7 +1866,8 @@
       "previous": [],
       "sources": [
         "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
-        "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html"
+        "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
+        "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1316,8 +1878,13 @@
       "name": "Звуковые волны",
       "details": "осциллограмма, стереоволна, ленточная волна, волна по контуру, фигуры Лиссажу, трёхмерная звуковая поверхность.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+        "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+        "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+        "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1326,8 +1893,12 @@
       "name": "Реакция на удар",
       "details": "басовый импульс, расходящееся кольцо, толчок камеры, вспышка контура, выброс частиц, краткая деформация объекта.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/onsets/librosa/librosa/beat.py",
+        "music-and-equalizers/onsets/librosa/librosa/onset.py",
+        "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1336,8 +1907,11 @@
       "name": "Реакция на частоты",
       "details": "пульсация сабвуфера на бас, движение фигуры на средние частоты, мерцание на высокие, раздельная реакция левого и правого каналов.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
+        "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1346,8 +1920,10 @@
       "name": "Реакция на музыкальную фразу",
       "details": "нарастание света, накопление частиц, раскрытие сцены на дропе, смена палитры между куплетом и припевом, затухание на паузе.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/phrases/librosa/librosa/segment.py"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1380,8 +1956,10 @@
       "name": "Тление и жар",
       "details": "раскалённые угли, красные прожилки в золе, тлеющий край бумаги, летящие угольки, осыпающийся пепел, дрожание воздуха над огнём.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1404,8 +1982,12 @@
       "name": "Молнии и разряды",
       "details": "ветвистая молния, вспышка внутри облака, дуга между контактами, разряд вдоль провода, пробой между буквами, коронный разряд.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+        "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+        "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1414,8 +1996,12 @@
       "name": "Взрывы и ударные волны",
       "details": "огненный шар, кольцо давления, пылевой фронт, разлёт осколков, осыпание обломков, волна искажения воздуха.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js",
+        "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js",
+        "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1424,8 +2010,10 @@
       "name": "Плазма и энергетические поля",
       "details": "плазменные нити, энергетическая сфера, пульсирующее ядро, вращающийся портал, силовой купол, светящиеся силовые линии.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1475,8 +2063,11 @@
       "name": "Ветер",
       "details": "порыв по траве, волна по верхушкам деревьев, развевающийся флаг, летящие листья, вихрь лепестков, перекатывающаяся бумага.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+        "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1497,8 +2088,13 @@
       "name": "Дождь и снег",
       "details": "морось, косой ливень, дождь в свете фар, капли на стекле, крупные хлопья снега, снежная крупа, метель, снежный след от шага.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js",
+        "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js",
+        "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js",
+        "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1509,7 +2105,8 @@
       "previous": [],
       "sources": [
         "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
-        "demonstrations/water/three-js/examples/webgl_gpgpu_water.html"
+        "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+        "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1542,8 +2139,11 @@
       "name": "Лёд и иней",
       "details": "морозный узор на стекле, нарастающие кристаллы, трещины во льду, ледяная крошка, тающая кромка, капли с сосульки.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+        "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1564,8 +2164,12 @@
       "name": "Другие жидкости",
       "details": "тягучая смола, расплавленный воск, лава с тёмной коркой, жидкий металл, магнитная жидкость, масляная плёнка, переливы мыльного пузыря.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1814,7 +2418,8 @@
       "previous": [],
       "sources": [
         "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
-        "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+        "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+        "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1851,7 +2456,8 @@
       "previous": [],
       "sources": [
         "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
-        "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html"
+        "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
+        "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1865,7 +2471,8 @@
       "sources": [
         "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
         "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
-        "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html"
+        "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html",
+        "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1902,7 +2509,8 @@
         "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
         "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
         "materials/maps/three-js/examples/webgl_materials_normalmap.html",
-        "materials/maps/three-js/examples/webgl_materials_displacementmap.html"
+        "materials/maps/three-js/examples/webgl_materials_displacementmap.html",
+        "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html"
       ],
       "status": "initial-reference",
       "complete": false
@@ -1913,8 +2521,12 @@
       "name": "Механизмы и реквизит",
       "details": "вращение шестерён, ход поршня, колебание подвеса, вентиляторы, кабели, трубы, колбы с жидкостью, приборные панели, сценические конструкции.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/mechanics/matter-js/examples/constraints.js",
+        "physics/mechanics/matter-js/examples/newtonsCradle.js",
+        "physics/rope/three-js/examples/physics_ammo_rope.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1935,8 +2547,11 @@
       "name": "Город и транспорт",
       "details": "мокрая ночная улица, окна многоэтажек, светофоры, поток машин, мигающие поворотники, вращение колёс, движение дворников, тоннельные огни.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/vehicles/three-js/examples/webgl_materials_car.html",
+        "physics/vehicles/matter-js/examples/car.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1969,8 +2584,13 @@
       "name": "Космос",
       "details": "звёздные поля, туманности, спиральные галактики, кольца планет, астероидные пояса, солнечная корона, протуберанцы, метеорные следы, затмения.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+        "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+        "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+        "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -1979,8 +2599,11 @@
       "name": "Многослойные фоны",
       "details": "параллакс города, дальние горные гряды, облака на разных высотах, проезжающий пейзаж за окном, панорама окружения на 360 градусов.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
+        "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2065,8 +2688,11 @@
       "name": "Воздух",
       "details": "ветер, порывы, сквозняки, вихри, смерчи, торнадо, воздушные струи, завихрения, восходящие потоки, ударные волны.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+        "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2100,8 +2726,12 @@
       "name": "Густые вещества",
       "details": "лава, магма, смола, воск, мёд, сироп, масло, гель, слизь, ртуть, жидкий металл, магнитная жидкость.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+        "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2110,8 +2740,11 @@
       "name": "Холод",
       "details": "лёд, иней, изморозь, сосульки, град, наледь, ледяные узоры, ледяные иглы, льдины, ледяная крошка, шуга, лавины.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+        "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2120,8 +2753,10 @@
       "name": "Жар и тление",
       "details": "угли, головни, пепел, зола, окалина, раскалённые трещины, обугливание, плавление, кипение, испарение, тепловое марево.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2130,8 +2765,12 @@
       "name": "Электричество и плазма",
       "details": "электрические дуги, коронные разряды, шаровые разряды, плазменные нити, плазменные сферы, электрические импульсы, магнитные поля.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+        "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+        "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2140,8 +2779,11 @@
       "name": "Сыпучие материалы",
       "details": "песок, дюны, гравий, галька, щебень, опилки, стружка, гранулы, крупинки, каменная осыпь, оползни.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js",
+        "physics/granular/matter-js/examples/avalanche.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2175,7 +2817,9 @@
       "details": "кораллы, грибница, споры, пыльца, семена, пух, клетки, мембраны, колонии, щупальца.",
       "previous": [],
       "sources": [
-        "geometry/organic/three-js/examples/webgl_geometry_nurbs.html"
+        "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
+        "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
+        "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js"
       ],
       "status": "initial-reference",
       "complete": false
@@ -2238,8 +2882,10 @@
       "name": "Мягкие тела",
       "details": "желе, резина, губки, подушки, воздушные шары, мыльные плёнки, эластичные оболочки, складки, волны деформации.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/soft-bodies/matter-js/examples/softBody.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2248,8 +2894,12 @@
       "name": "Механика",
       "details": "маятники, пружины, шестерни, поршни, рычаги, шарниры, турбины, пропеллеры, вентиляторы, маховики, гусеницы, конвейеры.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "physics/mechanics/matter-js/examples/constraints.js",
+        "physics/mechanics/matter-js/examples/newtonsCradle.js",
+        "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2268,8 +2918,13 @@
       "name": "Космос",
       "details": "звёзды, созвездия, кометы, астероиды, метеоры, планетарные кольца, туманности, галактики, пульсары, протуберанцы, солнечный ветер, аккреционные диски.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+        "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+        "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+        "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     },
     {
@@ -2340,8 +2995,12 @@
       "name": "Музыкальные формы",
       "details": "осциллограммы, спектрограммы, спектральные ленты, радиальные спектры, частотные тоннели, стереоволны, басовые импульсы, ритмические сетки, звуковой рельеф.",
       "previous": [],
-      "sources": [],
-      "status": "pending",
+      "sources": [
+        "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+        "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+        "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+      ],
+      "status": "initial-reference",
       "complete": false
     }
   ],
@@ -2395,7 +3054,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -2403,7 +3062,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
+        "readinessEvidence": "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster).",
         "readinessRemaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
       {
@@ -2632,7 +3291,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "ee7aea4a448cf34631efacf4e137b1ff0cd0d7ab",
+    "baseCommit": "9131833f6765a765cf795b71fe63f539a42e8a18",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -2648,9 +3307,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 65,
+      "passed": 91,
       "total": 392,
-      "percent": 16.6,
+      "percent": 23.2,
       "completeGroups": 0
     },
     "optimization": {
@@ -2662,9 +3321,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 73,
+      "passed": 99,
       "total": 432,
-      "percent": 16.9,
+      "percent": 22.9,
       "completeGroups": 0
     },
     "directions": [
@@ -2681,36 +3340,36 @@
         "number": 2,
         "name": "Музыка и эквалайзеры",
         "groups": 6,
-        "passed": 1,
+        "passed": 5,
         "total": 24,
-        "percent": 4.2,
+        "percent": 20.8,
         "completeGroups": 0
       },
       {
         "number": 3,
         "name": "Огонь, электричество и энергия",
         "groups": 6,
-        "passed": 2,
+        "passed": 6,
         "total": 24,
-        "percent": 8.3,
+        "percent": 25,
         "completeGroups": 0
       },
       {
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 4,
+        "passed": 6,
         "total": 24,
-        "percent": 16.7,
+        "percent": 25,
         "completeGroups": 0
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 3,
+        "passed": 5,
         "total": 24,
-        "percent": 12.5,
+        "percent": 20.8,
         "completeGroups": 0
       },
       {
@@ -2744,18 +3403,18 @@
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 5,
+        "passed": 6,
         "total": 28,
-        "percent": 17.9,
+        "percent": 21.4,
         "completeGroups": 0
       },
       {
         "number": 10,
         "name": "Окружение, транспорт и космос",
         "groups": 5,
-        "passed": 1,
+        "passed": 4,
         "total": 20,
-        "percent": 5,
+        "percent": 20,
         "completeGroups": 0
       },
       {
@@ -2771,9 +3430,9 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 13,
+        "passed": 23,
         "total": 100,
-        "percent": 13,
+        "percent": 23,
         "completeGroups": 0
       },
       {
@@ -2942,7 +3601,8 @@
           "procedural-generation/noise/webgl-noise/src/noise3D.glsl",
           "procedural-generation/noise/webgl-noise/src/cellular2D.glsl",
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
-          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+          "procedural-generation/reaction-diffusion/coding-train/CodingChallenges/CC_013_ReactionDiffusion/P5/sketch.js"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3001,7 +3661,8 @@
         "percent": 25,
         "evidence": [
           "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
-          "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html"
+          "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3010,14 +3671,19 @@
         "category": 2,
         "name": "Звуковые волны",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+          "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3025,14 +3691,18 @@
         "category": 2,
         "name": "Реакция на удар",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/onsets/librosa/librosa/beat.py",
+          "music-and-equalizers/onsets/librosa/librosa/onset.py",
+          "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3040,14 +3710,17 @@
         "category": 2,
         "name": "Реакция на частоты",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
+          "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3055,14 +3728,16 @@
         "category": 2,
         "name": "Реакция на музыкальную фразу",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/phrases/librosa/librosa/segment.py"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3102,14 +3777,16 @@
         "category": 3,
         "name": "Тление и жар",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3134,14 +3811,18 @@
         "category": 3,
         "name": "Молнии и разряды",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+          "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3149,14 +3830,18 @@
         "category": 3,
         "name": "Взрывы и ударные волны",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/firework.js",
+          "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/particle.js",
+          "energy/fireworks/coding-train/CodingChallenges/CC_027_FireWorks/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3164,14 +3849,16 @@
         "category": 3,
         "name": "Плазма и энергетические поля",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3231,14 +3918,17 @@
         "category": 4,
         "name": "Ветер",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3263,14 +3953,19 @@
         "category": 4,
         "name": "Дождь и снег",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/drop.js",
+          "weather-and-atmosphere/rain/coding-train/CodingChallenges/CC_004_PurpleRain/P5/sketch.js",
+          "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/sketch.js",
+          "weather-and-atmosphere/snowfall/coding-train/CodingChallenges/CC_088_snowfall/P5/snowflake.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3287,7 +3982,8 @@
         "percent": 25,
         "evidence": [
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
-          "demonstrations/water/three-js/examples/webgl_gpgpu_water.html"
+          "demonstrations/water/three-js/examples/webgl_gpgpu_water.html",
+          "physics/water-ripples/coding-train/CodingChallenges/CC_102_WaterRipples/P5/sketch.js"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3328,14 +4024,17 @@
         "category": 5,
         "name": "Лёд и иней",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3360,14 +4059,18 @@
         "category": 5,
         "name": "Другие жидкости",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3701,7 +4404,8 @@
         "percent": 25,
         "evidence": [
           "physics/cloth-hair-rope/verlet-js/examples/cloth.html",
-          "physics/cloth-hair-rope/verlet-js/lib/verlet.js"
+          "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
+          "physics/wind-cloth/three-js/examples/physics_ammo_cloth.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3753,7 +4457,8 @@
         "percent": 25,
         "evidence": [
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
-          "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html"
+          "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
+          "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3772,7 +4477,8 @@
         "evidence": [
           "shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js",
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
-          "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html"
+          "materials/transmission/three-js/examples/webgl_materials_physical_transmission.html",
+          "materials/transparent-liquid/three-js/examples/webgl_materials_physical_transmission_alpha.html"
         ],
         "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
       },
@@ -3824,7 +4530,8 @@
           "materials/maps/three-js/examples/webgl_materials_bumpmap.html",
           "materials/dynamic-maps/three-js/examples/webgl_materials_texture_canvas.html",
           "materials/maps/three-js/examples/webgl_materials_normalmap.html",
-          "materials/maps/three-js/examples/webgl_materials_displacementmap.html"
+          "materials/maps/three-js/examples/webgl_materials_displacementmap.html",
+          "materials/surfaces/three-js-r150/examples/webgl_materials_normalmap.html"
         ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
@@ -3833,14 +4540,18 @@
         "category": 9,
         "name": "Механизмы и реквизит",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/mechanics/matter-js/examples/constraints.js",
+          "physics/mechanics/matter-js/examples/newtonsCradle.js",
+          "physics/rope/three-js/examples/physics_ammo_rope.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3865,14 +4576,17 @@
         "category": 10,
         "name": "Город и транспорт",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/vehicles/three-js/examples/webgl_materials_car.html",
+          "physics/vehicles/matter-js/examples/car.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3914,14 +4628,19 @@
         "category": 10,
         "name": "Космос",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -3929,14 +4648,17 @@
         "category": 10,
         "name": "Многослойные фоны",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/panorama/three-js-r150/examples/webgl_materials_cubemap_dynamic.html",
+          "environment/panorama/three-js-r150/examples/webgl_materials_envmaps.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4050,14 +4772,17 @@
         "category": 12,
         "name": "Воздух",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
+          "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4100,14 +4825,18 @@
         "category": 12,
         "name": "Густые вещества",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
+          "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4115,14 +4844,17 @@
         "category": 12,
         "name": "Холод",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
+          "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4130,14 +4862,16 @@
         "category": 12,
         "name": "Жар и тление",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4145,14 +4879,18 @@
         "category": 12,
         "name": "Электричество и плазма",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
+          "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
+          "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4160,14 +4898,17 @@
         "category": 12,
         "name": "Сыпучие материалы",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js",
+          "physics/granular/matter-js/examples/avalanche.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4217,7 +4958,9 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "geometry/organic/three-js/examples/webgl_geometry_nurbs.html"
+          "geometry/organic/three-js/examples/webgl_geometry_nurbs.html",
+          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/blob.js",
+          "geometry/metaballs/coding-train/CodingChallenges/CC_028_MetaBalls/P5/sketch.js"
         ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
@@ -4296,14 +5039,16 @@
         "category": 12,
         "name": "Мягкие тела",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/soft-bodies/matter-js/examples/softBody.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4311,14 +5056,18 @@
         "category": 12,
         "name": "Механика",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "physics/mechanics/matter-js/examples/constraints.js",
+          "physics/mechanics/matter-js/examples/newtonsCradle.js",
+          "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4341,14 +5090,19 @@
         "category": 12,
         "name": "Космос",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/planet.js",
+          "environment/planetary-orbits/coding-train/CodingChallenges/CC_007_SolarSystemGenerator/P5/sketch.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/Star.js",
+          "environment/stars/coding-train/CodingChallenges/CC_001_StarField/P5/sketch.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4443,14 +5197,18 @@
         "category": 12,
         "name": "Музыкальные формы",
         "checkpoints": [
-          false,
+          true,
           false,
           false,
           false
         ],
-        "points": 0,
-        "percent": 0,
-        "evidence": [],
+        "points": 1,
+        "percent": 25,
+        "evidence": [
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
+          "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
+          "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js"
+        ],
         "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
       },
       {
@@ -4484,7 +5242,8 @@
         "percent": 25,
         "evidence": [
           "web/engine.js: withSpectrumLevels (7763), particle (349): повторное использование временных массивов в отрисовке частиц; не полный пул частиц.",
-          "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured."
+          "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
+          "web/engine.js: glitchField reuses up to 15 particle/ellipse records per row-group and three batch arrays within one draw; internal in-place calculations, public helpers retain independent results. V8 old/new comparison: 1152507 assertions, including identical ordered Canvas command arguments on 24 cases (mock context, not native raster)."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -4626,7 +5385,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 2.1,
+    "cycleIncrementPercentagePoints": 6,
     "priorScaleNotComparable": true
   }
 }

@@ -4725,3 +4725,23 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  assert.deepEqual(particlePositions({},1,1280,720,{seed:0},180),reference(0,1,1280,720,180,-Math.PI/2,.4));
  console.log('Optimization: packed particle plans PASS');
 }
+
+// Glitch's draw-local particle pool must not leak into the public helper API or across frames.
+{
+ const M=await import('../web/engine.js');
+ const a=M.glitchParticlePoint(640,360,1,3,5,1,.7,0),copy={...a};
+ const b=M.glitchParticlePoint(640,360,1,3,5,2,.2,0);assert.notEqual(a,b);assert.deepEqual(a,copy);
+ const shifted=M.glitchLocalDisplacement(a,640,360,1,.7,1,5,3);assert.notEqual(a,shifted);assert.deepEqual(a,copy);
+ assert.equal(M.glitchLocalDisplacement(a,640,360,1,0,1,5,3),a);
+ const ripple=M.glitchWaveRipple(shifted,640,360,1,.7,1,5,3);assert.notEqual(shifted,ripple);
+ const q=M.glitchParticleCombined(ripple,.7,0,1),ellipse=M.glitchParticleEllipse(q,1);
+ assert.notEqual(M.glitchParticleEllipse(q,1),ellipse);
+ const pts=[{alpha:.1},{alpha:.9}],batch=M.glitchParticleBatches(pts,1);
+ assert.deepEqual(batch.sums,[1,.1,.9]);assert.deepEqual(M.glitchParticleBatches([],0),{batches:[[],[],[]],sums:[0,0,0]});
+ M.glitchParticleBatches([{alpha:.3}],.3);assert.deepEqual(batch.sums,[1,.1,.9]);assert.equal(batch.batches[0],pts);
+ const w=480,h=480,c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'glitch'},m={title:'',artist:'',track:''};
+ const s=emptySignal();s.bands.fill(.72);s.bass=.8;s.high=.5;s.energy=.8;
+ render(g,p,m,s,1.5,w,h);const first=c.toBufferSync('png');
+ render(g,p,m,emptySignal(),12,w,h);render(g,p,m,s,1.5,w,h);assert(first.equals(c.toBufferSync('png')));
+ console.log('Optimization: draw-local glitch particle pool isolation PASS');
+}
