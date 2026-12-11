@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-11",
   "purpose": "Offline authoring references only; not runtime or installer assets.",
   "sources": {
     "ACCAD": {
@@ -221,6 +221,58 @@
       ],
       "upstream": "https://github.com/NoLimitNexus/game-models/blob/d188ebf93ceb3c4b95ba9bc6b1856cd1fd34915d/library/animations/Rig_Medium_Simulation.glb",
       "changes": "None; upstream GLB copied unchanged"
+    },
+    {
+      "path": "cmu/09_01.bvh",
+      "source": "CMU",
+      "format": "BVH",
+      "gitBlob": "3b3a6e279754eaa9b885df60e3d184474d7bc301",
+      "bytes": 116013,
+      "description": "Run",
+      "frames": 149,
+      "frameTime": 0.0083333,
+      "channels": 96,
+      "upstream": "https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/data/009/09_01.bvh",
+      "changes": "None; upstream BVH copied unchanged"
+    },
+    {
+      "path": "cmu/16_35.bvh",
+      "source": "CMU",
+      "format": "BVH",
+      "gitBlob": "0ef9218b736d82d59e402f0fcd0c927fc2526222",
+      "bytes": 125846,
+      "description": "Run/jog",
+      "frames": 163,
+      "frameTime": 0.0083333,
+      "channels": 96,
+      "upstream": "https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_35.bvh",
+      "changes": "None; upstream BVH copied unchanged"
+    },
+    {
+      "path": "cmu/82_01.bvh",
+      "source": "CMU",
+      "format": "BVH",
+      "gitBlob": "fc22836dbf0e237374e6a16624db709492818caf",
+      "bytes": 12132,
+      "description": "Static pose",
+      "frames": 11,
+      "frameTime": 0.0083333,
+      "channels": 96,
+      "upstream": "https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/data/082/82_01.bvh",
+      "changes": "None; upstream BVH copied unchanged"
+    },
+    {
+      "path": "cmu/76_04.bvh",
+      "source": "CMU",
+      "format": "BVH",
+      "gitBlob": "9c22da87f39c45694cd0b045a81184eeb9f423fc",
+      "bytes": 324041,
+      "description": "Defensive guard pose",
+      "frames": 418,
+      "frameTime": 0.0083333,
+      "channels": 96,
+      "upstream": "https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/data/076/76_04.bvh",
+      "changes": "None; upstream BVH copied unchanged"
     }
   ]
 }

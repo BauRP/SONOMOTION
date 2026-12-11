@@ -4932,3 +4932,14 @@ for(const [i,args,n] of [[3,cases[3],12],[4,cases[4],24],[5,cases[5],16],[6,case
 }return count;}
 console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_sunsetDeckSegments,old_sunsetDeckIndicators,old_sunsetSpectralWater,old_sunsetSeaMotion,old_sunsetWaterRefraction,old_sunsetReflectiveWaveEdges,old_retroHeadlightLocal],[sunsetDisplayBars,sunsetDeckSegments,sunsetDeckIndicators,sunsetSpectralWater,sunsetSeaMotion,sunsetWaterRefraction,sunsetReflectiveWaveEdges,retroHeadlightLocal])+' assertions PASS');
 }
+
+// Scoped spectrum storage: preserve explicit inputs and nested borrows.
+{
+ const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let j=0;j<65;j++){
+  let s=M.emptySignal();s.bands=Float32Array.from({length:64},(_,i)=>j===64?NaN:(i*17+j*13)%71/70);if(j===63)s={};const t=j/9,b=M.spectrumLevels(s,{curve:'soft'},64),b24=M.spectrumLevels(s,{curve:'soft'},24);
+  for(const k of ['hudMeasuredTerrain','hudAnimatedTerrain']){const args=[w,w*.74,s,h*.64,h*.19,h*.13,...(k==='hudAnimatedTerrain'?[t]:[])],expected=M[k](...args,b);assert.deepEqual(M[k](...args),expected);M.withSpectrumLevels(s,{curve:'soft'},64,false,()=>assert.deepEqual(M[k](...args),expected));}
+  const expected=M.sunsetSeaCrests(t,s,b24),motion=M.sunsetSeaMotion(t,s,b24);assert.deepEqual(M.sunsetSeaCrests(t,s),expected);assert.deepEqual(M.sunsetSeaCrests(t,s,undefined,motion),expected);
+  const g={x:100,y:100,bw:300,bh:200,dx:20,dy:20,tilt:10,taper:5},pose=M.cassetteCablePose(g,s,t,w,h),v=M.spectrumLevels(s,{curve:'soft'},4),cable={...pose,points:pose.points.map(([x,y],i)=>i<4?[x,y+h*.004*v[i]*Math.sin(t*2.1-i*.75)]:[x,y])};assert.deepEqual(M.cassetteCableLocalPose(g,s,t,w,h),cable);M.withSpectrumLevels(s,{curve:'soft'},4,false,()=>assert.deepEqual(M.cassetteCableLocalPose(g,s,t,w,h),cable));
+ }
+}

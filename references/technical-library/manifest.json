@@ -2869,7 +2869,7 @@
     "sourceBytes": 1955318,
     "sourceProjects": 12,
     "videoFiles": 0,
-    "newMotionCaptureFiles": 0,
+    "newMotionCaptureFiles": 4,
     "previousReported": {
       "covered": 108,
       "total": 108,
@@ -3191,20 +3191,42 @@
         "../human-animation/cmu/05_03.bvh",
         "../human-animation/cmu/05_11.bvh",
         "../human-animation/cmu/93_03.bvh",
-        "../human-animation/cmu/93_06.bvh"
+        "../human-animation/cmu/93_06.bvh",
+        "../human-animation/cmu/07_01.bvh",
+        "../human-animation/cmu/07_04.bvh",
+        "../human-animation/cmu/07_12.bvh",
+        "../human-animation/cmu/09_01.bvh",
+        "../human-animation/cmu/16_35.bvh",
+        "../human-animation/cmu/82_01.bvh",
+        "../human-animation/cmu/76_04.bvh"
       ],
       "status": "initial-reference",
       "complete": false,
       "subeffectCoverage": [
         {
           "term": "походка и бег",
-          "status": "not-yet-mapped",
-          "note": "working decomposition; not a new owner requirement"
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "real CMU walks and runs",
+          "sources": [
+            "../human-animation/cmu/07_01.bvh",
+            "../human-animation/cmu/07_04.bvh",
+            "../human-animation/cmu/07_12.bvh",
+            "../human-animation/cmu/09_01.bvh",
+            "../human-animation/cmu/16_35.bvh"
+          ],
+          "origin": "existing and newly copied real CMU BVH"
         },
         {
           "term": "позы",
-          "status": "not-yet-mapped",
-          "note": "working decomposition; not a new owner requirement"
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "real CMU static and defensive guard poses",
+          "sources": [
+            "../human-animation/cmu/82_01.bvh",
+            "../human-animation/cmu/76_04.bvh"
+          ],
+          "origin": "existing and newly copied real CMU BVH"
         },
         {
           "term": "руки и пальцы",
@@ -3478,7 +3500,10 @@
         "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
         "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
         "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
-        "project-examples/audio-geometry.mjs"
+        "project-examples/audio-geometry.mjs",
+        "project-examples/reference-raster.mjs",
+        "project-examples/test-reference-raster.mjs",
+        "project-examples/RASTER-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -3559,7 +3584,10 @@
         "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
         "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
         "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
-        "project-examples/audio-geometry.mjs"
+        "project-examples/audio-geometry.mjs",
+        "project-examples/reference-raster.mjs",
+        "project-examples/test-reference-raster.mjs",
+        "project-examples/RASTER-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -3630,7 +3658,10 @@
         "music-and-equalizers/onsets/librosa/librosa/beat.py",
         "music-and-equalizers/onsets/librosa/librosa/onset.py",
         "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py",
-        "project-examples/audio-geometry.mjs"
+        "project-examples/audio-geometry.mjs",
+        "project-examples/reference-raster.mjs",
+        "project-examples/test-reference-raster.mjs",
+        "project-examples/RASTER-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -3700,7 +3731,10 @@
       "sources": [
         "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
         "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
-        "project-examples/audio-geometry.mjs"
+        "project-examples/audio-geometry.mjs",
+        "project-examples/reference-raster.mjs",
+        "project-examples/test-reference-raster.mjs",
+        "project-examples/RASTER-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -4658,7 +4692,10 @@
       "sources": [
         "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
         "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html",
-        "project-examples/color-effects.mjs"
+        "project-examples/color-effects.mjs",
+        "project-examples/reference-raster.mjs",
+        "project-examples/test-reference-raster.mjs",
+        "project-examples/RASTER-KIT.md"
       ],
       "status": "initial-reference",
       "complete": false,
@@ -6443,7 +6480,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "8c659f019ef4ddb0951207743c7b3594bc75a527",
+    "baseCommit": "ffc5c818fa8cc0af7e93900f07e87624acb3aed2",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6459,9 +6496,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 195,
+      "passed": 200,
       "total": 392,
-      "percent": 49.7,
+      "percent": 51,
       "completeGroups": 0
     },
     "optimization": {
@@ -6473,9 +6510,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 205,
+      "passed": 210,
       "total": 432,
-      "percent": 47.5,
+      "percent": 48.6,
       "completeGroups": 0
     },
     "directions": [
@@ -6492,9 +6529,9 @@
         "number": 2,
         "name": "Музыка и эквалайзеры",
         "groups": 6,
-        "passed": 12,
+        "passed": 16,
         "total": 24,
-        "percent": 50,
+        "percent": 66.7,
         "completeGroups": 0
       },
       {
@@ -6528,9 +6565,9 @@
         "number": 6,
         "name": "Свет, тени, отражения и цвет",
         "groups": 6,
-        "passed": 12,
+        "passed": 13,
         "total": 24,
-        "percent": 50,
+        "percent": 54.2,
         "completeGroups": 0
       },
       {
@@ -6713,9 +6750,16 @@
           "../human-animation/cmu/05_03.bvh",
           "../human-animation/cmu/05_11.bvh",
           "../human-animation/cmu/93_03.bvh",
-          "../human-animation/cmu/93_06.bvh"
+          "../human-animation/cmu/93_06.bvh",
+          "../human-animation/cmu/07_01.bvh",
+          "../human-animation/cmu/07_04.bvh",
+          "../human-animation/cmu/07_12.bvh",
+          "../human-animation/cmu/09_01.bvh",
+          "../human-animation/cmu/16_35.bvh",
+          "../human-animation/cmu/82_01.bvh",
+          "../human-animation/cmu/76_04.bvh"
         ],
-        "remaining": "Остались реальные записи бега, отдельных поз, пальцев, мимики и ракурсов. Имеются ходьба и танцы."
+        "remaining": "Остались руки и пальцы, мимика и ракурсы. Ходьба, бег, позы и танцы сопоставлены."
       },
       {
         "id": "D06",
@@ -6849,18 +6893,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "music-and-equalizers/three-js/src/audio/AudioAnalyser.js",
           "music-and-equalizers/audio-visualizer/three-js/examples/webaudio_visualizer.html",
           "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
-          "project-examples/audio-geometry.mjs"
+          "project-examples/audio-geometry.mjs",
+          "project-examples/reference-raster.mjs",
+          "project-examples/test-reference-raster.mjs",
+          "project-examples/RASTER-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F02",
@@ -6869,19 +6916,22 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/curve.js",
           "music-and-equalizers/lissajous/coding-train/CodingChallenges/CC_116_Lissajous/P5/sketch.js",
           "music-and-equalizers/waveform/mdn-webaudio/audio-analyser/index.html",
           "music-and-equalizers/waveform/mdn-webaudio/voice-change-o-matic/scripts/app.js",
-          "project-examples/audio-geometry.mjs"
+          "project-examples/audio-geometry.mjs",
+          "project-examples/reference-raster.mjs",
+          "project-examples/test-reference-raster.mjs",
+          "project-examples/RASTER-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F03",
@@ -6890,18 +6940,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "music-and-equalizers/onsets/librosa/librosa/beat.py",
           "music-and-equalizers/onsets/librosa/librosa/onset.py",
           "music-and-equalizers/rhythm/librosa/librosa/feature/rhythm.py",
-          "project-examples/audio-geometry.mjs"
+          "project-examples/audio-geometry.mjs",
+          "project-examples/reference-raster.mjs",
+          "project-examples/test-reference-raster.mjs",
+          "project-examples/RASTER-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F04",
@@ -6910,17 +6963,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "music-and-equalizers/frequency-features/librosa/librosa/feature/spectral.py",
           "music-and-equalizers/spectrum/librosa/librosa/core/spectrum.py",
-          "project-examples/audio-geometry.mjs"
+          "project-examples/audio-geometry.mjs",
+          "project-examples/reference-raster.mjs",
+          "project-examples/test-reference-raster.mjs",
+          "project-examples/RASTER-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F05",
@@ -7408,17 +7464,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js",
           "materials/iridescence/three-js/examples/webgl_loader_gltf_iridescence.html",
-          "project-examples/color-effects.mjs"
+          "project-examples/color-effects.mjs",
+          "project-examples/reference-raster.mjs",
+          "project-examples/test-reference-raster.mjs",
+          "project-examples/RASTER-KIT.md"
         ],
-        "remaining": "Все пункты сопоставлены с оригинальными геометрическими/числовыми примерами; полный пригодный комплект художественного рендера и зависимости upstream, проверка полного комплекта не завершены."
+        "remaining": "Самостоятельный растровый комплект, этап 3 закрыт; расширенная проверка полного комплекта остаётся."
       },
       {
         "id": "F31",
@@ -8577,7 +8636,8 @@
           "O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт.",
           "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
           "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
-          "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены."
+          "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены.",
+          "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage"
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки."
       },
@@ -8709,7 +8769,8 @@
           "O02/O09: clubDisplaySpectrum, haloCoverRays, haloCoverBandArcs, hudMeasuredDiagonals, avatarRingSegments и radioVolumetricFog используют существующие ограниченные спектральные буферы (96/64/12 ячеек), возвращая независимую геометрию. 3072 точных сравнений старых/новых функций с реальным вычислением спектра в V8 по четырём форматам PASS; добавлена штатная регрессия. Нативный FPS и полный CI не подтверждены; полный этап не закрыт.",
           "O02/O09: sunsetFarCloudMotion, hudLocalRibLight, hudMeasuredCrest, cassetteArtMirrorSlices, cassetteDeskSpectrum, glitchWaveFacetPlan, hudTerrainRibSegments, hudSlopeCells, hudFullRibPlan используют существующий ограниченный пул спектра вместо новых временных Float32Array (10/16/24/64 ячейки). 2304 точных сравнения старых/новых выходов и независимости геометрии на реальном вычислителе спектра V8 PASS, включая пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, нативный FPS и полный объём методов не подтверждены.",
           "O02/O09: sunsetDetailedCloudMotion, radioSpectralMirror, cassetteWindowReflections, stageBeamFilaments, radioLocalConeArcs, cassetteMirrorOptics, clubMeasuredMembrane, radioConeSurface, radioMirrorStretchPlan, retroHeadlightPair, sunsetDriverLocalPulse используют существующий ограниченный пул спектра (2/8/10/12/14 ячеек). 2816 точных сравнений геометрии и независимости результатов V8 PASS, включая вложенные заимствования одинакового размера, пустой и некорректный спектр; штатная регрессия добавлена. Полный CI, FPS и полный объём методов не подтверждены.",
-          "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены."
+          "O02/O09: sunsetDisplayBars, sunsetDeckSegments, sunsetDeckIndicators, sunsetSpectralWater, sunsetSeaMotion, sunsetWaterRefraction, sunsetReflectiveWaveEdges, retroHeadlightLocal — ограниченный пул спектра (2/5/12/16/24/32), явные входные массивы сохранены; 4032 точных сравнений V8 PASS (четыре формата, пустой/некорректный спектр, независимость результата, явные массивы). Штатная регрессия добавлена. Полный CI, нативный рендер и FPS не подтверждены.",
+          "web/engine.js: hudMeasuredTerrain, hudAnimatedTerrain, sunsetSeaCrests, cassetteCableLocalPose scoped spectrum storage"
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -9034,13 +9095,28 @@
         "items": [
           {
             "term": "походка и бег",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "real CMU walks and runs",
+            "sources": [
+              "../human-animation/cmu/07_01.bvh",
+              "../human-animation/cmu/07_04.bvh",
+              "../human-animation/cmu/07_12.bvh",
+              "../human-animation/cmu/09_01.bvh",
+              "../human-animation/cmu/16_35.bvh"
+            ],
+            "origin": "existing and newly copied real CMU BVH"
           },
           {
             "term": "позы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "real CMU static and defensive guard poses",
+            "sources": [
+              "../human-animation/cmu/82_01.bvh",
+              "../human-animation/cmu/76_04.bvh"
+            ],
+            "origin": "existing and newly copied real CMU BVH"
           },
           {
             "term": "руки и пальцы",
@@ -9077,7 +9153,14 @@
           "../human-animation/cmu/05_03.bvh",
           "../human-animation/cmu/05_11.bvh",
           "../human-animation/cmu/93_03.bvh",
-          "../human-animation/cmu/93_06.bvh"
+          "../human-animation/cmu/93_06.bvh",
+          "../human-animation/cmu/07_01.bvh",
+          "../human-animation/cmu/07_04.bvh",
+          "../human-animation/cmu/07_12.bvh",
+          "../human-animation/cmu/09_01.bvh",
+          "../human-animation/cmu/16_35.bvh",
+          "../human-animation/cmu/82_01.bvh",
+          "../human-animation/cmu/76_04.bvh"
         ],
         "candidateReferences": []
       },
@@ -17264,7 +17347,9 @@
       "project-examples/world-and-character-motion.mjs",
       "project-examples/test-world-and-character-motion.mjs",
       "project-examples/heat-diffusion.mjs",
-      "project-examples/test-heat-diffusion.mjs"
+      "project-examples/test-heat-diffusion.mjs",
+      "project-examples/reference-raster.mjs",
+      "project-examples/test-reference-raster.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -17360,6 +17445,6 @@
       "F76",
       "F82"
     ],
-    "isolatedAssertions": 50159
+    "isolatedAssertions": 56437
   }
 }
