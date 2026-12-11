@@ -339,9 +339,19 @@ function musicalBands(c,s,x,y,w,h,color,n){
 export function visualWaveSample(s,index){
  const value=Number(s?.wave?.[index]);return Number.isFinite(value)?clamp(value,-1,1):0;
 }
+// Internal synchronous Canvas path: no array of 64 point pairs per draw.
+// For a mirrored wave keep the first-pass y coordinates in an exclusive scratch buffer.
+const legacyWaveScratch=[];
 function wave(c,s,x,y,w,h,color,mirror=false){
- const pts=Array.from({length:64},(_,i)=>[x+i/63*w,y+visualWaveSample(s,i)*h]);
- c.save();try{c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror){c.beginPath();c.moveTo(pts[0][0],2*y-pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],2*y-pts[i][1]);c.strokeStyle=color;c.lineWidth=1;c.lineJoin='round';c.lineCap='round';c.stroke();}}finally{c.restore();}
+ const ys=mirror?(legacyWaveScratch.pop()||new Float64Array(64)):null;
+ try{
+  c.save();try{
+   c.shadowColor=color;c.shadowBlur=7;
+   c.beginPath();for(let i=0;i<64;i++){const px=x+i/63*w,py=y+visualWaveSample(s,i)*h;if(ys)ys[i]=py;if(i)c.lineTo(px,py);else c.moveTo(px,py);}
+   c.strokeStyle=color;c.lineWidth=2;c.lineJoin='round';c.lineCap='round';c.stroke();
+   if(ys){c.beginPath();for(let i=0;i<64;i++){const px=x+i/63*w,py=2*y-ys[i];if(i)c.lineTo(px,py);else c.moveTo(px,py);}c.strokeStyle=color;c.lineWidth=1;c.lineJoin='round';c.lineCap='round';c.stroke();}
+  }finally{c.restore();}
+ }finally{if(ys&&legacyWaveScratch.length<2)legacyWaveScratch.push(ys);}
 }
 export function musicalParticleLevels(s,n){return spectrumLevels(s,{},n);}
 const legacyParticleSeed=i=>[rnd(i+1),rnd(i+44),rnd(i+2),rnd(i+88),rnd(i),rnd(i+9)];

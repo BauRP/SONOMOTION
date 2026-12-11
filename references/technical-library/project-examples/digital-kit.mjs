@@ -20,10 +20,10 @@ export function digitalFrame(mode,frame,w,h,t,{previous,block=8,seed=0}={}){
    case 'hologram':j=at(x+Math.round(Math.sin(y*.8+t*5)*Math.min(3,w/100)),y);brightness=.4+.6*Math.sin(y*.9-t*8)**2;break;
    case 'scanlines':brightness=y%2?1:.4;break;
    case 'glitch':{const z=Math.sin(y*127.1+phase*311.7+seed)*43758.5453,r=z-Math.floor(z);if(r>.84)j=at(wrap(x+Math.round(w*.09*Math.sin(phase)),w),y);break;}
-   case 'mosaic':j=at(Math.floor(x/block)*block+Math.floor(block/2),Math.floor(y/block)*block+Math.floor(block/2));break;
+   case 'mosaic':{const bx=Math.floor(x/block)*block,by=Math.floor(y/block)*block;j=at(bx+Math.floor(Math.min(block,w-bx)/2),by+Math.floor(Math.min(block,h-by)/2));}break;
    case 'contour':{const l=at(x-1,y),r=at(x+1,y),u=at(x,y-1),d=at(x,y+1);const a=Math.max(Math.abs(lum(l)-lum(r)),Math.abs(lum(u)-lum(d)),Math.abs(frame[l+3]-frame[r+3]),Math.abs(frame[u+3]-frame[d+3]));out[i+3]=a*(.55+.45*Math.sin(t*3+(x+y)*.1)**2);if(out[i+3])out[i]=out[i+1]=out[i+2]=255;continue;}
    case 'streak':brightness=.5+.5*Math.exp(-Math.abs(wrap((x+.5)/w-t*.3,1)-.5)*35);break;
-   case 'trail':mixPixel(out,i,frame,i,previous,at(x-Math.max(1,Math.round(w*.025)),y),.82);continue;
+   case 'trail':{const px=x-Math.max(1,Math.round(w*.025));if(px>=0)mixPixel(out,i,frame,i,previous,at(px,y),.82);else if(frame[i+3])out.set(frame.subarray(i,i+4),i);continue;}
    case 'afterimage':mixPixel(out,i,frame,i,previous,i,.7);continue;
   }
   const alpha=frame[j+3];if(!alpha)continue;out[i+3]=alpha;

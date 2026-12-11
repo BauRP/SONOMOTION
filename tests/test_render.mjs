@@ -5072,3 +5072,22 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
  const M=await import('../web/engine.js'),s=M.emptySignal();for(let i=0;i<64;i++)s.bands[i]=i/63;
  for(const count of [1,2,7,64,127,180,4096]){assert.deepEqual(M.spectrumLevels(s,{},count),M.spectrumLevels(s,{band:[0,63]},count));for(const mirror of [false,true])for(const direction of ['forward','reverse'])for(const band of [[0,0],[63,63],[0,63],[2,18]]){const options={band,direction,curve:'soft'},expected=M.spectrumLevels(s,options,count,mirror);for(let j=0;j<8;j++)M.spectrumLevels(s,{band:[j,j+30]},count,!mirror);assert.deepEqual(M.spectrumLevels(s,options,count,mirror),expected);if(band[0]===band[1])assert(expected.every(v=>Math.abs(v-Math.sqrt(s.bands[band[0]]))<1e-7));}}
 }
+
+// Legacy wave path comparison with previous algorithm.
+{
+ const {readFileSync}=await import('node:fs');
+const source=readFileSync(new URL('../web/engine.js',import.meta.url),'utf8');
+const from=source.indexOf('const legacyWaveScratch=[];'),to=source.indexOf('export function musicalParticleLevels',from);
+assert(from>=0&&to>from);
+const stub=`const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));function visualWaveSample(s,i){const v=Number(s?.wave?.[i]);return Number.isFinite(v)?clamp(v,-1,1):0;}function line(c,pts,color,width=1){if(!pts.length)return;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}
+`;
+const old=`function wave(c,s,x,y,w,h,color,mirror=false){
+ const pts=Array.from({length:64},(_,i)=>[x+i/63*w,y+visualWaveSample(s,i)*h]);
+ c.save();try{c.shadowColor=color;c.shadowBlur=7;line(c,pts,color,2);if(mirror){c.beginPath();c.moveTo(pts[0][0],2*y-pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],2*y-pts[i][1]);c.strokeStyle=color;c.lineWidth=1;c.lineJoin='round';c.lineCap='round';c.stroke();}}finally{c.restore();}
+}`;
+const a=new Function(stub+old+'\nreturn wave')(),b=new Function(stub+source.slice(from,to)+'\nreturn wave')();
+function capture(f,args,throwOn=0){const ops=[];let j=0;const c=new Proxy({}, {get(t,k){return (...v)=>{ops.push([k,...v]);if(k==='lineTo'&&++j===throwOn)throw Error('sentinel');}},set(t,k,v){ops.push([k,v]);return true;}});try{f(c,...args);}catch(e){ops.push(['error',e.message]);}return ops;}
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[864,1080]])for(let k=0;k<67;k++)for(const mirror of [false,true]){const s=k===0?{}:{wave:Float64Array.from({length:k===1?1:64},(_,i)=>k===2?NaN:k===3?Infinity:Math.sin(i+k)*1.6)};const args=[s,w*.1,h*.2,w*.8,h*.3,'#fff',mirror];for(const ex of [0,12,70])assert.deepEqual(capture(a,args,ex),capture(b,args,ex));}
+console.log('Legacy wave command equivalence PASS');
+
+}
