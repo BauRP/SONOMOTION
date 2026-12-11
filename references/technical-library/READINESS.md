@@ -1,6 +1,30 @@
 # Актуальная готовность 13 направлений — 11.12.2026
 
-**Все 13 направлений 86,3% (373/432), +2,3 п.п. по точной шкале; библиотека №1–12 92,6% (363/392), 83 принятые группы (+8); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 88,9% (384/432), +2,5 п.п. по точной шкале; библиотека №1–12 95,4% (374/392), 85 принятых групп (+2); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+
+## 11.12.2026 — приняты мягкие тела и превращения; 86 режимов полей, физические модели и оптимизация Halo
+
+- Все 13 направлений 88,9% (384/432), +2,5 п.п. по точной шкале; библиотека №1–12 95,4% (374/392), 85 принятых групп (+2); №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.
+- F79/F83 75→100%: расширенная приёмка сеток, масштабов, атрибутов и топологии, проверка числа граничных рёбер и характеристики Эйлера. F64–F71 50→75%: EFFECT-FIELD-KIT, 86 аналитических режимов воздуха, атмосферы, жидкостей, вязких материалов, холода, жара, электричества и сыпучих материалов. Независимые Float64Array полей, RK2 траектории, контуры, частицы. Общий тест 9402747 утверждений V8 PASS; не CFD, решатель столкновений или готовые сцены.
+- D01 50→75%: PHYSICS-REFERENCE-KIT — полулагранжев перенос скаляра, сеточная волна, проекция ограничения расстояния, реакция двух дисков с обратной массой и коэффициентом восстановления. 36679 утверждений V8 PASS. Комплект дополняет сохранённые материалы тепла, механики, жидкости, ткани и мягких тел; не полноценный физический движок, расширенная приёмка отдельно.
+- №13: Halo, withHaloWaveGeometry — пул до двух Float64Array(192), предвычисленные sin/cos, исключены 128 временных объектов и два массива в отрисовке волны, сохранены публичные функции, порядок и численные координаты Canvas. 96901 точное сравнение V8 PASS, синтаксис тела движка PASS, штатная регрессия добавлена. Нативный FPS не измерен; полный метод не закрыт.
+- D05 25%: новых разрешённых записей не получено, ограничения KIT/ACCAD/CMU сохраняются; Mixamo не использован. «Один среди толпы», звук, художественный дизайн и закрытые направления не изменены. База 006e65b; новый CI отдельно, установщик последним. Далее расширенная приёмка F64–F71/D01, D03/D09/D10, D05 и №13. Ещё не всё сделано.
+
+| № | Направление | Сейчас | Прирост п.п. |
+|---:|---|---:|---:|
+| 2 | Музыка и эквалайзеры | 100,0% | 0 |
+| 3 | Огонь, электричество и энергия | 100,0% | 0 |
+| 4 | Дым, воздух и погода | 100,0% | 0 |
+| 5 | Вода, лёд, жидкости и краски | 100,0% | 0 |
+| 6 | Свет, тени, отражения и цвет | 100,0% | 0 |
+| 7 | Частицы и абстрактная графика | 100,0% | 0 |
+| 8 | Люди, животные и природа | 100,0% | 0 |
+| 9 | Материалы и 3D-объекты | 100,0% | 0 |
+| 10 | Окружение, транспорт и космос | 100,0% | 0 |
+| 11 | Камера, стилизация и переходы | 100,0% | 0 |
+| 12 | Дополнительные тематические группы | 92,0% | +10,0 |
+| 1 | Десять основных направлений | 75,0% | +2,5 |
+| 13 | Улучшение графики и оптимизация | 25,0% | 0 |
 
 ## 11.12.2026 — приняты восемь групп движения и геометрии; мягкие тела и превращения; оптимизация Thunder
 
@@ -527,7 +551,7 @@
 
 | ID | Группа | Этапы | Готовность | Источники |
 |---|---|---:|---:|---|
-| D01 | Физические модели | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [verlet.js](physics/cloth-hair-rope/verlet-js/lib/verlet.js), [constraint.js](physics/cloth-hair-rope/verlet-js/lib/constraint.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [softBody.js](physics/soft-bodies/matter-js/examples/softBody.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [particle.js](physics/fluids/canvas-fluid-solver/src/particle.js), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [heat-diffusion.mjs](project-examples/heat-diffusion.mjs) |
+| D01 | Физические модели | 3/4 | 75% | [Самостоятельный комплект](project-examples/PHYSICS-REFERENCE-KIT.md) |
 | D02 | Готовые системы анимации | 4/4 | 100% | [Полная приёмка](project-examples/test-timeline-acceptance.mjs) |
 | D03 | Шейдеры | 2/4 | 50% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html) |
 | D04 | Системы освещения | 4/4 | 100% | [Полная приёмка](project-examples/test-lighting-acceptance.mjs) |
@@ -600,14 +624,14 @@
 | F61 | Ретро и цифровые эффекты | 4/4 | 100% | [Самостоятельный комплект](project-examples/ATMOSPHERE-KIT.md) |
 | F62 | Анимация текста | 4/4 | 100% | [Полная приёмка](project-examples/test-art-acceptance.mjs) |
 | F63 | Переходы между сценами | 4/4 | 100% | [Полная приёмка](project-examples/test-scene-acceptance.mjs) |
-| F64 | Воздух | 2/4 | 50% | [particle.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js), [sketch.js](weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
-| F65 | Атмосфера | 2/4 | 50% | [Sky.js](procedural-generation/sky/three-js/examples/jsm/objects/Sky.js), [actors-and-surfaces.mjs](project-examples/actors-and-surfaces.mjs) |
-| F66 | Жидкости | 2/4 | 50% | [fluidsolver.js](physics/fluids/canvas-fluid-solver/src/fluidsolver.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [flow-and-forms.mjs](project-examples/flow-and-forms.mjs) |
-| F67 | Густые вещества | 2/4 | 50% | [fluid.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js), [fluid_utils.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js), [sketch.js](physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js), [webgl_shader_lava.html](energy/lava/three-js/examples/webgl_shader_lava.html), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
-| F68 | Холод | 2/4 | 50% | [particle.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js), [sketch.js](weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js), [Оригинальный пример](project-examples/world-and-character-motion.mjs) |
-| F69 | Жар и тление | 2/4 | 50% | [sketch.js](energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
-| F70 | Электричество и плазма | 2/4 | 50% | [LightningStrike.js](energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js), [LightningStorm.js](energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js), [webgl_lightningstrike.html](energy/lightning/three-js-r150/examples/webgl_lightningstrike.html), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
-| F71 | Сыпучие материалы | 2/4 | 50% | [sketch.js](physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js), [avalanche.js](physics/granular/matter-js/examples/avalanche.js), [Оригинальный пример](project-examples/material-and-flex-motion.mjs) |
+| F64 | Воздух | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F65 | Атмосфера | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F66 | Жидкости | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F67 | Густые вещества | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F68 | Холод | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F69 | Жар и тление | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F70 | Электричество и плазма | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
+| F71 | Сыпучие материалы | 3/4 | 75% | [Самостоятельный комплект](project-examples/EFFECT-FIELD-KIT.md) |
 | F72 | Разрушение | 4/4 | 100% | [Полная приёмка](project-examples/test-fragment-acceptance.mjs) |
 | F73 | Растения | 4/4 | 100% | [Самостоятельный комплект](project-examples/PLANT-KIT.md) |
 | F74 | Органические формы | 4/4 | 100% | [Полная приёмка](project-examples/test-organic-acceptance.mjs) |
@@ -615,11 +639,11 @@
 | F76 | Персонажи | 4/4 | 100% | [Самостоятельный комплект](project-examples/MOTION-KIT.md) |
 | F77 | Волосы и оперение | 4/4 | 100% | [Самостоятельный комплект](project-examples/TEXTILE-KIT.md) |
 | F78 | Ткань и гибкие предметы | 4/4 | 100% | [Самостоятельный комплект](project-examples/TEXTILE-KIT.md) |
-| F79 | Мягкие тела | 3/4 | 75% | [Самостоятельный комплект](project-examples/MATERIAL-MESH-KIT.md) |
+| F79 | Мягкие тела | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-MESH-KIT.md) |
 | F80 | Механика | 4/4 | 100% | [Полная приёмка](project-examples/test-mechanical-acceptance.mjs) |
 | F81 | Музыкальные предметы | 4/4 | 100% | [Самостоятельный комплект](project-examples/OBJECTS-KIT.md) |
 | F82 | Космос | 4/4 | 100% | [Самостоятельный комплект](project-examples/OBJECTS-KIT.md) |
-| F83 | Превращения материалов | 3/4 | 75% | [Самостоятельный комплект](project-examples/MATERIAL-MESH-KIT.md) |
+| F83 | Превращения материалов | 4/4 | 100% | [Самостоятельный комплект](project-examples/MATERIAL-MESH-KIT.md) |
 | F84 | Узоры | 4/4 | 100% | [Полная приёмка](project-examples/test-motion-acceptance.mjs) |
 | F85 | Объёмные формы | 4/4 | 100% | [Полная приёмка](project-examples/test-geometry-acceptance.mjs) |
 | F86 | Движения форм | 4/4 | 100% | [Полная приёмка](project-examples/test-geometry-acceptance.mjs) |

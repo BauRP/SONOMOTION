@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "4e7cbf2610f61ab70ddd3154eb895fab523af31e",
+    "baseCommit": "006e65b03c9a921964b29e853d6c51c39480b2ab",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 363,
+      "passed": 374,
       "total": 392,
-      "percent": 92.6,
-      "completeGroups": 83
+      "percent": 95.4,
+      "completeGroups": 85
     },
     "optimization": {
       "groups": 10,
@@ -6561,19 +6561,19 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 373,
+      "passed": 384,
       "total": 432,
-      "percent": 86.3,
-      "completeGroups": 83
+      "percent": 88.9,
+      "completeGroups": 85
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 29,
+        "passed": 30,
         "total": 40,
-        "percent": 72.5,
+        "percent": 75,
         "completeGroups": 5
       },
       {
@@ -6670,10 +6670,10 @@
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 82,
+        "passed": 92,
         "total": 100,
-        "percent": 82,
-        "completeGroups": 15
+        "percent": 92,
+        "completeGroups": 17
       },
       {
         "number": 13,
@@ -6693,11 +6693,11 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
           "physics/cloth-hair-rope/verlet-js/lib/verlet.js",
@@ -6709,9 +6709,12 @@
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
           "project-examples/heat-diffusion.mjs",
           "project-examples/material-mesh-kit.mjs",
-          "project-examples/MATERIAL-MESH-KIT.md"
+          "project-examples/MATERIAL-MESH-KIT.md",
+          "project-examples/physics-reference-kit.mjs",
+          "project-examples/test-physics-reference-kit.mjs",
+          "project-examples/PHYSICS-REFERENCE-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная приёмка численных примеров остаётся; справочная библиотека, не полноценный движок физики."
       },
       {
         "id": "D02",
@@ -8372,17 +8375,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/particle.js",
           "weather-and-atmosphere/wind-flow/coding-train/CodingChallenges/CC_024_PerlinNoiseFlowField/P5/sketch.js",
-          "project-examples/flow-and-forms.mjs"
+          "project-examples/flow-and-forms.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F65",
@@ -8391,16 +8397,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "procedural-generation/sky/three-js/examples/jsm/objects/Sky.js",
-          "project-examples/actors-and-surfaces.mjs"
+          "project-examples/actors-and-surfaces.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F66",
@@ -8409,17 +8418,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/fluids/canvas-fluid-solver/src/fluidsolver.js",
           "shaders/water-reflection/three-js/examples/jsm/objects/Water.js",
-          "project-examples/flow-and-forms.mjs"
+          "project-examples/flow-and-forms.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F67",
@@ -8428,19 +8440,22 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid.js",
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/fluid_utils.js",
           "physics/viscous-fluid/coding-train/CodingChallenges/CC_132_FluidSimulation/P5/sketch.js",
           "energy/lava/three-js/examples/webgl_shader_lava.html",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F68",
@@ -8449,17 +8464,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/particle.js",
           "weather-and-atmosphere/ice-growth/coding-train/CodingChallenges/CC_127_Snowflake_Brownian/P5/sketch.js",
-          "project-examples/world-and-character-motion.mjs"
+          "project-examples/world-and-character-motion.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F69",
@@ -8468,16 +8486,19 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "energy/heat/coding-train/CodingChallenges/CC_103_Flames/P5/sketch.js",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F70",
@@ -8486,18 +8507,21 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "energy/lightning/three-js-r150/examples/jsm/geometries/LightningStrike.js",
           "energy/lightning/three-js-r150/examples/jsm/objects/LightningStorm.js",
           "energy/lightning/three-js-r150/examples/webgl_lightningstrike.html",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F71",
@@ -8506,17 +8530,20 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "physics/granular/coding-train/CodingChallenges/CC_107_sandpiles/P5/sketch.js",
           "physics/granular/matter-js/examples/avalanche.js",
-          "project-examples/material-and-flex-motion.mjs"
+          "project-examples/material-and-flex-motion.mjs",
+          "project-examples/effect-field-kit.mjs",
+          "project-examples/test-effect-field-kit.mjs",
+          "project-examples/EFFECT-FIELD-KIT.md"
         ],
-        "remaining": "Полный комплект и проверка ещё не завершены."
+        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
       },
       {
         "id": "F72",
@@ -8684,19 +8711,20 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/soft-bodies/matter-js/examples/softBody.js",
           "physics/soft-bodies/three-js/examples/physics_ammo_volume.html",
           "project-examples/material-and-flex-motion.mjs",
           "project-examples/material-mesh-kit.mjs",
           "project-examples/MATERIAL-MESH-KIT.md",
-          "project-examples/test-motion-textile-objects-acceptance.mjs"
+          "project-examples/test-motion-textile-objects-acceptance.mjs",
+          "project-examples/test-effect-field-kit.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F80",
@@ -8781,18 +8809,19 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "physics/material-transformation/hydraulic-erosion/Assets/Scripts/Erosion.cs",
           "project-examples/material-and-flex-motion.mjs",
           "project-examples/material-mesh-kit.mjs",
           "project-examples/MATERIAL-MESH-KIT.md",
-          "project-examples/test-motion-textile-objects-acceptance.mjs"
+          "project-examples/test-motion-textile-objects-acceptance.mjs",
+          "project-examples/test-effect-field-kit.mjs"
         ],
-        "remaining": "Расширенная независимая приёмка полного комплекта остаётся."
+        "remaining": "Справочный комплект принят; внедрение в сцены отдельно."
       },
       {
         "id": "F84",
@@ -8911,7 +8940,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "web/engine.js: stageCanvas (507), miamiStaticSkyline (6367): существующий кэш фона."
+          "web/engine.js: stageCanvas (507), miamiStaticSkyline (6367): существующий кэш фона.",
+          "web/engine.js: withHaloWaveGeometry — пул до двух Float64Array(192), предвычисленные sin/cos, без 128 временных объектов и двух массивов на кадр; 96901 точное сравнение V8 PASS, полный метод не закрыт, FPS не измерен."
         ],
         "remaining": "Расширить и проверить применимые кэши, инвалидирование и бюджет памяти."
       },
@@ -8952,7 +8982,8 @@
           "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
           "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен.",
-          "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен."
+          "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: withHaloWaveGeometry — пул до двух Float64Array(192), предвычисленные sin/cos, без 128 временных объектов и двух массивов на кадр; 96901 точное сравнение V8 PASS, полный метод не закрыт, FPS не измерен."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9096,7 +9127,8 @@
           "web/engine.js: withFilmDollLevels — эксклюзивный Float64Array(32), пул до двух буферов, finally; заменён временный массив спектра при рисовании, публичная filmDollSpectrum сохранена. 562 проверки V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withNeonDanceLevels — эксклюзивный Float64Array(64), пул до двух, finally; вместо 128 временных записей и массива в отрисовке; публичная neonDanceSpectrum сохранена. 562 проверок V8 PASS, нативный FPS не измерен.",
           "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен.",
-          "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен."
+          "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен.",
+          "web/engine.js: withHaloWaveGeometry — пул до двух Float64Array(192), предвычисленные sin/cos, без 128 временных объектов и двух массивов на кадр; 96901 точное сравнение V8 PASS, полный метод не закрыт, FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -17936,7 +17968,13 @@
       "project-examples/test-motion-textile-objects-acceptance.mjs",
       "project-examples/material-mesh-kit.mjs",
       "project-examples/MATERIAL-MESH-KIT.md",
-      "project-examples/ACCEPTED-MOTION-OBJECTS.md"
+      "project-examples/ACCEPTED-MOTION-OBJECTS.md",
+      "project-examples/effect-field-kit.mjs",
+      "project-examples/test-effect-field-kit.mjs",
+      "project-examples/EFFECT-FIELD-KIT.md",
+      "project-examples/physics-reference-kit.mjs",
+      "project-examples/test-physics-reference-kit.mjs",
+      "project-examples/PHYSICS-REFERENCE-KIT.md"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -18031,31 +18069,33 @@
       "F75",
       "F76",
       "F82",
-      "D04"
+      "D04",
+      "D01"
     ],
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "F38",
-        "F39",
-        "F42",
-        "F76",
-        "F77",
-        "F78",
-        "F81",
-        "F82"
+        "F79",
+        "F83"
       ],
-      "assertions": 1566619,
-      "environment": "isolated V8, shared test body",
+      "assertions": 9402747,
+      "environment": "isolated V8, shared test body with field kits",
       "status": "PASS"
     },
     "latestKits": {
       "groups": [
-        "F79",
-        "F83"
+        "F64",
+        "F65",
+        "F66",
+        "F67",
+        "F68",
+        "F69",
+        "F70",
+        "F71",
+        "D01"
       ],
-      "assertions": 1566619,
-      "environment": "isolated V8, shared test body",
+      "assertions": 9439426,
+      "environment": "isolated V8, shared field/material test plus physics test",
       "status": "PASS",
       "stage": "3/4"
     }
