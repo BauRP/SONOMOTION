@@ -7,7 +7,7 @@ const C=x=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0)),F=x=>x-Math.floor(x),T
 function raster(w,h){
  if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>262144)throw RangeError('raster size');
  const out=new Uint8ClampedArray(w*h*4),u=Math.min(w,h);
- const pixel=(x,y,col,a=1)=>{if(x<0||x>=w||y<0||y>=h||!(a>0))return;const k=4*(y*w+x),sa=C(a),da=out[k+3]/255,oa=sa+da*(1-sa);if(Math.round(255*oa)===0)return;for(let j=0;j<3;j++)out[k+j]=(col[j]*sa+out[k+j]*da*(1-sa))/oa;out[k+3]=255*oa;};
+ const pixel=(x,y,col,a=1)=>{if(x<0||x>=w||y<0||y>=h||!(a>0))return;const k=4*(y*w+x),sa=C(a),da=out[k+3]/255,oa=sa+da*(1-sa);if(255*oa<=.5)return;for(let j=0;j<3;j++)out[k+j]=(col[j]*sa+out[k+j]*da*(1-sa))/oa;out[k+3]=255*oa;};
  const disc=(x,y,r,col,a=1)=>{const px=x*(w-1),py=y*(h-1),rr=Math.max(.8,r*u);for(let j=Math.max(0,Math.floor(py-rr));j<=Math.min(h-1,Math.ceil(py+rr));j++)for(let i=Math.max(0,Math.floor(px-rr));i<=Math.min(w-1,Math.ceil(px+rr));i++){const d=Math.hypot(i-px,j-py)/rr;if(d<=1)pixel(i,j,col,a*(1-d*.65));}};
  const line=(a,b,col,alpha=1,r=.003)=>{const n=Math.max(1,Math.min(2048,Math.ceil(Math.hypot((b[0]-a[0])*w,(b[1]-a[1])*h))));for(let i=0;i<=n;i++)disc(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,r,col,alpha);};
  const curve=(fn,col,a=1,r=.003,n=64)=>{let p=fn(0);for(let i=1;i<=n;i++){const q=fn(i/n);line(p,q,col,a,r);p=q;}};
@@ -15,13 +15,13 @@ function raster(w,h){
 }
 const warm=[255,135,45],ash=[155,160,167],sand=[204,174,128],cold=[175,222,255],white=[240,247,255],blue=[70,185,255];
 const frame=(a,n)=>a instanceof Uint8ClampedArray&&a.length===4*n;
-const maskOk=(a,n)=>ArrayBuffer.isView(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&x>=0&&x<=1);
+const maskOk=(a,n)=>ArrayBuffer.isView(a)&&typeof a.every==='function'&&a.length===n&&a.every(x=>Number.isFinite(x)&&x>=0&&x<=1);
 export function renderMaterial(group,mode,w,h,{time=1,seed=0,turn=.5,rgba,mask,edge,light=.7}={}){
  if(!materialModes[group]?.includes(mode)||![time,seed,turn,light].every(Number.isFinite)||Math.abs(time)>1e6||Math.abs(seed)>1e9)throw RangeError('material inputs');
  const {out,pixel,disc,line,curve}=raster(w,h),n=w*h,dx=Math.max(1,w-1),dy=Math.max(1,h-1),t=Math.max(0,time);
  const each=fn=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)fn(x,y,x/dx,y/dy);};
  if(group==='F08'){
-  if(mode==='shimmer'){if(!frame(rgba,n))throw RangeError('source frame required');each((x,y,X,Y)=>{const [a,b]=ember(mode,X,Y,t,seed),i=(Math.round(C(b)*dy)*w+Math.round(C(a)*dx))*4,k=(y*w+x)*4;for(let j=0;j<4;j++)out[k+j]=rgba[i+j];});}
+  if(mode==='shimmer'){if(!frame(rgba,n))throw RangeError('source frame required');each((x,y,X,Y)=>{const [a,b]=ember(mode,X,Y,t,seed),i=(Math.round(C(b)*(h-1))*w+Math.round(C(a)*(w-1)))*4,k=(y*w+x)*4;if(rgba[i+3])for(let j=0;j<4;j++)out[k+j]=rgba[i+j];});}
   else if(mode==='sparks'||mode==='ash'){for(let i=0;i<72;i++){const [x,y,a]=ember(mode,.2+.6*F(i*.618),mode==='sparks'?.8:.18,t,seed+i);disc(x,y,mode==='ash'?.007:.005,mode==='ash'?ash:warm,a);}}
   else each((x,y,X,Y)=>{const q=ember(mode,X,Y,t,seed);pixel(x,y,mode==='coal'?[255,65+130*C(q.heat),28]:warm,q.glow??q.heat);});
  }else if(group==='F15'){

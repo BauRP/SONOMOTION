@@ -46,3 +46,6 @@
 - [MATERIAL-KIT.md](MATERIAL-KIT.md): самостоятельные F08/F15/F22/F27/F35/F43/F48, 46 режимов; RGBA, настоящие маски и текстуры, отдельные геометрические и приближённые материальные модели. Расширенная приёмка отдельно; не runtime.
 
 - [ATMOSPHERE-KIT.md](ATMOSPHERE-KIT.md): самостоятельные F11/F18/F23/F24/F29/F56/F61, 52 режима; реальные входные кадры, растровые примеры и тесты; не runtime.
+
+- `node references/technical-library/project-examples/test-material-atmosphere-acceptance.mjs`: полная справочная приёмка MATERIAL-KIT/ATMOSPHERE-KIT, 98 режимов, 77446 утверждений.
+- [SPATIAL-KIT.md](SPATIAL-KIT.md): F31/F58, 14 режимов частиц и перспективы; независимые растровые примеры, реальные 3D-точки, тесты; не runtime.

@@ -7194,7 +7194,8 @@ export function cassetteHeadphoneGeometry(q){
  return {cups,port,cable:[x+port[0]*r,y+port[1]*r],band:[cups[0].hinge,[-1.52,-1.66],[.67,-2.02],cups[1].hinge]};
 }
 function cassetteHeadphones(c,q,s){
- const {x,y,r}=q,levels=cassetteHeadphoneLevels(s),pose=cassetteHeadphoneGeometry(q);
+ return withSpectrumLevels(s,{},2,false,levels=>{
+ const {x,y,r}=q,pose=cassetteHeadphoneGeometry(q);
  // Independent soft contact shadows below the cups, on the same desktop.
  for(const cup of pose.cups)cassetteShadow(c,x+cup.center[0]*r,y+(cup.center[1]+.73)*r,r*.77,r*.22,.90);
  cassetteShadow(c,x,y+r*.78,r*1.74,r*.38,.42);
@@ -7261,6 +7262,7 @@ function cassetteHeadphones(c,q,s){
  c.strokeStyle='#9a8b82';c.lineWidth=.019;c.stroke();
  }finally{c.restore();}
  return pose;
+ });
 }
 function cassetteGlasses(c,q){
  const {x,y,r}=q;cassetteShadow(c,x,y+r*.3,r*2.6,r*.43,.68);

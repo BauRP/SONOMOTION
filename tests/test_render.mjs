@@ -5021,3 +5021,13 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   M.withHaloSpectrum(s,-1,c=>assert.deepEqual(c,l));
  }
 }
+
+// Headphones keep owned public spectrum separate from the synchronous draw pool.
+{
+ const M=await import('../web/engine.js');
+ for(let j=0;j<67;j++){
+  const s=M.emptySignal();if(j===0)delete s.bands;else if(j===1)s.bands.fill(NaN);else if(j===2)s.bands.fill(0);else{s.bands.fill(0);s.bands[j-3]=.83;}
+  const owned=M.cassetteHeadphoneLevels(s);
+  M.withSpectrumLevels(s,{},2,false,v=>{assert.deepEqual(v,owned);M.withSpectrumLevels(s,{},2,false,w=>{assert.notEqual(v,w);assert.deepEqual(w,owned);});assert.deepEqual(v,owned);});
+ }
+}

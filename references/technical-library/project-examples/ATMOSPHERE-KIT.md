@@ -9,3 +9,5 @@ renderAtmosphere(group,mode,w,h,{time,seed,rgba}) возвращает неза�
 - F56 stars/nebula/galaxy/rings/asteroids/corona/prominence/meteor/eclipse: стилизованный космос, не научная симуляция.
 - F61 grain/leak/jitter/vhs/crt/rgb/pixel/glitch: обработка исходного кадра.
 Проверка: node references/technical-library/project-examples/test-atmosphere-raster.mjs. 1591 утверждений V8 PASS: четыре формата, размер, повтор/перемотка, прозрачность, обязательные кадры, лимит и неизменность входа. Дополнительно 1×1, 1×17, 17×1: корректная выборка крайних пикселей и сохранение постоянного кадра. Этап 3, расширенная приёмка отдельно. Не готовые сцены или runtime.
+
+Этап 4: node references/technical-library/project-examples/test-material-atmosphere-acceptance.mjs — 77446 совместных дополнительных утверждений V8 PASS для 98 режимов; четыре формата и однопиксельные оси, реальные маски/кадры, выборка цвета/альфа, перемотка, входные ограничения. Справочная приёмка, не готовые сцены. 
