@@ -7822,7 +7822,8 @@ const spectrumPlans=new Map();
 // effects and reject corrupt dimensions before allocating typed arrays.
 const MAX_SPECTRUM_CELLS=4096;
 function spectrumPlan(lo,hi,count,mirror,reverse){
- const key=[lo,hi,count,Number(mirror),Number(reverse)].join(':');
+ // Validated ranges: 6 bits each for lo/hi, 12 bits for count-1, two flags.
+ const key=((lo*64+hi)*4096+count-1)*4+(mirror?2:0)+(reverse?1:0);
  if(spectrumPlans.has(key)){const plan=spectrumPlans.get(key);spectrumPlans.delete(key);spectrumPlans.set(key,plan);return plan;}
  const length=hi-lo+1,half=mirror?Math.max(1,count/2):count,unique=mirror?Math.ceil(count/2):count;
  // Each upsampled cell addresses one of 64 bands: one byte per unique cell,
@@ -7854,6 +7855,7 @@ export function spectrumLevels(s,options,count,mirror=false){
 }
 // Scoped scratch storage for synchronous drawing only; spectrumLevels keeps owned storage.
 const spectrumScratch=new Map();
+const DEFAULT_SPECTRUM_BAND=Object.freeze([0,63]);
 export function withSpectrumLevels(s,options,count,mirror,visit){
  if(!Number.isSafeInteger(count)||count<=0||count>180)return visit(spectrumLevels(s,options,count,mirror));
  const values=spectrumScratch.get(count)||new Float32Array(count);
@@ -7863,7 +7865,7 @@ export function withSpectrumLevels(s,options,count,mirror,visit){
 }
 function writeSpectrumLevels(s,options,count,mirror,values){
  options=options??{};
- const band=options.band??[0,63],threshold=options.threshold??0,gain=options.gain??1;
+ const band=options.band??DEFAULT_SPECTRUM_BAND,threshold=options.threshold??0,gain=options.gain??1;
  if(!validBandRange(band)||!Number.isFinite(threshold)||threshold<0||threshold>=1||!Number.isFinite(gain)){values.fill(0);return values;}
  const [lo,hi]=band,bands=s?.bands;
  if(!bands){values.fill(0);return values;}

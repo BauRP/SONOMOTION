@@ -37,9 +37,19 @@ export function endlessGeometry(m,t,layers=12,samples=24){
  mode('F37',m);time(t);if(!count(layers,2,32)||!count(samples,4,96))throw RangeError('layer counts');
  const v=[],e=[],a=[],speed=m==='zoom'?.25:.2;
  for(let j=0;j<layers;j++){const u=j/layers,phase=fract(u-t*speed),fade=Math.min(1,phase*8,(1-phase)*8),start=v.length;
-  for(let i=0;i<=samples;i++){const p=endless(m,t,u,i/samples);v.push(Array.isArray(p)?p:[p.x,p.y,p.depth]);a.push(fade);
-   // Corridor and mirror halves are separate surfaces; do not bridge their discontinuity.
-   if(i&&(!['corridor','frames','mirrors'].includes(m)||Math.floor((i-1)/samples*2)===Math.floor(i/samples*2)))e.push([start+i-1,start+i]);}
+  for(let i=0;i<=samples;i++){
+   let p,connect=i>0;
+   if(m==='frames'){
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]],s=.1/(.1+phase);
+    let side=0;while(side<3&&i>Math.floor((side+1)*samples/4))side++;
+    const lo=Math.floor(side*samples/4),hi=Math.floor((side+1)*samples/4),k=(i-lo)/(hi-lo);
+    p=[s*(corners[side][0]+(corners[side+1][0]-corners[side][0])*k),s*(corners[side][1]+(corners[side+1][1]-corners[side][1])*k),phase];
+   }else if(m==='corridor'){
+    const left=Math.floor((samples+1)/2),right=samples+1-left,s=.1/(.1+phase),j=i<left?i:i-left,n=i<left?left:right;
+    p=[i<left?-s:s,s*(j/(n-1)-.5),phase];if(i===left)connect=false;
+   }else{const q=endless(m,t,u,i/samples);p=Array.isArray(q)?q:[q.x,q.y,q.depth];}
+   v.push(p);a.push(fade);if(connect)e.push([start+i-1,start+i]);
+  }
  }
  return result(v,e,a);
 }
@@ -52,7 +62,11 @@ export function volumeGeometry(m,steps=24,rings=12){
  if(m==='wireframe'||m==='lattice'){const n=m==='wireframe'?12:9;for(let k=0;k<n;k++)path(steps,t=>volume(m,(k+.5)/n,t));}
  else if(m==='doubleHelix'){for(const strand of [.25,.75])path(steps,t=>volume(m,t,strand));}
  else if(m==='knot'){path(steps,t=>volume(m,t,.5));}
- else if(m==='honeycomb'){for(let k=0;k<=rings;k++)path(steps,t=>volume(m,t,k/rings));for(let k=0;k<6;k++)path(rings,t=>volume(m,k/6,t));}
+ else if(m==='honeycomb'){
+  const n=Math.max(6,steps);
+  for(let k=0;k<=rings;k++)path(n,t=>{const i=Math.round(t*n);let side=0;while(side<5&&i>Math.floor((side+1)*n/6))side++;const lo=Math.floor(side*n/6),hi=Math.floor((side+1)*n/6);return volume(m,(side+(i-lo)/(hi-lo))/6,k/rings);});
+  for(let k=0;k<6;k++)path(rings,t=>volume(m,k/6,t));
+ }
  else{for(let k=0;k<=rings;k++)path(steps,t=>volume(m,t,k/rings));for(let k=0;k<steps;k++)path(rings,t=>volume(m,k/steps,t));}
  return result(v,e,a);
 }

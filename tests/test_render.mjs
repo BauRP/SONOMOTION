@@ -5066,3 +5066,9 @@ console.log('Additional spectrum geometry: '+compare([old_sunsetDisplayBars,old_
   const q=M.haloCoverWave(s,Math.min(w,h)*.3);assert.equal(q.length,64);assert.deepEqual(M.haloCoverWave(s,Math.min(w,h)*.3),q);assert.notEqual(M.haloCoverWave(s,Math.min(w,h)*.3)[0],q[0]);
  }
 }
+
+// Numeric spectrum cache key must separate band, count, direction and mirror; default band stays equivalent.
+{
+ const M=await import('../web/engine.js'),s=M.emptySignal();for(let i=0;i<64;i++)s.bands[i]=i/63;
+ for(const count of [1,2,7,64,127,180,4096]){assert.deepEqual(M.spectrumLevels(s,{},count),M.spectrumLevels(s,{band:[0,63]},count));for(const mirror of [false,true])for(const direction of ['forward','reverse'])for(const band of [[0,0],[63,63],[0,63],[2,18]]){const options={band,direction,curve:'soft'},expected=M.spectrumLevels(s,options,count,mirror);for(let j=0;j<8;j++)M.spectrumLevels(s,{band:[j,j+30]},count,!mirror);assert.deepEqual(M.spectrumLevels(s,options,count,mirror),expected);if(band[0]===band[1])assert(expected.every(v=>Math.abs(v-Math.sqrt(s.bands[band[0]]))<1e-7));}}
+}
