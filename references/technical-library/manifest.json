@@ -2913,10 +2913,63 @@
         "animation/smooth-motion/tween-js/src/Interpolation.ts",
         "animation/smooth-motion/tween-js/src/Tween.ts",
         "animation/keyframes/three-js/src/animation/AnimationMixer.js",
-        "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
+        "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "ключевые кадры",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "keyframe / ordered keys",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "смешивание",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "blendPose",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "интерполяция",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "keyframe / linear or smooth",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "слои и маски",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "layeredPose / mask",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "циклы",
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "keyframe / loop",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "D03",
@@ -3387,10 +3440,94 @@
         "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
         "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
         "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
-        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+        "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "виниловая пластинка",
+          "status": "source-mapped",
+          "slot": "musicDevice / vinyl",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "игла проигрывателя",
+          "status": "source-mapped",
+          "slot": "musicDevice / needle",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "кассетная лента",
+          "status": "source-mapped",
+          "slot": "musicDevice / cassette",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "магнитофонные катушки",
+          "status": "source-mapped",
+          "slot": "musicDevice / reels",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "стрелочный индикатор уровня",
+          "status": "source-mapped",
+          "slot": "musicDevice / meter",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "мембрана динамика",
+          "status": "source-mapped",
+          "slot": "musicDevice / speaker",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "клавиши",
+          "status": "source-mapped",
+          "slot": "musicDevice / keys",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "струны",
+          "status": "source-mapped",
+          "slot": "musicDevice / string",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "барабанная мембрана",
+          "status": "source-mapped",
+          "slot": "musicDevice / drum",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F07",
@@ -3683,10 +3820,67 @@
       "previous": [],
       "sources": [
         "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
-        "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
+        "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "стелющийся туман",
+          "status": "source-mapped",
+          "slot": "fogDensity / ground",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "туман между деревьями",
+          "status": "source-mapped",
+          "slot": "fogDensity / forest",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "полосы тумана над водой",
+          "status": "source-mapped",
+          "slot": "fogDensity / water",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "горная дымка",
+          "status": "source-mapped",
+          "slot": "fogDensity / mountain",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "городской смог",
+          "status": "source-mapped",
+          "slot": "fogDensity / smog",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "просветы в тумане",
+          "status": "source-mapped",
+          "slot": "fogDensity / gaps",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F15",
@@ -3843,10 +4037,67 @@
       "previous": [],
       "sources": [
         "physics/underwater/three-js/examples/webgpu_caustics.html",
-        "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+        "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "цепочки пузырьков",
+          "status": "source-mapped",
+          "slot": "underwater / bubbles",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "взвесь в воде",
+          "status": "source-mapped",
+          "slot": "underwater / suspension",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "солнечные лучи с поверхности",
+          "status": "source-mapped",
+          "slot": "underwater / sunrays",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "световая рябь на дне",
+          "status": "source-mapped",
+          "slot": "underwater / caustics",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "колебание водорослей",
+          "status": "source-mapped",
+          "slot": "underwater / kelp",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "искажение силуэта под водой",
+          "status": "source-mapped",
+          "slot": "underwater / distortion",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F22",
@@ -4467,10 +4718,67 @@
       "details": "колыхание травы, изгиб ветвей, дрожание листьев, раскрытие бутона, рост корней, распространение света по прожилкам листа.",
       "previous": [],
       "sources": [
-        "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+        "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "колыхание травы",
+          "status": "source-mapped",
+          "slot": "plantMotion / grass",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "изгиб ветвей",
+          "status": "source-mapped",
+          "slot": "plantMotion / branch",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "дрожание листьев",
+          "status": "source-mapped",
+          "slot": "plantMotion / leaf",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "раскрытие бутона",
+          "status": "source-mapped",
+          "slot": "plantMotion / bud",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "рост корней",
+          "status": "source-mapped",
+          "slot": "plantMotion / root",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "распространение света по прожилкам листа",
+          "status": "source-mapped",
+          "slot": "plantMotion / vein",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F46",
@@ -4481,10 +4789,76 @@
       "sources": [
         "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
         "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
-        "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html"
+        "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "полированная сталь",
+          "status": "source-mapped",
+          "slot": "materialSample / steel",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "шлифованный алюминий",
+          "status": "source-mapped",
+          "slot": "materialSample / aluminum",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "потёртая медь",
+          "status": "source-mapped",
+          "slot": "materialSample / copper",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "ржавое железо",
+          "status": "source-mapped",
+          "slot": "materialSample / rust",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "обсидиан",
+          "status": "source-mapped",
+          "slot": "materialSample / obsidian",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "слоистый камень",
+          "status": "source-mapped",
+          "slot": "materialSample / stone",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "гранёный кристалл",
+          "status": "source-mapped",
+          "slot": "materialSample / crystal",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F47",
@@ -4844,10 +5218,67 @@
       "previous": [],
       "sources": [
         "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
-        "lighting/lens-flares/three-js/examples/webgl_lensflares.html"
+        "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "перевод фокуса с ближнего плана на дальний",
+          "status": "source-mapped",
+          "slot": "optics / focus",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "боке",
+          "status": "source-mapped",
+          "slot": "optics / bokeh",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "размытие движения",
+          "status": "source-mapped",
+          "slot": "optics / motion",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "шлейф длинной выдержки",
+          "status": "source-mapped",
+          "slot": "optics / exposure",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "блик объектива",
+          "status": "source-mapped",
+          "slot": "optics / flare",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "искажение «рыбий глаз»",
+          "status": "source-mapped",
+          "slot": "optics / fisheye",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F60",
@@ -5118,10 +5549,121 @@
       "sources": [
         "physics/mechanics/matter-js/examples/constraints.js",
         "physics/mechanics/matter-js/examples/newtonsCradle.js",
-        "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js"
+        "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js",
+        "project-examples/physical-motion.mjs"
       ],
       "status": "initial-reference",
-      "complete": false
+      "complete": false,
+      "subeffectCoverage": [
+        {
+          "term": "маятники",
+          "status": "source-mapped",
+          "slot": "mechanism / pendulum",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пружины",
+          "status": "source-mapped",
+          "slot": "mechanism / spring",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "шестерни",
+          "status": "source-mapped",
+          "slot": "mechanism / gear",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "поршни",
+          "status": "source-mapped",
+          "slot": "mechanism / piston",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "рычаги",
+          "status": "source-mapped",
+          "slot": "mechanism / lever",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "шарниры",
+          "status": "source-mapped",
+          "slot": "mechanism / hinge",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "турбины",
+          "status": "source-mapped",
+          "slot": "mechanism / turbine",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "пропеллеры",
+          "status": "source-mapped",
+          "slot": "mechanism / propeller",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "вентиляторы",
+          "status": "source-mapped",
+          "slot": "mechanism / fan",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "маховики",
+          "status": "source-mapped",
+          "slot": "mechanism / flywheel",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "гусеницы",
+          "status": "source-mapped",
+          "slot": "mechanism / tracks",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        },
+        {
+          "term": "конвейеры",
+          "status": "source-mapped",
+          "slot": "mechanism / conveyor",
+          "sources": [
+            "project-examples/physical-motion.mjs"
+          ],
+          "origin": "original project example"
+        }
+      ]
     },
     {
       "id": "F81",
@@ -5466,7 +6008,7 @@
         "referenceReady": true,
         "runtimeVerified": false,
         "runtimePartial": true,
-        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+        "runtimeEvidence": "Частично O02/O09: ограниченный пул временных Float32Array спектра (до 16 размеров, до 180 ячеек) используется при отрисовке полос и частиц. Публичный spectrumLevels возвращает независимый массив. Не полный пул объектов частиц. Проверено точное совпадение чисел, вложенные вызовы, очистка, исключения. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
         "readinessPercent": 25,
         "readinessCheckpoints": [
           true,
@@ -5474,7 +6016,7 @@
           false,
           false
         ],
-        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+        "readinessEvidence": "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц. web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured. web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured. O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены. O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
         "readinessRemaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
       {
@@ -5519,14 +6061,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+    "lastCycle": "O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-11",
-    "baseCommit": "bdc0bcfbc66c6b7a534dc8d7b721b0eb99a215a4",
+    "baseCommit": "d5773979fe4bf4054179f6a960a720453685d4a3",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -5542,9 +6084,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 115,
+      "passed": 123,
       "total": 392,
-      "percent": 29.3,
+      "percent": 31.4,
       "completeGroups": 0
     },
     "optimization": {
@@ -5556,9 +6098,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 125,
+      "passed": 133,
       "total": 432,
-      "percent": 28.9,
+      "percent": 30.8,
       "completeGroups": 0
     },
     "directions": [
@@ -5566,18 +6108,18 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 10,
+        "passed": 11,
         "total": 40,
-        "percent": 25,
+        "percent": 27.5,
         "completeGroups": 0
       },
       {
         "number": 2,
         "name": "Музыка и эквалайзеры",
         "groups": 6,
-        "passed": 11,
+        "passed": 12,
         "total": 24,
-        "percent": 45.8,
+        "percent": 50,
         "completeGroups": 0
       },
       {
@@ -5593,18 +6135,18 @@
         "number": 4,
         "name": "Дым, воздух и погода",
         "groups": 6,
-        "passed": 7,
+        "passed": 8,
         "total": 24,
-        "percent": 29.2,
+        "percent": 33.3,
         "completeGroups": 0
       },
       {
         "number": 5,
         "name": "Вода, лёд, жидкости и краски",
         "groups": 6,
-        "passed": 7,
+        "passed": 8,
         "total": 24,
-        "percent": 29.2,
+        "percent": 33.3,
         "completeGroups": 0
       },
       {
@@ -5629,18 +6171,18 @@
         "number": 8,
         "name": "Люди, животные и природа",
         "groups": 8,
-        "passed": 8,
+        "passed": 9,
         "total": 32,
-        "percent": 25,
+        "percent": 28.1,
         "completeGroups": 0
       },
       {
         "number": 9,
         "name": "Материалы и 3D-объекты",
         "groups": 7,
-        "passed": 8,
+        "passed": 9,
         "total": 28,
-        "percent": 28.6,
+        "percent": 32.1,
         "completeGroups": 0
       },
       {
@@ -5656,18 +6198,18 @@
         "number": 11,
         "name": "Камера, стилизация и переходы",
         "groups": 6,
-        "passed": 7,
+        "passed": 8,
         "total": 24,
-        "percent": 29.2,
+        "percent": 33.3,
         "completeGroups": 0
       },
       {
         "number": 12,
         "name": "Дополнительные тематические группы",
         "groups": 25,
-        "passed": 25,
+        "passed": 26,
         "total": 100,
-        "percent": 25,
+        "percent": 26,
         "completeGroups": 0
       },
       {
@@ -5706,21 +6248,22 @@
         "name": "Готовые системы анимации",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "../effect-animation/shared/README.md",
           "animation/smooth-motion/tween-js/src/Easing.ts",
           "animation/smooth-motion/tween-js/src/Interpolation.ts",
           "animation/smooth-motion/tween-js/src/Tween.ts",
           "animation/keyframes/three-js/src/animation/AnimationMixer.js",
-          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
+          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "D03",
@@ -5988,20 +6531,21 @@
         "name": "Музыкальная техника",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
-          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F07",
@@ -6135,17 +6679,18 @@
         "name": "Туман и дымка",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
-          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
+          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F15",
@@ -6263,17 +6808,18 @@
         "name": "Подводная сцена",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "physics/underwater/three-js/examples/webgpu_caustics.html",
-          "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+          "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F22",
@@ -6699,16 +7245,17 @@
         "name": "Растительность",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
-          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F46",
@@ -6716,18 +7263,19 @@
         "name": "Металлы и минералы",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
-          "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html"
+          "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F47",
@@ -6968,17 +7516,18 @@
         "name": "Оптика",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
-          "lighting/lens-flares/three-js/examples/webgl_lensflares.html"
+          "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Полное покрытие всех подэффектов, комплект и проверка ещё не подтверждены."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F60",
@@ -7344,18 +7893,19 @@
         "name": "Механика",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "physics/mechanics/matter-js/examples/constraints.js",
           "physics/mechanics/matter-js/examples/newtonsCradle.js",
-          "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js"
+          "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js",
+          "project-examples/physical-motion.mjs"
         ],
-        "remaining": "Начальный относящийся материал не зарегистрирован; далее полный комплект и проверка."
+        "remaining": "Полный комплект и проверка ещё не завершены."
       },
       {
         "id": "F81",
@@ -7663,7 +8213,8 @@
           "web/engine.js: spectrumPlan (7731), withSpectrumLevels (7763): TypedArray и повторное использование; не все свойства частиц.",
           "web/engine.js: packed Float64 seed/direction lanes, max 16 seeds × 180 entries; growth and reuse; 1701408 scalar/bounds assertions in V8 comparing old/new particlePositions and cache bounds. No FPS measured.",
           "web/engine.js: withSnowForestDrawData borrows a bounded Float64Array (420×3, max 2 retained); sprite render skips allocation of 420 objects and unused radius/tail fields. Original public geometry unchanged; 828037 isolated V8 assertions exact data, nesting, release on error. Native raster/FPS not measured.",
-          "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены."
+          "O02/O09: общий пользовательский слой spectrumLayer использует существующий ограниченный пул Float32Array вместо нового массива спектра на каждом кадре; совпали команды Canvas в 96 вариантах с имитацией анализатора/Canvas. Полный метод, FPS и нативный рендер не подтверждены.",
+          "O09: spectrumPlan — Uint16 offsets/divisors/weights и Uint8 bandIndices вместо объектов и пар при усреднении спектра; порядок суммирования сохранён. 60720 комбинаций, 2987424 точных сравнений Float32 в V8 PASS; максимум 639 байт в исследованных упакованных планах; LRU ≤128, штатная регрессия добавлена. Нативный FPS не измерен."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память."
       },
@@ -7740,28 +8291,53 @@
         "items": [
           {
             "term": "ключевые кадры",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "keyframe / ordered keys",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "смешивание",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "blendPose",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "интерполяция",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "keyframe / linear or smooth",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "слои и маски",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "layeredPose / mask",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "циклы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "keyframe / loop",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
@@ -7770,7 +8346,8 @@
           "animation/smooth-motion/tween-js/src/Interpolation.ts",
           "animation/smooth-motion/tween-js/src/Tween.ts",
           "animation/keyframes/three-js/src/animation/AnimationMixer.js",
-          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html"
+          "animation/keyframes/three-js/examples/webgl_animation_keyframes.html",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": [
           "animation/action-blend/three-js/src/animation/AnimationAction.js",
@@ -8449,39 +9026,84 @@
         "items": [
           {
             "term": "виниловая пластинка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / vinyl",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "игла проигрывателя",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / needle",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "кассетная лента",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / cassette",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "магнитофонные катушки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / reels",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "стрелочный индикатор уровня",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / meter",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "мембрана динамика",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / speaker",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "клавиши",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / keys",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "струны",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / string",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "барабанная мембрана",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "musicDevice / drum",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
@@ -8489,7 +9111,8 @@
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts",
           "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts",
-          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts"
+          "music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": []
       },
@@ -8874,32 +9497,63 @@
         "items": [
           {
             "term": "стелющийся туман",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fogDensity / ground",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "туман между деревьями",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fogDensity / forest",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "полосы тумана над водой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fogDensity / water",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "горная дымка",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fogDensity / mountain",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "городской смог",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fogDensity / smog",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "просветы в тумане",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "fogDensity / gaps",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js",
-          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js"
+          "weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": [
           "shaders/convolution/three-js/examples/jsm/shaders/ConvolutionShader.js",
@@ -9205,32 +9859,63 @@
         "items": [
           {
             "term": "цепочки пузырьков",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "underwater / bubbles",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "взвесь в воде",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "underwater / suspension",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "солнечные лучи с поверхности",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "underwater / sunrays",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "световая рябь на дне",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "underwater / caustics",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "колебание водорослей",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "underwater / kelp",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "искажение силуэта под водой",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "underwater / distortion",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "physics/underwater/three-js/examples/webgpu_caustics.html",
-          "physics/underwater/three-js/examples/webgpu_volume_caustics.html"
+          "physics/underwater/three-js/examples/webgpu_volume_caustics.html",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": [
           "physics/grid-compute/three-js/examples/jsm/misc/GPUComputationRenderer.js"
@@ -10357,31 +11042,62 @@
         "items": [
           {
             "term": "колыхание травы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plantMotion / grass",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "изгиб ветвей",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plantMotion / branch",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "дрожание листьев",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plantMotion / leaf",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "раскрытие бутона",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plantMotion / bud",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рост корней",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plantMotion / root",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "распространение света по прожилкам листа",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "plantMotion / vein",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
-          "physics/cloth-hair-rope/verlet-js/examples/tree.html"
+          "physics/cloth-hair-rope/verlet-js/examples/tree.html",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": [
           "procedural-generation/fractal-tree/coding-train/CodingChallenges/CC_014_FractalTree/P5/sketch.js",
@@ -10395,37 +11111,73 @@
         "items": [
           {
             "term": "полированная сталь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / steel",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шлифованный алюминий",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / aluminum",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "потёртая медь",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / copper",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "ржавое железо",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / rust",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "обсидиан",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / obsidian",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "слоистый камень",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / stone",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "гранёный кристалл",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "materialSample / crystal",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html",
-          "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html"
+          "materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": [
           "materials/map-slots/three-js/src/materials/MeshStandardMaterial.js"
@@ -11080,32 +11832,63 @@
         "items": [
           {
             "term": "перевод фокуса с ближнего плана на дальний",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "optics / focus",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "боке",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "optics / bokeh",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "размытие движения",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "optics / motion",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шлейф длинной выдержки",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "optics / exposure",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "блик объектива",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "optics / flare",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "искажение «рыбий глаз»",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "optics / fisheye",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js",
-          "lighting/lens-flares/three-js/examples/webgl_lensflares.html"
+          "lighting/lens-flares/three-js/examples/webgl_lensflares.html",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": [
           "camera-and-stylization/focus/three-js/examples/webgl_postprocessing_dof.html",
@@ -12235,57 +13018,118 @@
         "items": [
           {
             "term": "маятники",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / pendulum",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пружины",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / spring",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шестерни",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / gear",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "поршни",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / piston",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "рычаги",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / lever",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "шарниры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / hinge",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "турбины",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / turbine",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "пропеллеры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / propeller",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "вентиляторы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / fan",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "маховики",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / flywheel",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "гусеницы",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / tracks",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           },
           {
             "term": "конвейеры",
-            "status": "not-yet-mapped"
+            "status": "source-mapped",
+            "slot": "mechanism / conveyor",
+            "sources": [
+              "project-examples/physical-motion.mjs"
+            ],
+            "origin": "original project example"
           }
         ],
         "existingReferences": [
           "physics/mechanics/matter-js/examples/constraints.js",
           "physics/mechanics/matter-js/examples/newtonsCradle.js",
-          "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js"
+          "physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js",
+          "project-examples/physical-motion.mjs"
         ],
         "candidateReferences": []
       },
@@ -12788,7 +13632,9 @@
       "project-examples/color-effects.mjs",
       "project-examples/test.mjs",
       "project-examples/environment-geometry.mjs",
-      "project-examples/test-environment.mjs"
+      "project-examples/test-environment.mjs",
+      "project-examples/physical-motion.mjs",
+      "project-examples/test-physical-motion.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -12807,8 +13653,16 @@
       "F19",
       "F25",
       "F32",
-      "F57"
+      "F57",
+      "D02",
+      "F06",
+      "F14",
+      "F21",
+      "F45",
+      "F46",
+      "F59",
+      "F80"
     ],
-    "isolatedAssertions": 715
+    "isolatedAssertions": 2506
   }
 }

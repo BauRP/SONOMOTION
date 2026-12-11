@@ -1,6 +1,6 @@
 # Адресный реестр подэффектов — 11.12.2026
 
-F50 и 16 групп оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 106/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+F50 и 24 группы оригинальных примеров имеют полное адресное соответствие (этап 2, не готовый комплект). 163/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -20,11 +20,11 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [README.md](../effect-animation/shared/README.md), [Easing.ts](animation/smooth-motion/tween-js/src/Easing.ts), [Interpolation.ts](animation/smooth-motion/tween-js/src/Interpolation.ts), [Tween.ts](animation/smooth-motion/tween-js/src/Tween.ts), [AnimationMixer.js](animation/keyframes/three-js/src/animation/AnimationMixer.js), [webgl_animation_keyframes.html](animation/keyframes/three-js/examples/webgl_animation_keyframes.html).
 
-- ключевые кадры: не сопоставлен.
-- смешивание: не сопоставлен.
-- интерполяция: не сопоставлен.
-- слои и маски: не сопоставлен.
-- циклы: не сопоставлен.
+- ключевые кадры: сопоставлен — keyframe / ordered keys; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- смешивание: сопоставлен — blendPose; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- интерполяция: сопоставлен — keyframe / linear or smooth; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- слои и маски: сопоставлен — layeredPose / mask; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- циклы: сопоставлен — keyframe / loop; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## D03 Шейдеры
 
@@ -178,15 +178,15 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [AbstractStringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/AbstractStringShape.ts), [StringAdvance.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringAdvance.ts), [StringShape.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShape.ts), [StringShapes.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringShapes.ts), [StringSim.ts](music-and-equalizers/string-vibration/myphysicslab/src/sims/pde/StringSim.ts).
 
-- виниловая пластинка: не сопоставлен.
-- игла проигрывателя: не сопоставлен.
-- кассетная лента: не сопоставлен.
-- магнитофонные катушки: не сопоставлен.
-- стрелочный индикатор уровня: не сопоставлен.
-- мембрана динамика: не сопоставлен.
-- клавиши: не сопоставлен.
-- струны: не сопоставлен.
-- барабанная мембрана: не сопоставлен.
+- виниловая пластинка: сопоставлен — musicDevice / vinyl; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- игла проигрывателя: сопоставлен — musicDevice / needle; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- кассетная лента: сопоставлен — musicDevice / cassette; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- магнитофонные катушки: сопоставлен — musicDevice / reels; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- стрелочный индикатор уровня: сопоставлен — musicDevice / meter; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- мембрана динамика: сопоставлен — musicDevice / speaker; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- клавиши: сопоставлен — musicDevice / keys; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- струны: сопоставлен — musicDevice / string; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- барабанная мембрана: сопоставлен — musicDevice / drum; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F07 Пламя
 
@@ -285,12 +285,12 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [fog_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js), [fog_pars_fragment.glsl.js](weather-and-atmosphere/fog/three-js/src/renderers/shaders/ShaderChunk/fog_pars_fragment.glsl.js).
 
-- стелющийся туман: не сопоставлен.
-- туман между деревьями: не сопоставлен.
-- полосы тумана над водой: не сопоставлен.
-- горная дымка: не сопоставлен.
-- городской смог: не сопоставлен.
-- просветы в тумане: не сопоставлен.
+- стелющийся туман: сопоставлен — fogDensity / ground; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- туман между деревьями: сопоставлен — fogDensity / forest; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- полосы тумана над водой: сопоставлен — fogDensity / water; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- горная дымка: сопоставлен — fogDensity / mountain; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- городской смог: сопоставлен — fogDensity / smog; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- просветы в тумане: сопоставлен — fogDensity / gaps; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F15 Пыль и песок
 
@@ -379,12 +379,12 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [webgpu_caustics.html](physics/underwater/three-js/examples/webgpu_caustics.html), [webgpu_volume_caustics.html](physics/underwater/three-js/examples/webgpu_volume_caustics.html).
 
-- цепочки пузырьков: не сопоставлен.
-- взвесь в воде: не сопоставлен.
-- солнечные лучи с поверхности: не сопоставлен.
-- световая рябь на дне: не сопоставлен.
-- колебание водорослей: не сопоставлен.
-- искажение силуэта под водой: не сопоставлен.
+- цепочки пузырьков: сопоставлен — underwater / bubbles; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- взвесь в воде: сопоставлен — underwater / suspension; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- солнечные лучи с поверхности: сопоставлен — underwater / sunrays; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- световая рябь на дне: сопоставлен — underwater / caustics; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- колебание водорослей: сопоставлен — underwater / kelp; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- искажение силуэта под водой: сопоставлен — underwater / distortion; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F22 Лёд и иней
 
@@ -697,12 +697,12 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [tree.html](physics/cloth-hair-rope/verlet-js/examples/tree.html).
 
-- колыхание травы: не сопоставлен.
-- изгиб ветвей: не сопоставлен.
-- дрожание листьев: не сопоставлен.
-- раскрытие бутона: не сопоставлен.
-- рост корней: не сопоставлен.
-- распространение света по прожилкам листа: не сопоставлен.
+- колыхание травы: сопоставлен — plantMotion / grass; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- изгиб ветвей: сопоставлен — plantMotion / branch; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- дрожание листьев: сопоставлен — plantMotion / leaf; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- раскрытие бутона: сопоставлен — plantMotion / bud; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- рост корней: сопоставлен — plantMotion / root; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- распространение света по прожилкам листа: сопоставлен — plantMotion / vein; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F46 Металлы и минералы
 
@@ -710,13 +710,13 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [webgl_materials_physical_clearcoat.html](materials/clearcoat/three-js/examples/webgl_materials_physical_clearcoat.html), [webgl_materials_physical_clearcoat.html](materials/layered/three-js-r150/examples/webgl_materials_physical_clearcoat.html).
 
-- полированная сталь: не сопоставлен.
-- шлифованный алюминий: не сопоставлен.
-- потёртая медь: не сопоставлен.
-- ржавое железо: не сопоставлен.
-- обсидиан: не сопоставлен.
-- слоистый камень: не сопоставлен.
-- гранёный кристалл: не сопоставлен.
+- полированная сталь: сопоставлен — materialSample / steel; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- шлифованный алюминий: сопоставлен — materialSample / aluminum; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- потёртая медь: сопоставлен — materialSample / copper; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- ржавое железо: сопоставлен — materialSample / rust; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- обсидиан: сопоставлен — materialSample / obsidian; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- слоистый камень: сопоставлен — materialSample / stone; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- гранёный кристалл: сопоставлен — materialSample / crystal; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F47 Стекло и прозрачные материалы
 
@@ -889,12 +889,12 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [BokehPass.js](shaders/camera-and-stylization/three-js/examples/jsm/postprocessing/BokehPass.js), [webgl_lensflares.html](lighting/lens-flares/three-js/examples/webgl_lensflares.html).
 
-- перевод фокуса с ближнего плана на дальний: не сопоставлен.
-- боке: не сопоставлен.
-- размытие движения: не сопоставлен.
-- шлейф длинной выдержки: не сопоставлен.
-- блик объектива: не сопоставлен.
-- искажение «рыбий глаз»: не сопоставлен.
+- перевод фокуса с ближнего плана на дальний: сопоставлен — optics / focus; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- боке: сопоставлен — optics / bokeh; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- размытие движения: сопоставлен — optics / motion; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- шлейф длинной выдержки: сопоставлен — optics / exposure; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- блик объектива: сопоставлен — optics / flare; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- искажение «рыбий глаз»: сопоставлен — optics / fisheye; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F60 Рисованная графика
 
@@ -1229,18 +1229,18 @@ F50 и 16 групп оригинальных примеров имеют пол
 
 Сохранённые материалы: [constraints.js](physics/mechanics/matter-js/examples/constraints.js), [newtonsCradle.js](physics/mechanics/matter-js/examples/newtonsCradle.js), [sketch.js](physics/pendulum/coding-train/CodingChallenges/CC_093_DoublePendulum/P5/sketch.js).
 
-- маятники: не сопоставлен.
-- пружины: не сопоставлен.
-- шестерни: не сопоставлен.
-- поршни: не сопоставлен.
-- рычаги: не сопоставлен.
-- шарниры: не сопоставлен.
-- турбины: не сопоставлен.
-- пропеллеры: не сопоставлен.
-- вентиляторы: не сопоставлен.
-- маховики: не сопоставлен.
-- гусеницы: не сопоставлен.
-- конвейеры: не сопоставлен.
+- маятники: сопоставлен — mechanism / pendulum; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- пружины: сопоставлен — mechanism / spring; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- шестерни: сопоставлен — mechanism / gear; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- поршни: сопоставлен — mechanism / piston; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- рычаги: сопоставлен — mechanism / lever; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- шарниры: сопоставлен — mechanism / hinge; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- турбины: сопоставлен — mechanism / turbine; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- пропеллеры: сопоставлен — mechanism / propeller; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- вентиляторы: сопоставлен — mechanism / fan; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- маховики: сопоставлен — mechanism / flywheel; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- гусеницы: сопоставлен — mechanism / tracks; [physical-motion.mjs](project-examples/physical-motion.mjs).
+- конвейеры: сопоставлен — mechanism / conveyor; [physical-motion.mjs](project-examples/physical-motion.mjs).
 
 ## F81 Музыкальные предметы
 

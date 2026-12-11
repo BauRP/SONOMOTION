@@ -4791,3 +4791,16 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  x=fake();await assert.rejects(requestStageAtlasFrames(x.worker,[[0,0]],null,()=>{throw Error('accept failed');}),/accept failed/);assert.equal(x.state.closed,1);assert.equal(x.state.terminated,1);
  console.log('Optimization: stage atlas graphics worker protocol PASS');
 }
+
+// Packed downsample plans: range, symmetry and DC preservation.
+{
+ const {spectrumLevels}=await import('../web/engine.js');
+ for(let lo=0;lo<64;lo+=3)for(let hi=lo;hi<64;hi+=3)for(const n of [1,3,8,16,31,63,65,127])for(const mirror of [false,true])for(const direction of ['forward','reverse']){
+  const signal={bands:Float32Array.from({length:64},(_,i)=>(i*13%63)/63)};
+  const x=spectrumLevels(signal,{band:[lo,hi],direction},n,mirror);
+  assert.equal(x.length,n);assert(x.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+  if(mirror)for(let i=0;i<n;i++)assert.equal(x[i],x[n-1-i]);
+  signal.bands.fill(.375);assert(spectrumLevels(signal,{band:[lo,hi],direction},n,mirror).every(v=>v===.375));
+ }
+ console.log('Optimization: packed frequency plan PASS');
+}

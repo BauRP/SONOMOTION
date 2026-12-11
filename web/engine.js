@@ -7800,7 +7800,9 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
  const length=hi-lo+1,half=mirror?Math.max(1,count/2):count,unique=mirror?Math.ceil(count/2):count;
  // Each upsampled cell addresses one of 64 bands: one byte per unique cell,
  // without boxed objects or a second mirrored half in the cache.
- const indices=length<=half?new Uint8Array(unique):null,binsPlan=indices?null:[];
+ const indices=length<=half?new Uint8Array(unique):null;
+ // Downsampled plans have fewer than 128 cells; integer weights fit Uint16.
+ const offsets=indices?null:new Uint16Array(unique+1),divisors=indices?null:new Uint16Array(unique),bandList=[],weightList=[];
  for(let i=0;i<unique;i++){
   // Integer numerators avoid rounding a frequency boundary to different
   // bins on opposite sides of an otherwise identical mirrored spectrum.
@@ -7811,11 +7813,10 @@ function spectrumPlan(lo,hi,count,mirror,reverse){
   else{a=2*i;b=2*(i+1);}
   if(reverse)[a,b]=[den-b,den-a];
   a*=length;b*=length;
-  const bins=[];
-  for(let k=Math.floor(a/den);k<Math.min(length,Math.ceil(b/den));k++)bins.push([lo+k,Math.max(0,Math.min(b,(k+1)*den)-Math.max(a,k*den))]);
-  binsPlan.push({bins,divisor:b-a});
+  for(let k=Math.floor(a/den);k<Math.min(length,Math.ceil(b/den));k++){bandList.push(lo+k);weightList.push(Math.max(0,Math.min(b,(k+1)*den)-Math.max(a,k*den)));}
+  offsets[i+1]=bandList.length;divisors[i]=b-a;
  }
- const plan={indices,binsPlan};
+ const plan={indices,offsets,divisors,bandIndices:indices?null:Uint8Array.from(bandList),weights:indices?null:Uint16Array.from(weightList)};
  spectrumPlans.set(key,plan);
  while(spectrumPlans.size>128)spectrumPlans.delete(spectrumPlans.keys().next().value);
  return plan;
@@ -7851,7 +7852,7 @@ function writeSpectrumLevels(s,options,count,mirror,values){
    const index=plan.indices[i];
    if(index===lastIndex){values[i]=values[i-1];continue;}
    lastIndex=index;v=finiteBandValue(bands,index);
-  }else{const cell=plan.binsPlan[i];for(const [index,weight] of cell.bins)v+=finiteBandValue(bands,index)*weight;v/=cell.divisor;}
+  }else{for(let j=plan.offsets[i];j<plan.offsets[i+1];j++)v+=finiteBandValue(bands,plan.bandIndices[j])*plan.weights[j];v/=plan.divisors[i];}
   if(threshold)v=clamp((v-threshold)/(1-threshold));
   switch(options.curve){case 'smooth':v=v*v*(3-2*v);break;case 'soft':v=Math.sqrt(v);break;case 'strong':v=v*v;break;}
   values[i]=clamp(v*gain);
