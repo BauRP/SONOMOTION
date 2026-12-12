@@ -9100,6 +9100,19 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
    await prepareGraphicsBuild(buildMysticWindowTexture(c),signal,yieldFrame);
    await prepareGraphicsBuild(buildMysticWindowCloud(c),signal,yieldFrame);
   }
+ }else if(scene==='alpineResonance'){
+  const art=images?.['alpine-art.webp'];
+  if(recoveryAtlasSize(art,512,512))await prepareGraphicsBuild(buildAlpinePhotoLayers(c,art),signal,yieldFrame);
+ }else if(scene==='moonDrift'){
+  const art=images?.['moon-drift-art.webp'];
+  if(recoveryAtlasSize(art,512,336))for(const key of Object.keys(moonDriftRects)){
+   check();if(!moonDriftArtCache.get(art)?.has(key)){moonDriftTile(c,art,key);await yieldFrame();}
+  }
+ }else if(scene==='midnightLyrics'){
+  const art=images?.['midnight-lyrics-art.webp'];
+  if(recoveryAtlasSize(art,448,576))for(const key of Object.keys(midnightArtRects)){
+   check();if(!midnightArtCache.get(art)?.has(key)){midnightArtTile(c,art,key);await yieldFrame();}
+  }
  }
  check();
 }
@@ -11613,19 +11626,25 @@ function moonlitReflectionTile(c,art){
 // Each adjacent row shares its exact texture boundary with the next row.
 const moonlitPhotoBoundaries=Array.from({length:161},(_,i)=>{const f=i/160;return {f,base:.06+.88*Math.pow(f,.62),env:Math.sin(Math.PI*f)};});
 const moonlitPhotoRowPlan=Array.from({length:160},(_,i)=>{const f=(i+.5)/160;return {f,env:Math.sin(Math.PI*f),width:.94-.29*Math.pow(f,.70)};});
-export function moonlitPhotoRows(l,t,tile=256){
- const n=160,span=l.h-l.hy,rows=[];
- const boundaries=moonlitPhotoBoundaries.map(({f,base,env})=>base+env*(.018*Math.sin(t*.9-f*8.5)+.008*Math.sin(t*1.6+f*13)));
+function moonlitPhotoBoundary(i,t){const {f,base,env}=moonlitPhotoBoundaries[i];return base+env*(.018*Math.sin(t*.9-f*8.5)+.008*Math.sin(t*1.6+f*13));}
+function fillMoonlitPhotoRows(l,t,tile,rows){
+ const n=160,span=l.h-l.hy;let current=moonlitPhotoBoundary(0,t);
  for(let i=0;i<n;i++){
-  const {f,env,width:sourceWidth}=moonlitPhotoRowPlan[i],phase=t*1.15-f*11.6;
-  const sy=tile*boundaries[i],sh=tile*(boundaries[i+1]-boundaries[i])+.35;
+  const next=moonlitPhotoBoundary(i+1,t),{f,env,width:sourceWidth}=moonlitPhotoRowPlan[i],phase=t*1.15-f*11.6;
+  const sy=tile*current,sh=tile*(next-current)+.35;current=next;
   const sw=tile*sourceWidth;
   const sx=(tile-sw)*.5+tile*(.005+.022*f)*Math.sin(t*.38+f*5.6)+tile*.003*Math.sin(phase);
   const y=l.hy+span*i/n,dy=span/n+.45;
   const shift=l.u*(.002+.013*f)*Math.sin(phase*.8+t*.2);
   const width=Math.min(l.w*.64,l.u*(.28+.25*f));
-  rows.push({f,sx,sw,sy,sh,y,dy,shift,width,alpha:.72+.14*Math.sin(phase)*env});
+  const row=rows[i]||(rows[i]={});row.f=f;row.sx=sx;row.sw=sw;row.sy=sy;row.sh=sh;row.y=y;row.dy=dy;row.shift=shift;row.width=width;row.alpha=.72+.14*Math.sin(phase)*env;
  }return rows;
+}
+export function moonlitPhotoRows(l,t,tile=256){return fillMoonlitPhotoRows(l,t,tile,[]);}
+const moonlitPhotoRowPool=[];
+function withMoonlitPhotoRows(l,t,tile,draw){
+ const rows=moonlitPhotoRowPool.pop()||[];
+ try{return draw(fillMoonlitPhotoRows(l,t,tile,rows));}finally{if(moonlitPhotoRowPool.length<2)moonlitPhotoRowPool.push(rows);}
 }
 function moonlitPhotoSky(c,l,t,art){
  const a=art.width/2,u=l.u,r=l.moonR,sway=a*.009*Math.sin(t*.065);
@@ -11646,7 +11665,8 @@ function moonlitPhotoSky(c,l,t,art){
  c.restore();
 }
 function moonlitPhotoWater(c,l,t,art){
- const tile=moonlitReflectionTile(c,art),a=art.width/2,rows=moonlitPhotoRows(l,t,a);
+ const tile=moonlitReflectionTile(c,art),a=art.width/2;
+ withMoonlitPhotoRows(l,t,a,rows=>{
  c.save();c.beginPath();c.rect(0,l.hy,l.w,l.h-l.hy);c.clip();
  c.fillStyle='#081321';c.fillRect(0,l.hy,l.w,l.h-l.hy);
  for(const row of rows)c.drawImage(art,row.sx,row.sy,row.sw,row.sh,0,row.y,l.w,row.dy);
@@ -11662,6 +11682,7 @@ function moonlitPhotoWater(c,l,t,art){
  c.fillStyle=grad(c,0,l.hy,0,l.h,[[0,'rgba(13,25,44,.10)'],[.20,'rgba(5,9,19,.02)'],[.68,'rgba(4,8,16,.12)'],[1,'rgba(4,8,16,.25)']]);c.fillRect(0,l.hy,l.w,l.h-l.hy);
  c.restore();
  c.fillStyle=grad(c,0,l.hy-l.h*.012,0,l.hy+l.h*.035,[[0,'#101b2c00'],[.28,'#15243a24'],[1,'#101b2c00']]);c.fillRect(0,l.hy-l.h*.012,l.w,l.h*.047);
+ });
 }
 function moonlitResonance(c,w,h,s,t,m,img={}){
  const l=moonlitResonanceLayout(w,h),art=img['moonlit-art.webp'];
@@ -11909,21 +11930,25 @@ function alpinePhotoPatch(c,art,sx,sy,sw,sh,bw=art.width,bh=art.height){
  g.fillStyle=grad(g,0,0,0,h,[[0,'#0000'],[.22,'#000b'],[.48,'#000f'],[.68,'#000e'],[1,'#0000']]);g.fillRect(0,0,w,h);
  g.globalCompositeOperation='source-over';return tile;
 }
-function alpinePhotoLayers(c,art){
+function alpinePhotoLayers(c,art){return finishGraphicsBuild(buildAlpinePhotoLayers(c,art));}
+function* buildAlpinePhotoLayers(c,art){
  let cached=alpinePhotoCache.get(art);if(cached)return cached;
  const size=Math.min(1254,Math.max(512,art.width)),base=stageCanvas(c,size,size),g=base.getContext('2d'),sky=stageCanvas(c,size,size),sk=sky.getContext('2d');
- recoveryAtlasDraw(g,art,512,512,0,0,256,256,0,0,size,size);
+ recoveryAtlasDraw(g,art,512,512,0,0,256,256,0,0,size,size);yield;
  // Generated sky and solar backlight are composited only behind the fixed mountain skyline.
  recoveryAtlasDraw(sk,art,512,512,256,0,256,224,0,0,size,size*.73);
  const sun=alpinePhotoPatch(c,art,384,306,128,116,512,512);
- sk.globalAlpha=.72;sk.drawImage(sun,size*.48,size*.15,size*.57,size*.48);sk.globalAlpha=1;
+ sk.globalAlpha=.72;sk.drawImage(sun,size*.48,size*.15,size*.57,size*.48);sk.globalAlpha=1;yield;
  const mask=stageCanvas(c,size,size),mg=mask.getContext('2d'),ridge=[.438,.409,.436,.482,.516,.534,.550,.548,.541,.548,.535,.548,.539,.539,.530,.542,.530];
  for(let i=0;i<128;i++){
   const u=(i+.5)/128*(ridge.length-1),j=Math.floor(u),f=u-j,y=(ridge[j]*(1-f)+ridge[Math.min(j+1,ridge.length-1)]*f)*size;
   mg.fillStyle=grad(mg,0,0,0,size,[[0,'#000f'],[Math.max(0,y/size-.045),'#000f'],[y/size,'#0000'],[1,'#0000']]);mg.fillRect(Math.floor(i*size/128),0,Math.floor((i+1)*size/128)-Math.floor(i*size/128),size);
+  if((i+1)%8===0)yield;
  }
  sk.globalCompositeOperation='destination-in';sk.drawImage(mask,0,0);sk.globalCompositeOperation='source-over';g.drawImage(sky,0,0);
- const cloud=alpinePhotoPatch(c,art,256,12,184,152,512,512),fog=alpinePhotoPatch(c,art,0,350,256,148,512,512);
+ yield;const cloud=alpinePhotoPatch(c,art,256,12,184,152,512,512);yield;
+ const fog=alpinePhotoPatch(c,art,0,350,256,148,512,512);
+ cached=alpinePhotoCache.get(art);if(cached)return cached;
  cached={base,cloud,fog};alpinePhotoCache.set(art,cached);return cached;
 }
 export function alpinePhotoAtmosphere(t){

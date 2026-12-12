@@ -5257,3 +5257,18 @@ eq(stageTexture(c,'coop-new',128,96,()=>{throw Error('unexpected cache miss');})
 const ctl=new AbortController(),before=stageTextureMemory();let cancelled=false;try{await prepareGraphicsBuild(buildStageTexture(c,'coop-cancel',64,64,paint,8),ctl.signal,async()=>ctl.abort());}catch{cancelled=true;}eq(cancelled,true);eq(stageTextureMemory().entries,before.entries);eq(stageTextureMemory().bytes,before.bytes);
 for(const [scene,key,w,h,expected] of [['moonlitResonance','moonlit-art.webp',320,320,0],['stormHaze','storm-art.webp',400,264,4],['mysticCandle','mystic-weather.webp',384,256,16]]){const art=new Canvas(w,h);art.getContext('2d').fillRect(0,0,w,h);let count=0;await prepareEnvironmentTextures(c,scene,{[key]:art},null,async()=>{count++;});eq(count,expected);await prepareEnvironmentTextures(c,scene,{[key]:art},null,async()=>{throw Error('unexpected cache miss');});}
 console.log('Cooperative cached raster and three scene preparations PASS');}
+
+{const {prepareEnvironmentTextures,moonlitPhotoRows}=await import('../web/engine.js');
+const c=new Canvas(128,96).getContext('2d');
+for(const [scene,key,w,h,expected] of [['alpineResonance','alpine-art.webp',512,512,20],['moonDrift','moon-drift-art.webp',512,336,13],['midnightLyrics','midnight-lyrics-art.webp',448,576,20]]){
+ const art=new Canvas(w,h);art.getContext('2d').fillRect(0,0,w,h);let count=0;
+ await prepareEnvironmentTextures(c,scene,{[key]:art},null,async()=>{count++;});assert.equal(count,expected);
+ await prepareEnvironmentTextures(c,scene,{[key]:art},null,async()=>{throw Error('unexpected cache miss');});
+}
+for(const [w,h] of [[1920,1080],[1080,1920],[1080,1080],[1080,1350]]){
+ const l={w,h,u:Math.min(w,h),hy:h*.43};for(const t of [0,.25,19,1200]){
+  const rows=moonlitPhotoRows(l,t,256),next=moonlitPhotoRows(l,t,256);assert.deepEqual(rows,next);assert.notEqual(rows[0],next[0]);
+  for(let i=0;i<159;i++)assert(Math.abs(rows[i].sy+rows[i].sh-.35-rows[i+1].sy)<1e-9);
+ }
+}
+console.log('Cooperative alpine and vehicle sprite preparation, independent water rows PASS');}

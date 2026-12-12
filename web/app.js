@@ -877,7 +877,7 @@ async function loadAssetsOnce(p,signal){
   if(p.id==='03-walk'&&p.scene==='walk')await prepareWalkActors(ctx,obj,signal);
   if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
   if(p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'){status('Подготовка графики винила…');await prepareVinylTextures(ctx,p.scene,obj,signal);}
-  if(['snowForest','darkWaters','moonlitResonance','stormHaze','mysticCandle'].includes(p.scene)){status('Подготовка графических текстур…');await prepareEnvironmentTextures(ctx,p.scene,obj,signal);}
+  if(['snowForest','darkWaters','moonlitResonance','stormHaze','mysticCandle','alpineResonance','moonDrift','midnightLyrics'].includes(p.scene)){status('Подготовка графических текстур…');await prepareEnvironmentTextures(ctx,p.scene,obj,signal);}
   if(!signal.aborted&&selected?.id===p.id&&selected?._revision===p._revision&&all.some(x=>x.id===p.id&&x._revision===p._revision)){
    disposeAssets(p.id);for(const f of fonts)document.fonts.add(f);
    if(fonts.length){invalidateTextMetrics();catalogFontVersion++;}
