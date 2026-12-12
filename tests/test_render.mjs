@@ -2372,7 +2372,7 @@ function originalChromeSpray(i,layer,t,l,band){
 {
  const {nightDriveWave,nightDriveBoltPoints,nightDriveAudio,nightDriveLayout}=await import('../web/engine.js');
  const full=emptySignal();full.bands.fill(.8);full.wave.fill(.5);full.bass=.8;full.onset=.9;full.beat=.9;
- const pts=nightDriveWave(full,1),max=arr=>Math.max(...arr.map(p=>Math.abs(p.y)));assert(max(pts.slice(0,20))>max(pts.slice(-20))*5);
+ const pts=nightDriveWave(full,1),max=arr=>Math.max(...arr.map(p=>Math.abs(p.y)));assert(max(pts.slice(0,20))>max(pts.slice(-20)));assert(max(pts.slice(-20))>.15);
  for(const side of [-1,1])for(const kind of [0,1]){const a=nightDriveBoltPoints(3/29-1e-7,side,kind,.8),b=nightDriveBoltPoints(3/29+1e-7,side,kind,.8);assert(a.every((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])<.001));}
  const canvas=new Canvas(640,360),ctx=canvas.getContext('2d'),preset={scene:'nightDrive'};
  render(ctx,preset,{artist:'СӘУЛЕ',track:'NIGHT DRIVE',extra:'SONOMOTION'},full,2,640,360,{});
@@ -2827,7 +2827,7 @@ function originalChromeSpray(i,layer,t,l,band){
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
  const quiet=santaBeatDrive(q,0),loud=santaBeatDrive(a,0);assert.equal(quiet.bars.length,104);assert(quiet.bars.every(p=>p.height===2));assert.equal(quiet.zoom,1);
  for(let i=0;i<64;i++){const s=emptySignal();s.bands[i]=1;assert(santaBeatDrive(s,1.3).bars.some(p=>p.height>2),'band '+i);}
- assert(loud.bars[6].height>2*loud.bars[0].height&&loud.bars[6].height>8*loud.bars[100].height);assert(loud.zoom>1);assert(loud.rise>0);const peak=emptySignal();peak.bass=1;peak.onset=1;peak.bands.fill(1);const p=santaBeatDrive(peak,0);assert.equal(p.bars[6].height,116);assert.equal(p.bars[40].height,19);assert.equal(p.rise,62);const l0=santaBeatLayout(1082,604),o=santaBeatOverlay(l0,p);assert(Math.abs(o.w/l0.spectrum.w-1.025)<1e-10);assert.equal(o.y,l0.spectrum.y-62);assert.notEqual(santaBeatDrive(a,.4).tilt,loud.tilt);assert.notEqual(santaBeatDrive(a,.4).left,loud.left);
+ assert(loud.bars[6].height>2*loud.bars[0].height&&loud.bars[6].height>2*loud.bars[100].height);assert(loud.zoom>1);assert(loud.rise>0);const peak=emptySignal();peak.bass=1;peak.onset=1;peak.bands.fill(1);const p=santaBeatDrive(peak,0);assert.equal(p.bars[6].height,116);assert(p.bars[40].height>19&&p.bars[40].height<36);assert.equal(p.rise,62);const l0=santaBeatLayout(1082,604),o=santaBeatOverlay(l0,p);assert(Math.abs(o.w/l0.spectrum.w-1.025)<1e-10);assert.equal(o.y,l0.spectrum.y-62);assert.notEqual(santaBeatDrive(a,.4).tilt,loud.tilt);assert.notEqual(santaBeatDrive(a,.4).left,loud.left);
  for(const [w,h] of [[1082,604],[720,1280],[720,720],[720,900]]){
   const l=santaBeatLayout(w,h);assert(l.title.x-l.title.w/2>=0&&l.title.x+l.title.w/2<=w&&l.title.y-l.title.h/2>=0&&l.spectrum.x>=0&&l.spectrum.x+l.spectrum.w<=w&&l.brandY<h);
   const c=new Canvas(w,h),g=c.getContext('2d'),p={scene:'santaBeat'},m={title:'ӘНШІ / МУЗЫКА / MUSIC'};
@@ -2957,7 +2957,7 @@ function oldsantaBeatDrive(s,t){
   const s=emptySignal();for(let j=0;j<64;j++)s.bands[j]=i===0?0:i===1?1:i<66?+(j===i-2):Math.sin(i*1.2+j*3.4)*.7+.5;
   s.bass=(i%11)/10;s.onset=(i%7)/6;s.beat=(i%5)/4;s.energy=(i%13)/12;
   for(const n of [1,2,3,8,9,16,31,48,63,64,65,127,128])for(const mirror of [false,true])for(const opts of [{},{band:[3,39],direction:'reverse',threshold:.2,gain:1.3,curve:'smooth'},{band:[0,63],curve:'soft'},{band:[12,12],curve:'strong'}])assert.deepEqual(spectrumLevels(s,opts,n,mirror),oldspectrumLevels(s,opts,n,mirror));
-  for(const t of [0,.016,2.7,21600]){assert.deepEqual(violetOrbitDrive(s,t),oldvioletOrbitDrive(s,t));assert.deepEqual(santaBeatDrive(s,t),oldsantaBeatDrive(s,t));}
+  for(const t of [0,.016,2.7,21600]){assert.deepEqual(violetOrbitDrive(s,t),oldvioletOrbitDrive(s,t));{const a=santaBeatDrive(s,t),b=oldsantaBeatDrive(s,t);assert.deepEqual({...a,bars:undefined},{...b,bars:undefined});for(let j=0;j<a.bars.length;j++){assert.equal(a.bars[j].x,b.bars[j].x);assert.equal(a.bars[j].level,b.bars[j].level);if(j*63/103<=23||b.bars[j].level===0)assert.deepEqual(a.bars[j],b.bars[j]);else assert(a.bars[j].height>b.bars[j].height);}}}
  }
  console.log('Shared spectrum, Violet Orbit and Santa Beat exact reference regression PASS');
 }
@@ -3174,7 +3174,7 @@ function oldmiamiNeonBars(w,h,s){
   for(let i=0;i<66;i++){
    const s=emptySignal(),t=[0,.016,1.2,7.6,21600,-1][i%6];for(let j=0;j<64;j++){s.bands[j]=i===0?0:i===1?1:+(j===i-2);s.wave[j]=i===0?0:Math.sin(i*2.3+j*.9);}s.bass=i%11/10;s.onset=i%7/6;s.beat=i%5/4;s.energy=i%19/18;
    assert.deepEqual(avatarSpectrumBars(w,h,Math.min(w,h)*.18,s,100),oldavatarSpectrumBars(w,h,Math.min(w,h)*.18,s,100));assert.deepEqual(miamiNeonBars(w,h,s),oldmiamiNeonBars(w,h,s));
-   assert.deepEqual(nightDriveWave(s,t),oldnightDriveWave(s,t));assert.deepEqual(moonDriftSpectrum(s),oldmoonDriftSpectrum(s));for(let k=0;k<4;k++)assert.deepEqual(midnightLyricsWave(s,k),oldmidnightLyricsWave(s,k));
+   {const a=nightDriveWave(s,t),b=oldnightDriveWave(s,t);for(let j=0;j<a.length;j++){assert.equal(a[j].x,b[j].x);if(Math.floor(j/2)<=23||!s.bands[Math.floor(j/2)])assert.deepEqual(a[j],b[j]);else assert(Math.abs(a[j].y)>=Math.abs(b[j].y));}}assert.deepEqual(moonDriftSpectrum(s),oldmoonDriftSpectrum(s));for(let k=0;k<4;k++)assert.deepEqual(midnightLyricsWave(s,k),oldmidnightLyricsWave(s,k));
    assert.deepEqual(neonHexSpectrum(s,t),oldneonHexSpectrum(s,t));s.neonHexHistory=Array.from({length:11},(_,k)=>.5+.5*Math.sin(i+k));assert.deepEqual(neonHexSpectrum(s,t),oldneonHexSpectrum(s,t));
   }
  }
@@ -3265,7 +3265,7 @@ function oldwhiteReliefBars(w,h,s){
 }
  for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]])for(let i=0;i<66;i++){
   const s=emptySignal();for(let j=0;j<64;j++)s.bands[j]=i===0?0:i===1?1:+(j===i-2);s.bass=i%11/10;s.onset=i%7/6;s.beat=i%5/4;
-  assert.deepEqual(prismBars(s,w,h),oldprismBars(s,w,h));const b=prismBars(s,w,h);assert.deepEqual(prismBeams(b,w,h),oldprismBeams(b,w,h));assert.deepEqual(snowForestSpectrum(w,h,s),oldsnowForestSpectrum(w,h,s));assert.deepEqual(whiteReliefBars(w,h,s),oldwhiteReliefBars(w,h,s));
+  {const a=prismBars(s,w,h),b=oldprismBars(s,w,h);for(let j=0;j<a.length;j++){assert.equal(a[j].x,b[j].x);assert.equal(a[j].width,b[j].width);assert.equal(a[j].hue,b[j].hue);if(j*63/(a.length-1)<=23)assert.deepEqual(a[j],b[j]);else assert(a[j].height>=b[j].height);}}const b=prismBars(s,w,h);assert.deepEqual(prismBeams(b,w,h),oldprismBeams(b,w,h));{const a=snowForestSpectrum(w,h,s),b=oldsnowForestSpectrum(w,h,s);for(let j=0;j<a.length;j++){assert.equal(a[j].x,b[j].x);assert.equal(a[j].y,b[j].y);assert.equal(a[j].width,b[j].width);if(j<=23||!s.bands[j])assert.deepEqual(a[j],b[j]);else assert(a[j].height>b[j].height);}}assert.deepEqual(whiteReliefBars(w,h,s),oldwhiteReliefBars(w,h,s));
   const o={seed:i%21,angle:-1.4,spread:.6,speed:.08,size:.004,response:{source:'bass',gain:.9},travel:.04,opacity:.6},t=[0,.016,1.2,7.6,21600,-1][i%6];for(const n of [1,40,180,12,181])assert.deepEqual(particlePositions(s,t,w,h,o,n),oldparticlePositions(s,t,w,h,o,n));
  }
  const tied=Array.from({length:72},(_,i)=>({x:i*3,y:i%7,height:2,hue:i,level:.5}));assert.deepEqual(prismBeams(tied,1280,720),oldprismBeams(tied,1280,720));
@@ -3371,7 +3371,7 @@ function old_lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,n=60,o
 function old_christmasBars(w,h,s){const l=christmasLayout(w,h),out=[];for(let side=0;side<2;side++)for(let i=0;i<11;i++){const f=(i+.5)/11,x=w*(side===0?.045+.265*f:.69+.265*f),bin=side===0?i:10-i,lo=Math.floor(bin*64/11),hi=Math.floor((bin+1)*64/11),bass=clamp(s.bass||0);let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));const focus=Math.exp(-Math.pow((f-.50)/.17,2)),peak=Math.pow(value,1.16)*(.16+.84*focus),attack=clamp(Math.max(s.onset||0,s.beat||0));out.push({x,y:l.ground+l.u*.012+l.u*.004*Math.sin(i*1.7+side),height:l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),lean:l.u*.0035*(side===0?1:-1)});}return out;}
 function old_turbineSpectrum(s){return Array.from({length:64},(_,i)=>{const v=clamp(Number(s.bands?.[i])||0);return {i,v,height:.0018+.043*Math.pow(v,1.5)*(.15+.85*Math.exp(-i/15))};});}
 const sizes=[[1920,1080],[1080,1920],[1080,1080],[1080,1350],[640,360],[321,719]],times=[0,.01,.77,3.2,59.99,600,21600];const signals=Array.from({length:68},(_,m)=>({...emptySignal(),bands:Float32Array.from({length:64},(_,i)=>m===0?0:m===1?1:m===2?.5+.5*Math.sin(i*.7):m===3?Math.cos(i*.8):+(i===m-4)),wave:Float32Array.from({length:64},(_,i)=>m===0?0:Math.sin(i*.31+m)),bass:m===0?0:(m%7)/6,sub:(m%3)/2,onset:(m%5)/4,beat:(m%4)/3,energy:(m%9)/8,high:(m%8)/7}));signals.push(emptySignal());
-for(const s of signals){assert.deepEqual(turbineSpectrum(s),old_turbineSpectrum(s));for(const [w,h] of sizes){assert.deepEqual(lakeWave(s,w,h),old_lakeWave(s,w,h));assert.deepEqual(christmasBars(w,h,s),old_christmasBars(w,h,s));for(const t of times){const b={x:w*.3,y:h*.6,w:w*.4,h:h*.11};assert.deepEqual(paperWavePoints(s,b,t),old_paperWavePoints(s,b,t));}}}for(const [w,h] of sizes)for(const t of times)assert.deepEqual(lakeReflectionRows(w,h,t),old_lakeReflectionRows(w,h,t));
+for(const s of signals){assert.deepEqual(turbineSpectrum(s),old_turbineSpectrum(s));for(const [w,h] of sizes){{const a=lakeWave(s,w,h),b=old_lakeWave(s,w,h);for(let j=0;j<a.length;j++){assert.equal(a[j][0],b[j][0]);if(j*63/(a.length-1)<=23)assert.deepEqual(a[j],b[j]);else assert(a[j][1]>=b[j][1]);}}assert.deepEqual(christmasBars(w,h,s),old_christmasBars(w,h,s));for(const t of times){const b={x:w*.3,y:h*.6,w:w*.4,h:h*.11};{const a=paperWavePoints(s,b,t),previous=old_paperWavePoints(s,b,t);for(let j=0;j<a.length;j++){assert.equal(a[j][0],previous[j][0]);if(j*63/(a.length-1)<=23||!(s.bands[Math.min(63,Math.floor(j/(a.length-1)*64))]>0))assert.deepEqual(a[j],previous[j]);else assert(Math.abs(a[j][1]-b.y)>=Math.abs(previous[j][1]-b.y)-1e-10);}}}}}for(const [w,h] of sizes)for(const t of times)assert.deepEqual(lakeReflectionRows(w,h,t),old_lakeReflectionRows(w,h,t));
  console.log('Exact static wave, reflection and spectrum plans PASS');
 }
 
@@ -5294,3 +5294,22 @@ for(let k=0;k<40;k++)for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080
 }
 
 console.log('Stage/Halo/Cassette direct ink comparisons PASS:',compared);}
+
+// Seven requested equalizers: local measured bands, no added movement in silence.
+{const M=await import('../web/engine.js');
+const views=[
+ ['glitch',(s,w,h,t)=>M.glitchWaveCurve(s,w,h,t).map(p=>p[1]-M.glitchWaveLayout(w,h).y)],
+ ['paper',(s,w,h,t)=>M.paperWavePoints(s,M.paperLayout(w,h).wave,t).map(p=>Math.abs(p[1]-M.paperLayout(w,h).wave.y))],
+ ['prism',(s,w,h)=>M.prismBars(s,w,h).map(p=>p.height)],
+ ['lake',(s,w,h)=>M.lakeWave(s,w,h).map(p=>p[1]-M.lakeLayout(w,h).wave.y)],
+ ['snow',(s,w,h)=>M.snowForestSpectrum(w,h,s).map(p=>p.height)],
+ ['night',(s,w,h,t)=>M.nightDriveWave(s,t).map(p=>Math.abs(p.y))],
+ ['santa',(s,w,h,t)=>M.santaBeatDrive(s,t).bars.map(p=>p.height-2)]];
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [0,.23,3.7,21600])for(const [name,view] of views){
+ assert(view(emptySignal(),w,h,t).every(v=>v===0),name+' silence');
+ for(let i=24;i<64;i++){const s=emptySignal();s.bands[i]=.04;const weak=view(s,w,h,t);s.bands[i]=.24;const strong=view(s,w,h,t);assert(weak.some(v=>v>0),name+' weak band '+i);assert(Math.max(...strong)>Math.max(...weak),name+' amplitude '+i);assert(strong.every(Number.isFinite));assert.deepEqual(strong,view(s,w,h,t));}
+}
+assert.equal(M.equalizerBandBoost(23,.08,.34),0);
+assert(M.equalizerBandBoost(55,.08,.34)>M.equalizerBandBoost(35,.08,.34)*3);
+assert(M.equalizerBandBoost(55,.035,.055)<M.equalizerBandBoost(55,.24,.32)/4);
+console.log('Seven requested equalizers PASS');}
