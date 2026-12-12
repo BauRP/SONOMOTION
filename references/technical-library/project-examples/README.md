@@ -102,3 +102,5 @@
 - [REFERENCE-COMPOSITION-KIT.md](REFERENCE-COMPOSITION-KIT.md): D03/D09/D10 — CPU-модели, оптимизация, составной Canvas-демо; 13845 утверждений V8 PASS, полные комплекты остаются. F64–F71/D01 расширенная приёмка 1523192 утверждения PASS.
 
 - [REFERENCE-LABORATORY.md](REFERENCE-LABORATORY.md): D03/D09/D10 — самостоятельная GLSL/Canvas/optimization лаборатория, запуск через локальный HTTP, 32491 утверждение V8 PASS (mock); 75%, нативная приёмка отдельно.
+
+- [Расширенная приёмка лаборатории](test-reference-laboratory-acceptance.mjs) — пять режимов, справочные оптимизации. Нативные GPU/Worker отдельно.

@@ -2853,7 +2853,7 @@
       ]
     }
   ],
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "purpose": "Reference only, no runtime integration, no images or sound imports",
   "progress": {
     "definition": "Первичный охват 108 групп: 98 тематических + 10 справочных методов оптимизации. Не готовность приложения. Исправления учёта отдельно от новых материалов. Это историческая метрика наличия первых материалов, не главный график; актуальная шкала readiness.",
@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-12",
-    "baseCommit": "5ea0d42af9677351f77fa3a84c68927113edf634",
+    "baseCommit": "8577a10c3355011e8b4e0e70014051b15d1966a7",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 386,
+      "passed": 387,
       "total": 392,
-      "percent": 98.5,
-      "completeGroups": 94
+      "percent": 98.7,
+      "completeGroups": 95
     },
     "optimization": {
       "groups": 10,
@@ -6561,20 +6561,20 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 396,
+      "passed": 397,
       "total": 432,
-      "percent": 91.7,
-      "completeGroups": 94
+      "percent": 91.9,
+      "completeGroups": 95
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 34,
+        "passed": 35,
         "total": 40,
-        "percent": 85,
-        "completeGroups": 6
+        "percent": 87.5,
+        "completeGroups": 7
       },
       {
         "number": 2,
@@ -6775,9 +6775,10 @@
           "project-examples/reference-lab.html",
           "project-examples/reference-lab-page.mjs",
           "project-examples/test-reference-laboratory.mjs",
-          "project-examples/REFERENCE-LABORATORY.md"
+          "project-examples/REFERENCE-LABORATORY.md",
+          "project-examples/test-reference-laboratory-acceptance.mjs"
         ],
-        "remaining": "Расширенная приёмка, реальная компиляция GLSL/сравнение растров; mock PASS."
+        "remaining": "Нативная компиляция GLSL и сравнение растров; исправлены параметры воды по умолчанию."
       },
       {
         "id": "D04",
@@ -6922,10 +6923,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../effect-animation/fire-and-sparks/fire/README.md",
           "../effect-animation/fire-and-sparks/sparks/README.md",
@@ -6946,9 +6947,10 @@
           "project-examples/reference-lab.html",
           "project-examples/reference-lab-page.mjs",
           "project-examples/test-reference-laboratory.mjs",
-          "project-examples/REFERENCE-LABORATORY.md"
+          "project-examples/REFERENCE-LABORATORY.md",
+          "project-examples/test-reference-laboratory-acceptance.mjs"
         ],
-        "remaining": "Расширенная приёмка всех пяти режимов, самостоятельная лаборатория добавлена."
+        "remaining": "Нет в согласованном справочном объёме; нативный рендер и внедрение отдельно."
       },
       {
         "id": "D10",
@@ -6985,9 +6987,10 @@
           "project-examples/optimization-laboratory.mjs",
           "project-examples/reference-composition-worker.mjs",
           "project-examples/test-reference-laboratory.mjs",
-          "project-examples/REFERENCE-LABORATORY.md"
+          "project-examples/REFERENCE-LABORATORY.md",
+          "project-examples/test-reference-laboratory-acceptance.mjs"
         ],
-        "remaining": "Расширенная приёмка полного набора, нативный Worker и ограничения; mock PASS."
+        "remaining": "Нативный Worker и ограничения; расширенная справочная приёмка PASS."
       },
       {
         "id": "F01",
@@ -9028,7 +9031,8 @@
           "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withHaloWaveGeometry — пул до двух Float64Array(192), предвычисленные sin/cos, без 128 временных объектов и двух массивов на кадр; 96901 точное сравнение V8 PASS, полный метод не закрыт, FPS не измерен.",
           "web/engine.js: visitRadioDisplayScale без временных объектов шкалы, 52168 точных утверждений V8 PASS; нативный FPS отдельно.",
-          "web/engine.js: visitHudCrestSurface, visitHudIsolatedCrest, withCassetteCoreGeometry — без промежуточной геометрии HUD и объектов/массивов кассеты; 4800 старых/новых сравнений Canvas и геометрии V8 PASS; FPS не измерен."
+          "web/engine.js: visitHudCrestSurface, visitHudIsolatedCrest, withCassetteCoreGeometry — без промежуточной геометрии HUD и объектов/массивов кассеты; 4800 старых/новых сравнений Canvas и геометрии V8 PASS; FPS не измерен.",
+          "O02/O09: HUD rib rendering no temporary geometry arrays; cassette glass spectrum no per-bar temporary objects; 140191 exact old/new mock Canvas command assertions PASS; engine syntax PASS; real spectrum regression added, native FPS not measured."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9175,7 +9179,8 @@
           "web/engine.js: visitSunsetVinylWave, visitRetroMeasuredBars, visitRetroCoreSegments — без временных массивов 128/64 записей спектра и до 128 записей штрихов; исходные публичные функции сохранены, 250202 точных проверок V8 PASS; нативный FPS не измерен.",
           "web/engine.js: withHaloWaveGeometry — пул до двух Float64Array(192), предвычисленные sin/cos, без 128 временных объектов и двух массивов на кадр; 96901 точное сравнение V8 PASS, полный метод не закрыт, FPS не измерен.",
           "web/engine.js: visitRadioDisplayScale без временных объектов шкалы, 52168 точных утверждений V8 PASS; нативный FPS отдельно.",
-          "web/engine.js: visitHudCrestSurface, visitHudIsolatedCrest, withCassetteCoreGeometry — без промежуточной геометрии HUD и объектов/массивов кассеты; 4800 старых/новых сравнений Canvas и геометрии V8 PASS; FPS не измерен."
+          "web/engine.js: visitHudCrestSurface, visitHudIsolatedCrest, withCassetteCoreGeometry — без промежуточной геометрии HUD и объектов/массивов кассеты; 4800 старых/новых сравнений Canvas и геометрии V8 PASS; FPS не измерен.",
+          "O02/O09: HUD rib rendering no temporary geometry arrays; cassette glass spectrum no per-bar temporary objects; 140191 exact old/new mock Canvas command assertions PASS; engine syntax PASS; real spectrum regression added, native FPS not measured."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9197,7 +9202,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0.7,
+    "cycleIncrementPercentagePoints": 0.2,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -18034,7 +18039,8 @@
       "project-examples/reference-lab-page.mjs",
       "project-examples/optimization-laboratory.mjs",
       "project-examples/test-reference-laboratory.mjs",
-      "project-examples/REFERENCE-LABORATORY.md"
+      "project-examples/REFERENCE-LABORATORY.md",
+      "project-examples/test-reference-laboratory-acceptance.mjs"
     ],
     "origin": "original project reference code; not downloaded; not runtime",
     "groups": [
@@ -18138,18 +18144,10 @@
     "isolatedAssertions": 109362,
     "latestAcceptance": {
       "groups": [
-        "D01",
-        "F64",
-        "F65",
-        "F66",
-        "F67",
-        "F68",
-        "F69",
-        "F70",
-        "F71"
+        "D09"
       ],
-      "assertions": 1523192,
-      "environment": "isolated V8 exact test body with assert shim",
+      "assertions": 173500,
+      "environment": "isolated V8 exact test body with assert shim; mock Canvas and worker protocol",
       "status": "PASS"
     },
     "latestKits": {
@@ -18161,7 +18159,7 @@
       "assertions": 32491,
       "environment": "isolated V8 exact test body, mock WebGL/Canvas/worker",
       "status": "PASS",
-      "stage": "3/4"
+      "stage": "D03/D10 3/4; D09 4/4"
     }
   }
 }
