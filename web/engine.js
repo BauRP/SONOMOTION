@@ -531,7 +531,8 @@ function makeStageTextureRoom(bytes){
   stageTextureBytes-=old.bytes;stageTextureCache.delete(first);
  }
 }
-export function stageTexture(c,key,w,h,paint){
+export function stageTexture(c,key,w,h,paint){return finishGraphicsBuild(buildStageTexture(c,key,w,h,paint));}
+export function* buildStageTexture(c,key,w,h,paint,rowsPerYield=0){
  const bytes=w*h*4;
  if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<=0||h<=0||!Number.isSafeInteger(bytes))throw new RangeError('Invalid texture dimensions');
  key=JSON.stringify([key,w,h]);
@@ -552,6 +553,7 @@ export function stageTexture(c,key,w,h,paint){
  for(let y=0;y<h;y++){
   const ny=(y+.5)/h;let i=y*w*4;
   for(let x=0;x<w;x++,i+=4)paint(d,i,xs[x],ny);
+  if(rowsPerYield>0&&(y+1)%rowsPerYield===0&&y+1<h)yield;
  }
  g.putImageData(im,0,0);
  if(cacheable){
@@ -9081,6 +9083,23 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   for(const job of [()=>darkWatersFogTexture(c,0),()=>darkWatersFogTexture(c,1),()=>darkWatersMirrorTexture(c,photo&&photo.width>0&&photo.height>0?photo:darkWatersBoatTexture(c))]){
    check();job();await yieldFrame();
   }
+ }else if(scene==='moonlitResonance'){
+  const art=images?.['moonlit-art.webp'];
+  if((art?.width===320&&art?.height===320)||recoveryAtlasSize(art,512,512)){moonlitReflectionTile(c,art);}
+  else await prepareGraphicsBuild(buildMoonlitResonanceWaterTexture(c),signal,yieldFrame);
+ }else if(scene==='stormHaze'){
+  const art=images?.['storm-art.webp'];
+  if(recoveryAtlasSize(art,400,264))await prepareGraphicsBuild(buildStormHazePhotoTiles(c,art),signal,yieldFrame);
+  else for(let j=0;j<5;j++){check();await prepareGraphicsBuild(buildStormHazeTexture(c,j),signal,yieldFrame);}
+ }else if(scene==='mysticCandle'){
+  const art=images?.['mystic-weather.webp'];
+  if(recoveryAtlasSize(art,384,256)){
+   await prepareGraphicsBuild(buildMysticCloudTiles(c,art),signal,yieldFrame);
+   await prepareGraphicsBuild(buildMysticBoltTiles(c,art),signal,yieldFrame);
+  }else{
+   await prepareGraphicsBuild(buildMysticWindowTexture(c),signal,yieldFrame);
+   await prepareGraphicsBuild(buildMysticWindowCloud(c),signal,yieldFrame);
+  }
  }
  check();
 }
@@ -11491,8 +11510,9 @@ function moonlitResonanceSky(c,l){
 }
 // An anisotropic, seamless water texture with two distinct scales of wave ridges.
 // The texture is sampled in perspective strips; each strip has an absolute-time phase.
-function moonlitResonanceWaterTexture(c){
- return stageTexture(c,'moonlit-resonance-water-v2',1024,512,(d,i,x,y)=>{
+function moonlitResonanceWaterTexture(c){return finishGraphicsBuild(buildMoonlitResonanceWaterTexture(c));}
+function* buildMoonlitResonanceWaterTexture(c){
+ return yield* buildStageTexture(c,'moonlit-resonance-water-v2',1024,512,(d,i,x,y)=>{
   // Horizontally stretched ridges, perturbed by a slower, nonuniform surface.
   const X=x*Math.PI*2,Y=y*Math.PI*2;
   const long=Math.sin(24*Y+1.45*Math.sin(3*X+2*Y)+.75*Math.sin(5*X-Y));
@@ -11502,7 +11522,7 @@ function moonlitResonanceWaterTexture(c){
   const noise=.5+.5*Math.sin(7*X+13*Y+.9*Math.sin(9*X-2*Y));
   const v=7+18*crest+5*noise;
   d[i]=Math.round(v*.80);d[i+1]=Math.round(v*1.04+1);d[i+2]=Math.round(v*1.61+2);d[i+3]=255;
- });
+ },8);
 }
 export function moonlitResonanceRows(l,t){
  const out=[],n=200,spanY=l.h-l.hy,mod=(v,m)=>((v%m)+m)%m;
@@ -11971,8 +11991,9 @@ export function stormHazePackets(s,t){
   out.push({x,y,angle:.20*Math.sin(angle*.73+j),size:.32+.09*Math.sin(turn*.82+j),level,flash,bolt,strikeX,strikeY,flicker,flip:seed<.5?-1:1,rotation:(seed-.5)*.42});
  }return out;
 }
-function stormHazeTexture(c,j){
- return stageTexture(c,'storm-haze-cloud-v2:'+j,256,256,(d,i,x,y)=>{
+function stormHazeTexture(c,j){return finishGraphicsBuild(buildStormHazeTexture(c,j));}
+function* buildStormHazeTexture(c,j){
+ return yield* buildStageTexture(c,'storm-haze-cloud-v2:'+j,256,256,(d,i,x,y)=>{
   const X=x-.5,Y=y-.5,r=Math.hypot(X,Y)*2,warp=alpineNoise(x*3.1,y*3.1,3100+j*11)-.49;
   const wyWarp=alpineNoise(x*3.7+2,y*3.9,3109+j*11)-.49;
   const wx=x*6.4+warp*2.1,wy=y*6.4+wyWarp*2.3;
@@ -11982,13 +12003,15 @@ function stormHazeTexture(c,j){
   const rim=Math.exp(-Math.pow((v-.47)/.044,2))*(.32+.68*fine),body=clamp((v-.42)*3.2),edge=Math.pow(clamp(1-r*r),1.6);
   const crevice=clamp((coarse-.29)*3.1),a=(rim*.83+body*.38)*edge*crevice;
   d[i]=Math.round(3+rim*9);d[i+1]=Math.round(48+rim*116+body*22);d[i+2]=Math.round(97+rim*126+body*23);d[i+3]=Math.round(clamp(a)*255);
- });
+ },8);
 }
 // Cache decoded cloud tiles, not individual frame images.
 const stormCloudCache=new WeakMap();
-function stormHazePhotoTiles(c,art){
+function stormHazePhotoTiles(c,art){return finishGraphicsBuild(buildStormHazePhotoTiles(c,art));}
+function* buildStormHazePhotoTiles(c,art){
  let tiles=stormCloudCache.get(art);if(tiles)return tiles;
- tiles=Array.from({length:5},(_,j)=>alpinePhotoPatch(c,art,j*72,2,112,104,400,264));
+ tiles=[];for(let j=0;j<5;j++){tiles.push(alpinePhotoPatch(c,art,j*72,2,112,104,400,264));if(j<4)yield;}
+ const cached=stormCloudCache.get(art);if(cached)return cached;
  stormCloudCache.set(art,tiles);return tiles;
 }
 function stormHazeFallbackBolt(c,p,r,f){
@@ -12089,8 +12112,9 @@ export function mysticStormState(t,d){
  });
  return {strikes,clouds};
 }
-function mysticWindowTexture(c){
- return stageTexture(c,'mystic-candle-window-v2',256,360,(d,i,x,y)=>{
+function mysticWindowTexture(c){return finishGraphicsBuild(buildMysticWindowTexture(c));}
+function* buildMysticWindowTexture(c){
+ return yield* buildStageTexture(c,'mystic-candle-window-v2',256,360,(d,i,x,y)=>{
   const warp=alpineNoise(x*3,y*3,3210)-.5,n=alpineNoise(x*5+warp*2,y*6-warp,3211),f=stageNoise(x*61,y*82,3212);
   const haze=clamp((n-.23)*1.9),fade=1-.32*y,tree=stageNoise(x*41,0,3213),sil=y>.93-.12*tree-.04*stageNoise(x*97,0,3214);
   const grain=(stageHash(Math.floor(x*256),Math.floor(y*360),3215)-.5)*11;
@@ -12099,14 +12123,15 @@ function mysticWindowTexture(c){
   d[i]=Math.round(clamp((28+64*haze*fade+grain+streak+glass*9)*q,0,255));
   d[i+1]=Math.round(clamp((36+71*haze*fade+grain+streak+glass*10)*q,0,255));
   d[i+2]=Math.round(clamp((43+83*haze*fade+grain+streak+glass*12)*q,0,255));d[i+3]=255;
- });
+ },8);
 }
-function mysticWindowCloud(c){
- return stageTexture(c,'mystic-candle-storm-v2',256,360,(d,i,x,y)=>{
+function mysticWindowCloud(c){return finishGraphicsBuild(buildMysticWindowCloud(c));}
+function* buildMysticWindowCloud(c){
+ return yield* buildStageTexture(c,'mystic-candle-storm-v2',256,360,(d,i,x,y)=>{
   const a=alpineNoise(x*5+alpineNoise(x*3,y*4,3220)*2,y*7,3221),b=alpineNoise(x*18,y*22,3222);
   const edge=Math.exp(-Math.pow((a-.49)/.047,2)),mass=clamp((a-.35)*2.7),alpha=clamp((edge*.91+mass*.28)*(.4+.6*b)*Math.exp(-Math.pow((y-.18)/.33,2)));
   d[i]=Math.round(20+edge*115);d[i+1]=Math.round(84+edge*146);d[i+2]=Math.round(139+edge*116);d[i+3]=Math.round(alpha*255);
- });
+ },8);
 }
 // Legacy imported versions still get branching blue flashes without any apparition.
 function mysticLightningChannel(c,strike){
@@ -12115,22 +12140,27 @@ function mysticLightningChannel(c,strike){
  stormHazeFallbackBolt(c,{bolt},61,flash);c.restore();
 }
 const mysticCloudCache=new WeakMap();
-function mysticCloudTiles(c,art){
+function mysticCloudTiles(c,art){return finishGraphicsBuild(buildMysticCloudTiles(c,art));}
+function* buildMysticCloudTiles(c,art){
  let tiles=mysticCloudCache.get(art);if(tiles)return tiles;
- tiles=Array.from({length:6},(_,i)=>alpinePhotoPatch(c,art,112+(i%3)*90+1,Math.floor(i/3)*56+1,88,54,384,256));
+ tiles=[];for(let j=0;j<6;j++){tiles.push(alpinePhotoPatch(c,art,112+(j%3)*90+1,Math.floor(j/3)*56+1,88,54,384,256));if(j<5)yield;}
+ const cached=mysticCloudCache.get(art);if(cached)return cached;
  mysticCloudCache.set(art,tiles);return tiles;
 }
 const mysticBoltCache=new WeakMap();
-function mysticBoltTiles(c,art){
+function mysticBoltTiles(c,art){return finishGraphicsBuild(buildMysticBoltTiles(c,art));}
+function* buildMysticBoltTiles(c,art){
  let tiles=mysticBoltCache.get(art);if(tiles)return tiles;
- tiles=Array.from({length:12},(_,i)=>{
+ tiles=[];for(let i=0;i<12;i++){
   const r=mysticBoltRect(i),scale=Math.min(3,Math.max(1,art.width/384)),w=Math.round(64*scale),h=Math.round(72*scale),tile=stageCanvas(c,w,h),g=tile.getContext('2d');
   recoveryAtlasDraw(g,art,384,256,r.sx,r.sy,r.sw,r.sh,0,0,w,h);
   g.globalCompositeOperation='destination-in';
   g.fillStyle=grad(g,0,0,w,0,[[0,'#0000'],[.14,'#000f'],[.86,'#000f'],[1,'#0000']]);g.fillRect(0,0,w,h);
   g.fillStyle=grad(g,0,0,0,h,[[0,'#0000'],[.12,'#000f'],[.88,'#000f'],[1,'#0000']]);g.fillRect(0,0,w,h);
-  g.globalCompositeOperation='source-over';return tile;
- });mysticBoltCache.set(art,tiles);return tiles;
+  g.globalCompositeOperation='source-over';tiles.push(tile);if(i<11)yield;
+ }
+ const cached=mysticBoltCache.get(art);if(cached)return cached;
+ mysticBoltCache.set(art,tiles);return tiles;
 }
 function mysticPaneClip(c,skyOnly=false){
  const bottom=skyOnly?278:313;c.beginPath();

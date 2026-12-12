@@ -5247,3 +5247,13 @@ console.log('Optical drawing and grid cache: '+n+' assertions PASS');
 }
 
 {const {prepareGraphicsBuild,prepareEnvironmentTextures}=await import('../web/engine.js');let ended=0,ticks=0;function* builder(){try{yield;yield;return 7;}finally{ended++;}}const eq=(a,b)=>{if(!Object.is(a,b))throw Error('graphics preparation mismatch');};eq(await prepareGraphicsBuild(builder(),null,async()=>{ticks++;}),7);eq(ticks,2);eq(ended,1);const ctl=new AbortController();let rejected=false;try{await prepareGraphicsBuild(builder(),ctl.signal,async()=>ctl.abort());}catch{rejected=true;}eq(rejected,true);eq(ended,2);let error=false;try{await prepareGraphicsBuild(builder(),null,async()=>{throw Error('yield failure');});}catch{error=true;}eq(error,true);eq(ended,3);await prepareEnvironmentTextures(null,'unrelated',{},null,async()=>{throw Error('unrelated scene must not prepare');});console.log('Cooperative texture preparation: cancellation, completion and scene scope PASS');}
+
+{const {stageTexture,buildStageTexture,prepareGraphicsBuild,prepareEnvironmentTextures,stageTextureMemory}=await import('../web/engine.js');
+const paint=(d,i,x,y)=>{d[i]=x*255;d[i+1]=y*255;d[i+2]=(x+y)*127;d[i+3]=255;};
+const c=new Canvas(128,96).getContext('2d'),eq=(a,b)=>{if(!Object.is(a,b))throw Error('cooperative raster mismatch');};
+const old=stageTexture(c,'coop-reference',128,96,paint);let ticks=0;const next=await prepareGraphicsBuild(buildStageTexture(c,'coop-new',128,96,paint,8),null,async()=>{ticks++;});
+eq(ticks,11);const x=old.getContext('2d').getImageData(0,0,128,96).data,y=next.getContext('2d').getImageData(0,0,128,96).data;for(let i=0;i<x.length;i++)eq(x[i],y[i]);
+eq(stageTexture(c,'coop-new',128,96,()=>{throw Error('unexpected cache miss');}),next);
+const ctl=new AbortController(),before=stageTextureMemory();let cancelled=false;try{await prepareGraphicsBuild(buildStageTexture(c,'coop-cancel',64,64,paint,8),ctl.signal,async()=>ctl.abort());}catch{cancelled=true;}eq(cancelled,true);eq(stageTextureMemory().entries,before.entries);eq(stageTextureMemory().bytes,before.bytes);
+for(const [scene,key,w,h,expected] of [['moonlitResonance','moonlit-art.webp',320,320,0],['stormHaze','storm-art.webp',400,264,4],['mysticCandle','mystic-weather.webp',384,256,16]]){const art=new Canvas(w,h);art.getContext('2d').fillRect(0,0,w,h);let count=0;await prepareEnvironmentTextures(c,scene,{[key]:art},null,async()=>{count++;});eq(count,expected);await prepareEnvironmentTextures(c,scene,{[key]:art},null,async()=>{throw Error('unexpected cache miss');});}
+console.log('Cooperative cached raster and three scene preparations PASS');}
