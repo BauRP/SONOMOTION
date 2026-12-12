@@ -34,6 +34,7 @@ on:
       - 'desktop/**'
       - 'installer/**'
       - 'tests/**'
+      - 'references/technical-library/project-examples/**'
       - 'release_checks/**'
       - '.github/workflows/windows.yml'
       - '.github/workflows/social-art.yml'
@@ -175,6 +176,11 @@ jobs:
           node tests/test_film_dolls.mjs
           node tests/test_stage_pigment.mjs
           node tests/test_layers.mjs
+      - name: Reference library acceptance (WebGL and Worker)
+        run: |
+          node references/technical-library/project-examples/test-reference-laboratory.mjs
+          node references/technical-library/project-examples/test-reference-laboratory-acceptance.mjs
+          node tests/test_reference_native.mjs
       - name: Real MP4 and browser workflow
         run: |
           node tests/test_export.mjs

@@ -104,3 +104,5 @@
 - [REFERENCE-LABORATORY.md](REFERENCE-LABORATORY.md): D03/D09/D10 — самостоятельная GLSL/Canvas/optimization лаборатория, запуск через локальный HTTP, 32491 утверждение V8 PASS (mock); 75%, нативная приёмка отдельно.
 
 - [Расширенная приёмка лаборатории](test-reference-laboratory-acceptance.mjs) — пять режимов, справочные оптимизации. Нативные GPU/Worker отдельно.
+
+- [Нативная проверка шейдеров и Worker](native-reference-acceptance.mjs), запуск из корня: node tests/test_reference_native.mjs. Результат отдельно от справочных тестов.

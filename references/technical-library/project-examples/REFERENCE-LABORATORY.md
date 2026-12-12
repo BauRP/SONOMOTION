@@ -9,3 +9,6 @@
 
 ## Расширенная приёмка 12.12.2026
 Reference laboratory expanded acceptance: 173500 assertions PASS; Shader, demo and optimization laboratory: 32491 assertions PASS. Изолированный V8, имитация Canvas и worker-протокола. Пять режимов, четыре формата, независимость данных, восстановление состояния Canvas; независимые модели LRU, слоты, области, очереди, шаг и worker-протокол. Исправлены фон, параметры воды по умолчанию и предел бюджета LRU. D09 100% в справочном объёме; D03/D10 75% до нативной проверки. Запуск: node references/technical-library/project-examples/test-reference-laboratory-acceptance.mjs.
+
+## Нативная автоматическая приёмка
+Команда node tests/test_reference_native.mjs использует существующий Playwright/Chromium. Проверка пяти GLSL-режимов через реальные readPixels (допуск 3/255), ошибок GL и освобождения; реальный модульный Worker с передачей буфера, до 65536 значений, ошибочным запросом и восстановлением. Отдельные результаты WebGL/Worker; FAIL не превращается в PASS. Добавлено в checks перед Windows-установщиком. В текущей локальной среде WebGL недоступен и browser Worker не запустился, нативный результат ожидается от CI; D03/D10 остаются 75%. Не замер FPS и не проверка UHD 630.
