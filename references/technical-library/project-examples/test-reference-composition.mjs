@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {materialLight,shadowPCF,waterOptics,toneBloom,particleAlpha,boundedCache,scratchPool,visibleBounds,lodSize,orderedBatches,fixedSample,prepareQueue,workerJob} from './reference-composition-kit.mjs';
+import {demoFrame,drawDemo} from './reference-demo.mjs';
+let n=0;const ok=v=>{assert(v);n++},near=(a,b)=>Math.abs(a-b)<1e-9;
+for(const x of [0,.2,.5,1])for(const y of [0,.25,.7,1])for(const z of [0,.3,.9,1]){const a=[x,y,z],b=[z,x,y];for(const m of [0,.5,1])for(const r of [0,.3,1]){ok(materialLight(a,m,r,0,1).every(v=>v===0));ok(materialLight(a,m,r,1,.8).every(v=>v>=0&&v<=1));}for(const ior of [1,1.333,1.5,3]){ok(waterOptics(a,b,0,ior).every((v,i)=>near(v,a[i])));const f=((ior-1)/(ior+1))**2;ok(waterOptics(a,b,1,ior).every((v,i)=>near(v,a[i]*f+b[i]*(1-f))));}ok(toneBloom(a,b,0).every(v=>v===0));const gray=toneBloom(a,b,1,0);ok(gray.every(v=>near(v,gray[0])));ok(near(particleAlpha(x,y,z),particleAlpha(1-x,1-y,z)));}
+ok(shadowPCF([0,.25,.5,.75,1],.5)===.6);ok(shadowPCF([0,.25,.5,.75,1],.5,.25)===.8);ok(particleAlpha(.5,.5,.7)===.7);
+for(const limit of [1,2,8]){const c=boundedCache(limit);let built=0;for(let i=0;i<100;i++){const v=c.get(i,()=>++built);ok(c.get(i,()=>-1)===v&&c.size<=limit);}ok(built===100);c.clear();ok(c.size===0);}
+const pool=scratchPool(16,2);pool.use(a=>{a.fill(7);pool.use(b=>{ok(a!==b&&b.every(v=>v===0));});ok(a.every(v=>v===7));});assert.throws(()=>pool.use(()=>{throw Error('test')}));n++;pool.use(a=>ok(a.every(v=>v===0)));ok(pool.size<=2);
+for(let i=-20;i<=20;i++)for(let pad=0;pad<4;pad++){const a=[i,i,8,9],b=[0,0,20,20],q=visibleBounds(a,b,pad);if(q)ok(q[0]>=0&&q[1]>=0&&q[0]+q[2]<=20&&q[1]+q[3]<=20&&q[2]>0&&q[3]>0);else ok(i+8+pad<=0||i-pad>=20||i+9+pad<=0);}
+ok(lodSize(9,0)===0&&lodSize(9,1)===1&&lodSize(24,2)===2&&lodSize(24,1)===1);const items=[1,1,2,1,3,3];ok(JSON.stringify(orderedBatches(items,v=>v).flatMap(q=>q.items))===JSON.stringify(items));ok(orderedBatches(items,v=>v).length===4);
+for(let i=-100;i<=100;i++)for(const hz of [1,30,60,240]){const t=i/13,q=fixedSample(t,hz,x=>[x,2*x+3]);ok(near(q[0],t)&&near(q[1],2*t+3));}
+const seen=[],signal={aborted:false},queue=prepareQueue([1,2,3,4,5],2,v=>seen.push(v),signal);ok(queue.step().index===2);signal.aborted=true;ok(queue.step().cancelled&&seen.length===2);
+const a=Float64Array.of(1,2,-3),r=workerJob({id:1,values:a,gain:2});ok(r.id===1&&r.result.buffer!==a.buffer&&r.result[2]===-6&&a[2]===-3);
+for(let i=-20;i<=20;i++){const bands=Array.from({length:64},(_,j)=>(1+Math.sin(i+j))/2),a=demoFrame(i/3,bands),b=demoFrame(i/3,bands);ok(JSON.stringify(a)===JSON.stringify(b)&&a.air.values.length===162&&a.bars.length===64&&a.particles.length===48&&a.wave.every(Number.isFinite));let saves=0,draws=0;const ctx={save(){saves++},restore(){saves--},fillRect(...v){ok(v.every(Number.isFinite));draws++},beginPath(){},moveTo(...v){ok(v.every(Number.isFinite))},lineTo(...v){ok(v.every(Number.isFinite))},stroke(){}};drawDemo(ctx,320,180,a);ok(saves===0&&draws>100);}
+console.log('Reference composition: '+n+' assertions PASS');

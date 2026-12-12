@@ -98,3 +98,5 @@
 ## Поля эффектов и физические модели
 - [EFFECT-FIELD-KIT](EFFECT-FIELD-KIT.md): 86 режимов; расширенная приёмка F79/F83, первичная F64–F71 (9402747 утверждений V8 PASS общего теста).
 - [PHYSICS-REFERENCE-KIT](PHYSICS-REFERENCE-KIT.md): четыре численные модели (36679 утверждений V8 PASS). Расширенная приёмка D01 отдельно.
+
+- [REFERENCE-COMPOSITION-KIT.md](REFERENCE-COMPOSITION-KIT.md): D03/D09/D10 — CPU-модели, оптимизация, составной Canvas-демо; 13845 утверждений V8 PASS, полные комплекты остаются. F64–F71/D01 расширенная приёмка 1523192 утверждения PASS.
