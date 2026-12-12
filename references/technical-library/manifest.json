@@ -6506,7 +6506,8 @@
           false
         ],
         "readinessEvidence": "web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен.",
-        "readinessRemaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
+        "readinessRemaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память.",
+        "runtimeEvidence": "O10: selected snowForest/darkWaters use the exact existing texture builders before first render, with cooperative yields every 12 snow sprites / 8 water rows, cancellation and synchronous fallback; no all-scene preload. DarkWaters also prepares two fog textures and the selected boat mirror. 4210700 exact pixel-byte/cache/cancel assertions V8 PASS with memory-backed ImageData; engine/app body syntax PASS; full native timing not measured."
       }
     ],
     "cycleCodeBytes": 181162,
@@ -6524,14 +6525,14 @@
       "O09",
       "O10"
     ],
-    "lastCycle": "web/engine.js: visitDarkWatersBars и visitSnowForestBars — по 64 временных объекта и массиву спектра исключены из отрисовки каждой сцены; исходные публичные функции, формулы и последовательность рисования сохранены. 308162 точных сравнений/проверок V8 PASS; нативный FPS не измерен.",
+    "lastCycle": "O10: selected snowForest/darkWaters use the exact existing texture builders before first render, with cooperative yields every 12 snow sprites / 8 water rows, cancellation and synchronous fallback; no all-scene preload. DarkWaters also prepares two fog textures and the selected boat mirror. 4210700 exact pixel-byte/cache/cancel assertions V8 PASS with memory-backed ImageData; engine/app body syntax PASS; full native timing not measured.",
     "readinessPercent": 25,
     "readinessDefinition": "4 равных последовательных этапа внедрения, материалы не начисляют баллы; см. readiness."
   },
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-12",
-    "baseCommit": "5f6bd795a6ab881377660bd9855f2b2d1d7bdb83",
+    "baseCommit": "84d90a65773bafb5b361a6397bc1251478a7d50f",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6837,7 +6838,7 @@
           "../human-animation/cmu/82_01.bvh",
           "../human-animation/cmu/76_04.bvh"
         ],
-        "remaining": "Руки/пальцы, мимика и ракурсы. CMU официально уточняет, что движения пальцев/большого пальца не захватываются (https://mocap.cs.cmu.edu/); ACCAD имеет оборудование Faceware, но разрешённые требуемые файлы не найдены. Без новых файлов; Mixamo исключён. ACCAD публикует описание Hand Engine/iPhone face capture, но требуемые доступные записи не подтверждены; KIT #3794/#3795 указывает на необходимость повторной калибровки рук. Новых разрешённых файлов нет. Проверены официальные страницы ACCAD Open Motion и Inviting Motion, KIT public grasp datasets / FAQ, CMU terms: подтверждённых новых файлов кистей/пальцев, мимики и ракурсов нет."
+        "remaining": "Руки/пальцы, мимика и ракурсы. CMU официально уточняет, что движения пальцев/большого пальца не захватываются (https://mocap.cs.cmu.edu/); ACCAD имеет оборудование Faceware, но разрешённые требуемые файлы не найдены. Без новых файлов; Mixamo исключён. ACCAD публикует описание Hand Engine/iPhone face capture, но требуемые доступные записи не подтверждены; KIT #3794/#3795 указывает на необходимость повторной калибровки рук. Новых разрешённых файлов нет. Проверены официальные страницы ACCAD Open Motion и Inviting Motion, KIT public grasp datasets / FAQ, CMU terms: подтверждённых новых файлов кистей/пальцев, мимики и ракурсов нет. 12.12: повторная сверка официальных ACCAD MoCap System and Data, KIT FAQ/motion 3390, CMU: запись glove.csv указана, но фактическое получение и право публикации не подтверждены; внешние файлы не добавлены."
       },
       {
         "id": "D06",
@@ -9211,7 +9212,8 @@
         "points": 1,
         "percent": 25,
         "evidence": [
-          "web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен."
+          "web/app.js: prepareStageTextures (848), prepareWalkActors/prepareCyanCrowdTextures/prepareVinylTextures (877–879): предварительная подготовка выбранных сцен.",
+          "O10: selected snowForest/darkWaters use the exact existing texture builders before first render, with cooperative yields every 12 snow sprites / 8 water rows, cancellation and synchronous fallback; no all-scene preload. DarkWaters also prepares two fog textures and the selected boat mirror. 4210700 exact pixel-byte/cache/cancel assertions V8 PASS with memory-backed ImageData; engine/app body syntax PASS; full native timing not measured."
         ],
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }

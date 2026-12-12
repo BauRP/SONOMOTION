@@ -9066,7 +9066,25 @@ let snowForestFlakeAtlas=null;
 export function snowForestAtlasGeometry(){
  return {cellW:80,cellH:64,cols:21,rows:20,anchorX:54,anchorY:18,scale:2};
 }
-function snowForestSpriteAtlas(c){
+// The same builders serve preview/export fallback and cooperative asset preparation.
+function finishGraphicsBuild(builder){let step;do{step=builder.next();}while(!step.done);return step.value;}
+export async function prepareGraphicsBuild(builder,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ try{for(;;){if(signal?.aborted)throw Error('Подготовка визуализации отменена');const step=builder.next();if(step.done)return step.value;await yieldFrame();}}finally{builder.return();}
+}
+export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ const check=()=>{if(signal?.aborted)throw Error('Подготовка визуализации отменена');};
+ check();
+ if(scene==='snowForest'){await prepareGraphicsBuild(buildSnowForestSpriteAtlas(c),signal,yieldFrame);}
+ else if(scene==='darkWaters'){
+  await prepareGraphicsBuild(buildDarkWatersWaterTexture(c),signal,yieldFrame);
+  const photo=images?.['dark-boat.webp'];
+  for(const job of [()=>darkWatersFogTexture(c,0),()=>darkWatersFogTexture(c,1),()=>darkWatersMirrorTexture(c,photo&&photo.width>0&&photo.height>0?photo:darkWatersBoatTexture(c))]){
+   check();job();await yieldFrame();
+  }
+ }
+ check();
+}
+function* buildSnowForestSpriteAtlas(c){
  if(snowForestFlakeAtlas)return snowForestFlakeAtlas;
  const a=snowForestAtlasGeometry(),{cellW,cellH,cols,rows,anchorX,anchorY,scale}=a;
  const atlas=stageCanvas(c,cellW*cols,cellH*rows),g=atlas.getContext('2d'),scratch=stageCanvas(c,cellW,cellH),q=scratch.getContext('2d');
@@ -9087,9 +9105,12 @@ function snowForestSpriteAtlas(c){
    }
   }finally{q.restore();}
   g.drawImage(scratch,(i%cols)*cellW,Math.floor(i/cols)*cellH);
+  if((i+1)%12===0)yield;
  }
+ if(snowForestFlakeAtlas)return snowForestFlakeAtlas;
  snowForestFlakeAtlas={im:atlas,...a};return snowForestFlakeAtlas;
 }
+function snowForestSpriteAtlas(c){return finishGraphicsBuild(buildSnowForestSpriteAtlas(c));}
 function snowForest(c,w,h,s,t,m){
  const l=snowForestLayout(w,h),u=l.u,bg=snowForestBackground(c,w,h);c.drawImage(bg.im,0,0,w,h);
  const atlas=snowForestSpriteAtlas(c),factor=u/720/atlas.scale;
@@ -9404,16 +9425,19 @@ export function darkWatersHeight(x,z){
  return .38*Math.sin(8*b+2*a+2.4*Math.sin(3*a+2*b))+.25*Math.sin(13*b-3*a+1.7*Math.sin(2*a-b))+.17*Math.sin(19*b+5*a+1.15*Math.sin(4*a+2*b))+.10*Math.sin(28*b-8*a+.6*Math.sin(5*a-b))+.065*Math.sin(43*b+13*a)+.035*Math.sin(57*b-17*a);
 }
 let darkWatersWaterTile=null;
-function darkWatersWaterTexture(c){
+function* buildDarkWatersWaterTexture(c){
  if(darkWatersWaterTile)return darkWatersWaterTile;
  const im=stageCanvas(c,1024,514),g=im.getContext('2d'),id=g.createImageData(1024,514),d=id.data;
- for(let j=0;j<514;j++)for(let i=0;i<1024;i++){
+ for(let j=0;j<514;j++){for(let i=0;i<1024;i++){
  const x=i/1024,z=j/512,h0=darkWatersHeight(x,z),dx=(darkWatersHeight(x+.0015,z)-darkWatersHeight(x-.0015,z))/.003,dz=(darkWatersHeight(x,z+.0015)-darkWatersHeight(x,z-.0015))/.003;
  const normal=dz*.82+dx*.42,shine=Math.pow(clamp((normal+18)/102),2.3),crest=Math.pow(clamp((h0+.47)*.96),3),shadow=clamp(.48+h0*.31-normal*.0015),rough=.5+.5*Math.sin(TAU*(29*x+17*z)+1.5*Math.sin(TAU*(7*x-5*z)));
  const shade=clamp(.075+.25*shadow+.64*shine+.10*crest+.035*rough,0,1),k=(j*1024+i)*4;
  d[k]=7+Math.round(75*shade);d[k+1]=12+Math.round(98*shade);d[k+2]=19+Math.round(122*shade);d[k+3]=255;
- }g.putImageData(id,0,0);darkWatersWaterTile=im;return im;
+ }if((j+1)%8===0)yield;}
+ if(darkWatersWaterTile)return darkWatersWaterTile;
+ g.putImageData(id,0,0);darkWatersWaterTile=im;return im;
 }
+function darkWatersWaterTexture(c){return finishGraphicsBuild(buildDarkWatersWaterTexture(c));}
 export function darkWatersRows(w,h,t){
  const hy=darkWatersLayout(w,h).hy,d=h-hy,n=240,mod=(v,m)=>((v%m)+m)%m,out=[];
  for(let i=0;i<n;i++){
