@@ -1,6 +1,29 @@
 # Актуальная готовность 13 направлений — 12.12.2026
 
-**Все 13 направлений 91,9% (397/432), +0 п.п.; библиотека №1–12 98,7% (387/392), 95 принятые группы; №13 25%, полное внедрение 0/10. Первичный охват 108/108, 262 технических исходника, новых внешних загрузок 0.**
+**Все 13 направлений 92,4% (399/432), +0,5 п.п.; библиотека №1–12 99,2% (389/392), 97 принятых групп; №13 25%, полное внедрение 0/10. 108/108 первичный охват, 262 исходника, новых загрузок 0.**
+
+## 12.12.2026 — нативная приёмка D03/D10 и оптимизация HUD/Radio
+
+- Все 13 направлений 92,4% (399/432), +0,5 п.п.; библиотека №1–12 99,2% (389/392), 97 принятых групп; №13 25%, полное внедрение 0/10. 108/108 первичный охват, 262 исходника, новых загрузок 0.
+- D03/D10 75→100%: Windows CI №647 (48922421088), checks 150464622020, реальный WebGL 1303 и Worker 65611 утверждений PASS; установщик success. D09 сохранён; справочная библиотека, не внедрение всех эффектов в приложение.
+- №13 O02/O09: hudSlopeCellInk использует ограниченный пул Float64Array (до двух, до 4096 значений), без массивов геометрии клеток; radioLocalConeInk и radioConeSurfaceInk рисуют непосредственно из спектра/геометрии диафрагмы, без промежуточных объектов. 77861 точных сравнений команд Canvas V8 PASS с имитацией спектра; синтаксис тела движка PASS; штатная регрессия с реальным спектром добавлена. FPS и полный метод не подтверждены.
+- D05 25%: ACCAD (https://accad.osu.edu/research/motion-lab/mocap-system-and-data) описывает Hand Engine и захват лица, но новые разрешённые записи не подтверждены; KIT #3794/#3795 предупреждает о повторной калибровке кистей. Новых файлов 0, Mixamo исключён. «Один среди толпы», музыка, дизайн и закрытые направления не изменены. База b8429f8; новый CI отдельно, установщик последним. Далее D05 и №13. Ещё не всё сделано.
+
+| № | Направление | Сейчас | Прирост п.п. |
+|---:|---|---:|---:|
+| 2 | Музыка и эквалайзеры | 100,0% | 0 |
+| 3 | Огонь, электричество и энергия | 100,0% | 0 |
+| 4 | Дым, воздух и погода | 100,0% | 0 |
+| 5 | Вода, лёд, жидкости и краски | 100,0% | 0 |
+| 6 | Свет, тени, отражения и цвет | 100,0% | 0 |
+| 7 | Частицы и абстрактная графика | 100,0% | 0 |
+| 8 | Люди, животные и природа | 100,0% | 0 |
+| 9 | Материалы и 3D-объекты | 100,0% | 0 |
+| 10 | Окружение, транспорт и космос | 100,0% | 0 |
+| 11 | Камера, стилизация и переходы | 100,0% | 0 |
+| 12 | Дополнительные тематические группы | 100,0% | 0 |
+| 1 | Десять основных направлений | 92,5% | +5,0 |
+| 13 | Улучшение графики и оптимизация | 25,0% | 0 |
 
 ## 12.12.2026 — HUD/Miami и автоматическая нативная приёмка библиотеки
 
@@ -600,7 +623,7 @@
 
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
-| 1 | Десять основных направлений | 25/40 | 62,5% | +2,5 п.п. |
+| 1 | Десять основных направлений | 37/40 | 92,5% | +5,0 п.п. |
 | 2 | Музыка и эквалайзеры | 24/24 | 100,0% | +0,0 п.п. |
 | 3 | Огонь, электричество и энергия | 24/24 | 100,0% | +0,0 п.п. |
 | 4 | Дым, воздух и погода | 24/24 | 100,0% | +0,0 п.п. |
@@ -646,14 +669,14 @@
 |---|---|---:|---:|---|
 | D01 | Физические модели | 4/4 | 100% | [Самостоятельный комплект](project-examples/PHYSICS-REFERENCE-KIT.md); [приёмка](project-examples/test-field-physics-acceptance.mjs) |
 | D02 | Готовые системы анимации | 4/4 | 100% | [Полная приёмка](project-examples/test-timeline-acceptance.mjs) |
-| D03 | Шейдеры | 3/4 | 75% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md) |
+| D03 | Шейдеры | 4/4 | 100% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md); CI №647 WebGL PASS |
 | D04 | Системы освещения | 4/4 | 100% | [Полная приёмка](project-examples/test-lighting-acceptance.mjs) |
 | D05 | Записи реальных движений человека | 1/4 | 25% | [CMU manifest](../human-animation/manifest.json): ходьба, бег, позы, танцы; остаются руки/пальцы, мимика, ракурсы |
 | D06 | Скелетная анимация | 4/4 | 100% | [Полная приёмка](project-examples/test-skeleton-acceptance.mjs) |
 | D07 | Математические формулы движения | 4/4 | 100% | [Полная приёмка](project-examples/test-math-acceptance.mjs) |
 | D08 | Процедурная генерация | 4/4 | 100% | [Самостоятельный комплект](project-examples/PROCEDURAL-KIT.md) |
 | D09 | Демонстрационные проекты | 4/4 | 100% | [Расширенная приёмка](project-examples/test-reference-laboratory-acceptance.mjs) |
-| D10 | Оптимизация графики | 3/4 | 75% | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js), [cacheAsTextureMixin.ts](optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts), [Pool.ts](optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts), [BufferAttribute.js](optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js), [FilterSystem.ts](optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts), [Culler.ts](optimization/04-culling-lod/pixijs/src/culling/Culler.ts), [Batcher.ts](optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts), [ParticleBuffer.ts](optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts), [Runner.js](optimization/07-fixed-timestep/matter-js/src/core/Runner.js), [webgl_worker_offscreencanvas.html](optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html), [PrepareQueue.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts), [PrepareSystem.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md) |
+| D10 | Оптимизация графики | 4/4 | 100% | [webgl_instancing_performance.html](optimization/instancing/three-js/examples/webgl_instancing_performance.html), [Octree.js](optimization/spatial-index/three-js/examples/jsm/math/Octree.js), [LOD.js](optimization/three-js/src/objects/LOD.js), [Frustum.js](optimization/three-js/src/math/Frustum.js), [cacheAsTextureMixin.ts](optimization/01-cache/pixijs/src/scene/container/container-mixins/cacheAsTextureMixin.ts), [Pool.ts](optimization/02-object-pool/pixijs/src/utils/pool/Pool.ts), [BufferAttribute.js](optimization/09-typed-arrays/three-js/src/core/BufferAttribute.js), [FilterSystem.ts](optimization/06-local-effects/pixijs/src/filters/FilterSystem.ts), [Culler.ts](optimization/04-culling-lod/pixijs/src/culling/Culler.ts), [Batcher.ts](optimization/05-batching/pixijs/src/rendering/batcher/shared/Batcher.ts), [ParticleBuffer.ts](optimization/05-batching/pixijs/src/scene/particle-container/shared/ParticleBuffer.ts), [Runner.js](optimization/07-fixed-timestep/matter-js/src/core/Runner.js), [webgl_worker_offscreencanvas.html](optimization/08-workers/three-js/examples/webgl_worker_offscreencanvas.html), [PrepareQueue.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareQueue.ts), [PrepareSystem.ts](optimization/10-prewarming/pixijs/src/prepare/PrepareSystem.ts); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md); CI №647 Worker PASS |
 | F01 | Спектры | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F02 | Звуковые волны | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |
 | F03 | Реакция на удар | 4/4 | 100% | [Полная приёмка](project-examples/test-kit-acceptance.mjs) |

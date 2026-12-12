@@ -6531,7 +6531,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-12",
-    "baseCommit": "6b9323cebf098bb33fb472d6c339953ff967c95a",
+    "baseCommit": "b8429f8b4f7aff1bd09c87eb4612a22427348b89",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6547,10 +6547,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 387,
+      "passed": 389,
       "total": 392,
-      "percent": 98.7,
-      "completeGroups": 95
+      "percent": 99.2,
+      "completeGroups": 97
     },
     "optimization": {
       "groups": 10,
@@ -6561,20 +6561,20 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 397,
+      "passed": 399,
       "total": 432,
-      "percent": 91.9,
-      "completeGroups": 95
+      "percent": 92.4,
+      "completeGroups": 97
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 35,
+        "passed": 37,
         "total": 40,
-        "percent": 87.5,
-        "completeGroups": 7
+        "percent": 92.5,
+        "completeGroups": 9
       },
       {
         "number": 2,
@@ -6753,10 +6753,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js",
           "shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js",
@@ -6778,9 +6778,10 @@
           "project-examples/REFERENCE-LABORATORY.md",
           "project-examples/test-reference-laboratory-acceptance.mjs",
           "project-examples/native-reference-acceptance.mjs",
-          "../../tests/test_reference_native.mjs"
+          "../../tests/test_reference_native.mjs",
+          "Windows CI 48922421088 / checks 150464622020: WebGL 1303, Worker 65611 assertions PASS; reference kit only."
         ],
-        "remaining": "Нативная компиляция GLSL и сравнение растров: добавлена обязательная проверка Chromium CI; локально WebGL недоступен, результат CI ещё не подтверждён."
+        "remaining": ""
       },
       {
         "id": "D04",
@@ -6836,7 +6837,7 @@
           "../human-animation/cmu/82_01.bvh",
           "../human-animation/cmu/76_04.bvh"
         ],
-        "remaining": "Руки/пальцы, мимика и ракурсы. CMU официально уточняет, что движения пальцев/большого пальца не захватываются (https://mocap.cs.cmu.edu/); ACCAD имеет оборудование Faceware, но разрешённые требуемые файлы не найдены. Без новых файлов; Mixamo исключён."
+        "remaining": "Руки/пальцы, мимика и ракурсы. CMU официально уточняет, что движения пальцев/большого пальца не захватываются (https://mocap.cs.cmu.edu/); ACCAD имеет оборудование Faceware, но разрешённые требуемые файлы не найдены. Без новых файлов; Mixamo исключён. ACCAD публикует описание Hand Engine/iPhone face capture, но требуемые доступные записи не подтверждены; KIT #3794/#3795 указывает на необходимость повторной калибровки рук. Новых разрешённых файлов нет."
       },
       {
         "id": "D06",
@@ -6962,10 +6963,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "optimization/instancing/three-js/examples/webgl_instancing_performance.html",
           "optimization/spatial-index/three-js/examples/jsm/math/Octree.js",
@@ -6992,9 +6993,10 @@
           "project-examples/REFERENCE-LABORATORY.md",
           "project-examples/test-reference-laboratory-acceptance.mjs",
           "project-examples/native-reference-acceptance.mjs",
-          "../../tests/test_reference_native.mjs"
+          "../../tests/test_reference_native.mjs",
+          "Windows CI 48922421088 / checks 150464622020: WebGL 1303, Worker 65611 assertions PASS; reference kit only."
         ],
-        "remaining": "Нативный модульный Worker и ограничения: добавлена проверка Chromium CI; локальный запуск browser Worker недоступен, расширенная справочная приёмка PASS."
+        "remaining": ""
       },
       {
         "id": "F01",
@@ -9037,7 +9039,8 @@
           "web/engine.js: visitRadioDisplayScale без временных объектов шкалы, 52168 точных утверждений V8 PASS; нативный FPS отдельно.",
           "web/engine.js: visitHudCrestSurface, visitHudIsolatedCrest, withCassetteCoreGeometry — без промежуточной геометрии HUD и объектов/массивов кассеты; 4800 старых/новых сравнений Canvas и геометрии V8 PASS; FPS не измерен.",
           "O02/O09: HUD rib rendering no temporary geometry arrays; cassette glass spectrum no per-bar temporary objects; 140191 exact old/new mock Canvas command assertions PASS; engine syntax PASS; real spectrum regression added, native FPS not measured.",
-          "O02/O09: HUD measured crest and diagonals directly consume borrowed spectrum and original mesh; Miami core uses bounded two-buffer Float64Array pool, no per-bar geometry objects. 160590 exact old/new mock Canvas command assertions PASS (mock spectrum); engine body syntax PASS; production spectrum regression added; native FPS not measured."
+          "O02/O09: HUD measured crest and diagonals directly consume borrowed spectrum and original mesh; Miami core uses bounded two-buffer Float64Array pool, no per-bar geometry objects. 160590 exact old/new mock Canvas command assertions PASS (mock spectrum); engine body syntax PASS; production spectrum regression added; native FPS not measured.",
+          "O02/O09: HUD slope cells use bounded borrowed Float64Array (max two retained, <=4096 values) and original mesh; radio local cone and surface draw directly from spectrum and diaphragm, preserving order and formulas. 77861 exact mock Canvas command assertions PASS; engine body syntax PASS; production regression added; native FPS not measured."
         ],
         "remaining": "Повторное использование самих записей частиц, жизненный цикл, сброс, границы и проверки. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9186,7 +9189,8 @@
           "web/engine.js: visitRadioDisplayScale без временных объектов шкалы, 52168 точных утверждений V8 PASS; нативный FPS отдельно.",
           "web/engine.js: visitHudCrestSurface, visitHudIsolatedCrest, withCassetteCoreGeometry — без промежуточной геометрии HUD и объектов/массивов кассеты; 4800 старых/новых сравнений Canvas и геометрии V8 PASS; FPS не измерен.",
           "O02/O09: HUD rib rendering no temporary geometry arrays; cassette glass spectrum no per-bar temporary objects; 140191 exact old/new mock Canvas command assertions PASS; engine syntax PASS; real spectrum regression added, native FPS not measured.",
-          "O02/O09: HUD measured crest and diagonals directly consume borrowed spectrum and original mesh; Miami core uses bounded two-buffer Float64Array pool, no per-bar geometry objects. 160590 exact old/new mock Canvas command assertions PASS (mock spectrum); engine body syntax PASS; production spectrum regression added; native FPS not measured."
+          "O02/O09: HUD measured crest and diagonals directly consume borrowed spectrum and original mesh; Miami core uses bounded two-buffer Float64Array pool, no per-bar geometry objects. 160590 exact old/new mock Canvas command assertions PASS (mock spectrum); engine body syntax PASS; production spectrum regression added; native FPS not measured.",
+          "O02/O09: HUD slope cells use bounded borrowed Float64Array (max two retained, <=4096 values) and original mesh; radio local cone and surface draw directly from spectrum and diaphragm, preserving order and formulas. 77861 exact mock Canvas command assertions PASS; engine body syntax PASS; production regression added; native FPS not measured."
         ],
         "remaining": "Адаптировать числовые массивы к подходящим массовым объектам, проверить точность и память. Дополнительно: scoped спектр воды Sunset, стоечных индикаторов Club и пальм Miami; полный метод не закрыт. Дополнительно: scoped спектр деревьев, облаков и воды Sunset; полный метод не закрыт. Дополнительно: scoped спектр окон города, панели HUD, наушников Cassette и прожекторов/портов Club; полный метод не закрыт."
       },
@@ -9208,7 +9212,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0,
+    "cycleIncrementPercentagePoints": 0.5,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
@@ -18173,9 +18177,13 @@
         "D03",
         "D10"
       ],
-      "status": "pending CI",
+      "status": "PASS",
       "environment": "Playwright Chromium / SwiftShader; local WebGL and browser Worker unavailable",
-      "test": "../../tests/test_reference_native.mjs"
+      "test": "../../tests/test_reference_native.mjs",
+      "run": 48922421088,
+      "job": 150464622020,
+      "webglAssertions": 1303,
+      "workerAssertions": 65611
     }
   }
 }
