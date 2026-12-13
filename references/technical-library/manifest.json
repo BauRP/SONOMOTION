@@ -6512,7 +6512,7 @@
     ],
     "cycleCodeBytes": 181162,
     "cycleTotalBytes": 183346,
-    "policy": "При каждом «продолжай работу по всем направлениям» вести №13 параллельно остальным открытым направлениям, внедрять применимые способы в существующий движок в рамках согласованного цикла; не автоматически активировать все технологии в каждой сцене, не переписывать движок. Если указана одна конкретная задача, соблюдать её границы. Без новой графики/звуков/зависимостей.",
+    "policy": "При каждом «продолжай работу по всем направлениям» вести №13 параллельно остальным открытым направлениям, внедрять применимые способы в существующий движок в рамках согласованного цикла; не автоматически активировать все технологии в каждой сцене, не переписывать движок. Если указана одна конкретная задача, соблюдать её границы. Без новой графики/звуков/зависимостей. 13.12.2026: по прямому поручению владельца №13 временно приостановлено до нового распоряжения; только №1/D05.",
     "partialImplementedMethods": [
       "O01",
       "O02",
@@ -6838,9 +6838,11 @@
           "../human-animation/cmu/82_01.bvh",
           "../human-animation/cmu/76_04.bvh",
           "ACCAD Open Motion CC BY 3.0, CMU uncaptured finger joints, KIT motion #3796/FAQ checked; missing permitted finger/face/view files not acquired. No Mixamo.",
-          "KIT dataset #3770 lists glove recordings and 16 protected files; FAQ requires account, API disabled. ACCAD and CMU checked; no new permitted files acquired."
+          "KIT dataset #3770 lists glove recordings and 16 protected files; FAQ requires account, API disabled. ACCAD and CMU checked; no new permitted files acquired.",
+          "../human-animation/dfki/full-capture.json",
+          "../human-animation/pose2sim/manifest.json"
         ],
-        "remaining": "Руки/пальцы, мимика и ракурсы. CMU официально уточняет, что движения пальцев/большого пальца не захватываются (https://mocap.cs.cmu.edu/); ACCAD имеет оборудование Faceware, но разрешённые требуемые файлы не найдены. Без новых файлов; Mixamo исключён. ACCAD публикует описание Hand Engine/iPhone face capture, но требуемые доступные записи не подтверждены; KIT #3794/#3795 указывает на необходимость повторной калибровки рук. Новых разрешённых файлов нет. Проверены официальные страницы ACCAD Open Motion и Inviting Motion, KIT public grasp datasets / FAQ, CMU terms: подтверждённых новых файлов кистей/пальцев, мимики и ракурсов нет. 12.12: повторная сверка официальных ACCAD MoCap System and Data, KIT FAQ/motion 3390, CMU: запись glove.csv указана, но фактическое получение и право публикации не подтверждены; внешние файлы не добавлены."
+        "remaining": "Получены полная исходная запись DFKI 6000 кадров с маркировкой 527 пропусков и три бесшумных видео Pose2Sim одного упражнения. Остаётся подтверждённая реальная мимика и полный согласованный комплект. Mixamo исключён."
       },
       {
         "id": "D06",

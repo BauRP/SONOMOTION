@@ -1,5 +1,10 @@
 # Актуальная готовность 13 направлений — 12.12.2026
 
+## 13.12.2026 — №13 временно на паузе, только D05
+
+- №13 25%, не продолжать до нового распоряжения. D05: полный DFKI 6000 кадров, 5473 пригодных (18 интервалов), 527 пропусков, 72730 адресных проверок PASS V8; три оригинальных бесшумных видео Pose2Sim одного упражнения, по 100 кадров, калибровка и лицензия сохранены. [DFKI](../human-animation/dfki/full-capture.json), [Pose2Sim](../human-animation/pose2sim/manifest.json). Мимика остаётся; D05 25%, №1 92,5%, общая шкала 399/432. Полный исходник кисти 600/6000→6000/6000, +90 п.п.; выбранные ракурсы 0/3→3/3, +100 п.п. Отдельные показатели, не изменение общей шкалы.
+
+
 ## 13.12.2026 — D05: реальные пальцы; пакет №13.4
 
 - Владелец разрешил использование анимационных материалов для личного приложения, в том числе дополнительных доступных источников; Mixamo исключён. Сохранять сведения об источниках и условия доступа, не обходить закрытый доступ. D05: получен реальный фрагмент DFKI https://github.com/dfki-ric/hand_embodiment/blob/8417bb36ed3087edc5bc581061245cb8fe345ca1/test/data/recording.tsv (600 кадров, 21 маркер, 100 Гц, 5,99 с, 5 пальцев); сохранён TSV с исходными координатами, лицензия, инструкция и преобразователь в локальную систему кисти. 9005 адресных проверок PASS V8, подтверждена динамика всех пяти пальцев. Мимика и отдельные видеоракурсы ещё не получены; D05 25% до полного этапа, но руки/пальцы получили конкретный материал. Не считать запись готовой анимацией персонажа.
@@ -836,7 +841,7 @@
 | D02 | Готовые системы анимации | 4/4 | 100% | [Полная приёмка](project-examples/test-timeline-acceptance.mjs) |
 | D03 | Шейдеры | 4/4 | 100% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md); CI №647 WebGL PASS |
 | D04 | Системы освещения | 4/4 | 100% | [Полная приёмка](project-examples/test-lighting-acceptance.mjs) |
-| D05 | Записи реальных движений человека | 1/4 | 25% | [CMU manifest](../human-animation/manifest.json): ходьба, бег, позы, танцы; [DFKI](../human-animation/dfki/README.md) — реальная кисть/пальцы (600 кадров); остаются мимика, ракурсы и полный комплект |
+| D05 | Записи реальных движений человека | 1/4 | 25% | [Полная кисть](../human-animation/dfki/full-capture.json), [три ракурса](../human-animation/pose2sim/manifest.json); остаются подтверждённая мимика и полный комплект |
 | D06 | Скелетная анимация | 4/4 | 100% | [Полная приёмка](project-examples/test-skeleton-acceptance.mjs) |
 | D07 | Математические формулы движения | 4/4 | 100% | [Полная приёмка](project-examples/test-math-acceptance.mjs) |
 | D08 | Процедурная генерация | 4/4 | 100% | [Самостоятельный комплект](project-examples/PROCEDURAL-KIT.md) |

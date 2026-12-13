@@ -1,0 +1,39 @@
+{
+  "source": "https://github.com/perfanalytics/pose2sim/tree/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_SinglePerson/",
+  "author": "Demo by aaiaueil, Université Gustave Eiffel; perfanalytics Pose2Sim repository, BSD-3-Clause",
+  "license": "LICENSE.txt",
+  "calibration": "Calib.qca.txt",
+  "clips": [
+    {
+      "path": "cam01.mp4",
+      "gitBlob": "c088934461940dbd9a0d61b8fe29cc1e4cf600a4",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_SinglePerson/videos/cam01.mp4",
+      "bytes": 387775,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    },
+    {
+      "path": "cam03.mp4",
+      "gitBlob": "c9e854214359193ae13467c9f091331771b49743",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_SinglePerson/videos/cam03.mp4",
+      "bytes": 1709101,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    },
+    {
+      "path": "cam04.mp4",
+      "gitBlob": "50eb47d81eba156bb227e6efa3e6d23307e587ac",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_SinglePerson/videos/cam04.mp4",
+      "bytes": 1772999,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    }
+  ],
+  "excluded": "cam02 has an audio track; not stored. One balancing trial, not comprehensive coverage."
+}
