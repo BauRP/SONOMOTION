@@ -1,6 +1,6 @@
-# Адресный реестр подэффектов — 11.12.2026
+# Адресный реестр подэффектов — 14.12.2026
 
-97 групп имеют полное адресное соответствие (этап 2, не готовый комплект); D05 частично. 764/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
+98 групп имеют полное адресное соответствие (этап 2, не готовый комплект); D05 6/6. 767/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
 ## D01 Физические модели
 
@@ -58,10 +58,10 @@
 
 - походка и бег: сопоставлен — реальные записи CMU; [07_01.bvh](../human-animation/cmu/07_01.bvh), [07_04.bvh](../human-animation/cmu/07_04.bvh), [07_12.bvh](../human-animation/cmu/07_12.bvh), [09_01.bvh](../human-animation/cmu/09_01.bvh), [16_35.bvh](../human-animation/cmu/16_35.bvh).
 - позы: сопоставлен — статическая и защитная позы CMU; [82_01.bvh](../human-animation/cmu/82_01.bvh), [76_04.bvh](../human-animation/cmu/76_04.bvh).
-- руки и пальцы: не сопоставлен.
-- мимика: не сопоставлен.
+- руки и пальцы: сопоставлен — real DFKI 6000-frame hand capture; [реестр](../human-animation/dfki/full-capture.json).
+- мимика: сопоставлен — real Live Link Face author example CSV, 7839 frames; [реестр](../human-animation/livelink-face/manifest.json).
 - танцы: сопоставлен — four captured CMU dance recordings; [05_03.bvh](../human-animation/cmu/05_03.bvh), [05_11.bvh](../human-animation/cmu/05_11.bvh), [93_03.bvh](../human-animation/cmu/93_03.bvh), [93_06.bvh](../human-animation/cmu/93_06.bvh).
-- ракурсы: не сопоставлен.
+- ракурсы: сопоставлен — three silent Pose2Sim camera clips; [реестр](../human-animation/pose2sim/manifest.json).
 
 ## D06 Скелетная анимация
 

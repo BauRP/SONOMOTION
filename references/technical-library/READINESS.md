@@ -1,4 +1,11 @@
-# Актуальная готовность 13 направлений — 12.12.2026
+# Актуальная готовность 13 направлений — 14.12.2026
+
+## 14.12.2026 — D05: реальные записи мимики; адресное покрытие 6/6
+
+- №13 остаётся на паузе (25%); только №1/D05. Получены два полных авторских CSV Live Link Face (Alexandre Donciu-Julin, https://github.com/alexdjulin/LiveLinkFace-CSV-Retarget-For-Motionbuilder/blob/6492a4a14721ed2c080ae739f453dc667d580f16/README.md), 4030+3809=7839 кадров, 61 числовой канал (52 мимических и 9 углов глаз/головы), оба Git blob SHA совпали. Сохранена исходная MIT-лицензия репозитория, авторские примеры и реестр; отдельных условий для этих CSV в источнике не обнаружено. Только числовые записи, без аудио/видео. 509535 проверок строк, времени и числовых значений V8 PASS; 58 изменяющихся каналов в каждом, выраженная динамика моргания, взгляда, бровей, улыбки, губ и челюсти. 92 коэффициента за [0,1], пять увеличенных интервалов (4 метки), три канала поворота головы нулевые; не скрывать, не исправлять оригинал. Автономный проверяющий скрипт и инструкция добавлены; полноценный ретаргетинг не заявлен.
+- На основании реальных CMU, DFKI, Live Link Face, Pose2Sim все шесть согласованных категорий D05 получили адресные файлы: походка/бег, позы, кисти/пальцы, мимика, танцы, ракурсы. Адресное покрытие 3/6 → 6/6 (50→100%, +50 п.п.), 764/767→767/767 (+3 соответствия). D05 25→50% (+25 п.п.), №1 37/40→38/40 (92,5→95%, +2,5 п.п.), библиотека 390/392 (99,5%), общий индекс 400/432 (92,6%, +0,2 п.п. по округлённой шкале). Полный пригодный комплект и его итоговая приёмка остаются; не засчитывать автоматически наличие файлов за 100%. Существующие DFKI пропуски и ограниченность ракурсов не исчезли. [Мимика](../human-animation/livelink-face/manifest.json). Mixamo исключён.
+- База adbf0ac6; последний Windows x64 №660 success. Справочная библиотека, движок/музыка/визуализаторы не изменены, специально не запускать установщик. Ещё не всё сделано.
+
 
 ## 13.12.2026 — №13 временно на паузе, только D05
 
@@ -793,18 +800,18 @@
 
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
-| 1 | Десять основных направлений | 37/40 | 92,5% | +5,0 п.п. |
+| 1 | Десять основных направлений | 38/40 | 95,0% | +2,5 п.п. |
 | 2 | Музыка и эквалайзеры | 24/24 | 100,0% | +0,0 п.п. |
 | 3 | Огонь, электричество и энергия | 24/24 | 100,0% | +0,0 п.п. |
 | 4 | Дым, воздух и погода | 24/24 | 100,0% | +0,0 п.п. |
 | 5 | Вода, лёд, жидкости и краски | 24/24 | 100,0% | +0,0 п.п. |
 | 6 | Свет, тени, отражения и цвет | 24/24 | 100,0% | +0,0 п.п. |
 | 7 | Частицы и абстрактная графика | 28/28 | 100,0% | +0,0 п.п. |
-| 8 | Люди, животные и природа | 23/32 | 71,9% | +3,1 п.п. |
+| 8 | Люди, животные и природа | 32/32 | 100,0% | +0,0 п.п. |
 | 9 | Материалы и 3D-объекты | 28/28 | 100,0% | +0,0 п.п. |
 | 10 | Окружение, транспорт и космос | 20/20 | 100,0% | +0,0 п.п. |
 | 11 | Камера, стилизация и переходы | 24/24 | 100,0% | +0,0 п.п. |
-| 12 | Дополнительные тематические группы | 67/100 | 67,0% | +1,0 п.п. |
+| 12 | Дополнительные тематические группы | 100/100 | 100,0% | +0,0 п.п. |
 | 13 | Улучшение графики и оптимизация | 10/40 | 25,0% | +0,0 п.п. |
 
 ## №13 — каждый метод
@@ -841,7 +848,7 @@
 | D02 | Готовые системы анимации | 4/4 | 100% | [Полная приёмка](project-examples/test-timeline-acceptance.mjs) |
 | D03 | Шейдеры | 4/4 | 100% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md); CI №647 WebGL PASS |
 | D04 | Системы освещения | 4/4 | 100% | [Полная приёмка](project-examples/test-lighting-acceptance.mjs) |
-| D05 | Записи реальных движений человека | 1/4 | 25% | [Полная кисть](../human-animation/dfki/full-capture.json), [три ракурса](../human-animation/pose2sim/manifest.json); остаются подтверждённая мимика и полный комплект |
+| D05 | Записи реальных движений человека | 2/4 | 50% | [Полная кисть](../human-animation/dfki/full-capture.json), [мимика](../human-animation/livelink-face/manifest.json), [три ракурса](../human-animation/pose2sim/manifest.json); все 6 категорий сопоставлены, остаются полный пригодный комплект и итоговая приёмка |
 | D06 | Скелетная анимация | 4/4 | 100% | [Полная приёмка](project-examples/test-skeleton-acceptance.mjs) |
 | D07 | Математические формулы движения | 4/4 | 100% | [Полная приёмка](project-examples/test-math-acceptance.mjs) |
 | D08 | Процедурная генерация | 4/4 | 100% | [Самостоятельный комплект](project-examples/PROCEDURAL-KIT.md) |

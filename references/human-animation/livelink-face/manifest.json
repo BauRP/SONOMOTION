@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "source": "Alexandre Donciu-Julin / Live Link Face CSV Retarget For Motionbuilder",
+  "sourceReadme": "https://github.com/alexdjulin/LiveLinkFace-CSV-Retarget-For-Motionbuilder/blob/6492a4a14721ed2c080ae739f453dc667d580f16/README.md",
+  "sourceTimecode": "https://github.com/alexdjulin/LiveLinkFace-CSV-Retarget-For-Motionbuilder/blob/6492a4a14721ed2c080ae739f453dc667d580f16/timecode/tc.csv",
+  "license": "MIT repository, original license retained; author-provided example CSVs, no separate data terms observed",
+  "licensePath": "LICENSE.txt",
+  "licenseGitBlob": "f4ba65d01c544aac906a7d3c5fd03b4f741c3eff",
+  "kind": "author-provided real facial performance example (numeric parameters, not video/audio)",
+  "timecode": "Original timecodes retained; nominal 60 frame labels per second, source code mentions 59.94; subframe suffix preserved, not interpreted as milliseconds; most successive integer labels differ by 2; no assumed exact FPS.",
+  "captures": [
+    {
+      "path": "alex_rom_3.csv",
+      "upstream": "https://github.com/alexdjulin/LiveLinkFace-CSV-Retarget-For-Motionbuilder/blob/6492a4a14721ed2c080ae739f453dc667d580f16/anim/alex_rom_3.csv",
+      "gitBlob": "d4c9bea6f539f2d69842eed46acadfe95612ab1b",
+      "bytes": 3280843,
+      "frames": 4030,
+      "channels": 61,
+      "checks": 261950,
+      "deltas": {
+        "1": 1,
+        "2": 4025,
+        "4": 3
+      },
+      "duplicate": 0,
+      "outOfRange": 1,
+      "dynamicChannels": 58,
+      "range": {
+        "EyeBlinkLeft": [
+          0,
+          0.9939047694
+        ],
+        "EyeBlinkRight": [
+          0,
+          0.9938215017
+        ],
+        "EyeLookInLeft": [
+          0,
+          0.9785443544
+        ],
+        "EyeLookOutRight": [
+          0,
+          0.9107008576
+        ],
+        "BrowInnerUp": [
+          0,
+          1
+        ],
+        "MouthSmileLeft": [
+          0,
+          0.8939396739
+        ],
+        "MouthSmileRight": [
+          0,
+          0.8906515241
+        ],
+        "JawOpen": [
+          0,
+          0.9484660029
+        ],
+        "MouthPucker": [
+          0,
+          0.7167332172
+        ],
+        "HeadYaw": [
+          0,
+          0
+        ],
+        "HeadPitch": [
+          0,
+          0
+        ],
+        "HeadRoll": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "path": "alex_rom_4.csv",
+      "upstream": "https://github.com/alexdjulin/LiveLinkFace-CSV-Retarget-For-Motionbuilder/blob/6492a4a14721ed2c080ae739f453dc667d580f16/anim/alex_rom_4.csv",
+      "gitBlob": "289ee4c0e472d9eafd86208174749ce948d3e91f",
+      "bytes": 3098847,
+      "frames": 3809,
+      "channels": 61,
+      "checks": 247585,
+      "deltas": {
+        "1": 1,
+        "2": 3805,
+        "4": 2
+      },
+      "duplicate": 0,
+      "outOfRange": 91,
+      "dynamicChannels": 58,
+      "range": {
+        "EyeBlinkLeft": [
+          0,
+          0.9577945471
+        ],
+        "EyeBlinkRight": [
+          0,
+          0.9577947855
+        ],
+        "EyeLookInLeft": [
+          0,
+          1.0533207655
+        ],
+        "EyeLookOutRight": [
+          0,
+          0.9912962914
+        ],
+        "BrowInnerUp": [
+          0.0050801528,
+          0.970910728
+        ],
+        "MouthSmileLeft": [
+          0,
+          0.8927583694
+        ],
+        "MouthSmileRight": [
+          0,
+          0.9072120786
+        ],
+        "JawOpen": [
+          0,
+          0.9924994111
+        ],
+        "MouthPucker": [
+          0,
+          0.6061189175
+        ],
+        "HeadYaw": [
+          0,
+          0
+        ],
+        "HeadPitch": [
+          0,
+          0
+        ],
+        "HeadRoll": [
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "52 expression coefficients plus 9 head/eye angular channels; head yaw/pitch/roll constant zero in both recordings, not a head-rotation reference.",
+    "92 expression coefficients outside [0,1]; originals preserved; clamp only derived playback values, never silently edit source.",
+    "Five intervals with difference 4 ticks across both files; do not invent missing data. CSV has no audio or images.",
+    "Reference only, not rig retargeting or runtime integration."
+  ]
+}

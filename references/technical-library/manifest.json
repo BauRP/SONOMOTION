@@ -3198,9 +3198,12 @@
         "../human-animation/cmu/09_01.bvh",
         "../human-animation/cmu/16_35.bvh",
         "../human-animation/cmu/82_01.bvh",
-        "../human-animation/cmu/76_04.bvh"
+        "../human-animation/cmu/76_04.bvh",
+        "../human-animation/dfki/full-capture.json",
+        "../human-animation/livelink-face/manifest.json",
+        "../human-animation/pose2sim/manifest.json"
       ],
-      "status": "initial-reference",
+      "status": "source-mapped",
       "complete": false,
       "subeffectCoverage": [
         {
@@ -3230,13 +3233,23 @@
         },
         {
           "term": "руки и пальцы",
-          "status": "not-yet-mapped",
-          "note": "working decomposition; not a new owner requirement"
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "real DFKI 6000-frame hand capture",
+          "sources": [
+            "../human-animation/dfki/full-capture.json"
+          ],
+          "origin": "original upstream motion capture; see linked manifest and limitations"
         },
         {
           "term": "мимика",
-          "status": "not-yet-mapped",
-          "note": "working decomposition; not a new owner requirement"
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "real Live Link Face author example CSV, 7839 frames",
+          "sources": [
+            "../human-animation/livelink-face/manifest.json"
+          ],
+          "origin": "original upstream motion capture; see linked manifest and limitations"
         },
         {
           "term": "танцы",
@@ -3253,8 +3266,13 @@
         },
         {
           "term": "ракурсы",
-          "status": "not-yet-mapped",
-          "note": "working decomposition; not a new owner requirement"
+          "status": "source-mapped",
+          "note": "working decomposition; not a new owner requirement",
+          "slot": "three silent Pose2Sim camera clips",
+          "sources": [
+            "../human-animation/pose2sim/manifest.json"
+          ],
+          "origin": "original upstream motion capture; see linked manifest and limitations"
         }
       ]
     },
@@ -6531,8 +6549,8 @@
   },
   "readiness": {
     "schemaVersion": 1,
-    "date": "2026-12-12",
-    "baseCommit": "a71ca582eca0e0fa9b55f590549ae032952bb6a8",
+    "date": "2026-12-14",
+    "baseCommit": "adbf0ac61bb2f9cf48fb47126fea876bafb479e1",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6548,9 +6566,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 389,
+      "passed": 390,
       "total": 392,
-      "percent": 99.2,
+      "percent": 99.5,
       "completeGroups": 97
     },
     "optimization": {
@@ -6562,9 +6580,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 399,
+      "passed": 400,
       "total": 432,
-      "percent": 92.4,
+      "percent": 92.6,
       "completeGroups": 97
     },
     "directions": [
@@ -6572,9 +6590,9 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 37,
+        "passed": 38,
         "total": 40,
-        "percent": 92.5,
+        "percent": 95,
         "completeGroups": 9
       },
       {
@@ -6817,12 +6835,12 @@
         "name": "Записи реальных движений человека",
         "checkpoints": [
           true,
-          false,
+          true,
           false,
           false
         ],
-        "points": 1,
-        "percent": 25,
+        "points": 2,
+        "percent": 50,
         "evidence": [
           "../human-animation/manifest.json",
           "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
@@ -6840,9 +6858,11 @@
           "ACCAD Open Motion CC BY 3.0, CMU uncaptured finger joints, KIT motion #3796/FAQ checked; missing permitted finger/face/view files not acquired. No Mixamo.",
           "KIT dataset #3770 lists glove recordings and 16 protected files; FAQ requires account, API disabled. ACCAD and CMU checked; no new permitted files acquired.",
           "../human-animation/dfki/full-capture.json",
-          "../human-animation/pose2sim/manifest.json"
+          "../human-animation/pose2sim/manifest.json",
+          "../human-animation/livelink-face/manifest.json",
+          "../human-animation/livelink-face/verify-capture.mjs"
         ],
-        "remaining": "Получены полная исходная запись DFKI 6000 кадров с маркировкой 527 пропусков и три бесшумных видео Pose2Sim одного упражнения. Остаётся подтверждённая реальная мимика и полный согласованный комплект. Mixamo исключён."
+        "remaining": "Все шесть категорий адресно сопоставлены; остаётся собрать полный пригодный комплект с учётом ограничений каждой записи и принять его целиком. Повороты головы в CSV нулевые, 92 коэффициента вне диапазона, DFKI 527 пропусков, Pose2Sim одно упражнение. Mixamo исключён."
       },
       {
         "id": "D06",
@@ -9228,11 +9248,11 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0,
+    "cycleIncrementPercentagePoints": 0.2,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
-    "date": "2026-12-11",
+    "date": "2026-12-14",
     "definition": "Адресные программные соответствия, не полные комплекты. D01–D10 рабочая декомпозиция, не новое ТЗ.",
     "file": "SUBEFFECTS.md",
     "groups": [
@@ -9568,13 +9588,23 @@
           },
           {
             "term": "руки и пальцы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "real DFKI 6000-frame hand capture",
+            "sources": [
+              "../human-animation/dfki/full-capture.json"
+            ],
+            "origin": "original upstream motion capture; see linked manifest and limitations"
           },
           {
             "term": "мимика",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "real Live Link Face author example CSV, 7839 frames",
+            "sources": [
+              "../human-animation/livelink-face/manifest.json"
+            ],
+            "origin": "original upstream motion capture; see linked manifest and limitations"
           },
           {
             "term": "танцы",
@@ -9591,8 +9621,13 @@
           },
           {
             "term": "ракурсы",
-            "status": "not-yet-mapped",
-            "note": "working decomposition; not a new owner requirement"
+            "status": "source-mapped",
+            "note": "working decomposition; not a new owner requirement",
+            "slot": "three silent Pose2Sim camera clips",
+            "sources": [
+              "../human-animation/pose2sim/manifest.json"
+            ],
+            "origin": "original upstream motion capture; see linked manifest and limitations"
           }
         ],
         "existingReferences": [
@@ -9608,7 +9643,10 @@
           "../human-animation/cmu/09_01.bvh",
           "../human-animation/cmu/16_35.bvh",
           "../human-animation/cmu/82_01.bvh",
-          "../human-animation/cmu/76_04.bvh"
+          "../human-animation/cmu/76_04.bvh",
+          "../human-animation/dfki/full-capture.json",
+          "../human-animation/livelink-face/manifest.json",
+          "../human-animation/pose2sim/manifest.json"
         ],
         "candidateReferences": []
       },
