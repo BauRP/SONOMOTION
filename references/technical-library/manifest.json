@@ -3208,7 +3208,8 @@
         "../human-animation/verify-study-body.mjs",
         "../human-animation/verify-study-detail.mjs",
         "../human-animation/pose2sim/multi-person/manifest.json",
-        "../human-animation/pose2sim/multi-person/verify-views.mjs"
+        "../human-animation/pose2sim/multi-person/verify-views.mjs",
+        "../human-animation/accept-study-kit.py"
       ],
       "status": "source-mapped",
       "complete": false,
@@ -6558,7 +6559,7 @@
   "readiness": {
     "schemaVersion": 1,
     "date": "2026-12-15",
-    "baseCommit": "e80b4b1befbbe3a92ac526e09b7a6b2f5c285c41",
+    "baseCommit": "503e54f9aa5bb01176653cea3704bfa8feff4e43",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6574,10 +6575,10 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 391,
+      "passed": 392,
       "total": 392,
-      "percent": 99.7,
-      "completeGroups": 97
+      "percent": 100,
+      "completeGroups": 98
     },
     "optimization": {
       "groups": 10,
@@ -6588,20 +6589,20 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 401,
+      "passed": 402,
       "total": 432,
-      "percent": 92.8,
-      "completeGroups": 97
+      "percent": 93.1,
+      "completeGroups": 98
     },
     "directions": [
       {
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 39,
+        "passed": 40,
         "total": 40,
-        "percent": 97.5,
-        "completeGroups": 9
+        "percent": 100,
+        "completeGroups": 10
       },
       {
         "number": 2,
@@ -6845,10 +6846,10 @@
           true,
           true,
           true,
-          false
+          true
         ],
-        "points": 3,
-        "percent": 75,
+        "points": 4,
+        "percent": 100,
         "evidence": [
           "../human-animation/manifest.json",
           "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
@@ -6875,9 +6876,11 @@
           "../human-animation/verify-study-body.mjs",
           "../human-animation/verify-study-detail.mjs",
           "../human-animation/pose2sim/multi-person/manifest.json",
-          "../human-animation/pose2sim/multi-person/verify-views.mjs"
+          "../human-animation/pose2sim/multi-person/verify-views.mjs",
+          "../human-animation/accept-study-kit.py",
+          "https://github.com/BauRP/SONOMOTION/actions/runs/49469404022 (503e54f9; 6 Node scripts PASS, 7 original MP4, 700 decoded frames, no audio)"
         ],
-        "remaining": "Полный справочный комплект для изучения собран; остаётся итоговая приёмка, в том числе декодирование видео и проверка по перечню. 527 пропусков кисти исключены из пригодных интервалов; 92 выброса мимики отмечены, три канала головы нулевые. Две короткие видеосессии; не готовый риг. Mixamo исключён."
+        "remaining": "Нет в согласованном справочном объёме; исходные ограничения документированы, интеграция в приложение отдельно."
       },
       {
         "id": "D06",
@@ -9263,7 +9266,7 @@
         "remaining": "Расширить только нужные подготовки, проверить отмену, первый кадр, время и память."
       }
     ],
-    "cycleIncrementPercentagePoints": 0.2,
+    "cycleIncrementPercentagePoints": 0.3,
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
