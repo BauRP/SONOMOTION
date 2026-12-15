@@ -3201,7 +3201,14 @@
         "../human-animation/cmu/76_04.bvh",
         "../human-animation/dfki/full-capture.json",
         "../human-animation/livelink-face/manifest.json",
-        "../human-animation/pose2sim/manifest.json"
+        "../human-animation/pose2sim/manifest.json",
+        "../human-animation/STUDY-KIT.md",
+        "../human-animation/study-body.json",
+        "../human-animation/study-detail.json",
+        "../human-animation/verify-study-body.mjs",
+        "../human-animation/verify-study-detail.mjs",
+        "../human-animation/pose2sim/multi-person/manifest.json",
+        "../human-animation/pose2sim/multi-person/verify-views.mjs"
       ],
       "status": "source-mapped",
       "complete": false,
@@ -3268,9 +3275,10 @@
           "term": "ракурсы",
           "status": "source-mapped",
           "note": "working decomposition; not a new owner requirement",
-          "slot": "three silent Pose2Sim camera clips",
+          "slot": "seven silent Pose2Sim camera clips in two sessions",
           "sources": [
-            "../human-animation/pose2sim/manifest.json"
+            "../human-animation/pose2sim/manifest.json",
+            "../human-animation/pose2sim/multi-person/manifest.json"
           ],
           "origin": "original upstream motion capture; see linked manifest and limitations"
         }
@@ -6549,8 +6557,8 @@
   },
   "readiness": {
     "schemaVersion": 1,
-    "date": "2026-12-14",
-    "baseCommit": "adbf0ac61bb2f9cf48fb47126fea876bafb479e1",
+    "date": "2026-12-15",
+    "baseCommit": "e80b4b1befbbe3a92ac526e09b7a6b2f5c285c41",
     "definition": "Консервативная оценка подтверждённых этапов, не измерение времени или трудоёмкости. 4 равных этапа на каждую группу/метод, 25% за этап. Этапы последовательны; частичная проверка не закрывает весь последующий этап. 98 групп библиотеки и 10 методов внедрения отдельно; общий индекс 108 строк имеет равный вес каждой строки и не является готовностью всего приложения. Старый первичный охват — только инвентаризация, не готовность. Переход на новую шкалу — пересчёт, а не ухудшение работы или прирост.",
     "libraryCheckpoints": [
       "Есть относящийся к группе начальный программный материал (не просто ссылка на внешний сайт).",
@@ -6566,9 +6574,9 @@
     ],
     "library": {
       "groups": 98,
-      "passed": 390,
+      "passed": 391,
       "total": 392,
-      "percent": 99.5,
+      "percent": 99.7,
       "completeGroups": 97
     },
     "optimization": {
@@ -6580,9 +6588,9 @@
     },
     "overall": {
       "groups": 108,
-      "passed": 400,
+      "passed": 401,
       "total": 432,
-      "percent": 92.6,
+      "percent": 92.8,
       "completeGroups": 97
     },
     "directions": [
@@ -6590,9 +6598,9 @@
         "number": 1,
         "name": "Десять основных направлений",
         "groups": 10,
-        "passed": 38,
+        "passed": 39,
         "total": 40,
-        "percent": 95,
+        "percent": 97.5,
         "completeGroups": 9
       },
       {
@@ -6836,11 +6844,11 @@
         "checkpoints": [
           true,
           true,
-          false,
+          true,
           false
         ],
-        "points": 2,
-        "percent": 50,
+        "points": 3,
+        "percent": 75,
         "evidence": [
           "../human-animation/manifest.json",
           "human-motion/readers/three-js/examples/jsm/loaders/BVHLoader.js",
@@ -6860,9 +6868,16 @@
           "../human-animation/dfki/full-capture.json",
           "../human-animation/pose2sim/manifest.json",
           "../human-animation/livelink-face/manifest.json",
-          "../human-animation/livelink-face/verify-capture.mjs"
+          "../human-animation/livelink-face/verify-capture.mjs",
+          "../human-animation/STUDY-KIT.md",
+          "../human-animation/study-body.json",
+          "../human-animation/study-detail.json",
+          "../human-animation/verify-study-body.mjs",
+          "../human-animation/verify-study-detail.mjs",
+          "../human-animation/pose2sim/multi-person/manifest.json",
+          "../human-animation/pose2sim/multi-person/verify-views.mjs"
         ],
-        "remaining": "Все шесть категорий адресно сопоставлены; остаётся собрать полный пригодный комплект с учётом ограничений каждой записи и принять его целиком. Повороты головы в CSV нулевые, 92 коэффициента вне диапазона, DFKI 527 пропусков, Pose2Sim одно упражнение. Mixamo исключён."
+        "remaining": "Полный справочный комплект для изучения собран; остаётся итоговая приёмка, в том числе декодирование видео и проверка по перечню. 527 пропусков кисти исключены из пригодных интервалов; 92 выброса мимики отмечены, три канала головы нулевые. Две короткие видеосессии; не готовый риг. Mixamo исключён."
       },
       {
         "id": "D06",
@@ -9252,7 +9267,7 @@
     "priorScaleNotComparable": true
   },
   "subeffectAudit": {
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "definition": "Адресные программные соответствия, не полные комплекты. D01–D10 рабочая декомпозиция, не новое ТЗ.",
     "file": "SUBEFFECTS.md",
     "groups": [
@@ -9623,9 +9638,10 @@
             "term": "ракурсы",
             "status": "source-mapped",
             "note": "working decomposition; not a new owner requirement",
-            "slot": "three silent Pose2Sim camera clips",
+            "slot": "seven silent Pose2Sim camera clips in two sessions",
             "sources": [
-              "../human-animation/pose2sim/manifest.json"
+              "../human-animation/pose2sim/manifest.json",
+              "../human-animation/pose2sim/multi-person/manifest.json"
             ],
             "origin": "original upstream motion capture; see linked manifest and limitations"
           }
@@ -9646,7 +9662,14 @@
           "../human-animation/cmu/76_04.bvh",
           "../human-animation/dfki/full-capture.json",
           "../human-animation/livelink-face/manifest.json",
-          "../human-animation/pose2sim/manifest.json"
+          "../human-animation/pose2sim/manifest.json",
+          "../human-animation/STUDY-KIT.md",
+          "../human-animation/study-body.json",
+          "../human-animation/study-detail.json",
+          "../human-animation/verify-study-body.mjs",
+          "../human-animation/verify-study-detail.mjs",
+          "../human-animation/pose2sim/multi-person/manifest.json",
+          "../human-animation/pose2sim/multi-person/verify-views.mjs"
         ],
         "candidateReferences": []
       },

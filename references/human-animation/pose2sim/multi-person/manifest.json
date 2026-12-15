@@ -1,0 +1,50 @@
+{
+  "source": "https://github.com/perfanalytics/pose2sim/tree/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_MultiPerson/",
+  "license": "../LICENSE.txt",
+  "licenseGitBlob": "880f9157031c202345fc32a284247e584fe711e2",
+  "calibration": "Calib.qca.txt",
+  "calibrationGitBlob": "0f96abf636b28274f7ce7bc28260b94472b857ef",
+  "clips": [
+    {
+      "path": "cam01.mp4",
+      "gitBlob": "fed0b5932709e4829e7ab1c8457ed9390b96fa6a",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_MultiPerson/videos/cam01.mp4",
+      "bytes": 764061,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    },
+    {
+      "path": "cam02.mp4",
+      "gitBlob": "f4c5b1c5ab4aab62423d250ad4fc2a9da6655f8c",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_MultiPerson/videos/cam02.mp4",
+      "bytes": 610385,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    },
+    {
+      "path": "cam03.mp4",
+      "gitBlob": "ef076d8316e45214c6d782c42411571f64e76faf",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_MultiPerson/videos/cam03.mp4",
+      "bytes": 801091,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    },
+    {
+      "path": "cam04.mp4",
+      "gitBlob": "de8fa63d9d0dc52f749962738798daaee4f8999b",
+      "upstream": "https://github.com/perfanalytics/pose2sim/blob/fd47f417963776e15b28e7a9d08613feae7ae5bb/Pose2Sim/Demo_MultiPerson/videos/cam04.mp4",
+      "bytes": 877130,
+      "frames": 100,
+      "duration": 1.6666666666666667,
+      "fps": 60,
+      "audioTracks": 0
+    }
+  ],
+  "limitations": "Original multi-person demo; container structure checked, not decoded. One short trial; do not synchronize with single-person demo."
+}

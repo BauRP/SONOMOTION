@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "category": "walk-run",
+      "path": "accad/Swagger.bvh",
+      "gitBlob": "b32a76d3a9e9b24c96de163076ad0e98c1988a2c",
+      "source": "ACCAD",
+      "description": "Swagger walk",
+      "stats": {
+        "frames": 581,
+        "channels": 69,
+        "frameTime": 0.008333,
+        "dynamicChannels": 58,
+        "values": 40089
+      }
+    },
+    {
+      "category": "walk-run",
+      "path": "cmu/07_01.bvh",
+      "gitBlob": "0e50b7db19c7ea0bf2cd3df942f82642b9b22ebc",
+      "source": "CMU",
+      "description": "Walk",
+      "stats": {
+        "frames": 317,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 30432
+      }
+    },
+    {
+      "category": "walk-run",
+      "path": "cmu/07_04.bvh",
+      "gitBlob": "380e2c7994cfa1d2ac1705f2955bad1a43b805ff",
+      "source": "CMU",
+      "description": "Slow walk",
+      "stats": {
+        "frames": 450,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 43200
+      }
+    },
+    {
+      "category": "walk-run",
+      "path": "cmu/07_12.bvh",
+      "gitBlob": "d8e03263cc8487be9e9644816323d9751ade53af",
+      "source": "CMU",
+      "description": "Brisk walk",
+      "stats": {
+        "frames": 264,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 25344
+      }
+    },
+    {
+      "category": "dance",
+      "path": "cmu/05_03.bvh",
+      "gitBlob": "e650043206ba63dcdbf0161669940e0b0bd43607",
+      "source": "CMU",
+      "description": "Modern dance: sideways arabesque, turn step, folding arms",
+      "stats": {
+        "frames": 435,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 41760
+      }
+    },
+    {
+      "category": "dance",
+      "path": "cmu/05_11.bvh",
+      "gitBlob": "adc98725f4ab25b8ec2cb58400e6637b60f3114b",
+      "source": "CMU",
+      "description": "Modern dance: sideways steps, pirouette",
+      "stats": {
+        "frames": 592,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 56832
+      }
+    },
+    {
+      "category": "dance",
+      "path": "cmu/93_03.bvh",
+      "gitBlob": "174792fd255fd67c151c007021d6dd22887178f4",
+      "source": "CMU",
+      "description": "Charleston dance",
+      "stats": {
+        "frames": 443,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 42528
+      }
+    },
+    {
+      "category": "dance",
+      "path": "cmu/93_06.bvh",
+      "gitBlob": "609a681448c4fca3659def68dba579abebffa0cd",
+      "source": "CMU",
+      "description": "Lindy hop",
+      "stats": {
+        "frames": 403,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 38688
+      }
+    },
+    {
+      "category": "walk-run",
+      "path": "cmu/93_07.bvh",
+      "gitBlob": "588a955d167e0ca63552f85542e635fd5b6f642d",
+      "source": "CMU",
+      "description": "Casual walk",
+      "stats": {
+        "frames": 237,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 22752
+      }
+    },
+    {
+      "category": "walk-run",
+      "path": "cmu/09_01.bvh",
+      "gitBlob": "3b3a6e279754eaa9b885df60e3d184474d7bc301",
+      "source": "CMU",
+      "description": "Run",
+      "stats": {
+        "frames": 149,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 14304
+      }
+    },
+    {
+      "category": "walk-run",
+      "path": "cmu/16_35.bvh",
+      "gitBlob": "0ef9218b736d82d59e402f0fcd0c927fc2526222",
+      "source": "CMU",
+      "description": "Run/jog",
+      "stats": {
+        "frames": 163,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 15648
+      }
+    },
+    {
+      "category": "poses",
+      "path": "cmu/82_01.bvh",
+      "gitBlob": "fc22836dbf0e237374e6a16624db709492818caf",
+      "source": "CMU",
+      "description": "Static pose",
+      "stats": {
+        "frames": 11,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 1056
+      }
+    },
+    {
+      "category": "poses",
+      "path": "cmu/76_04.bvh",
+      "gitBlob": "9c22da87f39c45694cd0b045a81184eeb9f423fc",
+      "source": "CMU",
+      "description": "Defensive guard pose",
+      "stats": {
+        "frames": 418,
+        "channels": 96,
+        "frameTime": 0.0083333,
+        "dynamicChannels": 76,
+        "values": 40128
+      }
+    }
+  ]
+}

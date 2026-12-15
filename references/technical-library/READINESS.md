@@ -1,4 +1,8 @@
-# Актуальная готовность 13 направлений — 14.12.2026
+# Актуальная готовность 13 направлений — 15.12.2026
+
+## 15.12.2026 — D05: полный пригодный справочный комплект
+
+- D05 50→75%, №1 95→97,5% (+2,5 п.п., 39/40), библиотека 391/392 (99,7%), общий индекс 401/432 (92,8%, +0,2 п.п. по округлённой шкале). №13 25%, пауза. 767/767 соответствий, 97 полностью принятых групп. [Комплект](../human-animation/STUDY-KIT.md): 13 BVH, 4463 кадра и 412761 числовое значение; 18 пригодных интервалов кисти, 7 интервалов лица. Четыре новых бесшумных ракурса Pose2Sim, 3→7 видео, 1→2 сеанса, 400 новых кадров; SHA, калибровка и лицензия проверены. V8 проверки данных PASS; Node-обвязка и декодирование видео отдельно. Третий критерий закрыт, итоговая приёмка остаётся. Runtime не изменён, Windows №660 success, установщик не запускать специально. Ещё не всё сделано.
 
 ## 14.12.2026 — D05: реальные записи мимики; адресное покрытие 6/6
 
@@ -800,7 +804,7 @@
 
 | № | Направление | Подтверждённые этапы | Готовность | Прирост |
 |---:|---|---:|---:|---:|
-| 1 | Десять основных направлений | 38/40 | 95,0% | +2,5 п.п. |
+| 1 | Десять основных направлений | 39/40 | 97,5% | +2,5 п.п. |
 | 2 | Музыка и эквалайзеры | 24/24 | 100,0% | +0,0 п.п. |
 | 3 | Огонь, электричество и энергия | 24/24 | 100,0% | +0,0 п.п. |
 | 4 | Дым, воздух и погода | 24/24 | 100,0% | +0,0 п.п. |
@@ -848,7 +852,7 @@
 | D02 | Готовые системы анимации | 4/4 | 100% | [Полная приёмка](project-examples/test-timeline-acceptance.mjs) |
 | D03 | Шейдеры | 4/4 | 100% | [lights_physical_pars_fragment.glsl.js](shaders/metal-and-materials/three-js/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js), [UnrealBloomPass.js](shaders/glow/three-js/examples/jsm/postprocessing/UnrealBloomPass.js), [Water.js](shaders/water-reflection/three-js/examples/jsm/objects/Water.js), [Refractor.js](shaders/glass-refraction/three-js/examples/jsm/objects/Refractor.js), [FilmShader.js](shaders/camera-and-stylization/three-js/examples/jsm/shaders/FilmShader.js), [webgl_shadowmap.html](lighting/shadows/three-js/examples/webgl_shadowmap.html), [UnpackDepthRGBAShader.js](lighting/depth/three-js/examples/jsm/shaders/UnpackDepthRGBAShader.js), [MirrorShader.js](shaders/mirror/three-js/examples/jsm/shaders/MirrorShader.js), [HueSaturationShader.js](shaders/color-effects/three-js/examples/jsm/shaders/HueSaturationShader.js), [webgl_buffergeometry_custom_attributes_particles.html](optimization/09-typed-arrays/three-js/examples/webgl_buffergeometry_custom_attributes_particles.html); [новый комплект](project-examples/REFERENCE-COMPOSITION-KIT.md); [лаборатория](project-examples/REFERENCE-LABORATORY.md); CI №647 WebGL PASS |
 | D04 | Системы освещения | 4/4 | 100% | [Полная приёмка](project-examples/test-lighting-acceptance.mjs) |
-| D05 | Записи реальных движений человека | 2/4 | 50% | [Полная кисть](../human-animation/dfki/full-capture.json), [мимика](../human-animation/livelink-face/manifest.json), [три ракурса](../human-animation/pose2sim/manifest.json); все 6 категорий сопоставлены, остаются полный пригодный комплект и итоговая приёмка |
+| D05 | Записи реальных движений человека | 3/4 | 75% | [Комплект для изучения](../human-animation/STUDY-KIT.md), [каталог тела](../human-animation/study-body.json), [каталог кисти/лица](../human-animation/study-detail.json), [4 новых ракурса](../human-animation/pose2sim/multi-person/manifest.json); итоговая приёмка остаётся |
 | D06 | Скелетная анимация | 4/4 | 100% | [Полная приёмка](project-examples/test-skeleton-acceptance.mjs) |
 | D07 | Математические формулы движения | 4/4 | 100% | [Полная приёмка](project-examples/test-math-acceptance.mjs) |
 | D08 | Процедурная генерация | 4/4 | 100% | [Самостоятельный комплект](project-examples/PROCEDURAL-KIT.md) |

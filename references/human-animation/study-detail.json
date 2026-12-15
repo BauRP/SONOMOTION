@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "frameIndex": "1-based inclusive; face rows not absolute timecode",
+  "records": [
+    {
+      "category": "hands",
+      "path": "dfki/hand-markers-original-6000.tsv",
+      "gitBlob": "10f52b095ddec8b738a9462325a11e47368fc5d2",
+      "stats": {
+        "frames": 6000,
+        "usable": 5473,
+        "missing": 527,
+        "segments": [
+          [
+            1,
+            885
+          ],
+          [
+            908,
+            1179
+          ],
+          [
+            1220,
+            1519
+          ],
+          [
+            1544,
+            2056
+          ],
+          [
+            2106,
+            2342
+          ],
+          [
+            2362,
+            2888
+          ],
+          [
+            2910,
+            3126
+          ],
+          [
+            3174,
+            3420
+          ],
+          [
+            3437,
+            3682
+          ],
+          [
+            3705,
+            3945
+          ],
+          [
+            3989,
+            4254
+          ],
+          [
+            4290,
+            4518
+          ],
+          [
+            4576,
+            4816
+          ],
+          [
+            4851,
+            5113
+          ],
+          [
+            5140,
+            5380
+          ],
+          [
+            5408,
+            5661
+          ],
+          [
+            5690,
+            5947
+          ],
+          [
+            5965,
+            6000
+          ]
+        ]
+      }
+    },
+    {
+      "category": "face",
+      "path": "livelink-face/alex_rom_3.csv",
+      "gitBlob": "d4c9bea6f539f2d69842eed46acadfe95612ab1b",
+      "stats": {
+        "frames": 4030,
+        "channels": 61,
+        "segments": [
+          [
+            1,
+            596
+          ],
+          [
+            597,
+            2125
+          ],
+          [
+            2126,
+            3619
+          ],
+          [
+            3620,
+            4030
+          ]
+        ],
+        "outOfRange": 1,
+        "clampRows": 1,
+        "dynamicChannels": 58,
+        "headChannels": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "category": "face",
+      "path": "livelink-face/alex_rom_4.csv",
+      "gitBlob": "289ee4c0e472d9eafd86208174749ce948d3e91f",
+      "stats": {
+        "frames": 3809,
+        "channels": 61,
+        "segments": [
+          [
+            1,
+            810
+          ],
+          [
+            811,
+            2309
+          ],
+          [
+            2310,
+            3809
+          ]
+        ],
+        "outOfRange": 91,
+        "clampRows": 91,
+        "dynamicChannels": 58,
+        "headChannels": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

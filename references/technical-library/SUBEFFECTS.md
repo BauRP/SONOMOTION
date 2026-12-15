@@ -1,4 +1,4 @@
-# Адресный реестр подэффектов — 14.12.2026
+# Адресный реестр подэффектов — 15.12.2026
 
 98 групп имеют полное адресное соответствие (этап 2, не готовый комплект); D05 6/6. 767/767 точных соответствий. D01–D10 рабочая декомпозиция. [Оригинальные примеры](project-examples/README.md).
 
@@ -61,7 +61,7 @@
 - руки и пальцы: сопоставлен — real DFKI 6000-frame hand capture; [реестр](../human-animation/dfki/full-capture.json).
 - мимика: сопоставлен — real Live Link Face author example CSV, 7839 frames; [реестр](../human-animation/livelink-face/manifest.json).
 - танцы: сопоставлен — four captured CMU dance recordings; [05_03.bvh](../human-animation/cmu/05_03.bvh), [05_11.bvh](../human-animation/cmu/05_11.bvh), [93_03.bvh](../human-animation/cmu/93_03.bvh), [93_06.bvh](../human-animation/cmu/93_06.bvh).
-- ракурсы: сопоставлен — three silent Pose2Sim camera clips; [реестр](../human-animation/pose2sim/manifest.json).
+- ракурсы: сопоставлен — seven silent Pose2Sim camera clips in two sessions; [один человек](../human-animation/pose2sim/manifest.json), [несколько людей](../human-animation/pose2sim/multi-person/manifest.json). [Комплект D05](../human-animation/STUDY-KIT.md).
 
 ## D06 Скелетная анимация
 
