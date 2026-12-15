@@ -1,0 +1,29 @@
+name: SONOMOTION D05 reference acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'references/human-animation/**'
+      - '.github/workflows/d05-reference-acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify tools
+        run: |
+          node --version
+          python3 --version
+          ffmpeg -version
+          ffprobe -version
+      - name: Run all six category checks and decode all seven silent videos
+        run: python3 references/human-animation/accept-study-kit.py
