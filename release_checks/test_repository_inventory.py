@@ -82,6 +82,50 @@ class InventoryTests(unittest.TestCase):
         self.git('add','--','other.glb')
         self.rejected('Invalid UTF-8 tracked file: other.glb')
 
+    def reference_mp4(self,folder='references/human-animation/pose2sim',valid=True):
+        name=folder+'/cam01.mp4'
+        def box(kind,payload):
+            return struct.pack('>I4s',8+len(payload),kind)+payload
+        data=box(b'ftyp',b'isom\x00\x00\x00\x00')+box(b'moov',b'')+box(b'mdat',b'\xe2\x00')
+        if not valid:
+            data=data[:-1]
+        p=self.track(name)
+        p.write_bytes(data)
+        self.git('add','--',name)
+        clip={'path':'cam01.mp4','bytes':len(data),'frames':100,'fps':60,'audioTracks':0,
+              'gitBlob':hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()}
+        self.track(folder+'/manifest.json',json.dumps({'clips':[clip]}))
+        return p
+
+    def test_reference_mp4_binary(self):
+        p=self.reference_mp4()
+        self.reference_mp4('references/human-animation/pose2sim/multi-person')
+        result=self.inventory()
+        self.assertEqual(result.returncode,0,result.stderr)
+        entries={x['path']:x for x in json.loads(self.output.read_text())}
+        entry=entries[p.relative_to(self.root).as_posix()]
+        self.assertEqual(entry['kind'],'binary')
+        self.assertEqual(entry['sha256'],hashlib.sha256(p.read_bytes()).hexdigest())
+
+    def test_reference_mp4_corrupt_container(self):
+        self.reference_mp4(valid=False)
+        self.rejected('Invalid reference MP4:')
+
+    def test_reference_mp4_hash_mismatch(self):
+        p=self.reference_mp4()
+        data=p.read_bytes()
+        p.write_bytes(data[:-1]+b'\x01')
+        self.rejected('Invalid reference MP4:')
+
+    def test_reference_mp4_untracked_manifest(self):
+        self.reference_mp4()
+        self.git('rm','--cached','--','references/human-animation/pose2sim/manifest.json')
+        self.rejected('Invalid reference MP4:')
+
+    def test_other_mp4_not_accepted(self):
+        self.reference_mp4('other')
+        self.rejected('Invalid UTF-8 tracked file: other/cam01.mp4')
+
     def test_tracked_symlink(self):
         self.track('target.txt')
         (self.root/'link.txt').symlink_to('target.txt')

@@ -43,6 +43,45 @@ def check_motion_glb(b,name):
     else:
         require(len(chunks)==1)
 
+# Only reference clips from the two approved Pose2Sim sessions are binary MP4.
+# D05 separately decodes every frame; the general inventory verifies identity
+# and the container envelope without treating video as UTF-8 source code.
+POSE2SIM_ROOT=pathlib.PurePosixPath('references/human-animation/pose2sim')
+def check_reference_mp4(b,name,tracked):
+    path=pathlib.PurePosixPath(name)
+    def require(condition):
+        if not condition:
+            raise ValueError(f'Invalid reference MP4: {name}')
+    require(path.parent in (POSE2SIM_ROOT,POSE2SIM_ROOT/'multi-person')
+            and re.fullmatch(r'cam0[1-4]\.mp4',path.name))
+    manifest=pathlib.Path(path.parent/'manifest.json')
+    require(manifest.as_posix() in tracked and manifest.is_file()
+            and not any(part.is_symlink() for part in (manifest,*manifest.parents)))
+    clips=json.loads(manifest.read_text(encoding='utf-8')).get('clips',[])
+    matches=[clip for clip in clips if isinstance(clip,dict) and clip.get('path')==path.name]
+    require(len(matches)==1)
+    clip=matches[0]
+    require(clip.get('bytes')==len(b) and clip.get('frames')==100
+            and clip.get('fps')==60 and clip.get('audioTracks')==0)
+    digest=hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()
+    require(digest==clip.get('gitBlob'))
+    offset=0
+    kinds=set()
+    while offset<len(b):
+        require(len(b)-offset>=8)
+        size,kind=struct.unpack_from('>I4s',b,offset)
+        header=8
+        if size==1:
+            require(len(b)-offset>=16)
+            size=struct.unpack_from('>Q',b,offset+8)[0]
+            header=16
+        elif size==0:
+            size=len(b)-offset
+        require(size>=header and size<=len(b)-offset)
+        kinds.add(kind)
+        offset+=size
+    require({b'ftyp',b'moov',b'mdat'}<=kinds)
+
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=pathlib.Path,required=True)
 args=parser.parse_args()
@@ -66,6 +105,7 @@ for entry in filter(None,entries):
             raise ValueError(f'Windows path case collision: {prior} / {spelling}')
     files.append(name)
 inventory=[]
+tracked_files=set(files)
 for name in files:
     p=pathlib.Path(name)
     if any(part.is_symlink() for part in (p,*p.parents)) or not p.is_file():
@@ -87,6 +127,9 @@ for name in files:
         kind='binary'
     elif suffix=='.glb' and name.startswith('references/human-animation/'):
         check_motion_glb(b,name)
+        kind='binary'
+    elif suffix=='.mp4' and pathlib.PurePosixPath(name).is_relative_to(POSE2SIM_ROOT):
+        check_reference_mp4(b,name,tracked_files)
         kind='binary'
     else:
         try:
