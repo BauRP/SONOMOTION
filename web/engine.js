@@ -713,6 +713,13 @@ export async function requestStageAtlasFrames(worker,keys,signal,accept,timeout=
   worker.terminate();
  }
 }
+// Two independent workers, each with one bitmap in flight. Wait for both
+// to terminate before falling back; never race local and remote preparation.
+export async function requestStageAtlasParallel(createWorker,keys,signal,accept){
+ const groups=[[],[]];for(let i=0;i<keys.length;i++)groups[i%2].push(keys[i]);
+ const results=await Promise.allSettled(groups.filter(g=>g.length).map(async group=>{if(signal?.aborted)throw Error('Подготовка визуализации отменена');await requestStageAtlasFrames(createWorker(),group,signal,accept);}));
+ const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;
+}
 // Explicitly prepare while playback is stopped. Offload the procedural
 // raster work when supported, retaining the original synchronous painter as
 // a bounded, yielding fallback for unsupported WebViews and worker errors.
@@ -723,8 +730,7 @@ export async function prepareStageTextures(c,signal){
   const keys=[];
   for(let variant=0;variant<stageColors.length;variant++)for(let phase=0;phase<STAGE_PHASES;phase++)if(!stageBurstCache.has(variant+':'+phase))keys.push([variant,phase]);
   try{
-   const worker=new Worker('./stage-atlas-worker.js',{type:'module'});
-   await requestStageAtlasFrames(worker,keys,signal,(variant,phase,bitmap)=>{
+   await requestStageAtlasParallel(()=>new Worker('./stage-atlas-worker.js',{type:'module'}),keys,signal,(variant,phase,bitmap)=>{
     const key=variant+':'+phase;
     if(stageBurstCache.has(key)){bitmap.close();return;}
     stageBurstCache.set(key,bitmap);stageTextureBuilds++;
@@ -9115,6 +9121,9 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   for(const p of sunsetFarCloudPlan){check();if(!sunsetFarCloudCache.has(p.i)){sunsetFarCloudSprite(c,p);await yieldFrame();}}
   for(const [, ,rx,ry,seed] of sunsetDetailedCloudPlan){check();if(!sunsetDetailedCloudCache.has(seed)){sunsetDetailedCloudSprite(c,{rx,ry,seed});await yieldFrame();}}
   for(const tree of sunsetForegroundTrees(true)){check();if(!sunsetTreeSprites.has(tree[5])){sunsetTreeSprite(c,tree);await yieldFrame();}}
+ }else if(scene==='electric'){
+  await prepareGraphicsBuild(buildElectricMetal(c,'cone'),signal,yieldFrame);
+  await prepareGraphicsBuild(buildElectricMetal(c,'cap'),signal,yieldFrame);
  }else if(scene==='snowForest'){await prepareGraphicsBuild(buildSnowForestSpriteAtlas(c),signal,yieldFrame);}
  else if(scene==='darkWaters'){
   await prepareGraphicsBuild(buildDarkWatersWaterTexture(c),signal,yieldFrame);
@@ -9378,7 +9387,8 @@ function electricWall(c,w,h){const key=(w/h).toFixed(5);if(electricCache.has(key
  const result={im,bw,bh};electricCache.set(key,result);while(electricCache.size>4)electricCache.delete(electricCache.keys().next().value);return result;
 }
 let electricConeImage=null,electricCapImage=null;
-function electricMetal(c,kind){let cached=kind==='cone'?electricConeImage:electricCapImage;if(cached)return cached;const n=640;const im=stageCanvas(c,n,n),g=im.getContext('2d'),id=g.createImageData(n,n),d=id.data;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5-n/2)/(n/2),y=(j+.5-n/2)/(n/2),r=Math.hypot(x,y),a=Math.atan2(y,x),k=(j*n+i)*4;if(r>1)continue;let v;if(kind==='cone'){const brushed=stageNoise(a*56,r*20,2571),sector=Math.pow(Math.max(0,Math.cos(a*3.0+r*.23-.2)),29),fine=stageHash(i,j,2572),wear=stageNoise(i*.041,j*.041,2579);v=clamp(148+15*(1-r)+8*Math.cos(a-.8)+34*sector+10*(brushed-.5)+13*(fine-.5)+10*(wear-.5)-22*Math.pow(r,12),87,220);}else{const diffuse=Math.max(0,1-r*r),spec=Math.exp(-((x+.23)**2+(y+.58)**2)/.047),fine=stageNoise(i*.09,j*.09,2580),wear=stageNoise(i*.026,j*.026,2583),rim=Math.pow(r,13)*Math.max(0,-y);v=clamp(6+21*diffuse+112*spec+14*fine+9*wear+32*rim-8*y,5,158);}d[k]=v;d[k+1]=v;d[k+2]=v*(kind==='cap'?.96:1.018);d[k+3]=Math.round(255*clamp((1-r)*n/2));}g.putImageData(id,0,0);if(kind==='cone')electricConeImage=im;else electricCapImage=im;return im;}
+function* buildElectricMetal(c,kind){let cached=kind==='cone'?electricConeImage:electricCapImage;if(cached)return cached;const n=640;const im=stageCanvas(c,n,n),g=im.getContext('2d'),id=g.createImageData(n,n),d=id.data;for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=(i+.5-n/2)/(n/2),y=(j+.5-n/2)/(n/2),r=Math.hypot(x,y),a=Math.atan2(y,x),k=(j*n+i)*4;if(r>1)continue;let v;if(kind==='cone'){const brushed=stageNoise(a*56,r*20,2571),sector=Math.pow(Math.max(0,Math.cos(a*3.0+r*.23-.2)),29),fine=stageHash(i,j,2572),wear=stageNoise(i*.041,j*.041,2579);v=clamp(148+15*(1-r)+8*Math.cos(a-.8)+34*sector+10*(brushed-.5)+13*(fine-.5)+10*(wear-.5)-22*Math.pow(r,12),87,220);}else{const diffuse=Math.max(0,1-r*r),spec=Math.exp(-((x+.23)**2+(y+.58)**2)/.047),fine=stageNoise(i*.09,j*.09,2580),wear=stageNoise(i*.026,j*.026,2583),rim=Math.pow(r,13)*Math.max(0,-y);v=clamp(6+21*diffuse+112*spec+14*fine+9*wear+32*rim-8*y,5,158);}d[k]=v;d[k+1]=v;d[k+2]=v*(kind==='cap'?.96:1.018);d[k+3]=Math.round(255*clamp((1-r)*n/2));}if((j+1)%16===0)yield;}const published=kind==='cone'?electricConeImage:electricCapImage;if(published)return published;g.putImageData(id,0,0);if(kind==='cone')electricConeImage=im;else electricCapImage=im;return im;}
+function electricMetal(c,kind){return finishGraphicsBuild(buildElectricMetal(c,kind));}
 const electricArcSeed=Array.from({length:5},(_,i)=>[rnd(i+381)]);
 function electricSpeaker(c,l,s){const {x,y,r,u}=l,p=electricPulse(s);c.save();c.shadowColor='#000b11';c.shadowBlur=r*.12;c.shadowOffsetY=r*.055;circle(c,x,y,r*1.015,'#080d12');c.restore();
  const rings=[[1,'#263d4c'],[.986,'#9ab6c5'],[.974,'#0a1521'],[.946,'#527489'],[.928,'#111e2a'],[.899,'#608395'],[.884,'#0b1119'],[.848,'#28343d']];for(const [f,col] of rings)circle(c,x,y,r*f,col);
@@ -9391,13 +9401,14 @@ function electricSpeaker(c,l,s){const {x,y,r,u}=l,p=electricPulse(s);c.save();c.
 const electricTextCache=new Map();
 function electricTextSurface(c,value,b,font){const text=String(value||''),key=JSON.stringify([text,b.w,b.h,b.size,font,glitchTitleFontEpoch]);if(electricTextCache.has(key))return electricTextCache.get(key);const w=Math.ceil(b.w+12),h=Math.ceil(b.h+12),im=stageCanvas(c,w,h),g=im.getContext('2d'),box={...b,x:0,y:0,w:b.w/(font?1:.78)},family=font||'Impact, "Arial Black", "DejaVu Sans Condensed", sans-serif',weight='900';g.save();g.translate(w/2,h/2);g.scale(font?1:.78,1);sceneCaption(g,text,box,[{font:family,weight,color:'#fff'}]);g.restore();g.globalCompositeOperation='source-in';g.fillStyle=grad(g,0,h*.1,0,h*.9,[[0,'#e8ecee'],[.30,'#bbc1c4'],[.48,'#f0f1f1'],[.76,'#92999d'],[1,'#d1d9dc']]);g.fillRect(0,0,w,h);g.globalCompositeOperation='source-atop';g.save();g.translate(w/2,h/2);g.scale(font?1:.78,1);sceneCaption(g,text,box,[{font:family,weight,color:'#fff'},{font:family,weight,outline:true,width:1.4,color:'#f3f5f6',alpha:.83,dy:-.65},{font:family,weight,outline:true,width:1.0,color:'#41484c',alpha:.60,dy:.85}].slice(1));g.restore();for(let i=0;i<Math.min(12000,w*h*.23);i++){const x=rnd(i*11+801)*w,y=rnd(i*17+802)*h;g.fillStyle=i%3?'#1f262b75':'#ffffff94';g.fillRect(x,y,.65+rnd(i+811),.65+rnd(i+813));}g.globalCompositeOperation='source-over';electricTextCache.set(key,im);while(electricTextCache.size>12)electricTextCache.delete(electricTextCache.keys().next().value);return im;}
 function electricText(c,m,key,b,l,s){if(!m[key])return;const q=electricPulse(s),dy=l.u*.005;withTextField(c,m,key,b,font=>{const im=electricTextSurface(c,m[key],b,font),x=b.x-im.width/2,y=b.y-im.height/2;c.save();c.shadowColor='#03070b';c.shadowBlur=l.u*.004;c.shadowOffsetY=dy*1.4;c.drawImage(im,x,y+dy*.65);c.restore();c.save();c.shadowColor='#5ed8ff';c.shadowBlur=l.u*(.006+.024*q.arc);c.globalAlpha*=.20+.80*q.arc;c.drawImage(im,x,y);c.restore();c.drawImage(im,x,y);if(q.arc>.02){c.save();c.globalCompositeOperation='screen';c.globalAlpha*=q.arc*.46;c.shadowColor='#6ce4ff';c.shadowBlur=l.u*.013;c.drawImage(im,x,y);c.restore();}});}
+const electricSparkPlan=Array.from({length:42},(_,i)=>{const seed=i+2900,a=rnd(seed)*TAU;return {cos:Math.cos(a),sin:Math.sin(a),speed:.35+.9*rnd(seed+2),offset:rnd(seed+3),length:.012+.105*Math.pow(rnd(seed+5),3),opacity:Math.pow(rnd(seed+7),.6),thickness:.001+.0021*rnd(seed+8)};});
 function electric(c,w,h,s,t,m){const l=electricLayout(w,h),{x,y,r,u}=l,q=electricPulse(s),bg=electricWall(c,w,h);c.drawImage(bg.im,0,0,w,h);
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=.16+.68*q.arc;circle(c,x,y,r*2.45,radial(c,x,y,r*2.45,'#2698d0'));c.globalAlpha=.15+.52*q.ring;circle(c,x,y,r*1.45,radial(c,x,y,r*1.45,'#71d8ff'));c.restore();
  electricPlasma(c,w,h,s,t);
  const points=electricSpectrum(w,h,s),closed=[...points,points[0]];c.save();c.globalCompositeOperation='screen';c.globalAlpha=q.ring*.36;c.shadowColor='#21bcff';c.shadowBlur=u*.022;line(c,closed,'#129de9',u*.009);c.shadowBlur=0;for(let i=0;i<points.length;i++){const [px,py]=points[i],dx=px-x,dy=py-y,len=Math.hypot(dx,dy);if(len-r*1.025<u*.001)continue;const a=[x+dx/len*r*1.025,y+dy/len*r*1.025];c.globalAlpha=q.ring*.23;line(c,[a,[px,py]],'#2aaaff',u*.009);c.globalAlpha=q.ring*.83;line(c,[a,[px,py]],'#8beaff',u*.0015);}c.globalAlpha=q.ring*.66;line(c,closed,'#61ddff',u*.0011);c.restore();
  electricSpeaker(c,l,s);electricText(c,m,'title',l.title,l,s);electricText(c,m,'subtitle',l.subtitle,l,s);
  // Brief, depth-varied radial sparks. Absolute time gives the same frame at 30/60 FPS.
- c.save();c.globalCompositeOperation='screen';for(let i=0;i<42;i++){const seed=i+2900,a=rnd(seed)*TAU,phase=((t*(.35+.9*rnd(seed+2))+rnd(seed+3))%1+1)%1,rr=r*(1.04+phase*2.6),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr,tail=u*(.012+.105*Math.pow(rnd(seed+5),3))*(.4+.6*phase),alpha=(.08+.92*q.arc)*.74*Math.pow(Math.sin(Math.PI*phase),2)*Math.pow(rnd(seed+7),.6),width=Math.max(.5,u*(.001+.0021*rnd(seed+8))),x0=xx-Math.cos(a)*tail,y0=yy-Math.sin(a)*tail;const fade=c.createLinearGradient(x0,y0,xx,yy);fade.addColorStop(0,'#cde9f500');fade.addColorStop(.68,'#cde9f57a');fade.addColorStop(1,'#e5f6ffdd');c.globalAlpha=alpha*.28;line(c,[[x0,y0],[xx,yy]],fade,width*3);c.globalAlpha=alpha;line(c,[[x0,y0],[xx,yy]],fade,width);}c.restore();
+ c.save();c.globalCompositeOperation='screen';for(let i=0;i<42;i++){const {cos,sin,speed,offset,length,opacity,thickness}=electricSparkPlan[i],phase=((t*speed+offset)%1+1)%1,rr=r*(1.04+phase*2.6),xx=x+cos*rr,yy=y+sin*rr,tail=u*length*(.4+.6*phase),alpha=(.08+.92*q.arc)*.74*Math.pow(Math.sin(Math.PI*phase),2)*opacity,width=Math.max(.5,u*thickness),x0=xx-cos*tail,y0=yy-sin*tail;const fade=c.createLinearGradient(x0,y0,xx,yy);fade.addColorStop(0,'#cde9f500');fade.addColorStop(.68,'#cde9f57a');fade.addColorStop(1,'#e5f6ffdd');c.globalAlpha=alpha*.28;line(c,[[x0,y0],[xx,yy]],fade,width*3);c.globalAlpha=alpha;line(c,[[x0,y0],[xx,yy]],fade,width);}c.restore();
 }
 
 // Scene 19: original cinematic dark water, distant mountains and abandoned boat.
@@ -10131,27 +10142,34 @@ function chromeDjSpraySeed(i,layer){
  if(!Number.isInteger(i)||i<0||i>=780||!Number.isInteger(layer)||layer<0||layer>=3)return makeChromeDjSpraySeed(i,layer);
  const index=layer*780+i;return chromeDjSpraySeeds[index]??(chromeDjSpraySeeds[index]=makeChromeDjSpraySeed(i,layer));
 }
-export function chromeDjParticlePoint(r,j,t,l){
+export function chromeDjParticlePoint(r,j,t,l){return chromeDjParticlePointInto({},r,j,t,l);}
+function chromeDjParticlePointInto(out,r,j,t,l){
  const seed=chromeDjPointSeed(r.i,j),rand=seed.rand,depth=seed.depth,x=clamp(r.x+(rand-.5)*.017),z=clamp(depth);
  const ridge=.5+.5*Math.sin(x*TAU*2.2+z*9-t*.82),crest=Math.pow(ridge,3),wave=.034+.175*crest+.23*r.v*(.3+.7*crest);
  const y=l.floor-l.h*(.018+.235*z+wave*(.45+.55*z))+seed.offset*l.h*.016;
- return {x:x*l.w,y,z,crest,size:l.u*(.0010+.0025*rand)*(1.18-.48*z),color:crest>.65?(j%3===0?3:2):j%3===0?1:0};
+ out.x=x*l.w;out.y=y;out.z=z;out.crest=crest;out.size=l.u*(.0010+.0025*rand)*(1.18-.48*z);out.color=crest>.65?(j%3===0?3:2):j%3===0?1:0;return out;
 }
-export function chromeDjSprayPoint(i,layer,t,l,band){
+export function chromeDjSprayPoint(i,layer,t,l,band){return chromeDjSprayPointInto({},i,layer,t,l,band);}
+function chromeDjSprayPointInto(out,i,layer,t,l,band){
  const seed=chromeDjSpraySeed(i,layer),q=seed.q,r=seed.r,phase=(q+t*(.083+layer*.012))%1,side=layer===1?1:-1;
  const fade=Math.sin(Math.PI*phase)**.65,spread=(r-.5)*l.w*(.014+.059*phase);
  const x=l.cx+side*l.w*(.08+.39*phase)+spread;
  const y=l.h*(.37-.51*phase+.09*Math.sin(phase*Math.PI*1.25))+seed.offset*l.h*(.018+.10*phase);
- return {x,y,size:l.u*(.00065+.0019*r)*(1+.45*band)*fade,fade};
+ out.x=x;out.y=y;out.size=l.u*(.00065+.0019*r)*(1+.45*band)*fade;out.fade=fade;return out;
 }
-function chromeDjParticles(c,l,s,t){
- const rows=chromeDjSpectrum(s,t),colors=['#2140ee','#286cff','#94b5ff','#fff6ff'],pts=[[],[],[],[]];
- // Dense coherent wave surface, grouped paths rather than thousands of draw calls.
- for(const r of rows)for(let j=0;j<64;j++){const p=chromeDjParticlePoint(r,j,t,l);pts[p.color].push(p);}
- for(let k=0;k<4;k++){c.beginPath();for(const p of pts[k])c.rect(p.x,p.y,p.size,p.size*.78);c.fillStyle=colors[k];c.globalAlpha=[.89,.94,.94,1][k];c.fill();}
- // Bright moving sprays with opacity/size fading to zero on wrap.
- for(let layer=0;layer<3;layer++){c.beginPath();for(let i=0;i<780;i++){const p=chromeDjSprayPoint(i,layer,t,l,rows[i%64].v);if(p.size>.05)c.rect(p.x,p.y,p.size,p.size);}
- c.globalAlpha=.43+clamp(s.high||0)*.40;c.fillStyle=layer===2?'#b28af5':'#f7efff';c.fill();}c.globalAlpha=1;
+// Compact, scope-owned particle geometry; preserve the four stable path groups.
+const chromeDjGeometryPool=[];
+export function chromeDjParticles(c,l,s,t){
+ const rows=chromeDjSpectrum(s,t),colors=['#2140ee','#286cff','#94b5ff','#fff6ff'];
+ const a=chromeDjGeometryPool.pop()||{xyz:new Float64Array(4096*3),indices:new Uint16Array(4096*4),counts:new Uint16Array(4),point:{},spray:{}};
+ const {xyz,indices,counts,point,spray}=a;counts.fill(0);
+ try{
+  let index=0;
+  for(const r of rows)for(let j=0;j<64;j++){const p=chromeDjParticlePointInto(point,r,j,t,l),k=p.color,offset=index*3;xyz[offset]=p.x;xyz[offset+1]=p.y;xyz[offset+2]=p.size;indices[k*4096+counts[k]++]=index++;}
+  for(let k=0;k<4;k++){c.beginPath();for(let j=0;j<counts[k];j++){const offset=indices[k*4096+j]*3,size=xyz[offset+2];c.rect(xyz[offset],xyz[offset+1],size,size*.78);}c.fillStyle=colors[k];c.globalAlpha=[.89,.94,.94,1][k];c.fill();}
+  for(let layer=0;layer<3;layer++){c.beginPath();for(let i=0;i<780;i++){const p=chromeDjSprayPointInto(spray,i,layer,t,l,rows[i%64].v);if(p.size>.05)c.rect(p.x,p.y,p.size,p.size);}
+   c.globalAlpha=.43+clamp(s.high||0)*.40;c.fillStyle=layer===2?'#b28af5':'#f7efff';c.fill();}c.globalAlpha=1;
+ }finally{if(chromeDjGeometryPool.length<2)chromeDjGeometryPool.push(a);}
 }
 function chromeDjDeck(c,l,s,t,img){
  const {w,h,floor}=l,top=floor-h*.008,hh=h-top;

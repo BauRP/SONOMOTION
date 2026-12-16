@@ -5642,3 +5642,25 @@ assert.equal(ticks,5);
 await M.prepareEnvironmentTextures(c,'sunset',{},null,async()=>{ticks++;});assert.equal(ticks,49);
 await M.prepareEnvironmentTextures(c,'sunset',{},null,async()=>{throw Error('unexpected sprite cache miss');});
 console.log('Sunset sprite preparation and cancellation PASS');}
+
+ 
+// O09: compact Chrome DJ geometry preserves the independent public geometry and exact path order.
+{const M=await import('../web/engine.js');
+function context(){const out=[];return {out,beginPath(){out.push('begin')},rect(...args){out.push(...args)},fill(){out.push('fill')},set fillStyle(v){out.push(v)},set globalAlpha(v){out.push(v)}};}
+function reference(c,l,s,t){const rows=M.chromeDjSpectrum(s,t),colors=['#2140ee','#286cff','#94b5ff','#fff6ff'],pts=[[],[],[],[]];for(const r of rows)for(let j=0;j<64;j++){const p=M.chromeDjParticlePoint(r,j,t,l);pts[p.color].push(p);}for(let k=0;k<4;k++){c.beginPath();for(const p of pts[k])c.rect(p.x,p.y,p.size,p.size*.78);c.fillStyle=colors[k];c.globalAlpha=[.89,.94,.94,1][k];c.fill();}for(let layer=0;layer<3;layer++){c.beginPath();for(let i=0;i<780;i++){const p=M.chromeDjSprayPoint(i,layer,t,l,rows[i%64].v);if(p.size>.05)c.rect(p.x,p.y,p.size,p.size);}c.globalAlpha=.43+M.clamp(s.high||0)*.40;c.fillStyle=layer===2?'#b28af5':'#f7efff';c.fill();}c.globalAlpha=1;}
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [0,.3,1.8,21600,-2])for(const v of [0,.5,1]){const l={w,h,u:Math.min(w,h),floor:h*.8,cx:w/2},s={bands:Array.from({length:64},(_,i)=>v===.5?(Math.sin(i)+1)/2:v),high:v},a=context(),b=context();reference(a,l,s,t);M.chromeDjParticles(b,l,s,t);assert.deepEqual(a.out,b.out);}
+const l={w:1280,h:720,u:720,floor:576,cx:640},s={bands:Array(64).fill(.5),high:.5};const a=context(),b=context();reference(a,l,s,1);const orig=b.rect;let nested=false;b.rect=(...args)=>{if(!nested){nested=true;M.chromeDjParticles(context(),l,s,2);}orig(...args);};M.chromeDjParticles(b,l,s,1);assert.deepEqual(a.out,b.out);
+console.log('Chrome DJ compact geometry PASS');}
+
+// O08: bounded parallel worker traversal, ownership and fallback barrier.
+{const M=await import('../web/engine.js');let made=0,ended=0,flight=0,max=0;const received=[];
+const factory=()=>{made++;return {postMessage(d){flight++;max=Math.max(max,flight);Promise.resolve().then(()=>{flight--;this.onmessage({data:{...d,bitmap:{width:384,height:384,close(){}}}});});},terminate(){ended++;}};};
+await M.requestStageAtlasParallel(factory,[[0,0],[0,1],[0,2],[1,0],[1,1]],null,(v,p)=>received.push(v+':'+p));assert.equal(made,2);assert.equal(ended,2);assert.equal(max,2);assert.equal(new Set(received).size,5);
+let attempts=0;await assert.rejects(M.requestStageAtlasParallel(()=>{if(++attempts===1)throw Error('worker unavailable');return factory();},[[0,0],[0,1]],null,()=>{}),/worker unavailable/);assert.equal(ended,3);
+console.log('Stage parallel workers PASS');}
+
+// O10: electric prewarming cancellation and cache reuse.
+{const M=await import('../web/engine.js?electric-preparation-regression'),c=new Canvas(1280,720).getContext('2d'),ctl=new AbortController();let ticks=0;
+await assert.rejects(M.prepareEnvironmentTextures(c,'electric',{},ctl.signal,async()=>{if(++ticks===5)ctl.abort();}),/отменена/);
+assert.equal(ticks,5);await M.prepareEnvironmentTextures(c,'electric',{},null,async()=>{ticks++;});assert.equal(ticks,85);await M.prepareEnvironmentTextures(c,'electric',{},null,async()=>{throw Error('unexpected metal cache miss');});
+console.log('Electric texture preparation PASS');}
