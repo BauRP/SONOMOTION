@@ -1,7 +1,10 @@
-import {stageAtlasWorkerFrame,darkWatersWorkerTexture,darkWatersFogWorkerTexture} from './engine.js';
+import {stageAtlasWorkerFrame,darkWatersWorkerTexture,darkWatersFogWorkerTexture,moonlitWaterWorkerPixels} from './engine.js';
 // Each request transfers a single immutable atlas bitmap. No audio or DOM.
 self.onmessage=event=>{
  const {variant,phase,kind,layer}=event.data||{};
+ if(kind==='moon-water'){
+  try{const pixels=moonlitWaterWorkerPixels();self.postMessage({kind,width:1024,height:512,pixels},[pixels.buffer]);}catch(error){self.postMessage({kind,error:String(error?.message||error)});}return;
+ }
  if(kind==='dark-fog'){
   let bitmap;try{bitmap=darkWatersFogWorkerTexture(layer);self.postMessage({kind,layer,bitmap},[bitmap]);}catch(error){bitmap?.close?.();self.postMessage({kind,layer,error:String(error?.message||error)});}return;
  }

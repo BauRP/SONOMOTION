@@ -5795,3 +5795,20 @@ console.log('Dark water worker lifecycle PASS');}
  for(const side of [-1,1])for(let i=0;i<12;i++){const actual=[];M.visitNightDriveLampReflection([10,30],12,24,.7,i,side,(...v)=>actual.push(v));assert.deepEqual(actual,Array.from({length:16},(_,j)=>{const a=hash(i*17+j,side,1514);return [10+(a-.5)*12*.95,30+24*(j/15-.37),Math.max(1,12*(.25+.57*a)),Math.max(1,24*.12),.7*(.49-.017*j)];}));}
  const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'cassette',{},null,async()=>{});for(const [key,w,h] of [['wood',768,320],['foam',256,256],['paper',512,160],['metal',768,320]]){const q=M.buildCassetteMaterial(c,key).next();assert.ok(q.done);assert.equal(q.value.width,w);assert.equal(q.value.height,h);}
 }
+
+ // Bounded snow pool, independent lake motion and worker water pixels.
+{const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-1,0,.1,1,60,21600]){
+  const snow=M.christmasSnow(w,h,t);M.withChristmasSnow(w,h,t,a=>assert.deepEqual(a,snow));assert.equal(snow.length,450);
+  M.withLakeSurfaceMotion(w,h,h*.52,t,a=>{assert.equal(a.length,746);assert.ok(a.every(Number.isFinite));});
+ }
+ M.withChristmasSnow(10,20,1,a=>{const snap=a.map(p=>({...p}));M.withChristmasSnow(20,10,2,b=>{assert.notEqual(a,b);assert.notEqual(a[0],b[0]);});assert.deepEqual(a,snap);});
+ M.withLakeSurfaceMotion(10,20,10,1,a=>{const snap=a.slice();M.withLakeSurfaceMotion(20,10,5,2,b=>assert.notEqual(a,b));assert.deepEqual(a,snap);});
+ assert.throws(()=>M.withChristmasSnow(10,20,0,()=>{throw Error('expected');}),/expected/);
+ const pixels=M.moonlitWaterWorkerPixels();assert.equal(pixels.length,1024*512*4);for(let y=0;y<512;y+=13)for(let x=0;x<1024;x+=17){const p=new Uint8ClampedArray(4);M.paintMoonlitWaterPixel(p,0,(x+.5)/1024,(y+.5)/512);assert.deepEqual(p,pixels.slice((y*1024+x)*4,(y*1024+x)*4+4));}
+ let ended=0;const mock=data=>({postMessage(d){assert.deepEqual(d,{kind:'moon-water'});Promise.resolve().then(()=>this.onmessage({data}));},terminate(){ended++;}}),valid={kind:'moon-water',width:1024,height:512,pixels};
+ assert.equal(await M.requestMoonlitWaterPixels(mock(valid),null,1000),pixels);
+ for(const data of [{...valid,width:1},{...valid,pixels:new Uint8ClampedArray(4)},{...valid,kind:'dark-water'}])await assert.rejects(M.requestMoonlitWaterPixels(mock(data),null,1000),/Invalid moon water/);
+ const ctl=new AbortController();ctl.abort();await assert.rejects(M.requestMoonlitWaterPixels(mock(valid),ctl.signal,1000),/отменена/);assert.equal(ended,5);
+ const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'moonlitResonance',{},null,async()=>{});const moon=M.buildMoonlitMoon(c).next();assert.ok(moon.done);assert.equal(moon.value.width,160);
+}

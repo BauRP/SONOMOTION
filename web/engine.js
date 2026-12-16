@@ -8684,6 +8684,24 @@ export function visitLakeRain(w,h,t,visit){
   visit(xx,yy,xx+u*.0006*f,yy+len,(.035+.14*f)*Math.min(1,yy/(u*.04),(h-yy)/(u*.04)),Math.max(.40,u*.00055*f));
  }
 }
+const lakeSurfaceMotionPool=[];
+export function withLakeSurfaceMotion(w,h,hy,t,visit){
+ const u=Math.min(w,h),a=lakeSurfaceMotionPool.pop()||new Float64Array(130*5+24*4);
+ try{
+  for(let i=0;i<130;i++){const k=i*3,f=lakeWaterSeeds[k],rx=lakeWaterSeeds[k+1],rw=lakeWaterSeeds[k+2],x=w*rx,y=hy+(h-hy)*f,ww=w*(.008+.038*rw)*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i),p=i*5;a[p]=x;a[p+1]=yy;a[p+2]=ww;a[p+3]=.035+.105*f;a[p+4]=u*(.00055+.00065*f);}
+  for(let i=0;i<24;i++){const k=i*4,f=lakeRingSeeds[k],rx=lakeRingSeeds[k+1],rs=lakeRingSeeds[k+2],rp=lakeRingSeeds[k+3],x=w*rx,y=hy+(h-hy)*f,phase=(t*(.52+.32*rs)+rp)%1,r=u*(.002+.017*phase)*(.25+.75*f),p=650+i*4;a[p]=x;a[p+1]=y;a[p+2]=r;a[p+3]=(1-phase)*.15;}
+  return visit(a);
+ }finally{if(lakeSurfaceMotionPool.length<2)lakeSurfaceMotionPool.push(a);}
+}
+export function lakeSurfaceInk(c,w,h,hy,t){
+ const u=Math.min(w,h);
+ withLakeSurfaceMotion(w,h,hy,t,a=>{
+  for(let i=0;i<130;i++){const p=i*5,x=a[p],yy=a[p+1],ww=a[p+2];c.globalAlpha=a[p+3];c.beginPath();c.moveTo(x,yy);c.lineTo(x+ww*.47,yy-u*.0006);c.lineTo(x+ww,yy);c.strokeStyle=i%3?'#c5d4d7':'#536e80';c.lineWidth=a[p+4];c.lineJoin='round';c.lineCap='round';c.stroke();}
+  c.globalAlpha=1;
+  for(let i=0;i<24;i++){const p=650+i*4,x=a[p],y=a[p+1],r=a[p+2];c.globalAlpha=a[p+3];c.beginPath();c.ellipse(x,y,r,r*.24,0,0,TAU);c.strokeStyle='#d6e4e8';c.lineWidth=u*.00065;c.stroke();}
+  c.globalAlpha=1;
+ });
+}
 let lakeDockSurface=null;
 function lake(c,w,h,s,t,m,images){
  const l=lakeLayout(w,h),u=Math.min(w,h),{hy}=l,{im,bw,bh,fogs}=lakeBackground(c,w,h);
@@ -8697,12 +8715,7 @@ function lake(c,w,h,s,t,m,images){
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'rgba(192,214,222,.27)'],[.45,'rgba(192,214,222,.09)'],[1,'rgba(192,214,222,0)']]));
  // Weather remains independent of music; only the waveform reacts.
  // Fine grazing water texture and expanding rain impact rings.
- for(let i=0;i<130;i++){const k=i*3,f=lakeWaterSeeds[k],rx=lakeWaterSeeds[k+1],rw=lakeWaterSeeds[k+2],x=w*rx,y=hy+(h-hy)*f,ww=w*(.008+.038*rw)*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i);
-  c.globalAlpha=.035+.105*f;line(c,[[x,yy],[x+ww*.47,yy-u*.0006],[x+ww,yy]],i%3?'#c5d4d7':'#536e80',u*(.00055+.00065*f));}
- c.globalAlpha=1;
- for(let i=0;i<24;i++){const k=i*4,f=lakeRingSeeds[k],rx=lakeRingSeeds[k+1],rs=lakeRingSeeds[k+2],rp=lakeRingSeeds[k+3],x=w*rx,y=hy+(h-hy)*f,phase=(t*(.52+.32*rs)+rp)%1,r=u*(.002+.017*phase)*(.25+.75*f);
-  c.globalAlpha=(1-phase)*.15;c.beginPath();c.ellipse(x,y,r,r*.24,0,0,TAU);c.strokeStyle='#d6e4e8';c.lineWidth=u*.00065;c.stroke();}
- c.globalAlpha=1;
+ lakeSurfaceInk(c,w,h,hy,t);
  // Advect continuous textured layers without radial puffs.
  c.save();c.beginPath();c.rect(0,0,w,hy+(h-hy)*.30);c.clip();
  for(let i=0;i<2;i++){const shift=w*.022*Math.sin(t*(.16+i*.065)+i*2.3);c.globalAlpha=i===0?.36:.23;c.drawImage(fogs[i],-w*.055+shift,0,w*1.11,h);}
@@ -8736,14 +8749,18 @@ const christmasSnowSeeds=Array.from({length:450},(_,i)=>{
  const depth=rnd(i+592);
  return {depth,speed:.025+.23*depth*depth,y:rnd(i+442),x:rnd(i+310),radius:.00045+.0049*Math.pow(depth,3.5),size:.72+.48*rnd(i+781),tail:depth>.70?.002+.012*Math.pow(depth,3):0};
 });
-export function christmasSnow(w,h,t){
- const u=Math.min(w,h),out=[];
+function fillChristmasSnow(w,h,t,out){
+ const u=Math.min(w,h);
  for(let i=0;i<christmasSnowSeeds.length;i++){
   const {depth,speed,y,x,radius,size,tail}=christmasSnowSeeds[i];
   const phase=((y+t*speed)%1+1)%1,xphase=((x+t*.009*(.4+depth)+(.004+.012*depth)*Math.sin(t*(.48+.35*depth)+i))%1+1)%1;
-  out.push({x:w*xphase,y:h*(phase*1.12-.06),r:u*radius*size,alpha:(.18+.77*depth)*Math.min(1,phase*16,(1-phase)*16),depth,tail:depth>.70?u*tail:0,angle:.12+.24*Math.sin(t*.9+i),twinkle:.86+.14*Math.sin(t*2.1+i*1.91)});
+  const p=out[i]||(out[i]={});p.x=w*xphase;p.y=h*(phase*1.12-.06);p.r=u*radius*size;p.alpha=(.18+.77*depth)*Math.min(1,phase*16,(1-phase)*16);p.depth=depth;p.tail=depth>.70?u*tail:0;p.angle=.12+.24*Math.sin(t*.9+i);p.twinkle=.86+.14*Math.sin(t*2.1+i*1.91);
  }return out;
 }
+export function christmasSnow(w,h,t){return fillChristmasSnow(w,h,t,[]);}
+const christmasSnowPool=[];
+export function withChristmasSnow(w,h,t,visit){const out=christmasSnowPool.pop()||[];try{return visit(fillChristmasSnow(w,h,t,out));}finally{if(christmasSnowPool.length<2)christmasSnowPool.push(out);}}
+
 export const CHRISTMAS_ART_ASSET='christmas-art.webp';
 export const christmasArtFrames=Object.freeze({tree:[0,0,250,311],forest:[260,0,220,313],santa:[0,368,220,192]});
 export function christmasArtLayout(w,h){
@@ -8814,9 +8831,10 @@ function christmasBackground(c,w,h,art){const key=(w/h).toFixed(5)+':'+(art?'art
  const result={im,bw,bh};christmasCache.set(cacheKey,result);while(christmasCache.size>4)christmasCache.delete(christmasCache.keys().next().value);return result;
 }
 export function christmasLighting(s){const p=christmasPulse(s);return {halo:.035+.85*p,tree:.12+.78*p,ground:.02+.29*p,rim:.04+.48*p,topper:.24+.76*p};}
+const christmasLightPlan=Array.from({length:64},(_,i)=>{const f=.07+.88*rnd(i+225),side=2*rnd(i+822)-1;return {f,side,power:Math.pow(f,.90)};});
 function christmasLights(c,l,s,t){const {u,treeX,treeTop,treeBase,treeWidth}=l,p=christmasPulse(s),light=christmasLighting(s);
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=light.tree*.35;circle(c,treeX,treeTop+(treeBase-treeTop)*.51,u*.42,radial(c,treeX,treeTop+(treeBase-treeTop)*.51,u*.42,'#d87822'));c.globalAlpha=light.ground;circle(c,treeX,treeBase,u*.54,radial(c,treeX,treeBase,u*.54,'#e19a52'));c.restore();
- c.save();c.globalCompositeOperation='screen';for(let i=0;i<64;i++){const f=.07+.88*rnd(i+225),side=2*rnd(i+822)-1,x=treeX+side*Math.min(treeWidth,(treeBase-treeTop)*.90)*.32*Math.pow(f,.90),y=treeTop+(treeBase-treeTop)*f;const local=clamp(Number(s.bands?.[i%64])||0),a=clamp(.07+.58*p+.25*local+.10*Math.sin(t*2.2+i*5.3)),r=u*(.006+.033*a);c.globalAlpha=a;circle(c,x,y,r,radial(c,x,y,r,'#ff8b1c'));c.globalAlpha=.24+.73*a;circle(c,x,y,u*(.0012+.0032*a),'#ffe0a1');}
+ c.save();c.globalCompositeOperation='screen';for(let i=0;i<64;i++){const {f,side,power}=christmasLightPlan[i],x=treeX+side*Math.min(treeWidth,(treeBase-treeTop)*.90)*.32*power,y=treeTop+(treeBase-treeTop)*f;const local=clamp(Number(s.bands?.[i%64])||0),a=clamp(.07+.58*p+.25*local+.10*Math.sin(t*2.2+i*5.3)),r=u*(.006+.033*a);c.globalAlpha=a;circle(c,x,y,r,radial(c,x,y,r,'#ff8b1c'));c.globalAlpha=.24+.73*a;circle(c,x,y,u*(.0012+.0032*a),'#ffe0a1');}
  c.globalAlpha=light.halo;circle(c,treeX,l.topperY,u*.18,radial(c,treeX,l.topperY,u*.18,'#ff9b12'));c.restore();
  c.save();c.translate(treeX,l.topperY);line(c,[[0,u*.024],[0,u*.060]],'#b08b48',u*.006);c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=u*(i%2?.025:.052);if(i===0)c.moveTo(Math.cos(a)*r,Math.sin(a)*r);else c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle=grad(c,-u*.04,-u*.04,u*.04,u*.04,[[0,'#ffe486'],[.55,'#d69024'],[1,'#98601d']]);c.globalAlpha=light.topper;c.shadowColor='#ffbc30';c.shadowBlur=u*.055*p;c.fill();c.restore();
 }
@@ -8909,11 +8927,12 @@ function christmasFlake(c,soft){
 }
 let christmasPersonSurface=null,christmasPersonLight=null,christmasPersonKey=null;
 function christmas(c,w,h,s,t,m,images){const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
- const snow=christmasSnow(w,h,t);for(const p of snow)if(p.depth<.65){c.globalAlpha=p.alpha*p.twinkle;circle(c,p.x,p.y,p.r,'#e2efff');}c.globalAlpha=1;
+ withChristmasSnow(w,h,t,snow=>{for(const p of snow)if(p.depth<.65){c.globalAlpha=p.alpha*p.twinkle;circle(c,p.x,p.y,p.r,'#e2efff');}c.globalAlpha=1;
  c.save();for(const b of christmasBars(w,h,s)){const pts=[[b.x,b.y],[b.x+b.lean,b.y-b.height]];c.globalAlpha=.30;c.shadowColor='#c3deff';c.shadowBlur=l.u*.012;line(c,pts,'#e2efff',l.u*.009);c.globalAlpha=.94;c.shadowBlur=l.u*.0035;line(c,pts,'#f7f8ff',l.u*.0042);}c.restore();
  christmasText(c,w,h,l,m,s,t);
  const pw=Math.ceil(w),ph=Math.ceil(h),key=pw+'x'+ph+':'+w+':'+h+':'+rasterSourceId(valid);if(christmasPersonKey!==key){christmasPersonSurface=glitchSurface(c,christmasPersonSurface,pw,ph);const g=christmasPersonSurface.getContext('2d');g.save();try{g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);const r=christmasArtLayout(w,h).santa;if(!christmasSprite(g,valid,'santa',r.x,r.y,r.w,r.h))christmasPerson(g,l);}finally{g.restore();}christmasPersonLight=glitchSurface(c,christmasPersonLight,pw,ph);const lg=christmasPersonLight.getContext('2d');lg.save();try{lg.setTransform(pw/w,0,0,ph/h,0,0);lg.clearRect(0,0,w,h);const r=l.personScale;lg.fillStyle=radial(lg,l.personX-r*.37,l.personBase-r*.80,r*.80,'#ec8a35');lg.fillRect(l.personX-r,l.personBase-r*1.2,r*2,r*1.3);lg.globalCompositeOperation='destination-in';lg.drawImage(christmasPersonSurface,0,0,w,h);}finally{lg.restore();}christmasPersonKey=key;}c.drawImage(christmasPersonSurface,0,0,w,h);c.save();c.globalCompositeOperation='screen';c.globalAlpha=christmasLighting(s).rim;c.drawImage(christmasPersonLight,0,0,w,h);c.restore();
  for(const p of snow)if(p.depth>=.65){c.save();c.globalAlpha=p.alpha*p.twinkle;const r=p.r*(p.depth>.94?3.4:2.0);c.drawImage(christmasFlake(c,p.depth>.94),p.x-r,p.y-r,r*2,r*2);if(p.depth>.72&&p.depth<.94){c.globalAlpha*=.45;line(c,[[p.x-Math.sin(p.angle)*p.tail,p.y-Math.cos(p.angle)*p.tail],[p.x,p.y]],'#e7effe',Math.max(.5,p.r*.62));}c.restore();}
+ });
 }
 
 // Scene 16: original dark winter woodland, low fog and wind-driven snow.
@@ -9162,7 +9181,10 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
  }else if(scene==='moonlitResonance'){
   const art=images?.['moonlit-art.webp'];
   if((art?.width===320&&art?.height===320)||recoveryAtlasSize(art,512,512)){moonlitReflectionTile(c,art);}
-  else await prepareGraphicsBuild(buildMoonlitResonanceWaterTexture(c),signal,yieldFrame);
+  else{
+   await prepareMoonlitWater(c,signal,yieldFrame);
+   await prepareGraphicsBuild(buildMoonlitMoon(c),signal,yieldFrame);
+  }
  }else if(scene==='stormHaze'){
   const art=images?.['storm-art.webp'];
   if(recoveryAtlasSize(art,400,264))await prepareGraphicsBuild(buildStormHazePhotoTiles(c,art),signal,yieldFrame);
@@ -11719,6 +11741,13 @@ export function moonlitResonanceRipple(l,s,t,index){
   points.push([x,y+l.u*.0025*Math.sin(a*9+t*1.2)]);
  }return {phase,fade,points};
 }
+export function* buildMoonlitMoon(c){return yield* buildStageTexture(c,'moonlit-resonance-moon-v2',160,160,(d,i,x,y)=>{
+  const X=(x-.5)*2,Y=(y-.5)*2,rr=X*X+Y*Y;
+  const base=221+24*stageNoise(x*8,y*8,2813)+15*stageNoise(x*31,y*31,2814)-19*rr;
+  const maria=35*Math.exp(-((X+.30)**2/.22+(Y+.12)**2/.31))+23*Math.exp(-((X-.22)**2/.10+(Y-.41)**2/.22));
+  const rim=18*Math.exp(-Math.pow((Math.sqrt(rr)-.94)/.065,2)),lit=clamp(base-maria+11*X-4*Y+rim,0,255);
+  d[i]=lit;d[i+1]=Math.min(255,lit+5);d[i+2]=Math.min(255,lit+9);d[i+3]=Math.round(255*clamp((1-rr)*46));
+ },8);}
 function moonlitResonanceSky(c,l){
  const key=(l.w/l.h).toFixed(4),bw=768,bh=Math.max(80,Math.round(bw*l.hy/l.w));
  const sky=stageTexture(c,'moonlit-resonance-sky-v2:'+key,bw,bh,(d,i,x,y)=>{
@@ -11729,13 +11758,7 @@ function moonlitResonanceSky(c,l){
   d[i+2]=clamp(19+36*glow+20*halo+35*core+14*haze+cloud*4.5+grain*1.7,0,255);d[i+3]=255;
  });
  c.drawImage(sky,0,0,l.w,l.hy+1);
- const moon=stageTexture(c,'moonlit-resonance-moon-v2',160,160,(d,i,x,y)=>{
-  const X=(x-.5)*2,Y=(y-.5)*2,rr=X*X+Y*Y;
-  const base=221+24*stageNoise(x*8,y*8,2813)+15*stageNoise(x*31,y*31,2814)-19*rr;
-  const maria=35*Math.exp(-((X+.30)**2/.22+(Y+.12)**2/.31))+23*Math.exp(-((X-.22)**2/.10+(Y-.41)**2/.22));
-  const rim=18*Math.exp(-Math.pow((Math.sqrt(rr)-.94)/.065,2)),lit=clamp(base-maria+11*X-4*Y+rim,0,255);
-  d[i]=lit;d[i+1]=Math.min(255,lit+5);d[i+2]=Math.min(255,lit+9);d[i+3]=Math.round(255*clamp((1-rr)*46));
- });
+ const moon=finishGraphicsBuild(buildMoonlitMoon(c));
  // Tiny sparse stars in the reference, not an added starfield.
  c.save();for(const [x,y,a] of [[.388,.202,.18],[.421,.120,.12],[.417,.278,.15],[.568,.235,.10]]){c.fillStyle='rgba(140,163,202,'+a+')';c.beginPath();c.arc(x*l.w,y*l.h,Math.max(.42,l.u*.0009),0,Math.PI*2);c.fill();}c.restore();
  c.drawImage(moon,l.cx-l.moonR,l.moonY-l.moonR,2*l.moonR,2*l.moonR);
@@ -11743,9 +11766,7 @@ function moonlitResonanceSky(c,l){
 // An anisotropic, seamless water texture with two distinct scales of wave ridges.
 // The texture is sampled in perspective strips; each strip has an absolute-time phase.
 function moonlitResonanceWaterTexture(c){return finishGraphicsBuild(buildMoonlitResonanceWaterTexture(c));}
-function* buildMoonlitResonanceWaterTexture(c){
- return yield* buildStageTexture(c,'moonlit-resonance-water-v2',1024,512,(d,i,x,y)=>{
-  // Horizontally stretched ridges, perturbed by a slower, nonuniform surface.
+export function paintMoonlitWaterPixel(d,i,x,y){  // Horizontally stretched ridges, perturbed by a slower, nonuniform surface.
   const X=x*Math.PI*2,Y=y*Math.PI*2;
   const long=Math.sin(24*Y+1.45*Math.sin(3*X+2*Y)+.75*Math.sin(5*X-Y));
   const middle=Math.sin(53*Y+1.8*Math.sin(6*X+3*Y)+2*X);
@@ -11754,7 +11775,44 @@ function* buildMoonlitResonanceWaterTexture(c){
   const noise=.5+.5*Math.sin(7*X+13*Y+.9*Math.sin(9*X-2*Y));
   const v=7+18*crest+5*noise;
   d[i]=Math.round(v*.80);d[i+1]=Math.round(v*1.04+1);d[i+2]=Math.round(v*1.61+2);d[i+3]=255;
- },8);
+ 
+}
+const MOON_WATER_KEY='moonlit-resonance-water-v2',MOON_WATER_W=1024,MOON_WATER_H=512;
+function* buildMoonlitResonanceWaterTexture(c){return yield* buildStageTexture(c,MOON_WATER_KEY,MOON_WATER_W,MOON_WATER_H,paintMoonlitWaterPixel,8);}
+export function moonlitWaterWorkerPixels(){
+ const d=new Uint8ClampedArray(MOON_WATER_W*MOON_WATER_H*4),xs=new Float64Array(MOON_WATER_W);
+ for(let x=0;x<MOON_WATER_W;x++)xs[x]=(x+.5)/MOON_WATER_W;
+ for(let y=0;y<MOON_WATER_H;y++)for(let x=0;x<MOON_WATER_W;x++)paintMoonlitWaterPixel(d,(y*MOON_WATER_W+x)*4,xs[x],(y+.5)/MOON_WATER_H);
+ return d;
+}
+export async function requestMoonlitWaterPixels(worker,signal,timeout=30000){
+ let timer=null,abort,settled=false;
+ try{return await new Promise((resolve,reject)=>{
+  const finish=(error,pixels)=>{if(settled)return;settled=true;if(error)reject(error);else resolve(pixels);};
+  abort=()=>finish(Error('Подготовка визуализации отменена'));
+  worker.onmessage=event=>{const d=event.data;if(d?.kind!=='moon-water'||d.error||d.width!==MOON_WATER_W||d.height!==MOON_WATER_H||!(d.pixels instanceof Uint8ClampedArray)||d.pixels.length!==MOON_WATER_W*MOON_WATER_H*4){finish(Error('Invalid moon water worker reply'));return;}finish(null,d.pixels);};
+  worker.onerror=()=>finish(Error('Moon water worker failed'));worker.onmessageerror=()=>finish(Error('Moon water worker message failed'));
+  signal?.addEventListener?.('abort',abort);if(signal?.aborted){abort();return;}
+  timer=setTimeout(()=>finish(Error('Moon water worker timed out')),timeout);
+  try{worker.postMessage({kind:'moon-water'});}catch(error){finish(error);}
+ });}finally{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',abort);worker.terminate();}
+}
+async function prepareMoonlitWater(c,signal,yieldFrame){
+ const w=MOON_WATER_W,h=MOON_WATER_H,bytes=w*h*4,key=JSON.stringify([MOON_WATER_KEY,w,h]);
+ const valid=()=>{const a=stageTextureCache.get(key);return a?.canvas.width===w&&a.canvas.height===h;};
+ if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+ if(valid())return;
+ if(typeof Worker==='function'){
+  try{
+   const pixels=await requestMoonlitWaterPixels(new Worker('./stage-atlas-worker.js',{type:'module'}),signal);
+   if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+   if(valid())return;
+   const a=stageCanvas(c,w,h),g=a.getContext('2d'),im=g.createImageData(w,h);im.data.set(pixels);g.putImageData(im,0,0);
+   const prior=stageTextureCache.get(key);if(prior){stageTextureCache.delete(key);stageTextureBytes-=prior.bytes;}
+   makeStageTextureRoom(bytes);stageTextureCache.set(key,{canvas:a,bytes});stageTextureBytes+=bytes;return;
+  }catch(error){if(signal?.aborted)throw error;}
+ }
+ await prepareGraphicsBuild(buildMoonlitResonanceWaterTexture(c),signal,yieldFrame);
 }
 const moonlitSurfacePlan=Array.from({length:200},(_,i)=>{const f=(i+.5)/200,z=1/(.085+.915*f);return {f,z,spanFactor:.32+1.64*f,sourceBase:z*78.5,sourcePhase:z*.9,offsetPhase:z*.63,alpha:.25+.63*Math.sqrt(f)};});
 export function moonlitResonanceRows(l,t){
