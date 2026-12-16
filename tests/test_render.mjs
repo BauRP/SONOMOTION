@@ -5762,3 +5762,21 @@ console.log('Dark water worker lifecycle PASS');}
  const ctl=new AbortController(),late=bitmap();await assert.rejects(M.requestDarkWatersTexture({postMessage(){ctl.abort();Promise.resolve().then(()=>this.onmessage({data:{kind:'dark-fog',layer:0,bitmap:late}}));},terminate(){ended++;}},ctl.signal,1000,0),/отменена/);assert.equal(ended,6);assert.equal(closed,4);
  const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'midnightLyrics',{},null,async()=>{});const tile=M.buildMidnightLyricsStreetTile(c).next();assert.ok(tile.done);assert.equal(tile.value.width,768);assert.equal(tile.value.height,384);
 }
+
+ // O01/O02/O07/O09/O10: static moonlit coefficients, direct retro reflections,
+ // independent trough geometry and cooperative asphalt preparation.
+{const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-1,0,.1,1,60,21600]){
+  const l={w,h,hy:h*.5,cx:w*.5,u:Math.min(w,h)},n=200,spanY=l.h-l.hy,mod=(v,m)=>((v%m)+m)%m,expected=[];
+  for(let i=0;i<n;i++){const f=(i+.5)/n,y=l.hy+spanY*i/n,z=1/(.085+.915*f),span=l.w*(.32+1.64*f),source=mod(z*78.5+t*9.3+2.1*Math.sin(z*.9+t*.52),510),offset=mod(span*.5-l.w*.5+span*.016*Math.sin(z*.63+t*.44),span);expected.push({f,y,dy:spanY/n+.45,z,span,source,offset,alpha:.25+.63*Math.sqrt(f)});}
+  assert.deepEqual(M.moonlitResonanceRows(l,t),expected);
+  M.withMoonlitTroughMotion(l,t,data=>{for(let i=0;i<38;i++){const f=(i+.8)/38,y=l.hy+(h-l.hy)*Math.pow(f,1.65),amp=l.u*(.001+.013*f);for(let j=0;j<=64;j++){const x=j*w/64,xx=(x-l.cx)/l.u,z=3/(.19+f),k=(i*65+j)*2;assert.equal(data[k],x);assert.equal(data[k+1],y+amp*M.moonlitResonanceHeight(xx*(4.2-2*f),z,t));}}});
+ }
+ for(const r of [0,.86,1,2])for(const f of [-1,0,.1,1,2]){const x=613,y=425,a=M.clamp(f),ref=[],rays=[];M.visitRetroRoadReflection(x,y,r,f,(x,y,rx,ry,alpha)=>ref.push({x,y,rx,ry,alpha}));M.visitRetroHeadlightLensRays(x,y,r,f,(x,y,ex,ey,alpha)=>rays.push({x,y,ex,ey,alpha}));
+  assert.deepEqual(ref,Array.from({length:5},(_,i)=>{const z=(i+1)/5;return {x:x+(18+32*z)*r,y:y+(22+74*z)*r,rx:(14+58*z)*r,ry:(1.4+3.4*z)*r,alpha:a*(.23-.12*z)};}));
+  assert.deepEqual(rays,Array.from({length:4},(_,i)=>{const angle=(i+.5)*Math.PI/2,dx=Math.cos(angle),dy=Math.sin(angle),span=r*(4+14*a);return {x:x+dx*r*3,y:y+dy*r*3,ex:x+dx*span,ey:y+dy*span,alpha:.27*a};}));
+ }
+ const l={w:320,h:240,hy:120,cx:160,u:240};M.withMoonlitTroughMotion(l,1,a=>{const snap=a.slice();M.withMoonlitTroughMotion(l,2,b=>assert.notEqual(a,b));assert.deepEqual(a,snap);});assert.throws(()=>M.withMoonlitTroughMotion(l,0,()=>{throw Error('expected');}),/expected/);
+ const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'moonDrift',{},null,async()=>{});let q=M.buildMoonDriftAsphalt(c).next();assert.ok(q.done);assert.equal(q.value.width,640);assert.equal(q.value.height,384);
+ await M.prepareEnvironmentTextures(c,'midnightLyrics',{},null,async()=>{});q=M.buildMidnightLyricsAsphalt(c).next();assert.ok(q.done);assert.equal(q.value.width,512);assert.equal(q.value.height,256);
+}

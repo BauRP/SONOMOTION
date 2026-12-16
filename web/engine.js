@@ -8671,8 +8671,9 @@ function lakeDock(c,w,h,l,t,photo){
 }
 export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16,lead=1.30-.093*phase;return [[0,0],[.007,.012],[.022,.057],[.025,.070],[.039,.119]].map(([dx,dy],i)=>({x:w*(lead+dx),y:h*(.420+dy+.006*Math.sin(t*1.8+i)),size:u*(.0065-.0005*i),flap:.32+.55*Math.sin(t*6.4+i*.82)}));}
 // Fixed particle identities; no per-frame random seed calculations.
-const lakeWaterSeeds=Array.from({length:130},(_,i)=>[rnd(i+171),rnd(i+412),rnd(i+642)]);
-const lakeRingSeeds=Array.from({length:24},(_,i)=>[rnd(i+233),rnd(i+609),rnd(i+851),rnd(i+310)]);
+const lakeWaterSeeds=new Float64Array(130*3),lakeRingSeeds=new Float64Array(24*4);
+for(let i=0;i<130;i++){lakeWaterSeeds[i*3]=rnd(i+171);lakeWaterSeeds[i*3+1]=rnd(i+412);lakeWaterSeeds[i*3+2]=rnd(i+642);}
+for(let i=0;i<24;i++){lakeRingSeeds[i*4]=rnd(i+233);lakeRingSeeds[i*4+1]=rnd(i+609);lakeRingSeeds[i*4+2]=rnd(i+851);lakeRingSeeds[i*4+3]=rnd(i+310);}
 const lakeRainSeeds=new Float64Array(330*3);
 for(let i=0;i<330;i++){lakeRainSeeds[i*3]=rnd(i+279);lakeRainSeeds[i*3+1]=rnd(i+902);lakeRainSeeds[i*3+2]=rnd(i+215);}
 export function visitLakeRain(w,h,t,visit){
@@ -8694,10 +8695,10 @@ function lake(c,w,h,s,t,m,images){
  rect(c,0,hy,w,h-hy,grad(c,0,hy,0,h,[[0,'rgba(192,214,222,.27)'],[.45,'rgba(192,214,222,.09)'],[1,'rgba(192,214,222,0)']]));
  // Weather remains independent of music; only the waveform reacts.
  // Fine grazing water texture and expanding rain impact rings.
- for(let i=0;i<130;i++){const [f,rx,rw]=lakeWaterSeeds[i],x=w*rx,y=hy+(h-hy)*f,ww=w*(.008+.038*rw)*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i);
+ for(let i=0;i<130;i++){const k=i*3,f=lakeWaterSeeds[k],rx=lakeWaterSeeds[k+1],rw=lakeWaterSeeds[k+2],x=w*rx,y=hy+(h-hy)*f,ww=w*(.008+.038*rw)*(.35+f),yy=y+u*.0015*Math.sin(t*1.7+i);
   c.globalAlpha=.035+.105*f;line(c,[[x,yy],[x+ww*.47,yy-u*.0006],[x+ww,yy]],i%3?'#c5d4d7':'#536e80',u*(.00055+.00065*f));}
  c.globalAlpha=1;
- for(let i=0;i<24;i++){const [f,rx,rs,rp]=lakeRingSeeds[i],x=w*rx,y=hy+(h-hy)*f,phase=(t*(.52+.32*rs)+rp)%1,r=u*(.002+.017*phase)*(.25+.75*f);
+ for(let i=0;i<24;i++){const k=i*4,f=lakeRingSeeds[k],rx=lakeRingSeeds[k+1],rs=lakeRingSeeds[k+2],rp=lakeRingSeeds[k+3],x=w*rx,y=hy+(h-hy)*f,phase=(t*(.52+.32*rs)+rp)%1,r=u*(.002+.017*phase)*(.25+.75*f);
   c.globalAlpha=(1-phase)*.15;c.beginPath();c.ellipse(x,y,r,r*.24,0,0,TAU);c.strokeStyle='#d6e4e8';c.lineWidth=u*.00065;c.stroke();}
  c.globalAlpha=1;
  // Advect continuous textured layers without radial puffs.
@@ -9175,6 +9176,7 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   const art=images?.['alpine-art.webp'];
   if(recoveryAtlasSize(art,512,512))await prepareGraphicsBuild(buildAlpinePhotoLayers(c,art),signal,yieldFrame);
  }else if(scene==='moonDrift'){
+  await prepareGraphicsBuild(buildMoonDriftAsphalt(c),signal,yieldFrame);
   const art=images?.['moon-drift-art.webp'];
   if(recoveryAtlasSize(art,512,336))for(const key of Object.keys(moonDriftRects)){
    check();if(!moonDriftArtCache.get(art)?.has(key)){moonDriftTile(c,art,key);await yieldFrame();}
@@ -9185,7 +9187,10 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   const art=images?.['midnight-lyrics-art.webp'];
   if(recoveryAtlasSize(art,448,576))for(const key of Object.keys(midnightArtRects)){
    check();if(!midnightArtCache.get(art)?.has(key)){midnightArtTile(c,art,key);await yieldFrame();}
-  }else await prepareGraphicsBuild(buildMidnightLyricsStreetTile(c),signal,yieldFrame);
+  }else{
+   await prepareGraphicsBuild(buildMidnightLyricsStreetTile(c),signal,yieldFrame);
+   await prepareGraphicsBuild(buildMidnightLyricsAsphalt(c),signal,yieldFrame);
+  }
  }
  check();
 }
@@ -11156,6 +11161,7 @@ export function moonDriftLightPool(l){
  const x=clamp(front[0]+(next[0]-front[0])*.7,w*.10,w*.99),y=clamp(front[1]+(next[1]-front[1])*.55,top?h*.30:l.bottom-h*.025,top?h*.65:h*.91);
  return {x:top?clamp(x+w*.06,w*.2,w*.94):x,y:wide?Math.max(y,l.bottom+h*.055):y,rx:top?u*.17:wide?w*.30:w*.26,ry:top?h*.33:h*.13};
 }
+export function* buildMoonDriftAsphalt(c){return yield* buildStageTexture(c,'moon-drift-asphalt-v2',640,384,(d,i,x,y)=>{const b=clamp(22+10*stageNoise(x*14,y*19,2605)+15*stageNoise(x*120,y*150,2615)+30*stageHash(Math.floor(x*640),Math.floor(y*384),2606),0,255);d[i]=b;d[i+1]=b;d[i+2]=b+3;d[i+3]=255;},8);}
 function moonDriftEnvironment(c,l,t,s,art){
  const {w,h,u,cam}=l,top=cam.mode==='top',horizon=top?0:h*(cam.mode==='side'?.57:.55);
  c.fillStyle=grad(c,0,0,0,h,[[0,'#242328'],[.34,'#292a33'],[.64,'#20222c'],[1,'#16161b']]);c.fillRect(0,0,w,h);
@@ -11176,7 +11182,7 @@ function moonDriftEnvironment(c,l,t,s,art){
   }
  }
  c.fillStyle=grad(c,0,horizon,0,h,[[0,'#23242b'],[.4,'#242329'],[1,'#28262a']]);c.fillRect(0,horizon,w,h-horizon);
- const tex=stageTexture(c,'moon-drift-asphalt-v2',640,384,(d,i,x,y)=>{const b=clamp(22+10*stageNoise(x*14,y*19,2605)+15*stageNoise(x*120,y*150,2615)+30*stageHash(Math.floor(x*640),Math.floor(y*384),2606),0,255);d[i]=b;d[i+1]=b;d[i+2]=b+3;d[i+3]=255;});
+ const tex=finishGraphicsBuild(buildMoonDriftAsphalt(c));
  c.save();c.globalAlpha=.40;c.drawImage(tex,0,horizon,w,h-horizon);c.restore();
  if(art){const road=moonDriftTile(c,art,'road'),pose=moonDriftPose(t);c.save();c.globalAlpha=.70;
   // Moving perspective slices from the asphalt texture, bounded to the road.
@@ -11442,6 +11448,7 @@ function midnightLyricsCabin(c,l,t,tex){
 }
 
 const midnightRoofSeeds=Array.from({length:220},(_,i)=>[stageHash(i,2,2722),stageHash(i,3,2723),stageHash(i,4,2724)]);
+export function* buildMidnightLyricsAsphalt(c){return yield* buildStageTexture(c,'midnight-lyrics-road-v1',512,256,(d,i,x,y)=>{const v=clamp(12+16*stageNoise(x*75,y*66,2761)+19*stageHash(Math.floor(x*512),Math.floor(y*256),2762),0,255);d[i]=v;d[i+1]=v;d[i+2]=v+1;d[i+3]=255;},8);}
 function midnightLyricsCity(c,l,t){
  const {w,h,u,c:cam}=l,side=cam.mode==='side',detail=['detail','window','interior'].includes(cam.mode),hz=h*(side?.65:.47);
  c.fillStyle=grad(c,0,0,0,h,[[0,'#09090c'],[.45,'#171719'],[.68,'#101113'],[1,'#08090b']]);c.fillRect(0,0,w,h);
@@ -11484,7 +11491,7 @@ function midnightLyricsCity(c,l,t){
   // Curbs are drawn after road fill, so they remain visible.
  }
  c.fillStyle=grad(c,0,hz,0,h,[[0,'#242426'],[.22,'#171819'],[.8,'#0b0c0e'],[1,'#0a0b0c']]);c.fillRect(0,hz,w,h-hz);
- const asphalt=stageTexture(c,'midnight-lyrics-road-v1',512,256,(d,i,x,y)=>{const v=clamp(12+16*stageNoise(x*75,y*66,2761)+19*stageHash(Math.floor(x*512),Math.floor(y*256),2762),0,255);d[i]=v;d[i+1]=v;d[i+2]=v+1;d[i+3]=255;});
+ const asphalt=finishGraphicsBuild(buildMidnightLyricsAsphalt(c));
  c.save();c.globalAlpha=.33;c.drawImage(asphalt,0,hz,w,h-hz);c.restore();
  if(side){for(let i=0;i<4;i++){const y=hz+(h-hz)*(.04+i*.22);line(c,[[0,y],[w,y]],i===0?'#62605e':'#26282b',u*.003);}}
  else{const vp=w*(cam.mode==='rear'?.65:.37);for(const [k,color,wd] of [[-1,'#706f6b',.005],[1,'#a19b91',.007]]){const far=[vp+k*w*.024,hz],near=[vp+k*w*.70,h];line(c,[far,near],color,u*wd);line(c,[[far[0]+k*u*.01,far[1]],[near[0]+k*u*.045,near[1]]],'#242329',u*.012);}
@@ -11742,13 +11749,14 @@ function* buildMoonlitResonanceWaterTexture(c){
   d[i]=Math.round(v*.80);d[i+1]=Math.round(v*1.04+1);d[i+2]=Math.round(v*1.61+2);d[i+3]=255;
  },8);
 }
+const moonlitSurfacePlan=Array.from({length:200},(_,i)=>{const f=(i+.5)/200,z=1/(.085+.915*f);return {f,z,spanFactor:.32+1.64*f,sourceBase:z*78.5,sourcePhase:z*.9,offsetPhase:z*.63,alpha:.25+.63*Math.sqrt(f)};});
 export function moonlitResonanceRows(l,t){
  const out=[],n=200,spanY=l.h-l.hy,mod=(v,m)=>((v%m)+m)%m;
  for(let i=0;i<n;i++){
-  const f=(i+.5)/n,y=l.hy+spanY*i/n,z=1/(.085+.915*f),span=l.w*(.32+1.64*f);
-  const source=mod(z*78.5+t*9.3+2.1*Math.sin(z*.9+t*.52),510);
-  const offset=mod(span*.5-l.w*.5+span*.016*Math.sin(z*.63+t*.44),span);
-  out.push({f,y,dy:spanY/n+.45,z,span,source,offset,alpha:.25+.63*Math.sqrt(f)});
+  const p=moonlitSurfacePlan[i],{f,z,alpha}=p,y=l.hy+spanY*i/n,span=l.w*p.spanFactor;
+  const source=mod(p.sourceBase+t*9.3+2.1*Math.sin(p.sourcePhase+t*.52),510);
+  const offset=mod(span*.5-l.w*.5+span*.016*Math.sin(p.offsetPhase+t*.44),span);
+  out.push({f,y,dy:spanY/n+.45,z,span,source,offset,alpha});
  }return out;
 }
 export function moonlitResonanceReflection(l,a,t){
@@ -11766,6 +11774,26 @@ export function moonlitHorizonGlowRect(c,w,h,hy,cx){
  if(pad===null||!Number.isFinite(hy)||!Number.isFinite(cx)||hy<0||hy>h)return [0,hy,w,h-hy];
  const r=w*.55,left=Math.max(0,cx-r-pad),right=Math.min(w,cx+r+pad),bottom=Math.min(h,hy+r+pad);
  return [left,hy,Math.max(0,right-left),Math.max(0,bottom-hy)];
+}
+const moonlitTroughScratch=[];
+export function withMoonlitTroughMotion(l,t,visit){
+ const {w,h,hy,cx,u}=l,data=moonlitTroughScratch.pop()||new Float64Array(38*65*2);
+ try{for(let i=0;i<38;i++){const f=(i+.8)/38,y=hy+(h-hy)*Math.pow(f,1.65),amp=u*(.001+.013*f),z=3/(.19+f);
+  for(let j=0;j<=64;j++){const x=j*w/64,xx=(x-cx)/u,k=(i*65+j)*2;data[k]=x;data[k+1]=y+amp*moonlitResonanceHeight(xx*(4.2-2*f),z,t);}
+ }return visit(data);}finally{if(moonlitTroughScratch.length<2)moonlitTroughScratch.push(data);}
+}
+function moonlitTroughStroke(c,data,k,offset,color,width,shift){
+ c.beginPath();c.moveTo(data[k],shift?data[k+1]-offset:data[k+1]);for(let j=1;j<=64;j++){const p=k+j*2;c.lineTo(data[p],shift?data[p+1]-offset:data[p+1]);}c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();
+}
+export function moonlitTroughInk(c,l,t){
+ const {u}=l;
+ withMoonlitTroughMotion(l,t,data=>{
+  for(let i=0;i<38;i++){
+   const f=(i+.8)/38,k=i*65*2;
+   moonlitTroughStroke(c,data,k,0,'rgba(3,7,15,'+(.05+.18*f)+')',Math.max(.7,u*(.001+.0032*f)),false);
+   moonlitTroughStroke(c,data,k,u*(.0005+.002*f),'rgba(37,63,99,'+(.03+.055*f)+')',Math.max(.55,u*(.00065+.001*f)),true);
+  }
+ });
 }
 function moonlitResonanceWater(c,l,t){
  const {w,h,hy,cx,u}=l,tex=moonlitResonanceWaterTexture(c),rows=moonlitResonanceRows(l,t);
@@ -11792,12 +11820,7 @@ function moonlitResonanceWater(c,l,t){
  // Broad near-field troughs and crests; variable distance rather than a
  // regular grid of identical strips. Their motion follows the same surface.
  c.save();
- for(let i=0;i<38;i++){
-  const f=(i+.8)/38,y=hy+(h-hy)*Math.pow(f,1.65),amp=u*(.001+.013*f),pts=[];
-  for(let j=0;j<=64;j++){const x=j*w/64,xx=(x-cx)/u,z=3/(.19+f);pts.push([x,y+amp*moonlitResonanceHeight(xx*(4.2-2*f),z,t)]);}
-  line(c,pts,'rgba(3,7,15,'+(.05+.18*f)+')',Math.max(.7,u*(.001+.0032*f)));
-  line(c,pts.map(v=>[v[0],v[1]-u*(.0005+.002*f)]),'rgba(37,63,99,'+(.03+.055*f)+')',Math.max(.55,u*(.00065+.001*f)));
- }
+ moonlitTroughInk(c,l,t);
  c.restore();
 }
 function moonlitResonanceRing(c,l,s,t){
@@ -13216,7 +13239,8 @@ function retroLightsTitle(c,m,b,d){
  });
 }
 const retroRoadReflectionPlan=Array.from({length:5},(_,i)=>{const z=(i+1)/5;return {x:18+32*z,y:22+74*z,rx:14+58*z,ry:1.4+3.4*z,alpha:.23-.12*z};});
-export function retroRoadReflection(x,y,r,f){const a=clamp(f);return retroRoadReflectionPlan.map(p=>({x:x+p.x*r,y:y+p.y*r,rx:p.rx*r,ry:p.ry*r,alpha:a*p.alpha}));}
+export function visitRetroRoadReflection(x,y,r,f,visit){const a=clamp(f);for(const p of retroRoadReflectionPlan)visit(x+p.x*r,y+p.y*r,p.rx*r,p.ry*r,a*p.alpha);}
+export function retroRoadReflection(x,y,r,f){const out=[];visitRetroRoadReflection(x,y,r,f,(x,y,rx,ry,alpha)=>out.push({x,y,rx,ry,alpha}));return out;}
 const retroStarPlan=Array.from({length:36},(_,i)=>({x:stageHash(i,0,4490)*1076,y:stageHash(i,1,4491)*280,r:.4+stageHash(i,3,4493)*.6,speed:.7+stageHash(i,2,4492),phase:i}));
 export function retroLampRoadGlow(power,i){const p=clamp(power),colors=['255,71,62','255,211,96','82,255,138'];return {x:516,y:392+i*5,rx:18+22*p,ry:2+3*p,alpha:.20*p,rgb:colors[i]};}
 export const retroHeadlightSpeckPlan=Object.freeze(Array.from({length:140},(_,i)=>{const q=stageHash(i,4,3980);return Object.freeze({q,dy:q*70,dx:(stageHash(i,5,3981)-.5)*(31+q*88),width:1+3*q});}));
@@ -13245,7 +13269,8 @@ export function retroSignalReflectionPatches(lamps,glints=retroSignalRoadGlints(
 export function retroSignalRoadInk(c,lamps){const colors=['#ff705b','#ffdc81','#6bffa9'];c.save();try{c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';for(let pass=0;pass<3;pass++)for(let i=0;i<3;i++){const v=clamp(lamps?.[i]||0);if(!v)continue;for(let j=0;j<6;j++){const z=(j+1)/7,x=516+(retroSignalSeed[i*6+j][0]-.5)*z*48,y=435+z*130,length=2+z*16,alpha=.17*v*(1-z);if(alpha<=0)continue;if(pass===0){const depth=1.3+(y-435)*.023;c.globalAlpha=alpha*.53;c.beginPath();c.moveTo(x-length,y);c.lineTo(x+length,y);c.lineTo(x+length*.68,y+depth);c.lineTo(x-length*.68,y+depth);c.closePath();c.fillStyle=colors[i];c.fill();}else if(pass===1){c.globalAlpha=alpha;opticalLine(c,x-length,y,x+length,y,colors[i],.8);}else{const l=length*.38,yy=y+.65;c.globalAlpha=alpha*.65;opticalLine(c,x-l,yy,x+l,yy,'#f4e9db',.55);}}}}finally{c.restore();}}
 export function retroGrainOpacity(i,t){const frame=t*8,j=Math.floor(frame),f=frame-j,a=stageHash(i,j,3990),b=stageHash(i,j+1,3990),q=f*f*(3-2*f);return .018+.037*(a+(b-a)*q);}
 const retroLensDirectionPlan=Array.from({length:4},(_,i)=>{const angle=(i+.5)*Math.PI/2;return [Math.cos(angle),Math.sin(angle)];});
-export function retroHeadlightLensRays(x,y,r,f){const a=clamp(f||0);return Array.from({length:4},(_,i)=>{const [dx,dy]=retroLensDirectionPlan[i],span=r*(4+14*a);return {x:x+dx*r*3,y:y+dy*r*3,ex:x+dx*span,ey:y+dy*span,alpha:.27*a};});}
+export function visitRetroHeadlightLensRays(x,y,r,f,visit){const a=clamp(f||0);for(const [dx,dy] of retroLensDirectionPlan){const span=r*(4+14*a);visit(x+dx*r*3,y+dy*r*3,x+dx*span,y+dy*span,.27*a);}}
+export function retroHeadlightLensRays(x,y,r,f){const out=[];visitRetroHeadlightLensRays(x,y,r,f,(x,y,ex,ey,alpha)=>out.push({x,y,ex,ey,alpha}));return out;}
 export function retroMeasuredSpectrum(d,s){const bands=s.bands||[];return d.bars.map((b,i)=>{const v=clamp(Number(bands[i])||0),gain=i<16?.12:i<40?.32:.46;return {...b,h:b.h+(b.h-10)*gain*Math.sqrt(v),tail:b.tail+v*10,alpha:.48*v};});}
 export function visitRetroMeasuredBars(d,s,visit){const bands=s.bands||[];for(let i=0;i<d.bars.length;i++){const b=d.bars[i],v=clamp(Number(bands[i])||0),gain=i<16?.12:i<40?.32:.46;visit(b.x,b.h+(b.h-10)*gain*Math.sqrt(v),b.tail+v*10,.48*v,b.a,i);}}
 function retroCarPaintInk(c,d,art){if(art||d.flare<=0)return;const v=d.flare;c.save();c.beginPath();c.moveTo(443,392);c.lineTo(536,390);c.lineTo(600,407);c.lineTo(692,417);c.lineTo(703,425);c.lineTo(610,426);c.lineTo(523,414);c.lineTo(444,409);c.closePath();c.clip();c.globalCompositeOperation='screen';nightDriveGlow(c,615,413,116,14,'41,142,248',v*.43);nightDriveGlow(c,689,419,49,9,'110,213,255',v*.37);c.restore();}
@@ -13272,9 +13297,9 @@ function retroLights(c,w,h,s,t,m,images){
    const streak=grad(c,x-137*r,y,x+137*r,y,[[0,'rgba(21,130,255,0)'],[.34,'rgba(21,130,255,'+f*.35+')'],[.5,'rgba(155,247,255,'+f*.85+')'],[.66,'rgba(21,130,255,'+f*.35+')'],[1,'rgba(21,130,255,0)']]);
    line(c,[[x-137*r,y],[x+137*r,y]],streak,1.8*r);
    circle(c,x,y,3.1*r,'rgba(234,255,255,'+f+')');
-    c.save();for(const p of retroHeadlightLensRays(x,y,r,f)){c.globalAlpha=p.alpha;line(c,[[p.x,p.y],[p.ex,p.ey]],'#ddfaff',Math.max(.4,r*.65));}c.restore();
+    c.save();visitRetroHeadlightLensRays(x,y,r,f,(x,y,ex,ey,alpha)=>{c.globalAlpha=alpha;line(c,[[x,y],[ex,ey]],'#ddfaff',Math.max(.4,r*.65));});c.restore();
    for(let i=0;i<retroHeadlightSpeckPlan.length;i++){const p=retroHeadlightSpeckPlan[i];c.fillStyle=speckStyles[i];c.fillRect(x+p.dx,y+13+p.dy,p.width,.65);}
-   for(const p of retroRoadReflection(x,y,r,f))nightDriveGlow(c,p.x,p.y,p.rx,p.ry,'30,156,255',p.alpha);retroRoadScattering(c,x,y,r,f,t);
+   visitRetroRoadReflection(x,y,r,f,(x,y,rx,ry,alpha)=>nightDriveGlow(c,x,y,rx,ry,'30,156,255',alpha));retroRoadScattering(c,x,y,r,f,t);
   }
   if(f>0){nightDriveGlow(c,698,363,15,7,'14,182,255',f*.42);nightDriveGlow(c,799,353,10,5,'8,178,255',f*.29);}
   c.restore();
