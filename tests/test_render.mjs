@@ -5937,3 +5937,46 @@ return {retroSignalRoadGlints,retroSignalRoadInk,retroRoadPatchInk,retroHeadligh
  }
 })(M,R,(a,b,label)=>assert.deepEqual(a,b,label));
 }
+
+// Alpine ring geometry: compare the public spectrum against the original independent formulas.
+{const M=await import('../web/engine.js');const clamp=M.clamp,alpineResonanceBands=M.alpineResonanceBands;
+const old=(()=>{function alpineResonancePoint(l,s,t,ring,angle,prepared=null){
+ const a=prepared||alpineResonanceBands(s),q=angle,scale=[1,.646,.375][ring],phase=t*(.34+ring*.037)+ring*.94;
+ // Persistent asymmetry plus independent bending; phase changes deform the
+ // outline rather than rotating its whole tilted silhouette.
+ const harmonic=[.078,.083,.071][ring]*Math.sin(q*3+phase)+.041*Math.sin(q*2-phase*.62+ring*.87)+.024*Math.sin(q*5+phase*.56+ring)+[.039,.059,.048][ring]*Math.cos(2*q+1.04)+.022*Math.cos(4*q+.38*ring);
+ const f=((q/(Math.PI*2)%1+1)%1)*64,i=Math.floor(f)%64,j=(i+1)%64,v=a.bands[i]*(1-(f-Math.floor(f)))+a.bands[j]*(f-Math.floor(f));
+ const reactive=(.031*a.bass*Math.sin(q*3-phase*1.2)+.050*v+.015*a.attack*Math.sin(q*4+phase))*([1,.84,.72][ring]);
+ const r=scale*(1+harmonic+reactive),ry=l.r*[.773,.834,.955][ring];
+ const dx=l.r*r*Math.cos(q),dy=ry*r*Math.sin(q);
+ return {x:l.cx+dx-dy*[.035,.13,.10][ring]+l.r*.010*ring*Math.sin(q*2+phase),y:l.ringCenters[ring]+dy+l.ry*.010*ring*Math.cos(q*3-phase),v};
+}
+function alpineResonanceSpectrum(l,s,t,ring){
+ const a=alpineResonanceBands(s),n=[356,256,180][ring],out=[];
+ // Bright sectors stay mainly upper-right, upper-left, bottom and left.
+ // Their strength follows separate frequency groups; the deformation evolves
+ // independently and only drifts the light along the contour locally.
+ const centers=[[5.30,4.05,1.39,2.93,5.91],[.85,4.38,1.55,2.90,5.60],[5.15,4.52,2.28,3.06,.92]][ring],gains=[1,.92,.74,.70,.88];
+ const sectors=centers.map((value,k)=>({center:value+.17*Math.sin(t*.76+k*1.9+ring*.65)+ring*.13,strength:a.groups[k]*gains[k]*(.64+.36*a.bass+.35*a.attack),width:.017+.010*(k%2)}));
+ for(let i=0;i<n;i++){
+  const q=i/n*Math.PI*2,p=alpineResonancePoint(l,s,t,ring,q,a),prev=alpineResonancePoint(l,s,t,ring,q-.003,a),next=alpineResonancePoint(l,s,t,ring,q+.003,a);
+  const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=dy/len,ny=-dx/len;
+  let local=0;
+  for(let k=0;k<5;k++){
+   const {center,strength,width}=sectors[k];
+   const dist=Math.atan2(Math.sin(q-center),Math.cos(q-center));
+   // A broad shoulder and a narrow bright crest follow the same frequency
+   // group; the glow cannot travel independently of the actual bars.
+   const crest=Math.exp(-dist*dist/width),shoulder=Math.exp(-dist*dist/(width*3.2));
+   local=Math.max(local,(.77*crest+.23*shoulder)*strength);
+  }
+  // Shared envelope comes only from measured bands, preserving silence and local accents.
+  const level=clamp(.30*p.v+.16*a.bed+.54*local),peak=Math.pow(level,.92),base=l.u*[.0054,.0025,.0019][ring];
+  const height=base+l.u*[.120,.059,.041][ring]*peak*(.76+.16*a.bass+.13*a.attack);
+  out.push({x:p.x,y:p.y,nx,ny,height,level,base,ring,angle:q});
+ }return out;
+}
+
+return {alpineResonancePoint,alpineResonanceSpectrum};})();
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-1,0,.1,1,60,21600])for(const v of [0,.2,.65,1]){const l=M.alpineResonanceLayout(w,h),sig={bands:Array.from({length:64},(_,i)=>v*Math.abs(Math.sin(i*.37+t*.01))),bass:v,sub:v*.4,mid:v*.8,high:v*.5,energy:v,beat:v,onset:v};for(let ring=0;ring<3;ring++){assert.deepEqual(M.alpineResonanceSpectrum(l,sig,t,ring),old.alpineResonanceSpectrum(l,sig,t,ring));for(const q of [-8,-.003,0,1,6.28,8])assert.deepEqual(M.alpineResonancePoint(l,sig,t,ring,q),old.alpineResonancePoint(l,sig,t,ring,q));}}
+}

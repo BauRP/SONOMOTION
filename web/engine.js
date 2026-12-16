@@ -12070,12 +12070,13 @@ function alpineNoise(x,y,seed){
  for(let i=0;i<5;i++){a+=k*stageNoise(x,y,seed+i*17);x=x*2.03+9.1;y=y*2.03-4.7;k*=.48;}return a;
 }
 const alpineMix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*clamp(t));
-function alpineRidge(x,layer){
- const peaks=[
+const alpineRidgeProfiles=[
  [[0,.536],[.035,.510],[.056,.502],[.083,.475],[.095,.505],[.119,.521],[.145,.554],[.174,.560],[.204,.586],[.24,.584],[.29,.626],[.34,.635],[.42,.691],[.50,.739],[.58,.751],[.65,.717],[.72,.660],[.77,.618],[.80,.606],[.84,.583],[.855,.603],[.883,.611],[.92,.585],[.945,.594],[.970,.578],[.988,.591],[1,.569]],
  [[0,.635],[.065,.644],[.12,.665],[.24,.692],[.36,.732],[.49,.778],[.60,.795],[.69,.758],[.77,.714],[.82,.681],[.88,.660],[.94,.625],[1,.590]],
  [[0,.635],[.035,.649],[.06,.672],[.085,.688],[.112,.733],[.145,.743],[.165,.773],[.20,.775],[.225,.806],[.25,.790],[.28,.818],[.30,.818],[.34,.854],[.39,.886],[.44,.893],[.49,.895],[.54,.901],[.59,.885],[.65,.849],[.70,.832],[.75,.812],[.79,.810],[.83,.787],[.87,.789],[.91,.752],[.95,.718],[.975,.727],[1,.703]]
- ][layer];
+ ];
+function alpineRidge(x,layer){
+ const peaks=alpineRidgeProfiles[layer];
  let i=0;while(i<peaks.length-2&&peaks[i+1][0]<x)i++;
  const a=peaks[i],b=peaks[i+1],q=clamp((x-a[0])/(b[0]-a[0]));
  const fine=stageNoise(x*123,layer*3.7,2911)-.5,medium=stageNoise(x*39,layer*3.7,2912)-.5;
@@ -12107,13 +12108,18 @@ export function alpineResonanceRockUV(X,Y,bank){
  const side=X<.5?-1:1;
  return [(X-.5)*4.1+side*(Y-.63)*.92,(Y-.63)*5.9+(X-.5)*side*.73];
 }
-function alpineResonanceBackdrop(c,l){
+export function alpineResonanceBackdrop(c,l){
  const aspect=l.w/l.h,key=aspect.toFixed(4),W=aspect>=1.3?1120:760,H=Math.round(W/aspect);
+ let columns;
  const bg=stageTexture(c,'alpine-resonance-background-v4:'+key,W,H,(d,i,x,y)=>{
   const X=aspect<1.3?.13+x*.74:x,Y=y;
+  if(!columns){columns=new Float64Array(W*6);for(let k=0;k<W;k++){const u=(k+.5)/W,xx=aspect<1.3?.13+u*.74:u;for(let j=0;j<3;j++){columns[k*6+j]=alpineRidge(xx,j);columns[k*6+3+j]=alpineCloudEdge(xx,j);}}}
+  const k=Math.floor(x*W)*6,r0=columns[k],r1=columns[k+1],r2=columns[k+2],ground=Y>=.805,bank=Y>=r2;
+  let col;
+  if(!ground&&!bank){
   const dx=(X-1.04)*1.42,dy=Y-.556,warm=Math.exp(-dx*dx*7.8-dy*dy*61),broad=Math.exp(-dx*dx*1.85-dy*dy*8.5);
   const blue=Math.exp(-((X-.16)**2*2.8+(Y-.41)**2*7.4));
-  let col=alpineMix([5,15,31],[9,54,98],blue*.84);
+  col=alpineMix([5,15,31],[9,54,98],blue*.84);
   col=alpineMix(col,[61,59,65],broad*.78);
   col=alpineMix(col,[231,146,38],warm*.96);
   // Layered clouds: dark masses with a blue texture in the northwest and a
@@ -12131,7 +12137,8 @@ function alpineResonanceBackdrop(c,l){
   const northwest=clamp((.65-X)*2.9)*Math.exp(-Math.pow((Y-.34)/.24,2));
   col=alpineMix(col,[10,65,119],opening*northwest*.52);
   for(let j=0;j<3;j++){
-   const boundary=alpineCloudEdge(X,j)+.030*(alpineNoise(X*18.4,Y*12.1,2955+j)-.5)+.009*(stageNoise(X*76,Y*49,2959+j)-.5),offset=Y-boundary,side=clamp((X-(.61+j*.038))*5.5);
+   const side=clamp((X-(.61+j*.038))*5.5);if(side===0)continue;
+   const boundary=columns[k+3+j]+.030*(alpineNoise(X*18.4,Y*12.1,2955+j)-.5)+.009*(stageNoise(X*76,Y*49,2959+j)-.5),offset=Y-boundary;
    const interruption=clamp((alpineNoise(X*12.1,Y*18.7,2950+j)-.27)*3.1);
    const edge=Math.exp(-Math.pow(offset/(.006+j*.002),2))*side*interruption;
    const body=Math.exp(-Math.pow((offset+.027)/(.047+j*.008),2))*side;
@@ -12141,7 +12148,6 @@ function alpineResonanceBackdrop(c,l){
   }
   const horizon=clamp((X-.77)*4.2)*Math.exp(-Math.pow((Y-.565)/.057,2));
   col=alpineMix(col,[247,193,87],horizon*(.45+.55*clamp((.62-n)*2.8)));
-  const r0=alpineRidge(X,0),r1=alpineRidge(X,1),r2=alpineRidge(X,2);
   if(Y>=r0){
    const delta=Y-r0,fold=alpineNoise(X*17,Y*19,2961),lit=clamp((X-.52)*2.6);
    col=alpineMix([3,14,30],[75,67,65],lit);
@@ -12155,8 +12161,7 @@ function alpineResonanceBackdrop(c,l){
    col=alpineMix(col,[12,48,82],(1-right)*fade*(.25+.35*f));
    col=alpineMix(col,[121,79,43],right*warm*.41*fade);
   }
-  const ground=Y>=.805,bank=Y>=r2;
-  if(ground||bank){
+  }else{
    const [U,V]=alpineResonanceRockUV(X,Y,bank);
    const stone=alpineNoise(U*6.8+2,V*5.7,2975),grit=alpineNoise(U*18,V*14,2971),fine=stageNoise(U*98,V*91,2973);
    const right=clamp((X-.64)*2.9),near=clamp((Y-.75)*4.4),bankWeight=bank?clamp((Y-r2)*15+.35):0;
@@ -12186,30 +12191,39 @@ export function alpineResonanceBands(s){
  const bed=.68*Math.max(...bands)+.32*bands.reduce((n,v)=>n+v,0)/64;
  return {bands,groups,bass,attack,bed,energy:clamp(s.energy||0)};
 }
+function alpineAnglePlan(q,ring){const f=((q/(Math.PI*2)%1+1)%1)*64,i=Math.floor(f)%64;return {q,i,j:(i+1)%64,mix:f-Math.floor(f),cos:Math.cos(q),sin:Math.sin(q),shape2:Math.cos(2*q+1.04),shape4:Math.cos(4*q+.38*ring)};}
+const alpineRingAngles=[356,256,180].map((n,ring)=>Array.from({length:n},(_,i)=>{const q=i/n*Math.PI*2;return [alpineAnglePlan(q,ring),alpineAnglePlan(q-.003,ring),alpineAnglePlan(q+.003,ring)];}));
 export function alpineResonancePoint(l,s,t,ring,angle,prepared=null){
- const a=prepared||alpineResonanceBands(s),q=angle,scale=[1,.646,.375][ring],phase=t*(.34+ring*.037)+ring*.94;
+ return alpinePointFromPlan(l,prepared||alpineResonanceBands(s),ring,t*(.34+ring*.037)+ring*.94,alpineAnglePlan(angle,ring));
+}
+function alpinePointFromPlan(l,a,ring,phase,p){
+ const {q,i,j,mix,cos,sin,shape2,shape4}=p,scale=[1,.646,.375][ring];
  // Persistent asymmetry plus independent bending; phase changes deform the
  // outline rather than rotating its whole tilted silhouette.
- const harmonic=[.078,.083,.071][ring]*Math.sin(q*3+phase)+.041*Math.sin(q*2-phase*.62+ring*.87)+.024*Math.sin(q*5+phase*.56+ring)+[.039,.059,.048][ring]*Math.cos(2*q+1.04)+.022*Math.cos(4*q+.38*ring);
- const f=((q/(Math.PI*2)%1+1)%1)*64,i=Math.floor(f)%64,j=(i+1)%64,v=a.bands[i]*(1-(f-Math.floor(f)))+a.bands[j]*(f-Math.floor(f));
+ const harmonic=[.078,.083,.071][ring]*Math.sin(q*3+phase)+.041*Math.sin(q*2-phase*.62+ring*.87)+.024*Math.sin(q*5+phase*.56+ring)+[.039,.059,.048][ring]*shape2+.022*shape4;
+ const v=a.bands[i]*(1-mix)+a.bands[j]*mix;
  const reactive=(.031*a.bass*Math.sin(q*3-phase*1.2)+.050*v+.015*a.attack*Math.sin(q*4+phase))*([1,.84,.72][ring]);
  const r=scale*(1+harmonic+reactive),ry=l.r*[.773,.834,.955][ring];
- const dx=l.r*r*Math.cos(q),dy=ry*r*Math.sin(q);
+ const dx=l.r*r*cos,dy=ry*r*sin;
  return {x:l.cx+dx-dy*[.035,.13,.10][ring]+l.r*.010*ring*Math.sin(q*2+phase),y:l.ringCenters[ring]+dy+l.ry*.010*ring*Math.cos(q*3-phase),v};
 }
 export function alpineResonanceSpectrum(l,s,t,ring){
- const a=alpineResonanceBands(s),n=[356,256,180][ring],out=[];
+ return alpineSpectrumFromBands(l,s,t,ring,alpineResonanceBands(s));
+}
+function alpineSpectrumFromBands(l,s,t,ring,a){
+ const n=[356,256,180][ring],out=[],phase=t*(.34+ring*.037)+ring*.94;
  // Bright sectors stay mainly upper-right, upper-left, bottom and left.
  // Their strength follows separate frequency groups; the deformation evolves
  // independently and only drifts the light along the contour locally.
  const centers=[[5.30,4.05,1.39,2.93,5.91],[.85,4.38,1.55,2.90,5.60],[5.15,4.52,2.28,3.06,.92]][ring],gains=[1,.92,.74,.70,.88];
  const sectors=centers.map((value,k)=>({center:value+.17*Math.sin(t*.76+k*1.9+ring*.65)+ring*.13,strength:a.groups[k]*gains[k]*(.64+.36*a.bass+.35*a.attack),width:.017+.010*(k%2)}));
  for(let i=0;i<n;i++){
-  const q=i/n*Math.PI*2,p=alpineResonancePoint(l,s,t,ring,q,a),prev=alpineResonancePoint(l,s,t,ring,q-.003,a),next=alpineResonancePoint(l,s,t,ring,q+.003,a);
+  const plans=alpineRingAngles[ring][i],q=plans[0].q,p=alpinePointFromPlan(l,a,ring,phase,plans[0]),prev=alpinePointFromPlan(l,a,ring,phase,plans[1]),next=alpinePointFromPlan(l,a,ring,phase,plans[2]);
   const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=dy/len,ny=-dx/len;
   let local=0;
   for(let k=0;k<5;k++){
    const {center,strength,width}=sectors[k];
+   if(strength===0&&Number.isFinite(center))continue;
    const dist=Math.atan2(Math.sin(q-center),Math.cos(q-center));
    // A broad shoulder and a narrow bright crest follow the same frequency
    // group; the glow cannot travel independently of the actual bars.
@@ -12238,15 +12252,17 @@ export function alpineResonanceSpectrum(l,s,t,ring){
   }
   return chosen;
  }
- function alpineResonanceRings(c,l,s,t){
+const alpineDustPlan=Float64Array.from({length:104*5},(_,k)=>{const i=Math.floor(k/5);switch(k%5){case 0:return stageHash(i,1,2991)*Math.PI*2;case 1:return .16+stageHash(i,2,2992)*1.02;case 2:return .26+.18*stageHash(i,3,2993);case 3:return .045+.13*stageHash(i,4,2994);default:return .0006+.00075*stageHash(i,5,2995);}});
+function alpineContourStroke(c,bars,color,width){if(!bars.length)return;c.beginPath();c.moveTo(bars[0].x,bars[0].y);for(let i=1;i<bars.length;i++)c.lineTo(bars[i].x,bars[i].y);c.lineTo(bars[0].x,bars[0].y);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();}
+export function alpineResonanceRings(c,l,s,t){
  const audio=alpineResonanceBands(s);
  c.save();c.globalCompositeOperation='screen';
  for(let ring=0;ring<3;ring++){
-  const bars=alpineResonanceSpectrum(l,s,t,ring),closed=bars.map(p=>[p.x,p.y]);closed.push(closed[0]);
+  const bars=alpineSpectrumFromBands(l,s,t,ring,audio);
   // Local contour fog is drawn in two broad passes, not one costly blur per bar.
   c.save();c.shadowColor='#287fc7';c.shadowBlur=l.u*(.023+.012*audio.energy);
-  line(c,closed,'rgba(26,104,166,'+(.12+.09*audio.energy)+')',l.u*(ring===0?.013:.007));c.restore();
-  line(c,closed,'rgba(58,141,195,.17)',Math.max(.48,l.u*.00085));
+  alpineContourStroke(c,bars,'rgba(26,104,166,'+(.12+.09*audio.energy)+')',l.u*(ring===0?.013:.007));c.restore();
+  alpineContourStroke(c,bars,'rgba(58,141,195,.17)',Math.max(.48,l.u*.00085));
   // Draw compact tangent-aligned light pools behind the discrete white ticks.
   // Their positions derive from the same normals and audio envelope as the bars.
   for(const p of alpineResonanceFlashPeaks(bars)){
@@ -12272,9 +12288,9 @@ export function alpineResonanceSpectrum(l,s,t,ring){
   }
  }
  for(let i=0;i<104;i++){
-  const a=stageHash(i,1,2991)*Math.PI*2+t*.018,rad=.16+stageHash(i,2,2992)*1.02,ph=t*(.26+.18*stageHash(i,3,2993))+i*1.7;
-  const x=l.cx+l.r*rad*Math.cos(a),y=l.cy+l.ry*rad*Math.sin(a),alpha=(.045+.13*stageHash(i,4,2994))*(.56+.44*Math.sin(ph)**2);
-  c.fillStyle='rgba(124,185,226,'+alpha+')';c.beginPath();c.arc(x,y,Math.max(.35,l.u*(.0006+.00075*stageHash(i,5,2995))),0,Math.PI*2);c.fill();
+  const k=i*5,a=alpineDustPlan[k]+t*.018,rad=alpineDustPlan[k+1],ph=t*alpineDustPlan[k+2]+i*1.7;
+  const x=l.cx+l.r*rad*Math.cos(a),y=l.cy+l.ry*rad*Math.sin(a),alpha=alpineDustPlan[k+3]*(.56+.44*Math.sin(ph)**2);
+  c.fillStyle='rgba(124,185,226,'+alpha+')';c.beginPath();c.arc(x,y,Math.max(.35,l.u*alpineDustPlan[k+4]),0,Math.PI*2);c.fill();
  }
  c.restore();
 }
