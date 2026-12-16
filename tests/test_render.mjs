@@ -5876,3 +5876,64 @@ console.log('Dark water worker lifecycle PASS');}
   assert.equal(rows.length,ref.length);
  }
 }
+
+// Retro optical plans, packed seeds, direct strokes and shared Violet/grain calculations.
+{const M=await import('../web/engine.js');
+const R=(()=>{const TAU=Math.PI*2,clamp=M.clamp,retroRoadRidgePlan=M.retroRoadRidges(),retroRoadBeamInk=M.retroRoadBeamInk,retroWetAsphaltInk=M.retroWetAsphaltInk,violetOrbitPoint=M.violetOrbitPoint,violetOrbitSamplePoint=M.violetOrbitSamplePoint;
+const violetLiveHalfPlan=Array.from({length:96},(_,i)=>{
+ const u=i*63/95,j=Math.floor(u);
+ return {j,mix:u-j,gain:1+.34*clamp((u-12)/18)+.48*clamp((u-36)/22)};
+});
+const violetLivePlan=Array.from({length:192},(_,i)=>{const a=i*TAU/192;return {a,half:i<96?i:191-i,cos:Math.cos(a),sin:Math.sin(a)};});
+
+function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+function line(c,pts,color,width=1){if(!pts.length)return;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}
+function opticalLine(c,ax,ay,bx,by,color,width){c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();}
+const retroStreakSeed=Array.from({length:16},(_,i)=>[rnd(i+76)]);
+const retroCausticSeed=Array.from({length:24},(_,i)=>[rnd(i+916)]);
+const retroAsphaltSeed=Array.from({length:13},(_,i)=>[rnd(i+3661)]);
+const retroSignalSeed=Array.from({length:18},(_,i)=>[rnd(Math.floor(i/6)*13+i%6+911)]);
+const retroPatchSeed=Array.from({length:18},(_,i)=>[stageHash(i,3,889)]);
+const retroGrainPositions=Array.from({length:65},(_,i)=>[stageHash(i,0,3992)*1076,stageHash(i,0,3993)*604]);
+function visitRetroHeadlightStreaks(x,y,r,f,t,visit){const v=clamp(f||0);if(!v)return;for(let i=0;i<16;i++){const z=(i+1)/17,shift=Math.sin(t*2.7+i*1.3)*r*(2+8*z);visit(x+(12+38*z)*r+shift,y+(29+91*z)*r,r*(3+22*z)*( .35+.65*retroStreakSeed[i][0]),v*(.13-.085*z));}}
+function visitRetroRoadCaustics(x,y,r,f,t,visit){const v=clamp(f||0);if(!v)return;for(let i=0;i<24;i++){const z=(i+1)/25,yy=Math.max(435,y+12)+z*142*r,xx=x+(14+54*z)*r+(retroCausticSeed[i][0]-.5)*r*(12+70*z)+Math.sin(t*1.45+i*.7)*r*3*z;if(yy<604)visit(xx,yy,r*(3+17*z),v*.19*(1-z),Math.max(.45,r*(.6+z)));}}
+function visitRetroWetAsphalt(x,y,r,f,t,visit){const a=clamp(f||0);if(!a||!(r>0))return;for(let i=0;i<13;i++){const z=(i+1)/14,yy=Math.max(435,y+12)+z*150,xx=x+(22+64*z)*r+(retroAsphaltSeed[i][0]-.5)*r*(25+80*z);if(xx>=0&&xx<=1076&&yy<604)visit(xx,yy,r*(5+22*z),r*(1+2*z),.21*a*(1-z)*(.72+.28*Math.sin(t*1.8+i*.51)**2));}}
+function retroSignalRoadGlints(lamps){const out=[];for(let i=0;i<3;i++){const v=clamp(lamps?.[i]||0);for(let j=0;j<6;j++){const z=(j+1)/7;out.push({i,x:516+(retroSignalSeed[i*6+j][0]-.5)*z*48,y:435+z*130,length:2+z*16,alpha:.17*v*(1-z)});}}return out;}
+function retroSignalRoadInk(c,lamps){const colors=['#ff705b','#ffdc81','#6bffa9'];c.save();try{c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';for(let pass=0;pass<3;pass++)for(let i=0;i<3;i++){const v=clamp(lamps?.[i]||0);if(!v)continue;for(let j=0;j<6;j++){const z=(j+1)/7,x=516+(retroSignalSeed[i*6+j][0]-.5)*z*48,y=435+z*130,length=2+z*16,alpha=.17*v*(1-z);if(alpha<=0)continue;if(pass===0){const depth=1.3+(y-435)*.023;c.globalAlpha=alpha*.53;c.beginPath();c.moveTo(x-length,y);c.lineTo(x+length,y);c.lineTo(x+length*.68,y+depth);c.lineTo(x-length*.68,y+depth);c.closePath();c.fillStyle=colors[i];c.fill();}else if(pass===1){c.globalAlpha=alpha;opticalLine(c,x-length,y,x+length,y,colors[i],.8);}else{const l=length*.38,yy=y+.65;c.globalAlpha=alpha*.65;opticalLine(c,x-l,yy,x+l,yy,'#f4e9db',.55);}}}}finally{c.restore();}}
+function retroRoadPatchInk(c,d,t,powers=null){c.save();try{c.beginPath();c.rect(0,435,1076,169);c.clip();c.globalCompositeOperation='screen';const v=clamp(d.flare||0);if(!v&&!(powers?.some(p=>p>0)))return;for(let i=0;i<18;i++){const z=(i+1)/19,x0=590+z*180+(retroPatchSeed[i][0]-.5)*z*105,y=439+z*155,span=4+z*26,f=clamp((x0-613)/91),local=powers?clamp((1-f)*powers[0]+f*powers[1]):v,x=x0+Math.sin(t*1.35+i)*z*4,depth=1+z*3,alpha=.15*local*(1-z);if(alpha<=0)continue;c.globalAlpha=alpha;c.beginPath();c.moveTo(x-span,y);c.lineTo(x+span,y-depth);c.lineTo(x+span*.62,y+depth);c.lineTo(x-span*.82,y+depth);c.closePath();c.fillStyle='#3aabff';c.fill();}}finally{c.restore();}}
+function retroHeadlightStreaks(x,y,r,f,t){const out=[];visitRetroHeadlightStreaks(x,y,r,f,t,(x,y,length,alpha)=>out.push({x,y,length,alpha}));return out;}
+function retroRoadCaustics(x,y,r,f,t){const out=[];visitRetroRoadCaustics(x,y,r,f,t,(x,y,length,alpha,width)=>out.push({x,y,length,alpha,width}));return out;}
+function retroWetAsphalt(x,y,r,f,t){const out=[];visitRetroWetAsphalt(x,y,r,f,t,(x,y,rx,ry,alpha)=>out.push({x,y,rx,ry,alpha}));return out;}
+function retroRoadMaterial(c){c.save();c.beginPath();c.rect(0,434,1076,170);c.clip();for(const p of retroRoadRidgePlan){c.globalAlpha=p.alpha;line(c,[[p.x-p.span,p.y],[p.x+p.span,p.y-.4]],'#b7b3b0',.55);}c.restore();}
+function retroRoadScattering(c,x,y,r,f,t){c.save();c.beginPath();c.rect(0,435,1076,169);c.clip();retroRoadBeamInk(c,x,y,r,f);visitRetroHeadlightStreaks(x,y,r,f,t,(xx,yy,length,alpha)=>{c.globalAlpha=alpha;line(c,[[xx-length,yy],[xx+length,yy]],'#73cbff',Math.max(.5,r*.85));});visitRetroRoadCaustics(x,y,r,f,t,(xx,yy,length,alpha,width)=>{c.globalAlpha=alpha;line(c,[[xx-length,yy],[xx+length,yy]],'#b9edff',width);});c.globalAlpha=1;retroWetAsphaltInk(c,x,y,r,f,t);c.restore();}
+function violetOrbitArc(c,l,r,z,a0,a1,color,width){const pts=[],count=Math.max(2,Math.ceil((a1-a0)*45));for(let i=0;i<=count;i++)pts.push(violetOrbitPoint(l,a0+(a1-a0)*i/count,r,z));line(c,pts,color,width);}
+function retroGrainOpacity(i,t){const frame=t*8,j=Math.floor(frame),f=frame-j,a=stageHash(i,j,3990),b=stageHash(i,j+1,3990),q=f*f*(3-2*f);return .018+.037*(a+(b-a)*q);}
+function retroGrainInk(c,t){c.save();try{c.fillStyle='#b6b4cf';for(let i=0;i<retroGrainPositions.length;i++){const [x,y]=retroGrainPositions[i];c.globalAlpha=retroGrainOpacity(i,t);c.fillRect(x,y,1,1);}}finally{c.restore();}}
+function violetOrbitWaveContour(l,s,d){
+ const wave=Array.from({length:64},(_,i)=>{const v=Number(s.wave?.[i]);return Number.isFinite(v)?clamp(v,-1,1):0;});
+ return violetLivePlan.map(({a,half},i)=>{
+  const {j,mix}=violetLiveHalfPlan[half],v=wave[j]+(wave[Math.min(63,j+1)]-wave[j])*mix,q=d.levels[i];
+  return violetOrbitSamplePoint(l,i,a,(234+q.inner*25+v*13)*l.k,l.plane-(q.inner*12+v*7)*l.k);
+ });
+}
+
+return {retroSignalRoadGlints,retroSignalRoadInk,retroRoadPatchInk,retroHeadlightStreaks,retroRoadCaustics,retroWetAsphalt,retroRoadMaterial,retroRoadScattering,violetOrbitArc,retroGrainOpacity,retroGrainInk,violetOrbitWaveContour};})();
+(function verify(M,R,equal){
+ const record=()=>{const log=[];const gradient=(k,args)=>{log.push([k,...args]);return {addColorStop(...a){log.push(["addColorStop",...a]);}};};return {log,c:new Proxy({},{get:(o,k)=>k==="createLinearGradient"||k==="createRadialGradient"?(...args)=>gradient(k,args):(...args)=>log.push([k,...args]),set:(o,k,v)=>{log.push([k,typeof v==="object"&&v!==null?"gradient":v]);return true;}})};};
+ const compareInk=(name,...args)=>{const a=record(),b=record();R[name](a.c,...args);M[name](b.c,...args);equal(a.log,b.log,name);};
+ compareInk("retroRoadMaterial");
+ for(const t of [-1,0,.017,.125,1.3,60,21600])for(const v of [0,.01,.2,.65,1])for(const [x,y,r] of [[-100,420,.35],[515,390,1],[900,550,2],[1060,604,.6]]){
+  const lamps=[v,v*.45,v*.8],d={flare:v},powers=[v*.8,v*.4];
+  for(const n of ["retroHeadlightStreaks","retroRoadCaustics","retroWetAsphalt"])equal(R[n](x,y,r,v,t),M[n](x,y,r,v,t),n);
+  equal(R.retroSignalRoadGlints(lamps),M.retroSignalRoadGlints(lamps),"glints");
+  compareInk("retroSignalRoadInk",lamps);compareInk("retroRoadPatchInk",d,t,powers);compareInk("retroRoadPatchInk",d,t,null);compareInk("retroRoadScattering",x,y,r,v,t);compareInk("retroGrainInk",t);
+  for(const i of [0,17,64])equal(R.retroGrainOpacity(i,t),M.retroGrainOpacity(i,t),"grain");
+ }
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [0,.1,1,60,21600])for(const v of [0,.1,.6,1]){
+  const l=M.violetOrbitLayout(w,h),s={wave:Array.from({length:64},(_,i)=>v*Math.sin(i*.37+t)),bands:Array.from({length:64},(_,i)=>v*Math.abs(Math.sin(i*.17))),bass:v,onset:v*.5,beat:v*.7},d=M.violetOrbitLiveSpectrum(s,t);
+  equal(R.violetOrbitWaveContour(l,s,d),M.violetOrbitWaveContour(l,s,d),"violet wave");
+  compareInk("violetOrbitArc",l,438*l.k,l.plane,0,Math.PI*2,"#abc",1.5);compareInk("violetOrbitArc",l,220*l.k,0,t-.2,t+Math.PI+.12,"#def",3);
+ }
+})(M,R,(a,b,label)=>assert.deepEqual(a,b,label));
+}
