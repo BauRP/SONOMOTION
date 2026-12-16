@@ -5535,3 +5535,34 @@ check('stageAirDust',[{x:w*.2,y:h*.1,aimX:w*.7,aimY:h*.8,spread:u*.3,power:v},u,
 check('clubFloorCaustic',[p]);check('clubFloorCausticInk',[p],true);check('cassetteLampReflection',[q,w,h,spec,t]);check('cassetteLampReflectionInk',[q,w,h,spec,t],true);check('retroWetAsphalt',[x,y,r,v,t]);check('retroWetAsphaltInk',[x,y,r,v,t],true);check('sunsetSpectralWater',[water,spec,t,levels]);check('sunsetSpectralWaterInk',[water,spec,t,u,levels],true);check('cassetteWindowPeaks',[bars,u]);check('cassetteWindowPeaksInk',[bars,u],true);}
 return {cases,values};}
 console.log('O01/O02 static coefficients and direct effect traversal PASS',run(M));}
+
+// O01/O02 exact water geometry and bounded scoped reuse.
+{const M=await import('../web/engine.js');
+const {prismLayout,darkWatersLayout,clamp}=M;
+const prismWaterDepthPlan=Array.from({length:77},(_,i)=>.23*i/76+.77*Math.pow(i/76,1.68));
+function prismWaterRows(w,h,t,level=0){
+ const {hy}=prismLayout(w,h),depth=h-hy,n=76,rows=[];
+ const positions=prismWaterDepthPlan.map(value=>depth*value),sources=positions.map(y=>hy-Math.min(hy-.5,y*(.79+.32*y/depth)));
+ for(let i=0;i<n;i++){
+  const y0=positions[i],y1=positions[i+1],f=(y0+y1)*.5/depth,sy=sources[i+1],sh=sources[i]-sy;
+  const phase=f*62-t*2.15,phase2=f*139+t*3.1,phase3=f*221-t*1.43;
+  const wave=.56*Math.sin(phase)+.29*Math.sin(phase2)+.15*Math.sin(phase3);
+  const crest=.5+.5*Math.cos(phase+.46*Math.sin(phase2));
+  rows.push({y:hy+y0,h:y1-y0,sy,sh,shift:w*(.0004+.024*Math.pow(f,1.12))*wave,spread:1+.08*f,alpha:Math.exp(-1.65*f)*(.37+.61*Math.pow(crest,.82)),blur:.12+f*1.6,f,phase,phase2,phase3});
+ }
+ return rows;
+}
+function darkWatersRows(w,h,t){
+ const hy=darkWatersLayout(w,h).hy,d=h-hy,n=240,mod=(v,m)=>((v%m)+m)%m,out=[];
+ for(let i=0;i<n;i++){
+ const y=hy+d*i/n,dy=d/n,f=(i+.5)/n,depth=1/(.16+.84*f),span=w*(.24+1.64*f),sy=mod(512*(.81*depth+t*.033),512),offset=mod(span*(.50+t*.018)-w*.5,span);
+ // Near horizon the source footprint covers several world rows: attenuate
+ // unresolved high-frequency details instead of allowing flickering stripes.
+ const footprint=512*.81*.84/(.16+.84*f)**2/n,alpha=clamp(.14+f*4.8,.14,1);
+ out.push({y,dy,sy,span,offset,f,footprint,alpha});
+ }return out;
+}
+let checks=0;function eq(a,b){if(Array.isArray(a)){if(!Array.isArray(b)||a.length!==b.length)throw Error('row count');for(let i=0;i<a.length;i++)eq(a[i],b[i]);return;}if(a&&typeof a==='object'){if(!b||JSON.stringify(Object.keys(a))!==JSON.stringify(Object.keys(b)))throw Error('row shape');for(const k of Object.keys(a))eq(a[k],b[k]);return;}if(!Object.is(a,b))throw Error('row value '+a+' != '+b);checks++;}
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350],[1920,1080],[320,240],[1280,720]])for(let j=0;j<18;j++){const t=j===17?21600:j===16?-1:j*.337;const p=prismWaterRows(w,h,t),q=[];M.withPrismWaterRows(w,h,t,r=>q.push({...r}));eq(p,q);eq(p,M.prismWaterRows(w,h,t));const d=darkWatersRows(w,h,t),e=[];M.visitDarkWatersRows(w,h,t,(y,dy,sy,span,offset,f,footprint,alpha)=>e.push({y,dy,sy,span,offset,f,footprint,alpha}));eq(d,e);eq(d,M.darkWatersRows(w,h,t));const l={x:w*.2,y:h*.1,aimX:w*.7,aimY:h*.8,spread:w*.3,power:j===0?0:j/17};for(const v of [0,.3,1])M.withStageDustOptics(l,Math.min(w,h),t,v,a=>eq(a,M.stageDustOptics(l,Math.min(w,h),t,v)));}
+const l={x:10,y:20,aimX:100,aimY:200,spread:70,power:1};M.withStageDustOptics(l,720,1,.9,a=>{const snap=a.map(q=>({...q,core:{...q.core}}));M.withStageDustOptics(l,720,2,.2,b=>{if(a===b)throw Error('nested dust');});eq(a,snap);});try{M.withStageDustOptics(l,720,1,.9,()=>{throw Error('expected');});}catch(e){if(e.message!=='expected')throw e;}M.withStageDustOptics({...l,power:0},720,0,0,a=>eq(a,[]));let first=true;M.withPrismWaterRows(1280,720,0,r=>{if(first){first=false;const snap={...r};M.withPrismWaterRows(720,1280,2,q=>{if(q===r)throw Error('nested prism');});eq(r,snap);}});
+console.log('Water and particle reuse PASS',checks);}
