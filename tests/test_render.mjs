@@ -5780,3 +5780,18 @@ console.log('Dark water worker lifecycle PASS');}
  const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'moonDrift',{},null,async()=>{});let q=M.buildMoonDriftAsphalt(c).next();assert.ok(q.done);assert.equal(q.value.width,640);assert.equal(q.value.height,384);
  await M.prepareEnvironmentTextures(c,'midnightLyrics',{},null,async()=>{});q=M.buildMidnightLyricsAsphalt(c).next();assert.ok(q.done);assert.equal(q.value.width,512);assert.equal(q.value.height,256);
 }
+
+ // O01/O04/O06/O09/O10: silver arc coefficients, conservative radial bounds,
+ // compact lamp seeds and cooperative cassette materials.
+{const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const v of [0,.1,.5,1]){
+  const s={bands:Array.from({length:64},(_,i)=>v*(i%13)/12)},l=M.silverOrbitLayout(w,h),bars=M.silverOrbitBars(w,h,s);
+  for(const b of bars){const i=b.index%32,angle=Math.PI*(i+.5)/32,depth=Math.sin(angle),theta=b.near?Math.PI-angle:Math.PI+angle,scale=b.near?.27+.73*depth:.26+.43*depth;
+   assert.equal(b.x,l.cx+l.rx*.846*Math.cos(theta));assert.equal(b.y,l.barCy+l.barRy*Math.sin(theta));assert.equal(b.width,l.u*.020*scale);assert.equal(b.depth,b.near?depth:-depth);}
+  const c={canvas:{width:w,height:h},getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),filter:'none',shadowColor:'transparent',globalCompositeOperation:'source-over'};
+  for(const x of [0,w*.5,w])for(const y of [0,h*.5,h]){const r=Math.min(w,h)*.36,base=[0,0,w,h],q=M.localRadialFillRect(c,w,h,x,y,r,...base);assert.ok(q[0]<=Math.max(0,x-r)&&q[1]<=Math.max(0,y-r));assert.ok(q[0]+q[2]>=Math.min(w,x+r)&&q[1]+q[3]>=Math.min(h,y+r));assert.deepEqual(M.localRadialFillRect({...c,filter:'blur(2px)'},w,h,x,y,r,...base),base);assert.deepEqual(M.localRadialFillRect({...c,globalCompositeOperation:'copy'},w,h,x,y,r,...base),base);}
+ }
+ function hash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ for(const side of [-1,1])for(let i=0;i<12;i++){const actual=[];M.visitNightDriveLampReflection([10,30],12,24,.7,i,side,(...v)=>actual.push(v));assert.deepEqual(actual,Array.from({length:16},(_,j)=>{const a=hash(i*17+j,side,1514);return [10+(a-.5)*12*.95,30+24*(j/15-.37),Math.max(1,12*(.25+.57*a)),Math.max(1,24*.12),.7*(.49-.017*j)];}));}
+ const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'cassette',{},null,async()=>{});for(const [key,w,h] of [['wood',768,320],['foam',256,256],['paper',512,160],['metal',768,320]]){const q=M.buildCassetteMaterial(c,key).next();assert.ok(q.done);assert.equal(q.value.width,w);assert.equal(q.value.height,h);}
+}
