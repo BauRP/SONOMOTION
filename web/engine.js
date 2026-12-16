@@ -8673,7 +8673,14 @@ export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16
 // Fixed particle identities; no per-frame random seed calculations.
 const lakeWaterSeeds=Array.from({length:130},(_,i)=>[rnd(i+171),rnd(i+412),rnd(i+642)]);
 const lakeRingSeeds=Array.from({length:24},(_,i)=>[rnd(i+233),rnd(i+609),rnd(i+851),rnd(i+310)]);
-const lakeRainSeeds=Array.from({length:330},(_,i)=>[rnd(i+279),rnd(i+902),rnd(i+215)]);
+const lakeRainSeeds=new Float64Array(330*3);
+for(let i=0;i<330;i++){lakeRainSeeds[i*3]=rnd(i+279);lakeRainSeeds[i*3+1]=rnd(i+902);lakeRainSeeds[i*3+2]=rnd(i+215);}
+export function visitLakeRain(w,h,t,visit){
+ const u=Math.min(w,h);
+ for(let i=0;i<330;i++){const k=i*3,f=lakeRainSeeds[k],rx=lakeRainSeeds[k+1],ry=lakeRainSeeds[k+2],xx=w*((rx+t*(.003+.004*f))%1),yy=h*((ry+t*(.19+.38*f))%1),len=u*(.018+.054*f);
+  visit(xx,yy,xx+u*.0006*f,yy+len,(.035+.14*f)*Math.min(1,yy/(u*.04),(h-yy)/(u*.04)),Math.max(.40,u*.00055*f));
+ }
+}
 let lakeDockSurface=null;
 function lake(c,w,h,s,t,m,images){
  const l=lakeLayout(w,h),u=Math.min(w,h),{hy}=l,{im,bw,bh,fogs}=lakeBackground(c,w,h);
@@ -8702,8 +8709,7 @@ function lake(c,w,h,s,t,m,images){
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.
- for(let i=0;i<330;i++){const [f,rx,ry]=lakeRainSeeds[i],xx=w*((rx+t*(.003+.004*f))%1),yy=h*((ry+t*(.19+.38*f))%1),len=u*(.018+.054*f);
-  c.globalAlpha=(.035+.14*f)*Math.min(1,yy/(u*.04),(h-yy)/(u*.04));line(c,[[xx,yy],[xx+u*.0006*f,yy+len]],'#cedce2',Math.max(.40,u*.00055*f));}
+ visitLakeRain(w,h,t,(x,y,ex,ey,alpha,width)=>{c.globalAlpha=alpha;line(c,[[x,y],[ex,ey]],'#cedce2',width);});
  c.globalAlpha=1;
  // A small flock crosses the bright sky, with phase-shifted wingbeats.
  for(const {x,y,size:sz,flap} of lakeBirdLayout(w,h,t)){
@@ -9145,7 +9151,7 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
  }else if(scene==='snowForest'){await prepareGraphicsBuild(buildSnowForestSpriteAtlas(c),signal,yieldFrame);}
  else if(scene==='darkWaters'){
   await prepareDarkWatersWater(c,signal,yieldFrame);
-  for(const layer of [0,1])await prepareGraphicsBuild(buildDarkWatersFogTexture(c,layer),signal,yieldFrame);
+  for(const layer of [0,1])await prepareDarkWatersFog(c,layer,signal,yieldFrame);
   const photo=images?.['dark-boat.webp'];
   check();darkWatersMirrorTexture(c,photo&&photo.width>0&&photo.height>0?photo:darkWatersBoatTexture(c));await yieldFrame();
  }else if(scene==='moonlitResonance'){
@@ -9179,7 +9185,7 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   const art=images?.['midnight-lyrics-art.webp'];
   if(recoveryAtlasSize(art,448,576))for(const key of Object.keys(midnightArtRects)){
    check();if(!midnightArtCache.get(art)?.has(key)){midnightArtTile(c,art,key);await yieldFrame();}
-  }
+  }else await prepareGraphicsBuild(buildMidnightLyricsStreetTile(c),signal,yieldFrame);
  }
  check();
 }
@@ -9512,15 +9518,36 @@ export function darkWatersFogDensity(x,y,layer){
  const envelope=Math.pow(Math.sin(Math.PI*y),1.4)*Math.exp(-Math.pow((q-center)/spread,2));
  return clamp(envelope*(.12+.88*Math.pow(clamp((n-.16)/.70),1.45))*(layer===0?.83:.53));
 }
+export function paintDarkWatersFogPixel(d,i,x,y,layer){
+ const a=darkWatersFogDensity(x,y,layer);d[i]=layer===0?111:89;d[i+1]=layer===0?166:137;d[i+2]=layer===0?200:171;d[i+3]=Math.round(a*255);
+}
 function* buildDarkWatersFogTexture(c,layer){
  if(darkWatersFogCache.has(layer))return darkWatersFogCache.get(layer);
- const im=yield* buildStageTexture(c,'dark-waters-fog:v3:'+layer,1024,256,(d,i,x,y)=>{
-  const a=darkWatersFogDensity(x,y,layer);d[i]=layer===0?111:89;d[i+1]=layer===0?166:137;d[i+2]=layer===0?200:171;d[i+3]=Math.round(a*255);
- },8);
+ const im=yield* buildStageTexture(c,'dark-waters-fog:v3:'+layer,1024,256,(d,i,x,y)=>paintDarkWatersFogPixel(d,i,x,y,layer),8);
  if(darkWatersFogCache.has(layer))return darkWatersFogCache.get(layer);
  darkWatersFogCache.set(layer,im);return im;
 }
 function darkWatersFogTexture(c,layer){return finishGraphicsBuild(buildDarkWatersFogTexture(c,layer));}
+export function darkWatersFogWorkerTexture(layer){
+ if((layer!==0&&layer!==1)||typeof OffscreenCanvas==='undefined'||typeof ImageBitmap==='undefined')throw Error('Dark fog worker unsupported');
+ const im=darkWatersFogTexture(null,layer);darkWatersFogCache.delete(layer);
+ const bitmap=im.transferToImageBitmap();
+ if(!(bitmap instanceof ImageBitmap)){bitmap?.close?.();throw Error('Invalid dark fog bitmap');}
+ return bitmap;
+}
+async function prepareDarkWatersFog(c,layer,signal,yieldFrame){
+ if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+ if(darkWatersFogCache.has(layer))return;
+ if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof ImageBitmap==='function'){
+  try{
+   const b=await requestDarkWatersTexture(new Worker('./stage-atlas-worker.js',{type:'module'}),signal,30000,layer);
+   if(signal?.aborted){b.close();throw Error('Подготовка визуализации отменена');}
+   if(darkWatersFogCache.has(layer))b.close();else darkWatersFogCache.set(layer,b);
+   return;
+  }catch(error){if(signal?.aborted)throw error;}
+ }
+ await prepareGraphicsBuild(buildDarkWatersFogTexture(c,layer),signal,yieldFrame);
+}
 export function darkWatersFogPose(w,h,t,layer){
  const hy=darkWatersLayout(w,h).hy,span=w*(layer===0?1.42:1.14),speed=layer===0?.021:-.032;
  const offset=((t*speed%1+1)%1)*span;
@@ -9561,7 +9588,8 @@ export function darkWatersWorkerTexture(){
  if(!(bitmap instanceof ImageBitmap)){bitmap?.close?.();throw Error('Invalid dark water bitmap');}
  return bitmap;
 }
-export async function requestDarkWatersTexture(worker,signal,timeout=30000){
+export async function requestDarkWatersTexture(worker,signal,timeout=30000,layer=null){
+ const fog=layer!==null,kind=fog?'dark-fog':'dark-water',height=fog?256:514;
  let timer=null,settled=false,abort;
  try{
   return await new Promise((resolve,reject)=>{
@@ -9569,7 +9597,7 @@ export async function requestDarkWatersTexture(worker,signal,timeout=30000){
    abort=()=>finish(Error('Подготовка визуализации отменена'));
    worker.onmessage=event=>{const d=event.data,b=d?.bitmap;
     if(settled){b?.close?.();return;}
-    if(d?.kind!=='dark-water'||d.error||!b||b.width!==1024||b.height!==514||typeof b.close!=='function'){b?.close?.();finish(Error('Invalid dark water worker reply'));return;}
+    if(d?.kind!==kind||(fog&&d.layer!==layer)||d.error||!b||b.width!==1024||b.height!==height||typeof b.close!=='function'){b?.close?.();finish(Error(fog?'Invalid dark fog worker reply':'Invalid dark water worker reply'));return;}
     finish(null,b);
    };
    worker.onerror=()=>finish(Error('Dark water worker failed'));
@@ -9577,7 +9605,7 @@ export async function requestDarkWatersTexture(worker,signal,timeout=30000){
    signal?.addEventListener?.('abort',abort);
    if(signal?.aborted){abort();return;}
    timer=setTimeout(()=>finish(Error('Dark water worker timed out')),timeout);
-   try{worker.postMessage({kind:'dark-water'});}catch(error){finish(error);}
+   try{worker.postMessage(fog?{kind,layer}:{kind});}catch(error){finish(error);}
   });
  }finally{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',abort);worker.terminate();}
 }
@@ -11382,12 +11410,13 @@ function midnightLyricsDrawCar(c,l,g,t,m){
   }
  }
 }
-function midnightLyricsStreetTile(c){
- return stageTexture(c,'midnight-lyrics-wall-v1',768,384,(d,i,x,y)=>{
+export function* buildMidnightLyricsStreetTile(c){
+ return yield* buildStageTexture(c,'midnight-lyrics-wall-v1',768,384,(d,i,x,y)=>{
   const n=stageNoise(x*18,y*18,2711),f=stageNoise(x*124,y*76,2712),row=Math.floor(y*31),bx=((x*38+(row%2)*.5)%1),by=(y*31)%1,mortar=bx<.035||by<.045;
   const v=clamp(25+20*n+11*f-(mortar?8:0),0,255);d[i]=v+5;d[i+1]=v+1;d[i+2]=v-2;d[i+3]=255;
- });
+ },8);
 }
+function midnightLyricsStreetTile(c){return finishGraphicsBuild(buildMidnightLyricsStreetTile(c));}
 
 function midnightLyricsSign(c,x,y,w,h,id){
  if(w<=0||h<=0)return;
@@ -11732,6 +11761,12 @@ export function moonlitResonanceReflection(l,a,t){
  const thickness=Math.max(.45,a.dy*(.30+.75*q));
  return {x,y,rw,strength,thickness,q};
 }
+export function moonlitHorizonGlowRect(c,w,h,hy,cx){
+ const pad=c.globalCompositeOperation==='source-over'||c.globalCompositeOperation==='screen'?sceneViewportPadding(c,w,h):null;
+ if(pad===null||!Number.isFinite(hy)||!Number.isFinite(cx)||hy<0||hy>h)return [0,hy,w,h-hy];
+ const r=w*.55,left=Math.max(0,cx-r-pad),right=Math.min(w,cx+r+pad),bottom=Math.min(h,hy+r+pad);
+ return [left,hy,Math.max(0,right-left),Math.max(0,bottom-hy)];
+}
 function moonlitResonanceWater(c,l,t){
  const {w,h,hy,cx,u}=l,tex=moonlitResonanceWaterTexture(c),rows=moonlitResonanceRows(l,t);
  c.fillStyle=grad(c,0,hy,0,h,[[0,'#172337'],[.13,'#141e2c'],[.36,'#0c111d'],[.72,'#090d15'],[1,'#070a11']]);c.fillRect(0,hy,w,h-hy);
@@ -11740,7 +11775,7 @@ function moonlitResonanceWater(c,l,t){
  c.restore();
  // A broad dark-blue horizon glow, then near waves that occlude it.
  c.save();c.beginPath();c.rect(0,hy,w,h-hy);c.clip();
- const gl=c.createRadialGradient(cx,hy,0,cx,hy,w*.55);gl.addColorStop(0,'rgba(28,51,96,.29)');gl.addColorStop(.4,'rgba(25,45,82,.15)');gl.addColorStop(1,'rgba(15,24,45,0)');c.fillStyle=gl;c.fillRect(0,hy,w,h-hy);c.restore();
+ const gl=c.createRadialGradient(cx,hy,0,cx,hy,w*.55);gl.addColorStop(0,'rgba(28,51,96,.29)');gl.addColorStop(.4,'rgba(25,45,82,.15)');gl.addColorStop(1,'rgba(15,24,45,0)');c.fillStyle=gl;c.fillRect(...moonlitHorizonGlowRect(c,w,h,hy,cx));c.restore();
  c.fillStyle=grad(c,0,hy-h*.018,0,hy+h*.065,[[0,'#15213700'],[.26,'#1d2d474b'],[1,'#0f192500']]);c.fillRect(0,hy-h*.018,w,h*.083);
  // A thin continuous reflection under the broken surface crests, strongest
  // directly beneath the moon, decays naturally toward the foreground.

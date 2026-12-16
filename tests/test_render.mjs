@@ -5744,3 +5744,21 @@ console.log('Dark water worker lifecycle PASS');}
  }
  M.withSunsetSeaMotion(1,[1,0],(a,n)=>{const snap=Array.from(a.slice(0,n*4));M.withSunsetSeaMotion(2,[0,1],b=>assert.notEqual(a,b));assert.deepEqual(Array.from(a.slice(0,n*4)),snap);});assert.throws(()=>M.withSunsetSeaMotion(0,[1],()=>{throw Error('expected');}),/expected/);
 }
+
+ // O06/O08/O09/O10: local horizon bounds, fog worker, compact rain and fallback wall.
+{const M=await import('../web/engine.js');
+ function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+ function referenceRain(w,h,t,rnd){const expected=[],u=Math.min(w,h);for(let i=0;i<330;i++){const f=rnd(i+279),rx=rnd(i+902),ry=rnd(i+215),xx=w*((rx+t*(.003+.004*f))%1),yy=h*((ry+t*(.19+.38*f))%1),len=u*(.018+.054*f);expected.push([xx,yy,xx+u*.0006*f,yy+len,(.035+.14*f)*Math.min(1,yy/(u*.04),(h-yy)/(u*.04)),Math.max(.40,u*.00055*f)]);}return expected;}
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-1,0,.1,1,60,21600]){const actual=[];M.visitLakeRain(w,h,t,(...args)=>actual.push(args));assert.deepEqual(actual,referenceRain(w,h,t,rnd));}
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const hy of [h*.2,h*.52,h*.75])for(const cx of [w*.2,w*.5,w*.8]){
+  const c={canvas:{width:w,height:h},getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),filter:'none',shadowColor:'transparent',globalCompositeOperation:'source-over'},q=M.moonlitHorizonGlowRect(c,w,h,hy,cx),r=w*.55;
+  assert.ok(q[0]===0||q[0]<=cx-r);assert.ok(q[0]+q[2]>=w||q[0]+q[2]>=cx+r);assert.ok(q[1]+q[3]>=h||q[1]+q[3]>=hy+r);
+  assert.deepEqual(M.moonlitHorizonGlowRect({...c,filter:'blur(4px)'},w,h,hy,cx),[0,hy,w,h-hy]);assert.deepEqual(M.moonlitHorizonGlowRect({...c,globalCompositeOperation:'copy'},w,h,hy,cx),[0,hy,w,h-hy]);
+ }
+ for(const layer of [0,1])for(let y=0;y<256;y+=7)for(let x=0;x<1024;x+=11){const a=new Uint8ClampedArray(4),nx=(x+.5)/1024,ny=(y+.5)/256;M.paintDarkWatersFogPixel(a,0,nx,ny,layer);assert.deepEqual(Array.from(a),[layer===0?111:89,layer===0?166:137,layer===0?200:171,Math.round(M.darkWatersFogDensity(nx,ny,layer)*255)]);}
+ let ended=0,closed=0;const bitmap=(height=256)=>({width:1024,height,close(){closed++;}}),mock=(response,layer)=>({postMessage(d){assert.deepEqual(d,{kind:'dark-fog',layer});Promise.resolve().then(()=>this.onmessage({data:response}));},terminate(){ended++;}});
+ for(const layer of [0,1]){const b=bitmap();assert.equal(await M.requestDarkWatersTexture(mock({kind:'dark-fog',layer,bitmap:b},layer),null,1000,layer),b);}
+ for(const response of [{kind:'dark-fog',layer:1,bitmap:bitmap()},{kind:'dark-fog',layer:0,bitmap:bitmap(514)},{kind:'dark-water',bitmap:bitmap()}])await assert.rejects(M.requestDarkWatersTexture(mock(response,0),null,1000,0),/Invalid dark fog/);
+ const ctl=new AbortController(),late=bitmap();await assert.rejects(M.requestDarkWatersTexture({postMessage(){ctl.abort();Promise.resolve().then(()=>this.onmessage({data:{kind:'dark-fog',layer:0,bitmap:late}}));},terminate(){ended++;}},ctl.signal,1000,0),/отменена/);assert.equal(ended,6);assert.equal(closed,4);
+ const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'midnightLyrics',{},null,async()=>{});const tile=M.buildMidnightLyricsStreetTile(c).next();assert.ok(tile.done);assert.equal(tile.value.width,768);assert.equal(tile.value.height,384);
+}
