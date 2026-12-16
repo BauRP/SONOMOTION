@@ -5712,3 +5712,16 @@ console.log('Dark water worker lifecycle PASS');}
  }
  M.withMysticDustMotion(1,{flame:.5,flare:.5},d=>{const snap=Array.from(d);M.withMysticDustMotion(2,{flame:0,flare:1},q=>assert.notEqual(q,d));assert.deepEqual(Array.from(d),snap);});assert.throws(()=>M.withMysticDustMotion(0,{flame:0,flare:0},()=>{throw Error('dust test');}),/dust test/);
 }
+
+ // O01/O02/O04/O10: Night Drive lamp seeds and safe bounds, silver rows and cancellable raster.
+{const M=await import('../web/engine.js');
+ function hash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const side of [-1,1])for(let i=0;i<12;i++){
+  const p=[w*(i-2)/8,h*(i-2)/8],rx=w*.1,ry=h*.2,fade=.5,actual=[],expected=[];
+  M.visitNightDriveLampReflection(p,rx,ry,fade,i,side,(...args)=>actual.push(args));for(let j=0;j<16;j++){const a=hash(i*17+j,side,1514);expected.push([p[0]+(a-.5)*rx*.95,p[1]+ry*(j/15-.37),Math.max(1,rx*(.25+.57*a)),Math.max(1,ry*.12),fade*(.49-.017*j)]);}assert.deepEqual(actual,expected);
+  for(const [x,y,rx,ry] of actual){if(!M.nightDriveLampGlowVisible(x,y,rx,ry,w,h,2))assert.ok(x+rx< -2||y+ry< -2||x-rx>w+2||y-ry>h+2);assert.ok(M.nightDriveLampGlowVisible(x,y,rx,ry,w,h,null));}
+ }
+ const l={cy:360,ry:90,h:720},bars=Array.from({length:64},(_,i)=>({near:i>=32,x:i*3,height:i,width:5,power:.5})),rows=[];M.visitSilverOrbitReflectionBars(l,bars,(x,y,height,width,alpha)=>rows.push({x,y,height,width,alpha}));assert.deepEqual(rows,M.silverOrbitReflectionBars(l,bars));
+ const c=new Canvas(320,240).getContext('2d');let yields=0;await M.prepareEnvironmentTextures(c,'nightDrive',{},null,async()=>{yields++;});const tex=M.buildNightDriveRoadTexture(c).next();assert.ok(tex.done);assert.equal(tex.value.width,512);assert.equal(tex.value.height,256);
+ const ctl=new AbortController();ctl.abort();await assert.rejects(M.prepareEnvironmentTextures(c,'nightDrive',{},ctl.signal),/отменена/);
+}

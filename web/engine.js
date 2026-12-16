@@ -5981,7 +5981,7 @@ export function haloPlaceholderTrace(s,cx,cy,r){return Array.from({length:64},(_
 function halo(c,w,h,s,t,m,img){
  const {cx,cy,r,portrait,ir,iy}=haloLayout(w,h),q=haloDrive(s),art=haloBackground(c,w,h);
  rect(c,0,0,w,h,'#07151f');c.save();c.translate(cx,cy);c.rotate(q.tilt*Math.sin(t*7.3));c.scale(q.zoom,q.zoom);c.translate(-cx,-cy);c.drawImage(art,0,0,w,h);
- c.save();c.globalCompositeOperation='screen';c.globalAlpha=.48*q.flash;glow(c,cx,cy,r*2.1,'#428cb6a0');c.restore();
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha=.48*q.flash;if(c.globalAlpha!==0)glow(c,cx,cy,r*2.1,'#428cb6a0');c.restore();
  const {width:lw,height:lh}=haloLightBufferSize(w,h),layer=haloSurface(c,socialShape(w,h)|| (portrait?'light-p':'light-l'),lw,lh),g=layer.getContext('2d');
  withHaloSpectrum(s,-1,left=>withHaloSpectrum(s,1,right=>{
  const spectra=[left,right],tickPlans=[-1,1].map((side,i)=>haloTickPlan(w,h,side,spectra[i].lines,q.flash));
@@ -8455,7 +8455,7 @@ function prism(c,w,h,s,t,m,img){
     const beam=bg.createLinearGradient(b.x,b.y,b.outer,b.tipY);
     beam.addColorStop(0,prismColor(b.hue,b.alpha,50));beam.addColorStop(.68,prismColor(b.hue,b.alpha*.68,43));beam.addColorStop(1,prismColor(b.hue,b.alpha*.22,40));
     bg.beginPath();bg.moveTo(b.x,hy);bg.lineTo(b.x,b.y);bg.lineTo(b.outer,b.tipY);bg.lineTo(b.outer,hy);bg.closePath();bg.fillStyle=beam;bg.fill();
-    bg.save();bg.globalAlpha=b.level*.18;glow(bg,b.x,b.y,u*(.024+.07*b.level),prismColor(b.hue,1,52));bg.restore();
+    bg.save();bg.globalAlpha=b.level*.18;if(bg.globalAlpha!==0||!['source-over','screen'].includes(bg.globalCompositeOperation))glow(bg,b.x,b.y,u*(.024+.07*b.level),prismColor(b.hue,1,52));bg.restore();
    }
   }finally{bg.restore();}
   for(let i=0;i<bars.length;i++){
@@ -9157,6 +9157,8 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   if(recoveryAtlasSize(art,512,336))for(const key of Object.keys(moonDriftRects)){
    check();if(!moonDriftArtCache.get(art)?.has(key)){moonDriftTile(c,art,key);await yieldFrame();}
   }
+ }else if(scene==='nightDrive'){
+  if(!images?.['night-drive-art.webp'])await prepareGraphicsBuild(buildNightDriveRoadTexture(c),signal,yieldFrame);
  }else if(scene==='midnightLyrics'){
   const art=images?.['midnight-lyrics-art.webp'];
   if(recoveryAtlasSize(art,448,576))for(const key of Object.keys(midnightArtRects)){
@@ -9749,7 +9751,7 @@ function whiteReliefCaption(c,m,k,b,l,weight){
 }
 function whiteReliefMark(c,l){
  const {x,y,r}=l.mark,draw=(dx,dy,color)=>drawSonoMark(c,x+dx,y+dy,r*1.7,r*1.84,'relief',color?{flat:color}:{});
- c.save();c.filter='blur('+Math.max(1,r*.49)+'px)';for(let i=24;i>=1;i--){const f=i/24;c.globalAlpha=.065*Math.pow(1-f,1.25);draw(r*5.5*f,r*5.9*f,'#777777');}c.filter='none';c.globalAlpha=.24;draw(r*.09,r*.13,'#999999');c.globalAlpha=1;draw(0,0);c.restore();
+ c.save();c.filter='blur('+Math.max(1,r*.49)+'px)';for(let i=24;i>=1;i--){const f=i/24;c.globalAlpha=.065*Math.pow(1-f,1.25);if(c.globalAlpha===0&&(c.globalCompositeOperation==='source-over'||c.globalCompositeOperation==='screen'))continue;draw(r*5.5*f,r*5.9*f,'#777777');}c.filter='none';c.globalAlpha=.24;draw(r*.09,r*.13,'#999999');c.globalAlpha=1;draw(0,0);c.restore();
 }
 
 function whiteReliefFooter(c,l,t,s){
@@ -10013,9 +10015,12 @@ function silverOrbitCapsule(c,b,l,glowOnly=false){
 export function silverOrbitReflectionBars(l,bars){
  return bars.filter(b=>b.near).map(b=>({x:b.x,y:l.cy+l.ry*.84,height:Math.min(l.h*.13,b.height*.62),width:b.width*.82,alpha:.025+.24*b.power}));
 }
+export function visitSilverOrbitReflectionBars(l,bars,visit){
+ for(const b of bars)if(b.near)visit(b.x,l.cy+l.ry*.84,Math.min(l.h*.13,b.height*.62),b.width*.82,.025+.24*b.power);
+}
 function silverOrbitSpectrumReflection(c,l,bars){
  c.save();c.filter='blur('+Math.max(1,l.u*.003)+'px)';
- for(const b of silverOrbitReflectionBars(l,bars)){if(b.height<=0)continue;c.fillStyle=grad(c,b.x,b.y,b.x,b.y+b.height,[[0,'rgba(224,229,239,'+b.alpha+')'],[1,'rgba(224,229,239,0)']]);c.fillRect(b.x-b.width/2,b.y,b.width,b.height);}
+ visitSilverOrbitReflectionBars(l,bars,(x,y,height,width,alpha)=>{if(height<=0)return;c.fillStyle=grad(c,x,y,x,y+height,[[0,'rgba(224,229,239,'+alpha+')'],[1,'rgba(224,229,239,0)']]);c.fillRect(x-width/2,y,width,height);});
  c.restore();
 }
 let silverOrbitGlow=null;
@@ -10687,10 +10692,12 @@ function nightDriveSky(c,l,t,art){
  // Fine distant utility wires.
  for(const side of [-1,1])for(let i=0;i<5;i++){const z=9+i*13.5,p=nightDriveProject(l,side*9,z,4.6),q=nightDriveProject(l,side*9,z,0);if(!p||!q)continue;line(c,[p,q],'#080d14',Math.max(.7,u*.006/(1+i)));line(c,[[p[0]-u*.015/(1+i),p[1]+u*.01],[p[0]+u*.022/(1+i),p[1]+u*.01]],'#0b1017',Math.max(.6,2/(1+i)));if(i<4){const next=nightDriveProject(l,side*9,z+13.5,4.6);c.beginPath();c.moveTo(...p);c.quadraticCurveTo((p[0]+next[0])/2,(p[1]+next[1])/2+u*.025,next[0],next[1]);c.strokeStyle='#10121a';c.lineWidth=.9;c.stroke();}}
 }
+const nightDriveRoadPaint=(d,i,x,y)=>{const v=stageNoise(x*49,y*68,1506),n=stageNoise(x*9,y*13,1507),q=stageHash(Math.floor(x*512),Math.floor(y*256),1508),wet=stageNoise(x*18,y*4,1531);const b=Math.round(12+22*v+25*n+10*q+16*Math.pow(wet,3));d[i]=b+3;d[i+1]=b;d[i+2]=b+5;d[i+3]=255;};
+export function* buildNightDriveRoadTexture(c){return yield* buildStageTexture(c,'night-drive-asphalt-v2',512,256,nightDriveRoadPaint,8);}
 function nightDriveRoad(c,l,t,a,art){
  const {w,h,vy,vx,u}=l;c.fillStyle=grad(c,0,vy,0,h,[[0,'#1d2027'],[.24,'#2f2c2e'],[.62,'#333137'],[1,'#252329']]);c.fillRect(0,vy,w,h-vy);
  // World-space pavement, moving texture anchored to perspective depth.
- const surface=art||stageTexture(c,'night-drive-asphalt-v2',512,256,(d,i,x,y)=>{const v=stageNoise(x*49,y*68,1506),n=stageNoise(x*9,y*13,1507),q=stageHash(Math.floor(x*512),Math.floor(y*256),1508),wet=stageNoise(x*18,y*4,1531);const b=Math.round(12+22*v+25*n+10*q+16*Math.pow(wet,3));d[i]=b+3;d[i+1]=b;d[i+2]=b+5;d[i+3]=255;});
+ const surface=art||finishGraphicsBuild(buildNightDriveRoadTexture(c));
  c.save();c.beginPath();c.rect(0,vy,w,h-vy);c.clip();
  // Perspective-sliced repeating asphalt; identical absolute timestamps in preview/export.
  const roadSource=art?recoveryAtlasRect(art,512,256,nightDriveAtlasRect('road')):[0,0,512,256],sliceHeight=art?2*(art.height||256)/256:2;
@@ -10713,12 +10720,20 @@ function nightDriveRoad(c,l,t,a,art){
  for(let j=0;j<24;j++){const z=nightDriveTraffic(t,j*.46,side).z,p=nightDriveProject(l,x,z,.67),q=nightDriveProject(l,x,z,0);if(p&&q){const f=nightDriveTraffic(t,j*.46,side).fade;c.save();c.globalAlpha=f;line(c,[p,q],'#191c20',Math.min(12,Math.max(.5,u*.035/z)));c.restore();}}
  }
 }
+const nightDriveLampReflectionSeeds=[-1,1].map(side=>Array.from({length:12},(_,i)=>Array.from({length:16},(_,j)=>stageHash(i*17+j,side,1514))));
+export function visitNightDriveLampReflection(p,rx,ry,fade,i,side,visit){
+ const seeds=nightDriveLampReflectionSeeds[side<0?0:1][i];
+ for(let j=0;j<16;j++){const a=seeds[j],xx=p[0]+(a-.5)*rx*.95,yy=p[1]+ry*(j/15-.37);visit(xx,yy,Math.max(1,rx*(.25+.57*a)),Math.max(1,ry*.12),fade*(.49-.017*j));}
+}
+export function nightDriveLampGlowVisible(x,y,rx,ry,w,h,pad){return sceneRectVisible(x-rx,y-ry,rx*2,ry*2,w,h,pad);}
 function nightDriveLamps(c,l,t,art){
+ const pad=sceneViewportPadding(c,l.w,l.h);
+ const light=(x,y,rx,ry,rgb,alpha)=>{if(nightDriveLampGlowVisible(x,y,rx,ry,l.w,l.h,pad))nightDriveGlow(c,x,y,rx,ry,rgb,alpha);};
  const all=[];for(const side of [-1,1])for(let i=0;i<12;i++){const {z,fade}=nightDriveTraffic(t,i,side);all.push({side,z,fade,i});}all.sort((a,b)=>b.z-a.z);
  // Reflections are attached to the same world light and floor point.
  for(const {side,z,fade,i} of all){if(fade<=0)continue;const x=side*6.52,p=nightDriveProject(l,x,z),q=nightDriveProject(l,x,z,4.64);if(!p||!q)continue;const k=l.f/z,rx=Math.min(l.u*.22,k*1.10),ry=Math.min(l.u*.43,k*2.45);
-  c.save();c.globalCompositeOperation='screen';for(let j=0;j<16;j++){const a=stageHash(i*17+j,side,1514),xx=p[0]+(a-.5)*rx*.95,yy=p[1]+ry*(j/15-.37);nightDriveGlow(c,xx,yy,Math.max(1,rx*(.25+.57*a)),Math.max(1,ry*.12),'255,218,190',fade*(.49-.017*j));}
-  nightDriveGlow(c,p[0],p[1]+ry*.20,rx*.23,ry*.79,'255,239,222',fade*.78);nightDriveGlow(c,p[0],p[1]+ry*.25,rx*.09,ry*.48,'255,252,244',fade*.82);c.restore();
+  c.save();c.globalCompositeOperation='screen';visitNightDriveLampReflection(p,rx,ry,fade,i,side,(x,y,rx,ry,alpha)=>light(x,y,rx,ry,'255,218,190',alpha));
+  light(p[0],p[1]+ry*.20,rx*.23,ry*.79,'255,239,222',fade*.78);light(p[0],p[1]+ry*.25,rx*.09,ry*.48,'255,252,244',fade*.82);c.restore();
  }
  for(const {side,z,fade} of all){const x=side*6.9,p=nightDriveProject(l,x,z,4.55),q=nightDriveProject(l,x,z,0),tip=nightDriveProject(l,x-side*.38,z,4.64);if(!p||!q||!tip||fade<=0)continue;const k=l.f/z;if(q[0]<-l.w*.4||q[0]>l.w*1.4)continue;c.save();c.globalAlpha=fade;line(c,[q,p,tip],'#514943',Math.max(.6,k*.031));line(c,[[q[0]-k*.014,q[1]],[p[0]-k*.014,p[1]]],'#9a8170',Math.max(.45,k*.009));if(art){c.save();c.globalCompositeOperation='screen';c.translate(q[0],q[1]);c.scale(side<0?1:-1,1);nightDriveArtImage(c,art,'lamp',-k*.20,-k*4.64,k*2.10,k*4.64);c.restore();}nightDriveGlow(c,tip[0],tip[1],Math.max(2,k*.66),Math.max(2,k*.61),'255,210,167',.68);nightDriveGlow(c,tip[0],tip[1],Math.max(1,k*.20),Math.max(1,k*.16),'255,249,232',.98);nightDriveGlow(c,tip[0],tip[1],Math.max(1,k*.095),Math.max(1,k*.073),'255,255,250',1);c.restore();}
 }
