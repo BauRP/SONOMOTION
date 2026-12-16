@@ -8516,7 +8516,11 @@ function prism(c,w,h,s,t,m,img){
  // Scene 14: a rainy, foggy lake, original procedural landscape and dock.
 export function lakeLayout(w,h){const compact=w/h<1.4,u=Math.min(w,h),hy=h*.83;return {hy,deck:h*.879,personX:w*(compact?.30:.287),personY:h*.868,personScale:u*.131,artist:{x:w*.5,y:h*.245,w:w*(compact?.75:.40),h:h*.053,size:u*.027,safeInk:true},track:{x:w*.5,y:h*.278,w:w*(compact?.70:.35),h:h*.031,size:u*.013,safeInk:true},wave:{x:w*.5,y:h*.303,w:w*(compact?.38:.117),amp:u*.065}}}
 const lakeWavePlan=Array.from({length:128},(_,i)=>{const f=i/127,k=f*63,j=Math.floor(k);return {f,j,d:k-j,next:Math.min(j+1,63),env:Math.pow(Math.max(0,Math.sin(f*Math.PI)),1.2),peak:Math.exp(-Math.pow((f-.615)/.044,2)),point:Math.pow(Math.abs(Math.sin(i*2.17)),5)};});
-export function lakeWave(s,w,h){const b=lakeLayout(w,h).wave,out=[],bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));for(const p of lakeWavePlan){const {f,j,d,next,env,peak,point}=p,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[next])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[next])||0)*d),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+equalizerBandBoost(j+d,.24,.32)*Math.pow(band,.78)+peak*attack*(.09+.83*point)));out.push([b.x-b.w/2+b.w*f,b.y+b.amp*v]);}return out;}
+function fillLakeWave(s,w,h,out){const b=lakeLayout(w,h).wave,bass=clamp(.72*(s.bass||0)+.28*(s.sub||0)),attack=clamp(.7*(s.onset||0)+.4*(s.beat||0));let i=0;for(const p of lakeWavePlan){const {f,j,d,next,env,peak,point}=p,raw=(Number(s.wave?.[j])||0)*(1-d)+(Number(s.wave?.[next])||0)*d,band=clamp((Number(s.bands?.[j])||0)*(1-d)+(Number(s.bands?.[next])||0)*d),v=clamp(env*(Math.pow(Math.min(1,Math.abs(raw)),2)*(.035+.15*bass)+Math.pow(band,2)*.075+equalizerBandBoost(j+d,.24,.32)*Math.pow(band,.78)+peak*attack*(.09+.83*point)));const pt=out[i]||(out[i]=[0,0]);pt[0]=b.x-b.w/2+b.w*f;pt[1]=b.y+b.amp*v;i++;}out.length=i;return out;}
+export function lakeWave(s,w,h){return fillLakeWave(s,w,h,[]);}
+const lakeWavePool=[];
+export function withLakeWave(s,w,h,visit){const out=lakeWavePool.pop()||[];try{return visit(fillLakeWave(s,w,h,out));}finally{if(lakeWavePool.length<2)lakeWavePool.push(out);}}
+export function lakeWaveInk(c,w,h,s){const base=lakeLayout(w,h).wave.y,u=Math.min(w,h);return withLakeWave(s,w,h,wave=>{c.save();try{c.globalAlpha=.56;c.beginPath();c.moveTo(wave[0][0],base);for(const p of wave)c.lineTo(p[0],p[1]);c.lineTo(wave.at(-1)[0],base);c.closePath();c.fillStyle='#d4e1e4';c.fill();line(c,wave,'#e6eff0',u*.0011);segment(c,wave[0][0],base,wave.at(-1)[0],base,'#c5d8de',u*.0008);}finally{c.restore();}});}
 const lakeReflectionPlan=new Float64Array(60*9);
 for(let i=0;i<60;i++){const f=i/60,g=(i+1)/60,k=i*9;lakeReflectionPlan.set([f,g,.98+.42*g,.98+.42*f,f*23,f*79,f*51,.00005+.0017*f,.94-.18*f],k);}
 export function visitLakeReflectionRows(w,h,t,visit){const hy=lakeLayout(w,h).hy,d=h-hy,dy=d/60,p=lakeReflectionPlan;for(let i=0;i<60;i++){const k=i*9,f=p[k],g=p[k+1],y=hy+d*f,src=hy-d*g*p[k+2],end=hy-d*f*p[k+3],phase=Math.sin(p[k+4]+t*.94)+.23*Math.sin(p[k+5]-t*1.15);visit(y,dy,src,end-src,w*p[k+7]*phase,p[k+8]*(.96+.035*Math.sin(p[k+6]+t*.85)**2));}}
@@ -8750,8 +8754,7 @@ function lake(c,w,h,s,t,m,images){
  c.globalAlpha=1;
  const caption=(key,box,weight)=>withTextField(c,m,key,box,font=>sceneCaption(c,m[key],box,[{font:font||'"Courier New", "DejaVu Sans Mono", monospace',weight,color:'#f0f3f1',glow:'#9fb7c2',blur:2}]));
  caption('artist',l.artist,'400');caption('track',l.track,'400');
- const wave=lakeWave(s,w,h),base=l.wave.y;
- c.save();c.globalAlpha=.56;paperPoly(c,[[wave[0][0],base],...wave,[wave.at(-1)[0],base]]);c.fillStyle='#d4e1e4';c.fill();line(c,wave,'#e6eff0',u*.0011);line(c,[[wave[0][0],base],[wave.at(-1)[0],base]],'#c5d8de',u*.0008);c.restore();
+ lakeWaveInk(c,w,h,s);
 }
 
 
@@ -8760,7 +8763,9 @@ export function christmasLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;retur
 export function christmasPulse(s){return clamp(.62*(s.onset||0)+.30*(s.beat||0)+.28*(s.bass||0)+.08*(s.sub||0));}
 const christmasBarPlan=Array.from({length:22},(_,k)=>{const side=Math.floor(k/11),i=k%11,f=(i+.5)/11,bin=side===0?i:10-i;return {side,bin,x:side===0?.045+.265*f:.69+.265*f,focus:.16+.84*Math.exp(-Math.pow((f-.50)/.17,2)),sway:Math.sin(i*1.7+side)};});
 const christmasBarBins=Array.from({length:11},(_,bin)=>[Math.floor(bin*64/11),Math.floor((bin+1)*64/11)]);
-export function christmasBars(w,h,s){const l=christmasLayout(w,h),out=[],bass=clamp(s.bass||0),attack=clamp(Math.max(s.onset||0,s.beat||0));const peaks=christmasBarBins.map(([lo,hi])=>{let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));return Math.pow(value,1.16);});for(const p of christmasBarPlan){const peak=peaks[p.bin]*p.focus;out.push({x:w*p.x,y:l.ground+l.u*.012+l.u*.004*p.sway,height:l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),lean:l.u*.0035*(p.side===0?1:-1)});}return out;}
+export function visitChristmasBars(w,h,s,visit){const l=christmasLayout(w,h),bass=clamp(s.bass||0),attack=clamp(Math.max(s.onset||0,s.beat||0));const peaks=christmasBarBins.map(([lo,hi])=>{let value=0;for(let j=lo;j<hi;j++)value=Math.max(value,clamp(Number(s.bands?.[j])||0));return Math.pow(value,1.16);});for(const p of christmasBarPlan){const peak=peaks[p.bin]*p.focus;visit(w*p.x,l.ground+l.u*.012+l.u*.004*p.sway,l.u*(.004+.318*peak*(.68+.24*bass+.08*attack)),l.u*.0035*(p.side===0?1:-1));}}
+export function christmasBars(w,h,s){const out=[];visitChristmasBars(w,h,s,(x,y,height,lean)=>out.push({x,y,height,lean}));return out;}
+export function christmasBarInk(c,w,h,s){const u=Math.min(w,h);c.save();try{visitChristmasBars(w,h,s,(x,y,height,lean)=>{const ex=x+lean,ey=y-height;c.globalAlpha=.30;c.shadowColor='#c3deff';c.shadowBlur=u*.012;segment(c,x,y,ex,ey,'#e2efff',u*.009);c.globalAlpha=.94;c.shadowBlur=u*.0035;segment(c,x,y,ex,ey,'#f7f8ff',u*.0042);});}finally{c.restore();}}
 // Keep the original 450 particles and exact arithmetic; random properties do not vary with time.
 const christmasSnowSeeds=Array.from({length:450},(_,i)=>{
  const depth=rnd(i+592);
@@ -8945,7 +8950,7 @@ function christmasFlake(c,soft){
 let christmasPersonSurface=null,christmasPersonLight=null,christmasPersonKey=null;
 function christmas(c,w,h,s,t,m,images){const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
  withChristmasSnow(w,h,t,snow=>{const pad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;for(const p of snow)if(p.depth<.65&&christmasSnowVisible(p,w,h,pad)){c.globalAlpha=p.alpha*p.twinkle;circle(c,p.x,p.y,p.r,'#e2efff');}c.globalAlpha=1;
- c.save();for(const b of christmasBars(w,h,s)){const pts=[[b.x,b.y],[b.x+b.lean,b.y-b.height]];c.globalAlpha=.30;c.shadowColor='#c3deff';c.shadowBlur=l.u*.012;line(c,pts,'#e2efff',l.u*.009);c.globalAlpha=.94;c.shadowBlur=l.u*.0035;line(c,pts,'#f7f8ff',l.u*.0042);}c.restore();
+ christmasBarInk(c,w,h,s);
  christmasText(c,w,h,l,m,s,t);
  const pw=Math.ceil(w),ph=Math.ceil(h),key=pw+'x'+ph+':'+w+':'+h+':'+rasterSourceId(valid);if(christmasPersonKey!==key){christmasPersonSurface=glitchSurface(c,christmasPersonSurface,pw,ph);const g=christmasPersonSurface.getContext('2d');g.save();try{g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);const r=christmasArtLayout(w,h).santa;if(!christmasSprite(g,valid,'santa',r.x,r.y,r.w,r.h))christmasPerson(g,l);}finally{g.restore();}christmasPersonLight=glitchSurface(c,christmasPersonLight,pw,ph);const lg=christmasPersonLight.getContext('2d');lg.save();try{lg.setTransform(pw/w,0,0,ph/h,0,0);lg.clearRect(0,0,w,h);const r=l.personScale;lg.fillStyle=radial(lg,l.personX-r*.37,l.personBase-r*.80,r*.80,'#ec8a35');lg.fillRect(l.personX-r,l.personBase-r*1.2,r*2,r*1.3);lg.globalCompositeOperation='destination-in';lg.drawImage(christmasPersonSurface,0,0,w,h);}finally{lg.restore();}christmasPersonKey=key;}c.drawImage(christmasPersonSurface,0,0,w,h);c.save();c.globalCompositeOperation='screen';c.globalAlpha=christmasLighting(s).rim;c.drawImage(christmasPersonLight,0,0,w,h);c.restore();
  const frontPad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;
@@ -11719,7 +11724,8 @@ export function moonlitResonanceHeight(x,z,t){
  return .52*Math.sin(z*2.5+x*.18-t*1.26)+.26*Math.sin(z*5.8-x*.68+t*1.92)+.15*Math.sin(z*10.1+x*1.7-t*2.24)+.07*Math.sin(z*18.8-x*3.9+t*2.85);
 }
 const moonlitBandEnvelope=Array.from({length:64},(_,i)=>.46+.54*Math.exp(-i/32));
-const moonlitBarPlan=Array.from({length:2},(_,arc)=>Array.from({length:64},(_,i)=>({band:moonlitResonanceBandAt(i,arc===0?17:44),secondary:arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15})));
+const moonlitBarPlan=new Float64Array(2*64*2);
+for(let arc=0;arc<2;arc++)for(let i=0;i<64;i++){const k=(arc*64+i)*2;moonlitBarPlan[k]=moonlitResonanceBandAt(i,arc===0?17:44);moonlitBarPlan[k+1]=arc===1?Math.exp(-Math.pow((i-14)/7,2))*.34:Math.exp(-Math.pow((i-55)/8,2))*.15;}
 export function moonlitResonanceBands(s){
  const b=Array.from({length:64},(_,i)=>clamp(Number(s.bands?.[i])||0));
  return b.map((v,i)=>{
@@ -11743,7 +11749,7 @@ export function moonlitResonanceBars(w,h,s,t){
   const sway=.080*Math.sin(t*.43+(arc?1.8:.2));
   for(let i=0;i<64;i++){
   const angle=(arc===0?Math.PI:0)+(i+.5)/64*Math.PI+sway,sa=Math.sin(angle);
-  const {band,secondary}=moonlitBarPlan[arc][i],depth=(sa+1)/2;
+  const k=(arc*64+i)*2,band=moonlitBarPlan[k],secondary=moonlitBarPlan[k+1],depth=(sa+1)/2;
   const x=l.cx+l.rx*Math.cos(angle),y=l.cy+l.ry*sa;
   const water=moonlitResonanceHeight((x-l.cx)/l.rx*2.5,3.5-depth*1.5,t),v=values[band];
   const range=band<24?0:band<45?mid:high;
@@ -11754,16 +11760,19 @@ export function moonlitResonanceBars(w,h,s,t){
   out.push({arc,band,x,y:baseline,height,width:Math.max(.64,l.u*(.00105+.0019*depth)),depth,level});
  }}return out.sort((a,b)=>a.depth-b.depth);
 }
+const moonlitRipplePlan=Array.from({length:181},(_,j)=>{const a=j/180*Math.PI*2;return {a9:a*9,a17:a*17,a27:a*27,a23:a*23,cos:Math.cos(a),sin:Math.sin(a)};});
+const moonlitOrbitPlan=Array.from({length:129},(_,j)=>{const a=j/128*Math.PI*2;return {a8:a*8,cos:Math.cos(a),sin:Math.sin(a)};});
+export function moonlitOrbitPoints(l,t,k){const f=1.035+k*.014,pts=[];for(const p of moonlitOrbitPlan)pts.push([l.cx+l.rx*f*p.cos,l.cy+l.ry*f*p.sin+l.u*.0018*Math.sin(p.a8+t*1.15+k*.2)]);return pts;}
 export function moonlitResonanceRipple(l,s,t,index){
  const energy=clamp(.45*(s.energy||0)+.38*(s.bass||0)+.17*(s.onset||0));
  // Three tightly spaced lines ride the same outgoing wavefront. A fainter
  // second packet is offset in phase; opacity goes to zero at its wrap.
  const packet=index<3?0:1,rail=index<3?index:index-3,phase=((t*.22+packet*.53)%1+1)%1;
  const factor=1.24+.39*phase+rail*.038,fade=Math.sin(Math.PI*phase)*(.28+.72*energy)*(packet?.55:1),points=[];
- for(let j=0;j<=180;j++){
-  const a=j/180*Math.PI*2,distort=.021*Math.sin(a*9+t*1.3)+.012*Math.sin(a*17-t*.92)+.007*Math.sin(a*27+t*1.9)+energy*.007*Math.sin(a*23+t*2.1);
-  const r=factor+distort,x=l.cx+l.rx*r*Math.cos(a),y=l.cy+l.ry*r*Math.sin(a);
-  points.push([x,y+l.u*.0025*Math.sin(a*9+t*1.2)]);
+ for(const p of moonlitRipplePlan){
+  const distort=.021*Math.sin(p.a9+t*1.3)+.012*Math.sin(p.a17-t*.92)+.007*Math.sin(p.a27+t*1.9)+energy*.007*Math.sin(p.a23+t*2.1);
+  const r=factor+distort,x=l.cx+l.rx*r*p.cos,y=l.cy+l.ry*r*p.sin;
+  points.push([x,y+l.u*.0025*Math.sin(p.a9+t*1.2)]);
  }return {phase,fade,points};
 }
 export function* buildMoonlitMoon(c){return yield* buildStageTexture(c,'moonlit-resonance-moon-v2',160,160,(d,i,x,y)=>{
@@ -11923,7 +11932,7 @@ function moonlitResonanceRing(c,l,s,t){
  // Separate traveling ripples and quiet orbit, with restrained deep-blue highlights.
  c.save();c.globalCompositeOperation='screen';
  for(let k=0;k<5;k++){const r=moonlitResonanceRipple(l,s,t,k);line(c,r.points,'rgba(34,105,159,'+(.23*r.fade)+')',Math.max(.55,l.u*.0015));}
- for(let k=0;k<3;k++){const pts=[];for(let j=0;j<=128;j++){const a=j/128*Math.PI*2,f=1.035+k*.014;pts.push([l.cx+l.rx*f*Math.cos(a),l.cy+l.ry*f*Math.sin(a)+l.u*.0018*Math.sin(a*8+t*1.15+k*.2)]);}line(c,pts,'rgba(35,99,143,'+(.026+energy*.025)+')',Math.max(.55,l.u*.001));}
+ for(let k=0;k<3;k++){const pts=moonlitOrbitPoints(l,t,k);line(c,pts,'rgba(35,99,143,'+(.026+energy*.025)+')',Math.max(.55,l.u*.001));}
  // The same upright bar and its local reflection on water; no full-screen bloom.
  for(const a of bars){
   if(a.height<=.0001)continue;
@@ -12341,8 +12350,9 @@ export function stormHazeBoltRect(i){
  const j=((Math.floor(i)%20)+20)%20,row=Math.floor(j/5),edges=[109,146,182,220,264];
  return {sx:(j%5)*80+1,sy:edges[row]+1,sw:78,sh:edges[row+1]-edges[row]-2};
 }
-export function stormHazePackets(s,t){
- const a=stormHazeDrive(s),out=[],time=Math.max(0,Number(t)||0),slot=Math.floor(time/.32),phase=time/.32-slot;
+export function stormHazePackets(s,t){return stormHazePacketsFromDrive(stormHazeDrive(s),t);}
+export function stormHazePacketsFromDrive(a,t){
+ const out=[],time=Math.max(0,Number(t)||0),slot=Math.floor(time/.32),phase=time/.32-slot;
  const pulse=clamp((a.attack-.30)/.52);
  const scores=a.groups.map((v,j)=>v*(.58+.42*Math.sin(time*.67+j*2.399)**2));
  const strongest=Math.max(...scores);
@@ -12425,8 +12435,8 @@ function stormHazeFallbackBolt(c,p,r,f){
  for(const k of [3,6,9]){const [x,y]=points[k],direction=stageHash(p.bolt,k,3313)<.5?-1:1;c.moveTo(x,y);for(let j=1;j<=4;j++)c.lineTo(x+direction*r*(.08*j+.055*stageHash(p.bolt,k+j,3314)),y+r*j*.065);}
  c.lineJoin='round';c.lineCap='round';c.strokeStyle='rgba(10,104,235,'+(.24*f)+')';c.lineWidth=r*.037;c.stroke();c.strokeStyle='rgba(165,232,255,'+(.86*f)+')';c.lineWidth=Math.max(.75,r*.007);c.stroke();
 }
-function stormHazeClouds(c,l,s,t,art){
- const {w,h,u}=l,packets=stormHazePackets(s,t);
+function stormHazeClouds(c,l,a,t,art){
+ const {w,h,u}=l,packets=stormHazePacketsFromDrive(a,t);
  c.fillStyle='#081b32';c.fillRect(0,0,w,h);
  const v=c.createRadialGradient(w*.50,h*.48,u*.04,w*.50,h*.48,Math.max(w,h)*.63);
  v.addColorStop(0,'#0a223b');v.addColorStop(.57,'#0a1c32');v.addColorStop(1,'#08182d');c.fillStyle=v;c.fillRect(0,0,w,h);
@@ -12455,7 +12465,7 @@ function stormHazeClouds(c,l,s,t,art){
  for(let j=0;j<packets.length;j++){const p=packets[j];cloud(p,j,.09+.17*p.level+.26*p.flash*p.flicker,true);}
  c.globalCompositeOperation='screen';
  for(let j=0;j<packets.length;j++){const p=packets[j];cloud(p,j,.025+.12*p.level+.37*p.flash*p.flicker,true);}
- nightDriveGlow(c,l.cx,l.cy,l.title.w*.98,l.mark.h*1.04,'0,79,145',.21+.13*stormHazeDrive(s).energy);c.restore();
+ nightDriveGlow(c,l.cx,l.cy,l.title.w*.98,l.mark.h*1.04,'0,79,145',.21+.13*a.energy);c.restore();
 }
 function stormHazeMark(c,b,a){drawSonoMark(c,b.x,b.y,b.w*.91,b.h*.94,'storm',{glow:b.w*(.09+.035*a.energy)});}
 
@@ -12477,7 +12487,7 @@ function stormHazeTitle(c,l,m,a){
   c.strokeStyle=rim;c.lineWidth=l.u*.0012;c.strokeText(text,0,0);c.restore();
  });
 }
-function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,s,t,img['storm-art.webp']);stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
+function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,a,t,img['storm-art.webp']);stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
 
 
 // 31 — Mystic candle. Independent generated room, wax, metal, flame and storm layers.
