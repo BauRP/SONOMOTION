@@ -9128,11 +9128,10 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
   await prepareGraphicsBuild(buildElectricMetal(c,'cap'),signal,yieldFrame);
  }else if(scene==='snowForest'){await prepareGraphicsBuild(buildSnowForestSpriteAtlas(c),signal,yieldFrame);}
  else if(scene==='darkWaters'){
-  await prepareGraphicsBuild(buildDarkWatersWaterTexture(c),signal,yieldFrame);
+  await prepareDarkWatersWater(c,signal,yieldFrame);
+  for(const layer of [0,1])await prepareGraphicsBuild(buildDarkWatersFogTexture(c,layer),signal,yieldFrame);
   const photo=images?.['dark-boat.webp'];
-  for(const job of [()=>darkWatersFogTexture(c,0),()=>darkWatersFogTexture(c,1),()=>darkWatersMirrorTexture(c,photo&&photo.width>0&&photo.height>0?photo:darkWatersBoatTexture(c))]){
-   check();job();await yieldFrame();
-  }
+  check();darkWatersMirrorTexture(c,photo&&photo.width>0&&photo.height>0?photo:darkWatersBoatTexture(c));await yieldFrame();
  }else if(scene==='moonlitResonance'){
   const art=images?.['moonlit-art.webp'];
   if((art?.width===320&&art?.height===320)||recoveryAtlasSize(art,512,512)){moonlitReflectionTile(c,art);}
@@ -9495,12 +9494,15 @@ export function darkWatersFogDensity(x,y,layer){
  const envelope=Math.pow(Math.sin(Math.PI*y),1.4)*Math.exp(-Math.pow((q-center)/spread,2));
  return clamp(envelope*(.12+.88*Math.pow(clamp((n-.16)/.70),1.45))*(layer===0?.83:.53));
 }
-function darkWatersFogTexture(c,layer){
+function* buildDarkWatersFogTexture(c,layer){
  if(darkWatersFogCache.has(layer))return darkWatersFogCache.get(layer);
- const im=stageTexture(c,'dark-waters-fog:v3:'+layer,1024,256,(d,i,x,y)=>{
+ const im=yield* buildStageTexture(c,'dark-waters-fog:v3:'+layer,1024,256,(d,i,x,y)=>{
   const a=darkWatersFogDensity(x,y,layer);d[i]=layer===0?111:89;d[i+1]=layer===0?166:137;d[i+2]=layer===0?200:171;d[i+3]=Math.round(a*255);
- });darkWatersFogCache.set(layer,im);return im;
+ },8);
+ if(darkWatersFogCache.has(layer))return darkWatersFogCache.get(layer);
+ darkWatersFogCache.set(layer,im);return im;
 }
+function darkWatersFogTexture(c,layer){return finishGraphicsBuild(buildDarkWatersFogTexture(c,layer));}
 export function darkWatersFogPose(w,h,t,layer){
  const hy=darkWatersLayout(w,h).hy,span=w*(layer===0?1.42:1.14),speed=layer===0?.021:-.032;
  const offset=((t*speed%1+1)%1)*span;
@@ -9534,6 +9536,46 @@ function* buildDarkWatersWaterTexture(c){
  g.putImageData(id,0,0);darkWatersWaterTile=im;return im;
 }
 function darkWatersWaterTexture(c){return finishGraphicsBuild(buildDarkWatersWaterTexture(c));}
+export function darkWatersWorkerTexture(){
+ if(typeof OffscreenCanvas==='undefined'||typeof ImageBitmap==='undefined')throw Error('Dark water worker unsupported');
+ const im=darkWatersWaterTexture(null);darkWatersWaterTile=null;
+ const bitmap=im.transferToImageBitmap();
+ if(!(bitmap instanceof ImageBitmap)){bitmap?.close?.();throw Error('Invalid dark water bitmap');}
+ return bitmap;
+}
+export async function requestDarkWatersTexture(worker,signal,timeout=30000){
+ let timer=null,settled=false,abort;
+ try{
+  return await new Promise((resolve,reject)=>{
+   const finish=(error,bitmap)=>{if(settled){bitmap?.close?.();return;}settled=true;if(error)reject(error);else resolve(bitmap);};
+   abort=()=>finish(Error('Подготовка визуализации отменена'));
+   worker.onmessage=event=>{const d=event.data,b=d?.bitmap;
+    if(settled){b?.close?.();return;}
+    if(d?.kind!=='dark-water'||d.error||!b||b.width!==1024||b.height!==514||typeof b.close!=='function'){b?.close?.();finish(Error('Invalid dark water worker reply'));return;}
+    finish(null,b);
+   };
+   worker.onerror=()=>finish(Error('Dark water worker failed'));
+   worker.onmessageerror=()=>finish(Error('Dark water worker message failed'));
+   signal?.addEventListener?.('abort',abort);
+   if(signal?.aborted){abort();return;}
+   timer=setTimeout(()=>finish(Error('Dark water worker timed out')),timeout);
+   try{worker.postMessage({kind:'dark-water'});}catch(error){finish(error);}
+  });
+ }finally{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',abort);worker.terminate();}
+}
+async function prepareDarkWatersWater(c,signal,yieldFrame){
+ if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+ if(darkWatersWaterTile)return;
+ if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof ImageBitmap==='function'){
+  try{
+   const b=await requestDarkWatersTexture(new Worker('./stage-atlas-worker.js',{type:'module'}),signal);
+   if(signal?.aborted){b.close();throw Error('Подготовка визуализации отменена');}
+   if(darkWatersWaterTile)b.close();else darkWatersWaterTile=b;
+   return;
+  }catch(error){if(signal?.aborted)throw error;}
+ }
+ await prepareGraphicsBuild(buildDarkWatersWaterTexture(c),signal,yieldFrame);
+}
 const darkWaterRowCoefficients=Array.from({length:240},(_,i)=>{const f=(i+.5)/240;return {f,depth:1/(.16+.84*f),footprint:512*.81*.84/(.16+.84*f)**2/240,alpha:clamp(.14+f*4.8,.14,1)};});
 export function visitDarkWatersRows(w,h,t,visit){const hy=darkWatersLayout(w,h).hy,d=h-hy,n=240,mod=(v,m)=>((v%m)+m)%m;for(let i=0;i<n;i++){const p=darkWaterRowCoefficients[i],f=p.f,y=hy+d*i/n,dy=d/n,span=w*(.24+1.64*f),sy=mod(512*(.81*p.depth+t*.033),512),offset=mod(span*(.50+t*.018)-w*.5,span);visit(y,dy,sy,span,offset,f,p.footprint,p.alpha);}}
 export function darkWatersRows(w,h,t){const out=[];visitDarkWatersRows(w,h,t,(y,dy,sy,span,offset,f,footprint,alpha)=>out.push({y,dy,sy,span,offset,f,footprint,alpha}));return out;}
@@ -9804,20 +9846,21 @@ function amberTunnelBackdrop(c,w,h){
  amberTunnelBackdropCache.set(key,result);while(amberTunnelBackdropCache.size>4)amberTunnelBackdropCache.delete(amberTunnelBackdropCache.keys().next().value);return result;
 }
 let amberTunnelGlowLayer=null;
-function amberTunnelLighting(c,w,h,l,bars,p){
+export function amberTunnelLighting(c,w,h,l,bars,p){
  const scale=Math.min(1,640/w,640/h),bw=Math.max(1,Math.ceil(w*scale)),bh=Math.max(1,Math.ceil(h*scale));
  if(!amberTunnelGlowLayer||amberTunnelGlowLayer.width!==bw||amberTunnelGlowLayer.height!==bh)amberTunnelGlowLayer=stageCanvas(c,bw,bh);
  const g=amberTunnelGlowLayer.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,bw,bh);g.setTransform(bw/w,0,0,bh/h,0,0);
- let edge=0;
+ let edge=0,hasLight=false;
  g.globalCompositeOperation='source-over';for(const b of bars){
   if(b.drive<.008)continue;
+  hasLight=true;
   if(b.plane==='side'&&b.depth>.72)edge=Math.max(edge,b.drive);
   const floor=b.plane==='cross'&&b.sign>0;
   g.globalAlpha=clamp(b.drive*(b.plane==='side'?.92:floor?.15:.48));const r=l.u*(.10+.36*b.depth);
   circle(g,b.x,b.y,r,radial(g,b.x,b.y,r,b.plane==='side'?'#ff9c00':'#ffad0a'));
   g.globalAlpha=clamp(b.drive*(floor?.30:.86));poly(g,amberTunnelQuad(b),'#ffad00');
  }
- g.globalAlpha=1;c.save();c.globalCompositeOperation='screen';c.globalAlpha=.56+.35*p.bloom;c.filter='blur('+Math.max(2,l.u*.040)+'px)';c.drawImage(amberTunnelGlowLayer,0,0,w,h);c.filter='none';
+ g.globalAlpha=1;c.save();c.globalCompositeOperation='screen';c.globalAlpha=.56+.35*p.bloom;if(hasLight){c.filter='blur('+Math.max(2,l.u*.040)+'px)';c.drawImage(amberTunnelGlowLayer,0,0,w,h);}c.filter='none';
  // Edge illumination depends on the emitting near bars as well as the bass.
  // Light reaches into the room, while the floor and center stay darker.
  const spill=clamp(.18*p.bloom+.88*edge);
@@ -10185,13 +10228,13 @@ export function sceneRectVisible(x,y,w,h,viewW,viewH,pad){
 const chromeDjGeometryPool=[];
 export function chromeDjParticles(c,l,s,t,clipToScene=false){
  const rows=chromeDjSpectrum(s,t),colors=['#2140ee','#286cff','#94b5ff','#fff6ff'];
- const a=chromeDjGeometryPool.pop()||{xyz:new Float64Array(4096*3),indices:new Uint16Array(4096*4),counts:new Uint16Array(4),point:{},spray:{}};
- const {xyz,indices,counts,point,spray}=a;counts.fill(0);
+ const a=chromeDjGeometryPool.pop()||{xyz:new Float64Array(4096*3),next:new Uint16Array(4096),head:new Uint16Array(4),tail:new Uint16Array(4),point:{},spray:{}};
+ const {xyz,next,head,tail,point,spray}=a;head.fill(65535);tail.fill(65535);
  const pad=clipToScene&&c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,l.w,l.h):null;
  try{
   let index=0;
-  for(const r of rows)for(let j=0;j<64;j++){const p=chromeDjParticlePointInto(point,r,j,t,l),k=p.color,offset=index*3;xyz[offset]=p.x;xyz[offset+1]=p.y;xyz[offset+2]=p.size;indices[k*4096+counts[k]++]=index++;}
-  for(let k=0;k<4;k++){c.beginPath();for(let j=0;j<counts[k];j++){const offset=indices[k*4096+j]*3,size=xyz[offset+2];c.rect(xyz[offset],xyz[offset+1],size,size*.78);}c.fillStyle=colors[k];c.globalAlpha=[.89,.94,.94,1][k];c.fill();}
+  for(const r of rows)for(let j=0;j<64;j++){const p=chromeDjParticlePointInto(point,r,j,t,l),k=p.color,offset=index*3;xyz[offset]=p.x;xyz[offset+1]=p.y;xyz[offset+2]=p.size;next[index]=65535;if(head[k]===65535)head[k]=index;else next[tail[k]]=index;tail[k]=index++;}
+  for(let k=0;k<4;k++){c.beginPath();for(let j=head[k];j!==65535;j=next[j]){const offset=j*3,size=xyz[offset+2];c.rect(xyz[offset],xyz[offset+1],size,size*.78);}c.fillStyle=colors[k];c.globalAlpha=[.89,.94,.94,1][k];c.fill();}
   for(let layer=0;layer<3;layer++){c.beginPath();for(let i=0;i<780;i++){const p=chromeDjSprayPointInto(spray,i,layer,t,l,rows[i%64].v);if(p.size>.05&&(pad===null||sceneRectVisible(p.x,p.y,p.size,p.size,l.w,l.h,pad)))c.rect(p.x,p.y,p.size,p.size);}
    c.globalAlpha=.43+clamp(s.high||0)*.40;c.fillStyle=layer===2?'#b28af5':'#f7efff';c.fill();}c.globalAlpha=1;
  }finally{if(chromeDjGeometryPool.length<2)chromeDjGeometryPool.push(a);}

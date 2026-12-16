@@ -5686,3 +5686,16 @@ const l={x:300,y:300,r:120,u:720};M.withElectricSparkMotion(l,1,.5,d=>{const sna
 }
 // O02: cloud streaming retains independent public records.
 {const M=await import('../web/engine.js');for(const t of [-2,0,.3,1.8,21600])for(const v of [0,.5,1]){const s={bands:Array.from({length:64},(_,i)=>v===.5?(Math.sin(i)+1)/2:v)},a=[],b=[];M.visitSunsetFarCloudMotion(t,s,(x,y,rx,ry,i,stretch)=>a.push({x,y,rx,ry,i,stretch}));M.visitSunsetDetailedCloudMotion(t,s,(x,y,rx,ry,seed,stretch,alpha)=>b.push({x,y,rx,ry,seed,stretch,alpha}));assert.deepEqual(a,M.sunsetFarCloudMotion(t,s));assert.deepEqual(b,M.sunsetDetailedCloudMotion(t,s));}console.log('Cloud motion streaming PASS');}
+
+// O03: no expensive blur for empty amber lighting; visible lighting retains the pass.
+{const M=await import('../web/engine.js'),c=new Canvas(320,240).getContext('2d');const l={u:240,cx:160,cy:120};let n=0;const orig=c.drawImage.bind(c);c.drawImage=(...args)=>{n++;return orig(...args);};
+M.amberTunnelLighting(c,320,240,l,[{drive:0,plane:'side',depth:.9,x:100,y:100}],{bloom:.4});assert.equal(n,0);
+M.amberTunnelLighting(c,320,240,l,[{drive:.8,plane:'side',depth:.9,x:100,y:100,width:20,height:30,sign:1}],{bloom:.4});assert.equal(n,1);
+console.log('Amber empty blur PASS');}
+// O08: validated worker handoff and resource ownership.
+{const M=await import('../web/engine.js');let ended=0,closed=0;const bitmap={width:1024,height:514,close(){closed++;}};
+const worker=data=>({postMessage(d){assert.equal(d.kind,'dark-water');Promise.resolve().then(()=>this.onmessage({data}));},terminate(){ended++;}});
+assert.equal(await M.requestDarkWatersTexture(worker({kind:'dark-water',bitmap}),null),bitmap);
+await assert.rejects(M.requestDarkWatersTexture(worker({kind:'wrong',bitmap}),null),/Invalid dark water/);assert.equal(ended,2);assert.equal(closed,1);
+const ctl=new AbortController();const w={postMessage(){ctl.abort();Promise.resolve().then(()=>this.onmessage({data:{kind:'dark-water',bitmap}}));},terminate(){ended++;}};await assert.rejects(M.requestDarkWatersTexture(w,ctl.signal),/отменена/);assert.equal(ended,3);assert.equal(closed,2);
+console.log('Dark water worker lifecycle PASS');}
