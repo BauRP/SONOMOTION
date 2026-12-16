@@ -9228,9 +9228,13 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
  }else if(scene==='moonDrift'){
   await prepareGraphicsBuild(buildMoonDriftAsphalt(c),signal,yieldFrame);
   const art=images?.['moon-drift-art.webp'];
+  if(!art)await prepareGraphicsBuild(buildMoonDriftMoon(c),signal,yieldFrame);
   if(recoveryAtlasSize(art,512,336))for(const key of Object.keys(moonDriftRects)){
    check();if(!moonDriftArtCache.get(art)?.has(key)){moonDriftTile(c,art,key);await yieldFrame();}
   }
+ }else if(scene==='digitalFloor'){
+  const art=images?.['digital-floor-art.webp'];
+  if(!(art&&(art.naturalWidth||art.width)&&(art.naturalHeight||art.height)))await prepareGraphicsBuild(buildDigitalFloorTexture(c),signal,yieldFrame);
  }else if(scene==='nightDrive'){
   if(!images?.['night-drive-art.webp'])await prepareGraphicsBuild(buildNightDriveRoadTexture(c),signal,yieldFrame);
  }else if(scene==='midnightLyrics'){
@@ -10772,6 +10776,7 @@ export function nightDriveWave(s,t){
  }return points;
 }
 function nightDriveShape(c,fill,draw,stroke=null,width=1){c.beginPath();draw(c);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
+export function viewportGlow(c,w,h,x,y,rx,ry,rgb,alpha){const pad=c.globalCompositeOperation==='source-over'||c.globalCompositeOperation==='screen'?sceneViewportPadding(c,w,h):null;if(nightDriveLampGlowVisible(x,y,rx,ry,w,h,pad))nightDriveGlow(c,x,y,rx,ry,rgb,alpha);}
 function nightDriveGlow(c,x,y,rx,ry,rgb,alpha){
  if(alpha<=0||rx<=0||ry<=0)return;c.save();c.translate(x,y);c.scale(rx,ry);const a=c.createRadialGradient(0,0,0,0,0,1);a.addColorStop(0,'rgba('+rgb+','+clamp(alpha)+')');a.addColorStop(.21,'rgba('+rgb+','+clamp(alpha*.66)+')');a.addColorStop(.60,'rgba('+rgb+','+clamp(alpha*.19)+')');a.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=a;c.fillRect(-1,-1,2,2);c.restore();
 }
@@ -10834,7 +10839,7 @@ function nightDriveRoad(c,l,t,a,art){
  }
  // Guardrails converge to the same vanishing point; posts move with street.
  for(const side of [-1,1]){const z0=1.2,z1=125,x=side*7.3;for(const [y,col,wd] of [[.69,'#151b20',11],[.75,'#55585a',7],[.79,'#a1a09b',1.6],[.57,'#080b10',4]]){const p=nightDriveProject(l,x,z0,y),q=nightDriveProject(l,x,z1,y);if(p&&q)line(c,[p,q],col,wd*u/606);}
- for(let j=0;j<24;j++){const z=nightDriveTraffic(t,j*.46,side).z,p=nightDriveProject(l,x,z,.67),q=nightDriveProject(l,x,z,0);if(p&&q){const f=nightDriveTraffic(t,j*.46,side).fade;c.save();c.globalAlpha=f;line(c,[p,q],'#191c20',Math.min(12,Math.max(.5,u*.035/z)));c.restore();}}
+ for(let j=0;j<24;j++){const {z,fade:f}=nightDriveTraffic(t,j*.46,side),p=nightDriveProject(l,x,z,.67),q=nightDriveProject(l,x,z,0);if(p&&q){c.save();c.globalAlpha=f;line(c,[p,q],'#191c20',Math.min(12,Math.max(.5,u*.035/z)));c.restore();}}
  }
 }
 const nightDriveLampReflectionSeeds=new Float64Array(2*12*16);
@@ -11220,6 +11225,7 @@ export function moonDriftLightPool(l){
  const x=clamp(front[0]+(next[0]-front[0])*.7,w*.10,w*.99),y=clamp(front[1]+(next[1]-front[1])*.55,top?h*.30:l.bottom-h*.025,top?h*.65:h*.91);
  return {x:top?clamp(x+w*.06,w*.2,w*.94):x,y:wide?Math.max(y,l.bottom+h*.055):y,rx:top?u*.17:wide?w*.30:w*.26,ry:top?h*.33:h*.13};
 }
+export function* buildMoonDriftMoon(c){return yield* buildStageTexture(c,'moon-drift-moon-v1',96,96,(d,i,x,y)=>{const dx=(x-.5)*2,dy=(y-.5)*2,rr=dx*dx+dy*dy,n=stageNoise(x*12,y*12,2601),fine=stageNoise(x*39,y*39,2602);const light=clamp(158+74*n+32*fine-52*Math.max(0,dx)-32*rr,0,255);d[i]=light;d[i+1]=light;d[i+2]=Math.min(255,light+8);d[i+3]=Math.round(255*clamp((1-rr)*24)*clamp((.87-dx)*7));},8);}
 export function* buildMoonDriftAsphalt(c){return yield* buildStageTexture(c,'moon-drift-asphalt-v2',640,384,(d,i,x,y)=>{const b=clamp(22+10*stageNoise(x*14,y*19,2605)+15*stageNoise(x*120,y*150,2615)+30*stageHash(Math.floor(x*640),Math.floor(y*384),2606),0,255);d[i]=b;d[i+1]=b;d[i+2]=b+3;d[i+3]=255;},8);}
 function moonDriftEnvironment(c,l,t,s,art){
  const {w,h,u,cam}=l,top=cam.mode==='top',horizon=top?0:h*(cam.mode==='side'?.57:.55);
@@ -11228,8 +11234,7 @@ function moonDriftEnvironment(c,l,t,s,art){
   // Moon surface generated independently, diffuse halo, cloud layers and distant terrain.
   const mx=w*.842,my=h*.137,r=u*.043;
   nightDriveGlow(c,mx,my,r*3.4,r*3.4,'179,192,218',.22);
-  const moon=stageTexture(c,'moon-drift-moon-v1',96,96,(d,i,x,y)=>{const dx=(x-.5)*2,dy=(y-.5)*2,rr=dx*dx+dy*dy,n=stageNoise(x*12,y*12,2601),fine=stageNoise(x*39,y*39,2602);const light=clamp(158+74*n+32*fine-52*Math.max(0,dx)-32*rr,0,255);d[i]=light;d[i+1]=light;d[i+2]=Math.min(255,light+8);d[i+3]=Math.round(255*clamp((1-rr)*24)*clamp((.87-dx)*7));});
-  if(art)moonDriftDrawTile(c,art,'moon',mx-r,my-r,r*2,r*2,1,true);else c.drawImage(moon,mx-r,my-r,r*2,r*2);
+  if(art)moonDriftDrawTile(c,art,'moon',mx-r,my-r,r*2,r*2,1,true);else c.drawImage(finishGraphicsBuild(buildMoonDriftMoon(c)),mx-r,my-r,r*2,r*2);
   for(let k=0;k<3;k++){const pts=[[0,horizon]];for(let i=0;i<=32;i++)pts.push([i*w/32,horizon-h*(.018+k*.014+.081*stageNoise(i*.18+k*8+cam.phase*.03,k,2603))]);pts.push([w,horizon]);moonDriftPolygon(c,pts,['#292c34','#242933','#20252d'][k]);}
   for(let i=0;i<7;i++){const x=w*(i/6),y=h*(.19+.25*stageHash(i,1,2604));nightDriveGlow(c,x,y,w*.16,h*.10,'83,94,113',.09);}
   if(art){
@@ -11494,8 +11499,8 @@ function midnightLyricsCabin(c,l,t,tex){
  c.fillStyle=grad(c,0,0,w,h,[[0,'#15130f'],[.58,'#211b17'],[1,'#07090c']]);c.fillRect(0,0,w,h);
  const shift=t*w*.48,bw=w*.42;
  for(let j=-1;j<5;j++){const x=j*bw-shift%bw,id=j+Math.floor(shift/bw);c.save();c.globalAlpha=window?.42:.19;c.drawImage(tex,x,0,bw,h*.78);c.restore();
-  for(let k=0;k<2;k++){const xx=x+bw*(.19+k*.42),yy=h*.16;nightDriveGlow(c,xx,yy,w*.065,h*.21,'74,86,102',window?.24:.10);c.fillStyle=window?'#12171b':'#0d1015';c.fillRect(xx,yy,bw*.19,h*.36);}
-  if(id%2===0)nightDriveGlow(c,x+bw*.40,h*.46,w*.24,h*.15,'166,100,55',window?.28:.14);
+  for(let k=0;k<2;k++){const xx=x+bw*(.19+k*.42),yy=h*.16;viewportGlow(c,w,h,xx,yy,w*.065,h*.21,'74,86,102',window?.24:.10);c.fillStyle=window?'#12171b':'#0d1015';c.fillRect(xx,yy,bw*.19,h*.36);}
+  if(id%2===0)viewportGlow(c,w,h,x+bw*.40,h*.46,w*.24,h*.15,'166,100,55',window?.28:.14);
  }
  // Actual viewpoint inside cabin: black A-pillar, roof, door top, glass and right mirror.
  c.fillStyle='#07090c';c.beginPath();c.moveTo(0,0);c.lineTo(w*.73,0);c.lineTo(w,h*.30);c.lineTo(w,h*.48);c.lineTo(w*.62,h*.05);c.lineTo(w*.10,h*.05);c.lineTo(w*.17,h*.73);c.lineTo(w*.10,h);c.lineTo(0,h);c.closePath();c.fill();
@@ -11558,7 +11563,7 @@ function midnightLyricsCity(c,l,t){
  }
  for(const a of lamps){
   if(a.x<-w*.1||a.x>w*1.1)continue;const p=a.power; c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,a.x,a.y,u*.082,u*.105,a.rgb,p*.46);nightDriveGlow(c,a.x,a.y,u*.023,u*.038,a.rgb,p*.82);nightDriveGlow(c,a.x,a.y,u*.009,u*.015,'255,244,227',p*.69);
-  if(!side){const vx=a.x+(a.x-w*.5)*.18;for(let i=0;i<12;i++){const y=hz+(h-hz)*(.065+i*.080),j=stageNoise(i*.73+t*1.4,a.x/u,2763)-.5;nightDriveGlow(c,vx+j*u*.12,y,u*(.014+i*.006),u*.039,a.rgb,p*(.48-i*.029));if(i%3===0)nightDriveGlow(c,vx+j*u*.07,y,u*.015,u*.035,a.rgb,p*.45);}}c.restore();
+  if(!side){const vx=a.x+(a.x-w*.5)*.18;for(let i=0;i<12;i++){const y=hz+(h-hz)*(.065+i*.080),j=stageNoise(i*.73+t*1.4,a.x/u,2763)-.5;viewportGlow(c,w,h,vx+j*u*.12,y,u*(.014+i*.006),u*.039,a.rgb,p*(.48-i*.029));if(i%3===0)viewportGlow(c,w,h,vx+j*u*.07,y,u*.015,u*.035,a.rgb,p*.45);}}c.restore();
  }
 }
 
@@ -15069,7 +15074,7 @@ function digitalFireInk(g,d,l,t){
   if(shape){
    const pts=shape.points,flame=grad(g,0,pts[0].y,0,shape.tip,[[0,'rgba(255,184,64,.08)'],[.25,'rgba(255,111,14,.58)'],[.62,'rgba(235,47,9,.75)'],[1,'rgba(166,11,3,.06)']]);
    g.save();g.globalAlpha=.35+.62*v;g.fillStyle=flame;g.beginPath();g.moveTo(pts[0].x-pts[0].r,pts[0].y);
-   for(const p of pts.slice(1))g.lineTo(p.x-p.r,p.y);for(const p of pts.slice().reverse())g.lineTo(p.x+p.r,p.y);g.closePath();g.fill();
+   for(let j=1;j<pts.length;j++){const p=pts[j];g.lineTo(p.x-p.r,p.y);}for(let j=pts.length-1;j>=0;j--){const p=pts[j];g.lineTo(p.x+p.r,p.y);}g.closePath();g.fill();
    if(v>.27){
     g.globalAlpha=v*.48;g.strokeStyle=grad(g,0,top+b.height*.23,0,shape.tip,[[0,'rgba(255,212,107,.12)'],[.42,'rgba(255,113,24,.76)'],[1,'rgba(255,38,6,0)']]);g.lineWidth=Math.max(.45*l.k,width*.17);g.lineCap='round';g.beginPath();
     for(let j=0;j<pts.length;j++){const p=pts[j],x=p.x+p.r*.60*Math.sin(shape.phase+j*1.17);if(j)g.lineTo(x,p.y);else g.moveTo(x,p.y);}g.stroke();
@@ -15084,14 +15089,13 @@ export function visitDigitalFireReflectionRows(l,d,t,visit){
  if(!d.bars.some(b=>b.flame))return;
  visitDigitalFireActiveRows(l,d,t,visit);
 }
+const digitalFireRowPlan=Array.from({length:48},(_,i)=>{const z0=i/48,z1=(i+1)/48,z=(z0+z1)/2,grain=stageNoise(z*36,4.1,4195);return {z0,z1,stretch:1+.21*z,phaseA:z*96,phaseB:z*181,scale:.09+.62*z,alpha:(.94*Math.pow(1-z,1.22)+.025)*(.55+.45*grain)};});
 function visitDigitalFireActiveRows(l,d,t,visit){
- const n=48,floor=l.h-l.base,depth=Math.min(floor*.94,l.amp*1.25),vanish=d.start+d.span*.48;
- for(let i=0;i<n;i++){
-  const z0=i/n,z1=(i+1)/n,z=(z0+z1)/2;
-  const sy0=l.amp*1.14*z0,sy1=l.amp*1.14*z1;
-  const y0=l.base+depth*z0,y1=l.base+depth*z1,stretch=1+.21*z;
-  const grain=stageNoise(z*36,4.1,4195),ripple=(Math.sin(z*96+t*2.1)+.45*Math.sin(z*181-t*1.6))*d.step*(.09+.62*z);
-  visit(sy0,sy1,y0,y1,vanish*(1-stretch)+ripple,l.w*stretch,(.94*Math.pow(1-z,1.22)+.025)*(.55+.45*grain));
+ const floor=l.h-l.base,depth=Math.min(floor*.94,l.amp*1.25),vanish=d.start+d.span*.48;
+ for(const p of digitalFireRowPlan){
+  const {z0,z1,stretch}=p,sy0=l.amp*1.14*z0,sy1=l.amp*1.14*z1;
+  const y0=l.base+depth*z0,y1=l.base+depth*z1,ripple=(Math.sin(p.phaseA+t*2.1)+.45*Math.sin(p.phaseB-t*1.6))*d.step*p.scale;
+  visit(sy0,sy1,y0,y1,vanish*(1-stretch)+ripple,l.w*stretch,p.alpha);
  }
 }
 const digitalReflectionBuffers=new WeakMap();
@@ -15115,6 +15119,10 @@ function digitalFireReflection(c,flame,d,l,t,art,crop){
  }finally{g.restore();}
  c.save();c.beginPath();c.rect(0,l.base,l.w,floor);c.clip();c.globalCompositeOperation='screen';c.globalAlpha=.58;c.filter='blur('+Math.max(1,2.3*l.k)+'px)';c.drawImage(a,0,l.base,l.w,floor);c.filter='none';c.globalAlpha=.58;c.drawImage(a,0,l.base,l.w,floor);c.restore();
 }
+export function* buildDigitalFloorTexture(c){return yield* buildStageTexture(c,'digital-fire-floor:fallback',640,220,(p,i,u,v)=>{
+   const z=1/(.13+.87*v),X=(u-.5)*z,Y=z*2.25,broad=stageNoise(X*8,Y*5,4150),grain=stageNoise(X*61,Y*103,4151),ridge=stageNoise(X*19,Y*37,4152),light=(4+17*broad+11*ridge+5*grain)*(1-v*.67);
+   p[i]=light*.60;p[i+1]=light*.82;p[i+2]=light;p[i+3]=Math.round(120+65*broad);
+  },8);}
 function digitalFloor(c,w,h,s,t,m,images){
  const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,t,l),{k,base}=l,floor=h-base,art=images?.['digital-floor-art.webp'];
  const iw=art&&(art.naturalWidth||art.width),ih=art&&(art.naturalHeight||art.height);let crop=0;
@@ -15126,10 +15134,7 @@ function digitalFloor(c,w,h,s,t,m,images){
   rect(c,0,0,w,h,'rgba(1,4,8,.20)');
  }else{
   rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#0a121d'],[.52,'#080e16'],[.56,'#0a1119'],[1,'#060b12']]));
-  const ground=stageTexture(c,'digital-fire-floor:fallback',640,220,(p,i,u,v)=>{
-   const z=1/(.13+.87*v),X=(u-.5)*z,Y=z*2.25,broad=stageNoise(X*8,Y*5,4150),grain=stageNoise(X*61,Y*103,4151),ridge=stageNoise(X*19,Y*37,4152),light=(4+17*broad+11*ridge+5*grain)*(1-v*.67);
-   p[i]=light*.60;p[i+1]=light*.82;p[i+2]=light;p[i+3]=Math.round(120+65*broad);
-  });c.drawImage(ground,0,base,w,floor);
+  const ground=finishGraphicsBuild(buildDigitalFloorTexture(c));c.drawImage(ground,0,base,w,floor);
   const vanish=w*.48;for(let j=-4;j<=4;j++){const end=vanish+j*w*.34;line(c,[[vanish+(end-vanish)*.09,base],[end,h]],'#03070b',Math.max(1,2*k));}
   for(const z of [.10,.21,.39,.64,.91])line(c,[[0,base+floor*z],[w,base+floor*z]],'rgba(2,5,9,.7)',1+2*z*k);
  }

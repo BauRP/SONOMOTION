@@ -5861,3 +5861,18 @@ console.log('Dark water worker lifecycle PASS');}
  }
  assert.throws(()=>M.withLakeWave({},1,1,()=>{throw Error('expected');}),/expected/);
 }
+
+ // Cooperative fallback textures and conservative offscreen glow rejection.
+{const M=await import('../web/engine.js');
+ const c=new Canvas(320,240).getContext('2d');
+ for(const [builder,w,h] of [[M.buildMoonDriftMoon,96,96],[M.buildDigitalFloorTexture,640,220]]){const a=await M.prepareGraphicsBuild(builder(c),null,async()=>{});assert.equal(a.width,w);assert.equal(a.height,h);const q=builder(c).next();assert.ok(q.done);assert.equal(q.value,a);}
+ for(const mode of ['screen','source-over','copy'])for(const x of [-500,0,640,1500]){
+  let fills=0;const c={canvas:{width:1280,height:720},filter:'none',shadowColor:'transparent',globalCompositeOperation:mode,getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),save(){},restore(){},translate(){},scale(){},createRadialGradient(){return {addColorStop(){}};},fillRect(){fills++;}};
+  M.viewportGlow(c,1280,720,x,350,90,70,'1,2,3',.4);assert.equal(fills,mode!=='copy'&&(x+90< -2||x-90>1282)?0:1);
+ }
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-1,0,.1,1,60,21600])for(const v of [0,.2,.65,1]){
+  const l=M.digitalFloorLayout(w,h),s={bands:Array.from({length:64},(_,i)=>v*Math.abs(Math.sin(i*.37))),wave:Array(64).fill(v),bass:v,mid:v,high:v,energy:v,beat:v,onset:v},d=M.digitalFloorDrive(s,t,l),rows=[];M.visitDigitalFireReflectionRows(l,d,t,(...r)=>rows.push(r));
+  const ref=M.digitalFireReflectionPlan(l,d,t);
+  assert.equal(rows.length,ref.length);
+ }
+}
