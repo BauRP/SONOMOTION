@@ -5601,3 +5601,44 @@ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350],[1920,1080],[3
  visitCheck(darkWatersReflectionRows,M.visitDarkWatersReflectionRows,[b,t,sh],['sy','sh','y','dy','dx','alpha']);
 }
 console.log('O01/O02 optical plan and reflection visitor PASS',checked);}
+
+
+// O01/O02: exact sunset motion and streaming Prism tiles.
+{const M=await import('../web/engine.js'),{clamp,withSpectrumLevels}=M;
+function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+function stageHash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+function sunsetSeaMotion(t,s,levels=undefined){if(levels===undefined)return withSpectrumLevels(s,{curve:'soft'},24,false,values=>sunsetSeaMotion(t,s,values));return Array.from(levels,(v,i)=>{const f=(i+1)/25,x=180+520*stageHash(i,1,751),y=351+34*f,span=(10+46*f)*(.65+.35*stageHash(i,2,752));return {x:x+Math.sin(t*(.34+.2*f)+i)*16*f,y:y+Math.sin(t*.9+i*.48)*1.5,span,alpha:(.07+.30*v)*(.68+.32*Math.sin(t*.83+i*.78)**2)};});}
+function sunsetFarCloudMotion(t,s){return withSpectrumLevels(s,{curve:'soft'},24,false,spectrum=>{const levels=spectrum;return Array.from(levels,(v,i)=>{const x=rnd(83+i*19)*1120-20,y=166+rnd(133+i*17)*146,rx=30+rnd(i+601)*95,ry=4+rnd(i+75)*10,phase=t*(.045+.006*(i%4))+i*.52;return {x:x+12*Math.sin(phase),y:y+1.8*Math.sin(phase*.8),rx,ry,i,stretch:1+.04*v*Math.sin(phase)};});});}
+function prismWaterTiles(row,w,t){
+ const count=8,nodes=[];
+ for(let i=0;i<=count;i++){
+  const x=i/count,edge=Math.sin(Math.PI*x);
+  const local=.54*Math.sin(x*13+row.phase)+.29*Math.sin(x*31-row.phase2)+.17*Math.sin(x*53+row.phase3);
+  const warp=edge*(row.shift/w+.035*Math.pow(row.f,1.18)*local);
+  nodes.push({x,src:i===0?0:i===count?1:clamp(x+warp)});
+ }
+ const out=[];
+ for(let i=0;i<count;i++){
+  const a=nodes[i],b=nodes[i+1],x=(a.x+b.x)*.5;
+  const slope=.5+.5*Math.sin(x*21+row.phase+.38*Math.sin(x*11+row.phase2));
+  const crest=.5+.5*Math.cos(x*9-row.phase2);
+  out.push({x:a.x*w,w:(b.x-a.x)*w,sx:a.src*w,sw:(b.src-a.src)*w,alpha:clamp(row.alpha*(.66+.30*slope+.20*crest)),shine:Math.pow(crest,3)});
+ }
+ return out;
+}
+let checks=0;function eq(a,b){if(a&&typeof a==='object'){if(!b||typeof b!=='object'||JSON.stringify(Object.keys(a))!==JSON.stringify(Object.keys(b)))throw Error('stream shape');for(const k of Object.keys(a))eq(a[k],b[k]);return;}if(!Object.is(a,b))throw Error('stream value '+a+' != '+b);checks++;}
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350],[1920,1080],[320,240]])for(let j=0;j<18;j++){
+ const t=j===17?21600:j===16?-2:j*.37,bands=Array.from({length:64},(_,i)=>j===0?0:j===1?1:(Math.sin(i*.31+j)+1)/2),s={bands};
+ for(const levels of [undefined,bands.slice(0,24),bands.slice(0,31)])eq(sunsetSeaMotion(t,s,levels),M.sunsetSeaMotion(t,s,levels));
+ eq(sunsetFarCloudMotion(t,s),M.sunsetFarCloudMotion(t,s));
+ for(const row of M.prismWaterRows(w,h,t)){const actual=[];M.visitPrismWaterTiles(row,w,t,(x,w,sx,sw,alpha,shine)=>actual.push({x,w,sx,sw,alpha,shine}));eq(prismWaterTiles(row,w,t),actual);}
+}
+console.log('Sunset and Prism streaming PASS',checks);}
+
+// O10: a fresh module isolates the scene preparation cache from earlier renders.
+{const M=await import('../web/engine.js?sunset-preparation-regression'),c=new Canvas(1280,720).getContext('2d'),ctl=new AbortController();let ticks=0;
+await assert.rejects(M.prepareEnvironmentTextures(c,'sunset',{},ctl.signal,async()=>{if(++ticks===5)ctl.abort();}),/отменена/);
+assert.equal(ticks,5);
+await M.prepareEnvironmentTextures(c,'sunset',{},null,async()=>{ticks++;});assert.equal(ticks,49);
+await M.prepareEnvironmentTextures(c,'sunset',{},null,async()=>{throw Error('unexpected sprite cache miss');});
+console.log('Sunset sprite preparation and cancellation PASS');}
