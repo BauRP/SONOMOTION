@@ -5812,3 +5812,12 @@ console.log('Dark water worker lifecycle PASS');}
  const ctl=new AbortController();ctl.abort();await assert.rejects(M.requestMoonlitWaterPixels(mock(valid),ctl.signal,1000),/отменена/);assert.equal(ended,5);
  const c=new Canvas(320,240).getContext('2d');await M.prepareEnvironmentTextures(c,'moonlitResonance',{},null,async()=>{});const moon=M.buildMoonlitMoon(c).next();assert.ok(moon.done);assert.equal(moon.value.width,160);
 }
+
+ // O01/O02/O09/O10: fixed grain, direct beams, packed samples, cooperative hull.
+{const M=await import('../web/engine.js');
+ const hash=(x,y,seed)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
+ for(let n=0;n<180;n++){const wave=n===0?undefined:n===1?[]:Array.from({length:n%3===0?29:64},(_,i)=>n%7===0?NaN:Math.sin(i*.41+n*.9)*(n%5)),v=Array.from({length:64},(_,i)=>M.clamp(Number(wave?.[i])||0,-1,1)),sample=x=>{const p=M.clamp(x)*63,k=Math.floor(p);return v[k]+(v[Math.min(63,k+1)]-v[k])*(p-k);};assert.deepEqual(M.glitchWaveSamples({wave}),Array.from({length:160},(_,i)=>{const f=i/159;return (sample(f-.021)+2*sample(f)+sample(f+.021))/4;}));}
+ for(const t of [-1,0,.01,.125,.9,1,60,21600]){const rows=[],c={save(){},restore(){},fillRect(...v){rows.push([this.globalAlpha,...v]);}};M.retroGrainInk(c,t);assert.deepEqual(rows,Array.from({length:65},(_,i)=>[M.retroGrainOpacity(i,t),hash(i,0,3992)*1076,hash(i,0,3993)*604,1,1]));}
+ for(const x of [-30,0,613,1100])for(const y of [0,425,700])for(const r of [-1,0,.86,1,3])for(const f of [-1,0,.01,.5,1,2,NaN]){const rows=[];let points=[];const c={save(){},restore(){},createLinearGradient(){return {addColorStop(){}};},beginPath(){points=[];},moveTo(...v){points.push(v);},lineTo(...v){points.push(v);},closePath(){},fill(){rows.push({points,alpha:this.globalAlpha});}};M.retroRoadBeamInk(c,x,y,r,f);assert.deepEqual(rows,M.retroRoadBeam(x,y,r,f));}
+ const c=new Canvas(320,240).getContext('2d');const boat=await M.prepareGraphicsBuild(M.buildDarkWatersBoatTexture(c),null,async()=>{});assert.equal(boat.width,512);assert.equal(boat.height,238);const cached=M.buildDarkWatersBoatTexture(c).next();assert.ok(cached.done);assert.equal(cached.value,boat);
+}
