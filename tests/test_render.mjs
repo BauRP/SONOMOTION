@@ -5821,3 +5821,18 @@ console.log('Dark water worker lifecycle PASS');}
  for(const x of [-30,0,613,1100])for(const y of [0,425,700])for(const r of [-1,0,.86,1,3])for(const f of [-1,0,.01,.5,1,2,NaN]){const rows=[];let points=[];const c={save(){},restore(){},createLinearGradient(){return {addColorStop(){}};},beginPath(){points=[];},moveTo(...v){points.push(v);},lineTo(...v){points.push(v);},closePath(){},fill(){rows.push({points,alpha:this.globalAlpha});}};M.retroRoadBeamInk(c,x,y,r,f);assert.deepEqual(rows,M.retroRoadBeam(x,y,r,f));}
  const c=new Canvas(320,240).getContext('2d');const boat=await M.prepareGraphicsBuild(M.buildDarkWatersBoatTexture(c),null,async()=>{});assert.equal(boat.width,512);assert.equal(boat.height,238);const cached=M.buildDarkWatersBoatTexture(c).next();assert.ok(cached.done);assert.equal(cached.value,boat);
 }
+
+ // Shared Glitch frame data, packed reflection tables, bounded snow culling,
+ // direct suspension strokes and cooperative stage floor textures.
+{const M=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-1,0,.1,1,60,21600])for(const v of [0,.1,.5,1]){
+  const s={bands:Array.from({length:64},(_,i)=>v*Math.abs(Math.sin(i*.37))),wave:Array.from({length:64},(_,i)=>v*Math.sin(i*.6)),bass:v,mid:v,high:v,energy:v,beat:v,onset:v};
+  M.withGlitchWaveFrame(s,w,h,t,curve=>{for(let j=5;j>=0;j--)assert.deepEqual(curve(j),M.glitchWaveCurve(s,w,h,t,j));});
+  const l=M.lakeLayout(w,h),d=h-l.hy,rows=[];M.visitLakeReflectionRows(w,h,t,(...a)=>rows.push(a));
+  assert.deepEqual(rows,Array.from({length:60},(_,i)=>{const f=i/60,g=(i+1)/60,src=l.hy-d*g*(.98+.42*g),end=l.hy-d*f*(.98+.42*f);return [l.hy+d*f,d/60,src,end-src,w*(.00005+.0017*f)*(Math.sin(f*23+t*.94)+.23*Math.sin(f*79-t*1.15)),(.94-.18*f)*(.96+.035*Math.sin(f*51+t*.85)**2)];}));
+  for(const p of M.christmasSnow(w,h,t)){assert.equal(M.christmasSnowVisible(p,w,h,null),true);if(!M.christmasSnowVisible(p,w,h,2)){const r=p.depth<.65?p.r:p.r*(p.depth>.94?3.4:2);assert.ok(p.x+r< -2||p.y+r< -2||p.x-r>w+2||p.y-r>h+2);}}
+ }
+ const s={bands:[.3,.6],wave:[.2,.5],bass:.5};M.withGlitchWaveFrame(s,1280,720,1,curve=>{const pts=curve(0),copy=pts.map(p=>p.slice());M.withGlitchWaveFrame(s,720,1280,2,other=>assert.notEqual(pts,other(0)));assert.deepEqual(pts,copy);});assert.throws(()=>M.withGlitchWaveFrame(s,1,1,0,()=>{throw Error('expected');}),/expected/);
+ for(const pulse of [-1,0,.5,1,2]){const rows=[],c={save(){},restore(){},beginPath(){},arc(x,y,r){this.r=r;},stroke(){rows.push({radius:this.r,alpha:this.globalAlpha});}};M.sunsetSuspensionInk(c,0,0,1,pulse);assert.deepEqual(rows,M.sunsetSuspensionGeometry(pulse));}
+ const c=new Canvas(320,240).getContext('2d');for(const [kind,w] of [['base',896],['light',320]]){const a=await M.prepareGraphicsBuild(M.buildStageGround(c,kind),null,async()=>{});assert.equal(a.width,w);assert.equal(a.height,240);const q=M.buildStageGround(c,kind).next();assert.ok(q.done);assert.equal(q.value,a);}
+}
