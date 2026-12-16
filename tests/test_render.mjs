@@ -5664,3 +5664,25 @@ console.log('Stage parallel workers PASS');}
 await assert.rejects(M.prepareEnvironmentTextures(c,'electric',{},ctl.signal,async()=>{if(++ticks===5)ctl.abort();}),/отменена/);
 assert.equal(ticks,5);await M.prepareEnvironmentTextures(c,'electric',{},null,async()=>{ticks++;});assert.equal(ticks,85);await M.prepareEnvironmentTextures(c,'electric',{},null,async()=>{throw Error('unexpected metal cache miss');});
 console.log('Electric texture preparation PASS');}
+
+// O04/O06: conservative scene-space clipping, disabled for unknown transforms/effects.
+{const M=await import('../web/engine.js');
+const make=(w,h)=>{const out=[];return {out,canvas:{width:w,height:h},getTransform(){return {a:1,b:0,c:0,d:1,e:0,f:0}},filter:'none',shadowColor:'rgba(0, 0, 0, 0)',globalCompositeOperation:'source-over',beginPath(){out.push('begin')},rect(...args){out.push(args)},fill(){out.push('fill')},set fillStyle(v){out.push(v)},set globalAlpha(v){out.push(v)}};};
+let skipped=0;
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-2,0,.3,1.8,21600])for(const v of [0,.5,1]){
+ const l={w,h,u:Math.min(w,h),floor:h*.8,cx:w/2},s={bands:Array.from({length:64},(_,i)=>v===.5?(Math.sin(i)+1)/2:v),high:v},a=make(w,h),b=make(w,h),c=make(w,h);
+ M.chromeDjParticles(a,l,s,t);M.chromeDjParticles(b,l,s,t,true);c.filter='blur(2px)';M.chromeDjParticles(c,l,s,t,true);assert.deepEqual(a.out,c.out);
+ let group=-1;const expected=a.out.filter(p=>{if(p==='begin')group++;if(group<4||!Array.isArray(p))return true;const [x,y,pw,ph]=p,visible=!(x+pw< -2||y+ph< -2||x>w+2||y>h+2);if(!visible)skipped++;return visible;});assert.deepEqual(expected,b.out);
+ a.globalCompositeOperation='screen';const [x,y,rw,rh]=M.chromeDjFlareRect(a,w,h,w/2);assert.ok(x<=Math.max(0,w/2-h*.61)&&x+rw>=Math.min(w,w/2+h*.61)&&y<=0&&y+rh>=Math.min(h,h*.92));a.filter='blur(2px)';assert.deepEqual(M.chromeDjFlareRect(a,w,h,w/2),[0,0,w,h]);
+}
+assert.ok(skipped>0);console.log('Chrome DJ culling and bounded flare PASS',skipped);
+}
+// O07: same absolute-time spark motion, independent of painter and nested render.
+{const M=await import('../web/engine.js');
+function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+function reference(l,t,arc){const {x,y,r,u}=l,out=[];for(let i=0;i<42;i++){const seed=i+2900,a=rnd(seed)*Math.PI*2,phase=((t*(.35+.9*rnd(seed+2))+rnd(seed+3))%1+1)%1,rr=r*(1.04+phase*2.6),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr,tail=u*(.012+.105*Math.pow(rnd(seed+5),3))*(.4+.6*phase),alpha=(.08+.92*arc)*.74*Math.pow(Math.sin(Math.PI*phase),2)*Math.pow(rnd(seed+7),.6),width=Math.max(.5,u*(.001+.0021*rnd(seed+8)));out.push(xx-Math.cos(a)*tail,yy-Math.sin(a)*tail,xx,yy,alpha,width);}return out;}
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-2,0,.3,1.8,21600])for(const v of [0,.5,1]){const l={x:w/2,y:h/2,r:Math.min(w,h)*.2,u:Math.min(w,h)};M.withElectricSparkMotion(l,t,v,d=>assert.deepEqual(Array.from(d),reference(l,t,v)));}
+const l={x:300,y:300,r:120,u:720};M.withElectricSparkMotion(l,1,.5,d=>{const snap=Array.from(d);M.withElectricSparkMotion(l,2,.2,q=>assert.notEqual(d,q));assert.deepEqual(Array.from(d),snap);});console.log('Electric separated motion PASS');
+}
+// O02: cloud streaming retains independent public records.
+{const M=await import('../web/engine.js');for(const t of [-2,0,.3,1.8,21600])for(const v of [0,.5,1]){const s={bands:Array.from({length:64},(_,i)=>v===.5?(Math.sin(i)+1)/2:v)},a=[],b=[];M.visitSunsetFarCloudMotion(t,s,(x,y,rx,ry,i,stretch)=>a.push({x,y,rx,ry,i,stretch}));M.visitSunsetDetailedCloudMotion(t,s,(x,y,rx,ry,seed,stretch,alpha)=>b.push({x,y,rx,ry,seed,stretch,alpha}));assert.deepEqual(a,M.sunsetFarCloudMotion(t,s));assert.deepEqual(b,M.sunsetDetailedCloudMotion(t,s));}console.log('Cloud motion streaming PASS');}
