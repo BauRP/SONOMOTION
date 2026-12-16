@@ -8742,7 +8742,7 @@ function lake(c,w,h,s,t,m,images){
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.
- visitLakeRain(w,h,t,(x,y,ex,ey,alpha,width)=>{c.globalAlpha=alpha;line(c,[[x,y],[ex,ey]],'#cedce2',width);});
+ visitLakeRain(w,h,t,(x,y,ex,ey,alpha,width)=>{c.globalAlpha=alpha;opticalLine(c,x,y,ex,ey,'#cedce2',width);});
  c.globalAlpha=1;
  // A small flock crosses the bright sky, with phase-shifted wingbeats.
  for(const {x,y,size:sz,flap} of lakeBirdLayout(w,h,t)){
@@ -8949,7 +8949,7 @@ function christmas(c,w,h,s,t,m,images){const l=christmasLayout(w,h),art=images?.
  christmasText(c,w,h,l,m,s,t);
  const pw=Math.ceil(w),ph=Math.ceil(h),key=pw+'x'+ph+':'+w+':'+h+':'+rasterSourceId(valid);if(christmasPersonKey!==key){christmasPersonSurface=glitchSurface(c,christmasPersonSurface,pw,ph);const g=christmasPersonSurface.getContext('2d');g.save();try{g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);const r=christmasArtLayout(w,h).santa;if(!christmasSprite(g,valid,'santa',r.x,r.y,r.w,r.h))christmasPerson(g,l);}finally{g.restore();}christmasPersonLight=glitchSurface(c,christmasPersonLight,pw,ph);const lg=christmasPersonLight.getContext('2d');lg.save();try{lg.setTransform(pw/w,0,0,ph/h,0,0);lg.clearRect(0,0,w,h);const r=l.personScale;lg.fillStyle=radial(lg,l.personX-r*.37,l.personBase-r*.80,r*.80,'#ec8a35');lg.fillRect(l.personX-r,l.personBase-r*1.2,r*2,r*1.3);lg.globalCompositeOperation='destination-in';lg.drawImage(christmasPersonSurface,0,0,w,h);}finally{lg.restore();}christmasPersonKey=key;}c.drawImage(christmasPersonSurface,0,0,w,h);c.save();c.globalCompositeOperation='screen';c.globalAlpha=christmasLighting(s).rim;c.drawImage(christmasPersonLight,0,0,w,h);c.restore();
  const frontPad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;
- for(const p of snow)if(p.depth>=.65&&christmasSnowVisible(p,w,h,frontPad)){c.save();c.globalAlpha=p.alpha*p.twinkle;const r=p.r*(p.depth>.94?3.4:2.0);c.drawImage(christmasFlake(c,p.depth>.94),p.x-r,p.y-r,r*2,r*2);if(p.depth>.72&&p.depth<.94){c.globalAlpha*=.45;line(c,[[p.x-Math.sin(p.angle)*p.tail,p.y-Math.cos(p.angle)*p.tail],[p.x,p.y]],'#e7effe',Math.max(.5,p.r*.62));}c.restore();}
+ for(const p of snow)if(p.depth>=.65&&christmasSnowVisible(p,w,h,frontPad)){c.save();c.globalAlpha=p.alpha*p.twinkle;const r=p.r*(p.depth>.94?3.4:2.0);c.drawImage(christmasFlake(c,p.depth>.94),p.x-r,p.y-r,r*2,r*2);if(p.depth>.72&&p.depth<.94){c.globalAlpha*=.45;opticalLine(c,p.x-Math.sin(p.angle)*p.tail,p.y-Math.cos(p.angle)*p.tail,p.x,p.y,'#e7effe',Math.max(.5,p.r*.62));}c.restore();}
  });
 }
 
@@ -9207,7 +9207,7 @@ export async function prepareEnvironmentTextures(c,scene,images,signal,yieldFram
  }else if(scene==='stormHaze'){
   const art=images?.['storm-art.webp'];
   if(recoveryAtlasSize(art,400,264))await prepareGraphicsBuild(buildStormHazePhotoTiles(c,art),signal,yieldFrame);
-  else for(let j=0;j<5;j++){check();await prepareGraphicsBuild(buildStormHazeTexture(c,j),signal,yieldFrame);}
+  else for(let j=0;j<5;j++){check();await prepareStormHazeCloud(c,j,signal,yieldFrame);}
  }else if(scene==='mysticCandle'){
   const art=images?.['mystic-weather.webp'];
   if(recoveryAtlasSize(art,384,256)){
@@ -9715,10 +9715,8 @@ function darkWatersMirrorTexture(c,im){
  const a=stageCanvas(c,im.width,im.height),g=a.getContext('2d');g.translate(0,im.height);g.scale(1,-1);g.drawImage(im,0,0);g.setTransform(1,0,0,1,0,0);
  g.globalCompositeOperation='source-in';g.fillStyle='#030910';g.fillRect(0,0,a.width,a.height);g.globalCompositeOperation='source-over';darkWatersMirrors.set(im,a);return a;
 }
-export function visitDarkWatersReflectionRows(b,t,sourceHeight,visit){
- const n=28;
- for(let i=0;i<n;i++){const f=i/n,dy=b.h*.42/n,sh=sourceHeight/n,dx=b.w*(.004+.020*f)*Math.sin(i*.61+t*.83);visit(i*sh,sh,i*dy,dy,dx,.84*Math.pow(1-f,1.8));}
-}
+const darkWatersReflectionCoefficients=Array.from({length:28},(_,i)=>{const f=i/28;return {shift:.004+.020*f,phase:i*.61,alpha:.84*Math.pow(1-f,1.8)};});
+export function visitDarkWatersReflectionRows(b,t,sourceHeight,visit){const n=28,dy=b.h*.42/n,sh=sourceHeight/n;for(let i=0;i<n;i++){const p=darkWatersReflectionCoefficients[i],dx=b.w*p.shift*Math.sin(p.phase+t*.83);visit(i*sh,sh,i*dy,dy,dx,p.alpha);}}
 export function darkWatersReflectionRows(b,t,sourceHeight=238){const out=[];visitDarkWatersReflectionRows(b,t,sourceHeight,(sy,sh,y,dy,dx,alpha)=>out.push({sy,sh,y,dy,dx,alpha}));return out;}
 export function darkWatersRope(b){
  const lx=b.w*.485,ly=-b.h*.615,cs=Math.cos(b.angle),sn=Math.sin(b.angle);
@@ -10965,7 +10963,7 @@ function nightDrive(c,w,h,s,t,m,img={}){
  if(a.glitch>.01){c.save();c.globalCompositeOperation='screen';for(let j=0;j<5;j++){const yy=h*stageHash(Math.floor(t*12),j,1527);c.fillStyle=j%2?'rgba(38,55,180,'+(a.glitch*.10)+')':'rgba(185,31,42,'+(a.glitch*.085)+')';c.fillRect(0,yy,w,h*(.009+.02*stageHash(j,2,1528)));}c.restore();}
  // Very subtle vintage scanline grain, stable between 30/60 fps and independent of output size.
  c.save();c.globalAlpha=.032;for(let y=0;y<h;y+=3){c.fillStyle='#03050b';c.fillRect(0,y,w,1);}c.restore();
- c.fillStyle=grad(c,0,0,0,h,[[0,'#0b0b2430'],[.18,'#00000000'],[.76,'#00000000'],[1,'#08070d45']]);c.fillRect(0,0,w,h);
+ c.fillStyle=grad(c,0,0,0,h,[[0,'#0b0b2430'],[.18,'#00000000'],[.76,'#00000000'],[1,'#08070d45']]);fillTransparentMiddle(c,w,h,.18,.76);
 }
 
 
@@ -11683,7 +11681,7 @@ function midnightLyrics(c,w,h,s,t,m,img={}){
  }
  if(!cabin)c.drawImage(midnightLyricsCarLayer,0,0,w,h);
  if(g.close&&!cabin){c.save();c.globalAlpha=.28;c.fillStyle=grad(c,0,0,w,h,[[0,'#00000000'],[.65,'#00000022'],[1,'#000000cc']]);c.fillRect(0,0,w,h);c.restore();}
- c.fillStyle=grad(c,0,0,0,h,[[0,'#00000022'],[.30,'#00000000'],[.72,'#00000000'],[1,'#000000a0']]);c.fillRect(0,0,w,h);
+ c.fillStyle=grad(c,0,0,0,h,[[0,'#00000022'],[.30,'#00000000'],[.72,'#00000000'],[1,'#000000a0']]);fillTransparentMiddle(c,w,h,.30,.72);
  const font='"Segoe UI","DejaVu Sans",Arial,sans-serif',cue=midnightLyricsCue(m.lyrics,t,m.title||m.track||'');
  if(cue.text&&cue.opacity>0){
   const b=l.lyric;
@@ -11842,15 +11840,18 @@ async function prepareMoonlitWater(c,signal,yieldFrame){
  await prepareGraphicsBuild(buildMoonlitResonanceWaterTexture(c),signal,yieldFrame);
 }
 const moonlitSurfacePlan=Array.from({length:200},(_,i)=>{const f=(i+.5)/200,z=1/(.085+.915*f);return {f,z,spanFactor:.32+1.64*f,sourceBase:z*78.5,sourcePhase:z*.9,offsetPhase:z*.63,alpha:.25+.63*Math.sqrt(f)};});
-export function moonlitResonanceRows(l,t){
- const out=[],n=200,spanY=l.h-l.hy,mod=(v,m)=>((v%m)+m)%m;
+function fillMoonlitResonanceRows(l,t,out){
+ const n=200,spanY=l.h-l.hy,mod=(v,m)=>((v%m)+m)%m;
  for(let i=0;i<n;i++){
   const p=moonlitSurfacePlan[i],{f,z,alpha}=p,y=l.hy+spanY*i/n,span=l.w*p.spanFactor;
   const source=mod(p.sourceBase+t*9.3+2.1*Math.sin(p.sourcePhase+t*.52),510);
   const offset=mod(span*.5-l.w*.5+span*.016*Math.sin(p.offsetPhase+t*.44),span);
-  out.push({f,y,dy:spanY/n+.45,z,span,source,offset,alpha});
+  const a=out[i]||(out[i]={});a.f=f;a.y=y;a.dy=spanY/n+.45;a.z=z;a.span=span;a.source=source;a.offset=offset;a.alpha=alpha;
  }return out;
 }
+export function moonlitResonanceRows(l,t){return fillMoonlitResonanceRows(l,t,[]);}
+const moonlitResonanceRowPool=[];
+export function withMoonlitResonanceRows(l,t,visit){const out=moonlitResonanceRowPool.pop()||[];try{return visit(fillMoonlitResonanceRows(l,t,out));}finally{if(moonlitResonanceRowPool.length<2)moonlitResonanceRowPool.push(out);}}
 export function moonlitResonanceReflection(l,a,t){
  const {u,cx}=l,f=a.f,z=a.z;
  const phase=z*6.1-t*2.55+.53*Math.sin(z*1.8+t*.69);
@@ -11888,7 +11889,8 @@ export function moonlitTroughInk(c,l,t){
  });
 }
 function moonlitResonanceWater(c,l,t){
- const {w,h,hy,cx,u}=l,tex=moonlitResonanceWaterTexture(c),rows=moonlitResonanceRows(l,t);
+ const {w,h,hy,cx,u}=l,tex=moonlitResonanceWaterTexture(c);
+ withMoonlitResonanceRows(l,t,rows=>{
  c.fillStyle=grad(c,0,hy,0,h,[[0,'#172337'],[.13,'#141e2c'],[.36,'#0c111d'],[.72,'#090d15'],[1,'#070a11']]);c.fillRect(0,hy,w,h-hy);
  c.save();
  for(const a of rows){c.globalAlpha=a.alpha;for(let x=-a.offset;x<w;x+=a.span)c.drawImage(tex,0,a.source,1024,2,x,a.y,a.span,a.dy);}
@@ -11914,6 +11916,7 @@ function moonlitResonanceWater(c,l,t){
  c.save();
  moonlitTroughInk(c,l,t);
  c.restore();
+ });
 }
 function moonlitResonanceRing(c,l,s,t){
  const bars=moonlitResonanceBars(l.w,l.h,s,t),energy=clamp(.50*(s.energy||0)+.50*(s.bass||0));
@@ -11974,6 +11977,13 @@ function withMoonlitPhotoRows(l,t,tile,draw){
 }
 // Intersect a transparent-edged radial effect with its existing fill area.
 // Fall back for unknown transforms, filters, shadows and destructive blending.
+// A fully transparent interval of a vertical gradient can be omitted.
+export function fillTransparentMiddle(c,w,h,lo,hi){
+ const pad=c.globalCompositeOperation==='source-over'||c.globalCompositeOperation==='screen'?sceneViewportPadding(c,w,h):null;
+ if(pad===null||!Number.isFinite(lo)||!Number.isFinite(hi)||lo<0||hi>1||lo>=hi||h*(hi-lo)<=2*pad){c.fillRect(0,0,w,h);return;}
+ const top=Math.min(h,h*lo+pad),bottom=Math.max(top,h*hi-pad);
+ c.fillRect(0,0,w,top);c.fillRect(0,bottom,w,h-bottom);
+}
 export function localRadialFillRect(c,w,h,x,y,r,fx,fy,fw,fh){
  const pad=c.globalCompositeOperation==='source-over'||c.globalCompositeOperation==='screen'?sceneViewportPadding(c,w,h):null;
  if(pad===null||![x,y,r,fx,fy,fw,fh].every(Number.isFinite)||r<=0||fw<0||fh<0)return [fx,fy,fw,fh];
@@ -12351,8 +12361,7 @@ export function stormHazePackets(s,t){
  }return out;
 }
 function stormHazeTexture(c,j){return finishGraphicsBuild(buildStormHazeTexture(c,j));}
-function* buildStormHazeTexture(c,j){
- return yield* buildStageTexture(c,'storm-haze-cloud-v2:'+j,256,256,(d,i,x,y)=>{
+export function paintStormHazePixel(d,i,x,y,j){
   const X=x-.5,Y=y-.5,r=Math.hypot(X,Y)*2,warp=alpineNoise(x*3.1,y*3.1,3100+j*11)-.49;
   const wyWarp=alpineNoise(x*3.7+2,y*3.9,3109+j*11)-.49;
   const wx=x*6.4+warp*2.1,wy=y*6.4+wyWarp*2.3;
@@ -12362,7 +12371,42 @@ function* buildStormHazeTexture(c,j){
   const rim=Math.exp(-Math.pow((v-.47)/.044,2))*(.32+.68*fine),body=clamp((v-.42)*3.2),edge=Math.pow(clamp(1-r*r),1.6);
   const crevice=clamp((coarse-.29)*3.1),a=(rim*.83+body*.38)*edge*crevice;
   d[i]=Math.round(3+rim*9);d[i+1]=Math.round(48+rim*116+body*22);d[i+2]=Math.round(97+rim*126+body*23);d[i+3]=Math.round(clamp(a)*255);
- },8);
+}
+export function* buildStormHazeTexture(c,j){return yield* buildStageTexture(c,'storm-haze-cloud-v2:'+j,256,256,(d,i,x,y)=>paintStormHazePixel(d,i,x,y,j),8);}
+export function stormHazeWorkerPixels(j){
+ if(!Number.isInteger(j)||j<0||j>=5)throw Error('Invalid storm cloud index');
+ const d=new Uint8ClampedArray(256*256*4);
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++)paintStormHazePixel(d,(y*256+x)*4,(x+.5)/256,(y+.5)/256,j);
+ return d;
+}
+export async function requestStormHazePixels(worker,j,signal,timeout=30000){
+ let timer=null,abort,settled=false;
+ try{return await new Promise((resolve,reject)=>{
+  const finish=(error,pixels)=>{if(settled)return;settled=true;if(error)reject(error);else resolve(pixels);};
+  abort=()=>finish(Error('Подготовка визуализации отменена'));
+  worker.onmessage=event=>{const d=event.data;if(d?.kind!=='storm-cloud'||d.error||d.layer!==j||d.width!==256||d.height!==256||!(d.pixels instanceof Uint8ClampedArray)||d.pixels.length!==256*256*4){finish(Error('Invalid storm cloud worker reply'));return;}finish(null,d.pixels);};
+  worker.onerror=()=>finish(Error('Storm cloud worker failed'));worker.onmessageerror=()=>finish(Error('Storm cloud worker message failed'));
+  signal?.addEventListener?.('abort',abort);if(signal?.aborted){abort();return;}
+  timer=setTimeout(()=>finish(Error('Storm cloud worker timed out')),timeout);
+  try{worker.postMessage({kind:'storm-cloud',layer:j});}catch(error){finish(error);}
+ });}finally{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',abort);worker.terminate();}
+}
+export async function prepareStormHazeCloud(c,j,signal,yieldFrame){
+ const w=256,h=256,bytes=w*h*4,key=JSON.stringify(['storm-haze-cloud-v2:'+j,w,h]);
+ const valid=()=>{const a=stageTextureCache.get(key);return a?.canvas.width===w&&a.canvas.height===h;};
+ if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+ if(valid())return;
+ if(typeof Worker==='function'){
+  try{
+   const pixels=await requestStormHazePixels(new Worker('./stage-atlas-worker.js',{type:'module'}),j,signal);
+   if(signal?.aborted)throw Error('Подготовка визуализации отменена');
+   if(valid())return;
+   const a=stageCanvas(c,w,h),g=a.getContext('2d'),im=g.createImageData(w,h);im.data.set(pixels);g.putImageData(im,0,0);
+   const prior=stageTextureCache.get(key);if(prior){stageTextureCache.delete(key);stageTextureBytes-=prior.bytes;}
+   makeStageTextureRoom(bytes);stageTextureCache.set(key,{canvas:a,bytes});stageTextureBytes+=bytes;return;
+  }catch(error){if(signal?.aborted)throw error;}
+ }
+ await prepareGraphicsBuild(buildStormHazeTexture(c,j),signal,yieldFrame);
 }
 // Cache decoded cloud tiles, not individual frame images.
 const stormCloudCache=new WeakMap();
