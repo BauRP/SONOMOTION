@@ -5699,3 +5699,16 @@ assert.equal(await M.requestDarkWatersTexture(worker({kind:'dark-water',bitmap})
 await assert.rejects(M.requestDarkWatersTexture(worker({kind:'wrong',bitmap}),null),/Invalid dark water/);assert.equal(ended,2);assert.equal(closed,1);
 const ctl=new AbortController();const w={postMessage(){ctl.abort();Promise.resolve().then(()=>this.onmessage({data:{kind:'dark-water',bitmap}}));},terminate(){ended++;}};await assert.rejects(M.requestDarkWatersTexture(w,ctl.signal),/отменена/);assert.equal(ended,3);assert.equal(closed,2);
 console.log('Dark water worker lifecycle PASS');}
+
+ // O01/O02/O07: cached Night Drive rows, streamed fire reflection and separate dust motion.
+{const M=await import('../web/engine.js');
+ function hash(x,y,seed){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350]])for(const t of [-2,0,.3,1.8,21600])for(const v of [0,.5,1]){
+  const depth=h*.219,expected=[];for(let j=0;j<45;j++){const q=j/45;expected.push([600-(j+1)*600/45,Math.sin(j*.91)*q*2.5,.23*Math.pow(1-q,1.75)*(.57+.43*hash(j,8,1540)),j,depth/45]);}
+  const actual=[];M.visitNightDriveReflectionRows(depth,(...args)=>actual.push(args));assert.deepEqual(actual,expected);
+  const l={w,h,base:h*.6,amp:h*.4},d={bars:[{flame:v},{flame:0}],start:w*.1,span:w*.8,step:w/48},rows=[];M.visitDigitalFireReflectionRows(l,d,t,(sy0,sy1,y0,y1,x,width,alpha)=>rows.push({sy0,sy1,y0,y1,x,width,alpha}));assert.deepEqual(rows,M.digitalFireReflectionPlan(l,d,t));
+  const dust=[];for(let i=0;i<92;i++){const x=150+778*hash(i,1,3241)+14*Math.sin(t*.18+i*1.3),y=18+((hash(i,2,3242)*550-t*(3+5*hash(i,3,3243)))%550+550)%550,r=.42+Math.pow(hash(i,4,3244),5)*12,dist=Math.hypot((x-540)/330,(y-220)/260),light=Math.exp(-dist*dist*1.4),fade=Math.max(0,Math.min(1,Math.min((y-18)/22,(568-y)/22))),alpha=(.028+.24*light+.14*v*light+.20*(1-v)*light)*(.60+.40*Math.sin(t*.37+i)**2)*fade;dust.push(x,y,r,alpha);}
+  M.withMysticDustMotion(t,{flame:v,flare:1-v},q=>assert.deepEqual(Array.from(q),dust));
+ }
+ M.withMysticDustMotion(1,{flame:.5,flare:.5},d=>{const snap=Array.from(d);M.withMysticDustMotion(2,{flame:0,flare:1},q=>assert.notEqual(q,d));assert.deepEqual(Array.from(d),snap);});assert.throws(()=>M.withMysticDustMotion(0,{flame:0,flare:0},()=>{throw Error('dust test');}),/dust test/);
+}
