@@ -5566,3 +5566,38 @@ let checks=0;function eq(a,b){if(Array.isArray(a)){if(!Array.isArray(b)||a.lengt
 for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350],[1920,1080],[320,240],[1280,720]])for(let j=0;j<18;j++){const t=j===17?21600:j===16?-1:j*.337;const p=prismWaterRows(w,h,t),q=[];M.withPrismWaterRows(w,h,t,r=>q.push({...r}));eq(p,q);eq(p,M.prismWaterRows(w,h,t));const d=darkWatersRows(w,h,t),e=[];M.visitDarkWatersRows(w,h,t,(y,dy,sy,span,offset,f,footprint,alpha)=>e.push({y,dy,sy,span,offset,f,footprint,alpha}));eq(d,e);eq(d,M.darkWatersRows(w,h,t));const l={x:w*.2,y:h*.1,aimX:w*.7,aimY:h*.8,spread:w*.3,power:j===0?0:j/17};for(const v of [0,.3,1])M.withStageDustOptics(l,Math.min(w,h),t,v,a=>eq(a,M.stageDustOptics(l,Math.min(w,h),t,v)));}
 const l={x:10,y:20,aimX:100,aimY:200,spread:70,power:1};M.withStageDustOptics(l,720,1,.9,a=>{const snap=a.map(q=>({...q,core:{...q.core}}));M.withStageDustOptics(l,720,2,.2,b=>{if(a===b)throw Error('nested dust');});eq(a,snap);});try{M.withStageDustOptics(l,720,1,.9,()=>{throw Error('expected');});}catch(e){if(e.message!=='expected')throw e;}M.withStageDustOptics({...l,power:0},720,0,0,a=>eq(a,[]));let first=true;M.withPrismWaterRows(1280,720,0,r=>{if(first){first=false;const snap={...r};M.withPrismWaterRows(720,1280,2,q=>{if(q===r)throw Error('nested prism');});eq(r,snap);}});
 console.log('Water and particle reuse PASS',checks);}
+
+
+// O01/O02: fixed optical geometry and allocation-free reflection traversal.
+{const M=await import('../web/engine.js'),{clamp,lakeLayout}=M,TAU=Math.PI*2;
+function rnd(i){let v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+const cassetteDeskSeed=Array.from({length:12},(_,i)=>[rnd(i+813),rnd(i+502)]);
+const lakeReflectionPlan=Array.from({length:60},(_,i)=>{const f=i/60,g=(i+1)/60;return {f,g,gFactor:.98+.42*g,fFactor:.98+.42*f,phaseA:f*23,phaseB:f*79,phaseC:f*51,shift:.00005+.0017*f,alpha:.94-.18*f};});
+const retroStreakSeed=Array.from({length:16},(_,i)=>[rnd(i+76)]);
+const retroCausticSeed=Array.from({length:24},(_,i)=>[rnd(i+916)]);
+function clubConeMesh(p){const a=clamp(p.drive||0),scale=clamp(p.scale||1,.85,1.15),offset=clamp(p.offset||0,-.04,.04);return Array.from({length:24},(_,i)=>{const f=i*TAU/24,r0=.30*scale,r1=Math.min(.73,.66*scale),dx=Math.cos(f),dy=Math.sin(f);return {x:dx*r0,y:dy*r0+offset,ex:dx*r1,ey:dy*r1+offset*.32,alpha:.045+.13*a*(.45+.55*Math.max(0,-dy))};});}
+function retroHeadlightLensRays(x,y,r,f){const a=clamp(f||0);return Array.from({length:4},(_,i)=>{const angle=(i+.5)*Math.PI/2,span=r*(4+14*a);return {x:x+Math.cos(angle)*r*3,y:y+Math.sin(angle)*r*3,ex:x+Math.cos(angle)*span,ey:y+Math.sin(angle)*span,alpha:.27*a};});}
+function retroRoadReflection(x,y,r,f){const a=clamp(f);return Array.from({length:5},(_,i)=>{const z=(i+1)/5;return {x:x+(18+32*z)*r,y:y+(22+74*z)*r,rx:(14+58*z)*r,ry:(1.4+3.4*z)*r,alpha:a*(.23-.12*z)};});}
+function cassetteDeskGlints(w,h,desk,s,t){const v=clamp(.58*(s.high||0)+.42*(s.mid||0)),out=[];if(!v)return out;for(let i=0;i<12;i++){const phase=t*.73+i*.53,z=.16+.74*cassetteDeskSeed[i][0];out.push({x:w*(.43+.53*cassetteDeskSeed[i][1]) + Math.sin(phase)*w*.025,y:desk+(h-desk)*z,rx:w*(.003+.011*z),ry:Math.min(w,h)*(.0015+.004*z),alpha:v*(.055+.14*Math.pow(.5+.5*Math.sin(phase),3)),warm:i%2===0});}return out;}
+function lakeReflectionRows(w,h,t){const hy=lakeLayout(w,h).hy,d=h-hy,dy=d/60,out=[];for(const p of lakeReflectionPlan){const y=hy+d*p.f,src=hy-d*p.g*p.gFactor,end=hy-d*p.f*p.fFactor,phase=Math.sin(p.phaseA+t*.94)+.23*Math.sin(p.phaseB-t*1.15);out.push({y,dy,src,sh:end-src,shift:w*p.shift*phase,alpha:p.alpha*(.96+.035*Math.sin(p.phaseC+t*.85)**2)});}return out;}
+function retroHeadlightStreaks(x,y,r,f,t){const v=clamp(f||0),out=[];if(!v)return out;for(let i=0;i<16;i++){const z=(i+1)/17,shift=Math.sin(t*2.7+i*1.3)*r*(2+8*z);out.push({x:x+(12+38*z)*r+shift,y:y+(29+91*z)*r,length:r*(3+22*z)*( .35+.65*retroStreakSeed[i][0]),alpha:v*(.13-.085*z)});}return out;}
+function retroRoadCaustics(x,y,r,f,t){const v=clamp(f||0);if(!v)return [];return Array.from({length:24},(_,i)=>{const z=(i+1)/25,yy=Math.max(435,y+12)+z*142*r,xx=x+(14+54*z)*r+(retroCausticSeed[i][0]-.5)*r*(12+70*z)+Math.sin(t*1.45+i*.7)*r*3*z;return {x:xx,y:yy,length:r*(3+17*z),alpha:v*.19*(1-z),width:Math.max(.45,r*(.6+z))};}).filter(p=>p.y<604);}
+function darkWatersReflectionRows(b,t,sourceHeight=238){
+ const n=28,out=[];
+ for(let i=0;i<n;i++){const f=i/n,dy=b.h*.42/n,sh=sourceHeight/n,dx=b.w*(.004+.020*f)*Math.sin(i*.61+t*.83);
+ out.push({sy:i*sh,sh,y:i*dy,dy,dx,alpha:.84*Math.pow(1-f,1.8)});}
+ return out;
+}
+let checked=0;
+function equal(a,b){if(a&&typeof a==='object'){if(!b||typeof b!=='object'||JSON.stringify(Object.keys(a))!==JSON.stringify(Object.keys(b)))throw Error('reflection shape');for(const k of Object.keys(a))equal(a[k],b[k]);return;}if(!Object.is(a,b))throw Error('reflection value '+a+' != '+b);checked++;}
+function visitCheck(old,fn,args,keys){const expected=old(...args),actual=[];fn(...args,(...values)=>actual.push(Object.fromEntries(keys.map((k,i)=>[k,values[i]]))));equal(expected,actual);}
+for(const [w,h] of [[1280,720],[720,1280],[1080,1080],[1080,1350],[1920,1080],[320,240]])for(let j=0;j<24;j++){
+ const t=j===23?21600:j===22?-2:j*.377,v=j===0?0:j===1?1:(j%13)/12,r=j===2?0:j===3?-.2:.1+j*.09,x=400+j*29,y=410+j*7,s={high:v,mid:(j%5)/4},p={drive:v,scale:.75+j*.027,offset:(j-12)*.008},b={w:w*.2,h:h*.16},sh=j===3?1:238;
+ equal(clubConeMesh(p),M.clubConeMesh(p));equal(retroHeadlightLensRays(x,y,r,v),M.retroHeadlightLensRays(x,y,r,v));equal(retroRoadReflection(x,y,r,v),M.retroRoadReflection(x,y,r,v));
+ visitCheck(cassetteDeskGlints,M.visitCassetteDeskGlints,[w,h,h*.7,s,t],['x','y','rx','ry','alpha','warm']);
+ visitCheck(lakeReflectionRows,M.visitLakeReflectionRows,[w,h,t],['y','dy','src','sh','shift','alpha']);
+ visitCheck(retroHeadlightStreaks,M.visitRetroHeadlightStreaks,[x,y,r,v,t],['x','y','length','alpha']);
+ visitCheck(retroRoadCaustics,M.visitRetroRoadCaustics,[x,y,r,v,t],['x','y','length','alpha','width']);
+ visitCheck(darkWatersReflectionRows,M.visitDarkWatersReflectionRows,[b,t,sh],['sy','sh','y','dy','dx','alpha']);
+}
+console.log('O01/O02 optical plan and reflection visitor PASS',checked);}
