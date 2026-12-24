@@ -1334,6 +1334,47 @@ function menExpressedFrame(cache,image,index,frame,faceTime,offset){
   return surface;
  }catch{return image;}
 }
+// Draw only the independent, absolute-time face expression over a packaged
+// neutral pose. No preparation of the other 119 frames is needed.
+const atlasFaceGuides=new WeakMap();
+export function drawWalkMenAtlasFace(c,img,index,frame,faceTime,offset,makeCanvas){
+ const d=MEN[index];if(!d||!img||!Number.isFinite(faceTime))return;
+ const motion=menFaceMotion(faceTime,index,offset);
+ if(motion.blink<=.002&&motion.mouth<=.002&&motion.brow<=.002&&Math.abs(motion.gaze)<=.002&&motion.cheek<=.002&&Math.max(Math.abs(motion.lipCurve??0),motion.lipPress??0)<=.002)return;
+ let guide=atlasFaceGuides.get(img);
+ if(guide===undefined){
+  try{const canvas=makeCanvas(d.width,d.height),g=canvas.getContext('2d');g.drawImage(img,0,0);guide=menFaceGuide(g.getImageData(0,0,d.width,d.height).data,index);}catch{guide=null;}
+  atlasFaceGuides.set(img,guide||null);
+ }
+ if(!guide)return;
+ const p=menPose(d,walkMenFrameTime(frame,index),index),band=menUpperBands(index,p)[0],mesh=menHeadMesh(index,p);
+ if(!mesh||!band||band.y!==0||band.end!==58)return;
+ const scale=244/d.height;
+ c.save();try{
+  c.translate(112,262);c.scale(scale,scale);c.translate(-d.center,-d.height+2);
+  c.transform(1,0,band.shear,band.scaleY,band.xOffset,band.yOffset);
+  c.translate(...mesh.pivot);c.rotate(mesh.angle);c.translate(-mesh.pivot[0],-mesh.pivot[1]);
+  menPaintCheek(c,guide.cheek,motion.cheek);
+  if(!menPaintEyeTexture(c,guide.browTexture,0,0,motion.brow))menPaintBrow(c,guide.brow,motion.brow);
+  if(!menPaintEyeTexture(c,guide.eyeTexture,motion.blink,motion.gaze,0)){menPaintGaze(c,guide.gaze,motion.gaze);menPaintFeature(c,guide.eye,motion.blink,true);}
+  if(!menPaintLips(c,guide.lips,motion.lipCurve??0,motion.lipPress??0))menPaintFeature(c,guide.mouth,motion.mouth,false);
+ }finally{c.restore();}
+}
+export function drawWalkMenRigFace(c,img,index,time,offset,makeCanvas){
+ const d=MEN[index];if(!d||!img||!Number.isFinite(time))return;
+ const motion=menFaceMotion(time,index,offset);
+ if(motion.blink<=.002&&motion.mouth<=.002&&motion.brow<=.002&&Math.abs(motion.gaze)<=.002&&motion.cheek<=.002&&Math.max(Math.abs(motion.lipCurve??0),motion.lipPress??0)<=.002)return;
+ let guide=atlasFaceGuides.get(img);
+ if(guide===undefined){
+  try{const canvas=makeCanvas(d.width,d.height),g=canvas.getContext('2d');g.drawImage(img,0,0);guide=menFaceGuide(g.getImageData(0,0,d.width,d.height).data,index);}catch{guide=null;}
+  atlasFaceGuides.set(img,guide||null);
+ }
+ if(!guide)return;
+ menPaintCheek(c,guide.cheek,motion.cheek);
+ if(!menPaintEyeTexture(c,guide.browTexture,0,0,motion.brow))menPaintBrow(c,guide.brow,motion.brow);
+ if(!menPaintEyeTexture(c,guide.eyeTexture,motion.blink,motion.gaze,0)){menPaintGaze(c,guide.gaze,motion.gaze);menPaintFeature(c,guide.eye,motion.blink,true);}
+ if(!menPaintLips(c,guide.lips,motion.lipCurve??0,motion.lipPress??0))menPaintFeature(c,guide.mouth,motion.mouth,false);
+}
 function walkMenCache(im,index){
  let cache=frameCaches.get(im);
  if(!cache||cache.index!==index){cache={index,frames:new Array(WALK_MEN_PHASES),count:0};frameCaches.set(im,cache);}
@@ -1387,7 +1428,7 @@ export function drawWalkMan(c,im,index,t,x,y,k,dir,alpha,blur,makeCanvas,faceTim
  try{
   const sample=walkMenFrameSample(t,index);if(!sample)return false;
   const cache=walkMenCache(im,index),base=walkMenCachedFrame(im,index,sample.frame,makeCanvas,cache);
-  const image=blur>1.5?base:menExpressedFrame(cache,base,index,sample.frame,faceTime,faceOffset);
+  const image=blur>1.5||faceTime===null?base:menExpressedFrame(cache,base,index,sample.frame,faceTime,faceOffset);
   const unit=180*k/d.height;
   c.save();try{c.translate(x,y);c.scale(-dir,1);c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';c.drawImage(image,0,0,CW,CH,(-CX+sample.dx)*unit,-GROUND*unit,CW*unit,CH*unit);}finally{c.restore()}
   return true;

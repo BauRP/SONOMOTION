@@ -9,7 +9,7 @@ import base64
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from candidate_bundle import PUBLIC_SOURCE_EVIDENCE, PUBLIC_SOURCE_NOTICE
 from windows_payload import DESKTOP_REQUIRED
-from package_inventory import REQUIRED, MANIFEST, STOCK, verify_ffmpeg_provenance, write_inventory, verify_inventory
+from package_inventory import REQUIRED, MANIFEST, STOCK, WALK_RIG_PACKAGED, verify_ffmpeg_provenance, write_inventory, verify_inventory
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, FFMPEG_UPSTREAM, ffmpeg_upstream_identity
 
 
@@ -70,12 +70,29 @@ with tempfile.TemporaryDirectory() as tmp:
     presets.mkdir()
     def stock(preset, scene=None):
         with zipfile.ZipFile(presets / (preset + '.mvpreset'), 'w') as z:
-            z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'name':preset,'scene':scene or STOCK[preset]}))
+            assets = list(WALK_RIG_PACKAGED) if preset == '03-walk' else []
+            z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'name':preset,'scene':scene or STOCK[preset], 'assets':assets}))
+            for asset in assets:
+                z.writestr(asset, b'fixture')
     from make_presets import rows
     assert STOCK == {row[0]: row[2] for row in rows}, 'Installer inventory must match stock generator exactly'
     for preset in STOCK:
         stock(preset)
     original = write_inventory(root)
+    verify_inventory(root)
+    # A valid old Walk archive must not accidentally become the new installer
+    # payload: all eight new articulated sprite sheets are mandatory.
+    walk = presets / '03-walk.mvpreset'
+    complete_walk = walk.read_bytes()
+    with zipfile.ZipFile(walk, 'w') as z:
+        z.writestr('manifest.json', json.dumps({'version':1,'id':'03-walk','name':'Walk','scene':'walk'}))
+    try:
+        write_inventory(root)
+    except ValueError as exc:
+        assert '03-walk' in str(exc)
+    else:
+        raise AssertionError('Certified a Walk package without its new rig')
+    walk.write_bytes(complete_walk)
     verify_inventory(root)
     # Rebuilding a manifest must never certify a missing or damaged launcher dependency.
     for name in DESKTOP_REQUIRED:

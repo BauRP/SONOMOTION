@@ -18,9 +18,11 @@ STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'clu
          '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch',
          '11-paper':'paper','12-prism':'prism','14-lake':'lake','15-christmas':'christmas','16-snow-forest':'snowForest','17-backstage':'backstage','18-electric':'electric','19-dark-waters':'darkWaters','20-white-relief':'whiteRelief','21-amber-tunnel':'amberTunnel','22-silver-orbit':'silverOrbit','23-chrome-dj':'chromeDj','24-turbine-corridor':'turbineCorridor','25-night-drive':'nightDrive','26-moon-drift':'moonDrift','27-midnight-lyrics':'midnightLyrics','28-moonlit-resonance':'moonlitResonance','29-alpine-resonance':'alpineResonance','30-storm-haze':'stormHaze','31-mystic-candle':'mysticCandle','32-blue-rock':'blueRock','33-neon-hex':'neonHex','34-retro-lights':'retroLights','35-sunset-vinyl':'sunsetVinyl','36-crimson-vinyl':'crimsonVinyl','37-cyan-crowd':'cyanCrowd','38-violet-orbit':'violetOrbit','39-santa-beat':'santaBeat','40-digital-floor':'digitalFloor','41-alien-chamber':'alienChamber','42-film-dolls':'filmDolls','43-neon-dance':'neonDance','44-thunder-letters':'thunderLetters','45-beam-title':'beamTitle','46-violet-tree':'violetTree'}
 REQUIRED = DESKTOP_REQUIRED + ('_internal/ffmpeg.exe', '_internal/web/index.html',
-            '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/beam_title.js', '_internal/web/violet_tree.js', '_internal/web/walk_sixth.js', '_internal/web/walk_men.js', '_internal/web/audio-worker.js', '_internal/web/stage-atlas-worker.js',
+            '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/beam_title.js', '_internal/web/violet_tree.js', '_internal/web/walk_sixth.js', '_internal/web/walk_men.js', '_internal/web/walk_rig.js', '_internal/web/walk-rig-data.js', '_internal/web/walk-gait-data.js', '_internal/web/walk-motion-data.js', '_internal/web/audio-worker.js', '_internal/web/stage-atlas-worker.js',
             '_internal/web/export-pipeline.js', '_internal/web/audio-mix.js', '_internal/web/style.css', '_internal/web/sonomotion.png',
             'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'THIRD-PARTY-NOTICES/ffmpeg-provenance.json', 'README.md')
+
+WALK_RIG_PACKAGED = tuple(f'walk-rig-{i}.webp' for i in range(8)) + ('walk-motion-poster.webp',)
 
 
 def verify_notice_references(root):
@@ -124,6 +126,8 @@ def inventory(root):
             manifest = read_preset(p, check_resources=True)
             if manifest['id'] != p.stem or manifest['scene'] != STOCK[p.stem]:
                 raise ValueError('Wrong stock preset identity')
+            if p.stem == '03-walk' and not set(WALK_RIG_PACKAGED) <= set(manifest.get('assets', [])):
+                raise ValueError('Missing continuous Walk rig in stock package')
         except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError, KeyError, TypeError) as exc:
             raise ValueError('Invalid bundled preset: ' + p.name) from exc
     files = []

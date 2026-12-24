@@ -173,6 +173,8 @@ jobs:
       - name: Native rendering and layer regression
         run: |
           node tests/test_render.mjs
+          node tests/test_walk_motion.mjs
+          node tests/test_walk_rig.mjs
           node tests/test_film_dolls.mjs
           node tests/test_stage_pigment.mjs
           node tests/test_layers.mjs

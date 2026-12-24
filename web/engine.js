@@ -1,5 +1,7 @@
+import {walkRigImages,walkRigSpeed,walkRigClock,walkRigScale,walkRigPose,prepareWalkRig,drawWalkRig,walkRigFaceReference} from './walk_rig.js';
+import {WALK_MOTION} from './walk-motion-data.js';
 import {walkSixthReview} from './walk_sixth.js';
-import {walkMenImages,walkMenSpeed,prepareWalkMen,drawWalkMan,drawWalkArticulatedLeg,walkLegArtGuide,drawWalkLegArt} from './walk_men.js';
+import {walkMenImages,walkMenSpeed,prepareWalkMen,drawWalkMan,drawWalkArticulatedLeg,walkLegArtGuide,drawWalkLegArt,menStepProfile,walkMenFrameTime,walkMenFrameSample,drawWalkMenAtlasFace,drawWalkMenRigFace,menFaceMotion,MEN} from './walk_men.js';
 import {createVioletTreeRenderer} from './violet_tree.js';
 import {createBeamTitleRenderer,beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS} from './beam_title.js';
 export {beamTitleLayout,beamTitleSpectrum,beamTitleLight,beamTitlePose,beamTitleColor,BEAM_TITLE_COLORS};
@@ -1354,12 +1356,14 @@ const walkLanes=[
  {depth:2,scale:1.62,y:1.13,dir:-1,offset:.08,kind:5,rate:1.06},
  {depth:1,scale:.86,y:.81,dir:1,offset:.07,kind:6,rate:.98}
 ];
-export function walkTraffic(w,h,t,i,leadScale=walkLayout(w,h).leadScale,unitSpeed=walkUnitSpeed){
+export function walkTraffic(w,h,t,i,leadScale=walkLayout(w,h).leadScale,unitSpeed=walkUnitSpeed,rigKind=-1){
  const lane=walkLanes[i],scale=leadScale*lane.scale,pad=scale*57,gap=w*(lane.depth===2?.51:lane.depth===0?.25:.32),span=w+2*pad+gap,rate=lane.rate*.83;
- const phase=walkFrac(lane.offset+t*unitSpeed*scale*rate/span),x=lane.dir===1?-pad+phase*span:w+pad-phase*span;
+ const phaseTime=t*rate+i*.237;
+ const travel=rigKind>=0?(walkRigClock(rigKind,phaseTime,i)-walkRigClock(rigKind,i*.237,i))*unitSpeed*scale:t*unitSpeed*scale*rate;
+ const phase=walkFrac(lane.offset+travel/span),x=lane.dir===1?-pad+phase*span:w+pad-phase*span;
  // Smooth fade from zero outside the frame to a stable interior visibility.
  const edge=Math.min(x,w-x),fade=walkSmooth((edge+pad*.72)/(pad*.72+w*.21));
- return {...lane,index:i,x,ground:h*lane.y,scale,alpha:fade*[.37,.94,.97][lane.depth],blur:lane.depth===2?Math.min(8,h*.0085):lane.depth===0?.65:0,phaseTime:t*rate+i*.237};
+ return {...lane,index:i,x,ground:h*lane.y,scale,alpha:fade*[.37,.94,.97][lane.depth],blur:lane.depth===2?Math.min(8,h*.0085):lane.depth===0?.65:0,phaseTime};
 }
 // Smooth filled paths with thin hand-drawn outlines, not stick joints.
 function walkShape(c,fill,ink,draw,width=1){
@@ -5047,6 +5051,8 @@ function walkArtCachedCell(c,image,kind,pose){
 export async function prepareWalkActors(c,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
  const check=()=>{if(signal?.aborted)throw new Error('Walk preparation cancelled');};
  check();
+ if(walkRigImages(images)){await prepareWalkRig(images,(w,h)=>stageCanvas(c,w,h),signal);check();return 8;}
+ if(walkMotionImages(images))return prepareWalkMotion(c,images,signal,yieldFrame);
  const men=walkMenImages(images)&&await prepareWalkMen(images,(w,h)=>stageCanvas(c,w,h),signal,yieldFrame);
  check();const sixth=men?null:walkSixthReview(images,(w,h)=>stageCanvas(c,w,h));
  let prepared=men?240:0;
@@ -5266,7 +5272,7 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
  const body=walkArtBodyPlan(t,identity,pose,cell?.measuredSupport,cell?.measuredGround);
  for(const contact of walkArtContactPlan(t,identity)){
   if(contact.alpha<=0)continue;
-  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80)*unit),y+unit*.6);c.scale(1,.15);glow(c,0,0,k*10,'#142d50a0');c.restore();
+  c.save();c.globalAlpha=clamp(shadowAlpha)*.30*contact.alpha;c.translate(x-dir*((contact.x-80)*unit),y+unit*.6);c.scale(1,.15);walkMotionGlow(c,k*10,'#142d50a0');c.restore();
  }
  c.save();try{
   c.globalAlpha*=alpha;if(blur>0)c.filter='blur('+blur+'px)';
@@ -5323,6 +5329,258 @@ function walkGeneratedActor(c,images,x,y,k,t,hero,dir,kind,accent,alpha,blur,sha
   c.drawImage(composed,-112*unit,-262*unit,224*unit,280*unit);
  }finally{c.restore();}
 }
+// Stock gait candidate: one reviewed contact drawing per identity, two
+// original leg textures, fixed bone lengths and a common planted floor.
+// The old independently drawn frames remain available as fallback.
+const walkStockJoints=[
+ walkGapRigs[0][1].j,
+ [[[70,145],[52,189],[32,232]],[[85,145],[108,191],[125,232]]],
+ walkGapRigs[2][1].j,
+ [[[70,145],[52,189],[32,232]],[[85,145],[108,191],[125,232]]],
+ walkGapRigs[4][1].j,walkGapRigs[5][1].j
+];
+const walkStockSourceCache=new WeakMap();
+function walkStockSource(c,images,kind){
+ const image=walkArtImage(images,kind);if(!image)return null;
+ let byKind=walkStockSourceCache.get(image);if(!byKind){byKind=new Map();walkStockSourceCache.set(image,byKind);}
+ if(byKind.has(kind))return byKind.get(kind);
+ const surface=stageCanvas(c,160,260),g=surface.getContext('2d');g.drawImage(image,0,0,160,260,0,0,160,260);
+ const pixels=g.getImageData(0,0,160,260).data,j=walkStockJoints[kind],cut=Math.round((j[0][0][0]+j[1][0][0])/2),ground=walkArtSoles[kind][0][0],legs=[];
+ for(let i=0;i<2;i++){
+  const joints=j[i],ankle=joints[2],left=i?cut:0,right=i?160:cut,y=ankle[1]+(kind===2?-7:2),top=joints[0][1]-8;
+  const rect=(a,b)=>[[left,a],[right,a],[right,b],[left,b]],parts={legMask:rect(top,y+2),shoeMask:rect(y,260)},points=[];
+  for(let yy=y;yy<260;yy++)for(let x=left;x<right;x++)if(pixels[(yy*160+x)*4+3]>=128)points.push([x+.5-ankle[0],yy+.5-ankle[1]]);
+  if(points.length<16)return null;
+  parts.guide=walkLegArtGuide(pixels,160,260,joints,parts.legMask,kind===2||kind===4?14:22);
+  legs.push({joints,points,mask:rect(top,260),parts,lengths:[walkGapDistance(joints[0],joints[1]),walkGapDistance(joints[1],joints[2])]});
+ }
+ const pose=walkArtPose(0,kind),cell=walkArtCachedCell(c,image,kind,pose),source={image,surface,legs,ground,cut,pose,cell,center:(j[0][0][0]+j[1][0][0])/2};
+ byKind.set(kind,source);return source;
+}
+const walkStockTravel=[69,70,60,70,59,68];
+export function walkStockSpeed(kind){return (walkStockTravel[kind]??64)/.62/walkPeriod*walkArtUnit;}
+function walkStockPose(source,kind,time){
+ const phase=walkFrac(time/walkPeriod),step=[menStepProfile(phase),menStepProfile(phase+.5)],scale=walkStockTravel[kind]/64;
+ const targets=step.map((a,i)=>{
+  const leg=source.legs[i],angle=-a.footAngle,sole=walkArtGapSole(leg.points,angle);
+  return {ankle:[source.center+a.x*scale-sole.x,source.ground-a.lift*scale-sole.y],angle,stance:a.stance,lift:a.lift*scale,sole};
+ });
+ const x=.72*Math.sin(4*Math.PI*phase),bounds=targets.map((p,i)=>{
+  const leg=source.legs[i],hip=leg.joints[0],dx=p.ankle[0]-hip[0]-x,reach=leg.lengths[0]+leg.lengths[1]-2;
+  return p.ankle[1]-Math.sqrt(Math.max(1,reach*reach-dx*dx))-hip[1];
+ });
+ const y=(bounds[0]+bounds[1]+Math.hypot(bounds[0]-bounds[1],.8))/2;
+ const legs=targets.map((p,i)=>{
+  const hip=source.legs[i].joints[0],joints=walkArtGapIK(source.legs[i].joints,[hip[0]+x,hip[1]+y],p.ankle);
+  return {...p,joints};
+ });
+ return {phase,x,y,legs};
+}
+function walkStockUpper(source,kind,motion){
+ const {phase,x,y}=motion,headX=x+.55*Math.sin(2*Math.PI*phase),headY=y*.45-1.2*Math.cos(4*Math.PI*phase);
+ const bottom=kind===2||kind===4?168:156,nodes=[[0,headX,headY],[64,headX,headY],[92,x,y*.72],[bottom,x,y]],bands=[];
+ for(let i=1;i<nodes.length;i++){
+  const [a,ax,ay]=nodes[i-1],[b,bx,by]=nodes[i],h=b-a,sh=(bx-ax)/h,sy=(by-ay)/h;
+  bands.push({y:a,h,shear:sh,xOffset:ax-sh*a,scaleY:1+sy,yOffset:ay-sy*a});
+ }
+ const visible=source.cell?.arms,top=77,pivot=source.center,arms=visible?.map((w,i)=>{
+  if(!w)return null;const [wx,wy]=w,dist=Math.abs(wx-pivot),width=i?160-pivot:pivot;
+  if(dist<9||wy<115||wy>157)return null;
+  const a=Math.sin(2*Math.PI*phase+(i?Math.PI:0)),style=[.92,.88,.75,.82,.65,.85][kind],d=Math.min(8,.24*dist)*a*style;
+  return {x:wx,y:wy,elbowY:(top+wy)/2,elbow:d*.38*width/dist,wrist:d*width/dist,elbowV:-.35*Math.abs(a),wristV:-.9*Math.abs(a),gestureWeight:1};
+ });
+ return {bands,arms:arms?.some(Boolean)?{pivot,top,bottom:Math.max(173,bottom),arms,smoothArms:true,weight:1,knots:[top,112,145,173]}:null};
+}
+// Only preparation calls this expensive mesh renderer. Each frame is a
+// single connected silhouette; no full-body crossfade or duplicated shoe.
+export function renderWalkActorArt(c,images,kind,time,faceTime=null,faceOffset=0){
+ if(!Number.isInteger(kind)||kind<0||kind>7)return false;
+ const men=kind>=6?walkMenImages(images):null;
+ c.save();try{
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
+  if(men)return drawWalkMan(c,men[kind-6],kind-6,time,112,262,244/180,-1,1,0,(w,h)=>stageCanvas(c,w,h),faceTime,faceOffset);
+  const source=walkStockSource(c,images,kind);if(!source)return false;
+  const motion=walkStockPose(source,kind,time);if(motion.legs.some(p=>!p.joints))return false;
+  c.save();try{
+   c.translate(32,262-source.ground);
+   for(const i of [1,0]){
+    const leg=source.legs[i],p=motion.legs[i];
+    if(!drawWalkArticulatedLeg(c,source.surface,leg.mask,leg.joints,p.joints,p.angle,leg.parts))return false;
+   }
+  }finally{c.restore();}
+  const {bands,arms}=walkStockUpper(source,kind,motion),cell=source.cell,pose=source.pose;
+  const face=faceTime===null?null:walkArtFacePlan(faceTime,kind,pose,faceOffset);
+  const body={bands};
+  const upper=walkArtBodySurface(c,source.image,pose,body,face,bands,null,arms,cell.eye,cell.brow,cell.forearms,cell.mouth,time,kind,0,null,null,null,null);
+  c.drawImage(upper,0,0);
+  return true;
+ }finally{c.restore();}
+}
+export function walkStockMotionStats(c,images,kind,time){
+ const source=walkStockSource(c,images,kind);if(!source)return null;
+ const p=walkStockPose(source,kind,time);
+ return {phase:p.phase,ground:source.ground,legs:p.legs.map((v,i)=>({joints:v.joints,lengths:source.legs[i].lengths,stance:v.stance,lift:v.lift,sole:[v.ankle[0]+v.sole.x,v.ankle[1]+v.sole.y]})),head:walkStockUpper(source,kind,p).bands[0]};
+}
+// All packaged motion frames are immutable, lossless rasters of the fixed
+// length skeleton. Playback uses one drawImage per actor, no pixel reads,
+// texture mesh, pose allocation or per-frame leg reconstruction.
+export function walkMotionImages(images){
+ const refs=WALK_MOTION.map(p=>images?.[p.name]);
+ const valid=(im,p)=>im?.width===p.w*p.cols&&im?.height===p.h*Math.ceil(p.count/p.cols);
+ if(!refs.every((im,i)=>valid(im,WALK_MOTION[i])))return null;
+ refs.blur=WALK_MOTION.map(p=>p.blur&&valid(images[p.blur.name],{...p,...p.blur})?images[p.blur.name]:null);
+ return refs;
+}
+export function walkMotionSample(kind,time){
+ const p=WALK_MOTION[kind];if(!p||!Number.isFinite(time))return null;
+ let frame,dx;
+ if(kind>=6){const v=walkMenFrameSample(time,kind-6);if(!v)return null;frame=v.frame;dx=v.dx*244/MEN[kind-6].height;}
+ else{const pos=walkFrac(time/walkPeriod)*p.count,nearest=Math.round(pos);frame=nearest%p.count;dx=(pos-nearest)*walkStockTravel[kind]/(.62*p.count);}
+ return {frame,dx,sx:(frame%p.cols)*p.w,sy:Math.floor(frame/p.cols)*p.h,meta:p.frames[frame]??null};
+}
+const walkAtlasFaceSources=new WeakMap(),walkAtlasFaceTiles=new WeakMap();
+function walkAtlasFaceData(c,image,kind){
+ if(!image)return null;
+ let data=walkAtlasFaceSources.get(image);
+ if(data===undefined){
+  try{
+   const src=stageCanvas(c,160,260),g=src.getContext('2d');g.drawImage(image,0,0,160,260,0,0,160,260);const rgba=g.getImageData(0,0,160,260).data,pose={frame:0};
+   data={eye:walkArtEyePatch(rgba,kind,pose),brow:walkArtBrowPatch(rgba,kind,pose),mouth:walkArtMouthPatch(rgba,kind,pose)};
+  }catch{data=null;}
+  walkAtlasFaceSources.set(image,data);
+ }
+ return data;
+}
+function walkPaintAtlasFace(c,image,kind,face){
+ if(!face||!image)return;
+ if(face.close<=.005&&Math.abs(face.motion.look)<=.005&&face.motion.narrow<=.005&&Math.abs(face.brow.lift)<=.005&&Math.abs(face.brow.tilt)<=.005&&Math.abs(face.mouth.curve)<=.005)return;
+ const data=walkAtlasFaceData(c,image,kind);
+ if(!data)return;
+ let tile=walkAtlasFaceTiles.get(c);if(!tile){const surface=stageCanvas(c,walkEyePatchW,walkEyePatchH),g=surface.getContext('2d');tile={surface,g,im:g.createImageData(walkEyePatchW,walkEyePatchH)};walkAtlasFaceTiles.set(c,tile);}
+ const paint=(patch,fn)=>{fn(tile.im.data);tile.g.putImageData(tile.im,0,0);c.drawImage(tile.surface,patch.x,patch.y);};
+ c.save();try{
+  if(data.mouth&&Math.abs(face.mouth.curve)>.005)paint(data.mouth,out=>walkArtMouthPixels(data.mouth,face.mouth,out));
+  if(data.brow&&(Math.abs(face.brow.lift)>.005||Math.abs(face.brow.tilt)>.005))paint(data.brow,out=>walkArtBrowPixels(data.brow,face.brow,out));
+  let blink=false;
+  if(data.eye&&((data.eye.blinkSafe&&face.close>0)||(face.close<1&&(Math.abs(face.motion.look)>.005||face.motion.narrow>.005)))){
+   const weight=1-walkSmooth(face.close);paint(data.eye,out=>walkArtEyePixels(data.eye,{look:face.motion.look*weight,narrow:face.motion.narrow*weight,close:face.close},out));blink=data.eye.blinkSafe&&face.close>0;
+  }
+  if(!blink&&face.close>0){
+   const {x,y,skin,close}=face;c.globalAlpha*=close;c.beginPath();c.ellipse(x+.45,y+1.05,3.05,2.65,0,0,TAU);c.fillStyle='rgb('+skin.join(',')+')';c.fill();c.beginPath();c.moveTo(x-2,y+.15);c.quadraticCurveTo(x+.2,y+1.8,x+2.8,y-.15);c.strokeStyle='rgb('+skin.map(v=>Math.round(v*.32)).join(',')+')';c.lineWidth=.85;c.stroke();
+  }
+ }finally{c.restore();}
+}
+function walkAtlasFace(c,images,kind,meta,time,offset){
+ const face=walkArtFacePlan(time,kind,{frame:0},offset),image=walkArtImage(images,kind);
+ if(!face||!image||!meta)return;
+ const [shear,scaleY,xOffset,yOffset]=meta.head;
+ c.save();try{c.transform(1,0,shear,scaleY,32+xOffset,262-meta.ground+yOffset);walkPaintAtlasFace(c,image,kind,face);}finally{c.restore();}
+}
+const walkMotionFrameCaches=new WeakMap();
+export function releaseWalkMotionImages(images){
+ for(const name of WALK_MOTION.flatMap(p=>p.blur?[p.name,p.blur.name]:[p.name])){
+  const source=images?.[name];if(!source)continue;
+  const frames=walkMotionFrameCaches.get(source);if(!frames)continue;
+  walkMotionFrameCaches.delete(source);
+  for(const frame of frames){if(typeof frame.close==='function')frame.close();else if(frame.getContext){frame.width=1;frame.height=1;}}
+ }
+}
+export async function prepareWalkMotion(c,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
+ const atlas=walkMotionImages(images);if(!atlas)return 0;
+ const check=()=>{if(signal?.aborted)throw Error('Walk preparation cancelled');};
+ check();let count=0;
+ const jobs=atlas.flatMap((image,kind)=>[{image,p:WALK_MOTION[kind],base:true},...(atlas.blur[kind]?[{image:atlas.blur[kind],p:{...WALK_MOTION[kind],...WALK_MOTION[kind].blur},base:false}]:[])]);
+ for(const {image,p,base} of jobs){
+  const existing=walkMotionFrameCaches.get(image);
+  if(existing){if(base)count+=existing.length;continue;}
+  let frames=[];
+  const dispose=()=>{for(const f of frames)f?.close?.();frames=[];};
+  try{
+   if(typeof createImageBitmap==='function'){
+    try{
+     for(let i=0;i<p.count;i+=16){check();const jobs=Array.from({length:Math.min(16,p.count-i)},(_,j)=>{const f=i+j;return createImageBitmap(image,(f%p.cols)*p.w,Math.floor(f/p.cols)*p.h,p.w,p.h);});
+      const result=await Promise.allSettled(jobs);for(const r of result)if(r.status==='fulfilled')frames.push(r.value);
+      const bad=result.find(r=>r.status==='rejected');if(bad)throw bad.reason;check();await yieldFrame();}
+    }catch(e){dispose();check();}
+   }
+   if(frames.length!==p.count){
+    dispose();
+    // CPU/native fallback: read the sheet once, then copy contiguous rows.
+    const sheet=stageCanvas(c,image.width,image.height),g=sheet.getContext('2d');g.drawImage(image,0,0);
+    const pixels=g.getImageData(0,0,image.width,image.height).data,stride=image.width*4;
+    for(let i=0;i<p.count;i++){
+     check();const frame=stageCanvas(c,p.w,p.h),o=frame.getContext('2d'),im=o.createImageData(p.w,p.h);
+     const x=(i%p.cols)*p.w*4,y=Math.floor(i/p.cols)*p.h;
+     for(let row=0;row<p.h;row++){const from=(y+row)*stride+x;im.data.set(pixels.subarray(from,from+p.w*4),row*p.w*4);}
+     o.putImageData(im,0,0);frames.push(frame);
+     if(i%32===31){await yieldFrame();check();}
+    }
+    sheet.width=sheet.height=1;
+   }
+   check();walkMotionFrameCaches.set(image,frames);if(base)count+=frames.length;
+  }catch(e){dispose();throw e;}
+ }
+ for(let kind=0;kind<6;kind++){check();walkAtlasFaceData(c,walkArtImage(images,kind),kind);await yieldFrame();}
+ check();return count;
+}
+function drawWalkMotionActor(c,images,atlas,kind,t,x,y,k,dir,alpha,blur,shadowAlpha,faceTime,faceOffset=0){
+ const p=WALK_MOTION[kind],s=walkMotionSample(kind,t),unit=k*walkArtUnit;if(!s||!p||!atlas[kind]||alpha<=0)return false;
+ if(s.meta)for(const [sx,sy,stance] of s.meta.contacts){
+  if(!stance)continue;c.save();c.globalAlpha=clamp(shadowAlpha)*.22;c.translate(x-dir*(sx-112+s.dx)*unit,y+(sy-262)*unit);c.scale(1,.14);glow(c,0,0,k*10,'#142d50a0');c.restore();
+ }
+ c.save();try{
+  const soft=blur>1.5&&p.blur&&atlas.blur[kind],source=soft||atlas[kind],q=soft?p.blur:p;
+  c.globalAlpha*=alpha;if(blur>1.5&&!soft)c.filter='blur('+blur+'px)';
+  c.translate(x,y);c.scale(-dir*unit,unit);c.translate(-112+s.dx,-262);
+  const frame=walkMotionFrameCaches.get(source)?.[s.frame],dw=q.dw??q.w,dh=q.dh??q.h;
+  if(frame)c.drawImage(frame,q.x,q.y,dw,dh);
+  else c.drawImage(source,(s.frame%p.cols)*q.w,Math.floor(s.frame/p.cols)*q.h,q.w,q.h,q.x,q.y,dw,dh);
+  if(blur<=1.5){
+   if(kind<6)walkAtlasFace(c,images,kind,s.meta,faceTime,faceOffset);
+   else drawWalkMenAtlasFace(c,images[WALK_MEN_ASSETS_LOCAL[kind-6]],kind-6,s.frame,faceTime,faceOffset,(w,h)=>stageCanvas(c,w,h));
+  }
+ }finally{c.restore();}
+ return true;
+}
+const walkRigCanvases=new WeakMap();
+function drawWalkRigActor(c,rig,kind,t,x,y,k,dir,alpha,blur,shadowAlpha,faceTime,offset=0,slot=-1){
+ if(!rig[kind]||alpha<=0)return false;
+ const unit=k*walkArtUnit*walkRigScale(kind),pose=walkRigPose(kind,t,slot);
+ if(!pose||pose.legs.some(v=>!v.knee))return false;
+ for(const f of pose.legs)if(f.stance){
+  c.save();c.globalAlpha=clamp(shadowAlpha)*.18;c.translate(x-dir*f.x*unit,y);c.scale(1,.14);walkMotionGlow(c,k*10,'#142d50a0');c.restore();
+ }
+ const face=kind<6?walkArtFacePlan(faceTime,kind,{frame:0},offset):menFaceMotion(faceTime,kind-6,offset);
+ const pixelScale=Math.hypot(c.getTransform().a,c.getTransform().b)*unit;
+ const paintFace=blur<=1.5&&pixelScale>=.86?(g=>{
+  const source=walkRigFaceReference(rig[kind],kind,(w,h)=>stageCanvas(g,w,h));
+  if(kind<6)walkPaintAtlasFace(g,source,kind,face);
+  else drawWalkMenRigFace(g,source,kind-6,faceTime,offset,(w,h)=>stageCanvas(g,w,h));
+ }):null;
+ // Only the hero is always opaque. A passerby must never switch renderer
+ // when fading in/out: changing raster density or composition mid-step
+ // causes a visible edge jump even when the joints themselves are continuous.
+ if(slot===-1){
+  c.save();try{c.globalAlpha*=alpha;c.translate(x,y);c.scale(-dir*unit,unit);return drawWalkRig(c,rig[kind],kind,t,faceTime,offset,face,pose,paintFace);}finally{c.restore();}
+ }
+ let surfaces=walkRigCanvases.get(c);
+ if(!surfaces){surfaces=new Map();walkRigCanvases.set(c,surfaces);}
+ // Every lane owns one stable surface; no later person overwrites it within
+ // the same frame. The fixed depth, not the current opacity, sets density.
+ let surface=surfaces.get(slot);
+ const far=blur>0&&blur<=1.5,sw=far?112:224,sh=far?140:280;
+ if(!surface||surface.width!==sw||surface.height!==sh){surface=stageCanvas(c,sw,sh);surfaces.set(slot,surface);}
+ const g=surface.getContext('2d'),density=sw/224;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,surface.width,surface.height);g.save();try{
+  g.scale(density,density);g.translate(112,264);
+  if(!drawWalkRig(g,rig[kind],kind,t,faceTime,offset,face,pose,paintFace))return false;
+ }finally{g.restore();}
+ c.save();try{
+  c.globalAlpha*=alpha;if(blur>1.5)c.filter='blur('+blur+'px)';
+  c.translate(x,y);c.scale(-dir*unit,unit);c.drawImage(surface,-112,-264,224,280);
+ }finally{c.restore();}return true;
+}
+const WALK_MEN_ASSETS_LOCAL=['walk-male-1.webp','walk-male-2.webp'];
 const walkLayerSurfaces=new Map();
 export function walkRasterScale(k,density){return Math.min(6.4,Math.max(3.2,Math.ceil(k*density/1.6)*1.6));}
 function streetWalker(c,x,y,k,t,front,dir,variant=0,accent=0,alpha=1,blur=0,steps=null){
@@ -5403,19 +5661,35 @@ export function walkContactEnvelope(p){if(!p.stance)return 0;if(!Number.isFinite
 export function walkFootContacts(steps,x,y,k,dir,alpha=1){return steps.filter(p=>p.stance).map(p=>{const center=p.ankle[0]+(walkSupportCenter(p)-p.ankle[0])*.55;return {x:x+dir*center*k,y:y+Math.max(0,p.ankle[1]+8)*k,r:k*14,alpha:clamp(alpha)*.43*walkContactEnvelope(p)};});}
 export function walkSolePressure(steps,x,y,k,dir,alpha=1){return steps.filter(p=>p.stance).map(p=>{const a=clamp((p.footAngle+.28)/.58),toe=clamp((a-.48)/.52),heel=clamp((.52-a)/.52);return {x:x+dir*walkSupportCenter(p)*k,y:y+k*.8,r:k*(6+3*(1-toe-heel)),alpha:clamp(alpha)*(.28+.22*Math.max(heel,toe))*walkContactEnvelope(p)};});}
 function walkContactInk(c,steps,x,y,k,dir,alpha){for(const q of walkFootContacts(steps,x,y,k,dir,alpha)){if(q.alpha<=0)continue;c.save();c.globalAlpha=q.alpha;c.translate(q.x,q.y);c.scale(1,.12);glow(c,0,0,q.r,'#123b697f');c.restore();}for(const q of walkSolePressure(steps,x,y,k,dir,alpha)){if(q.alpha<=0)continue;c.save();c.globalAlpha=q.alpha;c.translate(q.x,q.y);c.scale(1,.15);glow(c,0,0,q.r,'#142d50c0');c.restore();}}
-function walk(c,w,h,s,t,m,img,p,review=null){
- const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
+const walkStaticBackgrounds=new WeakMap(),walkShadowTiles=new WeakMap();
+function walkMotionGlow(c,r,color){
+ let tiles=walkShadowTiles.get(c);if(!tiles){tiles=new Map();walkShadowTiles.set(c,tiles);}
+ let tile=tiles.get(color);if(!tile){tile=stageCanvas(c,96,96);glow(tile.getContext('2d'),48,48,48,color);tiles.set(color,tile);}
+ c.drawImage(tile,-r,-r,r*2,r*2);
+}
+function walkBackground(c,w,h){
+ const u=Math.min(w,h),cx=w/2;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#4d8dcc'],[.36,'#509ce5'],[.72,'#4485c7'],[1,'#224b76']]));
  const sky=c.createRadialGradient(cx,h*.27,u*.05,cx,h*.33,Math.max(w,h)*.68);
  sky.addColorStop(0,'#65b1ff75');sky.addColorStop(.55,'#458acf12');sky.addColorStop(1,'#17375b75');rect(c,0,0,w,h,sky);
  const floor=grad(c,0,h*.70,0,h,[[0,'#22476e00'],[.65,'#22476e24'],[1,'#102b4b55']]);rect(c,0,h*.70,w,h*.30,floor);
+}
+function walk(c,w,h,s,t,m,img,p,review=null){
+ const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
+ const rig=!review&&p?.id==='03-walk'?walkRigImages(img):null;
+ const atlas=!rig&&!review&&p?.id==='03-walk'?walkMotionImages(img):null,men=!rig&&!review&&p?.id==='03-walk'?walkMenImages(img):null;
+ if(rig||atlas){
+  let b=walkStaticBackgrounds.get(c);
+  if(!b||b.w!==w||b.h!==h){const surface=stageCanvas(c,w,h);walkBackground(surface.getContext('2d'),w,h);b={w,h,surface};walkStaticBackgrounds.set(c,b);}
+  c.drawImage(b.surface,0,0,w,h);
+ }else walkBackground(c,w,h);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
- const men=!review&&p?.id==='03-walk'?walkMenImages(img):null;
- const people=walkLanes.slice(0,men?12:11).map((lane,i)=>{
-  const manIndex=men?(lane.kind===3?0:lane.kind===6?1:-1):-1;
-  if(manIndex>=0)return {...walkTraffic(w,h,t,i,leadScale,walkMenSpeed(manIndex)),manIndex};
+ const shadow=rig||atlas?(r,color)=>walkMotionGlow(c,r,color):(r,color)=>glow(c,0,0,r,color);
+ const people=walkLanes.slice(0,(rig||atlas||men)?12:11).map((lane,i)=>{
+  const manIndex=(rig||atlas||men)?(lane.kind===3?0:lane.kind===6?1:-1):-1;
+  if(manIndex>=0)return {...walkTraffic(w,h,t,i,leadScale,rig?walkRigSpeed(6+manIndex,i):walkMenSpeed(manIndex),rig?6+manIndex:-1),manIndex};
   const selected=review&&lane.kind===3;
-  const a=walkTraffic(w,h,t,i,leadScale,selected?review.unitSpeed:walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed);
+  const a=walkTraffic(w,h,t,i,leadScale,selected?review.unitSpeed:rig?walkRigSpeed(lane.kind,i):atlas?walkStockSpeed(lane.kind):walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed,rig?lane.kind:-1);
   if(!selected)return a;
   const placed=review.place(a,t);
   if(!placed)return walkTraffic(w,h,t,i,leadScale,walkArtImage(img,lane.kind)?walkArtGait(lane.kind).unitSpeed:walkUnitSpeed);
@@ -5423,25 +5697,33 @@ function walk(c,w,h,s,t,m,img,p,review=null){
  }).filter(a=>a.alpha>0);
  const drawActor=(a,accent,alpha,shadowAlpha)=>{
   if(a.reviewActor)review.draw(c,a,alpha,shadowAlpha);
+  else if(rig){
+   // A complete stock rig is the sole renderer for this scene. Never drop
+   // into a mismatched old drawing for one actor or one moment.
+   drawWalkRigActor(c,rig,a.manIndex===undefined?a.kind:6+a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,shadowAlpha,t,a.index*.61,a.index);return;
+  }
+  else if(atlas&&drawWalkMotionActor(c,img,atlas,a.manIndex===undefined?a.kind:6+a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,shadowAlpha,t,a.index*.61))return;
   else if(a.manIndex===undefined||!drawWalkMan(c,men[a.manIndex],a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,(w,h)=>stageCanvas(c,w,h),t,a.index*.61))walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind===6?1:a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
  };
  // Occlusion is determined by ground/depth, never by direction or list order.
  const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i%bands.length]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
-  c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);glow(c,0,0,a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
-  walkDepthShadow(c,a,level,alpha);drawActor(a,level*.3,alpha,alpha);};
+  c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);shadow(a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
+  if(rig||atlas){const q=walkDepthLight(a.depth,level);c.save();c.globalAlpha=walkShadowOpacity(a,level,alpha);c.translate(a.x,a.ground-a.scale*4);c.scale(1,.19);shadow(a.scale*25*q.spread,'#14365a');c.restore();}
+  else walkDepthShadow(c,a,level,alpha);drawActor(a,level*.3,alpha,alpha);};
  const behind=[],ahead=[],foreground=[];
  for(const a of people)(a.depth===2?foreground:a.ground<=ground?behind:ahead).push(a);
  for(const group of [behind,ahead,foreground])group.sort((a,b)=>a.ground-b.ground);
  for(const a of behind)draw(a,a.index);
- c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);glow(c,0,0,leadScale*(35+2*hit),'#193b657f');c.restore();
+ c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);shadow(leadScale*(35+2*hit),'#193b657f');c.restore();
  // Lead faces left and walks in place in the image; the imaginary moving
  // ground preserves the same stance as translating passers-by.
- walkGeneratedActor(c,img,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0,1,t);
+ if(rig)drawWalkRigActor(c,rig,0,t,cx,ground,leadScale,-1,1,0,1,t);
+ else if(!(atlas&&drawWalkMotionActor(c,img,atlas,0,leadTime,cx,ground,leadScale,-1,1,0,1,t)))walkGeneratedActor(c,img,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0,1,t);
  for(const a of ahead)draw(a,a.index);
  for(const a of foreground){
   const alpha=a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,social?.12:.52,.25);
-  c.save();c.globalAlpha=alpha*.29;c.translate(a.x,a.ground+u*.002);c.scale(1,.12);glow(c,0,0,a.scale*33*walkContactShadow(frontBands[a.dir===1?0:1]),'#193d6660');c.restore();
+  c.save();c.globalAlpha=alpha*.29;c.translate(a.x,a.ground+u*.002);c.scale(1,.12);shadow(a.scale*33*walkContactShadow(frontBands[a.dir===1?0:1]),'#193d6660');c.restore();
   drawActor(a,0,alpha,alpha*.6);
  }
  const lyric=walkLyric(m,t),phase=sunsetLyricPhase(m.lyrics,t),fade=phase.timed&&phase.text===lyric?walkSmooth(phase.elapsed/.15)*walkSmooth(phase.remaining/.18):1;
@@ -15931,7 +16213,7 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
   activePhotoOpacity=opacity;
   ctx.setTransform(scaleX,0,0,scaleY,0,0);ctx.clearRect(0,0,baseW,baseH);
   const scene=ownField(scenes,preset.scene)||layers;
-  const review=scene===walk?(options[walkReviewKey]||(preset.id==='03-walk'&&!walkMenImages(images)?walkSixthReview(images,(w,h)=>stageCanvas(ctx,w,h)):null)):null;
+  const review=scene===walk?(options[walkReviewKey]||(preset.id==='03-walk'&&!walkRigImages(images)&&!walkMotionImages(images)&&!walkMenImages(images)?walkSixthReview(images,(w,h)=>stageCanvas(ctx,w,h)):null)):null;
   if(review)scene(ctx,baseW,baseH,adjusted,t,model,images,preset,review);
   else scene(ctx,baseW,baseH,adjusted,t,model,images,preset);
  }finally{

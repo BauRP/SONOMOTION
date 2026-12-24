@@ -1,3 +1,4 @@
+import {WALK_RIG_ASSETS} from '../web/walk_rig.js';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -450,7 +451,7 @@ export async function loadWalkArt(base,preset){
  const short={y:195,knee:null,ankleY:205,ankle:[2,-2]};
  assert.deepEqual(walkArtSwingRows(short,195,260),[195,205,260]);
  assert.deepEqual(walkArtSwingOffset(short,200),[1,-1]);
- assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,[...WALK_ART_ASSETS,...WALK_SIXTH_ASSETS,...WALK_MEN_ASSETS]);
+ assert.equal(preset?.id,'03-walk');assert.deepEqual(preset.assets,[...WALK_ART_ASSETS,...WALK_SIXTH_ASSETS,...WALK_MEN_ASSETS,...WALK_RIG_ASSETS,'walk-motion-poster.webp']);
  // Single-support registration: synthetic known offsets and rejection.
  for(let k=0;k<WALK_ART_ASSETS.length;k++)for(let i=0;i<480;i++){
   const pose=walkArtPose(i*1.12/480,k);if(pose.soles.length!==1)continue;

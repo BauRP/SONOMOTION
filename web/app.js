@@ -1,9 +1,12 @@
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
-import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
+import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
 import {WALK_MEN_ASSETS} from './walk_men.js';
+import {WALK_MOTION_ASSETS,WALK_MOTION} from './walk-motion-data.js';
+import {WALK_RIG_ASSETS,walkRigImages,releaseWalkRig} from './walk_rig.js';
+const WALK_POSTER='walk-motion-poster.webp';
 const $=id=>document.getElementById(id),audio=$('audio'),cv=$('preview'),ctx=cv.getContext('2d',{alpha:false});
 const analysisBlocks=new Map(),analysisPending=new Map(),analysisControllers=new Map();let analysisError=false;
 let audioSession=null,candidateSession=null,preparePending=false,playbackSession=null,playbackPending=false,playbackFailed=false;
@@ -803,6 +806,8 @@ function isVinylStockAsset(p,name){
         p.id==='36-crimson-vinyl'&&p.scene==='crimsonVinyl'&&['crimson-vinyl-record.webp','crimson-vinyl-label.webp','crimson-vinyl-portrait.webp'].includes(name);
 }
 function releaseMedia(obj){
+ releaseWalkMotionImages(obj);
+ releaseWalkRig(Object.fromEntries(Object.entries(obj).filter(([,v])=>v&&!borrowedStockImages.has(v))));
  for(const v of Object.values(obj)){
   if(v instanceof HTMLVideoElement){cancelVideoRefresh(v);v.onseeked=null;v.pause();v.removeAttribute('src');v.load();}
   else if(v instanceof HTMLImageElement&&!borrowedStockImages.has(v))v.removeAttribute('src');
@@ -841,12 +846,13 @@ function loadAssets(p){
  const clear=()=>{if(assetLoad===task)assetLoad=null;};task.promise.then(clear,clear);
  return task.promise;
 }
-function isWalkSixthAsset(p,name){return p.id==='03-walk'&&p.scene==='walk'&&(WALK_SIXTH_ASSETS.includes(name)||WALK_MEN_ASSETS.includes(name));}
+function isWalkSixthAsset(p,name){return p.id==='03-walk'&&p.scene==='walk'&&(WALK_SIXTH_ASSETS.includes(name)||WALK_MEN_ASSETS.includes(name)||WALK_MOTION_ASSETS.includes(name)||WALK_RIG_ASSETS.includes(name)||name===WALK_POSTER);}
 async function loadAssetsOnce(p,signal){
  let obj=Object.create(null),fonts=[];
  try{
   if(p.scene==='stage'){status('Подготовка световых эффектов…');await prepareStageTextures(ctx,signal);if(signal.aborted)throw Error('Выбор визуализации изменён');}
-  for(const name of requiredPresetAssets(p)){
+  const declared=requiredPresetAssets(p),stockWalk=p.id==='03-walk'&&p.scene==='walk';
+  async function loadOne(name){
    if(signal.aborted)throw Error('Выбор визуализации изменён');
    try{
     const src='/asset/'+encodeURIComponent(p.id)+'/'+name.split('/').map(encodeURIComponent).join('/')+'?rev='+encodeURIComponent(p._revision);
@@ -867,14 +873,38 @@ async function loadAssetsOnce(p,signal){
     }
    }catch(e){
     // A missing optional sixth-character layer must not disable the whole stock scene.
-    if(!signal.aborted&&isWalkSixthAsset(p,name)){releaseMedia({[name]:obj[name]});delete obj[name];continue;}
+    if(!signal.aborted&&isWalkSixthAsset(p,name)){releaseMedia({[name]:obj[name]});delete obj[name];return;}
     throw Error('Не удалось загрузить ресурс '+name+': '+e.message);
    }
   }
-  if(p.id==='03-walk'&&p.scene==='walk')for(const group of [WALK_SIXTH_ASSETS,WALK_MEN_ASSETS])if(group.some(name=>!obj[name])){
+  if(stockWalk&&WALK_RIG_ASSETS.every(name=>declared.includes(name))){
+   // Cold selection needs just the eight small anatomical atlases. Start or
+   // reuse the exact-revision preload even if the user clicks immediately.
+   for(const name of WALK_RIG_ASSETS)stockThumbnail(p,name);
+   const loaded=await Promise.allSettled(WALK_RIG_ASSETS.map(loadOne)),bad=loaded.find(r=>r.status==='rejected');
+   if(bad)throw bad.reason;
+   if(!walkRigImages(obj)){
+    for(const name of WALK_RIG_ASSETS){releaseMedia({[name]:obj[name]});delete obj[name];}
+    // A damaged or older custom stock revision still has the original art.
+    for(const name of declared.filter(name=>name!==WALK_POSTER&&!WALK_RIG_ASSETS.includes(name)&&!WALK_MOTION_ASSETS.includes(name)))await loadOne(name);
+   }
+  }else if(stockWalk&&WALK_MOTION.every(v=>declared.includes(v.name))){
+   // The catalogue requests only the tiny poster. Decode bodies in bounded
+   // batches after selection; do not prepare or decode the obsolete rig.
+   const primary=declared.filter(name=>name!==WALK_POSTER&&!WALK_SIXTH_ASSETS.includes(name));
+   for(let i=0;i<primary.length;i+=4){
+    const results=await Promise.allSettled(primary.slice(i,i+4).map(loadOne)),bad=results.find(r=>r.status==='rejected');
+    if(bad)throw bad.reason;
+   }
+   if(!walkMotionImages(obj)){
+    for(const name of WALK_MOTION_ASSETS){releaseMedia({[name]:obj[name]});delete obj[name];}
+    for(const name of declared.filter(name=>WALK_SIXTH_ASSETS.includes(name)))await loadOne(name);
+   }
+  }else for(const name of declared)if(name!==WALK_POSTER||!stockWalk)await loadOne(name);
+  if(stockWalk)for(const group of [WALK_SIXTH_ASSETS,WALK_MEN_ASSETS])if(group.some(name=>!obj[name])){
    for(const name of group){releaseMedia({[name]:obj[name]});delete obj[name];}
   }
-  if(p.id==='03-walk'&&p.scene==='walk')await prepareWalkActors(ctx,obj,signal);
+  if(stockWalk){status('Загрузка…');await prepareWalkActors(ctx,obj,signal);}
   if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
   if(p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'){status('Подготовка графики винила…');await prepareVinylTextures(ctx,p.scene,obj,signal);}
   if(['sunset','cassette','electric','snowForest','darkWaters','moonlitResonance','stormHaze','mysticCandle','alpineResonance','moonDrift','midnightLyrics','nightDrive','digitalFloor'].includes(p.scene)){status('Подготовка графических текстур…');await prepareEnvironmentTextures(ctx,p.scene,obj,signal);}
@@ -1038,7 +1068,7 @@ function pruneStockThumbnails(){
  }
 }
 function stockThumbnail(p,asset){
- if(!isCatalogStockAsset(p,asset)||!p.assets?.includes(asset))return null;
+ if(!(isCatalogStockAsset(p,asset)||(p.id==='03-walk'&&p.scene==='walk'&&WALK_RIG_ASSETS.includes(asset)))||!p.assets?.includes(asset))return null;
  const key=p.id+'/'+asset,old=stockThumbnails.get(key);
  if(old?.revision===p._revision)return old.ready?old.image:null;
  const image=new Image(),entry={revision:p._revision,image,ready:false,settled:false};stockThumbnails.set(key,entry);
@@ -1093,7 +1123,7 @@ const catalogStockAssets=new Map([
  ["45-beam-title", {scene:"beamTitle",assets:new Set(["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png"])}],
  ["46-violet-tree", {scene:"violetTree",assets:new Set(["violet-tree-leaves.png","violet-tree-water.webp","violet-tree-art.webp","violet-tree-roots.webp"])}],
 ]);
-function isCatalogStockAsset(p,asset){const stock=catalogStockAssets.get(p.id);return stock?.scene===p.scene&&stock.assets.has(asset);}
+function isCatalogStockAsset(p,asset){if(p.id==='03-walk'&&p.scene==='walk'&&p.assets?.includes(WALK_POSTER))return asset===WALK_POSTER;const stock=catalogStockAssets.get(p.id);return stock?.scene===p.scene&&stock.assets.has(asset);}
 function buildCatalog(){
  const [tw,th]=currentCatalogDimensions();
  const cat=$('catalog'),flat=$('catalogFlat'),live=new Set(all.map(p=>p.id)),count=$('count');flat.hidden=catalogMode!=='all';if(count.textContent!==String(all.length))count.textContent=String(all.length);
@@ -1104,6 +1134,7 @@ function buildCatalog(){
   const {button,thumb,label}=e,pressed=String(selected?.id===p.id),className='preset'+(pressed==='true'?' selected':'');if(button.className!==className)button.className=className;if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);if(button.disabled!==(exporting||resettingProject))button.disabled=exporting||resettingProject;const localizedName=presetText(p,p.name);if(label.textContent!==localizedName)label.textContent=localizedName;syncPresetAccess(button,p);button.onclick=async()=>{if(exporting||resettingProject||fontPending>0)return;if(isPremiumPreset(p)){requestPremiumPreset(p);return;}if(readyAssets&&selected?.id===p.id&&selected?._revision===p._revision)return;const before=selected?{id:selected.id,revision:selected._revision}:null;await select(p);if(before&&before.id!==p.id&&selected?.id===p.id)recordHistory({action:'selection',before,after:{id:p.id,revision:p._revision}});};
   const grid=catalogMode==='all'?$('catalogFlat'):categoryGrid(p);if(button.parentNode!==grid)grid.append(button);
   const m=model(p),im=sceneImages(p);
+  if(p.id==='03-walk'&&p.scene==='walk'&&WALK_RIG_ASSETS.every(name=>p.assets?.includes(name)))for(const name of WALK_RIG_ASSETS)stockThumbnail(p,name);
   for(const asset of p.assets||[])if(isCatalogStockAsset(p,asset)&&!im[asset]){const photo=stockThumbnail(p,asset);if(photo)im[asset]=photo;}
   // Do not draw expensive procedural fallbacks while real stock images decode.
   // Keep the thumbnail dimensions correct even during an aspect-ratio change.
@@ -1113,7 +1144,11 @@ function buildCatalog(){
   const same=e.key===key&&e.refs.length===refs.length&&refs.every(([k,v],i)=>e.refs[i][0]===k&&e.refs[i][1]===v);
   if(same)continue;
   const s=emptySignal();s.bass=.54;s.mid=.43;s.high=.48;s.energy=.5;s.beat=.35;s.bands=Float32Array.from({length:64},(_,i)=>.15+.46*Math.abs(Math.sin(i*.34))*Math.exp(-i/95));s.wave=Float32Array.from({length:64},(_,i)=>Math.sin(i*.65)*.23);
-  try{render(thumb.getContext('2d'),p,m,s,p.scene==='sunsetVinyl'?3.2:1.4,tw,th,im,{preview:true});button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title=tr('Ошибка миниатюры: ')+err.message;e.key=null;e.refs=[];}
+  try{
+   if(p.id==='03-walk'&&p.scene==='walk'&&p.assets?.includes(WALK_POSTER)&&!walkRigImages(im)&&!walkMotionImages(im)&&im[WALK_POSTER]){
+    const g=thumb.getContext('2d'),poster=im[WALK_POSTER],scale=Math.max(tw/poster.width,th/poster.height),pw=poster.width*scale,ph=poster.height*scale;
+    g.drawImage(poster,(tw-pw)/2,(th-ph)/2,pw,ph);
+   }else render(thumb.getContext('2d'),p,m,s,p.scene==='sunsetVinyl'?3.2:1.4,tw,th,im,{preview:true});button.removeAttribute('title');e.key=key;e.refs=refs;}catch(err){resetFailedCanvas(thumb);button.title=tr('Ошибка миниатюры: ')+err.message;e.key=null;e.refs=[];}
  }
  // Remove empty groups from view and keep their independent expanded state for later refreshes.
  for(const {section,body} of categoryElements.values())section.hidden=catalogMode==='all'||!body.childElementCount;
@@ -1138,7 +1173,7 @@ async function resumeScenePlayback(intent,g){
  if(!ok||!readyAssets||exporting||audio.seeking||analysisError||frameTime!==audio.currentTime)return;
  try{await audio.play()}catch(e){status('Не удалось продолжить воспроизведение: '+e.message+'. Нажмите ▶.',true);}
 }
-async function select(p){if(exporting)return;resetPreviewVideoWaits();cancelPhotoLoads();seekResume=null;cancelPreviewRecovery();if(!audio.paused)selectionResume={data,load:loadGeneration};const resume=selectionResume;if(selected?.id!==p.id||selected?._revision!==p._revision)cancelAssetLoad();let g=++assetGen;if(selected?.id===p.id&&!readyAssets)disposeAssets(p.id);readyAssets=false;if(!audio.paused)audio.pause();selected=p;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);frameTime=-1;ctx.clearRect(0,0,cv.width,cv.height);updateControls();buildCatalog();$('sceneName').textContent=presetText(p,p.name);$('description').textContent=presetText(p,p.description||'');let el=$('fields');el.textContent='';let m=model(p),im=imgs(p);for(let f of p.texts||[]){let l=document.createElement('label');l.className='field';let title=document.createElement('span');title.textContent=f.label;if(stockNames.has(p.id))title.dataset.uiText=f.label;l.append(title);const value=m[f.id]||'',sunsetTitle=p.scene==='sunset'&&f.id==='title',multiline=sunsetTitle||multilineField(f,value),inp=document.createElement(multiline?'textarea':'input');if(f.type==='lyrics'||sunsetTitle){inp.dataset.uiPlaceholder='[00:05.20] Первая строка\n[00:10.00] Вторая строка';inp.maxLength=f.maxLength||30000;}else{if(multiline)inp.className='multiline-text';else inp.type='text';inp.maxLength=f.maxLength||160;}inp.value=value;inp.dataset.field=f.id;inp.oninput=()=>{editText(p,f,inp.value);refreshEditedPreset()};l.append(inp);el.append(l,appearanceControls(p,f,'text'))}for(let f of p.images||[]){let l=document.createElement('div');l.className='field';let title=document.createElement('span');title.textContent=f.label;if(stockNames.has(p.id))title.dataset.uiText=f.label;l.append(title);let row=document.createElement('div');row.className='image-field';let thumb=document.createElement('img');thumb.alt='';thumb.dataset.photoField=f.id;if(im[f.id])thumb.src=im[f.id].src;let input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='img_'+f.id;let choose=document.createElement('button');choose.type='button';choose.className='button secondary';choose.dataset.uiText='Фото';choose.textContent=tr('Фото');choose.dataset.fieldLabel=f.label;choose.dataset.fieldAction='choose';choose.onclick=()=>{if(!input.disabled)input.click()};let photoVersion=0,photoController=null;let remove=document.createElement('button');remove.className='secondary';remove.textContent='×';remove.dataset.uiTitle='Убрать фото';remove.dataset.fieldLabel=f.label;remove.dataset.fieldAction='remove';remove.onclick=()=>{if(exporting)return;photoVersion++;photoController?.abort();input.value='';changePhoto(p,f.id,null);updateControls()};input.onchange=async()=>{let file=input.files[0];if(!file||exporting)return;input.value='';const version=++photoVersion;photoController?.abort();const controller=new AbortController();photoController=controller;const signal=controller.signal,pending={generation:g,controller};photoLoads.add(pending);updateControls();try{if(file.size>30*1024*1024)throw Error('Изображение больше 30 МБ');let i=new Image();i.src=URL.createObjectURL(file);try{await waitAsset(i.decode(),signal,60000)}catch(e){URL.revokeObjectURL(i.src);throw e}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}if(i.naturalWidth*i.naturalHeight>16000000){const ratio=Math.sqrt(16000000/(i.naturalWidth*i.naturalHeight));const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.floor(i.naturalWidth*ratio));scaled.height=Math.max(1,Math.floor(i.naturalHeight*ratio));try{scaled.getContext('2d').drawImage(i,0,0,scaled.width,scaled.height);const b=await waitAsset(new Promise((resolve,reject)=>scaled.toBlob(v=>v?resolve(v):reject(Error('Не удалось уменьшить фото')),'image/png')),signal,60000);const reduced=new Image();reduced.src=URL.createObjectURL(b);try{await waitAsset(reduced.decode(),signal,60000)}catch(e){URL.revokeObjectURL(reduced.src);throw e}URL.revokeObjectURL(i.src);i=reduced;}catch(e){URL.revokeObjectURL(i.src);throw e}finally{scaled.width=1;scaled.height=1;}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}}changePhoto(p,f.id,i)}catch(e){if(g===assetGen&&version===photoVersion)status('Ошибка изображения: '+e.message,true)}finally{photoLoads.delete(pending);if(photoController===controller)photoController=null;if(version===photoVersion)input.value='';updateControls()}};row.append(thumb,choose,remove,input);l.append(row);el.append(l,appearanceControls(p,f,'photo'))}if(!el.children.length)el.textContent='В этом пресете нет редактируемых полей.';localizeFields();draw(true);try{if(p.scene==='thunderLetters')await ensureFont('notoserifdisplay');if(p.scene==='beamTitle')await ensureFont('oswald');await loadAssets(p);if(g===assetGen){readyAssets=true;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);buildCatalog();draw(true);if(resume)await resumeScenePlayback(resume,g)}}catch(e){if(g===assetGen){selectionResume=null;readyAssets=false;status(e.message,true)}}finally{updateControls()}}
+async function select(p){if(exporting)return;resetPreviewVideoWaits();cancelPhotoLoads();seekResume=null;cancelPreviewRecovery();if(!audio.paused)selectionResume={data,load:loadGeneration};const resume=selectionResume;if(selected?.id!==p.id||selected?._revision!==p._revision)cancelAssetLoad();let g=++assetGen;if(selected?.id===p.id&&!readyAssets)disposeAssets(p.id);readyAssets=false;if(!audio.paused)audio.pause();selected=p;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);frameTime=-1;ctx.clearRect(0,0,cv.width,cv.height);if(p.id==='03-walk'&&p.scene==='walk'){const cached=stockThumbnails.get(p.id+'/'+WALK_POSTER);if(cached?.ready&&cached.revision===p._revision){const im=cached.image,r=Math.max(cv.width/im.width,cv.height/im.height),w=im.width*r,h=im.height*r;ctx.drawImage(im,(cv.width-w)/2,(cv.height-h)/2,w,h);}}updateControls();buildCatalog();$('sceneName').textContent=presetText(p,p.name);$('description').textContent=presetText(p,p.description||'');let el=$('fields');el.textContent='';let m=model(p),im=imgs(p);for(let f of p.texts||[]){let l=document.createElement('label');l.className='field';let title=document.createElement('span');title.textContent=f.label;if(stockNames.has(p.id))title.dataset.uiText=f.label;l.append(title);const value=m[f.id]||'',sunsetTitle=p.scene==='sunset'&&f.id==='title',multiline=sunsetTitle||multilineField(f,value),inp=document.createElement(multiline?'textarea':'input');if(f.type==='lyrics'||sunsetTitle){inp.dataset.uiPlaceholder='[00:05.20] Первая строка\n[00:10.00] Вторая строка';inp.maxLength=f.maxLength||30000;}else{if(multiline)inp.className='multiline-text';else inp.type='text';inp.maxLength=f.maxLength||160;}inp.value=value;inp.dataset.field=f.id;inp.oninput=()=>{editText(p,f,inp.value);refreshEditedPreset()};l.append(inp);el.append(l,appearanceControls(p,f,'text'))}for(let f of p.images||[]){let l=document.createElement('div');l.className='field';let title=document.createElement('span');title.textContent=f.label;if(stockNames.has(p.id))title.dataset.uiText=f.label;l.append(title);let row=document.createElement('div');row.className='image-field';let thumb=document.createElement('img');thumb.alt='';thumb.dataset.photoField=f.id;if(im[f.id])thumb.src=im[f.id].src;let input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='img_'+f.id;let choose=document.createElement('button');choose.type='button';choose.className='button secondary';choose.dataset.uiText='Фото';choose.textContent=tr('Фото');choose.dataset.fieldLabel=f.label;choose.dataset.fieldAction='choose';choose.onclick=()=>{if(!input.disabled)input.click()};let photoVersion=0,photoController=null;let remove=document.createElement('button');remove.className='secondary';remove.textContent='×';remove.dataset.uiTitle='Убрать фото';remove.dataset.fieldLabel=f.label;remove.dataset.fieldAction='remove';remove.onclick=()=>{if(exporting)return;photoVersion++;photoController?.abort();input.value='';changePhoto(p,f.id,null);updateControls()};input.onchange=async()=>{let file=input.files[0];if(!file||exporting)return;input.value='';const version=++photoVersion;photoController?.abort();const controller=new AbortController();photoController=controller;const signal=controller.signal,pending={generation:g,controller};photoLoads.add(pending);updateControls();try{if(file.size>30*1024*1024)throw Error('Изображение больше 30 МБ');let i=new Image();i.src=URL.createObjectURL(file);try{await waitAsset(i.decode(),signal,60000)}catch(e){URL.revokeObjectURL(i.src);throw e}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}if(i.naturalWidth*i.naturalHeight>16000000){const ratio=Math.sqrt(16000000/(i.naturalWidth*i.naturalHeight));const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.floor(i.naturalWidth*ratio));scaled.height=Math.max(1,Math.floor(i.naturalHeight*ratio));try{scaled.getContext('2d').drawImage(i,0,0,scaled.width,scaled.height);const b=await waitAsset(new Promise((resolve,reject)=>scaled.toBlob(v=>v?resolve(v):reject(Error('Не удалось уменьшить фото')),'image/png')),signal,60000);const reduced=new Image();reduced.src=URL.createObjectURL(b);try{await waitAsset(reduced.decode(),signal,60000)}catch(e){URL.revokeObjectURL(reduced.src);throw e}URL.revokeObjectURL(i.src);i=reduced;}catch(e){URL.revokeObjectURL(i.src);throw e}finally{scaled.width=1;scaled.height=1;}if(g!==assetGen||exporting||version!==photoVersion){URL.revokeObjectURL(i.src);return}}changePhoto(p,f.id,i)}catch(e){if(g===assetGen&&version===photoVersion)status('Ошибка изображения: '+e.message,true)}finally{photoLoads.delete(pending);if(photoController===controller)photoController=null;if(version===photoVersion)input.value='';updateControls()}};row.append(thumb,choose,remove,input);l.append(row);el.append(l,appearanceControls(p,f,'photo'))}if(!el.children.length)el.textContent='В этом пресете нет редактируемых полей.';localizeFields();draw(true);try{if(p.scene==='thunderLetters')await ensureFont('notoserifdisplay');if(p.scene==='beamTitle')await ensureFont('oswald');await loadAssets(p);if(g===assetGen){readyAssets=true;for(const id of [...assets.keys()])if(id!==p.id)disposeAssets(id);buildCatalog();draw(true);if(resume)await resumeScenePlayback(resume,g)}}catch(e){if(g===assetGen){selectionResume=null;readyAssets=false;status(e.message,true)}}finally{updateControls()}}
 // A burst of manual refreshes during the automatic scan needs at most one forced follow-up.
 let scanTask=null,scanForced=false,forcedScanTask=null;
 function scan(force=false){
