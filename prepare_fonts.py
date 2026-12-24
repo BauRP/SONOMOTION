@@ -1,5 +1,6 @@
 """Build-time only: pinned OFL fonts, each checked against all three alphabets."""
-import json, struct, urllib.request, urllib.parse, time
+import base64, hashlib, json, struct, urllib.request, urllib.parse, urllib.error, time
+from email.utils import parsedate_to_datetime
 from http.client import IncompleteRead
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -33,12 +34,49 @@ def verify_glyphs(data):
     missing=[chr(cp) for cp in REQUIRED if not any(mapped(cp,t) for t in tables)]
     if missing:raise ValueError('Missing glyphs: '+''.join(sorted(missing)))
 MAX_DOWNLOAD=16*1024*1024
+# Every social-motion matrix job needs this exact same font. Keep its
+# upstream bytes and OFL notice in Git so no job races a public CDN limit.
+# Other font resources retain their existing pinned upstream revision.
+VENDOR=WEB.parent/'vendor'/'fonts'
+VENDOR_REVISION='ea38d571f5afd617cab890d5e86377c75ced3e99'
+VENDORED={
+    'ofl/oswald/Oswald[wght].ttf':('oswald.ttf.b64',True,'5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817'),
+    'ofl/oswald/OFL.txt':('oswald-OFL.txt',False,'0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652'),
+}
+def checked_vendor(path,validate):
+    name,encoded,digest=VENDORED[path]
+    raw=(VENDOR/name).read_bytes()
+    data=base64.b64decode(raw.strip(),validate=True) if encoded else raw
+    if not data or len(data)>MAX_DOWNLOAD or hashlib.sha256(data).hexdigest()!=digest:
+        raise ValueError('Vendored font resource does not match pinned source: '+path)
+    validate(data)
+    return data
+
+def retry_delay(exc,attempt):
+    # Respect a CDN rate limit rather than retrying three times in seconds.
+    if not isinstance(exc,urllib.error.HTTPError) or exc.code not in (429,503):
+        return attempt+1
+    delay=30*(2**attempt)
+    retry=exc.headers.get('Retry-After') if exc.headers else None
+    if retry:
+        try:
+            requested=float(retry)
+        except ValueError:
+            try: requested=parsedate_to_datetime(retry).timestamp()-time.time()
+            except (ValueError,TypeError,OverflowError): requested=0
+        delay=max(delay,requested)
+    # Do not retry sooner than requested when a server asks for a long wait.
+    if not delay<=120:
+        raise ValueError('Font server requested a retry outside the build time budget') from exc
+    return delay
 
 def verify_license(data):
     if b'SIL OPEN FONT LICENSE' not in data.upper():
         raise ValueError('Missing OFL notice')
 
 def get(path, validate):
+    if SPEC['revision']==VENDOR_REVISION and path in VENDORED:
+        return checked_vendor(path,validate)
     url='https://raw.githubusercontent.com/google/fonts/'+SPEC['revision']+'/'+urllib.parse.quote(path,safe='/')
     for attempt in range(3):
         try:
@@ -53,7 +91,7 @@ def get(path, validate):
             return data
         except (OSError,IncompleteRead,ValueError,struct.error,StopIteration) as exc:
             if attempt==2: raise ValueError('Could not prepare font resource: '+path) from exc
-            time.sleep(attempt+1)
+            time.sleep(retry_delay(exc,attempt))
 def main(ids=None):
     selected=[f for f in SPEC['fonts'] if not ids or f['id'] in ids]
     if ids and set(ids)!={f['id'] for f in selected}:raise ValueError('Unknown font identifier')

@@ -3,6 +3,7 @@ import io
 import pathlib
 import sys
 import unittest
+from urllib.error import HTTPError
 from http.client import IncompleteRead
 from unittest.mock import patch
 
@@ -21,6 +22,39 @@ class FontDownloadTests(unittest.TestCase):
         with patch.object(fonts.urllib.request,'urlopen',side_effect=responses) as fetch, patch.object(fonts.time,'sleep') as sleep:
             result=fonts.get('ofl/test/OFL.txt',validator)
             return result,fetch.call_count,sleep.call_count
+
+    def test_pinned_oswald_is_offline_and_exact(self):
+        f=next(f for f in fonts.SPEC['fonts'] if f['id']=='oswald')
+        with patch.object(fonts.urllib.request,'urlopen',side_effect=AssertionError('No CDN request for Oswald')) as fetch:
+            self.assertEqual(fonts.get(f['path'],fonts.verify_glyphs)[:4],b'\x00\x01\x00\x00')
+            self.assertIn(b'SIL OPEN FONT LICENSE', fonts.get(f['license'],fonts.verify_license).upper())
+            self.assertEqual(fetch.call_count,0)
+
+    def test_corrupt_vendor_fails_closed(self):
+        import tempfile
+        f=next(f for f in fonts.SPEC['fonts'] if f['id']=='oswald')
+        with tempfile.TemporaryDirectory() as tmp:
+            pathlib.Path(tmp,'oswald.ttf.b64').write_bytes(b'YmFk')
+            with patch.object(fonts,'VENDOR',pathlib.Path(tmp)), patch.object(fonts.urllib.request,'urlopen') as fetch:
+                with self.assertRaisesRegex(ValueError,'does not match pinned source'):
+                    fonts.get(f['path'],fonts.verify_glyphs)
+                fetch.assert_not_called()
+
+    def test_rate_limit_uses_retry_after(self):
+        data=b'SIL OPEN FONT LICENSE'
+        error=HTTPError('https://example.invalid/font',429,'Too Many Requests',{'Retry-After':'45'},None)
+        with patch.object(fonts.urllib.request,'urlopen',side_effect=[error,Response(data)]) as fetch, patch.object(fonts.time,'sleep') as sleep:
+            self.assertEqual(fonts.get('ofl/test/OFL.txt',fonts.verify_license),data)
+            self.assertEqual(fetch.call_count,2)
+            sleep.assert_called_once_with(45)
+
+    def test_long_rate_limit_stops_without_early_retry(self):
+        error=HTTPError('https://example.invalid/font',429,'Too Many Requests',{'Retry-After':'600'},None)
+        with patch.object(fonts.urllib.request,'urlopen',side_effect=error) as fetch, patch.object(fonts.time,'sleep') as sleep:
+            with self.assertRaisesRegex(ValueError,'outside the build time budget'):
+                fonts.get('ofl/test/OFL.txt',fonts.verify_license)
+            fetch.assert_called_once()
+            sleep.assert_not_called()
 
     def test_valid(self):
         data=b'SIL OPEN FONT LICENSE'

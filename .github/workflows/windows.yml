@@ -23,6 +23,7 @@ on:
       - 'make_presets.py'
       - 'prepare_branding.py'
       - 'prepare_fonts.py'
+      - 'vendor/fonts/**'
       - 'collect_notices.py'
       - 'package_inventory.py'
       - 'windows_payload.py'
@@ -75,7 +76,7 @@ jobs:
           common = (
               'tests/raster_snapshot.mjs', 'tests/review_bitmap.mjs', 'tests/test_review_bitmap.mjs', 'web/*.js', 'web/*.webp',
               'web/*.jpg', 'web/*.png', 'web/*.css', 'web/fonts.json',
-              'prepare_fonts.py', 'make_presets.py', 'server.py', 'upload_stream.py',
+              'prepare_fonts.py', 'vendor/fonts/**', 'make_presets.py', 'server.py', 'upload_stream.py',
               'tests/test_server_process.mjs',
               'tests/*asset*.mjs', 'tests/*_art.mjs',
               '.github/workflows/windows.yml',

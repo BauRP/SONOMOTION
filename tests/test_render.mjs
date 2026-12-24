@@ -661,7 +661,12 @@ try {
     assert(aPngLength>1000&&bPngLength>1000,context); assert(!a.equals(b),context+' no audio reaction');
     render(ctx,p,m,loud,sampleTime,w,h,sceneMedia); assert(b.equals(captureFrame(ctx)),context+' non-deterministic');
     if(p.id==='03-walk'){
-      const noHero={...sceneMedia};delete noHero['walk-hero.webp'];render(ctx,p,m,loud,sampleTime,w,h,noHero);assert(!b.equals(captureFrame(ctx)),'Generated colored lead must contribute');
+      // The stock renderer now uses the complete articulated rig, not
+      // the fallback full-character sheet. Hide only its actual lead atlas
+      // while retaining its dimensions so the renderer cannot fall back.
+      const heroRig=sceneMedia['walk-rig-0.webp'];assert(heroRig,'Missing stock lead rig');
+      const noHero={...sceneMedia,'walk-rig-0.webp':new Canvas(heroRig.width,heroRig.height)};
+      render(ctx,p,m,loud,sampleTime,w,h,noHero);assert(!b.equals(captureFrame(ctx)),'Actual articulated colored lead must contribute');
       render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Generated pedestrians must walk in silence');
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Walk preview/export mismatch');
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
