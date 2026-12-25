@@ -47,6 +47,18 @@ with tempfile.TemporaryDirectory() as td:
         assert raw_status('GET','http://[invalid')==400
         assert raw_status('POST','/api/playback/touch?id=missing',token)==200
         assert raw_status('GET','/api/info')==200
+        assert info['previewVolume']==50, 'Fresh install must start at 50%'
+        assert raw_status('POST','/api/preview-volume?volume=70','wrong')==403
+        for value in ('-1','101','50.5','NaN','50&volume=60','50&other=1',''):
+            assert raw_status('POST','/api/preview-volume?volume='+value,token)==400
+        for value in (0,100,63):
+            assert raw_status('POST','/api/preview-volume?volume='+str(value),token)==200
+            with get('/api/info') as r: assert json.load(r)['previewVolume']==value
+            assert json.loads((home/'.preview-volume.json').read_text())==value
+        (home/'.preview-volume.json').write_text('false')
+        with get('/api/info') as r: assert json.load(r)['previewVolume']==50
+        assert raw_status('POST','/api/preview-volume?volume=50',token)==200
+        print('Preview volume: safe default, bounds, token, persistence and corrupt-file fallback PASS')
         # A partial output-folder request cannot hold the export start lock.
         # A separate complete request must succeed while the first is stalled.
         chosen=home/'chosen-output'; chosen.mkdir()

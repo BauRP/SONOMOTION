@@ -1,4 +1,5 @@
 import './test_glitch_bass.mjs';
+import './test_violet_caption.mjs';
 import {startTestServer} from './test_server_process.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';

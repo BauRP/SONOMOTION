@@ -16218,7 +16218,21 @@ function thunderLetters(c,w,h,s,t,m,images={}){
 // Screen7000 renderer is isolated, with the shared typography and canvas helpers.
 const beamTitle=createBeamTitleRenderer({stageCanvas,textClusters,fontEpoch:()=>glitchTitleFontEpoch,textStyle,appearanceFont,withTextField,sceneCaption});
 
-const violetTree=createVioletTreeRenderer({stageCanvas});
+const paintVioletTree=createVioletTreeRenderer({stageCanvas});
+export function violetTreeCaptionBoxes(w,h,both){
+ const u=Math.min(w,h),width=w*.86;
+ return {artist:{x:w*.5,y:h*(both?.905:.94),w:width,h:h*.045,size:u*.030,safeInk:true},
+  track:{x:w*.5,y:h*(both?.953:.94),w:width,h:h*.045,size:u*.024,safeInk:true}};
+}
+function violetTree(c,w,h,s,t,m,images){
+ paintVioletTree(c,w,h,s,t,m,images);
+ // Optional, blank stock captions: preserve the original tree if unused.
+ if(!m.artist&&!m.track)return;
+ const box=violetTreeCaptionBoxes(w,h,!!m.artist&&!!m.track);
+ const caption=[{font:'Arial, sans-serif',weight:'600',color:'#f8eaff',glow:'#451e63',blur:Math.min(w,h)*.006}];
+ styledCaption(c,m,'artist',box.artist,caption);
+ styledCaption(c,m,'track',box.track,caption);
+}
 const scenes={stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
 const renderSignalChannels=['sub','bass','mid','high','energy','onset','beat','rhythm'];
 // Default photos need no per-frame opacity map. Preserve last-field-wins

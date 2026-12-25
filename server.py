@@ -698,6 +698,27 @@ def save_ui_preferences(values):
     return values
 
 
+# The preview slider is a device-local preference, independent of export PCM.
+def load_preview_volume():
+    with UI_PREFERENCES_LOCK:
+        try:
+            path=HOME/'.preview-volume.json'
+            if path.stat().st_size<=1024:
+                value=json.loads(path.read_text(encoding='utf-8'))
+                if type(value) is int and 0<=value<=100:
+                    return value
+        except (OSError,ValueError,TypeError):
+            pass
+        return 50
+
+def save_preview_volume(value):
+    if type(value) is not int or not 0<=value<=100:
+        raise ValueError('Неверная громкость предпросмотра')
+    with UI_PREFERENCES_LOCK:
+        save_preset_preferences(HOME/'.preview-volume.json',value)
+    return value
+
+
 DEFAULT_SHORTCUTS={"play":"Space","back":"ArrowLeft","forward":"ArrowRight","volumeUp":"ArrowUp","volumeDown":"ArrowDown","mute":"KeyM","fullscreen":"F11","exitFullscreen":"Escape","music":"Ctrl+KeyM","export":"Ctrl+KeyE","undo":"Ctrl+KeyZ","redo":"Ctrl+Shift+KeyZ","save":"Ctrl+KeyS","open":"Ctrl+KeyO","new":"Ctrl+KeyN"}
 SHORTCUT_PATTERN=re.compile(r'(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Space|Arrow(?:Up|Down|Left|Right)|Escape|Home|End|PageUp|PageDown|Insert|Delete|Backspace)')
 RESERVED_SHORTCUTS={'Alt+F4','Ctrl+Alt+Delete','Ctrl+Shift+Escape','Ctrl+KeyW','Ctrl+KeyR','Ctrl+F4','F5'}
@@ -1181,7 +1202,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path=='/api/info':
                 if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'advancedPreferences':load_advanced_preferences(),'version':'0.2','fontCatalog':font_catalog()})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'previewVolume':load_preview_volume(),'advancedPreferences':load_advanced_preferences(),'version':'0.2','fontCatalog':font_catalog()})
             if path.startswith('/fonts/'):
                 name=path.removeprefix('/fonts/')
                 if not name.endswith('.ttf') or name[:-4] not in FONT_FILES:return self.send(404,{'error':'Font not found'})
@@ -1282,6 +1303,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path=='/api/advanced-preferences':
                 if q: raise ValueError('Неверные параметры настроек')
                 return self.send(200,save_advanced_preferences(json.loads(self.get_body(8192).decode('utf-8'))))
+            if u.path=='/api/preview-volume':
+                if self.body_length(0) or set(q)!={'volume'} or len(q['volume'])!=1 or not re.fullmatch(r'(?:[0-9]|[1-9][0-9]|100)',q['volume'][0]):
+                    raise ValueError('Неверная громкость предпросмотра')
+                return self.send(200,{'volume':save_preview_volume(int(q['volume'][0]))})
             if u.path=='/api/ui-preferences':
                 if self.body_length(0) or set(q)!={'language','theme'} or any(len(v)!=1 for v in q.values()):
                     raise ValueError('Неверные настройки интерфейса')

@@ -19,7 +19,7 @@ async function waitForGate(promise,label,timeout=60000){
 async function openCategory(page,id){const preset=page.locator('#catalog button[data-id="'+id+'"]');await preset.waitFor({state:'attached'});const section=preset.locator('xpath=ancestor::section[contains(@class,"catalog-category")]');const toggle=section.locator('.category-toggle');if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}
 try{
  const base=await child.ready;
- const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);
+ const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);assert.equal(info.previewVolume,50);
  browser=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -160,8 +160,8 @@ try{
   await premiumPage.locator('#refresh').click();
   await premiumPage.waitForFunction(()=>!document.getElementById('snapshot').disabled,{},{timeout:30000});
   await premiumPage.evaluate(()=>{window.__failProjectAssets=true;});
-  premiumPage.once('dialog',dialog=>dialog.accept());
   await premiumPage.locator('#newProject').click();
+  await premiumPage.locator('#confirmAccept').click();
   await premiumPage.waitForFunction(()=>!document.getElementById('newProject').disabled&&document.getElementById('status').textContent.includes('injected project asset failure'),{},{timeout:30000});
   assert(await premiumPage.locator('#snapshot').isDisabled());
   await premiumPage.evaluate(()=>{window.__failProjectAssets=false;});
@@ -450,6 +450,49 @@ try{
  await page.locator('#volumeButton').click();await page.locator('.preview-title').click();
  assert(!(await page.locator('#volumePopup').isVisible()));
  console.log('Browser: viewport-fit controls, scroll boundaries and vertical preview volume PASS');
+ // Keep the ordinary workflow on its existing page. The isolated UI regression
+ // page uses the real server, stock presets and persistent profile.
+ await page.waitForFunction(async()=> (await (await fetch('/api/info')).json()).previewVolume===100);
+ const uiPage=await browser.newPage({viewport:{width:1300,height:810}});
+ try{
+  await uiPage.goto(base);
+  await uiPage.waitForFunction(()=>!document.getElementById('snapshot').disabled);
+  assert.equal(await uiPage.locator('#audio').evaluate(a=>a.volume),1,'Saved volume restored on a new page');
+  await uiPage.locator('#volumeButton').click();
+  await uiPage.locator('#volumeSlider').focus();await uiPage.keyboard.press('Home');
+  await uiPage.waitForFunction(async()=> (await (await fetch('/api/info')).json()).previewVolume===0);
+  await uiPage.locator('#volumeSlider').evaluate(e=>{e.value='50';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  await uiPage.waitForFunction(async()=> (await (await fetch('/api/info')).json()).previewVolume===50);
+  await uiPage.reload();await uiPage.waitForFunction(()=>!document.getElementById('snapshot').disabled);
+  assert.equal(await uiPage.locator('#audio').evaluate(a=>a.volume),.5);
+  assert.equal(await uiPage.locator('#volumeValue').textContent(),'50%');
+  await uiPage.locator('#catalogAll').click();
+  const scene=async id=>{await uiPage.locator('#catalog button[data-id="'+id+'"]').click();await uiPage.waitForFunction(id=>document.querySelector('#catalog button[data-id="'+id+'"]').getAttribute('aria-pressed')==='true'&&!document.getElementById('snapshot').disabled,id);};
+  const geometry=()=>uiPage.evaluate(()=>Object.fromEntries(['#stage','#preview','.player','.settings','#catalog'].map(id=>{const r=document.querySelector(id).getBoundingClientRect();return [id,[r.x,r.y,r.width,r.height].map(x=>Math.round(x*10)/10)];})));
+  await scene('46-violet-tree');
+  assert.deepEqual(await uiPage.locator('#fields input[data-field]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.field,n.value])),[['artist',''],['track','']]);
+  const original=await geometry();
+  await scene('45-beam-title');assert.deepEqual(await geometry(),original,'Preset switch must not shift the workspace or catalog');
+  await scene('46-violet-tree');assert.deepEqual(await geometry(),original);
+  const cardGeometry=await uiPage.locator('#catalogFlat .preset>span').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));
+  assert(cardGeometry.every(h=>Math.abs(h-cardGeometry[0])<.5),'All card captions reserve the same two lines');
+  assert.deepEqual(await uiPage.locator('#aspect option').allTextContents(),['16:9 · YouTube','9:16 · Shorts','1:1 · Instagram','4:5 · Instagram']);
+  const inset=()=>uiPage.locator('select:visible').evaluateAll(nodes=>nodes.every(n=>{const c=getComputedStyle(n);return c.appearance==='none'&&c.backgroundImage!=='none'&&c.backgroundPosition.includes('12px')&&parseFloat(c.paddingRight)>=30;}));
+  assert(await inset(),'Native chevrons inset in all visible selects');
+  await uiPage.locator('#openSettings').click();assert(await inset(),'Settings chevrons also inset');
+  await uiPage.locator('#closeSettings').click();
+  await uiPage.locator('#fields input[data-field="artist"]').fill('Әнші / Artist');
+  await uiPage.locator('#newProject').click();
+  assert(await uiPage.locator('#confirmDialog').evaluate(d=>{const r=d.getBoundingClientRect();return d.open&&Math.abs(r.x+(r.width/2)-innerWidth/2)<2&&Math.abs(r.y+(r.height/2)-innerHeight/2)<2&&getComputedStyle(d).backgroundColor===getComputedStyle(document.querySelector('#preferences')).backgroundColor;}));
+  assert.equal(await uiPage.locator('#confirmCancel').evaluate(n=>n===document.activeElement),true);
+  await uiPage.locator('#confirmCancel').click();assert.equal(await uiPage.locator('#fields input[data-field="artist"]').inputValue(),'Әнші / Artist');
+  await uiPage.locator('#newProject').click();await uiPage.keyboard.press('Escape');assert.equal(await uiPage.locator('#fields input[data-field="artist"]').inputValue(),'Әнші / Artist');
+  await uiPage.locator('#newProject').click();await uiPage.locator('#confirmAccept').click();
+  await uiPage.waitForFunction(()=>document.getElementById('status').textContent==='Новая работа готова.'&&!document.getElementById('newProject').disabled);
+  await scene('46-violet-tree');assert.equal(await uiPage.locator('#fields input[data-field="artist"]').inputValue(),'');
+ }finally{await uiPage.close();}
+ console.log('Browser: volume persistence including zero, stable catalog/preview, optional tree fields, format labels, inset selects and safe centered confirmation PASS');
+
  // The visible file controls are keyboard-operable buttons, not labels
  // pointing at hidden inputs. Capture the actual native chooser event.
  for(const [selector,key] of [['#chooseMusic','Enter'],['#fields button[aria-label^="Выбрать:"]','Enter']]){
@@ -1237,8 +1280,8 @@ try{
    Blob.prototype.text=function(){if(this.size===13){probe.hit=true;return new Promise((resolve,reject)=>{probe.reject=reject;});}return read.call(this);};
   });
   try{
-   fallbackPage.once('dialog',dialog=>dialog.accept());
    await fallbackPage.locator('#projectFile').setInputFiles({name:'seek-lock.sonoproject',mimeType:'application/octet-stream',buffer:projectFile});
+   await fallbackPage.locator('#confirmAccept').click();
    await fallbackPage.waitForFunction(()=>window.__seekLockProbe.hit&&document.getElementById('seek').disabled,{},{timeout:5000});
    const lockedSeek=await fallbackPage.evaluate(()=>{
     const a=document.getElementById('audio'),before=a.currentTime;
