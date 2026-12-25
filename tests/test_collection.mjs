@@ -27,7 +27,7 @@ try{
    const response=await fetch(base+'/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(n)+'?rev='+encodeURIComponent(p._revision));
    assert(response.ok,n+' HTTP');const bytes=Buffer.from(await response.arrayBuffer());assert(bytes.length>100,n+' empty asset');assets++;totalBytes+=bytes.length;
    const a=await loadImage(bytes);assert(a.width>2&&a.height>2&&a.width<=2048&&a.height<=2048,n+' invalid dimensions');media[n]=a;
-   if(!/-bg\.webp$|-floor\.webp$|-water\.webp$|-poster\.webp$/.test(n)){
+   if(!/-bg\.webp$|-floor\.webp$|-water\.webp$|-portrait\.webp$|-poster\.webp$/.test(n)){
     const c=new Canvas(a.width,a.height),g=c.getContext('2d');g.drawImage(a,0,0);const b=raw(g);let opaque=0,transparent=0,green=0;
     for(let i=0;i<b.length;i+=4){if(b[i+3]>32){opaque++;if(b[i+1]-Math.max(b[i],b[i+2])>95&&b[i+1]>170)green++;}else transparent++;}
     const part=n.slice(e.id.length+1,-5),layout=COLLECTION_TILES[part];
@@ -50,9 +50,11 @@ try{
    assert(delta(a,lows)>.001&&delta(a,mids)>.001&&delta(a,highs)>.001,e.id+' missing frequency response');
    assert.notEqual(digest(lows),digest(mids));assert.notEqual(digest(mids),digest(highs));
    // Independently authored source image must materially contribute to the frame.
-   const missing={...media};delete missing[e.id+'-bg.webp'];assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
+   const missing={...media};delete missing[e.id+'-bg.webp'];if(w<h*.90)delete missing[e.id+'-portrait.webp'];assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
    const without={...media};const primary=e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
    for(const part of e.parts.filter(x=>COLLECTION_TILES[x])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.001,e.id+' '+part+' not actually drawn');}
+   if(w<h*.90&&e.parts.includes('portrait')){const omitted={...media};delete omitted[e.id+'-portrait.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.7,e.id+' portrait art not actually used');}
+   if(e.scene==='neonCoupe'){const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');}
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
    assert(max<4.5,e.id+' abrupt autonomous motion '+max);

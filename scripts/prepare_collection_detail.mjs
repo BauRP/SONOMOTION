@@ -54,3 +54,10 @@ await tiles('dj',range(0,30),'58-dj-deck-controls.webp',6);
 const car=resolve(dir,'exec-554a2884-0496-4e40-8d36-e08c1cd587c1.png'),meta=await sharp(car).metadata(),rx=meta.width/900,ry=meta.height/450;
 const lamp=await cut(car,[Math.round(808*rx),Math.round(370*ry),Math.round(89*rx),Math.round(28*ry)]);
 await sharp(lamp).webp({quality:94,alphaQuality:100}).toFile(resolve(out,'59-neon-coupe-lamp2.webp'));
+// Dedicated vertical scene backgrounds: original generated portrait artwork,
+// not horizontally stretched/cropped scenery. The runtime preserves aspect.
+for(const [id,file] of [
+ ['53-moon-mountains','exec-7ba2d09d-9663-4cb9-b122-024232b6c1c2.png'],
+ ['57-lantern-lake','exec-ecd85545-3261-41fd-897c-06264bcc6514.png']]){
+ await sharp(resolve(dir,file)).resize(900,1600,{fit:'cover',position:'centre'}).webp({quality:87,effort:5}).toFile(resolve(out,id+'-portrait.webp'));
+}
