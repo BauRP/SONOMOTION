@@ -22,7 +22,7 @@ const atlas=[
  [list('clouds',0,14)],[f('p9',8)],[f('p9',9)],[f('p9',10,11)]
 ];
 const floors={62:0,63:1,64:2,67:3,69:4,71:5,76:7,79:6};
-const sources={},only=process.argv[3],bounds=only?JSON.parse(JSON.stringify((await import('../web/expansion_tiles.js')).TILE_BOUNDS)):{};
+const sources={},only=process.argv[3],bounds=JSON.parse(JSON.stringify((await import('../web/expansion_tiles.js')).TILE_BOUNDS));
 for(const [k,[uuid,cols,rows]] of Object.entries(sheets)){
  const file=resolve(dir,'exec-'+uuid+'.png'),{width,height}=await sharp(file).metadata();sources[k]={file,width,height,cols,rows};
 }
@@ -59,7 +59,9 @@ async function pack(id,part,refs){
  await sharp({create:{width,height,channels:4,background:'#00000000'}}).composite(composite).webp({quality:91,alphaQuality:100,effort:5}).toFile(resolve(web,id+'-'+part+'.webp'));bounds[id][part]=rects;
 }
 for(let n=0;n<EXPANSION_SCENES.length;n++){
- const e=EXPANSION_SCENES[n],id=e.id;if(only&&id!==only)continue;bounds[id]={};
+ const e=EXPANSION_SCENES[n],id=e.id;if(only&&id!==only)continue;
+ if(e.scene==='clayLofi'){await import('./prepare_clay.mjs');continue;}
+ bounds[id]={};
  await(await cut('bg'+(1+Math.floor(n/4)),n%4,3)).resize(1120,630,{fit:'cover'}).webp({quality:90,effort:5}).toFile(resolve(web,id+'-bg.webp'));
  if(e.parts.includes('floor'))await(await cut('floor',floors[62+n],3)).resize(920,420,{fit:'cover'}).webp({quality:87,effort:4}).toFile(resolve(web,id+'-floor.webp'));
  await pack(id,'atlas',atlas[n][0]);if(e.parts.includes('fx'))await pack(id,'fx',atlas[n][1]);

@@ -1,0 +1,12 @@
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+const sharp=createRequire(import.meta.url)('sharp');
+const source=id=>sharp(resolve(process.argv[2]||'../generated_images','exec-'+id+'.png'));
+const stage=()=>source('8d28b060-ffaa-460a-9e6c-4c3b4cb30eef');
+const save=(name,input)=>input.webp({quality:93,alphaQuality:99}).toFile('web/62-clay-lofi-'+name+'.webp');
+await save('bg',stage().extract({left:0,top:0,width:1672,height:720}).modulate({hue:55,saturation:.68,brightness:.89}));
+await save('floor',stage().extract({left:0,top:720,width:1672,height:221}));
+await save('sticks',source('d807407a-3536-43a6-a325-3f27358277c4').extract({left:100,top:0,width:1950,height:724}));
+await save('hill',source('172f3520-6b49-4e1f-82e4-fbc5ec2a5ebe').extract({left:6,top:166,width:2163,height:387}).resize(1500));
+const props=()=>source('9fe5a400-eee7-40e1-98c9-b023ab874276');
+await save('atlas',props());
