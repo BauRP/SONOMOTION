@@ -18,7 +18,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs','optics']],
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','cloud4','water','portrait','medium-portrait','moonlight']],
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2','ribbon3','ribbon4','silk-optics']],
- ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','scarf','grass','grass2','cloak','grasses']],
+ ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','portrait','scarf','scarf2','cloak','cloak2','ink-wave','ink-field']],
  ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','logo']],
  ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait']],
  ['58-dj-deck','djDeck','tech','58 · Синий диджей-пульт','58 · Blue DJ deck','58 · Көк диджей пульті',['bg','hero','wheel','wheel2','button','button2','button3','knob','fader','controls']],
@@ -487,6 +487,62 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
   ellipse(c,xx,yy,u*(.0008+.0013*seed(i+120)),u*.0012,'#c5e6ff',op);
  }c.restore();shade(c,w,h,.12);
 }
+// Samurai uses his own original ragged dry-ink stamps, field silhouettes,
+ // and independent cloth. No shared lineBars or generic colored spectrum.
+export const SAMURAI_WAVE_REGIONS=Object.freeze({"marks":[[95,8,168,350],[460,8,66,350],[733,13,196,342],[1096,11,97,345],[1397,7,127,351],[77,383,187,349],[441,374,101,361],[743,376,123,354],[1049,380,184,354],[1423,377,99,351]],"smears":[[16,808,279,80],[343,809,285,82],[668,810,278,79],[989,811,289,78],[1311,817,301,72]]});
+export const SAMURAI_FIELD_REGIONS=Object.freeze({"reeds":[[30,34,308,318],[404,37,268,315],[760,38,290,314],[1122,25,306,327],[41,414,289,300],[393,401,303,313],[760,410,281,304],[1123,403,290,311]],"birds":[[117,838,167,141],[409,875,271,98],[805,884,197,101],[1201,821,161,166]]});
+function groundedInk(c,a,r,x,y,w,h,rot,alpha,flip=false){
+ if(!a||!r||alpha<=0)return;
+ c.save();c.translate(x,y);c.rotate(rot);if(flip)c.scale(-1,1);c.globalAlpha*=alpha;c.drawImage(a,...r,-w*.5,-h,w,h);c.restore();
+}
+function samuraiInk(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.90,B=narrow&&A('portrait')?A('portrait'):A('bg'),P=A('hero'),wave=A('ink-wave'),field=A('ink-field');
+ backdrop(c,B,w,h,'#c9c8c6','#e6e1d9',narrow?.32:w/h<1.35?.09:.50,.50);
+ const ground=h*(narrow?.952:.93),px=w*(narrow?.275:.285),phLimit=narrow?u*1.36:h*.77,[pw,ph]=fit(P,w*(narrow?.66:.46),phLimit);
+ const x0=w*(narrow?.43:.44),x1=w*.965,base=h*(narrow?.655:.65);
+ // Each stamp's pigment texture, bristles, local angle, and amplitude vary.
+ // The mirrored strokes are asymmetric and attached to the same ink baseline.
+ if(wave){
+  for(let i=0;i<8;i++){const f=i/7,x=lerp(x0,x1,f),y=base+u*.004*Math.sin(t*.7+i);inkAsset(c,wave,SAMURAI_WAVE_REGIONS.smears[i%5],x,y,w*(narrow?.083:.106),u*.018,.31+.23*bass,wind(t,i)*.025);}
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],x=lerp(x0,x1,f),crest=.33+.67*Math.sin(PI*f)**.65,y=base+u*(.005*Math.sin(f*40)+.005*wind(t*.6,i)),len=u*(.009+.289*v*crest)*(.73+.38*seed(i+41)),ww=Math.max(1,Math.min((x1-x0)/64*1.57,u*(.008+.014*v))),idx=(i*7+Math.floor(seed(i+60)*10))%10,reg=SAMURAI_WAVE_REGIONS.marks[idx];
+   if(!reg)continue;
+   inkAsset(c,wave,reg,x,y-len*.47,ww,len,.84+.16*v,wind(t*.4,i)*.08+(i%3===0?PI:0));
+   if(v>.018)inkAsset(c,wave,SAMURAI_WAVE_REGIONS.marks[(idx+3)%10],x+u*.0015,y+len*(.18+.065*seed(i+1)),ww*.78,len*(.29+.27*seed(i+6)),.50+.46*v,PI-wind(t*.4,i)*.07);
+  }
+  for(let i=0;i<19;i++){
+   const f=frac(seed(i+81)+t*(.032+.041*seed(i+30))),x=lerp(x0,x1,seed(i+102))+u*.019*Math.sin(t*.61+i),v=L[(i*13)%64],y=base+u*(.11*f+.008)*((i%2)?-1:1),a=Math.sin(PI*f)*v*.42;
+   inkAsset(c,wave,SAMURAI_WAVE_REGIONS.marks[i%10],x,y,u*.0025,u*(.010+.017*seed(i+20)),a,wind(t,i)*.25);
+  }
+ }
+ // Distant migrating birds have individual phase, path and wing artwork.
+ if(field&&SAMURAI_FIELD_REGIONS.birds.length)for(let i=0;i<13;i++){
+  const f=frac(seed(i+8)+t*(.009+.007*seed(i+40))),x=w*(.28+.76*f),y=h*(.17+.18*seed(i+65)) + u*.018*Math.sin(t*.91+i),size=u*(.024+.023*seed(i+25)),a=smooth(0,.09,f)*smooth(1,.87,f)*(.70+.27*seed(i+8));
+  const idx=Math.floor(t*(2.7+.9*seed(i+8))+i*.73)%4;
+  inkAsset(c,field,SAMURAI_FIELD_REGIONS.birds[idx],x,y,size,size*.58,a,wind(t,4+i)*.14);
+ }
+ // Far reed groups and the ground silhouette. Each stalk bends at the root.
+ if(field)for(let i=0;i<25;i++){
+  const f=i/24,x=w*(f+.018*Math.sin(i*1.9)),height=u*(.079+.137*seed(i+10)),y=ground+u*.012*seed(i+40),width=height*(.73+.38*seed(i+28));
+  groundedInk(c,field,SAMURAI_FIELD_REGIONS.reeds[i%8],x,y,width,height,wind(t*.8,i)*.12,.47+.25*seed(i+1),i%2===0);
+ }
+ // Independently billowing cloth components are anchored into the actual
+ // shoulder area. The quiet traveller subtly sways, keeping his feet planted.
+ const tilt=wind(t*.37,3)*.012;
+ if(P){
+  const attachX=px-pw*.06,attachY=ground-ph*.70;
+  flexible(c,A('cloak'),attachX-pw*.33,attachY+ph*.14,pw*.83,ph*.47,t*.71,ph*.021,0,.99);
+  flexible(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.025,2,.96);
+  sprite(c,P,px,ground,pw,ph,tilt,1,.5,1);
+  flexible(c,A('cloak2'),attachX-pw*.26,attachY+ph*.30,pw*.74,ph*.35,t*.69,ph*.018,5,.97);
+  flexible(c,A('scarf2'),attachX-pw*.21,attachY+ph*.01,pw*.57,ph*.17,t*1.05,ph*.018,7,.93);
+ }
+ // Foreground stalks frame the traveller without obscuring the spectrum.
+ if(field)for(let i=0;i<29;i++){
+  const f=i/28,x=w*(f+.019*Math.sin(i*2.1)),weight=.52+.48*Math.abs(f-.5)*2,height=u*(.13+.263*seed(i+8))*weight;
+  groundedInk(c,field,SAMURAI_FIELD_REGIONS.reeds[(i*5)%8],x,h*1.012,height*(.70+.48*seed(i+62)),height,wind(t*1.07,i+32)*.21, .91,i%2===0);
+ }
+}
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -525,10 +581,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'silkEcho':{
   backdrop(c,B,w,h,'#03070d','#070b15');silkOptics(c,A,w,h,t,L,bass,mid,high);break;}
  case 'inkSamurai':{
-  backdrop(c,B,w,h,'#ded7c9','#a9a59d',narrow?.16:.42,.48);const x=w*.32,y=h*(narrow?.86:.91);const P=A('hero'),[pw,ph]=fit(P,w*(narrow?.58:.47),u*.86);
-  sprite(c,A('cloak'),x-pw*.13,y-ph*.52,u*.38,ph*.49,wind(t,9)*.065,.93,.08,.22,true);flexible(c,A('scarf'),x-pw*.35,y-ph*.78,u*.31,u*.22,t,u*.015,2,1);sprite(c,P,x,y,w*(narrow?.58:.47),u*.86,wind(t,4)*.007,1,.5,1);flexible(c,A('scarf'),x-pw*.41,y-ph*.68,u*.32,u*.20,t,u*.021,3,.86);
-  for(let i=0;i<15;i++){const xx=w*(i/14),sz=u*(.105+.18*seed(i+10));if(A('grasses'))tile(c,A('grasses'),i,5,xx,h*1.015,sz,sz,wind(t,i)*.095,1,.5,1,i%2===0);else sprite(c,A(i%2?'grass2':'grass'),xx,h*1.025,sz,sz,wind(t,i)*.095,1,.5,1,i%2===0);}
-  spectrum(c,L,f=>({x:w*(.44+.54*f),y:h*.62,gain:.45+.55*Math.sin(PI*f)}),{core:'#201c1b',halo:0,height:u*.22,mirror:.18,width:u*.003});break;}
+  samuraiInk(c,A,w,h,t,L,bass,mid,high);break;}
  case 'violetHeadphones':{
   backdrop(c,B,w,h,'#080c22','#17102c',.48,.55);const P=A('hero'),x=w*.53,y=h*(narrow?.56:.51),[pw,ph]=fit(P,w*(narrow?1.04:.93),u*.98),angle=wind(t,4)*.008;
   flexible(c,A('hair'),x+pw*.27,y-ph*.035,pw*.64,ph*.58,t,u*.017,2,.87);sprite(c,P,x,y,w*(narrow?1.04:.93),u*.98,angle,1);
