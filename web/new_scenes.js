@@ -12,7 +12,7 @@ const smooth=(a,b,n)=>{const x=clamp((n-a)/(b-a));return x*x*(3-2*x);};
 const FIRST_COLLECTION=Object.freeze([
  ['47-ink-sakura','inkSakura','japan','47 · Сакура тушью','47 · Sakura in ink','47 · Сиялы сакура',['bg','hero','branch','flower','petal','petals','sprigs','ink-art']],
  ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel','light-art']],
- ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail']],
+ ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail','frost-art','forest']],
  ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3']],
  ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks']],
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs']],
@@ -207,6 +207,44 @@ function projectorOptics(c,A,w,h,t,L,bass,high,m,styledCaption){
  styledCaption(c,m,'track',b,[style]);styledCaption(c,m,'artist',{...b,y:h*.918,size:u*.031,h:h*.055},[{...style,weight:400,italic:true}]);
  if(m.track||m.artist){c.save();c.strokeStyle='#ffe7b0';c.globalAlpha=.49;c.lineWidth=Math.max(.7,u*.0013);c.beginPath();c.moveTo(w*.045,h*.957);c.lineTo(w*.30,h*.957);c.stroke();c.restore();}
 }
+export const WOLF_FROST_REGIONS=Object.freeze({
+ spikes:[[21,14,180,660],[210,14,182,660],[402,14,184,660],[595,14,184,660],[787,14,184,660],[979,14,184,660],[1170,14,184,660],[1358,14,178,660]],
+ mist:[[0,702,390,318],[404,702,365,318],[782,702,369,318],[1166,702,370,318]]
+});
+function wolfFrost(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),F=A('frost-art'),forest=A('forest'),[pw,ph]=fit(P,w*(narrow?1.30:.98),h*(narrow?.98:1.06)),x=w*(narrow?.32:.48),y=h*(narrow?.52:.555),left=x-pw*.5,top=y-ph*.5,q=wind(t,4)*u*.014;
+ // The whole skull tilts slowly as the lower neck stays anchored. Fine mane
+ // slices bend independently, without deforming the skull into a generic zoom.
+ flexible(c,A('detail'),left+pw*.30,top+ph*.43,pw*.66,ph*.75,t,u*.024,4,.67);
+ const angle=wind(t,2)*.023+mid*.007;
+ if(P){
+  const [iw,ih]=dims(P),N=24,disp=f=>q*(1-smooth(.3,.95,f));
+  c.save();c.translate(x,y+ph*.30);c.rotate(angle);c.translate(-x,-y-ph*.30);
+  for(let i=0;i<N;i++){const f=i/N,g=(i+1)/N,py=top+ph*f,dy=ph/N,sy=ih*f,sh=Math.min(ih-sy,ih/N+.25),d0=disp(f),d1=disp(g);c.save();c.transform(1,0,(d1-d0)/dy,1,left+d0,py);c.drawImage(P,0,sy,iw,sh,0,0,pw,dy+.5);c.restore();}
+  // Eye glow follows the actual original eye position under the same head transform.
+  const ey=top+ph*(357/1024),ex=left+pw*(1218/1536)+disp(357/1024),blink= Math.max(0,1-Math.abs(frac((t+.8)/5.8)-.48)/.022);
+  glow(c,ex,ey,u*.048,'#5fc9ff92',(.68+.31*high)*(1-blink));
+  if(blink>.01){c.save();c.globalAlpha=blink;c.beginPath();c.ellipse(ex,ey,pw*.016,ph*.009,-.17,0,TAU);c.clip();c.drawImage(P,iw*.757,ih*.315,iw*.039,ih*.026,ex-pw*.026,ey-ph*.014,pw*.052,ph*.028);c.restore();}
+  c.restore();
+ }
+ if(F){
+  // Individual tapered ice filaments trace the curve of the animal's mane.
+  // Vary orientation, width, mirrored roots and bloom by frequency, not colour.
+  const base=f=>h*(narrow?.65:.72)-u*.12*Math.sin(PI*f)+u*.060*f*f;
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],xx=w*(.045+(narrow?.68:.64)*f),yy=base(f),env=.38+.62*Math.sin(PI*f)**.62,r=WOLF_FROST_REGIONS.spikes[(i*5+Math.floor(seed(i+18)*8))%8],ht=u*(.007+.26*v*env),wd=u*(.010+.027*v)*(.72+.28*seed(i+27)),rot=(f-.46)*.15;
+   c.save();c.translate(xx,yy);c.rotate(rot);c.globalAlpha=.20+.80*v;c.drawImage(F,...r,-wd*.5,-ht+u*.004,wd,ht);
+   c.globalAlpha=.06+.67*v*smooth(.23,.92,f);c.scale(1,-1);const down=ht*(.18+.69*f);c.drawImage(F,...r,-wd*.39,-down+u*.004,wd*.78,down);c.restore();if(i%3===0)glow(c,xx,yy,u*.046,'#72caff55',.17+.48*v);
+  }
+  // Independent wind-borne frost, low fog and small breath wisps at the muzzle.
+  for(let i=0;i<11;i++){const p=frac(seed(i+18)+t*(.04+.035*seed(i+31))),xx=w*(-.15+1.3*p),yy=h*((narrow?.73:.80)+.08*seed(i+123))+Math.sin(t*.37+i)*u*.035,sz=u*(.31+.38*seed(i+67));inkAsset(c,F,WOLF_FROST_REGIONS.mist[i%4],xx,yy,sz,sz*.32,Math.sin(PI*p)*(.22+.18*bass),wind(t,i)*.08);}
+  for(let i=0;i<4;i++){const p=frac(seed(i+8)+t*.19),xx=left+pw*.96+u*(.02+.15*p),yy=top+ph*.53+u*.028*p,sz=u*(.045+.10*p);inkAsset(c,F,WOLF_FROST_REGIONS.mist[i],xx,yy,sz,sz*.42,Math.sin(PI*p)*.28,0);}
+  c.restore();
+ }
+ if(forest){c.save();c.globalAlpha=.96;c.drawImage(forest,0,h*(narrow?.68:.66),w,h*(narrow?.32:.34));c.restore();}
+ dust(c,t,w,h,{count:57,color:'#a9defb',speed:.024,top:.21,bottom:.85,alpha:.26});shade(c,w,h,.15);
+}
 function sakuraBranches(c,A,w,h,u,t){
  const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
  sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
@@ -240,8 +278,8 @@ export function createCollectionRenderers({styledCaption}){
   backdrop(c,B,w,h,'#0a0807','#211307',.45,.5);
   projectorOptics(c,A,w,h,t,L,bass,high,m,styledCaption);break;}
  case 'moonWolf':{
-  backdrop(c,B,w,h,'#07111d','#02060f',.55,.38);const x=w*(narrow?.49:.48),y=h*(narrow?.54:.45);flexible(c,A('detail'),x-w*.25,y+u*.04,u*.43,u*.30,t,u*.009,2,.44);profile(c,A('hero'),x,y,Math.min(w*(narrow?.95:.88),u*1.40),u*.88,t,u*.019,2);glow(c,w*.64,h*.39,u*.13,'#3dbbf237',.55+.35*mid);
-  dust(c,t,w,h,{count:55,color:'#bedffd',speed:.015,top:.15,bottom:.75,alpha:.22});spectrum(c,L,f=>({x:w*(.08+.84*f),y:h*((narrow?.66:.77)-.044*Math.sin(PI*f)),gain:.54+.46*Math.sin(PI*f)}),{...cold,height:u*.19,mirror:.1});shade(c,w,h,.30);break;}
+  backdrop(c,B,w,h,'#07111d','#02060f',w/h<1.50?.99:.50,.33);
+  wolfFrost(c,A,w,h,t,L,bass,mid,high);break;}
  case 'iceDragon':{
   backdrop(c,B,w,h,'#040b11','#030608');const x=w*(narrow?.50:.52),y=h*.47;for(let i=0;i<3;i++){flexible(c,A(['detail','detail2','detail3'][i]),w*(.19+.28*i),h*(.39+.15*i),u*.69,u*.48,t+i*.5,u*.032,i,.26+.09*high);}
   profile(c,A('hero'),x,y,Math.min(w*(narrow?.94:.95),u*1.56),u*.90,t,u*.028,3);
