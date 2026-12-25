@@ -5,7 +5,7 @@ const PI=Math.PI,TAU=2*PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b
 export const EXPANSION_SCENES=Object.freeze([
  ['62-clay-lofi','clayLofi','retro','62 · Уютный лоу-фай','62 · Cozy lo-fi','62 · Жайлы лоу-фай',['bg','floor','atlas','fx','sticks','hill']],
  ['63-neon-wanderer','neonWanderer','neon','63 · Неоновый странник','63 · Neon wanderer','63 · Неон саяхатшысы',['bg','facade','floor','atlas','gate','coat','looks','tubes']],
- ['64-sakura-night','sakuraNight','japan','64 · Лунная сакура','64 · Moonlit sakura','64 · Айлы сакура',['bg','floor','atlas','fx']],
+ ['64-sakura-night','sakuraNight','japan','64 · Лунная сакура','64 · Moonlit sakura','64 · Айлы сакура',['bg','floor','atlas','fx','trunk','moon-rays']],
  ['65-amber-turntable','amberTurntable','retro','65 · Янтарный винил','65 · Amber vinyl','65 · Кәріптас винилі',['bg','atlas']],
  ['66-blue-speaker','blueSpeaker','tech','66 · Синий бас','66 · Blue bass','66 · Көк бас',['bg','atlas','fx']],
  ['67-monochrome-rain','monochromeRain','retro','67 · Чёрно-белый дождь','67 · Monochrome rain','67 · Ақ-қара жаңбыр',['bg','facade','floor','atlas']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5},'65-amber-turntable':{atlas:3},'66-blue-speaker':{atlas:8,fx:5},'67-monochrome-rain':{atlas:4,facade:2},'68-amber-owl':{atlas:6},'69-pigment-tide':{atlas:3},'70-smoke-circle':{atlas:1,fx:30},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3},'66-blue-speaker':{atlas:8,fx:5},'67-monochrome-rain':{atlas:4,facade:2},'68-amber-owl':{atlas:6},'69-pigment-tide':{atlas:3},'70-smoke-circle':{atlas:1,fx:30},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -205,11 +205,61 @@ export function createExpansionRenderers({styledCaption}={}){
   glow(c,cx,h-height*.644,width*.29,'#ff00c4',.08+.14*beat);
   c.restore();break;}
  case 'sakuraNight':{
-  water(c,bg,w,h,t,.66,bass);renderedFloor(c,A('floor'),w,h,t,.66,bass);ripples(c,w,h,t,.66,'#ffaddd',.38);
-  D('atlas',0,w*.015,h*.665,Math.min(w*.85,u*1.02),u*.91,wind(t,0)*.020,1,.12,1);
-  for(let i=1;i<6;i++){const x=w*(.05+(i-1)*.095),y=h*(.12+.065*Math.sin(i*1.24));D('atlas',i,x,y,u*.31,u*.27,.04+wind(t,i)*.055,1,.10,.56,i%2===0);}
-  straight(c,L,w*.03,w*.97,h*.67,u*.23,'#ffb4e8',wd);slicedReflection(c,L,w*.03,w*.97,h*.678,u*.12,'#ff72cb',wd);
-  for(let j=0;j<30;j++){const p=frac(seed(j+37)+t*(.050+.035*seed(j+9))),x=w*(.06+.86*seed(j+18))+Math.sin(p*TAU+j)*u*.085,y=h*(.10+.60*p),a=smooth(0,.08,p)*(1-smooth(.83,1,p)),sz=u*(.014+.030*seed(j+4));D('fx',j%5,x,y,sz,sz,wind(t,j)*1.8+p*3,a);if(p>.85){const q=(p-.85)/.15;c.save();c.strokeStyle='#ffc1e3';c.globalAlpha=.35*(1-q);c.lineWidth=.8;c.beginPath();c.ellipse(x,h*.66,u*.045*q,u*.009*q,0,0,TAU);c.stroke();c.restore();}}
+  const horizon=h*.712,waterPlate=A('floor');
+  if(bg){
+   const [iw,ih]=dim(bg),srcW=Math.min(iw,ih*w/horizon),srcH=srcW*horizon/w;
+   c.drawImage(bg,(iw-srcW)*.862,(ih-srcH)*.19,srcW,srcH,0,0,w,horizon+1);
+  }
+  // The lake plate begins below the baked shoreline; use its water only.
+  if(waterPlate){
+   const [iw,ih]=dim(waterPlate);
+   for(let j=0;j<36;j++){
+    const f=j/36,dy=(h-horizon)/36,dx=u*(.003+.014*f)*Math.sin(2*t+f*29)*(1+bass*.3);
+    c.drawImage(waterPlate,0,ih*(.337+.66*f),iw,ih*.66/36,dx-u*.022,horizon+j*dy,w+u*.044,dy+.8);
+   }
+  }
+  glow(c,w*.56,horizon,u*.52,'#ff59ce',.17+mid*.18);
+  const light=A('moon-rays'),gap=w*.805/48;
+  if(light)for(let i=0;i<48;i++){
+   const x=w*.151+gap*i,b0=Math.floor(i*64/48),b1=Math.floor((i+1)*64/48);
+   const lv=Math.max(...L.slice(b0,b1)),gain=.4+.6*Math.sin(PI*i/48);
+   const height=u*(.013+lv*gain*(.147+.21*seed(i+21)**2));
+   const bw=gap*(.65+.46*lv);
+   D('moon-rays',i%10,x,horizon,bw,height,0,.8+.2*lv,.5,1,false,true);
+   D('moon-rays',i%10,x,horizon,bw*.47,height*.96,0,.95*lv,.5,1,false,true);
+   glow(c,x,horizon-u*.024,gap*2.4,'#ff8add',.11+.33*lv);
+   // Break the mirror image into independently displaced ribbons of light.
+   for(let k=0;k<9;k++){
+    const f=(k+.62*seed(i+k*7))/9,dx=(1+2*f)*Math.sin(t*2.3+f*21+i*.28);
+    const dy=(h-horizon)*(.12+.79*lv)*gain;
+    ellipse(c,x+dx*u*.003,horizon+f*dy,gap*(.28+.78*seed(i+k)),u*(.002+.005*seed(9*i+k)),'#ffb5e8',(.16+.82*lv)*(1-f));
+   }
+  }
+  ripples(c,w,h,t,.712,'#ffade1',.47);
+  const tw=w*(narrow?.788:.7),th=h*.825,tx=-tw*.042,ty=h*.795;
+  D('trunk',0,tx,ty,tw,th,0,1,0,1,false,true);
+  const joints=[[.16,.32,-.48],[.36,.15,-.40],[.39,.32,.31],[.174,.326,.41],[.6,.21,-.10]];
+  for(let j=0;j<5;j++){
+   const [x,y,a]=joints[j],sway=wind(t*(.58+.12*j),j)*.091;
+   c.save();c.translate(tx+tw*x,ty-th+y*th);c.rotate(a+sway);
+   c.globalAlpha=.94;
+   D('atlas',j+1,0,0,tw*.262,th*.18,0,1,j===2||j===4?.91:.09,j===1?.09:j===4?.93:.53,false);
+   c.restore();
+  }
+  for(let j=0;j<45;j++){
+   const p=frac(seed(j+37)+t*(.063+.067*seed(j+9))),f=Math.min(1,p/.78),q=Math.max(0,(p-.78)/.22);
+   const start=w*(.038+.46*seed(j+18)),end=start+w*(.071+.37*seed(j+94));
+   const level=h*(.753+.226*seed(j+23));
+   const x=lerp(start,end,f)+u*.068*Math.sin(f*TAU+j)*Math.sin(PI*f);
+   const y=lerp(h*(.055+.246*seed(j+2)),level,f**1.19);
+   const size=u*(.012+.048*seed(j+4)**4);
+   D('fx',j%5,x+q*u*.019,y,size,size*(1-.78*smooth(.96,1,f)),wind(t,j)*1.55*(1-f)+f*PI,smooth(0,.065,p)*(1-smooth(.13,.91,q)));
+   if(q>0)for(const delay of [0,.24]){
+    const v=(q-delay)/(1-delay);if(v<=0)continue;
+    c.save();c.strokeStyle='#ffd0f2';c.globalAlpha=.75*(1-v)**2;c.lineWidth=u*.0019;
+    c.beginPath();c.ellipse(end,level,u*.082*v,u*.015*v,0,0,TAU);c.stroke();c.restore();
+   }
+  }
   break;}
  case 'amberTurntable':turntable(c,im,id,w,h,t,L,bass);break;
  case 'blueSpeaker':{
