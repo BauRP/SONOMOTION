@@ -110,7 +110,7 @@ COLLECTION_ASSETS = {
     'neonWanderer': ['63-neon-wanderer-bg.webp', '63-neon-wanderer-facade.webp', '63-neon-wanderer-floor.webp', '63-neon-wanderer-atlas.webp', '63-neon-wanderer-gate.webp', '63-neon-wanderer-coat.webp', '63-neon-wanderer-looks.webp', '63-neon-wanderer-tubes.webp', '63-neon-wanderer-poster.webp'],
     'sakuraNight': ['64-sakura-night-bg.webp', '64-sakura-night-floor.webp', '64-sakura-night-atlas.webp', '64-sakura-night-fx.webp', '64-sakura-night-trunk.webp', '64-sakura-night-moon-rays.webp', '64-sakura-night-poster.webp'],
     'amberTurntable': ['65-amber-turntable-bg.webp', '65-amber-turntable-atlas.webp', '65-amber-turntable-record.webp', '65-amber-turntable-fire.webp', '65-amber-turntable-poster.webp'],
-    'blueSpeaker': ['66-blue-speaker-bg.webp', '66-blue-speaker-atlas.webp', '66-blue-speaker-fx.webp', '66-blue-speaker-poster.webp'],
+    'blueSpeaker': ['66-blue-speaker-bg.webp', '66-blue-speaker-atlas.webp', '66-blue-speaker-fx.webp', '66-blue-speaker-vapour.webp', '66-blue-speaker-shards.webp', '66-blue-speaker-plasma.webp', '66-blue-speaker-rays.webp', '66-blue-speaker-poster.webp'],
     'monochromeRain': ['67-monochrome-rain-bg.webp', '67-monochrome-rain-facade.webp', '67-monochrome-rain-floor.webp', '67-monochrome-rain-atlas.webp', '67-monochrome-rain-poster.webp'],
     'amberOwl': ['68-amber-owl-bg.webp', '68-amber-owl-atlas.webp', '68-amber-owl-poster.webp'],
     'pigmentTide': ['69-pigment-tide-bg.webp', '69-pigment-tide-floor.webp', '69-pigment-tide-atlas.webp', '69-pigment-tide-poster.webp'],
