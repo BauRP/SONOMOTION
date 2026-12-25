@@ -50,7 +50,14 @@ const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-
 const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const shape=process.argv[2],group=Number(process.argv[3]),groupCount=Number(process.argv[4]??2);
 // Manual two-group review remains supported; CI uses six smaller shards.
-assert(['square','social','landscape'].includes(shape)&&[2,6].includes(groupCount)&&Number.isInteger(group)&&group>=0&&group<(shape==='landscape'?48:groupCount));
+// Collection landscape jobs start after the 36 existing dedicated reviews.
+const collectionStart=36,collectionShardSize=3;
+const collectionShards=Array.from({length:Math.ceil(NEW_SCENES.length/collectionShardSize)},(_,i)=>NEW_SCENES.slice(i*collectionShardSize,(i+1)*collectionShardSize).map(e=>e.id));
+const collectionIds=collectionShards.flat();
+assert.deepEqual(collectionIds,NEW_SCENES.map(e=>e.id),'Landscape collection coverage');
+assert.equal(new Set(collectionIds).size,collectionIds.length,'Each collection preset has exactly one landscape job');
+assert(['square','social','landscape'].includes(shape)&&[2,6].includes(groupCount)&&Number.isInteger(group)&&group>=0&&group<(shape==='landscape'?collectionStart+collectionShards.length:groupCount));
+const expectedCollection=shape==='landscape'&&group>=collectionStart?collectionShards[group-collectionStart]:null;
 const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group>=36?4:group===35?15.5:group===34?476/30:group===33?16:group===32?16.067:group===31?15:group===30?15:group===29?15.3:group===28?16:group===27?14.9:group===26?14.866666666666667:group===25?15.2:group===24?16.67:group===23?14.87:group===22?15.3:group===21?17.4:group===20?15.4:group===19?15.8:group===18?15.6:group===17?15.37:group===16?15.27:group===15?MOON_DRIFT_CAMERA_CYCLE:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.3:group===1?16.5:15.3):3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
@@ -140,7 +147,8 @@ try{
  g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);
  const socialGroups=Array.from({length:groupCount},(_,shard)=>presets.filter((_,i)=>i%groupCount===shard));
  const allSharded=socialGroups.flat();assert.equal(allSharded.length,presets.length);assert.equal(new Set(allSharded.map(p=>p.id)).size,presets.length,'Every stock preset belongs to exactly one shard');
- const selected=landscape&&group>=36?presets.filter(p=>NEW_SCENES.slice((group-36)*3,(group-35)*3).some(e=>e.id===p.id)):landscape?presets.filter(p=>p.id===(group===35?'46-violet-tree':group===34?'45-beam-title':group===33?'44-thunder-letters':group===32?'43-neon-dance':group===31?'42-film-dolls':group===30?'41-alien-chamber':group===29?'40-digital-floor':group===28?'39-santa-beat':group===27?'38-violet-orbit':group===26?'37-cyan-crowd':group===25?'36-crimson-vinyl':group===24?'35-sunset-vinyl':group===23?'34-retro-lights':group===22?'33-neon-hex':group===21?'32-blue-rock':group===20?'31-mystic-candle':group===19?'30-storm-haze':group===18?'29-alpine-resonance':group===17?'28-moonlit-resonance':group===16?'27-midnight-lyrics':group===15?'26-moon-drift':group===14?'25-night-drive':group===13?'24-turbine-corridor':group===12?'23-chrome-dj':group===11?'22-silver-orbit':group===10?'21-amber-tunnel':group===9?'20-white-relief':group===8?'19-dark-waters':group===7?'18-electric':group===6?'17-backstage':group===5?'16-snow-forest':group===4?'15-christmas':group===3?'14-lake':group===2?'07-miami':group===1?'11-paper':'12-prism')):socialGroups[group];
+ const selected=expectedCollection?presets.filter(p=>expectedCollection.includes(p.id)):landscape?presets.filter(p=>p.id===(group===35?'46-violet-tree':group===34?'45-beam-title':group===33?'44-thunder-letters':group===32?'43-neon-dance':group===31?'42-film-dolls':group===30?'41-alien-chamber':group===29?'40-digital-floor':group===28?'39-santa-beat':group===27?'38-violet-orbit':group===26?'37-cyan-crowd':group===25?'36-crimson-vinyl':group===24?'35-sunset-vinyl':group===23?'34-retro-lights':group===22?'33-neon-hex':group===21?'32-blue-rock':group===20?'31-mystic-candle':group===19?'30-storm-haze':group===18?'29-alpine-resonance':group===17?'28-moonlit-resonance':group===16?'27-midnight-lyrics':group===15?'26-moon-drift':group===14?'25-night-drive':group===13?'24-turbine-corridor':group===12?'23-chrome-dj':group===11?'22-silver-orbit':group===10?'21-amber-tunnel':group===9?'20-white-relief':group===8?'19-dark-waters':group===7?'18-electric':group===6?'17-backstage':group===5?'16-snow-forest':group===4?'15-christmas':group===3?'14-lake':group===2?'07-miami':group===1?'11-paper':'12-prism')):socialGroups[group];
+ if(expectedCollection)assert.deepEqual(selected.map(p=>p.id).sort(),[...expectedCollection].sort(),'Every assigned collection preset must exist before rendering');
  for(const p of selected){
   const model=Object.fromEntries(p.texts.map(f=>[f.id,f.type==='lyrics'?'[00:00.00] Әуен / Music / Музыка\n[00:01.50] Жаңа ән / New song':f.default||'Әуен / Music']));
   if(landscape){model.artist='ARTIST NAME';model.track='SONG NAME';if(p.id==='12-prism')model.title='MUSIC';if(p.id==='15-christmas'){model.title='Christmas';model.subtitle='Wish';}if(p.id==='17-backstage'){model.artist='AUTHOR NAME';model.title='SONG NAME';model.extra='REMIX';}}
@@ -192,6 +200,6 @@ try{
   const sorted=[...deltas].sort((a,b)=>a-b),item={id:p.id,shape,w,h,frames:frameCount(fps),identical,medianDelta:sorted[Math.floor(sorted.length/2)],p95Delta:sorted[Math.floor(sorted.length*.95)],maxDelta:sorted.at(-1),audioContrast:samplesAt,seekDeterministic:true,matching30FpsFrames:frameCount(30)};
   report.push(item);writeFileSync(join(out,'metrics.json'),JSON.stringify({beats,scenes:report},null,2));console.log(JSON.stringify(item));
  }
- assert.equal(report.length,landscape?(group>=36?3:1):Math.floor((presets.length+groupCount-1-group)/groupCount));
+ assert.equal(report.length,landscape?(expectedCollection?expectedCollection.length:1):Math.floor((presets.length+groupCount-1-group)/groupCount));
  assert.deepEqual(report.map(item=>item.id),selected.map(p=>p.id),'Each selected scene must produce its own checked movies');
 }finally{try{await child.stop();rmSync(home,{recursive:true,force:true});}finally{console.log('Native bitmap source statistics',bitmapSources.stats());bitmapSources.restore();}}
