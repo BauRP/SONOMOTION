@@ -20,7 +20,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2','ribbon3','ribbon4','silk-optics']],
  ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','portrait','scarf','scarf2','cloak','cloak2','ink-wave','ink-field']],
  ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','hair2','hair3','hair4','logo','violet-optics']],
- ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait']],
+ ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait','lake-optics']],
  ['58-dj-deck','djDeck','tech','58 · Синий диджей-пульт','58 · Blue DJ deck','58 · Көк диджей пульті',['bg','hero','wheel','wheel2','button','button2','button3','knob','fader','controls']],
  ['59-neon-coupe','neonCoupe','neon','59 · Неоновое купе','59 · Neon coupe','59 · Неон купесі',['bg','hero','lamp','building','building2','building3','building4','floor','lamp2','window-mask','window-mask2','window-mask3','window-mask4']],
  ['60-rain-window','rainWindow','retro','60 · Дождь за стеклом','60 · Rain on glass','60 · Терезедегі жаңбыр',['bg','lantern','lantern2','lantern3','drop','floor','lights']],
@@ -123,7 +123,7 @@ export const SAKURA_INK_REGIONS=Object.freeze({
  marks:[[501,569,36,446],[563,569,48,446],[630,569,62,446],[705,559,79,456],[789,553,89,462],[895,569,66,446],[974,569,64,446],[1055,569,62,446]],
  sun:[17,556,456,467],seal:[1230,562,224,205],drops:[[1200,775,59,61],[1280,785,52,48],[1348,775,59,60],[1417,773,54,62],[1200,841,59,63],[1276,850,54,48],[1345,849,61,60],[1418,846,56,59],[1198,916,59,70],[1271,914,62,67],[1343,914,63,69],[1416,916,62,67]]
 });
-function inkAsset(c,a,r,x,y,w,h,alpha=1,rotation=0){if(!a||alpha<=0||w<=0||h<=0)return;c.save();c.globalAlpha*=alpha;c.translate(x,y);if(rotation)c.rotate(rotation);c.drawImage(a,...r,-w/2,-h/2,w,h);c.restore();}
+function inkAsset(c,a,r,x,y,w,h,alpha=1,rotation=0){if(!a||!r||alpha<=0||w<=0||h<=0)return;c.save();c.globalAlpha*=alpha;c.translate(x,y);if(rotation)c.rotate(rotation);c.drawImage(a,...r,-w/2,-h/2,w,h);c.restore();}
 function sakuraInk(c,a,w,h,t,L,s,m,styledCaption){
  const u=Math.min(w,h),narrow=w<h*.9,base=h*(narrow?.565:.592),amp=u*.128;
  const vAt=f=>{const i=clamp(f)*63,j=Math.floor(i);return lerp(L[j],L[Math.min(63,j+1)],i-j);};
@@ -612,6 +612,79 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  shade(c,w,h,.13);
 }
 
+// Separate light and water artwork, registered to the real lake bank and torii.
+// Gate pillars occlude the far light. Ripples grow and dissolve at the landing
+// of each moving petal, while each lantern drifts and flickers independently.
+export const LAKE_OPTIC_REGIONS=Object.freeze({rays:[[80,5,184,318],[400,11,181,313],[716,1,185,322],[1038,3,175,320],[1355,9,182,312],[76,339,194,329],[400,339,185,329],[711,340,193,329],[1033,341,188,328],[1349,341,193,328]],ripples:[[25,777,287,123],[345,778,282,121],[663,776,290,129],[985,779,286,118],[1309,778,287,120]]});
+export const LAKE_LAYOUT=Object.freeze({wide:{shore:.65,pillars:[[.386,.415],[.585,.616]]},portrait:{shore:.65,pillars:[[.305,.364],[.636,.694]]}});
+function lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy){
+ const u=Math.min(w,h),narrow=w/h<.90,vertical=narrow&&!!A('portrait'),B=vertical?A('portrait'):A('bg'),art=A('lake-optics'),layout=LAKE_LAYOUT[vertical?'portrait':'wide'];
+ // Project the painted shoreline and gate pillars through the exact cover crop.
+ const q=B?coverRect(B,w,h,.50,.50):[0,0,w,h],[iw,ih]=B?dims(B):[w,h],X=f=>(f*iw-q[0])*w/q[2],Y=f=>(f*ih-q[1])*h/q[3],shore=clamp(Y(layout.shore)/h,.45,.82),sy=h*shore;
+ backdrop(c,B,w,h,'#242038','#101725',.5,.5);
+ water(c,B,w,h,t,shore,energy,.5,.5);
+ surface(c,A('water'),w,h,shore+.07,t,.08,true);
+ // Light shafts stay at the distant waterline, broken by the actual pillars.
+ if(art){
+  const pillar=layout.pillars.map(([a,b])=>[X(a),X(b)]);
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],x=w*(.035+.93*f),y=sy-u*.012+u*.004*wind(t*.29,i),len=u*(.004+.176*v*(.52+.48*Math.sin(f*PI)**.85))*(.59+.63*seed(i+32)),width=Math.max(1.2,Math.min(w*.022,u*(.009+.013*v))),region=LAKE_OPTIC_REGIONS.rays[i%10];
+   const occluded=pillar.some(([a,b])=>x>=a&&x<=b);
+   if(!occluded&&region){
+    inkAsset(c,art,region,x,y-len*.48,width,len,.65+.35*v);
+    if(v>.05){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.42,region[1],region[2]*.16,region[3]],x,y-len*.48,Math.max(.75,u*.0035),len,.68+.32*v);c.restore();}
+   }
+   if(v>.014&&!occluded){
+    // The separate five reflection sprites stretch toward the viewer, split
+    // into horizontal fragments rather than mirror the entire equalizer bar.
+    for(let j=0;j<3;j++){
+     const rr=LAKE_OPTIC_REGIONS.ripples[(i+j*3)%5],p=(j+.7)/3.7,depth=u*(.008+.091*p)*(.42+.58*v),dx=u*.005*Math.sin(t*1.7+j*1.3+i*.51);
+     inkAsset(c,art,rr,x+dx,sy+depth,w*(.012+.02*p)*(.5+.5*v),u*(.004+.006*p),v*(.52-.23*p)*( .45+.55*Math.sin(t*.9+i+j)**2));
+    }
+   }
+  }
+  glow(c,w*.5,sy,u*.28,'#e2a5f145',.15+.48*bass);
+ }
+ // Depth-sorted individual lanterns, realistic anchored bobbing and separate
+ // reflections disturbed by the moving surface. Nothing glides in synchrony.
+ const anchors=[[.28,.05],[.72,.06],[.07,.08],[.57,.11],[.19,.12],[.82,.13],[.37,.15],[.93,.16],[.44,.23],[.67,.30],[.12,.36],[.83,.37],[.32,.47],[.91,.61],[.17,.78],[.73,.87]];
+ for(let i=0;i<anchors.length;i++){
+  const [xi,f]=anchors[i],x=w*(xi+wind(t*.53,i)*.004*(.4+f)),y=sy+(h-sy)*(.07+.84*f)+wind(t,i)*u*.003,sz=u*(.025+.278*f**1.55),r=wind(t*.89,i)*.036,flicker=.76+.20*Math.sin(t*(1.05+.4*seed(i+88))+i*1.8)**2+.04*bass;
+  const a=A(['lantern','lantern2','lantern3'][i%3]),atlas=A('lights');
+  // Tiny reflected streaks shift independently down the lake.
+  if(art)for(let j=0;j<7;j++){
+   const p=(j+.5)/7,ry=y+sz*(.11+1.02*p),rx=x+sz*.11*Math.sin(t*1.85+i*1.3+j*.72),op=flicker*(1-p)*(.45+.36*Math.sin(t*1.24+i+j)**2);
+   inkAsset(c,art,LAKE_OPTIC_REGIONS.ripples[(i+j)%5],rx,ry,sz*(.75+.60*p),sz*(.075+.045*p),op);
+  }
+  if(atlas){
+   const [iw]=dims(atlas),cell=iw/4,idx=i%8,sx=(idx%4)*cell,ystart=Math.floor(idx/4)*cell,N=10;
+   for(let j=0;j<N;j++){
+    const p=j/N,dy=sz*.59/N,dx=sz*(.07+.12*f)*Math.sin(t*1.84+j*.92+i),rw=sz*(.93+.13*Math.sin(t*1.37+j*1.18+i));
+    c.save();c.globalAlpha=flicker*.74*(1-p)*(.57+.43*Math.sin(t*1.4+j*.93+i)**2);
+    c.drawImage(atlas,sx,ystart+cell*(1-(j+1)/N),cell,cell/N,x+dx-rw/2,y+dy*j,rw,dy*.67);c.restore();
+   }
+   tile(c,atlas,i%8,4,x,y,sz,sz,r,flicker,.5,1);
+  }
+  else{reflection(c,a,x,y,sz,sz,r,.27);sprite(c,a,x,y,sz,sz,r,flicker,.5,1);}
+  glow(c,x,y-sz*.46,sz*.99,'#ffae5984',.44+.25*flicker);glow(c,x,y+sz*.18,sz*.52,'#ff9e4264',.42*flicker);
+ }
+ // Four separate moving boughs and five smaller sprigs. Root at the frame edge.
+ // Thick branch starts beyond the left edge, with four distinct arcs.
+ sprite(c,A('branch'),w*-.015,h*.045,w*(narrow?.96:.49),u*.39,.11+wind(t,0)*.034,1,1,.49,true);
+ sprite(c,A('branch2'),w*.015,h*.112,w*(narrow?.86:.40),u*.37,.35+wind(t,6)*.044,.99,1,.62,true);
+ sprite(c,A('branch3'),w*.015,h*.19,w*(narrow?.62:.32),u*.31,-.58+wind(t,3)*.048,1,0,.93);
+ sprite(c,A('branch4'),w*.035,h*.04,w*(narrow?.53:.26),u*.29,.45+wind(t,7)*.049,1,0,.97);
+ sprite(c,A('flower'),w*.145,h*.126,u*.06,u*.06,wind(t,7)*.11,1);
+ sprigs(c,A('sprigs'),w,h,u,t);
+ const petalsArt=A('petals');
+ for(let i=0;i<30;i++){
+  const p=frac(seed(i+281)+t*(.032+.043*seed(i+81))),flight=.78,startX=w*(.018+.55*seed(i+26)),endX=w*(.10+.85*seed(i+677)),landY=sy+(h-sy)*(.11+.86*seed(i+912)),s=clamp(p/flight),x=lerp(startX,endX,s)+u*.04*Math.sin(s*TAU*1.24+i)*Math.sin(PI*s),y=lerp(h*(.02+.19*seed(i+230)),landY,s),sz=u*(.01+.024*seed(i+82));
+  if(p<flight)tile(c,petalsArt,i%10,5,x,y,sz,sz,p*TAU+wind(t,i),smooth(0,.06,p)*(1-smooth(flight-.04,flight,p)));
+  else if(art){const age=(p-flight)/(1-flight);inkAsset(c,art,LAKE_OPTIC_REGIONS.ripples[i%5],endX,landY,sz*(1+age*6.2),sz*(.15+age*.22),.52*(1-age)**2);}
+ }
+ shade(c,w,h,.18);
+}
+
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -654,8 +727,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'violetHeadphones':{
   violetRhythm(c,A,w,h,t,L,bass,mid,high);break;}
  case 'lanternLake':{
-  const scenery=narrow&&A('portrait')?A('portrait'):B;backdrop(c,scenery,w,h,'#221b36','#191625',.5,narrow?.65:.5);water(c,scenery,w,h,t,.65,energy,.5,narrow?.65:.5);surface(c,A('water'),w,h,.77,t,.31,true);shimmer(c,w,h,h*.66,t,'#f1b4aa',.27);for(let i=0;i<8;i++){const pos=[[.11,.18],[.38,.22],[.82,.12],[.61,.36],[.22,.54],[.91,.58],[.43,.75],[.75,.88]][i],f=pos[1],xx=w*pos[0],yy=h*(.68+.24*f)+wind(t,i)*u*.004,sz=u*(.066+.143*f*f),a=A(['lantern','lantern2','lantern3'][i%3]),r=wind(t,i)*.027;if(A('lights')){c.save();c.translate(0,yy);c.scale(1,-.48);tile(c,A('lights'),i,4,xx,0,sz,sz,-r,.26,.5,1);c.restore();tile(c,A('lights'),i,4,xx,yy,sz,sz,r,1,.5,1);}else{reflection(c,a,xx,yy,sz,sz,r,.26);sprite(c,a,xx,yy,sz,sz,r,1,.5,1);}glow(c,xx,yy-sz*.46,sz*.80,'#ffb35780',.43+.08*wind(t,i+9));}
-  sprite(c,A('branch'),w*.04,h*.045,w*.65,u*.34,wind(t,0)*.024,1,0,.42);sprite(c,A('branch2'),w*.0,h*.03,w*.37,u*.27,wind(t,6)*.032,.90,0,.43,true);sprite(c,A('branch3'),w*.15,h*.018,w*.30,u*.24,wind(t,3)*.047,1,0,.27);sprite(c,A('branch4'),w*.02,h*.10,w*.19,u*.24,wind(t,7)*.039,1,0,.65);sprite(c,A('flower'),w*.115,h*.078,u*.05,u*.05,wind(t,7)*.11,1);sprigs(c,A('sprigs'),w,h,u,t);petals(c,null,t,w,h,26,'#e9a1cc',A('petals'));lineBars(c,L,w*.08,w*.92,h*.65,u*.16,{...pink,core:'#ffecdc',mirror:.32});shade(c,w,h,.18);break;}
+  lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'djDeck':{
   backdrop(c,B,w,h,'#020810','#041b2b');lineBars(c,L,w*.045,w*.955,h*.46,u*.30,cold,f=>-u*.03*Math.sin(PI*f));const P=A('hero'),x=w*.5,y=h*(narrow?.84:.94),[pw,ph]=fit(P,w*.98,u*.69);sprite(c,P,x,y,w*.98,u*.69,0,1,.5,1);
   for(let i=0;i<2;i++){const xx=x+(i?1:-1)*pw*.285,yy=y-ph*.58,rx=pw*.108,ry=ph*.145,a=A(i?'wheel2':'wheel');if(a){c.save();c.translate(xx,yy);c.scale(1,ry/rx);c.rotate(t*(i?-.38:.41));c.beginPath();c.arc(0,0,rx,0,TAU);c.clip();c.drawImage(a,-rx,-rx,rx*2,rx*2);c.restore();}glow(c,xx,yy,rx*.78,'#64dfff27',.36+.34*bass);}
