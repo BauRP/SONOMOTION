@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
 import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
@@ -50,9 +50,9 @@ try{
     assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
    }
   }
-  if(e.scene==='inkSakura'){
-   const art=media[e.id+'-ink-art.webp'],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
-   const regions=[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops],unique=new Set();
+  if(e.scene==='inkSakura'||e.scene==='filmProjector'){
+   const ink=e.scene==='inkSakura',art=media[e.id+(ink?'-ink-art.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
+   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
    for(const [x,y,w,h] of regions){
     assert(x>=0&&y>=0&&x+w<=art.width&&y+h<=art.height,'Ink sprite outside texture');
     const b=g.getImageData(x,y,w,h).data;let pigment=0;
@@ -76,8 +76,8 @@ try{
    const without={...media};const primary=e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
    for(const part of e.parts.filter(x=>COLLECTION_TILES[x]||EXPANSION_COUNTS[e.id]?.[x])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.001,e.id+' '+part+' not actually drawn');}
    if(w<h*.90&&e.parts.includes('portrait')){const omitted={...media};delete omitted[e.id+'-portrait.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.7,e.id+' portrait art not actually used');}
-   if(e.scene==='inkSakura'){
-    for(const part of ['ink-art','hero','branch','flower','sprigs','petals']){
+   if(e.scene==='inkSakura'||e.scene==='filmProjector'){
+    for(const part of (e.scene==='inkSakura'?['ink-art','hero','branch','flower','sprigs','petals']:['light-art','hero','reel'])){
      const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];
      assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');
     }
@@ -85,7 +85,7 @@ try{
      const original=m[key];m[APPEARANCE]={text:{[key]:{opacity:0}}};const hidden=frame(loud,1.2);
      assert(delta(b,hidden)>.001,e.id+' '+key+' opacity ignored');delete m[APPEARANCE];m[key]=original;
     }
-    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),'Sakura preview/export mismatch');
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='neonCoupe'){const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');}
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.

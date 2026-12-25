@@ -11,7 +11,7 @@ const wind=(t,i=0)=>Math.sin(t*.67+i*1.91)*.65+Math.sin(t*1.47+i*.83)*.35;
 const smooth=(a,b,n)=>{const x=clamp((n-a)/(b-a));return x*x*(3-2*x);};
 const FIRST_COLLECTION=Object.freeze([
  ['47-ink-sakura','inkSakura','japan','47 · Сакура тушью','47 · Sakura in ink','47 · Сиялы сакура',['bg','hero','branch','flower','petal','petals','sprigs','ink-art']],
- ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel']],
+ ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel','light-art']],
  ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail']],
  ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3']],
  ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks']],
@@ -169,6 +169,44 @@ function sakuraInk(c,a,w,h,t,L,s,m,styledCaption){
  if(m.track||m.artist){c.save();c.strokeStyle='#3e2825';c.globalAlpha=.66;c.lineWidth=Math.max(.7,u*.0012);c.beginPath();c.moveTo(w*.055,h*.951);c.lineTo(w*.34,h*.951);c.stroke();c.restore();}
 }
 
+export const PROJECTOR_LIGHT_REGIONS=Object.freeze({
+ beam:[0,0,1536,493],columns:[[12,500,140,506],[157,500,146,506],[311,500,138,506],[463,500,150,506],[617,500,143,506],[769,500,150,506],[921,500,144,506],[1056,500,147,506]],
+ dust:[[1224,530,264,148],[1224,688,264,113],[1224,815,264,77],[1224,902,264,114]]
+});
+function projectorOptics(c,A,w,h,t,L,bass,high,m,styledCaption){
+ const u=Math.min(w,h),narrow=w<h*.9,P=A('hero'),R=A('reel'),art=A('light-art'),[pw,ph]=fit(P,w*(narrow?.90:.62),h*.88);
+ const bx=w*(narrow?.43:.375),by=h*(narrow?.55:.557),left=bx-pw*.964,top=by-ph*.433,reach=w-bx+u*.015,slope=-h*(narrow?.060:.095);
+ // Actual light cone and all 64 spectrum columns share the lens origin and perspective.
+ if(art){
+  const bw=reach*1.045,bh=h*(narrow?.49:.86),r=PROJECTOR_LIGHT_REGIONS.beam;
+  c.save();c.translate(bx,by);c.transform(1,slope/reach,0,1,0,0);c.globalAlpha=.62+.12*bass+.04*wind(t,8);
+  c.drawImage(art,...r,-bw*.024,-bh*.594,bw,bh);c.restore();
+  for(let i=0;i<64;i++){
+   const f=(i+1)/65,v=L[i],p=.13+.87*f,x=bx+reach*f,y=by+slope*f,env=.24+.76*Math.exp(-(((f-.78)/.28)**2)),len=u*(.010+.35*v*env)*p,bw2=Math.max(.65,u*(.011+.022*p)*(.65+.35*seed(i+33))),index=(i*5)%8,r=PROJECTOR_LIGHT_REGIONS.columns[index],coreX=[84,236,379,536,684,846,995,1120][index];
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha=.18+.82*v;
+   c.drawImage(art,...r,x-bw2*.5,y-len,bw2,len*1.26);
+   c.globalAlpha=.17+.83*v;const coreW=Math.max(.6,u*(.0016+.0035*p));c.drawImage(art,coreX-6,506,12,388,x-coreW*.5,y-len,coreW,len);
+   c.globalAlpha=.11+.29*v;c.drawImage(art,...r,x-bw2*.35,y,bw2*.7,len*.49);c.restore();
+  }
+  // The light interacts with actual original dust clouds and independent grains.
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<17;i++){
+   const p=frac(seed(i+321)+t*(.045+.045*seed(i+17))),x=bx+reach*p,y=by+slope*p+((seed(i+91)-.5)*2)*h*.29*p+Math.sin(t*.82+i)*u*.012*p;
+   const sz=u*(.065+.15*p),opacity=Math.sin(PI*p)*(.24+.21*high);inkAsset(c,art,PROJECTOR_LIGHT_REGIONS.dust[i%4],x,y,sz,sz*.48,opacity,wind(t,i)*.15);
+  }
+  c.fillStyle='#ffe0a2';for(let i=0;i<210;i++){
+   const p=frac(seed(i+905)+t*(.036+.047*seed(i+713))),f=seed(i+123),x=bx+reach*p,y=by+slope*p+(2*seed(i+992)-1)*h*.30*p+Math.sin(t*.92+i)*u*.012*p;
+   c.globalAlpha=Math.sin(PI*p)*(.19+.71*f)*(.64+.36*Math.sin(t*1.34+i)**2);c.beginPath();c.arc(x,y,Math.max(.4,u*(.001+.0036*f)*p),0,TAU);c.fill();
+  }c.restore();
+ }else {const beam=c.createLinearGradient(bx,by,w,by);beam.addColorStop(0,'#fff2cc');beam.addColorStop(1,'#7e3a1410');c.fillStyle=beam;c.beginPath();c.moveTo(bx,by);c.lineTo(w,by+slope-h*.23);c.lineTo(w,by+slope+h*.24);c.closePath();c.fill();}
+ // The wheel rotates around its central physical axle; body and lens remain fixed.
+ const reel=u*(narrow?.58:.56);sprite(c,R,left+pw*.66,top-ph*.085,reel,reel,t*.66,1);
+ sprite(c,P,left,top,pw,ph,0,1,0,0);
+ glow(c,bx,by,u*.12,'#ffc772ad',.75+.22*bass);ellipse(c,bx-u*.004,by,u*.007,u*.035,'#fff7d9',.94);
+ const b={x:w*.245,y:h*.85,w:w*.40,h:h*.075,size:u*.043,safeInk:true},style={color:'#fff7eb',font:'Arial, sans-serif',weight:600,align:'left'};
+ styledCaption(c,m,'track',b,[style]);styledCaption(c,m,'artist',{...b,y:h*.918,size:u*.031,h:h*.055},[{...style,weight:400,italic:true}]);
+ if(m.track||m.artist){c.save();c.strokeStyle='#ffe7b0';c.globalAlpha=.49;c.lineWidth=Math.max(.7,u*.0013);c.beginPath();c.moveTo(w*.045,h*.957);c.lineTo(w*.30,h*.957);c.stroke();c.restore();}
+}
 function sakuraBranches(c,A,w,h,u,t){
  const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
  sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
@@ -199,10 +237,8 @@ export function createCollectionRenderers({styledCaption}){
  case 'inkSakura':{
   backdrop(c,B,w,h,'#f3e7d4','#ead8bc',.50,.50);if(A('ink-art')){sakuraInk(c,A('ink-art'),w,h,t,L,s,m,styledCaption);}else{inkStroke(c,w,h,t,L,h*.54);captions(c,m,w,h,u,true,styledCaption);}sakuraBranches(c,A,w,h,u,t);petals(c,A('petal'),t,w,h,9,'#eaa2b0',A('petals'));break;}
  case 'filmProjector':{
-  backdrop(c,B,w,h,'#0a0807','#211307',.45,.5);const x=w*.24,y=h*.65,P=A('hero'),R=A('reel');const [pw,ph]=fit(P,w*.50,u*.74);const bx=x+pw*.35,by=y-ph*.08;
-  c.save();const beam=c.createLinearGradient(bx,by,w,by);beam.addColorStop(0,'#fff8d9dd');beam.addColorStop(.24,'#ffe2a878');beam.addColorStop(1,'#d47b2300');c.fillStyle=beam;for(let i=0;i<9;i++){const f=1-i*.069;c.globalAlpha=(.10+.022*bass+.009*wind(t,3));c.beginPath();c.moveTo(bx,by-u*.025*f);c.lineTo(w,by-u*.30*f);c.lineTo(w,by+u*.16*f);c.lineTo(bx,by+u*.025*f);c.closePath();c.fill();}c.restore();
-  dust(c,t,w,h,{count:100,top:.28,bottom:.73,speed:.077,color:'#ffdf9d',alpha:.67});sprite(c,P,x,y,w*.50,u*.74);sprite(c,R,x-pw*.05,y-ph*.48,u*.29,u*.29,t*.68,1);glow(c,bx,by,u*.12,'#fff8d5a0',.6+.25*bass);
-  lineBars(c,L,Math.min(w*.53,bx+u*.045),w*.96,by-u*.035,u*.24,gold,f=>-(f-.5)*u*.045);captions(c,m,w,h,u,false,styledCaption);shade(c,w,h,.16);break;}
+  backdrop(c,B,w,h,'#0a0807','#211307',.45,.5);
+  projectorOptics(c,A,w,h,t,L,bass,high,m,styledCaption);break;}
  case 'moonWolf':{
   backdrop(c,B,w,h,'#07111d','#02060f',.55,.38);const x=w*(narrow?.49:.48),y=h*(narrow?.54:.45);flexible(c,A('detail'),x-w*.25,y+u*.04,u*.43,u*.30,t,u*.009,2,.44);profile(c,A('hero'),x,y,Math.min(w*(narrow?.95:.88),u*1.40),u*.88,t,u*.019,2);glow(c,w*.64,h*.39,u*.13,'#3dbbf237',.55+.35*mid);
   dust(c,t,w,h,{count:55,color:'#bedffd',speed:.015,top:.15,bottom:.75,alpha:.22});spectrum(c,L,f=>({x:w*(.08+.84*f),y:h*((narrow?.66:.77)-.044*Math.sin(PI*f)),gain:.54+.46*Math.sin(PI*f)}),{...cold,height:u*.19,mirror:.1});shade(c,w,h,.30);break;}
