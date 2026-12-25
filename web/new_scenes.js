@@ -24,7 +24,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['58-dj-deck','djDeck','tech','58 · Синий диджей-пульт','58 · Blue DJ deck','58 · Көк диджей пульті',['bg','hero','wheel','wheel2','button','button2','button3','knob','fader','controls','deck-optics']],
  ['59-neon-coupe','neonCoupe','neon','59 · Неоновое купе','59 · Neon coupe','59 · Неон купесі',['bg','hero','lamp','building','building2','building3','building4','floor','lamp2','window-mask','window-mask2','window-mask3','window-mask4','coupe-optics','sun']],
  ['60-rain-window','rainWindow','retro','60 · Дождь за стеклом','60 · Rain on glass','60 · Терезедегі жаңбыр',['bg','lantern','lantern2','lantern3','drop','floor','lights','beads','rain-optics']],
- ['61-crimson-rose','crimsonRose','fantasy','61 · Алая роза','61 · Crimson rose','61 · Алқызыл раушан',['bg','hero','leaf','leaf2','petal','petal2','petal3','floor','petals','leaves']]
+ ['61-crimson-rose','crimsonRose','fantasy','61 · Алая роза','61 · Crimson rose','61 · Алқызыл раушан',['bg','hero','leaf','leaf2','petal','petal2','petal3','floor','petals','leaves','stem','orb','rose-optics']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const NEW_SCENES=Object.freeze([...FIRST_COLLECTION,...EXPANSION_SCENES]);
 export function collectionLevels(signal,count=64){
@@ -912,6 +912,73 @@ function rainGlass(c,A,w,h,t,L,bass,mid,high){
  shade(c,w,h,.28);
 }
 
+// The stem is rooted at the base of the glass dome. Its local coordinate
+// system carries the bloom and leaf joints, while the dome stays on the floor.
+export const ROSE_REGIONS={shafts:[[161,25,84,320],[467,25,87,320],[770,25,81,318],[1075,25,82,319],[1377,24,82,320],[154,400,97,323],[456,400,107,324],[769,400,88,323],[1075,400,92,324],[1373,398,90,326]],stars:[[74,811,220,91],[386,798,237,121],[686,787,246,141],[1021,808,193,101],[1320,804,211,107]]};
+function roseDome(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.90,r=Math.min(w*.47,h*.49),cx=w*.5,cy=h*(narrow?.50:.49),ground=cy+r*.79;
+ const bud=A('hero'),stem=A('stem'),orb=A('orb'),art=A('rose-optics'),leaf=A('leaves'),petal=A('petals');
+ backdrop(c,A('bg'),w,h,'#150508','#050508');
+ surface(c,A('floor'),w,h,ground/h-.06,t,.44,true);
+ glow(c,cx,cy,r*1.32,'#57050e66',.28+.29*bass);
+ c.save();c.translate(cx,ground+r*.07);c.scale(1,.18);
+ glow(c,0,0,r*.92,'#030206ed',.95);c.restore();
+ ellipse(c,cx,ground+r*.072,.67*r,.061*r,'#0e0508',.66);
+ // The back of the elliptical spectrum is seen through the rose.
+ const shaft=(i,x,y,v,len,alpha,reflection=false)=>{
+  if(!art)return;
+  const reg=ROSE_REGIONS.shafts[(i*7)%10],ww=r*(.024+.017*v);
+  inkAsset(c,art,reg,x,y+(reflection?1:-1)*len*.48,ww,len,alpha,reflection?PI:0);
+  if(v>.04&&!reflection){
+   c.save();c.globalCompositeOperation='screen';
+   inkAsset(c,art,[reg[0]+reg[2]*.385,reg[1],reg[2]*.23,reg[3]],x,y-len*.5,r*.016,len,alpha);c.restore();
+  }
+ };
+ for(let i=0;i<32;i++){
+  const f=i/31,dx=2*f-1,x=cx+dx*r*.77,y=ground-r*(.185+.115*Math.sqrt(1-dx*dx)),v=L[63-2*i];
+  shaft(i,x,y,v,r*(.012+.20*v),.12+.21*v);
+ }
+ const lean=.038*wind(t*.73,7)+.013*mid*Math.sin(t*1.31),stemH=r*.90;
+ c.save();c.translate(cx,ground);c.rotate(lean);
+ if(stem)c.drawImage(stem,-r*.055,-stemH,r*.11,stemH);
+ for(const [i,side,dy,size,angle] of [[0,-1,.32,.37,.42],[1,1,.42,.41,.28]]){
+  const sy=-r*dy,a=angle+.092*wind(t*.94,i+1)+.045*mid;
+  c.save();c.translate(0,sy);c.scale(side,1);c.rotate(a);
+  if(leaf)tile(c,leaf,i,5,0,0,r*size,r*size,0,.98,.04,.94);
+  else sprite(c,A(i?'leaf2':'leaf'),0,0,r*size,r*size,0,1,0,.9);
+  c.restore();
+ }
+ const tilt=-.036+.047*wind(t*.81,3),width=r*(.94+.023*bass);
+ glow(c,0,-stemH-r*.28,r*.69,'#ff192940',.38+.26*bass);
+ sprite(c,bud,0,-stemH+r*.11,width,r*.76,tilt,1,.5,.98);
+ c.restore();
+ // Transparent outer shell and slow clockwise travelling glints.
+ if(orb)sprite(c,orb,cx,cy,2.08*r,2.08*r,t*.105,.43+.14*high);
+ if(art)for(let i=0;i<8;i++){
+  const a=i*TAU/8+t*.105-PI*.5,rad=r*(i%2?.913:.982),p=.5+.5*Math.cos(t*.88+i*2.47),s=r*(.084+.145*p**3+.071*high);
+  inkAsset(c,art,ROSE_REGIONS.stars[i%5],cx+rad*Math.cos(a),cy+rad*Math.sin(a),s,s*.72,.24+.64*p**2);
+ }
+ // Project the front arc; use the strongest of adjacent bands so narrow
+ // transient peaks survive the perspective projection. Reflect onto the plinth.
+ for(let i=0;i<32;i++){
+  const f=i/31,dx=2*f-1,k=Math.sqrt(1-dx*dx),x=cx+dx*r*.77,y=ground-r*(.18-.142*k);
+  const v=Math.max(L[i*2],L[i*2+1]),len=r*(.013+(.115+.243*k)*v)*(.64+.54*seed(i+52));
+  shaft(i,x,y,v,len,.71+.29*v);
+  shaft(i,x,ground+r*(.092+.024*k),v,len*.40,.065+.083*v,true);
+  if(i%3===0&&art)inkAsset(c,art,ROSE_REGIONS.stars[i%5],x,y,r*.20,r*.065,.21+.44*v);
+ }
+ glow(c,cx,ground-r*.046,r*.31,'#ff664660',.23+.56*bass);
+ for(let i=0;i<23;i++){
+  const p=frac(seed(i+714)+t*(.033+.053*seed(i+2))),side=i%2?-1:1,phase=i*1.81;
+  const xx=cx+side*r*(.28+.98*p+.21*Math.sin(p*TAU+phase)),yy=cy+r*(-.50+1.54*p),sz=r*(.044+.123*seed(i+10)**2),a=smooth(0,.16,p)*(1-smooth(.88,1,p));
+  c.save();c.translate(xx,yy);c.rotate(phase+p*4.2+.32*wind(t,i));c.scale(1,.24+.76*Math.abs(Math.sin(phase+p*7.1)));
+  if(petal)tile(c,petal,i%5,5,0,0,sz,sz,0,a);
+  else sprite(c,A(['petal','petal2','petal3'][i%3]),0,0,sz,sz,0,a);
+  c.restore();
+ }
+ shade(c,w,h,.28);
+}
+
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -960,14 +1027,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'neonCoupe':{
   neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'rainWindow':{rainGlass(c,A,w,h,t,L,bass,mid,high);break;}
- case 'crimsonRose':{
-  backdrop(c,B,w,h,'#180508','#090508');surface(c,A('floor'),w,h,.78,t,.53);const P=A('hero'),x=w*.5,y=h*(narrow?.76:.78),[pw,ph]=fit(P,w*(narrow?.70:.54),u*(narrow?.87:.69)),rot=wind(t,3)*.036,r=u*(narrow?.37:.322),cy=y-ph*.50;
-  glow(c,x,cy,r*1.4,'#a909204b',.65+.25*bass);c.save();c.translate(x,cy);c.rotate(t*.24);c.strokeStyle='#f34b6d';c.lineWidth=u*.012;c.globalAlpha=.12;c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();c.lineWidth=u*.0028;c.globalAlpha=.73;c.stroke();
-  for(let i=0;i<4;i++){const a=i*TAU/4;c.lineWidth=u*.005;c.globalAlpha=.84;c.beginPath();c.arc(0,0,r,a,a+.16);c.stroke();glow(c,Math.cos(a)*r,Math.sin(a)*r,u*.065,'#ff97ad90',.85);}c.restore();
-  reflection(c,P,x,y,pw,ph,rot,.18);sprite(c,P,x,y,pw,ph,rot,1,.5,1);
-  for(let i=0;i<2;i++){const xx=x+(i?1:-1)*pw*.18,yy=y-ph*(.29+i*.15);if(A('leaves'))tile(c,A('leaves'),i,5,xx,yy,pw*.44,ph*.26,rot+wind(t,i)*.13,1,i?.05:.95,.55,i===0);else sprite(c,A(i?'leaf2':'leaf'),xx,yy,pw*.42,ph*.22,rot+wind(t,i)*.13,1,i?.05:.95,.55);}
-  spectrum(c,L,f=>{const a=PI*(.10+.8*f);return {x:x+Math.cos(a)*r*.93,y:y+Math.sin(a)*u*.065,dx:0,dy:-1,gain:.6+.4*Math.sin(PI*f)};},{core:'#ffe9df',color:'#ff3b57',height:u*.14,width:u*.0028});
-  petals(c,[A('petal'),A('petal2'),A('petal3')],t,w,h,25,'#d8244e',A('petals'),5);shimmer(c,w,h,h*.82,t,'#ff7b91',.24);shade(c,w,h,.25);break;}
+ case 'crimsonRose':{roseDome(c,A,w,h,t,L,bass,mid,high);break;}
  }
  }]));
  return Object.assign(entries,createExpansionRenderers({styledCaption}));

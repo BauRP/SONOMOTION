@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS,SAMURAI_WAVE_REGIONS,SAMURAI_FIELD_REGIONS,VIOLET_OPTIC_REGIONS,VIOLET_FACE,LAKE_OPTIC_REGIONS,LAKE_LAYOUT,DECK_OPTIC_REGIONS,DECK_LAYOUT,COUPE_OPTIC_REGIONS,COUPE_LAYOUT,RAIN_REGIONS} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS,SAMURAI_WAVE_REGIONS,SAMURAI_FIELD_REGIONS,VIOLET_OPTIC_REGIONS,VIOLET_FACE,LAKE_OPTIC_REGIONS,LAKE_LAYOUT,DECK_OPTIC_REGIONS,DECK_LAYOUT,COUPE_OPTIC_REGIONS,COUPE_LAYOUT,RAIN_REGIONS,ROSE_REGIONS} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
 import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
@@ -67,8 +67,8 @@ try{
   }
   if(e.scene==='moonMountains'){for(const {shore,points} of Object.values(MOON_RIDGE)){assert(shore>.55&&shore<.82);assert(points[0][0]===0&&points.at(-1)[0]===1);for(let i=1;i<points.length;i++)assert(points[i][0]>points[i-1][0]&&points[i][1]<shore);}}
   if(e.scene==='inkSamurai'){const a=media[e.id+'-ink-field.webp'],c=new Canvas(a.width,a.height),g=c.getContext('2d');g.drawImage(a,0,0);const unique=new Set();for(const [x,y,w,h] of [...SAMURAI_FIELD_REGIONS.reeds,...SAMURAI_FIELD_REGIONS.birds]){assert(x>=0&&y>=0&&x+w<=a.width&&y+h<=a.height);const pix=g.getImageData(x,y,w,h).data;let covered=0;for(let i=3;i<pix.length;i+=4)if(pix[i]>40)covered++;assert(covered>40,'missing grass/bird');unique.add(digest(Buffer.from(pix)));}assert.equal(unique.size,12);}
-  if(e.scene==='rainWindow'){
-   for(const [part,regions,count] of [['beads',RAIN_REGIONS.beads,12],['rain-optics',[...RAIN_REGIONS.shafts,...RAIN_REGIONS.reflections],15]]){
+  if(e.scene==='rainWindow'||e.scene==='crimsonRose'){
+   for(const [part,regions,count] of e.scene==='crimsonRose'?[['rose-optics',[...ROSE_REGIONS.shafts,...ROSE_REGIONS.stars],15]]:[['beads',RAIN_REGIONS.beads,12],['rain-optics',[...RAIN_REGIONS.shafts,...RAIN_REGIONS.reflections],15]]){
     const img=media[e.id+'-'+part+'.webp'],ctx=new Canvas(img.width,img.height).getContext('2d'),hashes=new Set();
     ctx.drawImage(img,0,0);
     for(const [x,y,w,h] of regions){
@@ -156,6 +156,13 @@ try{
      const miss={...media};delete miss[e.id+'-'+part+'.webp'];const result=frame(loud,1.2,miss);
      assert(delta(b,result)>.001,part+' absent');
      if(part==='rain-optics'){const start=4*w*Math.floor(h*.81);assert(delta(b.subarray(start),result.subarray(start))>.001,'missing wet sill reflection');}
+    }
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
+   if(e.scene==='crimsonRose'){
+    for(const part of ['hero','stem','orb','leaves','petals','rose-optics','floor']){
+     const miss={...media};delete miss[e.id+'-'+part+'.webp'];
+     assert(delta(b,frame(loud,1.2,miss))>.001,part+' absent from the dome');
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
