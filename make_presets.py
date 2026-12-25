@@ -112,7 +112,7 @@ COLLECTION_ASSETS = {
     'amberTurntable': ['65-amber-turntable-bg.webp', '65-amber-turntable-atlas.webp', '65-amber-turntable-record.webp', '65-amber-turntable-fire.webp', '65-amber-turntable-poster.webp'],
     'blueSpeaker': ['66-blue-speaker-bg.webp', '66-blue-speaker-atlas.webp', '66-blue-speaker-fx.webp', '66-blue-speaker-vapour.webp', '66-blue-speaker-shards.webp', '66-blue-speaker-plasma.webp', '66-blue-speaker-rays.webp', '66-blue-speaker-poster.webp'],
     'monochromeRain': ['67-monochrome-rain-bg.webp', '67-monochrome-rain-facade.webp', '67-monochrome-rain-floor.webp', '67-monochrome-rain-atlas.webp', '67-monochrome-rain-walker.webp', '67-monochrome-rain-silver.webp', '67-monochrome-rain-poster.webp'],
-    'amberOwl': ['68-amber-owl-bg.webp', '68-amber-owl-atlas.webp', '68-amber-owl-poster.webp'],
+    'amberOwl': ['68-amber-owl-bg.webp', '68-amber-owl-atlas.webp', '68-amber-owl-face.webp', '68-amber-owl-chest.webp', '68-amber-owl-embers.webp', '68-amber-owl-eyes.webp', '68-amber-owl-poster.webp'],
     'pigmentTide': ['69-pigment-tide-bg.webp', '69-pigment-tide-floor.webp', '69-pigment-tide-atlas.webp', '69-pigment-tide-poster.webp'],
     'smokeCircle': ['70-smoke-circle-bg.webp', '70-smoke-circle-fx.webp', '70-smoke-circle-atlas.webp', '70-smoke-circle-poster.webp'],
     'palmSunset': ['71-palm-sunset-bg.webp', '71-palm-sunset-floor.webp', '71-palm-sunset-atlas.webp', '71-palm-sunset-poster.webp'],
