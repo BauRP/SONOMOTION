@@ -146,7 +146,10 @@ export function createExpansionRenderers({styledCaption}={}){
   straight(c,L,w*.04,w*.96,h*.65,u*.22,'#ff89e5',wd);slicedReflection(c,L,w*.04,w*.96,h*.662,u*.17,'#ff66b8',wd);ripples(c,w,h,t,.65,'#ff65ce',.35);break;}
  case 'neonPiano':{
   // Independently pressing keys; perspective is retained from the generated key sprites.
-  const title=m?.title||'AI Symphony',sub=m?.artist||'Cinematic';drawTitle(c,w,h,u,title,sub,true,'#f4fbff');
+  // Route both editable fields through the shared caption pipeline (font, opacity,
+  // position, scale and bounded text). Only absent values get poster defaults.
+  styledCaption(c,m,'title',{x:w*.5,y:h*.12,w:w*.86,h:h*.084,size:Math.round(u*.065),safeInk:true},[{color:'#f4fbff',font:'sans-serif',weight:'600'}],m.title??'AI Symphony');
+  styledCaption(c,m,'artist',{x:w*.5,y:h*.18,w:w*.80,h:h*.036,size:Math.round(u*.029),safeInk:true},[{color:'#f4fbff',font:'sans-serif',weight:'400'}],m.artist??'Cinematic');
   const cx=w*.50,cy=h*.71;D('atlas',0,cx,cy,w*.98,u*.48,0,1);
   const n=20,left=w*.075,dx=w*.85/n,kH=u*.25;c.save();c.translate(w*.50,cy);c.transform(1,-.13,.25,1,0,0);c.translate(-w*.50,-cy);const baseGrad=c.createLinearGradient(0,cy-u*.12,0,cy+u*.18);baseGrad.addColorStop(0,'#26394e');baseGrad.addColorStop(.45,'#1b1c35');baseGrad.addColorStop(1,'#090916');c.fillStyle=baseGrad;c.beginPath();c.roundRect(left-u*.02,cy-u*.14,dx*n+u*.04,u*.31,u*.016);c.fill();for(let i=0;i<n;i++){const f=i/(n-1),x=left+(i+.5)*dx,y=cy+u*.075*(.5-f),v=L[Math.floor(f*63)],press=u*.018*smooth(.20,.87,v);D('keys',i%10,x,y+press,dx*.98,kH,0,1,.5,.5,false,true);if(v>.06)glow(c,x,y+u*.06,dx*1.7,i%2?'#e84eff70':'#58ecff70',v*.68);}
   for(let i=0;i<n-1;i++){if([2,6].includes(i%7))continue;const f=i/(n-1),x=left+(i+1)*dx,y=cy-u*.06+u*.075*(.5-f),v=L[Math.floor(f*63)],press=u*.015*smooth(.18,.8,v);D('keys',10+i%10,x,y+press,dx*.67,kH*.65,0,1,.5,.5,false,true);}c.restore();

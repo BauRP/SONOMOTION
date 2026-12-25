@@ -7,7 +7,7 @@ import {startTestServer} from './test_server_process.mjs';
 import {NEW_SCENES,collectionLevels,COLLECTION_TILES} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
-import {render,emptySignal,desertPulseHistory} from '../web/engine.js';
+import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
 import {createHash} from 'node:crypto';
 const home=mkdtempSync(join(tmpdir(),'sono-collection-')),child=startTestServer(home);
 const raw=c=>Buffer.from(c.getImageData(0,0,c.canvas.width,c.canvas.height).data);
@@ -21,11 +21,13 @@ assert(collectionLevels(quiet).every(v=>v===0));
 for(let j=0;j<64;j++){const L=collectionLevels(band(j));assert.equal(L.filter(v=>v>0).length,1);assert(L[j]>0);}
 const history={n:100,stride:71,frames:new Float32Array(7100)};history.frames[30*71+70]=.9;history.frames[65*71+65]=.8;
 assert.equal(desertPulseHistory(history,99/60).length,2);assert.equal(desertPulseHistory(history,8/60).length,0);
+const only=process.argv.find(a=>a.startsWith('--scene='))?.slice(8);
+if(only)assert(NEW_SCENES.some(e=>e.id===only),'Unknown collection preset '+only);
 let frames=0,assets=0,totalBytes=0,timing=[];
 try{
  const base=await child.ready,api=await(await fetch(base+'/api/presets')).json();
  assert.equal(api.errors.length,0);assert.equal(api.presets.length,81);
- for(const e of NEW_SCENES.filter(e=>!process.argv.includes('--expansion')||Number(e.id.slice(0,2))>=62)){
+ for(const e of NEW_SCENES.filter(e=>(!only||e.id===only)&&(!process.argv.includes('--expansion')||Number(e.id.slice(0,2))>=62))){
   const p=api.presets.find(p=>p.id===e.id);assert(p&&p.scene===e.scene);assert.deepEqual(p.assets,e.assets);
   const media={};for(const n of p.assets){
    const response=await fetch(base+'/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(n)+'?rev='+encodeURIComponent(p._revision));
@@ -67,6 +69,31 @@ try{
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
    assert(max<4.5,e.id+' abrupt autonomous motion '+max);
+   // Regression: every declared caption uses the common editor's appearance settings.
+   // A blank string is intentional and must not restore a default caption.
+   if(e.scene==='neonPiano'){
+    const baseline=frame(loud,1.2);
+    for(const key of ['title','artist']){
+     const original=m[key];
+     m[APPEARANCE]={text:{[key]:{opacity:0}}};
+     const hidden=frame(loud,1.2);assert(delta(baseline,hidden)>.001,e.id+' '+key+' opacity ignored '+w+'x'+h);
+     delete m[APPEARANCE];m[key]='';assert(digest(frame(loud,1.2))===digest(hidden),e.id+' '+key+' blank caption must stay hidden');m[key]=original;
+     m[APPEARANCE]={text:{[key]:{opacity:45}}};const dim=frame(loud,1.2);assert(delta(dim,baseline)>.001&&delta(dim,hidden)>.001,e.id+' '+key+' partial opacity ignored');
+     for(const style of [{size:150},{x:12},{y:30}]){
+      m[APPEARANCE]={text:{[key]:style}};assert(delta(frame(loud,1.2),baseline)>.001,e.id+' '+key+' editor setting ignored '+JSON.stringify(style));
+     }
+     delete m[APPEARANCE];m[key]='EDITED '+original;assert(delta(frame(loud,1.2),baseline)>.001,e.id+' '+key+' text edit ignored');m[key]=original;
+    }
+    m[APPEARANCE]={text:{title:{opacity:0},artist:{opacity:0}}};
+    const hiddenBoth=frame(loud,1.2);assert(delta(baseline,hiddenBoth)>.001,e.id+' both captions not hidden');
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(hiddenBoth),e.id+' preview/export text appearance mismatch');delete m[APPEARANCE];
+    // Same locale, timestamp, signal and all-fields opacity scenario as the failed full catalog test.
+    const originals={title:m.title,artist:m.artist};m.title=m.artist='Әнші Ғажап Құнды әуен';
+    const catalogSignal={...emptySignal(),bass:.9,energy:.8,beat:1,mid:.65,high:.7,onset:.9,bands:new Float32Array(64).fill(.7),wave:Float32Array.from({length:64},(_,i)=>Math.sin(i*.5)*.6)};
+    const captioned=frame(catalogSignal,1);m[APPEARANCE]={text:{title:{opacity:0},artist:{opacity:0}}};
+    assert(!captioned.equals(frame(catalogSignal,1)),e.id+' '+w+'x'+h+' t=1 no field style reaction');
+    delete m[APPEARANCE];Object.assign(m,originals);
+   }
    // Equal timestamps on 30 and 60 FPS export paths.
    assert.equal(digest(frame(loud,33/30)),digest(frame(loud,66/60)));
   }
