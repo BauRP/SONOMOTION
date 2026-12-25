@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS,SAMURAI_WAVE_REGIONS,SAMURAI_FIELD_REGIONS,VIOLET_OPTIC_REGIONS,VIOLET_FACE,LAKE_OPTIC_REGIONS,LAKE_LAYOUT,DECK_OPTIC_REGIONS,DECK_LAYOUT,COUPE_OPTIC_REGIONS,COUPE_LAYOUT} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS,SAMURAI_WAVE_REGIONS,SAMURAI_FIELD_REGIONS,VIOLET_OPTIC_REGIONS,VIOLET_FACE,LAKE_OPTIC_REGIONS,LAKE_LAYOUT,DECK_OPTIC_REGIONS,DECK_LAYOUT,COUPE_OPTIC_REGIONS,COUPE_LAYOUT,RAIN_REGIONS} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
 import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
@@ -67,6 +67,19 @@ try{
   }
   if(e.scene==='moonMountains'){for(const {shore,points} of Object.values(MOON_RIDGE)){assert(shore>.55&&shore<.82);assert(points[0][0]===0&&points.at(-1)[0]===1);for(let i=1;i<points.length;i++)assert(points[i][0]>points[i-1][0]&&points[i][1]<shore);}}
   if(e.scene==='inkSamurai'){const a=media[e.id+'-ink-field.webp'],c=new Canvas(a.width,a.height),g=c.getContext('2d');g.drawImage(a,0,0);const unique=new Set();for(const [x,y,w,h] of [...SAMURAI_FIELD_REGIONS.reeds,...SAMURAI_FIELD_REGIONS.birds]){assert(x>=0&&y>=0&&x+w<=a.width&&y+h<=a.height);const pix=g.getImageData(x,y,w,h).data;let covered=0;for(let i=3;i<pix.length;i+=4)if(pix[i]>40)covered++;assert(covered>40,'missing grass/bird');unique.add(digest(Buffer.from(pix)));}assert.equal(unique.size,12);}
+  if(e.scene==='rainWindow'){
+   for(const [part,regions,count] of [['beads',RAIN_REGIONS.beads,12],['rain-optics',[...RAIN_REGIONS.shafts,...RAIN_REGIONS.reflections],15]]){
+    const img=media[e.id+'-'+part+'.webp'],ctx=new Canvas(img.width,img.height).getContext('2d'),hashes=new Set();
+    ctx.drawImage(img,0,0);
+    for(const [x,y,w,h] of regions){
+     assert(x>=0&&y>=0&&x+w<=img.width&&y+h<=img.height);
+     const b=ctx.getImageData(x,y,w,h).data;
+     assert(b.some((v,i)=>i%4===3&&v>80),part+' empty');
+     hashes.add(digest(Buffer.from(b)));
+    }
+    assert.equal(hashes.size,count,part+' missing or repeated texture');
+   }
+  }
   const m=Object.fromEntries(p.texts.map(f=>[f.id,f.default]));
   for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    const c=new Canvas(w,h),g=c.getContext('2d');
@@ -136,6 +149,14 @@ try{
     const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');
     for(const part of ['hero','lamp','lamp2','floor','building','building2','building3','building4','coupe-optics','sun']){const miss={...media};delete miss[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' '+part+' does not contribute');}
     assert.equal(COUPE_LAYOUT.lamps.length,2);assert.equal(COUPE_LAYOUT.wheels.length,3);
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
+   if(e.scene==='rainWindow'){
+    for(const part of ['beads','rain-optics','lights','floor']){
+     const miss={...media};delete miss[e.id+'-'+part+'.webp'];const result=frame(loud,1.2,miss);
+     assert(delta(b,result)>.001,part+' absent');
+     if(part==='rain-optics'){const start=4*w*Math.floor(h*.81);assert(delta(b.subarray(start),result.subarray(start))>.001,'missing wet sill reflection');}
+    }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
