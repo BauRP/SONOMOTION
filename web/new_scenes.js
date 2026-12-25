@@ -14,7 +14,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel','light-art']],
  ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail','frost-art','forest']],
  ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3','detail4','crystal-art']],
- ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks']],
+ ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks','debris','crack-mask','magma-art']],
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs']],
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','water','portrait']],
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2']],
@@ -56,7 +56,7 @@ function flexible(c,a,x,y,maxW,maxH,t,amp,phase=0,alpha=1,anchor=.5){
 }
 // Packed sprite cells are individual transparent images. Sampling exactly one
 // tile avoids per-object decode and keeps each position, angle and phase independent.
-export const COLLECTION_TILES=Object.freeze({rocks:[6,24],lights:[4,8],petals:[5,10],sprigs:[5,5],grasses:[5,15],controls:[6,30],leaves:[5,5]});
+export const COLLECTION_TILES=Object.freeze({rocks:[6,24],debris:[4,12],lights:[4,8],petals:[5,10],sprigs:[5,5],grasses:[5,15],controls:[6,30],leaves:[5,5]});
 function tile(c,a,index,cols,x,y,maxW,maxH,rot=0,alpha=1,ax=.5,ay=.5,flip=false){
  if(!a||alpha<=0)return;const [iw]=dims(a),cell=iw/cols,sx=index%cols*cell,sy=Math.floor(index/cols)*cell,k=Math.min(maxW,maxH);
  c.save();c.translate(x,y);c.rotate(rot);if(flip)c.scale(-1,1);c.globalAlpha*=alpha;c.drawImage(a,sx,sy,cell,cell,-k*ax,-k*ay,k,k);c.restore();
@@ -284,6 +284,48 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
  silverDrift(c,A('detail4'),w*.71,h*(narrow?.85:.90),w*.82,u*.50,t,5.7,u*.041,-.17,.65);
  dust(c,t,w,h,{count:47,color:'#caefff',speed:.033,top:.15,bottom:.86,alpha:.22});shade(c,w,h,.19);
 }
+export const PLANET_MAGMA_REGIONS=Object.freeze({
+ jets:[[42,40,145,605],[192,240,129,405],[334,3,153,642],[490,160,151,485],[652,331,115,314],[779,60,139,585],[922,245,143,400],[1069,0,163,645],[1243,300,109,345],[1362,75,151,570]],
+ cracks:[[20,680,725,157],[772,680,755,157],[15,860,730,158],[770,862,760,155]]
+});
+function planetMagma(c,A,w,h,t,L,bass,mid,high,beat){
+ const u=Math.min(w,h),narrow=w<h*.9,x=w*.5,y=h*.485,P=A('hero'),R=A('rocks'),F=A('magma-art'),M=A('crack-mask'),size=Math.min(w*(narrow?.94:.69),u*.94),rot=wind(t,4)*.043,burst=.65*bass+.35*beat;
+ glow(c,x,y,size*.79,'#d8402135',.49+.42*bass);
+ // Independent tumbling fragments: different depths, phases, paths and radius.
+ const D=A('debris'),rocks=(front)=>{for(let i=0;i<78;i++){
+  if((i%3===0)!==front)continue;
+  const a=seed(i+303)*TAU+wind(t,i+3)*.04+t*(seed(i+19)-.5)*.037,depth=seed(i+505),rr=size*(.47+.32*depth)+u*(.012+.055*depth)*burst+u*.014*wind(t,i+5),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*(narrow?.98:.93),sz=u*(i<24?.025+.071*seed(i+12)**2:.014+.047*seed(i+111)**2),rot=seed(i+19)*TAU+t*(seed(i+89)-.5)*.22,al=(front?.95:.55+.35*depth);
+  if(D&&i>=24)tile(c,D,(i-24)%12,4,xx,yy,sz,sz,rot,al);else if(R)tile(c,R,i%24,6,xx,yy,sz,sz,rot,al);
+ }};
+ rocks(false);
+ sprite(c,P,x,y,size,size,rot,1);
+ // The glowing surface is a pixel-registered mask of the authored magma veins.
+ if(M){c.save();c.globalCompositeOperation='screen';sprite(c,M,x,y,size,size,rot,.26+.55*bass+.13*mid);c.restore();}
+ rocks(true);
+ // Larger rupture fragments are released near opposite fissure ends, while
+ // the distant dust field remains independently phased.
+ if(D){const sites=[[.48,-.32],[.37,-.46],[.24,-.55],[.55,-.12],[.62,.09],[-.50,.26],[-.39,.43],[-.24,.54],[-.56,-.18],[.18,.54],[-.13,-.55],[.51,.32]];
+ for(let i=0;i<sites.length;i++){const [rx,ry]=sites[i],p=1+.12*burst+.06*wind(t,i+65),xx=x+size*rx*p,yy=y+size*ry*p,sz=u*(.035+.045*seed(i+91));tile(c,D,i,4,xx,yy,sz,sz,t*(i%2?-.13:.16)+seed(i+31)*TAU,.90);}}
+ for(let i=0;i<4;i++){const a=-.62+i*1.83+t*(i%2?-.012:.017)+wind(t,9+i)*.07,s=u*(.075+.075*seed(i+42)),vx=Math.cos(a),vy=Math.sin(a)*.94,rMax=Math.min((w*.48-s*.66)/Math.max(.01,Math.abs(vx)),(h*.46-s*.66)/Math.max(.01,Math.abs(vy))),r=Math.min(size*(.55+.11*seed(i+20))+u*.04*burst,rMax),q=x+vx*r,z=y+vy*r;sprite(c,A(['fragment','fragment2','fragment3','fragment4'][i]),q,z,s,s,t*(i%2?-.12:.18)+i*.8,.92);}
+ if(F){
+  c.save();c.globalCompositeOperation='screen';
+  const half=w*.49,base=f=>y+u*.008*Math.sin(f*TAU*2+t*.67);
+  // Four genuine molten fissures unite the horizontal energy band.
+  for(let j=0;j<4;j++){const f=(j+.5)/4,r=PLANET_MAGMA_REGIONS.cracks[(j+2)%4],xx=x-half+2*half*f;inkAsset(c,F,r,xx,base(f),w*.26,u*(.022+.018*bass),.48+.36*bass,wind(t,j)*.009);}
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],xx=x-half+2*half*f,yy=base(f),env=.24+.76*Math.exp(-(((f-.5)/.24)**2)),height=u*(.002+.235*v*env),width=u*(.010+.033*v)*(.67+.33*seed(i+16)),index=(i*7+Math.floor(seed(i+29)*10))%10,r=PLANET_MAGMA_REGIONS.jets[index],coreX=[113,257,414,565,709,847,997,1156,1299,1429][index];
+   c.save();c.translate(xx,yy);c.rotate((seed(i+8)-.5)*.07);c.globalAlpha=.24+.75*v;c.drawImage(F,...r,-width*.5,-height,width,height+u*.004);c.globalAlpha=.20+.80*v;const coreW=u*(.0017+.0050*v);c.drawImage(F,coreX-8,r[1],16,r[3],-coreW*.5,-height,coreW,height);
+   const down=height*(.16+.35*Math.sin(PI*f));c.globalAlpha=.11+.42*v;c.scale(1,-1);c.drawImage(F,...r,-width*.36,-down,width*.72,down);c.restore();
+   if(v>.04&&(i%4===0||v>Math.max(L[Math.max(0,i-1)],L[Math.min(63,i+1)])+.27))glow(c,xx,yy,u*.036,'#ff3d1f6e',.21+.6*v);
+  }
+  // Independent hot debris leaves the suspension zone and cools/dissolves.
+  c.fillStyle='#ffb37f';for(let i=0;i<132;i++){
+   const f=frac(seed(i+10)+t*(.043+.11*seed(i+111))),a=seed(i+98)*TAU,r=size*(.40+.85*f)+u*.06*burst,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r*.85;
+   c.globalAlpha=Math.sin(PI*f)*(.18+.55*high)*(.55+.45*seed(i+100));c.beginPath();c.arc(xx,yy,Math.max(.30,u*(.0006+.0031*seed(i+21))*(1-.5*f)),0,TAU);c.fill();
+  }c.restore();
+ }
+ shade(c,w,h,.22);
+}
 function sakuraBranches(c,A,w,h,u,t){
  const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
  sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
@@ -323,10 +365,8 @@ export function createCollectionRenderers({styledCaption}){
   backdrop(c,B,w,h,'#040b11','#030608');
   dragonCrystals(c,A,w,h,t,L,bass,mid,high);break;}
  case 'shatteredWorld':{
-  backdrop(c,B,w,h,'#070914','#140908');const x=w*.5,y=h*.47,size=Math.min(w*(narrow?.77:.63),u*.78);glow(c,x,y,size*.86,'#bd291845',.6+.3*bass);dust(c,t,w,h,{count:66,top:.02,bottom:.96,color:'#e4bb9f',speed:.007,alpha:.35});
-  sprite(c,A('hero'),x,y,size,size,wind(t,1)*.026,1);
-  for(let i=0;i<24;i++){const a=seed(i+303)*TAU,r=size*(.54+.49*seed(i+500)),b=TAU*seed(i+31),rr=r+u*.023*Math.sin(t*.27+b),xx=x+Math.cos(a+t*.016*(i%2?1:-1))*rr,yy=y+Math.sin(a+t*.012)*rr*.72,sz=u*(.026+.15*seed(i+12)**2);const rot=b+t*(seed(i+89)-.5)*.16,alpha=.71+.28*seed(i+19);if(A('rocks'))tile(c,A('rocks'),i,6,xx,yy,sz,sz,rot,alpha);else sprite(c,A(['fragment','fragment2','fragment3','fragment4'][i%4]),xx,yy,sz,sz,rot,alpha);}
-  lineBars(c,L,w*.025,w*.975,y,u*.25,{core:'#ffe0d8',color:'#ff442d',width:u*.0027,mirror:.63});shade(c,w,h,.3);break;}
+  backdrop(c,B,w,h,'#111a20','#090d10');
+  planetMagma(c,A,w,h,t,L,bass,mid,high,clamp(num(s.beat)));break;}
  case 'sakuraKatana':{
   backdrop(c,B,w,h,'#130c14','#08070a');surface(c,A('floor'),w,h,.66,t,.62);branches(c,A('branch'),A('branch'),A('flower'),w,h,u,t);for(let i=0;i<6;i++)sprite(c,A(['flower','flower2','flower3'][i%3]),w*(.10+.048*i),h*(.14-.011*i),u*.07,u*.07,wind(t,i)*.12,.85);sprigs(c,A('sprigs'),w,h,u,t);const P=A('hero'),x=w*.52,y=h*.53,[pw,ph]=fit(P,w*.91,u*.77);sprite(c,P,x,y,w*.91,u*.77,0);const a={x:x-pw*.23,y:y+ph*.20},b={x:x+pw*.46,y:y-ph*.43};spectrum(c,L,f=>({x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f),dx:0,dy:-1,gain:.64+.36*Math.sin(PI*f)}),{...pink,height:u*.13,mirror:.03});petals(c,[A('petal'),A('petal2')],t,w,h,25,'#eaa2b0',A('petals'));shimmer(c,w,h,h*.80,t,'#dc94ba',.25);shade(c,w,h,.19);break;}
  case 'moonMountains':{

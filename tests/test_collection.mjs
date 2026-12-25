@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
 import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
@@ -50,9 +50,9 @@ try{
     assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
    }
   }
-  if(e.scene==='inkSakura'||e.scene==='filmProjector'||e.scene==='moonWolf'||e.scene==='iceDragon'){
-   const ink=e.scene==='inkSakura',wolf=e.scene==='moonWolf',dragon=e.scene==='iceDragon',art=media[e.id+(ink?'-ink-art.webp':wolf?'-frost-art.webp':dragon?'-crystal-art.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
-   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:wolf?[...WOLF_FROST_REGIONS.spikes,...WOLF_FROST_REGIONS.mist]:dragon?DRAGON_CRYSTAL_REGIONS:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
+  if(e.scene==='inkSakura'||e.scene==='filmProjector'||e.scene==='moonWolf'||e.scene==='iceDragon'||e.scene==='shatteredWorld'){
+   const ink=e.scene==='inkSakura',wolf=e.scene==='moonWolf',dragon=e.scene==='iceDragon',planet=e.scene==='shatteredWorld',art=media[e.id+(ink?'-ink-art.webp':wolf?'-frost-art.webp':dragon?'-crystal-art.webp':planet?'-magma-art.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
+   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:wolf?[...WOLF_FROST_REGIONS.spikes,...WOLF_FROST_REGIONS.mist]:dragon?DRAGON_CRYSTAL_REGIONS:planet?[...PLANET_MAGMA_REGIONS.jets,...PLANET_MAGMA_REGIONS.cracks]:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
    for(const [x,y,w,h] of regions){
     assert(x>=0&&y>=0&&x+w<=art.width&&y+h<=art.height,'Ink sprite outside texture');
     const b=g.getImageData(x,y,w,h).data;let pigment=0;
@@ -89,6 +89,10 @@ try{
    }
    if(e.scene==='moonWolf'||e.scene==='iceDragon'){
     for(const part of (e.scene==='moonWolf'?['hero','detail','frost-art','forest']:['hero','detail','detail2','detail3','detail4','crystal-art'])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
+   if(e.scene==='shatteredWorld'){
+    for(const part of ['hero','fragment','fragment2','fragment3','fragment4','rocks','debris','magma-art','crack-mask']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='neonCoupe'){const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');}
