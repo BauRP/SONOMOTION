@@ -17,7 +17,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks','debris','crack-mask','magma-art']],
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs','optics']],
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','cloud4','water','portrait','medium-portrait','moonlight']],
- ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2']],
+ ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2','ribbon3','ribbon4','silk-optics']],
  ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','scarf','grass','grass2','cloak','grasses']],
  ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','logo']],
  ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait']],
@@ -431,6 +431,62 @@ function lunarMountains(c,A,w,h,t,L,bass,mid,high,energy){
  }
  c.restore();shade(c,w,h,.12);
 }
+// Independent transparent tissue forms and light optics. Each ring and
+// frequency needle samples its own generated image, not a stroked bar.
+export const SILK_OPTIC_REGIONS=Object.freeze({rings:[[0,0,362,362],[362,0,362,362],[724,0,362,362],[1086,0,362,362]],needles:[[50,365,265,350],[412,365,265,350],[774,365,265,350],[1136,365,265,350],[50,725,265,350],[412,725,265,350],[774,725,265,350],[1136,725,265,350]]});
+function silkOptics(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),art=A('silk-optics');
+ const maxW=narrow?w*1.74:w*.98,maxH=narrow?h*.89:h*1.20,[pw,ph]=fit(P,maxW,maxH),px=w*(narrow?.245:.55),py=h*(narrow?.505:.59);
+ const dx=wind(t*.51,2)*u*.004,dy=wind(t*.48,7)*u*.006,angle=wind(t*.43,5)*.018+bass*.004;
+ const cx=px+pw*(narrow?.072:-.055)+dx,cy=py+ph*.020+dy,r=u*(narrow?.205:.195)*(1+.025*bass);
+ // Two silk forms remain behind the portrait and billow along their lengths.
+ const float=(name,x,y,ww,hh,i,alpha)=>flexible(c,A(name),x+Math.sin(t*.46+i*2.3)*u*.025,y+Math.sin(t*.61+i)*u*.022,ww,hh,t*.77,u*(.024+.012*mid),i,alpha);
+ float('ribbon',px-pw*.30,py-ph*.22,w*(narrow?1.02:.78),u*.66,0,.80);
+ float('ribbon2',px-pw*.26,py+ph*.21,w*(narrow?1.22:.72),u*.49,1,.85);
+ // Gentle head/neck sway is tied to the shoulder anchor, not an unrelated
+ // rotation around the screen. Profile eyes stay serenely closed as authored.
+ if(P){
+  c.save();c.translate(px+dx,py+dy+ph*.36);c.rotate(angle);c.translate(-pw/2,-ph*.86);
+  // Only the loose hair side bends; the face and ear are kept geometrically
+  // intact. Shared-edge affine slices follow the same continuous curve.
+  const [iw,ih]=dims(P),N=20,off=f=>u*.022*(1-smooth(.06,.58,f))*Math.sin(t*1.05+f*5.4);
+  for(let i=0;i<N;i++){const f=i/N,x=pw*f,dw=pw/N,y=off(f),dy=off((i+1)/N),sx=iw*f;
+   c.save();c.transform(1,(dy-y)/dw,0,1,0,y-(dy-y)/dw*x);c.drawImage(P,sx,0,Math.min(iw-sx,iw/N+.24),ih,x,0,dw+.30,ph);c.restore();
+  }c.restore();
+ }
+ // Foreground translucent flowing ribbon partially envelops the optical field.
+ float('ribbon3',cx-r*1.24,cy-r*1.53,w*(narrow?1.13:.58),u*.46,2,.91);
+ glow(c,cx,cy,r*1.5,'#8bcaff23',.35+.38*bass);
+ // Source ring has a transparent optical interior. Audio controls radius and
+ // layered highlights; very slow opposing movement makes the ring read as silk.
+ if(art){
+  const rings=SILK_OPTIC_REGIONS.rings;
+  if(rings.length){
+   c.save();c.globalCompositeOperation='screen';
+   inkAsset(c,art,rings[0],cx,cy,r*2.48,r*2.48,.85+.15*bass,t*.018);
+   inkAsset(c,art,rings[1],cx,cy,r*2.54,r*2.54,.12+.17*mid,-t*.028);
+   inkAsset(c,art,rings[2],cx,cy,r*2.42,r*2.42,.08+.22*high,t*.039);
+   inkAsset(c,art,rings[3],cx,cy,r*2.31,r*2.31,.06+.16*high,-t*.046);
+   c.restore();
+  }
+  c.save();c.beginPath();c.arc(cx,cy,r*.91,0,TAU);c.clip();c.globalCompositeOperation='screen';
+  for(let i=0;i<32;i++){
+   const f=i/31,v=Math.max(L[i*2],L[i*2+1]),x=cx+r*(f*1.61-.805),baseline=cy+r*(.43+.10*Math.sin(f*PI)+.045*Math.sin(f*TAU+t*.49)),envelope=.36+.64*Math.sin(PI*f)**.77;
+   const height=r*(.018+1.36*v*envelope),width=Math.max(1,r*(.037+.062*v))*(.8+.3*seed(i+34)),a=(.17+.83*v)*smooth(0,.035,f)*smooth(0,.035,1-f);
+   const region=SILK_OPTIC_REGIONS.needles[(i*5+Math.floor(seed(i+8)*8))%8];
+   if(region){inkAsset(c,art,region,x,baseline-height*.48,width,height,a);if(v>.03)inkAsset(c,art,[region[0]+region[2]*.42,region[1],region[2]*.16,region[3]],x,baseline-height*.48,Math.max(.7,r*.014),height,a*.85);}
+  }
+  c.restore();
+ }
+ // The forward curl intersects the bright foot of the spectrum rather than
+ // hiding the face. A separate independent long tail flows off to the left.
+ float('ribbon4',cx-r*.35,cy+r*.64,w*(narrow?1.06:.62),u*.47,3,.92);
+ // Tiny lit fibres follow their own phases around the ring and fade away.
+ c.save();c.globalCompositeOperation='screen';for(let i=0;i<24;i++){
+  const f=frac(seed(i+71)+t*(.02+.018*seed(i+42))),a=TAU*f+i*1.9,rr=r*(1.03+.40*seed(i+5)),xx=cx+rr*Math.cos(a),yy=cy+rr*.78*Math.sin(a),op=Math.sin(PI*f)**2*(.16+.35*high);
+  ellipse(c,xx,yy,u*(.0008+.0013*seed(i+120)),u*.0012,'#c5e6ff',op);
+ }c.restore();shade(c,w,h,.12);
+}
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -467,10 +523,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'moonMountains':{
   lunarMountains(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'silkEcho':{
-  backdrop(c,B,w,h,'#02060c','#0b1421');const x=w*.58,y=h*(narrow?.54:.49);
-  for(let i=0;i<3;i++){flexible(c,A(i%2?'ribbon2':'ribbon'),w*(.23+.12*i),h*(.41+.12*i),u*.63,u*.30,t,u*(.012+.008*mid),i,.5);ribbonPath(c,w*(.34+.05*i),h*(.46+.06*i),u*.34,u*.15,t,i,.20+.13*high,'#bbdefe');}
-  sprite(c,A('hero'),x,y,w*(narrow?1.02:.79),u*1.08,wind(t,4)*.008,1);
-  const cx=w*.40,cy=h*(narrow?.59:.57),r=u*.155;glow(c,cx,cy,r*1.5,'#81c5ff30',.55+.3*bass);c.save();c.strokeStyle='#dcedff';c.lineWidth=u*.003;c.globalAlpha=.79;c.beginPath();c.arc(cx,cy,r,0,TAU);c.stroke();c.restore();lineBars(c,L,cx-r*.80,cx+r*.80,cy+r*.39,r*1.28,cold);shade(c,w,h,.24);break;}
+  backdrop(c,B,w,h,'#03070d','#070b15');silkOptics(c,A,w,h,t,L,bass,mid,high);break;}
  case 'inkSamurai':{
   backdrop(c,B,w,h,'#ded7c9','#a9a59d',narrow?.16:.42,.48);const x=w*.32,y=h*(narrow?.86:.91);const P=A('hero'),[pw,ph]=fit(P,w*(narrow?.58:.47),u*.86);
   sprite(c,A('cloak'),x-pw*.13,y-ph*.52,u*.38,ph*.49,wind(t,9)*.065,.93,.08,.22,true);flexible(c,A('scarf'),x-pw*.35,y-ph*.78,u*.31,u*.22,t,u*.015,2,1);sprite(c,P,x,y,w*(narrow?.58:.47),u*.86,wind(t,4)*.007,1,.5,1);flexible(c,A('scarf'),x-pw*.41,y-ph*.68,u*.32,u*.20,t,u*.021,3,.86);

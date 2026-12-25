@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
 import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
@@ -50,9 +50,9 @@ try{
     assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
    }
   }
-  if(e.scene==='inkSakura'||e.scene==='filmProjector'||e.scene==='moonWolf'||e.scene==='iceDragon'||e.scene==='shatteredWorld'||e.scene==='sakuraKatana'||e.scene==='moonMountains'){
-   const ink=e.scene==='inkSakura',wolf=e.scene==='moonWolf',dragon=e.scene==='iceDragon',planet=e.scene==='shatteredWorld',katana=e.scene==='sakuraKatana',moon=e.scene==='moonMountains',art=media[e.id+(ink?'-ink-art.webp':wolf?'-frost-art.webp':dragon?'-crystal-art.webp':planet?'-magma-art.webp':katana?'-optics.webp':moon?'-moonlight.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
-   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:wolf?[...WOLF_FROST_REGIONS.spikes,...WOLF_FROST_REGIONS.mist]:dragon?DRAGON_CRYSTAL_REGIONS:planet?[...PLANET_MAGMA_REGIONS.jets,...PLANET_MAGMA_REGIONS.cracks]:katana?[...KATANA_OPTIC_REGIONS.rays,...KATANA_OPTIC_REGIONS.streaks]:moon?[...MOONLIGHT_REGIONS.rays,...MOONLIGHT_REGIONS.ripples]:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
+  if(e.scene==='inkSakura'||e.scene==='filmProjector'||e.scene==='moonWolf'||e.scene==='iceDragon'||e.scene==='shatteredWorld'||e.scene==='sakuraKatana'||e.scene==='moonMountains'||e.scene==='silkEcho'){
+   const ink=e.scene==='inkSakura',wolf=e.scene==='moonWolf',dragon=e.scene==='iceDragon',planet=e.scene==='shatteredWorld',katana=e.scene==='sakuraKatana',moon=e.scene==='moonMountains',silk=e.scene==='silkEcho',art=media[e.id+(ink?'-ink-art.webp':wolf?'-frost-art.webp':dragon?'-crystal-art.webp':planet?'-magma-art.webp':katana?'-optics.webp':moon?'-moonlight.webp':silk?'-silk-optics.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
+   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:wolf?[...WOLF_FROST_REGIONS.spikes,...WOLF_FROST_REGIONS.mist]:dragon?DRAGON_CRYSTAL_REGIONS:planet?[...PLANET_MAGMA_REGIONS.jets,...PLANET_MAGMA_REGIONS.cracks]:katana?[...KATANA_OPTIC_REGIONS.rays,...KATANA_OPTIC_REGIONS.streaks]:moon?[...MOONLIGHT_REGIONS.rays,...MOONLIGHT_REGIONS.ripples]:silk?[...SILK_OPTIC_REGIONS.rings,...SILK_OPTIC_REGIONS.needles]:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
    for(const [x,y,w,h] of regions){
     assert(x>=0&&y>=0&&x+w<=art.width&&y+h<=art.height,'Ink sprite outside texture');
     const b=g.getImageData(x,y,w,h).data;let pigment=0;
@@ -107,6 +107,10 @@ try{
    if(e.scene==='moonMountains'){
     for(const part of ['moonlight','cloud','cloud2','cloud3','cloud4','water']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
     const omitted={...media};delete omitted[e.id+'-moonlight.webp'];const noLight=frame(loud,1.2,omitted),split=w*4*Math.floor(h*.76);assert(delta(b.subarray(0,split),noLight.subarray(0,split))>.001,e.id+' sky light is missing');assert(delta(b.subarray(split),noLight.subarray(split))>.001,e.id+' water reflection is missing');
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
+   if(e.scene==='silkEcho'){
+    for(const part of ['hero','ribbon','ribbon2','ribbon3','ribbon4','silk-optics']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='neonCoupe'){const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');}
