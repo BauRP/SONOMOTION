@@ -5,7 +5,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
 import {NEW_SCENES,collectionLevels,COLLECTION_TILES} from '../web/new_scenes.js';
-import {render,emptySignal} from '../web/engine.js';
+import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
+import {TILE_BOUNDS} from '../web/expansion_tiles.js';
+import {render,emptySignal,desertPulseHistory} from '../web/engine.js';
 import {createHash} from 'node:crypto';
 const home=mkdtempSync(join(tmpdir(),'sono-collection-')),child=startTestServer(home);
 const raw=c=>Buffer.from(c.getImageData(0,0,c.canvas.width,c.canvas.height).data);
@@ -13,15 +15,17 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 function delta(a,b){let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return d/(a.length*.75);}
 const quiet=emptySignal(),loud={...emptySignal(),bass:.8,mid:.6,high:.7,energy:.8,beat:.9,bands:Float32Array.from({length:64},(_,i)=>.18+.6*Math.sin(i*.26)**2)};
 const band=k=>{const a=emptySignal();a.bands[k]=.9;return a;};
-assert.equal(NEW_SCENES.length,15);
-assert(new Set(NEW_SCENES.map(s=>s.id)).size===15&&new Set(NEW_SCENES.map(s=>s.scene)).size===15);
+assert.equal(NEW_SCENES.length,35);
+assert(new Set(NEW_SCENES.map(s=>s.id)).size===35&&new Set(NEW_SCENES.map(s=>s.scene)).size===35);
 assert(collectionLevels(quiet).every(v=>v===0));
 for(let j=0;j<64;j++){const L=collectionLevels(band(j));assert.equal(L.filter(v=>v>0).length,1);assert(L[j]>0);}
+const history={n:100,stride:71,frames:new Float32Array(7100)};history.frames[30*71+70]=.9;history.frames[65*71+65]=.8;
+assert.equal(desertPulseHistory(history,99/60).length,2);assert.equal(desertPulseHistory(history,8/60).length,0);
 let frames=0,assets=0,totalBytes=0,timing=[];
 try{
  const base=await child.ready,api=await(await fetch(base+'/api/presets')).json();
- assert.equal(api.errors.length,0);assert.equal(api.presets.length,61);
- for(const e of NEW_SCENES){
+ assert.equal(api.errors.length,0);assert.equal(api.presets.length,81);
+ for(const e of NEW_SCENES.filter(e=>!process.argv.includes('--expansion')||Number(e.id.slice(0,2))>=62)){
   const p=api.presets.find(p=>p.id===e.id);assert(p&&p.scene===e.scene);assert.deepEqual(p.assets,e.assets);
   const media={};for(const n of p.assets){
    const response=await fetch(base+'/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(n)+'?rev='+encodeURIComponent(p._revision));
@@ -35,6 +39,11 @@ try{
      assert(Number.isInteger(cell)&&a.height===Math.ceil(count/cols)*cell,n+' invalid tile layout');const unique=new Set();
      for(let i=0;i<count;i++){const pixels=g.getImageData(i%cols*cell,Math.floor(i/cols)*cell,cell,cell).data;let coverage=0;for(let j=3;j<pixels.length;j+=4)if(pixels[j]>40)coverage++;assert(coverage>60,n+' blank tile '+i);unique.add(digest(Buffer.from(pixels)));}
      assert.equal(unique.size,count,n+' repeated tiles');
+    }
+    const bounds=TILE_BOUNDS[e.id]?.[part];if(bounds){
+     assert.equal(bounds.length,EXPANSION_COUNTS[e.id][part],n+' expected tile count');const unique=new Set();
+     for(const [x,y,w,h] of bounds){assert(x>=0&&y>=0&&w>1&&h>1&&x+w<=a.width&&y+h<=a.height,n+' tile out of bounds');const pixels=g.getImageData(x,y,w,h).data;let coverage=0;for(let j=3;j<pixels.length;j+=4)if(pixels[j]>40)coverage++;assert(coverage>60,n+' empty independent sprite');unique.add(digest(Buffer.from(pixels)));}
+     assert.equal(unique.size,bounds.length,n+' duplicated sprite');
     }
     assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
    }
@@ -52,7 +61,7 @@ try{
    // Independently authored source image must materially contribute to the frame.
    const missing={...media};delete missing[e.id+'-bg.webp'];if(w<h*.90)delete missing[e.id+'-portrait.webp'];assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
    const without={...media};const primary=e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
-   for(const part of e.parts.filter(x=>COLLECTION_TILES[x])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.001,e.id+' '+part+' not actually drawn');}
+   for(const part of e.parts.filter(x=>COLLECTION_TILES[x]||EXPANSION_COUNTS[e.id]?.[x])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.001,e.id+' '+part+' not actually drawn');}
    if(w<h*.90&&e.parts.includes('portrait')){const omitted={...media};delete omitted[e.id+'-portrait.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.7,e.id+' portrait art not actually used');}
    if(e.scene==='neonCoupe'){const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');}
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
@@ -66,5 +75,5 @@ try{
   raw(g);timing.push([e.id,(performance.now()-start)/8]);
   console.log(e.id+' four formats, per-band response, animation and seek PASS');
  }
- console.log(JSON.stringify({scenes:NEW_SCENES.length,frames,assets,totalBytes,localRenderMs:timing.map(([id,ms])=>[id,Math.round(ms*10)/10])}));
+ console.log(JSON.stringify({scenes:timing.length,frames,assets,totalBytes,localRenderMs:timing.map(([id,ms])=>[id,Math.round(ms*10)/10])}));
 }finally{await child.stop();rmSync(home,{recursive:true,force:true});}

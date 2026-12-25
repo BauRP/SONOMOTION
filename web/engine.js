@@ -113,6 +113,17 @@ function finiteSignalView(values,start,end){
  }
  return clean||view;
 }
+// Measured beat/bass transients drive expanding desert rings for 1.6 seconds.
+export function desertPulseHistory(data,t,previous=null){
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return [];
+ const now=Math.round(t*60)+(data.frameOffset??0),read=audioHistoryReader(data,previous),out=[];
+ for(let f=now;f>=Math.max(0,now-96);f--){
+  const a=Math.max(read(f,70),read(f,65)*.82),before=Math.max(read(f-1,70),read(f-1,65)*.82);
+  if(a>=.34&&before<.34&&a-before>.006){out.push({age:(now-f)/60,strength:a});f-=11;}
+  if(out.length===8)break;
+ }
+ return out;
+}
 export function signalAt(data,t){
  if(!validHistoryBlock(data)||!Number.isFinite(t))return emptySignal();
  const f=clamp(Math.round(t*60),0,data.n-1),o=f*data.stride,a=data.frames,w=data.wave;

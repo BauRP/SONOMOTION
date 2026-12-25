@@ -45,12 +45,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {glitchBassEnvelopeAt,render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
+import {glitchBassEnvelopeAt,render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,desertPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
 const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const shape=process.argv[2],group=Number(process.argv[3]),groupCount=Number(process.argv[4]??2);
 // Manual two-group review remains supported; CI uses six smaller shards.
-assert(['square','social','landscape'].includes(shape)&&[2,6].includes(groupCount)&&Number.isInteger(group)&&group>=0&&group<(shape==='landscape'?41:groupCount));
+assert(['square','social','landscape'].includes(shape)&&[2,6].includes(groupCount)&&Number.isInteger(group)&&group>=0&&group<(shape==='landscape'?48:groupCount));
 const landscape=shape==='landscape',w=landscape?960:720,h=landscape?540:shape==='square'?720:900,fps=60,seconds=landscape?(group>=36?4:group===35?15.5:group===34?476/30:group===33?16:group===32?16.067:group===31?15:group===30?15:group===29?15.3:group===28?16:group===27?14.9:group===26?14.866666666666667:group===25?15.2:group===24?16.67:group===23?14.87:group===22?15.3:group===21?17.4:group===20?15.4:group===19?15.8:group===18?15.6:group===17?15.37:group===16?15.27:group===15?MOON_DRIFT_CAMERA_CYCLE:group===14?15.6:group===13?17.8:group===12?17.2:group===11?15.3:group===10?15.3:group===9?15.9:group===8?15.1:group===7?15.8:group===6?15.2:group===5?15.2:group===4?16.5:group===3?17.5:group===2?15.3:group===1?16.5:15.3):3,sr=24000;
 const out='social-motion-'+shape+'-'+group;mkdirSync(out,{recursive:true});
 const home=mkdtempSync(join(tmpdir(),'sono-motion-'));
@@ -120,6 +120,7 @@ function sceneSignal(p,t){
  if(p.scene==='club')s.clubBassPulse=sunsetPulseAt(data,t);
  if(p.scene==='avatar')s.avatarBassPulse=sunsetPulseAt(data,t);
  if(p.scene==='nightDrive')s.nightDriveTailLevels=nightDriveTailLevelsAt(data,t);
+ if(p.scene==='desertResonance')s.desertRings=desertPulseHistory(data,t);
  if(p.scene==='neonHex')s.neonHexHistory=neonHexPulseHistory(data,t);
  if(p.scene==='filmDolls')s.filmDollMotion=filmDollMotionAt(data,t);
  if(p.scene==='thunderLetters')s.thunderEvents=thunderEventsAt(data,t);
@@ -133,7 +134,7 @@ function difference(a,b){let sum=0,n=0;for(let i=0;i<a.length;i+=4*11){sum+=Math
 try{
  const base=await child.ready;
  const response=await fetch(base+'/api/presets');assert(response.ok);
- const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,61);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+ const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,81);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
  grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,256,256);
  g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);

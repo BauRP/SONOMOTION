@@ -566,7 +566,7 @@ try {
   child=startTestServer(home);
   const base=await child.ready;
   const response=await fetch(base+'/api/presets',{signal:AbortSignal.timeout(60000)}); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,61);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,81);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const [backstageImage,darkWatersImages,cassetteImage,lakePersonImage,christmasArtImage,chromeDjArt,sunsetWaterImage,clubDriverImage,hudBackgroundImage,silverOrbitImage,turbineAtlas,nightDriveArt,moonDriftArt,midnightArt,moonlitArt,alpineArt,stormArt,mysticAssets,rockArt,hexAssets,retroAssets,cyanAssets,sunsetVinylAssets,crimsonVinylAssets]=await loadAssetGroups([
    ()=>loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage')),
    ()=>loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters')),

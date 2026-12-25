@@ -1,3 +1,4 @@
+import {EXPANSION_SCENES,createExpansionRenderers} from './expansion_scenes.js';
 // Original illustrated collection: deterministic, shared canvas rendering for
 // previews, thumbnails and MP4. No animation state, timers or network requests.
 const PI=Math.PI,TAU=2*PI;
@@ -8,7 +9,7 @@ const seed=i=>frac(Math.sin(i*127.1+311.7)*43758.5453123);
 const lerp=(a,b,s)=>a+(b-a)*s;
 const wind=(t,i=0)=>Math.sin(t*.67+i*1.91)*.65+Math.sin(t*1.47+i*.83)*.35;
 const smooth=(a,b,n)=>{const x=clamp((n-a)/(b-a));return x*x*(3-2*x);};
-export const NEW_SCENES=Object.freeze([
+const FIRST_COLLECTION=Object.freeze([
  ['47-ink-sakura','inkSakura','japan','47 · Сакура тушью','47 · Sakura in ink','47 · Сиялы сакура',['bg','hero','branch','flower','petal','petals','sprigs']],
  ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel']],
  ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail']],
@@ -25,6 +26,7 @@ export const NEW_SCENES=Object.freeze([
  ['60-rain-window','rainWindow','retro','60 · Дождь за стеклом','60 · Rain on glass','60 · Терезедегі жаңбыр',['bg','lantern','lantern2','lantern3','drop','floor','lights']],
  ['61-crimson-rose','crimsonRose','fantasy','61 · Алая роза','61 · Crimson rose','61 · Алқызыл раушан',['bg','hero','leaf','leaf2','petal','petal2','petal3','floor','petals','leaves']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
+export const NEW_SCENES=Object.freeze([...FIRST_COLLECTION,...EXPANSION_SCENES]);
 export function collectionLevels(signal,count=64){
  return Float32Array.from({length:count},(_,i)=>{
   const x=i*(63/Math.max(1,count-1)),j=Math.floor(x),v=lerp(clamp(num(signal?.bands?.[j])),clamp(num(signal?.bands?.[Math.min(63,j+1)])),x-j);
@@ -123,7 +125,7 @@ function captions(c,m,w,h,u,ink,styledCaption){
  styledCaption(c,m,'track',b,[{color,font:'sans-serif',weight:600}]);styledCaption(c,m,'artist',{...b,y:h*.936,size:u*.028,h:h*.05},[{color,font:'sans-serif'}]);
 }
 export function createCollectionRenderers({styledCaption}){
- return Object.fromEntries(NEW_SCENES.map(entry=>[entry.scene,(c,w,h,s,t,m,im)=>{
+ const entries=Object.fromEntries(FIRST_COLLECTION.map(entry=>[entry.scene,(c,w,h,s,t,m,im)=>{
  const id=entry.id,A=n=>image(im,id,n),B=A('bg'),u=Math.min(w,h),narrow=w<h*.90,L=collectionLevels(s),bass=clamp(num(s.bass)),mid=clamp(num(s.mid)),high=clamp(num(s.high)),energy=clamp(num(s.energy));t=Math.max(0,t);
  const cold={core:'#d9f5ff',color:'#49bfff',width:Math.max(1,u*.003)};
  const pink={core:'#fff0fa',color:'#ec60c4',width:Math.max(1,u*.003)};
@@ -214,4 +216,5 @@ export function createCollectionRenderers({styledCaption}){
   petals(c,[A('petal'),A('petal2'),A('petal3')],t,w,h,25,'#d8244e',A('petals'),5);shimmer(c,w,h,h*.82,t,'#ff7b91',.24);shade(c,w,h,.25);break;}
  }
  }]));
+ return Object.assign(entries,createExpansionRenderers({styledCaption}));
 }

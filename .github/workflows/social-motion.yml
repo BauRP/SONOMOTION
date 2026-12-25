@@ -11,7 +11,7 @@ jobs:
       max-parallel: 6
       matrix:
         shape: [square, social]
-        # Keep all 61 scenes per format, but avoid 23 scenes in one timed job.
+        # Keep all 81 scenes per format, but avoid 23 scenes in one timed job.
         group: [0, 1, 2, 3, 4, 5]
         include:
           - shape: landscape
@@ -96,6 +96,20 @@ jobs:
             group: 39
           - shape: landscape
             group: 40
+          - shape: landscape
+            group: 41
+          - shape: landscape
+            group: 42
+          - shape: landscape
+            group: 43
+          - shape: landscape
+            group: 44
+          - shape: landscape
+            group: 45
+          - shape: landscape
+            group: 46
+          - shape: landscape
+            group: 47
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.shape == 'landscape' && matrix.group == 1 && 120 || 60 }}
     steps:
