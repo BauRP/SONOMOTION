@@ -1,4 +1,5 @@
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
+import {glitchBassEnvelopeAt,GLITCH_BASS_HISTORY_FRAMES} from './engine.js';
 import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
@@ -654,9 +655,10 @@ function nightDriveSignal(d,t,previous=null){
  const s=signalAt(d,t);s.nightDriveTailLevels=nightDriveTailLevelsAt(d,t,previous);return s;
 }
 function sceneHistoryFrames(scene){
- return scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='neonHex'?NEON_HEX_HISTORY_FRAMES:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
+ return scene==='glitch'?GLITCH_BASS_HISTORY_FRAMES:scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='neonHex'?NEON_HEX_HISTORY_FRAMES:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
 }
-function sceneAnalysisSignal(d,t,scene,previous=null){
+function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
+ if(scene==='glitch'){const s=signalAt(d,t);s.glitchBassEnvelope=glitchBassEnvelopeAt(d,t,previous,reactivity);return s;}
  if(scene==='violetTree'){const s=signalAt(d,t);s.violetTreeEvents=violetTreeEvents(d,t,previous);return s;}
  if(scene==='thunderLetters'){const s=signalAt(d,t);s.thunderEvents=thunderEventsAt(d,t,previous);return s;}
  if(scene==='neonDance'){const s=signalAt(d,t);s.neonDanceMusic=neonDanceMusicAt(d,t,previous);return s;}
@@ -672,13 +674,13 @@ function sunsetCameraSignal(s,d,t,scene){
 }
 function previewSignal(d,t){
  const scene=selected?.scene,history=sceneHistoryFrames(scene);
- if(!d?.disk)return sunsetCameraSignal(sceneAnalysisSignal(d,t,scene),d,t,scene);
+ if(!d?.disk)return sunsetCameraSignal(sceneAnalysisSignal(d,t,scene,null,selected?.reactivity),d,t,scene);
  const f=frameIndex(d,t),start=analysisBlockStart(d,t),block=analysisBlocks.get(start);
  const previous=history?stagePreviousStart(d,t,history):null;
  const missing=!block?start:previous!==null&&!analysisBlocks.has(previous)?previous:null;
  if(missing!==null){frameTime=-1;if(!analysisError&&!audio.paused&&!playbackPending){void resumeBufferedPreview(d);return null;}if(!analysisError)prioritizePreviewBlock(missing);if(!analysisError&&!analysisPending.has(missing)&&analysisPending.size<2)getBlock(d,missing).then(()=>{if(data===d&&!exporting){frameTime=-1;draw(true)}}).catch(e=>{if(e.name!=='ObsoleteAnalysisRead'&&data===d&&!exporting&&analysisBlockStart(d,audio.currentTime||0)===start){analysisError=true;audio.pause();status(e.message,true)}});return null;}
  analysisBlocks.delete(start);analysisBlocks.set(start,block);if(f-start>=480&&start+600<d.n&&!analysisBlocks.has(start+600)&&!analysisPending.has(start+600)&&analysisPending.size<2)getBlock(d,start+600).catch(()=>{});
- return sunsetCameraSignal(sceneAnalysisSignal(block,(scene==='stage'||scene==='neonHex')?t-start/60:(f-start)/60,scene,previous===null?null:analysisBlocks.get(previous)),d,t,scene);
+ return sunsetCameraSignal(sceneAnalysisSignal(block,(scene==='stage'||scene==='neonHex')?t-start/60:(f-start)/60,scene,previous===null?null:analysisBlocks.get(previous),selected?.reactivity),d,t,scene);
 }
 // Media seeking can outlive currentTime's synchronous update.
 function waitPreviewAudioSeek(media,signal){
@@ -727,12 +729,12 @@ async function recoverPreviewAnalysis(){
  }catch(e){if(current()){analysisError=true;audio.pause();status((recovering?'Не удалось восстановить анализ: ':'Не удалось подготовить кадр: ')+e.message+'. Нажмите ▶ для повторной попытки.',true);}return false;}
  finally{if(previewRecovery===controller)previewRecovery=null;playbackPending=false;updateControls();}
 }
-function createExportSignal(d,signal,scene){
+function createExportSignal(d,signal,scene,reactivity=null){
  const history=sceneHistoryFrames(scene);
  let currentStart=-1,currentBlock=null,previousBlock=null;
  return async t=>{
   if(signal?.aborted)throw Error('Экспорт отменён');
-  if(!d.disk)return sunsetCameraSignal(sceneAnalysisSignal(d,t,scene),d,t,scene);
+  if(!d.disk)return sunsetCameraSignal(sceneAnalysisSignal(d,t,scene,null,reactivity),d,t,scene);
   const f=frameIndex(d,t),start=Math.floor(f/600)*600;
   if(start!==currentStart){
    previousBlock=history&&currentStart===start-600?currentBlock:null;
@@ -741,7 +743,7 @@ function createExportSignal(d,signal,scene){
    // Prefetch exactly one next block; failure is retried at its actual boundary.
    if(start+600<d.n)getBlock(d,start+600).catch(()=>{});
   }
-  return sunsetCameraSignal(sceneAnalysisSignal(currentBlock,(scene==='stage'||scene==='neonHex')?t-start/60:(f-start)/60,scene,previousBlock),d,t,scene);
+  return sunsetCameraSignal(sceneAnalysisSignal(currentBlock,(scene==='stage'||scene==='neonHex')?t-start/60:(f-start)/60,scene,previousBlock,reactivity),d,t,scene);
  };
 }
 // Reset the bitmap and entire context state after a failed render.
@@ -1328,7 +1330,7 @@ function requestExportCancel(){
  return cancelRequest;
 }
 $('cancel').onclick=()=>{abortExport=true;exportAbortController?.abort();$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
-$('export').onclick=async()=>{if(exporting||resettingProject||choosingOutputFolder||preparePending||playbackPending||pendingPhoto()||fontPending>0||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;shutdownRequested=$('shutdownAfter').checked&&!!desktopBridge;$('shutdownAfter').checked=false;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),fps=Number($('fps').value),quality=$('videoQuality').value,n=Math.ceil(data.n*fps/60),started=performance.now();can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');if(p.scene==='miami'||p.scene==='sunset'){const loaded=await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),exportAbortController.signal);if(!loaded.some(font=>font.status==='loaded'))throw Error('Не удалось загрузить шрифт неоновой сцены');invalidateTextMetrics();}let encoderMode=advanced.hardware;for(let attempt=0;attempt<2;attempt++){try{const request=exportAudioRequest({w,h,frames:n,fps,quality,encoder:encoderMode,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;const encoderName=({h264_qsv:'Intel Quick Sync',h264_nvenc:'NVIDIA NVENC',h264_amf:'AMD AMF',h264_mf:'Windows GPU',libx264:'CPU'})[r.encoder]||'CPU';if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal,p.scene),exportId=job,videos=sceneVideoSources(p,im,w<h);started=performance.now();
+$('export').onclick=async()=>{if(exporting||resettingProject||choosingOutputFolder||preparePending||playbackPending||pendingPhoto()||fontPending>0||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;shutdownRequested=$('shutdownAfter').checked&&!!desktopBridge;$('shutdownAfter').checked=false;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),fps=Number($('fps').value),quality=$('videoQuality').value,n=Math.ceil(data.n*fps/60),started=performance.now();can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');if(p.scene==='miami'||p.scene==='sunset'){const loaded=await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),exportAbortController.signal);if(!loaded.some(font=>font.status==='loaded'))throw Error('Не удалось загрузить шрифт неоновой сцены');invalidateTextMetrics();}let encoderMode=advanced.hardware;for(let attempt=0;attempt<2;attempt++){try{const request=exportAudioRequest({w,h,frames:n,fps,quality,encoder:encoderMode,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;const encoderName=({h264_qsv:'Intel Quick Sync',h264_nvenc:'NVIDIA NVENC',h264_amf:'AMD AMF',h264_mf:'Windows GPU',libx264:'CPU'})[r.encoder]||'CPU';if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal,p.scene,p.reactivity),exportId=job,videos=sceneVideoSources(p,im,w<h);started=performance.now();
 await streamExportFrames(n,async index=>{const t=index/fps;if(videos.length)await seekExportVideos(videos,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,(p.scene==='club'||p.scene==='halo'||p.scene==='paper'||p.scene==='prism'||p.scene==='backstage'||p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'||p.scene==='filmDolls')?{...values,duration:Number($('seek').max)}:values,t,w,h,im);return blobFrame(can,signal,{standard:.88,high:.94,maximum:.98}[quality]);},(start,batch)=>boundedExportRequest(s=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),s),420000,'Не получено подтверждение записи кадров. Экспорт остановлен.',signal),()=>abortExport,written=>{progress(written/n);const elapsed=(performance.now()-started)/1000,eta=written>0?elapsed*(n-written)/written:0;status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/fps)} / ${playbackClock(n/fps)} · ${w}×${h}, ${fps} FPS · ${encoderName}`);$('exportEstimate').textContent=tr('Осталось примерно')+': '+playbackClock(eta);},signal);if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await boundedExportRequest(s=>api(url('/api/export/finish',{id:exportId}),new Blob(),s),2400000,'Не получено подтверждение сохранения MP4. Проверьте папку готовых видео.',signal);job=null;status('Видео сохранено: '+res.file);progress(1);finishExportNotification();break;}catch(e){if(e.code!=='hardware_encode_failed'||attempt!==0||abortExport||encoderMode==='cpu')throw e;job=null;cancelRequest=null;encoderMode='cpu';progress(0);status('Повтор экспорта через CPU…');}}}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Отмена не подтверждена: '+e.message+'. Проверьте папку готовых видео.'):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;if(can){can.width=1;can.height=1;}exporting=false;$('cancel').disabled=false;frameTime=-1;updateControls();draw(true);flushArtworkRefresh()}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});

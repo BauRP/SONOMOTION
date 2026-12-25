@@ -44,7 +44,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
+import {glitchBassEnvelopeAt,render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
 const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const shape=process.argv[2],group=Number(process.argv[3]),groupCount=Number(process.argv[4]??2);
@@ -112,6 +112,7 @@ const beats=[];for(let i=0;i<data.n;i++)if(data.frames[i*data.stride+70]===1)bea
 for(const a of accents)assert(beats.some(t=>Math.abs(t-a)<=.075),'Missing bass accent '+a);
 function sceneSignal(p,t){
  const s=signalAt(data,t);s.duration=seconds;
+ if(p.scene==='glitch')s.glitchBassEnvelope=glitchBassEnvelopeAt(data,t,null,p.reactivity);
  if(p.scene==='violetTree')s.violetTreeEvents=violetTreeEvents(data,t);
  if(p.scene==='stage')s.stageEvents=stageEventsAt(data,t);
  if(p.scene==='sunset')s.sunsetPulse=sunsetPulseAt(data,t);

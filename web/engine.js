@@ -7998,6 +7998,54 @@ export function glitchGroupHue(base,levels,lo,hi){let sum=0,peak=0;for(let i=lo;
 export function glitchMeasuredGroupLevels(bands,indices){return indices.map(i=>clamp(Number(bands[i])||0));}
 export function glitchWaveRipple(q,w,h,side,v,t,i,row){return glitchWaveRippleInto(q,w,h,side,v,t,i,row,false);}
 function glitchWaveRippleInto(q,w,h,side,v,t,i,row,inPlace){const a=clamp(v||0);if(!a)return q;const f=clamp(q.depth||0),phase=t*1.75-i*.09+row*.19,dy=h*.007*a*f*Math.sin(phase),y=h*.5+side*Math.max(h*.101,Math.abs(q.y-h*.5)+dy);if(inPlace){q.y=y;return q;}return {...q,y};}
+// Scene 10: a measured low-frequency impulse drives both point sheets.
+// Use a short, causal FIR envelope instead of mutable frame state or an
+// invented beat clock. The delayed lobe gives the sheet an elastic return.
+export const GLITCH_BASS_HISTORY_FRAMES=11;
+const glitchBassWeights=[.24,.32,.26,.12,.06];
+function glitchBassTarget(sub,bass,beat,onset){
+ const low=clamp((Math.max(clamp(bass||0),.90*clamp(sub||0))-.025)/.975);
+ return low*(.80+.20*Math.max(clamp(beat||0),.65*clamp(onset||0)));
+}
+export function glitchBassEnvelopeAt(data,t,previous=null,reactivity=null){
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return {fast:0,trail:0};
+ const f=clamp(Math.round(t*60),0,data.n-1)+(data.frameOffset??0),read=audioHistoryReader(data,previous);
+ const gain=k=>finiteSignalValue(ownField(reactivity,k)??1);
+ const subGain=gain('sub'),bassGain=gain('bass'),beatGain=gain('beat'),onsetGain=gain('onset');
+ const target=f=>glitchBassTarget(read(f,64)*subGain,read(f,65)*bassGain,read(f,70)*beatGain,read(f,69)*onsetGain);
+ let fast=0,trail=0;
+ for(let i=0;i<glitchBassWeights.length;i++){
+  const a=f-i,b=a-6,weight=glitchBassWeights[i];
+  fast+=weight*target(a);
+  trail+=weight*target(b);
+ }
+ return {fast,trail};
+}
+export function glitchBassEnvelope(s){
+ const direct=glitchBassTarget(s.sub,s.bass,s.beat,s.onset),e=s.glitchBassEnvelope;
+ return e&&Number.isFinite(e.fast)&&Number.isFinite(e.trail)?{fast:clamp(e.fast),trail:clamp(e.trail)}:{fast:direct,trail:direct};
+}
+export function glitchBassRowMotion(envelope,h,side,row,layer,t){
+ const far=layer===0,f=clamp(row/(far?44:26)),fast=clamp(envelope.fast),trail=clamp(envelope.trail);
+ // The near sheet reacts first; the smaller remote sheet follows it.
+ const lag=far?.34:.10,drive=fast*(1-lag)+trail*lag,returning=Math.max(0,trail-fast);
+ const reach=h*(far?.058:.083)*(.48+.52*f);
+ return {out:reach*drive,back:reach*.62*returning,phase:t*2.6+f*3.5+side*.30+(far?.85:0)};
+}
+export function glitchBassDisplacement(q,h,side,col,layer,motion){
+ return glitchBassDisplacementInto(q,h,side,col,layer,motion,false);
+}
+function glitchBassDisplacementInto(q,h,side,col,layer,motion,inPlace){
+ if(!motion.out&&!motion.back)return q;
+ const x=col/(layer===0?126:98),wave=Math.sin(x*TAU*1.65-motion.phase);
+ // Neighbouring dots follow a continuous wave, not random independent jumps.
+ const dy=motion.out*(.66+.34*wave)-motion.back*(.74+.26*wave);
+ const distance=side*(q.y-h*.5),room=Math.max(0,distance-h*.101);
+ // Smoothly taper inward travel beside the central channel; no hard collision.
+ const shift=dy<0?dy*room/(room-dy):dy;
+ const y=q.y+side*shift;
+ if(inPlace){q.y=y;return q;}return {...q,y};
+}
 // One idle scratch, exclusive synchronous borrow; never expose through public geometry helpers.
 let spareGlitchFieldScratch=null;
 function makeGlitchFieldScratch(){const pts=[];return {pool:Array.from({length:15},()=>({ellipse:{}})),pts,batches:[pts,[],[]],sums:[0,0,0],localLevels:new Float64Array(127),levels:new Float64Array(127)};}
@@ -8009,7 +8057,7 @@ function glitchField(c,w,h,s,t,p){
  const g=glitchFieldSurface.getContext('2d');
  return withSpectrumLevels(s,{curve:'soft'},128,false,bands=>{
  return withGlitchFieldScratch(scratch=>{
- const {pool,pts,localLevels,levels}=scratch;
+ const {pool,pts,localLevels,levels}=scratch,bassEnvelope=glitchBassEnvelope(s);
  for(const layer of [0,1]){
   const rows=layer===0?45:27,cols=layer===0?127:99,groups=9;
   fillGlitchFieldLevels(bands,glitchFieldBandIndices[layer],p.field,scratch);
@@ -8017,8 +8065,10 @@ function glitchField(c,w,h,s,t,p){
   g.save();try{
    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(sx,0,0,sy,0,0);
    g.globalCompositeOperation='source-over';
-   for(const side of [-1,1])for(let row=0;row<rows;row+=stride)for(let group=0;group<groups;group++){
-    const lo=Math.floor(group*cols/groups),hi=Math.floor((group+1)*cols/groups),f=row/(rows-1);
+   for(const side of [-1,1])for(let row=0;row<rows;row+=stride){
+    const f=row/(rows-1),bassMotion=glitchBassRowMotion(bassEnvelope,h,side,row,layer,t);
+    for(let group=0;group<groups;group++){
+    const lo=Math.floor(group*cols/groups),hi=Math.floor((group+1)*cols/groups);
     const hue=glitchGroupHue(p.palette+group*25+row*(layer===0?4.1:2.8)+side*10+36*Math.sin(t*.81+group*.68+f*4),localLevels,lo,hi);
     pts.length=0;let total=0;
     for(let i=lo+((stride===2&&(row/stride+group)%2)?1:0);i<hi;i+=stride){
@@ -8027,6 +8077,7 @@ function glitchField(c,w,h,s,t,p){
      glitchParticlePointInto(q,w,h,side,row,i,t,level,layer);
      glitchLocalDisplacementInto(q,w,h,side,local,t,i,row,true);
      glitchWaveRippleInto(q,w,h,side,local,t,i,row,true);
+     glitchBassDisplacementInto(q,h,side,i,layer,bassMotion,true);
      glitchParticleCombinedInto(q,q,local,layer,t*1.6+i*.19+row*.24);
      glitchParticleEllipseInto(q.ellipse,q,stride);if(!glitchParticleVisible(q,q.ellipse,w,h))continue;pts.push(q);total+=q.alpha;
     }
@@ -8040,6 +8091,7 @@ function glitchField(c,w,h,s,t,p){
      for(const q of selected){const a=q.ellipse,k=halo?a.halo:.86,rx=a.rx*k,ry=a.ry*k;g.moveTo(q.x+a.cos*rx,q.y+a.sin*rx);g.ellipse(q.x,q.y,rx,ry,q.angle,0,TAU);}
      const alpha=sums[mode]/selected.length;
      const tone=glitchParticleBatchTone(hue,mode,alpha);g.fillStyle='hsla('+tone.hue+',97%,'+tone.light+'%,'+(alpha*(halo?.29:1))+')';g.fill();painted=true;
+    }
     }
    }
   }finally{g.restore();}
