@@ -8,7 +8,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['64-sakura-night','sakuraNight','japan','64 · Лунная сакура','64 · Moonlit sakura','64 · Айлы сакура',['bg','floor','atlas','fx','trunk','moon-rays']],
  ['65-amber-turntable','amberTurntable','retro','65 · Янтарный винил','65 · Amber vinyl','65 · Кәріптас винилі',['bg','atlas','record','fire']],
  ['66-blue-speaker','blueSpeaker','tech','66 · Синий бас','66 · Blue bass','66 · Көк бас',['bg','atlas','fx','vapour','shards','plasma','rays']],
- ['67-monochrome-rain','monochromeRain','retro','67 · Чёрно-белый дождь','67 · Monochrome rain','67 · Ақ-қара жаңбыр',['bg','facade','floor','atlas']],
+ ['67-monochrome-rain','monochromeRain','retro','67 · Чёрно-белый дождь','67 · Monochrome rain','67 · Ақ-қара жаңбыр',['bg','facade','floor','atlas','walker','silver']],
  ['68-amber-owl','amberOwl','nature','68 · Янтарная сова','68 · Amber owl','68 · Кәріптас үкі',['bg','atlas']],
  ['69-pigment-tide','pigmentTide','characters','69 · Прилив красок','69 · Pigment tide','69 · Бояу толқыны',['bg','floor','atlas']],
  ['70-smoke-circle','smokeCircle','abstract','70 · Дымовой резонанс','70 · Smoke resonance','70 · Түтін жаңғырығы',['bg','fx','atlas']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2},'68-amber-owl':{atlas:6},'69-pigment-tide':{atlas:3},'70-smoke-circle':{atlas:1,fx:30},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6},'69-pigment-tide':{atlas:3},'70-smoke-circle':{atlas:1,fx:30},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -369,11 +369,68 @@ export function createExpansionRenderers({styledCaption}={}){
   D('atlas',1,x,y-r*.034*drive,dome,dome,0,1,.5,.5,false,true);
   c.restore();c.restore();break;}
  case 'monochromeRain':{
-  water(c,bg,w,h,t,.59,bass);renderedFloor(c,A('floor'),w,h,t,.59,bass);D('facade',0,w*.015,h*.61,w*.25,h*.67,0,.87,.05,1);D('facade',1,w*.985,h*.61,w*.25,h*.67,0,.87,.95,1);ripples(c,w,h,t,.60,'#d4d9df',.27);
-  for(let j=0;j<4;j++){const f=j/3,xx=w*(j%2?.86-.20*f:.12+.24*f),yy=h*(.87-.24*f),sz=u*(.59-.27*f),flicker=.72+.24*wind(t,j+4);spriteReflection(c,im,id,'atlas',2+j%2,xx,yy,sz*.25,sz,0,.16);D('atlas',2+j%2,xx,yy,sz*.25,sz,0,1,.5,1);glow(c,xx,yy-sz*.83,u*(.09-.032*f),'#f6ead6ac',flicker*.76);}
-  straight(c,L.slice(0,44),w*.025,w*.48,h*.70,u*.21,'#f6f9ff',wd);slicedReflection(c,L.slice(0,44),w*.025,w*.48,h*.723,u*.13,'#f6f9ff',wd);
-  const x=w*.64,y=h*.93,sz=u*.68;const [,bh]=getFit(im,id,'atlas',0,u*.38,sz);spriteReflection(c,im,id,'atlas',0,x,y,u*.38,sz,0,.24);D('atlas',0,x,y,u*.38,sz,wind(t,2)*.009,1,.5,1);D('atlas',1,x,y-bh*.78,u*.61,u*.33,wind(t,6)*.024,1,.53,.63);straight(c,L.slice(44),w*.82,w*.98,h*.70,u*.18,'#f6f9ff',wd);slicedReflection(c,L.slice(44),w*.82,w*.98,h*.723,u*.10,'#f6f9ff',wd);
-  c.save();c.lineCap='round';for(let i=0;i<135;i++){const p=frac(seed(i+37)+t*(.42+.45*seed(i+95))),xx=w*seed(i+15)+p*u*.045,yy=h*p,len=u*(.018+.045*seed(i+31));c.strokeStyle='#e2e9ed';c.globalAlpha=.08+.24*seed(i+52);c.lineWidth=.7+seed(i+90);c.beginPath();c.moveTo(xx,yy);c.lineTo(xx-u*.012,yy-len);c.stroke();}c.restore();break;}
+  const vanishing=h*.69,ground=h*.867,windX=.078+.031*wind(t,7);
+  D('facade',0,0,vanishing,w*.29,h*.67,0,.44,0,1,false,true);
+  D('facade',1,w,vanishing,w*.29,h*.67,0,.44,1,1,false,true);
+  renderedFloor(c,A('floor'),w,h,t,.631,bass);
+  c.save();c.fillStyle='#00000061';c.fillRect(0,0,w,h);
+  glow(c,w*.535,vanishing,u*.48,'#fbf9f4',.35+.13*mid);
+  // Lamp positions are measured from the vanishing point on each kerb.
+  for(let i=5;i>=0;i--){
+   const f=[1,.58,.37,.235,.15,.09][i],right=i%2===0;
+   const x=w*(.52+(right?.362:-.65)*f),y=vanishing+h*.087*f;
+   const ht=h*(.627*f+.018),width=ht*.159,head=y-ht*.946;
+   const flicker=.77+.14*wind(t*(1+.19*i),i+1)+.07*Math.sin(t*4.1+i*2);
+   D('atlas',right?3:2,x,y,width,ht,0,1,.5,1,false,true);
+   glow(c,x,head,ht*.246,'#fffefa',flicker*.7);
+   glow(c,x,head,ht*.082,'#ffffff',flicker);
+   for(let j=0;j<15;j++){
+    const q=j/15,dx=u*.007*Math.sin(t*2.13+j*i+j);
+    ellipse(c,x+dx,y+q*ht*.44,width*(.1+.22*seed(j)),u*.003,'#ffffff',flicker*(1-q)*.51);
+   }
+  }
+  // Perspective-compressed line of luminous rain with scattered pavement reflections.
+  for(let i=0;i<45;i++){
+   const f=i/44,lo=Math.floor(i*64/45),hi=Math.floor((i+1)*64/45);
+   const lv=Math.max(...L.slice(lo,hi)),x=w*(.022+.592*f),y=h*(.744-.036*f);
+   const ht=u*(.01+lv*(.252*seed(i+14)**1.4+.179)*(.26+.74*Math.sin(f*PI)));
+   const bw=w*.016;
+   D('silver',i%10,x,y,bw,ht,0,.96,.5,.94,false,true);
+   D('silver',i%10,x,y,bw*.79,ht*.98,0,lv,.5,.94,false,true);
+   D('silver',i%10,x,y,bw*.71,ht*.96,0,.95*lv,.5,.94,false,true);
+   glow(c,x,y-u*.011,bw*2.47,'#ffffff',lv*.33);
+   for(let j=0;j<7;j++){
+    const f0=(j+.35*seed(j+3*i))/7;
+    ellipse(c,x+u*.006*Math.sin(t*2+j*2+i),y+ht*.85*f0,bw*(.11+.24*seed(j+i)),u*(.002+.007*seed(j+17*i)),'#fafcff',lv*(1-f0)*.86);
+   }
+  }
+  const x=w*(narrow?.727:.708),height=Math.min(h*.43,u*.557),width=height*.371;
+  const lean=.018*wind(t,3),tilt=.075*wind(t,5)+.028*wind(t*2,9);
+  const canopyW=height*.79,canopyH=canopyW*.416;
+  const rain=(start,end)=>{
+   for(let i=start;i<end;i++){
+    const p=frac(t*(.8+.86*seed(i+33))+seed(i+11)),limit=h*(.64+.36*seed(i+1));
+    const xx=w*seed(i+35),yy=p*limit,dx=limit*windX;
+    if(p<.925){
+     const k=p/.925,len=u*(.017+.06*seed(i+7))*(i<230?.57:1);
+     c.strokeStyle='#f9fcff';c.globalAlpha=(.115+.32*seed(i+97))*(i<230?.72:1);
+     c.lineWidth=u*(i<230?.0012:.0021);c.beginPath();c.moveTo(xx-dx*(1-k),yy/.925);c.lineTo(xx-dx*(1-k)-len*windX,yy/.925-len);c.stroke();
+    }else{
+     const q=(p-.925)/.075;
+     c.globalAlpha=.49*(1-q);c.strokeStyle='#ffffff';c.lineWidth=u*.0019;
+     c.beginPath();c.ellipse(xx,limit,u*.025*q,u*.005*q,0,0,TAU);c.stroke();
+    }
+   }
+   c.globalAlpha=1;
+  };
+  rain(0,230);
+  c.save();c.translate(x,ground);c.scale(1,-.71);
+  D('walker',0,0,0,width,height,0,.72,.5,1,false,true);c.restore();
+  c.save();c.translate(x,ground);c.rotate(lean);
+  D('walker',0,0,0,width,height,0,1,.5,1,false,true);
+  c.translate(width*.394,-height*.984);c.rotate(tilt);
+  D('atlas',1,0,0,canopyW,canopyH,0,1,.65,.695,false,true);
+  c.restore();rain(230,316);c.restore();break;}
  case 'amberOwl':{
   const x=w*.5,y=h*.65,mw=Math.min(w*.88,u*.87),mh=u*.58;D('atlas',0,x,y,mw,mh,wind(t,3)*.008,1,.5,.54);const hx=x+u*.018*wind(t,1),hy=y-u*.23,hw=Math.min(w*.81,u*.71),hh=u*.60,tilt=wind(t,5)*.055;
   D('atlas',1,hx,hy,hw,hh,tilt,1);const [ow,oh]=getFit(im,id,'atlas',1,hw,hh),blink=1-smooth(.035,.13,Math.abs(frac((t+.7)/4.7)-.5)*4.7),reaction=smooth(.83,.99,beat)*.60,close=Math.max(blink,reaction);
