@@ -19,7 +19,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','cloud4','water','portrait','medium-portrait','moonlight']],
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2','ribbon3','ribbon4','silk-optics']],
  ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','portrait','scarf','scarf2','cloak','cloak2','ink-wave','ink-field']],
- ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','logo']],
+ ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','hair2','hair3','hair4','logo','violet-optics']],
  ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait']],
  ['58-dj-deck','djDeck','tech','58 · Синий диджей-пульт','58 · Blue DJ deck','58 · Көк диджей пульті',['bg','hero','wheel','wheel2','button','button2','button3','knob','fader','controls']],
  ['59-neon-coupe','neonCoupe','neon','59 · Неоновое купе','59 · Neon coupe','59 · Неон купесі',['bg','hero','lamp','building','building2','building3','building4','floor','lamp2','window-mask','window-mask2','window-mask3','window-mask4']],
@@ -543,6 +543,75 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
   groundedInk(c,field,SAMURAI_FIELD_REGIONS.reeds[(i*5)%8],x,h*1.012,height*(.70+.48*seed(i+62)),height,wind(t*1.07,i+32)*.21, .91,i%2===0);
  }
 }
+// Layered anime portrait with separately anchored horizontal hair deformation.
+export const VIOLET_OPTIC_REGIONS=Object.freeze({rays:[[115,10,143,337],[425,11,152,336],[733,7,165,341],[1044,7,161,340],[1368,6,166,341],[95,357,163,349],[436,361,122,345],[724,368,175,338],[1057,370,143,336],[1375,365,145,341]],trails:[[17,807,306,92],[340,790,302,112],[661,788,302,106],[981,791,304,103],[1310,782,297,112]]});
+export const VIOLET_FACE=Object.freeze({ear:[.504,.34,.086],eye:[.329,.268,.045,.025]});
+function trailingHair(c,a,x,y,maxW,maxH,t,amp,i){
+ if(!a||maxW<=0||maxH<=0)return;
+ const [w,h]=fit(a,maxW,maxH),[iw,ih]=dims(a),N=16;
+ const off=f=>amp*f*f*(.68*Math.sin(t*1.56+i*1.49+f*2.7)+.32*Math.sin(t*2.38+i+f*4.2));
+ c.save();c.translate(x,y-h*.5);
+ for(let k=0;k<N;k++){
+  const f=k/N,x0=w*f,dw=w/N,dy=off(f),next=off((k+1)/N),sx=iw*f;
+  c.save();c.transform(1,(next-dy)/dw,0,1,0,dy-x0*(next-dy)/dw);
+  c.drawImage(a,sx,0,Math.min(iw-sx,iw/N+.25),ih,x0,0,dw+.4,h);c.restore();
+ }c.restore();
+}
+function violetRhythm(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.9,P=A('hero'),art=A('violet-optics');
+ backdrop(c,A('bg'),w,h,'#080b22','#160a21',.5,.55);
+ // The city has depth: local far lights and independent slow foreground motes.
+ for(let i=0;i<17;i++){
+  const f=seed(i+271),x=w*(.035+.93*f),y=h*(.24+.53*seed(i+352)),r=u*(.007+.027*seed(i+91));
+  glow(c,x,y,r,i%3===0?'#71a9ff4a':'#cf60ff57',(.18+.29*high)*(.3+.7*Math.sin(t*.77+i*1.83)**2));
+ }
+ const compact=w/h<1.35,[pw,ph]=fit(P,w*(narrow?2.0:compact?1.38:.86),h*(compact?.93:1.16)),x=w*(narrow?.56:.50),y=compact?h*1.01-ph/2:h*.57,tx=x-pw/2,ty=y-ph/2,ang=wind(t*.64,4)*.011;
+ c.save();c.translate(x,y);c.rotate(ang);c.translate(-x,-y);
+ // Real independently generated strands are partly occluded by their root
+ // behind the original head. The free ends deform, never the face.
+ const locks=[[.57,.36,.46,.24],[.64,.28,.44,.19],[.62,.49,.43,.25],[.60,.18,.43,.18]];
+ for(let i=0;i<4;i++){
+  const [px,py,sw,sh]=locks[i];
+  trailingHair(c,A(i?'hair'+(i+1):'hair'),tx+pw*px,ty+ph*py,pw*sw,ph*sh,t+.25*i,ph*(.014+.013*mid),i+1);
+ }
+ if(P)c.drawImage(P,tx,ty,pw,ph);
+ const [eu,ev,er]=VIOLET_FACE.ear,ex=tx+pw*eu,ey=ty+ph*ev,r=ph*er;
+ glow(c,ex,ey,r*1.8,'#f09aff60',.5+.45*bass);
+ c.save();c.beginPath();c.arc(ex,ey,r*.68,0,TAU);c.clip();
+ if(A('logo'))c.drawImage(A('logo'),ex-r*.68,ey-r*.68,r*1.36,r*1.36);c.restore();
+ c.save();c.strokeStyle='#e2a2ff';c.globalAlpha=.26+.59*bass;c.lineWidth=Math.max(.8,u*.003);c.beginPath();c.arc(ex,ey,r*(.84+.035*bass),0,TAU);c.stroke();c.restore();
+ // A locally registered brief blink shares the exact head transform.
+ const b=1-smooth(.031,.10,Math.abs(frac((t+.72)/4.65)-.5)*4.65);
+ if(P&&b>.01){
+  const [xu,yu,rw,rh]=VIOLET_FACE.eye,xx=tx+pw*xu,yy=ty+ph*yu,rx=ph*rw,ry=ph*rh,[iw,ih]=dims(P);
+  c.save();c.globalAlpha=b;c.beginPath();c.ellipse(xx,yy,rx,ry,0,0,TAU);c.clip();
+  c.drawImage(P,iw*(xu-.018),ih*(yu+.029),iw*.036,ih*.023,xx-rx,yy-ry,rx*2,ry*2);
+  c.strokeStyle='#342036';c.lineWidth=Math.max(.7,u*.0016);c.beginPath();c.moveTo(xx-rx*.86,yy+.18*ry);c.quadraticCurveTo(xx,yy+.87*ry,xx+rx*.85,yy+.08*ry);c.stroke();c.restore();
+ }c.restore();
+ // Genuine optical spire and filament textures are registered to a continuous
+ // animated, locally displaced violet wave rather than a row of colored bars.
+ const yAt=f=>h*(compact?.79:.78)+u*(.055*Math.sin(TAU*f*1.24+t*.67)+.023*Math.sin(TAU*f*2.66-t*.44)+.031*bass*Math.sin(TAU*f*1.7+t*.85));
+ if(art){
+  for(let k=0;k<22;k++){
+   const f=k/21,xx=w*f,yy=yAt(f),a=Math.atan2(yAt(Math.min(1,f+.012))-yAt(Math.max(0,f-.012)),w*(f===0||f===1?.012:.024));
+   inkAsset(c,art,VIOLET_OPTIC_REGIONS.trails[k%5],xx,yy,w*.075,u*(.027+.02*bass),.64+.18*mid,a);
+  }
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],xx=w*(.028+.944*f),yy=yAt(xx/w),len=u*(.008+.213*v*(.75+.25*Math.sin(PI*f))),width=Math.max(1.4,Math.min(w*.024,u*(.017+.012*v)));
+   const region=VIOLET_OPTIC_REGIONS.rays[(i*7)%10];
+   inkAsset(c,art,region,xx,yy-len*.48,width,len,.72+.28*v);
+   if(v>.02){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.43,region[1],region[2]*.14,region[3]],xx,yy-len*.48,Math.max(.8,u*(.003+.002*v)),len,.62+.38*v);c.restore();}
+   if(v>.04)inkAsset(c,art,VIOLET_OPTIC_REGIONS.rays[(i*7+3)%10],xx,yy+len*.11,width*.75,len*.34,.31+.3*v,PI);
+  }
+  for(let i=0;i<32;i++){
+   const p=frac(seed(i+410)+t*(.065+.038*seed(i+83))),f=seed(i+70),xx=w*f+w*.028*Math.sin(t*.85+i),yy=yAt(f)-u*(.018+.12*p),r=u*(.013+.007*seed(i+35)),a=(.16+.7*high)*Math.sin(PI*p);
+   inkAsset(c,art,VIOLET_OPTIC_REGIONS.rays[i%10],xx,yy,r*.7,r*2,a);
+  }
+ }
+ dust(c,t,w,h,{count:40,color:'#d99bff',speed:.032,alpha:.36,seedOffset:56});
+ shade(c,w,h,.13);
+}
+
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -583,14 +652,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'inkSamurai':{
   samuraiInk(c,A,w,h,t,L,bass,mid,high);break;}
  case 'violetHeadphones':{
-  backdrop(c,B,w,h,'#080c22','#17102c',.48,.55);const P=A('hero'),x=w*.53,y=h*(narrow?.56:.51),[pw,ph]=fit(P,w*(narrow?1.04:.93),u*.98),angle=wind(t,4)*.008;
-  flexible(c,A('hair'),x+pw*.27,y-ph*.035,pw*.64,ph*.58,t,u*.017,2,.87);sprite(c,P,x,y,w*(narrow?1.04:.93),u*.98,angle,1);
-  c.save();c.translate(x,y);c.rotate(angle);c.translate(-x,-y);
-  // Logo and blink are registered against the actual artwork; normalized per sprite.
-  const earX=x-pw*.10,earY=y-ph*.218,r=Math.min(pw*.055,ph*.075);glow(c,earX,earY,r*2.2,'#e0a1ff65',.55+.35*bass);
-  c.save();c.beginPath();c.arc(earX,earY,r*.90,0,TAU);c.clip();if(A('logo'))c.drawImage(A('logo'),earX-r*.90,earY-r*.90,r*1.8,r*1.8);c.restore();
-  const blink=1-smooth(.035,.11,Math.abs(frac((t+.7)/4.6)-.5)*4.6);if(blink>.01){const ex=x-pw*.337,ey=y-ph*.27;c.save();c.globalAlpha=blink;c.beginPath();c.ellipse(ex,ey,pw*.026,ph*.022,0,0,TAU);c.clip();if(P){const [iw,ih]=dims(P);c.drawImage(P,iw*.137,ih*.247,iw*.053,ih*.030,ex-pw*.027,ey-ph*.022,pw*.054,ph*.045);}c.strokeStyle='#23172f';c.lineCap='round';c.lineWidth=u*.003;c.beginPath();c.moveTo(ex-u*.016,ey);c.quadraticCurveTo(ex,ey+u*.006,ex+u*.014,ey-u*.002);c.stroke();c.restore();}c.restore();
-  lineBars(c,L,w*.03,w*.97,h*.75,u*.24,pink,f=>u*.045*Math.sin(f*TAU*1.8+t*.4));dust(c,t,w,h,{count:42,color:'#d08eff',speed:.027,alpha:.3});shade(c,w,h,.24);break;}
+  violetRhythm(c,A,w,h,t,L,bass,mid,high);break;}
  case 'lanternLake':{
   const scenery=narrow&&A('portrait')?A('portrait'):B;backdrop(c,scenery,w,h,'#221b36','#191625',.5,narrow?.65:.5);water(c,scenery,w,h,t,.65,energy,.5,narrow?.65:.5);surface(c,A('water'),w,h,.77,t,.31,true);shimmer(c,w,h,h*.66,t,'#f1b4aa',.27);for(let i=0;i<8;i++){const pos=[[.11,.18],[.38,.22],[.82,.12],[.61,.36],[.22,.54],[.91,.58],[.43,.75],[.75,.88]][i],f=pos[1],xx=w*pos[0],yy=h*(.68+.24*f)+wind(t,i)*u*.004,sz=u*(.066+.143*f*f),a=A(['lantern','lantern2','lantern3'][i%3]),r=wind(t,i)*.027;if(A('lights')){c.save();c.translate(0,yy);c.scale(1,-.48);tile(c,A('lights'),i,4,xx,0,sz,sz,-r,.26,.5,1);c.restore();tile(c,A('lights'),i,4,xx,yy,sz,sz,r,1,.5,1);}else{reflection(c,a,xx,yy,sz,sz,r,.26);sprite(c,a,xx,yy,sz,sz,r,1,.5,1);}glow(c,xx,yy-sz*.46,sz*.80,'#ffb35780',.43+.08*wind(t,i+9));}
   sprite(c,A('branch'),w*.04,h*.045,w*.65,u*.34,wind(t,0)*.024,1,0,.42);sprite(c,A('branch2'),w*.0,h*.03,w*.37,u*.27,wind(t,6)*.032,.90,0,.43,true);sprite(c,A('branch3'),w*.15,h*.018,w*.30,u*.24,wind(t,3)*.047,1,0,.27);sprite(c,A('branch4'),w*.02,h*.10,w*.19,u*.24,wind(t,7)*.039,1,0,.65);sprite(c,A('flower'),w*.115,h*.078,u*.05,u*.05,wind(t,7)*.11,1);sprigs(c,A('sprigs'),w,h,u,t);petals(c,null,t,w,h,26,'#e9a1cc',A('petals'));lineBars(c,L,w*.08,w*.92,h*.65,u*.16,{...pink,core:'#ffecdc',mirror:.32});shade(c,w,h,.18);break;}
