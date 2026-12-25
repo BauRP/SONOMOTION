@@ -1,0 +1,353 @@
+{
+  "revision": "ea38d571f5afd617cab890d5e86377c75ced3e99",
+  "resources": {
+    "ofl/comfortaa/Comfortaa[wght].ttf": {
+      "file": "comfortaa.ttf.b64",
+      "base64": true,
+      "sha256": "0fc3f45dc48b614db9c39181502544b37217ecbf8bee2fb35886992bc96c5bd3",
+      "source_git_blob": "8b8e5f81bf740a8154bb6cd9f4eee5ac4bda6b18"
+    },
+    "ofl/comfortaa/OFL.txt": {
+      "file": "comfortaa-OFL.txt.b64",
+      "base64": true,
+      "sha256": "bc85bae0b512b799bbfb2b916e4d0a34cfd963d09778cd783e248b479e67760a",
+      "source_git_blob": "daa25d00412977db65adcd28d6083e72dcb247ca"
+    },
+    "ofl/inter/Inter[opsz,wght].ttf": {
+      "file": "inter.ttf.b64",
+      "base64": true,
+      "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+      "source_git_blob": "047c92f6e2212473dc436020afed689527076d44"
+    },
+    "ofl/inter/OFL.txt": {
+      "file": "inter-OFL.txt.b64",
+      "base64": true,
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "source_git_blob": "21f6aff961064c2e429f570995e446bcdd555422"
+    },
+    "ofl/roboto/Roboto[wdth,wght].ttf": {
+      "file": "roboto.ttf.b64",
+      "base64": true,
+      "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
+      "source_git_blob": "5522a368d9072fd88c299916e61fcff369949061"
+    },
+    "ofl/roboto/OFL.txt": {
+      "file": "roboto-OFL.txt.b64",
+      "base64": true,
+      "sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+      "source_git_blob": "9c48e05a24fa2267e207ecf17560291b5621c197"
+    },
+    "ofl/robotocondensed/RobotoCondensed[wght].ttf": {
+      "file": "robotocondensed.ttf.b64",
+      "base64": true,
+      "sha256": "dace262afcee68a5276f200d8026c57221735c0118ab5fda8c2c0d3dc409a8d0",
+      "source_git_blob": "221055572bc92e324d26337dee7b43b435e39fc8"
+    },
+    "ofl/robotocondensed/OFL.txt": {
+      "file": "robotocondensed-OFL.txt.b64",
+      "base64": true,
+      "sha256": "0e4cc6ece88573545be2ed25835363662a6182ba4a4c1b5c8feda52add30e8a6",
+      "source_git_blob": "2096249e0b96e28b439f4653bf9cd7809d467bcc"
+    },
+    "ofl/montserrat/Montserrat[wght].ttf": {
+      "file": "montserrat.ttf.b64",
+      "base64": true,
+      "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
+      "source_git_blob": "c97aca18592834d8706549c279cb8d5ac5d85f69"
+    },
+    "ofl/montserrat/OFL.txt": {
+      "file": "montserrat-OFL.txt.b64",
+      "base64": true,
+      "sha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e",
+      "source_git_blob": "fe576a2ee1f96353b05d030c0b7620d525cc53a8"
+    },
+    "ofl/opensans/OpenSans[wdth,wght].ttf": {
+      "file": "opensans.ttf.b64",
+      "base64": true,
+      "sha256": "36643644f318a812aab2d2ed3bb98f8cf0872527f835fe9398d95fe6b9adb878",
+      "source_git_blob": "9db85693b027f3b05f6d77471d215f20707127c1"
+    },
+    "ofl/opensans/OFL.txt": {
+      "file": "opensans-OFL.txt.b64",
+      "base64": true,
+      "sha256": "fbbbcfef55318de350562559b671360de6d597112ecc5c73881b05092db89602",
+      "source_git_blob": "d762c3c4629d0950bfcb101ea82dd52b4ebf3707"
+    },
+    "ofl/lora/Lora[wght].ttf": {
+      "file": "lora.ttf.b64",
+      "base64": true,
+      "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7",
+      "source_git_blob": "ee1914c3746140523de2940d267ec2215bd85d5b"
+    },
+    "ofl/lora/OFL.txt": {
+      "file": "lora-OFL.txt.b64",
+      "base64": true,
+      "sha256": "1d9a970809ac804b582a6ce7f0ebc4e7fefcbfd7ff6299cad35ee656a21be716",
+      "source_git_blob": "d0ce7fe062e60eaa92c4af3ee1bebe81c5141b4e"
+    },
+    "ofl/rubik/Rubik[wght].ttf": {
+      "file": "rubik.ttf.b64",
+      "base64": true,
+      "sha256": "1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88",
+      "source_git_blob": "a59aeb632df494345a542697c357f608875481b0"
+    },
+    "ofl/rubik/OFL.txt": {
+      "file": "rubik-OFL.txt.b64",
+      "base64": true,
+      "sha256": "472cbe7c25441df63e9c7864b43eb3c0f4b3df950c66a76224e6cfe1eae843fb",
+      "source_git_blob": "03af63b533942ef3bb9919f81138fde8824d4554"
+    },
+    "ofl/raleway/Raleway[wght].ttf": {
+      "file": "raleway.ttf.b64",
+      "base64": true,
+      "sha256": "8bbcc3eb8275c388f4bcd998832f8a4b943eadbaf6a595205312774b5951aefb",
+      "source_git_blob": "d81d42f537c7dc1bbde81b54e4c52a92977a8fde"
+    },
+    "ofl/raleway/OFL.txt": {
+      "file": "raleway-OFL.txt.b64",
+      "base64": true,
+      "sha256": "7e946cf1171784d1015279e7dc35f827957a6b5d1f1f659ae0c98e5f5e37ed9b",
+      "source_git_blob": "a6b73db200c56a3b2b659f01948fd1b3baca91d5"
+    },
+    "ofl/play/Play-Regular.ttf": {
+      "file": "play.ttf.b64",
+      "base64": true,
+      "sha256": "eed0da79005cab35d6ed0eacab594ed67cc643be0b2632fa9e440b3bc5078dc4",
+      "source_git_blob": "caaa68c02e6f84cd444d0fa1d59dabb067ca9d75"
+    },
+    "ofl/play/OFL.txt": {
+      "file": "play-OFL.txt.b64",
+      "base64": true,
+      "sha256": "6d216cec166b6e139adaa599053dd49720c053e1f2adb4845de3cc9c3704344d",
+      "source_git_blob": "e26528192f64faf76225493944536ba9599321f0"
+    },
+    "ofl/exo2/Exo2[wght].ttf": {
+      "file": "exo2.ttf.b64",
+      "base64": true,
+      "sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5",
+      "source_git_blob": "9cb20188a07687580312d2099e6c79ca8ecb7b58"
+    },
+    "ofl/exo2/OFL.txt": {
+      "file": "exo2-OFL.txt.b64",
+      "base64": true,
+      "sha256": "7f95a8eeecc6904ffc81cd10cc8ebc7fcee72a67922924bf45f02dff03b88127",
+      "source_git_blob": "5bec9840d2e0df42d80d6fac55279d1d5e5b9199"
+    },
+    "ofl/firasans/FiraSans-Regular.ttf": {
+      "file": "firasans.ttf.b64",
+      "base64": true,
+      "sha256": "c29556a2719bf613ef3d5e070e40d903a8965d9c081beca1375dc1e6e0f93c23",
+      "source_git_blob": "7544de9cc8d102e1597dac2fb71951c2019a08cd"
+    },
+    "ofl/firasans/OFL.txt": {
+      "file": "firasans-OFL.txt.b64",
+      "base64": true,
+      "sha256": "8f24842e9174beda18a556c2ae7d54f5dc444340c19a3a9ef77e23bca366adbd",
+      "source_git_blob": "a2c1ae225f24bc345413e0764c0ddcf2a0e6d4da"
+    },
+    "ofl/firasanscondensed/FiraSansCondensed-Regular.ttf": {
+      "file": "firasanscondensed.ttf.b64",
+      "base64": true,
+      "sha256": "c67609f14fc9d328442bfffcc31988b0f76e5575cf460fcc1f3dd8e4912fe257",
+      "source_git_blob": "019b20ced1c86580e09e216ad13e4e5d4e2dd3b8"
+    },
+    "ofl/firasanscondensed/OFL.txt": {
+      "file": "firasanscondensed-OFL.txt.b64",
+      "base64": true,
+      "sha256": "8f24842e9174beda18a556c2ae7d54f5dc444340c19a3a9ef77e23bca366adbd",
+      "source_git_blob": "a2c1ae225f24bc345413e0764c0ddcf2a0e6d4da"
+    },
+    "ofl/firasansextracondensed/FiraSansExtraCondensed-Regular.ttf": {
+      "file": "firasansextracondensed.ttf.b64",
+      "base64": true,
+      "sha256": "51f01985ca8dc740b951afd3d21478cc51cb1d8546136643c3b031a74add5479",
+      "source_git_blob": "8e87424b8d68882b3009bd13ea506b046a6d4b3d"
+    },
+    "ofl/firasansextracondensed/OFL.txt": {
+      "file": "firasansextracondensed-OFL.txt.b64",
+      "base64": true,
+      "sha256": "8f24842e9174beda18a556c2ae7d54f5dc444340c19a3a9ef77e23bca366adbd",
+      "source_git_blob": "a2c1ae225f24bc345413e0764c0ddcf2a0e6d4da"
+    },
+    "ofl/ibmplexsans/IBMPlexSans[wdth,wght].ttf": {
+      "file": "ibmplexsans.ttf.b64",
+      "base64": true,
+      "sha256": "3b031aa4216174205bd8471f88a49b91f093169e9e87bd5262242bc5967fe2e3",
+      "source_git_blob": "30f837e8b02e8ecddce6cbebc425b1f422392515"
+    },
+    "ofl/ibmplexsans/OFL.txt": {
+      "file": "ibmplexsans-OFL.txt.b64",
+      "base64": true,
+      "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "source_git_blob": "c35c4c618fab33da8695177b3a6cefe0810b7b28"
+    },
+    "ofl/ibmplexserif/IBMPlexSerif-Regular.ttf": {
+      "file": "ibmplexserif.ttf.b64",
+      "base64": true,
+      "sha256": "e882efa9c41949a528ac2369079ec5ef050c1c996bbd0bacce3c3326d44cf80d",
+      "source_git_blob": "069d26a6c7951cd60811dcd100bdf2e6f39cfcc4"
+    },
+    "ofl/ibmplexserif/OFL.txt": {
+      "file": "ibmplexserif-OFL.txt.b64",
+      "base64": true,
+      "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "source_git_blob": "c35c4c618fab33da8695177b3a6cefe0810b7b28"
+    },
+    "ofl/ibmplexmono/IBMPlexMono-Regular.ttf": {
+      "file": "ibmplexmono.ttf.b64",
+      "base64": true,
+      "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
+      "source_git_blob": "0c9770d5183ba60dc4350d3e011b782a320761ae"
+    },
+    "ofl/ibmplexmono/OFL.txt": {
+      "file": "ibmplexmono-OFL.txt.b64",
+      "base64": true,
+      "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "source_git_blob": "c35c4c618fab33da8695177b3a6cefe0810b7b28"
+    },
+    "ofl/alegreya/Alegreya[wght].ttf": {
+      "file": "alegreya.ttf.b64",
+      "base64": true,
+      "sha256": "ba5564634b93a8f8ba57b48cd4f1ae7417d2b4656fbac779028679b00de3cf12",
+      "source_git_blob": "af2b22024311daaa15ec4ab879bd67f790abb9f1"
+    },
+    "ofl/alegreya/OFL.txt": {
+      "file": "alegreya-OFL.txt.b64",
+      "base64": true,
+      "sha256": "f6f60d5d4cf4f4b1fc4e41353c897a2f5a16e6396c0cd8fa8bdfd2f4586a9a68",
+      "source_git_blob": "1a25b6d8a7f84147962200321d2ffa75b960b9af"
+    },
+    "ofl/alegreyasans/AlegreyaSans-Regular.ttf": {
+      "file": "alegreyasans.ttf.b64",
+      "base64": true,
+      "sha256": "8fab634196007afca839f1e5a6fb300976daff55d8528b590ef032f01b14ea10",
+      "source_git_blob": "2c9b0c50cd08e872a68d3b11587a40d59efc4fb9"
+    },
+    "ofl/alegreyasans/OFL.txt": {
+      "file": "alegreyasans-OFL.txt.b64",
+      "base64": true,
+      "sha256": "0677891e6a143f297350d260ad766ad33bfc18ed5fa4f213acf648d6b597ec1a",
+      "source_git_blob": "93a573fab019d94171bad70205a71d5de9e843e8"
+    },
+    "ofl/nunito/Nunito[wght].ttf": {
+      "file": "nunito.ttf.b64",
+      "base64": true,
+      "sha256": "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207",
+      "source_git_blob": "2ec1f4b0676c83ef33049db87b311171699e9192"
+    },
+    "ofl/nunito/OFL.txt": {
+      "file": "nunito-OFL.txt.b64",
+      "base64": true,
+      "sha256": "580df76c95a1ec5ab878ceb25bb3d85c6a076804e9c970c8c6972aea775fdf65",
+      "source_git_blob": "c8210f08ca3cece05b4f7baa428afe8e1abe3293"
+    },
+    "ofl/nunitosans/NunitoSans[YTLC,opsz,wdth,wght].ttf": {
+      "file": "nunitosans.ttf.b64",
+      "base64": true,
+      "sha256": "f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d",
+      "source_git_blob": "ccc8565733e7d037ede2c9cc971ceb6375e28733"
+    },
+    "ofl/nunitosans/OFL.txt": {
+      "file": "nunitosans-OFL.txt.b64",
+      "base64": true,
+      "sha256": "efbb0c9e864cef973982d9a17567e6be5c3d1759695574586f3f18c7ecca064b",
+      "source_git_blob": "2ae17359801c71b7b568854b98f73969ad822474"
+    },
+    "ofl/caveat/Caveat[wght].ttf": {
+      "file": "caveat.ttf.b64",
+      "base64": true,
+      "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+      "source_git_blob": "f84acf2ce2d1b3329b194749530dbaec047e6df6"
+    },
+    "ofl/caveat/OFL.txt": {
+      "file": "caveat-OFL.txt.b64",
+      "base64": true,
+      "sha256": "1f9d81d094273d82f3898a1ee8b598a717d050ecbf5ff7bede105b704880157b",
+      "source_git_blob": "6e5220c9576d98dfc684e550ddf0d87f68b3edc5"
+    },
+    "ofl/literata/Literata[opsz,wght].ttf": {
+      "file": "literata.ttf.b64",
+      "base64": true,
+      "sha256": "b41138c9373112f32abb589cc22e8674b06ed4048b0c513be922bdd26f274440",
+      "source_git_blob": "0a81b4984a4a4eb101e0ddc28babc85bb137efef"
+    },
+    "ofl/literata/OFL.txt": {
+      "file": "literata-OFL.txt.b64",
+      "base64": true,
+      "sha256": "8742963604cd89dc81437811a850018fc03b2bfad686d7422c8235967c87614e",
+      "source_git_blob": "9d3b4e3b1e9068fbda799f57833ff831d05cc271"
+    },
+    "ofl/notosans/NotoSans[wdth,wght].ttf": {
+      "file": "notosans.ttf.b64",
+      "base64": true,
+      "sha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
+      "source_git_blob": "75575046c015ff623a848096a15779867ba71453"
+    },
+    "ofl/notosans/OFL.txt": {
+      "file": "notosans-OFL.txt.b64",
+      "base64": true,
+      "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+      "source_git_blob": "6843f31878c9945e1e71e1baa275546b4eefead8"
+    },
+    "ofl/notoserif/NotoSerif[wdth,wght].ttf": {
+      "file": "notoserif.ttf.b64",
+      "base64": true,
+      "sha256": "4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713",
+      "source_git_blob": "7664d59c95d6c589f7b15017a218f7a42b93f86d"
+    },
+    "ofl/notoserif/OFL.txt": {
+      "file": "notoserif-OFL.txt.b64",
+      "base64": true,
+      "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+      "source_git_blob": "6843f31878c9945e1e71e1baa275546b4eefead8"
+    },
+    "ofl/notosansdisplay/NotoSansDisplay[wdth,wght].ttf": {
+      "file": "notosansdisplay.ttf.b64",
+      "base64": true,
+      "sha256": "deaa68141fa5ad21bd17d7c11fa79183ceda19b32e40ff5c33874d42f3636dde",
+      "source_git_blob": "1eb0eb1a7c009ab340990102a256f09d95741a34"
+    },
+    "ofl/notosansdisplay/OFL.txt": {
+      "file": "notosansdisplay-OFL.txt.b64",
+      "base64": true,
+      "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6",
+      "source_git_blob": "94d1bf7b52481343e2983fb7751e8b7abe1ea07b"
+    },
+    "ofl/notoserifdisplay/NotoSerifDisplay[wdth,wght].ttf": {
+      "file": "notoserifdisplay.ttf.b64",
+      "base64": true,
+      "sha256": "4b661adcf6a5d38bf5befdc4d976e8a7238a4aeb57e62c1c1a67775380a09df9",
+      "source_git_blob": "aaf1b30b37be2a157879524a5b352a24a21ca0df"
+    },
+    "ofl/notoserifdisplay/OFL.txt": {
+      "file": "notoserifdisplay-OFL.txt.b64",
+      "base64": true,
+      "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6",
+      "source_git_blob": "94d1bf7b52481343e2983fb7751e8b7abe1ea07b"
+    },
+    "ofl/ptserif/PT_Serif-Web-Regular.ttf": {
+      "file": "ptserif.ttf.b64",
+      "base64": true,
+      "sha256": "a4951fade06ff8f09b7673aa81ffb65a8cd409e24d3289a6dc670bc4dda2557a",
+      "source_git_blob": "5310691a999658437d6db608b9447d606598753e"
+    },
+    "ofl/ptserif/OFL.txt": {
+      "file": "ptserif-OFL.txt.b64",
+      "base64": true,
+      "sha256": "ddf311c28ddf5a5ad9747649837346b67bed9d356789c3072bb27dbce49e514d",
+      "source_git_blob": "e9f47cb8b582b7277c90c706f1a688348554a2c3"
+    },
+    "ofl/oswald/Oswald[wght].ttf": {
+      "file": "oswald.ttf.b64",
+      "base64": true,
+      "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
+      "source_git_blob": "d1a3b9cb1325bf20b3a06ef9849d21c411212a3b"
+    },
+    "ofl/oswald/OFL.txt": {
+      "file": "oswald-OFL.txt",
+      "base64": false,
+      "sha256": "0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652",
+      "source_git_blob": "4d4e319b6114be0174e6de5d8090408f78dc65b8"
+    }
+  }
+}

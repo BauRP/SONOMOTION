@@ -30,6 +30,24 @@ class FontDownloadTests(unittest.TestCase):
             self.assertIn(b'SIL OPEN FONT LICENSE', fonts.get(f['license'],fonts.verify_license).upper())
             self.assertEqual(fetch.call_count,0)
 
+    def test_all_catalog_fonts_and_licenses_are_offline(self):
+        self.assertEqual(fonts.SPEC['revision'],fonts.VENDOR_REVISION)
+        self.assertEqual(set(fonts.VENDORED),fonts.CATALOG_PATHS)
+        with patch.object(fonts.urllib.request,'urlopen',side_effect=AssertionError('No CDN requests for pinned fonts')) as fetch:
+            for f in fonts.SPEC['fonts']:
+                with self.subTest(font=f['id']):
+                    self.assertEqual(fonts.get(f['path'],fonts.verify_glyphs)[:4],b'\x00\x01\x00\x00')
+                    self.assertIn(b'SIL OPEN FONT LICENSE',fonts.get(f['license'],fonts.verify_license).upper())
+            fetch.assert_not_called()
+
+    def test_missing_pinned_resource_fails_without_network(self):
+        f=fonts.SPEC['fonts'][0]
+        other={k:v for k,v in fonts.VENDORED.items() if k!=f['path']}
+        with patch.object(fonts,'VENDORED',other),patch.object(fonts.urllib.request,'urlopen') as fetch:
+            with self.assertRaisesRegex(ValueError,'missing from the offline vendor manifest'):
+                fonts.get(f['path'],fonts.verify_glyphs)
+            fetch.assert_not_called()
+
     def test_corrupt_vendor_fails_closed(self):
         import tempfile
         f=next(f for f in fonts.SPEC['fonts'] if f['id']=='oswald')

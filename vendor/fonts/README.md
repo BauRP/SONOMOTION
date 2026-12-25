@@ -1,10 +1,7 @@
-# Pinned offline Oswald font
+# Pinned offline font catalog
 
-Oswald from the official [Google Fonts repository](https://github.com/google/fonts/tree/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/oswald), revision `ea38d571f5afd617cab890d5e86377c75ced3e99`. The font is stored in base64 to retain the exact upstream bytes as a tracked text resource. `prepare_fonts.py` decodes the font, checks the pinned SHA-256 and required English, Russian and Kazakh glyphs, and copies the unmodified SIL OFL license into the existing output directory. No network is required for this font in the social-motion matrix.
+All 29 fonts from the official [Google Fonts repository](https://github.com/google/fonts/tree/ea38d571f5afd617cab890d5e86377c75ced3e99), revision `ea38d571f5afd617cab890d5e86377c75ced3e99`, are stored here with their exact upstream SIL OFL notices. `manifest.json` records the original repository path, verified upstream Git blob SHA, SHA-256, local filename, and whether the bytes are stored as base64. Oswald retains the previously tracked unmodified plain-text OFL notice.
 
-- Original font Git blob: `d1a3b9cb1325bf20b3a06ef9849d21c411212a3b`
-- Original license Git blob: `4d4e319b6114be0174e6de5d8090408f78dc65b8`
-- Font SHA-256: `5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817`
-- License SHA-256: `0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652`
+`prepare_fonts.py` decodes the bytes, checks SHA-256, verifies every required English, Russian, and Kazakh glyph, checks the SIL OFL notice, then writes the unchanged font and notice to `web/fonts/`. All 58 pinned resources are mandatory; a missing or corrupt vendor resource fails closed without a CDN fallback. No network is required for either the full font catalog or individual font selection. A future change to the upstream revision must update this manifest and the corresponding resources together.
 
-Font and copyright/license notice are distributed together, unmodified, under the SIL Open Font License; see `oswald-OFL.txt`.
+Every font and copyright/license notice is distributed together, unmodified, under the SIL Open Font License. The original copyright statements and text are preserved in the corresponding notice files and are materialized by the build.

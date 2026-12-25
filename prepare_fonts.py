@@ -34,15 +34,13 @@ def verify_glyphs(data):
     missing=[chr(cp) for cp in REQUIRED if not any(mapped(cp,t) for t in tables)]
     if missing:raise ValueError('Missing glyphs: '+''.join(sorted(missing)))
 MAX_DOWNLOAD=16*1024*1024
-# Every social-motion matrix job needs this exact same font. Keep its
-# upstream bytes and OFL notice in Git so no job races a public CDN limit.
-# Other font resources retain their existing pinned upstream revision.
+# All fonts and OFL notices at the catalog's pinned revision live in Git.
+# CI no longer races the public CDN, even when the complete font set is built.
 VENDOR=WEB.parent/'vendor'/'fonts'
-VENDOR_REVISION='ea38d571f5afd617cab890d5e86377c75ced3e99'
-VENDORED={
-    'ofl/oswald/Oswald[wght].ttf':('oswald.ttf.b64',True,'5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817'),
-    'ofl/oswald/OFL.txt':('oswald-OFL.txt',False,'0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652'),
-}
+VENDOR_MANIFEST=json.loads((VENDOR/'manifest.json').read_text(encoding='utf-8'))
+VENDOR_REVISION=VENDOR_MANIFEST['revision']
+VENDORED={path:(v['file'],v['base64'],v['sha256']) for path,v in VENDOR_MANIFEST['resources'].items()}
+CATALOG_PATHS={path for font in SPEC['fonts'] for path in (font['path'],font['license'])}
 def checked_vendor(path,validate):
     name,encoded,digest=VENDORED[path]
     raw=(VENDOR/name).read_bytes()
@@ -75,8 +73,11 @@ def verify_license(data):
         raise ValueError('Missing OFL notice')
 
 def get(path, validate):
-    if SPEC['revision']==VENDOR_REVISION and path in VENDORED:
-        return checked_vendor(path,validate)
+    if SPEC['revision']==VENDOR_REVISION:
+        if path in VENDORED:
+            return checked_vendor(path,validate)
+        if path in CATALOG_PATHS:
+            raise ValueError('Pinned font resource is missing from the offline vendor manifest: '+path)
     url='https://raw.githubusercontent.com/google/fonts/'+SPEC['revision']+'/'+urllib.parse.quote(path,safe='/')
     for attempt in range(3):
         try:
