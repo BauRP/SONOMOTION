@@ -61,6 +61,7 @@ async function pack(id,part,refs){
 for(let n=0;n<EXPANSION_SCENES.length;n++){
  const e=EXPANSION_SCENES[n],id=e.id;if(only&&id!==only)continue;
  if(e.scene==='clayLofi'){await import('./prepare_clay.mjs');continue;}
+ if(e.scene==='neonWanderer'){await import('./prepare_neon_gate.mjs');continue;}
  bounds[id]={};
  await(await cut('bg'+(1+Math.floor(n/4)),n%4,3)).resize(1120,630,{fit:'cover'}).webp({quality:90,effort:5}).toFile(resolve(web,id+'-bg.webp'));
  if(e.parts.includes('floor'))await(await cut('floor',floors[62+n],3)).resize(920,420,{fit:'cover'}).webp({quality:87,effort:4}).toFile(resolve(web,id+'-floor.webp'));

@@ -4,7 +4,7 @@ import {TILE_BOUNDS} from './expansion_tiles.js';
 const PI=Math.PI,TAU=2*PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,f)=>a+(b-a)*f,frac=v=>v-Math.floor(v),seed=i=>frac(Math.sin(i*127.1+311.7)*43758.5453123),smooth=(a,b,v)=>{const f=clamp((v-a)/(b-a));return f*f*(3-2*f);},wind=(t,i=0)=>.65*Math.sin(t*.79+i*1.7)+.35*Math.sin(t*1.37+i*.81),safe=v=>Number.isFinite(v)?v:0;
 export const EXPANSION_SCENES=Object.freeze([
  ['62-clay-lofi','clayLofi','retro','62 · Уютный лоу-фай','62 · Cozy lo-fi','62 · Жайлы лоу-фай',['bg','floor','atlas','fx','sticks','hill']],
- ['63-neon-wanderer','neonWanderer','neon','63 · Неоновый странник','63 · Neon wanderer','63 · Неон саяхатшысы',['bg','facade','floor','atlas']],
+ ['63-neon-wanderer','neonWanderer','neon','63 · Неоновый странник','63 · Neon wanderer','63 · Неон саяхатшысы',['bg','facade','floor','atlas','gate','coat','looks','tubes']],
  ['64-sakura-night','sakuraNight','japan','64 · Лунная сакура','64 · Moonlit sakura','64 · Айлы сакура',['bg','floor','atlas','fx']],
  ['65-amber-turntable','amberTurntable','retro','65 · Янтарный винил','65 · Amber vinyl','65 · Кәріптас винилі',['bg','atlas']],
  ['66-blue-speaker','blueSpeaker','tech','66 · Синий бас','66 · Blue bass','66 · Көк бас',['bg','atlas','fx']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2},'64-sakura-night':{atlas:6,fx:5},'65-amber-turntable':{atlas:3},'66-blue-speaker':{atlas:8,fx:5},'67-monochrome-rain':{atlas:4,facade:2},'68-amber-owl':{atlas:6},'69-pigment-tide':{atlas:3},'70-smoke-circle':{atlas:1,fx:30},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5},'65-amber-turntable':{atlas:3},'66-blue-speaker':{atlas:8,fx:5},'67-monochrome-rain':{atlas:4,facade:2},'68-amber-owl':{atlas:6},'69-pigment-tide':{atlas:3},'70-smoke-circle':{atlas:1,fx:30},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -141,13 +141,69 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   break;}
  case 'neonWanderer':{
-  water(c,bg,w,h,t,.68,bass);renderedFloor(c,A('floor'),w,h,t,.68,bass);D('facade',0,w*.015,h*.68,w*.25,h*.71,0,.90,.05,1);D('facade',1,w*.985,h*.68,w*.25,h*.71,0,.90,.95,1);ripples(c,w,h,t,.68,'#ecaaff',.24);
-  for(let i=0;i<4;i++){const x=w*(i%2?.86:.14),y=h*(.23+.17*Math.floor(i/2)),f=.55+.45*Math.sin(t*(.8+.07*i)+i*2)**2;D('atlas',4+i,x,y,u*.14,u*.17,0,f);glow(c,x,y,u*.14,i%2?'#ed23bd66':'#2bbcff66',f*.45);}
-  const cx=w*.5,cy=h*.44,r=Math.min(w*.43,u*.39);
-  for(let j=0;j<32;j++){const a=j/32*TAU+.12,lv=L[(j*2)%64],col=j<16?'#5ddfff':'#ff60df';ring(c,cx,cy,r+u*.01*lv,col,u*(.008+.006*lv),.27+.65*lv,a,a+TAU/32-.02);}
-  glow(c,cx,cy,r*1.2,'#45298f45',.3+.45*bass);straight(c,L,cx-r*.88,cx+r*.88,cy+r*.17,u*.31,'#def5ff',wd);slicedReflection(c,L,w*.12,w*.88,h*.73,u*.09,'#e4a9ff',wd);const mw=Math.min(w*.45,u*.45),mh=u*.68,x=w*.5,y=h*.93,bodyRot=wind(t,1)*.012;
-  const [bw,bh]=getFit(im,id,'atlas',0,mw,mh);spriteReflection(c,im,id,'atlas',0,x,y,mw,mh,bodyRot,.14);D('atlas',0,x,y,mw,mh,bodyRot,1,.5,1);
-  const a=Math.sin(t*.42),up=smooth(.78,.89,frac(t/9))*(1-smooth(.93,.99,frac(t/9))),side=smooth(.15,.72,Math.abs(a))*(1-up),head=a<0?1:2,hy=y-bh*.98,hw=bw*.58,hh=bh*.16;D('atlas',8,x,hy,hw,hh,bodyRot,1-side-up,.5,.90);D('atlas',head,x+u*.005*a,hy,hw,hh,bodyRot,side,.5,.92);D('atlas',3,x,hy,hw,hh,bodyRot,up,.5,.92);break;}
+  const cx=w*.5,r=Math.min(w*.435,h*.464),cy=h*(narrow?.464:.478),ground=cy+.638*r;
+  const shore=ground/h;
+  D('facade',0,w*.008,ground,w*.29,ground,0,.96,.05,1,false,true);
+  D('facade',1,w*.992,ground,w*.29,ground,0,.96,.95,1,false,true);
+  renderedFloor(c,A('floor'),w,h,t,shore,bass);
+  c.save();c.fillStyle='#03031c66';c.fillRect(0,0,w,h);
+  glow(c,cx,cy,r*1.18,'#07031b',.95);
+  for(let i=0;i<4;i++){
+   const right=i%2,x=w*(right?.914:.086),y=ground*(i<2?(right?.235:.56):(right?.73:.215));
+   const phase=frac(t*(.19+i*.043)+i*.31),f=phase<.074?.16+.84*Math.sin(phase*133)**2:.9+.1*wind(t,i);
+   D('atlas',4+i,x,y,u*.148,u*.212,0,f);
+   const hue=i===1?'#00dbff':'#ff08b8';
+   glow(c,x,y,u*.155,hue,f*.42);
+   glow(c,x,ground+u*.087,u*.14,hue,f*.26);
+  }
+  c.beginPath();c.rect(0,0,w,ground);c.clip();
+  const pulse=.52*bass+.31*beat+.17*mid;
+  const size=r*(2.10+.064*pulse);
+  D('gate',0,cx,cy,size,size,0,.48+.42*pulse,.5,.5,false,true);
+  for(const side of [-1,1]){
+   const color=side<0?'#009cff':'#ff00bc';
+   glow(c,cx+side*r*.88,cy,r*.48,color,.31+.5*(side<0?bass:high));
+  }
+  for(let i=0;i<64;i++){
+   const a=TAU*i/64,level=L[i],dist=r*(.913+.03*pulse);
+   const hue=Math.cos(a)<0?(beat>.72?'#82ffff':'#26bfff'):(high>.57?'#ff9def':'#fe28af');
+   ring(c,cx,cy,dist,hue,r*(.005+.017*level),.21+.78*level,a,a+.078);
+   if(i%3!==0)continue;
+   const f=a+t*.137;
+   glow(c,cx+dist*Math.cos(f),cy+dist*Math.sin(f),r*(.024+.072*level),Math.cos(f)<0?'#19ccff':'#ff40d1',.19+.57*level);
+  }
+  const base=cy+r*.15;
+  for(let i=0;i<32;i++){
+   const p=i/31,x=cx+(p-.5)*1.79*r;
+   const level=.68*Math.max(L[2*i],L[2*i+1])+.16*(L[2*i]+L[2*i+1]);
+   const ht=r*(.018+level*(.26+.56*Math.sin(PI*p))*(.58+.53*seed(i+4)));
+   const col=p<.5?'#00bfff':'#ff33d9';
+   glow(c,x,base-ht*.32,r*.135,col,.34*level);
+   D('tubes',Math.round(p*9),x,base,r*.053,ht,0,.56+.44*level,.5,1,false,true);
+  }
+  c.restore();
+  // Reflected feet of the gate scatter over the wet paving stones.
+  for(const side of [-1,1]){
+   const x=cx+side*r*.707,col=side<0?'#00abff':'#ff00c8';
+   glow(c,x,ground,r*.36,col,.48+pulse*.4);
+   for(let j=0;j<48;j++){
+    const f=j/48;
+    ellipse(c,x+r*(side*f*.29+.063*Math.sin(33*f+t*1.8)),ground+f*(h-ground),r*(.034+.19*seed(j+11)),u*.004,col,(1-f)*(.27+.35*pulse));
+   }
+  }
+  ripples(c,w,h,t,shore,'#ebbaff',.15);
+  const lean=wind(t*.55,1),breath=wind(t*1.48,4);
+  const width=Math.min(w*.69,u*(narrow?.68:.443)),height=(h-base)*.89+u*(.008*breath+.004*bass);
+  const neck=h-height*.933;
+  c.save();c.translate(cx,h);c.rotate(.026*lean);c.translate(-cx,-h);
+  D('coat',0,cx,h+height*.04,width,height,0,1,.5,1,false,true);
+  const yaw=Math.sin(t*.64),cycle=frac(t/10.3),up=smooth(.72,.81,cycle)*(1-smooth(.88,.97,cycle));
+  const turn=smooth(.45,.86,Math.abs(yaw))*(1-up);
+  const hx=cx+width*(.025*yaw),hy=neck+width*(.015*breath-.025*up);
+  const head=(idx,a)=>D('looks',idx,hx,hy,width*.368,width*.383,.077*yaw-.06*up,a,.5,.89,false,true);
+  head(0,1-Math.pow(Math.max(up,turn),3));head(yaw<0?1:2,turn);head(3,up);
+  glow(c,cx,h-height*.644,width*.29,'#ff00c4',.08+.14*beat);
+  c.restore();break;}
  case 'sakuraNight':{
   water(c,bg,w,h,t,.66,bass);renderedFloor(c,A('floor'),w,h,t,.66,bass);ripples(c,w,h,t,.66,'#ffaddd',.38);
   D('atlas',0,w*.015,h*.665,Math.min(w*.85,u*1.02),u*.91,wind(t,0)*.020,1,.12,1);

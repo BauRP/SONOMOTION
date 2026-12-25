@@ -166,6 +166,14 @@ try{
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
+   if(['clayLofi','neonWanderer'].includes(e.scene)){
+    for(const part of e.parts){
+     const miss={...media};delete miss[e.id+'-'+part+'.webp'];
+     assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' hidden layer '+part);
+    }
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});
+    assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
    assert(max<4.5,e.id+' abrupt autonomous motion '+max);
