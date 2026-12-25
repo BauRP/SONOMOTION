@@ -1,3 +1,4 @@
+import {NEW_SCENES} from '../web/new_scenes.js';
 import {WALK_RIG_ASSETS} from '../web/walk_rig.js';
 import {startTestServer} from './test_server_process.mjs';
 import assert from 'node:assert/strict';
@@ -27,12 +28,18 @@ try{
  const stockMedia=stockCatalog.flatMap(p=>(p.assets||[]).filter(name=>/\.(png|jpe?g|webp)$/i.test(name)).map(name=>[p.id,name,p._revision]));
  const walkStock=stockMedia.filter(([id])=>id==='03-walk').map(([,name])=>name).sort();
  assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-male-1.webp','walk-male-2.webp','walk-ponytail-girl.webp','walk-sixth-0.png','walk-sixth-1.png','walk-sixth-2.png','walk-sixth-3.png','walk-sixth-expression.png','walk-sweater-male.webp',...WALK_RIG_ASSETS,'walk-motion-poster.webp'].sort(),'Expected original assets plus complete fast motion bundle');
- assert.equal(stockMedia.filter(([id])=>id!=='03-walk').length,68,'Expected unchanged non-Walk stock image inventory');
- assert.equal(stockMedia.length,90,'Expected stock image inventory');
+ assert.equal(stockMedia.filter(([id])=>id!=='03-walk'&&!NEW_SCENES.some(e=>e.id===id)).length,68,'Expected unchanged non-Walk stock image inventory');
+ assert.equal(stockMedia.length,90+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
+ for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.assets);
  const walkRequests=[];page.on('request',r=>{const u=new URL(r.url());if(u.pathname.startsWith('/asset/03-walk/'))walkRequests.push(u.pathname.split('/').pop());});
- const pendingStock=stockMedia.filter(([id,name])=>id!=='03-walk'||name==='walk-motion-poster.webp'||WALK_RIG_ASSETS.includes(name)).map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
+ const pendingStock=stockMedia.filter(([id,name])=>NEW_SCENES.some(e=>e.id===id)?name===id+'-poster.webp':id!=='03-walk'||name==='walk-motion-poster.webp'||WALK_RIG_ASSETS.includes(name)).map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
  await Promise.all([page.goto(base),...pendingStock]);
  console.log('Browser: exact revision catalog images and compact Walk rig preloaded PASS');
+ assert.equal(await page.locator('#count').textContent(),'61');
+ for(const e of NEW_SCENES)assert.equal(await page.locator('#catalog button[data-id="'+e.id+'"]').count(),1);
+ await page.locator('#catalogCategories').click();
+ for(const e of NEW_SCENES){const b=page.locator('#catalog button[data-id="'+e.id+'"]');assert.equal(await b.locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),e.category);}
+ await page.locator('#catalogAll').click();
  await page.waitForFunction(()=>!document.getElementById('snapshot').disabled);
  await openCategory(page,'03-walk');
  await page.locator('#catalog button[data-id="03-walk"]').click();
@@ -159,6 +166,7 @@ try{
   await premiumPage.evaluate(()=>{window.__failProjectAssets=false;});
   await premiumPage.locator('#refresh').click();
   await premiumPage.waitForFunction(()=>!document.getElementById('snapshot').disabled,{},{timeout:30000});
+  await premiumPage.waitForFunction(()=>!document.getElementById('status').textContent.includes('injected project asset failure'));
   await premiumPage.evaluate(()=>{window.__failProjectAssets=true;});
   await premiumPage.locator('#newProject').click();
   await premiumPage.locator('#confirmAccept').click();

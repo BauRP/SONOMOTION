@@ -10,15 +10,16 @@ import zipfile
 from windows_payload import DESKTOP_REQUIRED, verify_desktop_payload, verify_windows_executable
 import candidate_bundle
 from server import read_preset
+from make_presets import COLLECTION_ASSETS
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, ffmpeg_upstream_identity, REQUIRED_NOTICE_PACKAGES, NOTICE_SCHEMA
 
 MANIFEST = 'PACKAGE-INVENTORY.json'
 STOCK = {'01-stage':'stage','02-sunset':'sunset','03-walk':'walk','04-club':'club',
          '05-halo':'halo','06-hud':'hud','07-miami':'miami','08-avatar':'avatar',
          '08b-boombox':'boombox','09-cassette':'cassette','10-glitch':'glitch',
-         '11-paper':'paper','12-prism':'prism','14-lake':'lake','15-christmas':'christmas','16-snow-forest':'snowForest','17-backstage':'backstage','18-electric':'electric','19-dark-waters':'darkWaters','20-white-relief':'whiteRelief','21-amber-tunnel':'amberTunnel','22-silver-orbit':'silverOrbit','23-chrome-dj':'chromeDj','24-turbine-corridor':'turbineCorridor','25-night-drive':'nightDrive','26-moon-drift':'moonDrift','27-midnight-lyrics':'midnightLyrics','28-moonlit-resonance':'moonlitResonance','29-alpine-resonance':'alpineResonance','30-storm-haze':'stormHaze','31-mystic-candle':'mysticCandle','32-blue-rock':'blueRock','33-neon-hex':'neonHex','34-retro-lights':'retroLights','35-sunset-vinyl':'sunsetVinyl','36-crimson-vinyl':'crimsonVinyl','37-cyan-crowd':'cyanCrowd','38-violet-orbit':'violetOrbit','39-santa-beat':'santaBeat','40-digital-floor':'digitalFloor','41-alien-chamber':'alienChamber','42-film-dolls':'filmDolls','43-neon-dance':'neonDance','44-thunder-letters':'thunderLetters','45-beam-title':'beamTitle','46-violet-tree':'violetTree'}
+         '11-paper':'paper','12-prism':'prism','14-lake':'lake','15-christmas':'christmas','16-snow-forest':'snowForest','17-backstage':'backstage','18-electric':'electric','19-dark-waters':'darkWaters','20-white-relief':'whiteRelief','21-amber-tunnel':'amberTunnel','22-silver-orbit':'silverOrbit','23-chrome-dj':'chromeDj','24-turbine-corridor':'turbineCorridor','25-night-drive':'nightDrive','26-moon-drift':'moonDrift','27-midnight-lyrics':'midnightLyrics','28-moonlit-resonance':'moonlitResonance','29-alpine-resonance':'alpineResonance','30-storm-haze':'stormHaze','31-mystic-candle':'mysticCandle','32-blue-rock':'blueRock','33-neon-hex':'neonHex','34-retro-lights':'retroLights','35-sunset-vinyl':'sunsetVinyl','36-crimson-vinyl':'crimsonVinyl','37-cyan-crowd':'cyanCrowd','38-violet-orbit':'violetOrbit','39-santa-beat':'santaBeat','40-digital-floor':'digitalFloor','41-alien-chamber':'alienChamber','42-film-dolls':'filmDolls','43-neon-dance':'neonDance','44-thunder-letters':'thunderLetters','45-beam-title':'beamTitle','46-violet-tree':'violetTree','47-ink-sakura':'inkSakura','48-film-projector':'filmProjector','49-moon-wolf':'moonWolf','50-ice-dragon':'iceDragon','51-shattered-world':'shatteredWorld','52-sakura-katana':'sakuraKatana','53-moon-mountains':'moonMountains','54-silk-echo':'silkEcho','55-ink-samurai':'inkSamurai','56-violet-headphones':'violetHeadphones','57-lantern-lake':'lanternLake','58-dj-deck':'djDeck','59-neon-coupe':'neonCoupe','60-rain-window':'rainWindow','61-crimson-rose':'crimsonRose'}
 REQUIRED = DESKTOP_REQUIRED + ('_internal/ffmpeg.exe', '_internal/web/index.html',
-            '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/beam_title.js', '_internal/web/violet_tree.js', '_internal/web/walk_sixth.js', '_internal/web/walk_men.js', '_internal/web/walk_rig.js', '_internal/web/walk-rig-data.js', '_internal/web/walk-gait-data.js', '_internal/web/walk-motion-data.js', '_internal/web/audio-worker.js', '_internal/web/stage-atlas-worker.js',
+            '_internal/web/app.js', '_internal/web/engine.js', '_internal/web/beam_title.js', '_internal/web/violet_tree.js', '_internal/web/new_scenes.js', '_internal/web/walk_sixth.js', '_internal/web/walk_men.js', '_internal/web/walk_rig.js', '_internal/web/walk-rig-data.js', '_internal/web/walk-gait-data.js', '_internal/web/walk-motion-data.js', '_internal/web/audio-worker.js', '_internal/web/stage-atlas-worker.js',
             '_internal/web/export-pipeline.js', '_internal/web/audio-mix.js', '_internal/web/style.css', '_internal/web/sonomotion.png',
             'FFMPEG-BUILD-INFO.txt', 'THIRD-PARTY-NOTICES/inventory.json', 'THIRD-PARTY-NOTICES/ffmpeg-provenance.json', 'README.md')
 
@@ -126,6 +127,8 @@ def inventory(root):
             manifest = read_preset(p, check_resources=True)
             if manifest['id'] != p.stem or manifest['scene'] != STOCK[p.stem]:
                 raise ValueError('Wrong stock preset identity')
+            if manifest['scene'] in COLLECTION_ASSETS and set(manifest.get('assets', [])) != set(COLLECTION_ASSETS[manifest['scene']]):
+                raise ValueError('Missing independent collection artwork in stock package')
             if p.stem == '03-walk' and not set(WALK_RIG_PACKAGED) <= set(manifest.get('assets', [])):
                 raise ValueError('Missing continuous Walk rig in stock package')
         except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError, KeyError, TypeError) as exc:

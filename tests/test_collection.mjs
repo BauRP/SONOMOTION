@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {Canvas,loadImage} from 'skia-canvas';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {startTestServer} from './test_server_process.mjs';
+import {NEW_SCENES,collectionLevels} from '../web/new_scenes.js';
+import {render,emptySignal} from '../web/engine.js';
+import {createHash} from 'node:crypto';
+const home=mkdtempSync(join(tmpdir(),'sono-collection-')),child=startTestServer(home);
+const raw=c=>Buffer.from(c.getImageData(0,0,c.canvas.width,c.canvas.height).data);
+const digest=b=>createHash('sha256').update(b).digest('hex');
+function delta(a,b){let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return d/(a.length*.75);}
+const quiet=emptySignal(),loud={...emptySignal(),bass:.8,mid:.6,high:.7,energy:.8,beat:.9,bands:Float32Array.from({length:64},(_,i)=>.18+.6*Math.sin(i*.26)**2)};
+const band=k=>{const a=emptySignal();a.bands[k]=.9;return a;};
+assert.equal(NEW_SCENES.length,15);
+assert(new Set(NEW_SCENES.map(s=>s.id)).size===15&&new Set(NEW_SCENES.map(s=>s.scene)).size===15);
+assert(collectionLevels(quiet).every(v=>v===0));
+for(let j=0;j<64;j++){const L=collectionLevels(band(j));assert.equal(L.filter(v=>v>0).length,1);assert(L[j]>0);}
+let frames=0,assets=0,totalBytes=0,timing=[];
+try{
+ const base=await child.ready,api=await(await fetch(base+'/api/presets')).json();
+ assert.equal(api.errors.length,0);assert.equal(api.presets.length,61);
+ for(const e of NEW_SCENES){
+  const p=api.presets.find(p=>p.id===e.id);assert(p&&p.scene===e.scene);assert.deepEqual(p.assets,e.assets);
+  const media={};for(const n of p.assets){
+   const response=await fetch(base+'/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(n)+'?rev='+encodeURIComponent(p._revision));
+   assert(response.ok,n+' HTTP');const bytes=Buffer.from(await response.arrayBuffer());assert(bytes.length>100,n+' empty asset');assets++;totalBytes+=bytes.length;
+   const a=await loadImage(bytes);assert(a.width>2&&a.height>2&&a.width<=2048&&a.height<=2048,n+' invalid dimensions');media[n]=a;
+   if(!/-bg\.webp$|-floor\.webp$|-water\.webp$|-poster\.webp$/.test(n)){
+    const c=new Canvas(a.width,a.height),g=c.getContext('2d');g.drawImage(a,0,0);const b=raw(g);let opaque=0,transparent=0,green=0;
+    for(let i=0;i<b.length;i+=4){if(b[i+3]>32){opaque++;if(b[i+1]-Math.max(b[i],b[i+2])>95&&b[i+1]>170)green++;}else transparent++;}
+    assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
+   }
+  }
+  const m=Object.fromEntries(p.texts.map(f=>[f.id,f.default]));
+  for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
+   const c=new Canvas(w,h),g=c.getContext('2d');
+   const frame=(s,t,im=media)=>{render(g,p,m,s,t,w,h,im);frames++;return raw(g);};
+   const a=frame(quiet,1.2),b=frame(loud,1.2);assert(delta(a,b)>.015,e.id+' no musical response '+w+'x'+h);
+   const c2=frame(quiet,2.1);assert(delta(a,c2)>.006,e.id+' no autonomous motion '+w+'x'+h);
+   assert.equal(digest(frame(loud,1.2)),digest(b),e.id+' seek reproducibility');
+   const lows=frame(band(5),1.2),mids=frame(band(30),1.2),highs=frame(band(61),1.2);
+   assert(delta(a,lows)>.001&&delta(a,mids)>.001&&delta(a,highs)>.001,e.id+' missing frequency response');
+   assert.notEqual(digest(lows),digest(mids));assert.notEqual(digest(mids),digest(highs));
+   // Independently authored source image must materially contribute to the frame.
+   const missing={...media};delete missing[e.id+'-bg.webp'];assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
+   const without={...media};const primary=e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
+   // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
+   let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
+   assert(max<4.5,e.id+' abrupt autonomous motion '+max);
+   // Equal timestamps on 30 and 60 FPS export paths.
+   assert.equal(digest(frame(loud,33/30)),digest(frame(loud,66/60)));
+  }
+  const bench=new Canvas(938,524),g=bench.getContext('2d'),start=performance.now();
+  for(let i=0;i<8;i++)render(g,p,m,loud,i/60,938,524,media);
+  raw(g);timing.push([e.id,(performance.now()-start)/8]);
+  console.log(e.id+' four formats, per-band response, animation and seek PASS');
+ }
+ console.log(JSON.stringify({scenes:NEW_SCENES.length,frames,assets,totalBytes,localRenderMs:timing.map(([id,ms])=>[id,Math.round(ms*10)/10])}));
+}finally{await child.stop();rmSync(home,{recursive:true,force:true});}

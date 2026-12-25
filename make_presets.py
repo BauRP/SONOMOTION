@@ -53,7 +53,40 @@ rows=[
  ('44-thunder-letters','44 · Грозовые буквы','thunderLetters',[field('title','Главный текст','SONOMOTION'),field('artist','Исполнитель','Artist Name')],[],{},'Грозовое небо, десять вариантов молний, локальные удары и отскоки по буквам SONOMOTION, гаснущая при разряде подпись и живая электрическая волна.','Screen6000.mp4'),
  ('45-beam-title','45 · Световой металл','beamTitle',[field('artist','Исполнитель','Artist Name'),field('title','Главный текст','SONOMOTION')],[],{},'Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.','Screen7000.mp4'),
  ('46-violet-tree','46 · Фиолетовое дерево','violetTree',[field('artist','Исполнитель'),field('track','Название песни')],[],{},'Фиолетовое цветущее дерево над водой, световая волна от корней к веткам на бас и бит, 15 видов падающих листьев и отражённый эквалайзер.','Screenshot_6(3).webp'),
+ ('47-ink-sakura','47 · Сакура тушью','inkSakura',[field('track','Название песни','Song Name'),field('artist','Исполнитель','Artist')],[],{},'Японская тушь, красное солнце, независимые ветви и цветы, летящие лепестки и каллиграфический спектр.','Screenshot_1 (owner reference, original generated art)'),
+ ('48-film-projector','48 · Луч киноплёнки','filmProjector',[field('track','Название песни','Song Name'),field('artist','Исполнитель','Artist')],[],{},'Винтажный кинопроектор, вращающаяся бобина, тёплый свет, летящая пыль и золотой эквалайзер.','Screenshot_2 (owner reference, original generated art)'),
+ ('49-moon-wolf','49 · Лунный волк','moonWolf',[],[],{},'Лунный лес, серебристый волк с мягкими движениями головы и шерсти, голубой спектр.','Screenshot_3 (owner reference, original generated art)'),
+ ('50-ice-dragon','50 · Ледяной дракон','iceDragon',[],[],{},'Серебристый восточный дракон, плавное движение головы и дымных прядей, ледяной спектр.','Screenshot_4 (owner reference, original generated art)'),
+ ('51-shattered-world','51 · Расколотая планета','shatteredWorld',[],[],{},'Разрушенная планета с раскалёнными трещинами, независимые вращающиеся осколки и красный спектр.','Screenshot_5 (owner reference, original generated art)'),
+ ('52-sakura-katana','52 · Катана сакуры','sakuraKatana',[],[],{},'Катана, отражающий пол, ветви сакуры, отдельные цветы и лепестки, спектр вдоль лезвия.','Screenshot_7 (owner reference, original generated art)'),
+ ('53-moon-mountains','53 · Горы под луной','moonMountains',[],[],{},'Лунные горы, движущиеся облака, живые отражения на воде и голубой горный спектр.','Screenshot_8 (owner reference, original generated art)'),
+ ('54-silk-echo','54 · Шёлковое эхо','silkEcho',[],[],{},'Женский профиль, плавные серебристые ленты вокруг головы и кольцевой спектр.','Screenshot_9 (owner reference, original generated art)'),
+ ('55-ink-samurai','55 · Путь самурая','inkSamurai',[],[],{},'Самурай на фоне красного солнца, движение одежды, шарфа и травы, спектр тушью.','Screenshot_10 (owner reference, original generated art)'),
+ ('56-violet-headphones','56 · Фиолетовый ритм','violetHeadphones',[],[],{},'Аниме-девушка в наушниках SONOMOTION, движение волос, моргание и фиолетовый спектр.','Screenshot_11 (owner reference, original generated art)'),
+ ('57-lantern-lake','57 · Озеро фонарей','lanternLake',[],[],{},'Тории над озером, качающиеся фонари, отражения, ветви сакуры и дальний спектр.','Screenshot_12 (owner reference, original generated art)'),
+ ('58-dj-deck','58 · Синий диджей-пульт','djDeck',[],[],{},'Диджейский пульт с вращающимися дисками и независимыми музыкальными огнями кнопок, дальний спектр.','Screenshot_13 (owner reference, original generated art)'),
+ ('59-neon-coupe','59 · Неоновое купе','neonCoupe',[],[],{},'Оригинальное вымышленное купе, неоновый мокрый город, музыкальные огни автомобиля и окон, розовый спектр.','Screenshot_14 (owner reference, original generated art)'),
+ ('60-rain-window','60 · Дождь за стеклом','rainWindow',[],[],{},'Дождливое стекло, стекающие капли, мягко мерцающие тёплые фонари и прохладный спектр.','Screenshot_16 (owner reference, original generated art)'),
+ ('61-crimson-rose','61 · Алая роза','crimsonRose',[],[],{},'Алая роза с качающимися листьями, вращающееся световое кольцо, падающие лепестки и красный спектр.','Screenshot_17 (owner reference, original generated art)'),
 ]
+
+COLLECTION_ASSETS = {
+    'inkSakura': ['47-ink-sakura-bg.webp', '47-ink-sakura-hero.webp', '47-ink-sakura-branch.webp', '47-ink-sakura-flower.webp', '47-ink-sakura-petal.webp', '47-ink-sakura-poster.webp'],
+    'filmProjector': ['48-film-projector-bg.webp', '48-film-projector-hero.webp', '48-film-projector-reel.webp', '48-film-projector-poster.webp'],
+    'moonWolf': ['49-moon-wolf-bg.webp', '49-moon-wolf-hero.webp', '49-moon-wolf-detail.webp', '49-moon-wolf-poster.webp'],
+    'iceDragon': ['50-ice-dragon-bg.webp', '50-ice-dragon-hero.webp', '50-ice-dragon-detail.webp', '50-ice-dragon-detail2.webp', '50-ice-dragon-detail3.webp', '50-ice-dragon-poster.webp'],
+    'shatteredWorld': ['51-shattered-world-bg.webp', '51-shattered-world-hero.webp', '51-shattered-world-fragment.webp', '51-shattered-world-fragment2.webp', '51-shattered-world-fragment3.webp', '51-shattered-world-fragment4.webp', '51-shattered-world-poster.webp'],
+    'sakuraKatana': ['52-sakura-katana-bg.webp', '52-sakura-katana-hero.webp', '52-sakura-katana-branch.webp', '52-sakura-katana-flower.webp', '52-sakura-katana-flower2.webp', '52-sakura-katana-flower3.webp', '52-sakura-katana-petal.webp', '52-sakura-katana-petal2.webp', '52-sakura-katana-floor.webp', '52-sakura-katana-poster.webp'],
+    'moonMountains': ['53-moon-mountains-bg.webp', '53-moon-mountains-cloud.webp', '53-moon-mountains-cloud2.webp', '53-moon-mountains-cloud3.webp', '53-moon-mountains-water.webp', '53-moon-mountains-poster.webp'],
+    'silkEcho': ['54-silk-echo-bg.webp', '54-silk-echo-hero.webp', '54-silk-echo-ribbon.webp', '54-silk-echo-ribbon2.webp', '54-silk-echo-poster.webp'],
+    'inkSamurai': ['55-ink-samurai-bg.webp', '55-ink-samurai-hero.webp', '55-ink-samurai-scarf.webp', '55-ink-samurai-grass.webp', '55-ink-samurai-grass2.webp', '55-ink-samurai-cloak.webp', '55-ink-samurai-poster.webp'],
+    'violetHeadphones': ['56-violet-headphones-bg.webp', '56-violet-headphones-hero.webp', '56-violet-headphones-hair.webp', '56-violet-headphones-logo.webp', '56-violet-headphones-poster.webp'],
+    'lanternLake': ['57-lantern-lake-bg.webp', '57-lantern-lake-lantern.webp', '57-lantern-lake-lantern2.webp', '57-lantern-lake-lantern3.webp', '57-lantern-lake-branch.webp', '57-lantern-lake-branch2.webp', '57-lantern-lake-branch3.webp', '57-lantern-lake-branch4.webp', '57-lantern-lake-flower.webp', '57-lantern-lake-water.webp', '57-lantern-lake-poster.webp'],
+    'djDeck': ['58-dj-deck-bg.webp', '58-dj-deck-hero.webp', '58-dj-deck-wheel.webp', '58-dj-deck-wheel2.webp', '58-dj-deck-button.webp', '58-dj-deck-button2.webp', '58-dj-deck-button3.webp', '58-dj-deck-knob.webp', '58-dj-deck-fader.webp', '58-dj-deck-poster.webp'],
+    'neonCoupe': ['59-neon-coupe-bg.webp', '59-neon-coupe-hero.webp', '59-neon-coupe-lamp.webp', '59-neon-coupe-building.webp', '59-neon-coupe-building2.webp', '59-neon-coupe-building3.webp', '59-neon-coupe-building4.webp', '59-neon-coupe-floor.webp', '59-neon-coupe-poster.webp'],
+    'rainWindow': ['60-rain-window-bg.webp', '60-rain-window-lantern.webp', '60-rain-window-lantern2.webp', '60-rain-window-lantern3.webp', '60-rain-window-drop.webp', '60-rain-window-floor.webp', '60-rain-window-poster.webp'],
+    'crimsonRose': ['61-crimson-rose-bg.webp', '61-crimson-rose-hero.webp', '61-crimson-rose-leaf.webp', '61-crimson-rose-leaf2.webp', '61-crimson-rose-petal.webp', '61-crimson-rose-petal2.webp', '61-crimson-rose-petal3.webp', '61-crimson-rose-floor.webp', '61-crimson-rose-poster.webp'],
+}
 
 def write_stock_package(destination, manifest):
     target = destination / (manifest['id'] + '.mvpreset')
@@ -97,7 +130,10 @@ def build_presets(destination):
             'description': description, 'reference': reference,
             'status': 'original procedural prototype', 'assets': [],
         }
-        if scene == 'backstage':
+        if scene in COLLECTION_ASSETS:
+            manifest['assets'] = COLLECTION_ASSETS[scene]
+            manifest['status'] = 'original generated independent artwork layers, deterministic audio-reactive motion and offline catalog poster'
+        elif scene == 'backstage':
             manifest['assets'] = ['backstage-generated.jpg']
             manifest['status'] = 'original generated background with procedural animation'
         elif scene == 'darkWaters':

@@ -70,11 +70,11 @@ with tempfile.TemporaryDirectory() as tmp:
     presets.mkdir()
     def stock(preset, scene=None):
         with zipfile.ZipFile(presets / (preset + '.mvpreset'), 'w') as z:
-            assets = list(WALK_RIG_PACKAGED) if preset == '03-walk' else []
+            assets = list(WALK_RIG_PACKAGED) if preset == '03-walk' else COLLECTION_ASSETS.get(STOCK[preset], [])
             z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'name':preset,'scene':scene or STOCK[preset], 'assets':assets}))
             for asset in assets:
                 z.writestr(asset, b'fixture')
-    from make_presets import rows
+    from make_presets import rows, COLLECTION_ASSETS
     assert STOCK == {row[0]: row[2] for row in rows}, 'Installer inventory must match stock generator exactly'
     for preset in STOCK:
         stock(preset)
