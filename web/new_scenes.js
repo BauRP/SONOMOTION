@@ -22,7 +22,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','hair2','hair3','hair4','logo','violet-optics']],
  ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait','lake-optics']],
  ['58-dj-deck','djDeck','tech','58 · Синий диджей-пульт','58 · Blue DJ deck','58 · Көк диджей пульті',['bg','hero','wheel','wheel2','button','button2','button3','knob','fader','controls','deck-optics']],
- ['59-neon-coupe','neonCoupe','neon','59 · Неоновое купе','59 · Neon coupe','59 · Неон купесі',['bg','hero','lamp','building','building2','building3','building4','floor','lamp2','window-mask','window-mask2','window-mask3','window-mask4']],
+ ['59-neon-coupe','neonCoupe','neon','59 · Неоновое купе','59 · Neon coupe','59 · Неон купесі',['bg','hero','lamp','building','building2','building3','building4','floor','lamp2','window-mask','window-mask2','window-mask3','window-mask4','coupe-optics','sun']],
  ['60-rain-window','rainWindow','retro','60 · Дождь за стеклом','60 · Rain on glass','60 · Терезедегі жаңбыр',['bg','lantern','lantern2','lantern3','drop','floor','lights']],
  ['61-crimson-rose','crimsonRose','fantasy','61 · Алая роза','61 · Crimson rose','61 · Алқызыл раушан',['bg','hero','leaf','leaf2','petal','petal2','petal3','floor','petals','leaves']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
@@ -751,6 +751,91 @@ function deckLight(c,A,w,h,t,L,bass,mid,high){
  shade(c,w,h,.16);
 }
 
+// City has four independent right/left foreground buildings, original
+// frequency-light and wet-road textures, and perspective-correct reflections.
+export const COUPE_OPTIC_REGIONS=Object.freeze({rays:[[58,1,222,387],[376,2,177,386],[645,0,247,388],[955,1,229,387],[1258,0,233,385],[57,392,216,396],[353,392,220,391],[666,392,209,392],[952,392,236,393],[1266,392,228,394]],ripples:[[11,847,283,143],[318,849,290,136],[629,848,285,136],[932,848,285,142],[1237,846,296,145]]});
+export const COUPE_LAYOUT=Object.freeze({"shore":0.69,"sun":[0.5,0.315],"lamps":[[0.68917,0.42166,0.15815,0.13671],[0.92914,0.41398,0.1174,0.1275]],"wheels":[[0.09191,0.8776,0.04547],[0.46642,0.97731,0.08136],[0.8505,0.93199,0.07059]]});
+function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
+ const u=Math.min(w,h),narrow=w/h<.9,B=A('bg'),P=A('hero'),art=A('coupe-optics');
+ const q=B?coverRect(B,w,h,.50,.50):[0,0,w,h],[iw,ih]=B?dims(B):[w,h],X=f=>(f*iw-q[0])*w/q[2],Y=f=>(f*ih-q[1])*h/q[3],shore=clamp(Y(COUPE_LAYOUT.shore)/h,.46,.85),base=h*shore;
+ backdrop(c,B,w,h,'#170721','#090817',.5,.5);
+ // A separate original sun fills the composition independently of the background crop.
+ const S=A('sun'),[sunX,sunY]=COUPE_LAYOUT.sun,sunSize=Math.min(w*(narrow?.94:.46),h*(narrow?.56:.68))*(1+.009*bass),sunCY=h*(narrow?.30:w/h>1.4?.344:sunY);
+ glow(c,w*sunX,sunCY,sunSize*.92,'#ff247c3b',.25+.39*bass);
+ sprite(c,S,w*sunX,sunCY,sunSize,sunSize,0,.97+.03*bass);
+ water(c,B,w,h,t,shore,energy,.5,.5);
+ surface(c,A('floor'),w,h,shore+.015,t,.75,true);
+ if(S&&art)for(let i=0;i<9;i++){
+  const f=(i+.7)/9.6,yy=base+(h-base)*f,xx=w*.5+u*.018*wind(t*1.7,i),width=w*(.038+.145*f)*(.73+.40*seed(i+38));
+  inkAsset(c,art,COUPE_OPTIC_REGIONS.ripples[i%5],xx,yy,width,u*(.006+.011*f),(.12+.13*bass)*(1-f*.45));
+ }
+ // Foreground towers have exact-window masks, preserving the drawn architecture.
+ for(let i=0;i<4;i++){
+  const side=i<2?-1:1,xx=w*(.5+side*(i%2?.465:.36)),yy=base+u*.011*(i%2),asset=A(['building','building2','building3','building4'][i]),[bw,bh]=fit(asset,w*(narrow?.23:.21),u*(.64+.09*(i%2)));
+  if(!asset)continue;
+  c.save();c.globalAlpha=.17;c.translate(xx,yy);c.scale(1,-.30);c.drawImage(asset,-bw/2,-bh,bw,bh);c.restore();
+  sprite(c,asset,xx,yy,bw,bh,0,.89,.5,1);
+  const mask=A(['window-mask','window-mask2','window-mask3','window-mask4'][i]);
+  if(mask&&bw>0&&bh>0){
+   const [mw,mh]=dims(mask),cols=4,rows=7;
+   for(let k=0;k<cols*rows;k++){
+    const col=k%cols,row=Math.floor(k/cols),sx=mw*col/cols,sy=mh*row/rows,f=smooth(.17,.83,Math.sin(t*(.15+.05*seed(k+57))+k*1.96+i)*.5+.5);
+    c.save();c.globalAlpha=.92*(1-f);c.drawImage(mask,sx,sy,mw/cols,mh/rows,xx-bw/2+bw*col/cols,yy-bh+bh*row/rows,bw/cols,bh/rows);c.restore();
+   }
+  }
+  glow(c,xx,yy+u*.027,u*.17,i%2?'#e71d9b66':'#1dcae74d',.18+.18*mid);
+ }
+ if(art){
+  // A broad faint magenta bloom joins the individual light feet to the wet road.
+  glow(c,w*.5,base-u*.028,u*.40,'#ea249f4d',.16+.34*bass);
+  // A skyline of textured luminous pillars is recessed behind the car;
+  // small and large reflective strips extend forward from each stem.
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],x=w*(.018+.964*f),y=base-u*.009+u*.008*wind(t*.37,i),len=u*(.004+(narrow?.43:.365)*v*(.30+.70*Math.sin(PI*f)**.66))*(.67+.55*seed(i+29)),width=Math.max(1.4,Math.min(w*.029,u*(.019+.024*v))),region=COUPE_OPTIC_REGIONS.rays[(i*7)%10];
+   if(region){inkAsset(c,art,region,x,y-len*.49,width,len,.71+.29*v);if(v>.018){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.41,region[1],region[2]*.18,region[3]],x,y-len*.49,u*.0037,len,.78+.22*v);c.restore();}}
+   if(v>.025)for(let j=0;j<3;j++){
+    const p=(j+.75)/3.75,depth=(h-base)*p*(.29+.71*v),dx=u*.008*Math.sin(t*1.71+i*.62+j*.78);
+    inkAsset(c,art,COUPE_OPTIC_REGIONS.ripples[(i+j)%5],x+dx,y+depth,w*(.014+.028*p),u*(.005+.010*p),v*(.46-.22*p)*(.52+.48*Math.sin(t*.97+i+j)**2));
+   }
+  }
+ }
+ // Car is anchored to the tyre contact points. Subtle deterministic body
+ // suspension compression leaves the lower silhouette fixed on the asphalt.
+ const [pw,ph]=fit(P,w*(narrow?.95:.81),h*(narrow?.42:.39)),x=w*(narrow?.5:.53),ground=h*(narrow?.875:.93),tx=x-pw/2,ty=ground-ph;
+ if(P&&pw>0&&ph>0){
+  const [cw,ch]=dims(P),N=17,compression=u*(.0018+.0032*bass)*wind(t*1.31,2),floorDepth=h-ground;
+  // Mirror the actual vehicle image, widening and offsetting the reflected
+  // slices as ripples travel. It is faded at depth and remains on the road.
+  c.save();c.beginPath();c.rect(0,ground,w,floorDepth);c.clip();
+  for(let i=0;i<N;i++){
+   const f=i/N,sy=ch*(1-(i+1)/N),sh=ch/N,dy=ph*.53/N,dx=u*(.002+.012*f)*Math.sin(t*1.74+i*.75),rw=pw*(1+.095*f);
+   c.save();c.globalAlpha=.36*(1-f)*(.58+.42*Math.sin(t*1.44+i*.86)**2);c.drawImage(P,0,sy,cw,sh,x-rw/2+dx,ground+dy*i,rw,dy*.74);c.restore();
+  }c.restore();
+  c.save();c.translate(x,ground-u*.003);c.scale(1,.21);glow(c,0,0,pw*.47,'#05040be9',.96);c.restore();
+  for(const [wx,wy,wr] of COUPE_LAYOUT.wheels){
+   const xx=tx+pw*wx,yy=ty+ph*wy;
+   ellipse(c,xx,yy+u*.003,pw*wr,u*.014,'#020309',.81);
+  }
+  const off=f=>compression*(1-smooth(.12,.86,f));
+  for(let i=0;i<N;i++){
+   const f=i/N,sy=ch*f,sh=Math.min(ch-sy,ch/N+.4),dy=ph/N,d=off(f),next=off((i+1)/N);
+   c.drawImage(P,0,sy,cw,sh,tx,ty+ph*f+d,pw,dy+next-d+.35);
+  }
+  COUPE_LAYOUT.lamps.forEach(([lx,ly,lw,lh],i)=>{
+   const lamp=A(i?'lamp2':'lamp'),xx=tx+pw*lx,yy=ty+ph*ly+off(ly),ww=pw*lw,hh=ph*lh;
+   if(lamp){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.34+.66*bass;c.drawImage(lamp,xx-ww/2,yy-hh/2,ww,hh);c.restore();}
+   glow(c,xx,yy,u*(.048+.027*bass),'#ff267d71',.32+.60*bass);
+   if(art)for(let j=0;j<5;j++){
+    const p=(j+.5)/5,ry=ground+u*(.008+.088*p),rx=xx+u*.008*Math.sin(t*1.6+i+j*.71);
+    inkAsset(c,art,COUPE_OPTIC_REGIONS.ripples[(i+j)%5],rx,ry,ww*(.7+.34*p),u*(.007+.011*p),(.18+.66*bass)*(1-p*.73));
+   }
+  });
+ }
+ // Soft independent airborne droplets drifting past the illuminated skyline.
+ dust(c,t,w,h,{count:36,color:'#ec6bea',speed:.058,top:.13,bottom:.75,alpha:.22+.21*high,seedOffset:59});
+ shade(c,w,h,.17);
+}
+
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -797,14 +882,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'djDeck':{
   deckLight(c,A,w,h,t,L,bass,mid,high);break;}
  case 'neonCoupe':{
-  backdrop(c,B,w,h,'#140b27','#1d0727',.52,.5);surface(c,A('floor'),w,h,.72,t,.52);
-  for(let i=0;i<4;i++){const side=i<2?-1:1,xx=w*(.5+side*(.27+.17*(i%2))),yy=h*.65,asset=A(['building','building2','building3','building4'][i]),[bw,bh]=fit(asset,w*.23,u*(.48+.13*(i%2)));sprite(c,asset,xx,yy,bw,bh,0,.84,.5,1);
-   const mask=A(['window-mask','window-mask2','window-mask3','window-mask4'][i]);if(mask&&bw>0&&bh>0){const [iw,ih]=dims(mask),cols=4,rows=7;
-    for(let k=0;k<cols*rows;k++){const col=k%cols,row=Math.floor(k/cols),sx=iw*col/cols,sy=ih*row/rows,f=smooth(.17,.83,Math.sin(t*(.15+.05*seed(k+57))+k*1.96+i)*.5+.5);c.save();c.globalAlpha=.92*(1-f);c.drawImage(mask,sx,sy,iw/cols,ih/rows,xx-bw/2+bw*col/cols,yy-bh+bh*row/rows,bw/cols,bh/rows);c.restore();}
-   }}
-  lineBars(c,L,w*.03,w*.97,h*(narrow?.54:.57),u*.30,{...pink,mirror:.22});const P=A('hero'),x=w*.53,y=h*(narrow?.84:.90),[pw,ph]=fit(P,w*(narrow?.96:.84),u*(narrow?.59:.51));reflection(c,P,x,y,pw,ph,0,.17);sprite(c,P,x,y,pw,ph,0,1,.5,1);
-  const yy=y-ph*.59;for(let i=0;i<2;i++){const a=x+pw*(i?.438:.201);sprite(c,A(i?'lamp2':'lamp'),a,yy,pw*(i?.091:.147),ph*.13,0,.34+.66*bass);glow(c,a,yy,pw*.085,'#ff346d60',.38+.46*bass);ellipse(c,a,y+u*.025,pw*.09,u*.018,'#ef3672',.13+.17*bass);}
-  shimmer(c,w,h,h*.83,t,'#fa65ba',.35);shade(c,w,h,.15);break;}
+  neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'rainWindow':{
   backdrop(c,B,w,h,'#0b1520','#121c28');surface(c,A('floor'),w,h,.79,t,.66);for(let i=0;i<8;i++){const xx=w*(.08+.84*i/7),yy=h*(.30+.20*seed(i+68)),sz=u*(.090+.11*seed(i+4)),a=A(['lantern','lantern2','lantern3'][i%3]),f=.76+.18*wind(t,i+2);c.save();c.strokeStyle='#51453c';c.globalAlpha=.30;c.lineWidth=Math.max(.5,u*.0012);c.beginPath();c.moveTo(xx,Math.max(0,yy-sz*.7-h*.12));c.lineTo(xx+wind(t,i)*sz*.006,yy-sz*.47);c.stroke();c.restore();if(A('lights'))tile(c,A('lights'),i,4,xx,yy,sz,sz,wind(t,i)*.013,f);else sprite(c,a,xx,yy,sz,sz,wind(t,i)*.013,f);glow(c,xx,yy,sz,'#ffb45173',f*.6);}
   lineBars(c,L,w*.07,w*.93,h*.73,u*.29,cold);shimmer(c,w,h,h*.77,t,'#8cb6da',.26);

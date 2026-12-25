@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS,SAMURAI_WAVE_REGIONS,SAMURAI_FIELD_REGIONS,VIOLET_OPTIC_REGIONS,VIOLET_FACE,LAKE_OPTIC_REGIONS,LAKE_LAYOUT,DECK_OPTIC_REGIONS,DECK_LAYOUT} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES,SAKURA_INK_REGIONS,PROJECTOR_LIGHT_REGIONS,WOLF_FROST_REGIONS,DRAGON_CRYSTAL_REGIONS,PLANET_MAGMA_REGIONS,KATANA_OPTIC_REGIONS,KATANA_BLADE_EDGE,MOONLIGHT_REGIONS,MOON_RIDGE,SILK_OPTIC_REGIONS,SAMURAI_WAVE_REGIONS,SAMURAI_FIELD_REGIONS,VIOLET_OPTIC_REGIONS,VIOLET_FACE,LAKE_OPTIC_REGIONS,LAKE_LAYOUT,DECK_OPTIC_REGIONS,DECK_LAYOUT,COUPE_OPTIC_REGIONS,COUPE_LAYOUT} from '../web/new_scenes.js';
 import {EXPANSION_COUNTS} from '../web/expansion_scenes.js';
 import {TILE_BOUNDS} from '../web/expansion_tiles.js';
 import {render,emptySignal,desertPulseHistory,APPEARANCE} from '../web/engine.js';
@@ -50,9 +50,9 @@ try{
     assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
    }
   }
-  if(e.scene==='inkSakura'||e.scene==='filmProjector'||e.scene==='moonWolf'||e.scene==='iceDragon'||e.scene==='shatteredWorld'||e.scene==='sakuraKatana'||e.scene==='moonMountains'||e.scene==='silkEcho'||e.scene==='inkSamurai'||e.scene==='violetHeadphones'||e.scene==='lanternLake'||e.scene==='djDeck'){
-   const ink=e.scene==='inkSakura',wolf=e.scene==='moonWolf',dragon=e.scene==='iceDragon',planet=e.scene==='shatteredWorld',katana=e.scene==='sakuraKatana',moon=e.scene==='moonMountains',silk=e.scene==='silkEcho',samurai=e.scene==='inkSamurai',violet=e.scene==='violetHeadphones',lake=e.scene==='lanternLake',deck=e.scene==='djDeck',art=media[e.id+(ink?'-ink-art.webp':wolf?'-frost-art.webp':dragon?'-crystal-art.webp':planet?'-magma-art.webp':katana?'-optics.webp':moon?'-moonlight.webp':silk?'-silk-optics.webp':samurai?'-ink-wave.webp':violet?'-violet-optics.webp':lake?'-lake-optics.webp':deck?'-deck-optics.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
-   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:wolf?[...WOLF_FROST_REGIONS.spikes,...WOLF_FROST_REGIONS.mist]:dragon?DRAGON_CRYSTAL_REGIONS:planet?[...PLANET_MAGMA_REGIONS.jets,...PLANET_MAGMA_REGIONS.cracks]:katana?[...KATANA_OPTIC_REGIONS.rays,...KATANA_OPTIC_REGIONS.streaks]:moon?[...MOONLIGHT_REGIONS.rays,...MOONLIGHT_REGIONS.ripples]:silk?[...SILK_OPTIC_REGIONS.rings,...SILK_OPTIC_REGIONS.needles]:samurai?[...SAMURAI_WAVE_REGIONS.marks,...SAMURAI_WAVE_REGIONS.smears]:violet?[...VIOLET_OPTIC_REGIONS.rays,...VIOLET_OPTIC_REGIONS.trails]:lake?[...LAKE_OPTIC_REGIONS.rays,...LAKE_OPTIC_REGIONS.ripples]:deck?[...DECK_OPTIC_REGIONS.columns,...DECK_OPTIC_REGIONS.halos]:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
+  if(e.scene==='inkSakura'||e.scene==='filmProjector'||e.scene==='moonWolf'||e.scene==='iceDragon'||e.scene==='shatteredWorld'||e.scene==='sakuraKatana'||e.scene==='moonMountains'||e.scene==='silkEcho'||e.scene==='inkSamurai'||e.scene==='violetHeadphones'||e.scene==='lanternLake'||e.scene==='djDeck'||e.scene==='neonCoupe'){
+   const ink=e.scene==='inkSakura',wolf=e.scene==='moonWolf',dragon=e.scene==='iceDragon',planet=e.scene==='shatteredWorld',katana=e.scene==='sakuraKatana',moon=e.scene==='moonMountains',silk=e.scene==='silkEcho',samurai=e.scene==='inkSamurai',violet=e.scene==='violetHeadphones',lake=e.scene==='lanternLake',deck=e.scene==='djDeck',coupe=e.scene==='neonCoupe',art=media[e.id+(ink?'-ink-art.webp':wolf?'-frost-art.webp':dragon?'-crystal-art.webp':planet?'-magma-art.webp':katana?'-optics.webp':moon?'-moonlight.webp':silk?'-silk-optics.webp':samurai?'-ink-wave.webp':violet?'-violet-optics.webp':lake?'-lake-optics.webp':deck?'-deck-optics.webp':coupe?'-coupe-optics.webp':'-light-art.webp')],c=new Canvas(art.width,art.height),g=c.getContext('2d');g.drawImage(art,0,0);
+   const regions=ink?[...SAKURA_INK_REGIONS.swashes,...SAKURA_INK_REGIONS.marks,SAKURA_INK_REGIONS.sun,SAKURA_INK_REGIONS.seal,...SAKURA_INK_REGIONS.drops]:wolf?[...WOLF_FROST_REGIONS.spikes,...WOLF_FROST_REGIONS.mist]:dragon?DRAGON_CRYSTAL_REGIONS:planet?[...PLANET_MAGMA_REGIONS.jets,...PLANET_MAGMA_REGIONS.cracks]:katana?[...KATANA_OPTIC_REGIONS.rays,...KATANA_OPTIC_REGIONS.streaks]:moon?[...MOONLIGHT_REGIONS.rays,...MOONLIGHT_REGIONS.ripples]:silk?[...SILK_OPTIC_REGIONS.rings,...SILK_OPTIC_REGIONS.needles]:samurai?[...SAMURAI_WAVE_REGIONS.marks,...SAMURAI_WAVE_REGIONS.smears]:violet?[...VIOLET_OPTIC_REGIONS.rays,...VIOLET_OPTIC_REGIONS.trails]:lake?[...LAKE_OPTIC_REGIONS.rays,...LAKE_OPTIC_REGIONS.ripples]:deck?[...DECK_OPTIC_REGIONS.columns,...DECK_OPTIC_REGIONS.halos]:coupe?[...COUPE_OPTIC_REGIONS.rays,...COUPE_OPTIC_REGIONS.ripples]:[PROJECTOR_LIGHT_REGIONS.beam,...PROJECTOR_LIGHT_REGIONS.columns,...PROJECTOR_LIGHT_REGIONS.dust],unique=new Set();
    for(const [x,y,w,h] of regions){
     assert(x>=0&&y>=0&&x+w<=art.width&&y+h<=art.height,'Ink sprite outside texture');
     const b=g.getImageData(x,y,w,h).data;let pigment=0;
@@ -132,7 +132,12 @@ try{
     assert.equal(DECK_LAYOUT.wheels.length,2);assert(DECK_LAYOUT.buttons.length>=8);assert(DECK_LAYOUT.knobs.length>=4);assert(DECK_LAYOUT.faders.length>=2);
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
-   if(e.scene==='neonCoupe'){const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');}
+   if(e.scene==='neonCoupe'){
+    const omitted={...media};for(const part of e.parts.filter(n=>n.startsWith('window-mask')))delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.003,e.id+' window-mask layers not drawn');
+    for(const part of ['hero','lamp','lamp2','floor','building','building2','building3','building4','coupe-optics','sun']){const miss={...media};delete miss[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' '+part+' does not contribute');}
+    assert.equal(COUPE_LAYOUT.lamps.length,2);assert.equal(COUPE_LAYOUT.wheels.length,3);
+    render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
    assert(max<4.5,e.id+' abrupt autonomous motion '+max);
