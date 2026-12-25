@@ -91,7 +91,7 @@ rows=[
 ]
 
 COLLECTION_ASSETS = {
-    'inkSakura': ['47-ink-sakura-bg.webp', '47-ink-sakura-hero.webp', '47-ink-sakura-branch.webp', '47-ink-sakura-flower.webp', '47-ink-sakura-petal.webp', '47-ink-sakura-petals.webp', '47-ink-sakura-sprigs.webp', '47-ink-sakura-poster.webp'],
+    'inkSakura': ['47-ink-sakura-bg.webp', '47-ink-sakura-hero.webp', '47-ink-sakura-branch.webp', '47-ink-sakura-flower.webp', '47-ink-sakura-petal.webp', '47-ink-sakura-petals.webp', '47-ink-sakura-sprigs.webp', '47-ink-sakura-ink-art.webp', '47-ink-sakura-poster.webp'],
     'filmProjector': ['48-film-projector-bg.webp', '48-film-projector-hero.webp', '48-film-projector-reel.webp', '48-film-projector-poster.webp'],
     'moonWolf': ['49-moon-wolf-bg.webp', '49-moon-wolf-hero.webp', '49-moon-wolf-detail.webp', '49-moon-wolf-poster.webp'],
     'iceDragon': ['50-ice-dragon-bg.webp', '50-ice-dragon-hero.webp', '50-ice-dragon-detail.webp', '50-ice-dragon-detail2.webp', '50-ice-dragon-detail3.webp', '50-ice-dragon-poster.webp'],

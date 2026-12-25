@@ -10,7 +10,7 @@ const lerp=(a,b,s)=>a+(b-a)*s;
 const wind=(t,i=0)=>Math.sin(t*.67+i*1.91)*.65+Math.sin(t*1.47+i*.83)*.35;
 const smooth=(a,b,n)=>{const x=clamp((n-a)/(b-a));return x*x*(3-2*x);};
 const FIRST_COLLECTION=Object.freeze([
- ['47-ink-sakura','inkSakura','japan','47 · Сакура тушью','47 · Sakura in ink','47 · Сиялы сакура',['bg','hero','branch','flower','petal','petals','sprigs']],
+ ['47-ink-sakura','inkSakura','japan','47 · Сакура тушью','47 · Sakura in ink','47 · Сиялы сакура',['bg','hero','branch','flower','petal','petals','sprigs','ink-art']],
  ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel']],
  ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail']],
  ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3']],
@@ -115,6 +115,71 @@ function inkStroke(c,w,h,t,L,y){
  const amp=h*.093;for(let k=0;k<5;k++){c.save();c.strokeStyle=k<2?'#191715':'#554a40';c.globalAlpha=1-k*.15;c.lineWidth=Math.max(1,Math.min(w,h)*(.020-k*.0034));c.lineCap='round';c.beginPath();for(let i=0;i<=100;i++){const f=i/100,x=w*f,yy=y+amp*Math.sin(f*TAU*1.53+k*.09)+amp*.33*Math.sin(f*TAU*3.4+k*.055)+h*.014*Math.sin(t*.9+f*9)*L[Math.min(63,Math.floor(f*63))]+(k-2)*h*.006+Math.min(w,h)*.002*Math.sin(i*4.19+k*2.1);if(i)c.lineTo(x,yy);else c.moveTo(x,yy);}c.stroke();c.restore();}
  spectrum(c,L,f=>({x:w*f,y:y+amp*Math.sin(f*TAU*1.53)+amp*.33*Math.sin(f*TAU*3.4),gain:.4+.6*Math.sin(PI*f)}),{height:h*.18,mirror:.7,core:'#241d1a',width:1.7,halo:0});
 }
+// Registered independent original ink strokes. All 64 measured bands deform
+// their local piece of the hand-painted wave or visible bristle, never a
+// generic recolored spectrum. No accumulated state or temporal random jitter.
+export const SAKURA_INK_REGIONS=Object.freeze({
+ swashes:[[20,22,1495,161],[17,190,1499,173],[19,370,1497,169]],
+ marks:[[501,569,36,446],[563,569,48,446],[630,569,62,446],[705,559,79,456],[789,553,89,462],[895,569,66,446],[974,569,64,446],[1055,569,62,446]],
+ sun:[17,556,456,467],seal:[1230,562,224,205],drops:[[1200,775,59,61],[1280,785,52,48],[1348,775,59,60],[1417,773,54,62],[1200,841,59,63],[1276,850,54,48],[1345,849,61,60],[1418,846,56,59],[1198,916,59,70],[1271,914,62,67],[1343,914,63,69],[1416,916,62,67]]
+});
+function inkAsset(c,a,r,x,y,w,h,alpha=1,rotation=0){if(!a||alpha<=0||w<=0||h<=0)return;c.save();c.globalAlpha*=alpha;c.translate(x,y);if(rotation)c.rotate(rotation);c.drawImage(a,...r,-w/2,-h/2,w,h);c.restore();}
+function sakuraInk(c,a,w,h,t,L,s,m,styledCaption){
+ const u=Math.min(w,h),narrow=w<h*.9,base=h*(narrow?.565:.592),amp=u*.128;
+ const vAt=f=>{const i=clamp(f)*63,j=Math.floor(i);return lerp(L[j],L[Math.min(63,j+1)],i-j);};
+ const bell=(x,p,d)=>Math.exp(-(((x-p)/d)**2));
+ const profile=f=>-.83*bell(f,.18,.105)+.86*bell(f,.435,.13)-1.36*bell(f,.715,.095)+.45*bell(f,.845,.07)-.33*bell(f,.975,.055);
+ const crest=f=>.55+.45*bell(f,.68,.25);
+ const center=f=>base+amp*(profile(f)+.092*Math.sin(t*.86+f*10)+.075*Math.sin(t*1.6-f*15)) - u*.085*vAt(f)*crest(f) + u*(.006+.012*vAt(f))*Math.sin(f*201)*bell(f,.67,.25);
+ inkAsset(c,a,SAKURA_INK_REGIONS.sun,w*(narrow?.78:.854),h*.185,u*.237,u*.237,.98);
+ // Marks have independent authentic brush textures, nonuniform widths and
+ // asymmetrical tapered lengths, attached to the changing painted surface.
+ for(let i=0;i<64;i++){
+  const f=i/63,v=L[i],x=w*(.012+.976*f),p=(x/w),y=center(p),r=SAKURA_INK_REGIONS.marks[(i*5+Math.floor(seed(i+10)*8))%8],shape=.22+.78*bell(p,.66,.22),grain=.25+.75*seed(i+331);
+  const above=u*(.002+.43*v*shape*grain),below=u*(.001+.32*v*shape*(.3+.7*seed(i+123))),bw=u*(.0026+.0100*seed(i+198))*Math.pow(.16+.84*v,.65);
+  const length=above+below;inkAsset(c,a,r,x,y+(below-above)*.5,bw,length,.69+.31*v,0);
+  if(v>.22&&i%3===0)inkAsset(c,a,SAKURA_INK_REGIONS.drops[(i+5)%12],x+u*.003, y-above-u*.006*(1+v),u*.0035*(.5+v),u*.005*(.3+v),v*.55);
+ }
+ // Three separately painted dry-brush strands remain separated by visible
+ // paper channels. Each narrow strip follows the exact local tangent, keeping
+ // original pigment texture and split bristles instead of drawing a smooth line.
+ const N=112,scales=[.75,1.24,.65],offsets=[-.038,.004,.052],opacity=[.84,1,.85];
+ for(let k=0;k<3;k++){
+  const r=SAKURA_INK_REGIONS.swashes[k];c.save();c.globalAlpha*=opacity[k];
+  for(let i=0;i<N;i++){
+   const f=i/N,g=(i+1)/N,mid=(f+g)/2,x=w*f,dx=w/N,v=vAt(mid),offset=offsets[k]*u*(.7+.6*Math.sin(mid*12+k*.5)**2),shift=f=>offset + u*.027*Math.sin(f*TAU*1.25+k*1.6+t*.48)+u*.009*Math.sin(f*TAU*4.1+k*4.1),y0=center(f)+shift(f),y1=center(g)+shift(g),hh=u*(.046+.057*v+.049*bell(mid,.71,.17))*scales[k]*(.51+.49*lerp(seed((i>>2)+k*19),seed((i>>2)+1+k*19),(i%4)/4));
+   c.save();c.transform(1,(y1-y0)/dx,0,1,x,y0);const sx=r[0]+(k===1?1-g:f)*r[2],sw=Math.min(r[0]+r[2]-sx,r[2]/N+1.0);if(k!==1)c.globalAlpha*=.43+.57*smooth(.17,.66,seed((i>>2)+k*31));if(k===1){c.translate(dx+.65,0);c.scale(-1,1);}c.drawImage(a,sx,r[1],sw,r[3],0,-hh*.5,dx+.65,hh);c.restore();
+  }c.restore();
+ }
+ // Pigment deposits and fine split tips on the crest retain the jagged
+ // silhouette of real brushwork as neighbouring frequencies differ.
+ for(let i=0;i<64;i++){
+  const f=(i+.5)/64,v=L[i],x=w*f,y=center(f),g=bell(f,.69,.18),r=SAKURA_INK_REGIONS.marks[(i*3)%8];
+  if(v>.08)inkAsset(c,a,r,x,y-u*(.012+.034*v*g),u*(.008+.014*seed(i+63))*v,u*(.025+.15*v*g),.43+.55*v,(seed(i+14)-.5)*.18);
+ }
+ // Pigment flecks detach and dissolve with non-synchronised phases.
+ for(let i=0;i<25;i++){
+  const f=seed(i+601),v=vAt(f),p=frac(seed(i+71)+t*(.09+.08*seed(i+44))),dir=i%2?1:-1,alpha=Math.sin(PI*p)*(.17+.72*v),r=SAKURA_INK_REGIONS.drops[i%12],d=u*(.003+.009*seed(i+78))*(1-.65*p);
+  inkAsset(c,a,r,w*f+u*.016*p*Math.sin(i),center(f)+dir*u*(.047+p*(.049+.052*v)),d,d*.8,alpha,Math.sin(t+i)*.7);
+ }
+ // Red stamp and lower-left editable typography on clear paper.
+ inkAsset(c,a,SAKURA_INK_REGIONS.seal,w*.909,h*.875,u*.125,u*.127,.98);
+ const b={x:w*.267,y:h*.85,w:w*.43,h:h*.082,size:u*.046,safeInk:true},style={color:'#231b19',font:'Arial, sans-serif',weight:600,align:'left'};
+ styledCaption(c,m,'track',b,[style]);styledCaption(c,m,'artist',{...b,y:h*.916,h:h*.055,size:u*.031},[{...style,weight:400,italic:true}]);
+ if(m.track||m.artist){c.save();c.strokeStyle='#3e2825';c.globalAlpha=.66;c.lineWidth=Math.max(.7,u*.0012);c.beginPath();c.moveTo(w*.055,h*.951);c.lineTo(w*.34,h*.951);c.stroke();c.restore();}
+}
+
+function sakuraBranches(c,A,w,h,u,t){
+ const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
+ sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
+ sprite(c,A('branch'),span*.15,y-u*.12,span*.61,u*.075,-.25+wind(t,5)*.06,.97,0,.82);
+ const sites=[[.14,.19],[.25,.245],[.36,.28],[.48,.34],[.63,.42]];
+ for(let i=0;i<sites.length;i++){
+  const [x,dy]=sites[i],xx=span*x,yy=y-u*dy+wind(t,i+2)*u*.002;
+  tile(c,A('sprigs'),i,5,xx,yy,u*(.024+.007*seed(i+51)),u*.033,wind(t,i+1)*.12,.95);
+ }
+ sprite(c,A('flower'),span*.27,y-u*.13,u*.031,u*.031,wind(t,5)*.16,.93);
+}
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -132,7 +197,7 @@ export function createCollectionRenderers({styledCaption}){
  const gold={core:'#ffefd1',color:'#f3a342',width:Math.max(1,u*.0026)};
  switch(entry.scene){
  case 'inkSakura':{
-  backdrop(c,B,w,h,'#efe4cf','#d7c3a4',narrow?.96:.84,.38);branches(c,A('hero'),A('branch'),A('flower'),w,h,u,t);inkStroke(c,w,h,t,L,h*.54);sprigs(c,A('sprigs'),w,h,u,t);petals(c,A('petal'),t,w,h,9,'#eaa2b0',A('petals'));captions(c,m,w,h,u,true,styledCaption);break;}
+  backdrop(c,B,w,h,'#f3e7d4','#ead8bc',.50,.50);if(A('ink-art')){sakuraInk(c,A('ink-art'),w,h,t,L,s,m,styledCaption);}else{inkStroke(c,w,h,t,L,h*.54);captions(c,m,w,h,u,true,styledCaption);}sakuraBranches(c,A,w,h,u,t);petals(c,A('petal'),t,w,h,9,'#eaa2b0',A('petals'));break;}
  case 'filmProjector':{
   backdrop(c,B,w,h,'#0a0807','#211307',.45,.5);const x=w*.24,y=h*.65,P=A('hero'),R=A('reel');const [pw,ph]=fit(P,w*.50,u*.74);const bx=x+pw*.35,by=y-ph*.08;
   c.save();const beam=c.createLinearGradient(bx,by,w,by);beam.addColorStop(0,'#fff8d9dd');beam.addColorStop(.24,'#ffe2a878');beam.addColorStop(1,'#d47b2300');c.fillStyle=beam;for(let i=0;i<9;i++){const f=1-i*.069;c.globalAlpha=(.10+.022*bass+.009*wind(t,3));c.beginPath();c.moveTo(bx,by-u*.025*f);c.lineTo(w,by-u*.30*f);c.lineTo(w,by+u*.16*f);c.lineTo(bx,by+u*.025*f);c.closePath();c.fill();}c.restore();
