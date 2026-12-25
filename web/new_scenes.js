@@ -16,7 +16,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3','detail4','crystal-art']],
  ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks','debris','crack-mask','magma-art']],
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs','optics']],
- ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','water','portrait']],
+ ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','cloud4','water','portrait','medium-portrait','moonlight']],
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2']],
  ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','scarf','grass','grass2','cloak','grasses']],
  ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','logo']],
@@ -379,6 +379,58 @@ function sakuraBranches(c,A,w,h,u,t){
  }
  sprite(c,A('flower'),span*.27,y-u*.13,u*.031,u*.031,wind(t,5)*.16,.93);
 }
+// Moonlight is registered in normalized source coordinates, never to a
+// generic baseline. The same physical ray is projected into the moving lake.
+export const MOONLIGHT_REGIONS=Object.freeze({
+ rays:[[38,0,287,380],[392,0,297,380],[755,0,295,380],[1110,0,300,380],[35,386,292,385],[395,386,295,385],[758,386,290,385],[1112,386,295,385]],ripples:[[2,836,357,190],[363,836,357,190],[725,836,357,190],[1086,836,359,190]]
+});
+export const MOON_RIDGE=Object.freeze({
+ medium:{shore:.703,points:[[0.0,0.44437],[0.01159,0.44864],[0.03387,0.43866],[0.05526,0.4465],[0.07487,0.45007],[0.09537,0.4408],[0.11141,0.43367],[0.13458,0.42083],[0.15241,0.42582],[0.17558,0.43081],[0.19251,0.43509],[0.20766,0.44151],[0.22549,0.44294],[0.23975,0.45292],[0.26292,0.45863],[0.28431,0.4622],[0.29857,0.45649],[0.31283,0.46362],[0.32888,0.46933],[0.34759,0.46505],[0.36453,0.44936],[0.38503,0.44009],[0.39661,0.44722],[0.41444,0.45292],[0.43226,0.44579],[0.4492,0.44579],[0.46702,0.43581],[0.47772,0.42796],[0.4902,0.43509],[0.50624,0.42511],[0.51693,0.42867],[0.53119,0.41155],[0.54456,0.39444],[0.55793,0.38659],[0.5713,0.38659],[0.58734,0.37518],[0.6016,0.37946],[0.61586,0.39658],[0.63369,0.40514],[0.64617,0.40442],[0.66132,0.41512],[0.67469,0.42582],[0.69519,0.43509],[0.71301,0.44151],[0.72995,0.43866],[0.74421,0.43438],[0.76292,0.44151],[0.77986,0.45007],[0.79501,0.44223],[0.8164,0.43224],[0.83422,0.42796],[0.85205,0.4301],[0.87077,0.42083],[0.8877,0.41512],[0.90642,0.42653],[0.92424,0.43153],[0.94118,0.42653],[0.95811,0.43438],[0.97237,0.44223],[0.9893,0.43795],[1.0,0.43723]]},
+ landscape:{shore:.746,points:[[0.0,0.46546],[0.01196,0.48247],[0.02632,0.48247],[0.05084,0.47078],[0.06639,0.46121],[0.07715,0.46227],[0.0927,0.44633],[0.10586,0.45909],[0.1238,0.47928],[0.13756,0.49947],[0.1555,0.48778],[0.16926,0.49841],[0.18301,0.50478],[0.19557,0.49309],[0.20873,0.49734],[0.21711,0.48778],[0.23266,0.47609],[0.2494,0.48778],[0.26495,0.48672],[0.27871,0.49947],[0.29187,0.50372],[0.30562,0.51966],[0.31938,0.52285],[0.33194,0.53985],[0.34689,0.53985],[0.36364,0.52497],[0.37859,0.51966],[0.38876,0.50797],[0.40251,0.51222],[0.41926,0.49097],[0.436,0.50478],[0.44856,0.50372],[0.46651,0.51435],[0.47967,0.50797],[0.49103,0.49097],[0.50419,0.49522],[0.51615,0.48034],[0.52512,0.47396],[0.53708,0.45271],[0.54725,0.43783],[0.5616,0.43464],[0.56938,0.41977],[0.58074,0.40383],[0.5951,0.38789],[0.61065,0.42402],[0.6256,0.43464],[0.63038,0.42827],[0.64354,0.45484],[0.65849,0.46865],[0.67644,0.47715],[0.69079,0.47396],[0.70215,0.48778],[0.7189,0.49734],[0.73266,0.50691],[0.75598,0.50053],[0.77033,0.49203],[0.7799,0.47821],[0.79486,0.49097],[0.80981,0.49203],[0.82596,0.50053],[0.84031,0.48034],[0.85167,0.47184],[0.86304,0.46121],[0.8744,0.46546],[0.89294,0.48353],[0.90849,0.4814],[0.92344,0.49097],[0.939,0.49309],[0.95754,0.50478],[0.97129,0.48565],[0.98385,0.48353],[1.0,0.46971]]},
+ portrait:{shore:.674,points:[[0.0,0.47907],[0.02657,0.4701],[0.06057,0.45993],[0.09458,0.47129],[0.12115,0.46232],[0.14134,0.46651],[0.16791,0.45215],[0.18916,0.46053],[0.20298,0.4689],[0.22954,0.46711],[0.25717,0.47309],[0.27736,0.46292],[0.29649,0.45754],[0.31987,0.44856],[0.34431,0.44318],[0.37194,0.43421],[0.40064,0.44199],[0.42402,0.43361],[0.44633,0.436],[0.46546,0.42823],[0.47821,0.42344],[0.49734,0.42943],[0.5186,0.41687],[0.5441,0.40251],[0.56642,0.39234],[0.58236,0.38278],[0.60043,0.38995],[0.62062,0.39952],[0.64081,0.4061],[0.64825,0.41746],[0.67056,0.42464],[0.69182,0.43002],[0.71626,0.436],[0.73964,0.42763],[0.75877,0.4372],[0.77577,0.44498],[0.79915,0.44856],[0.82465,0.45754],[0.84272,0.45395],[0.87035,0.44737],[0.88204,0.44557],[0.90967,0.45574],[0.93411,0.45455],[0.93624,0.46053],[0.96493,0.45036],[0.97981,0.44677],[1.0,0.45335]]}
+});
+function lunarMountains(c,A,w,h,t,L,bass,mid,high,energy){
+ const u=Math.min(w,h),medium=w/h>=.72&&w/h<.90&&!!A('medium-portrait'),portrait=w/h<.90&&!!A('portrait'),B=medium?A('medium-portrait'):portrait?A('portrait'):A('bg'),art=A('moonlight'),profile=MOON_RIDGE[medium?'medium':portrait?'portrait':'landscape'];
+ const [iw,ih]=B?dims(B):[w,h],q=B?coverRect(B,w,h,.5,.5):[0,0,iw,ih],X=f=>(f*iw-q[0])*w/q[2],Y=f=>(f*ih-q[1])*h/q[3],sourceX=x=>(q[0]+x*q[2]/w)/iw;
+ const ridge=f=>{const p=profile.points;let j=0;while(j<p.length-2&&p[j+1][0]<f)j++;return lerp(p[j][1],p[j+1][1],clamp((f-p[j][0])/(p[j+1][0]-p[j][0])));};
+ const shore=clamp(Y(profile.shore),h*.5,h*.9),lake=h-shore;
+ backdrop(c,B,w,h,'#07111c','#0b1521');
+ if(B)water(c,B,w,h,t,shore/h,energy);
+ surface(c,A('water'),w,h,shore/h,t,.08+.03*bass,true);
+ c.save();c.fillStyle='#040b16';c.globalAlpha=.23;c.fillRect(0,0,w,h);c.restore();
+ // Wisps at the distant banks and independently drifting moonlit cloud layers.
+ const sites=[[.14,.43,.37],[.80,.45,.37],[.38,.645,.50],[.92,.635,.38]];
+ for(let i=0;i<sites.length;i++){
+  const [x,y,width]=sites[i],a=A(['cloud','cloud2','cloud3','cloud4'][i]),dx=wind(t*.18,i+8)*w*.072,dy=Math.sin(t*.112+i*3)*u*.007;
+  if(i<2)flexible(c,a,w*x+dx,h*y+dy,w*width,u*.23,t*.32,u*.005,2+i,.62+.10*mid);else sprite(c,a,w*x+dx,h*y+dy,w*width,u*.16,wind(t*.2,i)*.014,.49+.1*mid);
+ }
+ // Clip to sky above the measured outline. Each frequency uses a unique light
+ // needle texture near the silhouette and the corresponding reflected texture.
+ const sourceLeft=sourceX(w*((portrait||medium)?.048:.13)),sourceRight=sourceX(w*((portrait||medium)?.952:.87)),rays=[];
+ c.save();c.beginPath();c.moveTo(0,0);c.lineTo(w,0);
+ for(let i=0;i<=128;i++){const x=w*(1-i/128);c.lineTo(x,Y(ridge(sourceX(x)))+u*.0015);}
+ c.closePath();c.clip();
+ for(let i=0;i<64;i++){
+  const f=i/63,v=L[i],sx=lerp(sourceLeft,sourceRight,f),x=X(sx),y=Y(ridge(sx)),envelope=.24+.76*Math.exp(-(((f-.53)/.31)**2));
+  const len=u*(.003+.214*v*envelope)*(.84+.23*seed(i+73)),width=Math.min(w*.032,u*(.016+.026*v))*(.82+.27*seed(i+20)),a=(.15+.85*v)*smooth(0,.05,f)*smooth(0,.05,1-f);
+  const idx=(i*5+Math.floor(seed(i+4)*8))%8,r=MOONLIGHT_REGIONS.rays[idx],core=r?[r[0]+r[2]*.44,r[1]+6,r[2]*.12,r[3]-13]:null;rays.push({x,y,len,width,a,v,r,core});
+  if(art&&r){c.globalCompositeOperation='screen';inkAsset(c,art,r,x,y-len*.51,width,len*1.1,a);if(v>.025)inkAsset(c,art,core,x,y-len*.46,Math.max(.8,u*.0042),len*.98,a*.94);c.globalCompositeOperation='source-over';}
+ }
+ c.restore();
+ // Reflection is tied to the same silhouette positions and measured bands:
+ // vertical mirror, compressed in perspective and broken into moving wave slices.
+ c.save();c.beginPath();c.rect(0,shore,w,lake);c.clip();c.translate(0,h);c.scale(1,-1);c.globalCompositeOperation='screen';
+ for(let i=0;i<rays.length;i++){
+  const {x,y,len,width,a,v,r,core}=rays[i];if(!art||!r||v<.005)continue;
+  const base=shore+(shore-y)*Math.min(.56,lake/(h*.61)),depth=len*.64,rx=x+wind(t*.73,i)*u*.004;
+  const opacity=a*(.75+.18*bass),cuts=3;
+  for(let k=0;k<cuts;k++){const f=k/cuts,dy=depth/cuts,offset=(Math.sin(t*2.2+k*1.42+i*.31)+.37*Math.sin(t*1.34+i*.51))*u*.0035*(.4+f),sy=r[1]+r[3]*(1-(k+1)/cuts);
+   c.globalAlpha=opacity*(.90-.32*f)*(.70+.30*Math.sin(t*2.1+i*.6+k)**2);c.drawImage(art,r[0],sy,r[2],r[3]/cuts,rx+offset-width*.54,h-base-f*depth-dy,width*1.08,dy+.7);const cy=core[1]+core[3]*(1-(k+1)/cuts);c.drawImage(art,core[0],cy,core[2],core[3]/cuts,rx+offset-u*.0018,h-base-f*depth-dy,u*.0036,dy+.4);
+  }
+  if(i%3===0&&v>.04){const rip=MOONLIGHT_REGIONS.ripples[i%4];if(rip){c.globalAlpha=1;inkAsset(c,art,rip,rx,h-base-depth*(.38+.52*seed(i+3)),u*(.018+.026*v),u*.0065,opacity*.50);}}
+ }
+ c.restore();shade(c,w,h,.12);
+}
 function branches(c,a,b,flower,w,h,u,t){sprite(c,a,w*-.015,h*.13,w*.58,u*.34,wind(t,2)*.021,1,0,.65);sprite(c,b,w*.10,h*.065,w*.28,u*.16,wind(t,5)*.038,1,0,.52);if(flower)for(let i=0;i<3;i++){sprite(c,flower,w*(.105+.035*i),h*(.063+.028*i)+wind(t,i)*u*.003,u*.033,u*.033,wind(t,i)*.13,.85);}}
 function sprigs(c,a,w,h,u,t){for(let i=0;i<5;i++){const x=w*(.025+.065*i),y=h*(.11+.015*Math.sin(i*1.7));tile(c,a,i,5,x,y,u*(.12+.015*(i%2)),u*.14,wind(t,i+2)*.08-.30+i*.085,.91,.12,.86);}}
 function ribbonPath(c,cx,cy,rx,ry,t,phase,alpha,color){
@@ -413,8 +465,7 @@ export function createCollectionRenderers({styledCaption}){
   backdrop(c,B,w,h,'#100913','#07050b');
   katanaOptics(c,A,w,h,t,L,bass,mid,high);break;}
  case 'moonMountains':{
-  const scenery=narrow&&A('portrait')?A('portrait'):B;backdrop(c,scenery,w,h,'#08101c','#101e32',.5,narrow?.65:.5);for(let i=0;i<3;i++){const x=w*(.19+.32*i)+Math.sin(t*.034+i)*w*.11;flexible(c,A(['cloud','cloud2','cloud3'][i]),x,h*(.35+.075*(i%2)),w*.58,u*.25,t,u*.006,i,.53);}
-  water(c,scenery,w,h,t,narrow?.68:.69,energy,.5,narrow?.65:.5);surface(c,A('water'),w,h,.76,t,.20,true);shimmer(c,w,h,h*.70,t,'#aad4ff',.22);lineBars(c,L,w*.12,w*.88,h*.64,u*.21,cold,f=>-u*.085*Math.sin(PI*f));c.save();c.globalAlpha=.34;spectrum(c,L,f=>({x:w*(.12+.76*f),y:h*.695+u*.065*Math.sin(PI*f),dx:0,dy:1,gain:.65+.35*Math.sin(PI*f)}),{...cold,height:u*.12,halo:.3});c.restore();shade(c,w,h,.15);break;}
+  lunarMountains(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'silkEcho':{
   backdrop(c,B,w,h,'#02060c','#0b1421');const x=w*.58,y=h*(narrow?.54:.49);
   for(let i=0;i<3;i++){flexible(c,A(i%2?'ribbon2':'ribbon'),w*(.23+.12*i),h*(.41+.12*i),u*.63,u*.30,t,u*(.012+.008*mid),i,.5);ribbonPath(c,w*(.34+.05*i),h*(.46+.06*i),u*.34,u*.15,t,i,.20+.13*high,'#bbdefe');}
