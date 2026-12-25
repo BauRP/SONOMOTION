@@ -13,7 +13,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['47-ink-sakura','inkSakura','japan','47 · Сакура тушью','47 · Sakura in ink','47 · Сиялы сакура',['bg','hero','branch','flower','petal','petals','sprigs','ink-art']],
  ['48-film-projector','filmProjector','retro','48 · Луч киноплёнки','48 · Cinema beam','48 · Кино сәулесі',['bg','hero','reel','light-art']],
  ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail','frost-art','forest']],
- ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3']],
+ ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3','detail4','crystal-art']],
  ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks']],
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs']],
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','water','portrait']],
@@ -245,6 +245,45 @@ function wolfFrost(c,A,w,h,t,L,bass,mid,high){
  if(forest){c.save();c.globalAlpha=.96;c.drawImage(forest,0,h*(narrow?.68:.66),w,h*(narrow?.32:.34));c.restore();}
  dust(c,t,w,h,{count:57,color:'#a9defb',speed:.024,top:.21,bottom:.85,alpha:.26});shade(c,w,h,.15);
 }
+export const DRAGON_CRYSTAL_REGIONS=Object.freeze([
+ [15,5,175,530],[190,5,140,530],[330,5,150,530],[480,5,135,530],[615,5,140,530],
+ [755,5,145,530],[900,5,150,530],[1050,5,150,530],[1200,5,170,530],[1370,5,166,530]
+]);
+function silverDrift(c,art,x,y,maxW,maxH,t,phase,amp,angle,alpha){
+ if(!art)return;const [w,h]=fit(art,maxW,maxH),[iw,ih]=dims(art),N=16;
+ c.save();c.translate(x,y);c.rotate(angle+wind(t,phase)*.04);c.globalAlpha*=alpha;
+ const off=f=>amp*Math.sin(t*.72+f*TAU*.65+phase)*(.25+.75*Math.sin(PI*f));
+ for(let j=0;j<N;j++){const f=j/N,g=(j+1)/N,dx=w/N,dy=off(g)-off(f);c.save();c.transform(1,dy/dx,0,1,-w/2+w*f,-h/2+off(f));c.drawImage(art,iw*f,0,Math.min(iw-iw*f,iw/N+.3),ih,0,0,dx+.55,h);c.restore();}c.restore();
+}
+function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),C=A('crystal-art'),[pw,ph]=fit(P,w*(narrow?1.45:.98),h*(narrow?.98:1.09)),x=w*(narrow?.36:.485),y=h*(narrow?.52:.55),left=x-pw*.5,top=y-ph*.5;
+ silverDrift(c,A('detail'),w*.19,h*(narrow?.46:.30),w*.78,u*.45,t,0.5,u*.035,-.53,.54);
+ silverDrift(c,A('detail2'),w*.64,h*.42,w*.74,u*.36,t,2.1,u*.022,.26,.45);
+ const bend=wind(t,4)*u*.025+bass*u*.006,angle=wind(t,6)*.028,dx=f=>bend*(1-smooth(.3,.97,f))+.009*u*Math.sin(t*.67+f*5.5)*Math.sin(PI*f);
+ c.save();c.translate(x,y+ph*.33);c.rotate(angle);c.translate(-x,-y-ph*.33);
+ if(P){
+  const [iw,ih]=dims(P),N=24;
+  for(let j=0;j<N;j++){const f=j/N,g=(j+1)/N,py=top+ph*f,dh=ph/N,sy=ih*f,sh=Math.min(ih-sy,ih/N+.20);c.save();c.transform(1,0,(dx(g)-dx(f))/dh,1,left+dx(f),py);c.drawImage(P,0,sy,iw,sh,0,0,pw,dh+.5);c.restore();}
+  const eyeF=369/1024,ex=left+pw*(1104/1536)+dx(eyeF),ey=top+ph*eyeF;glow(c,ex,ey,u*.065,'#19d9ffaf',.65+.34*high);
+  glow(c,left+pw*.805+dx(.49),top+ph*.49,u*.075,'#36dfff7b',.22+.65*bass);
+ }
+ // Tangent-anchored, individually faceted crystal blades. The band arc follows
+ // the curved neck, never crosses the eye or snout, and has no generic bars.
+ const curve=f=>.82-.20*Math.sin(PI*f*.90)-.12*f;
+ if(C){
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],start=Math.max(.135,(w*.045-left)/pw),fx=lerp(start,.625,f),fy=curve((fx-.135)/.49),xx=left+pw*fx+dx(fy),yy=top+ph*fy,env=.49+.51*Math.sin(PI*f)**.6,ht=u*(.004+.28*v*env),wd=u*(.015+.035*v)*(.75+.25*seed(i+130)),index=(i*7+Math.floor(seed(i+8)*10))%10,r=DRAGON_CRYSTAL_REGIONS[index],coreX=[124,262,416,542,682,829,976,1118,1290,1439][index];
+   c.save();c.translate(xx,yy);c.rotate((f-.36)*.34-.10);c.globalAlpha=.30+.70*v;c.drawImage(C,...r,-wd*.5,-ht,wd,ht+u*.004);c.globalAlpha=.25+.75*v;const coreW=u*(.0019+.0045*v);c.drawImage(C,coreX-7,18,14,498,-coreW*.5,-ht,coreW,ht);c.restore();
+   if(v>.03&&(i%4===0||v>Math.max(L[Math.max(0,i-1)],L[Math.min(63,i+1)])+.28))glow(c,xx,yy,u*(.023+.021*v),'#2cf3ff70',.12+.54*v);
+   if(i%2===0&&v>.22){const p=frac(seed(i+518)+t*(.10+.12*seed(i+59)));c.fillStyle='#c1f7ff';c.globalAlpha=Math.sin(PI*p)*v*.73;c.beginPath();c.arc(xx+u*.013*Math.sin(i+t),yy-ht-u*.045*p,u*(.0009+.002*seed(i+17)),0,TAU);c.fill();}
+  }c.restore();
+ }
+ c.restore();
+ silverDrift(c,A('detail3'),w*.23,h*(narrow?.75:.85),w*.82,u*.42,t,4.1,u*.036,.28,.58);
+ silverDrift(c,A('detail4'),w*.71,h*(narrow?.85:.90),w*.82,u*.50,t,5.7,u*.041,-.17,.65);
+ dust(c,t,w,h,{count:47,color:'#caefff',speed:.033,top:.15,bottom:.86,alpha:.22});shade(c,w,h,.19);
+}
 function sakuraBranches(c,A,w,h,u,t){
  const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
  sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
@@ -281,10 +320,8 @@ export function createCollectionRenderers({styledCaption}){
   backdrop(c,B,w,h,'#07111d','#02060f',w/h<1.50?.99:.50,.33);
   wolfFrost(c,A,w,h,t,L,bass,mid,high);break;}
  case 'iceDragon':{
-  backdrop(c,B,w,h,'#040b11','#030608');const x=w*(narrow?.50:.52),y=h*.47;for(let i=0;i<3;i++){flexible(c,A(['detail','detail2','detail3'][i]),w*(.19+.28*i),h*(.39+.15*i),u*.69,u*.48,t+i*.5,u*.032,i,.26+.09*high);}
-  profile(c,A('hero'),x,y,Math.min(w*(narrow?.94:.95),u*1.56),u*.90,t,u*.028,3);
-  for(let i=0;i<3;i++)ribbonPath(c,w*(.31+.12*i),h*.61,u*(.24+.035*i),u*.07,t,i,.12+.07*mid,'#89e0f8');
-  lineBars(c,L,w*.17,w*.78,h*.63,u*.22,cold,f=>-u*.065*Math.sin(PI*f));shade(c,w,h,.35);break;}
+  backdrop(c,B,w,h,'#040b11','#030608');
+  dragonCrystals(c,A,w,h,t,L,bass,mid,high);break;}
  case 'shatteredWorld':{
   backdrop(c,B,w,h,'#070914','#140908');const x=w*.5,y=h*.47,size=Math.min(w*(narrow?.77:.63),u*.78);glow(c,x,y,size*.86,'#bd291845',.6+.3*bass);dust(c,t,w,h,{count:66,top:.02,bottom:.96,color:'#e4bb9f',speed:.007,alpha:.35});
   sprite(c,A('hero'),x,y,size,size,wind(t,1)*.026,1);
