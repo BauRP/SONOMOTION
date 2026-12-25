@@ -15,7 +15,7 @@ const FIRST_COLLECTION=Object.freeze([
  ['49-moon-wolf','moonWolf','fantasy','49 · Лунный волк','49 · Moon wolf','49 · Айлы қасқыр',['bg','hero','detail','frost-art','forest']],
  ['50-ice-dragon','iceDragon','fantasy','50 · Ледяной дракон','50 · Ice dragon','50 · Мұз айдаһары',['bg','hero','detail','detail2','detail3','detail4','crystal-art']],
  ['51-shattered-world','shatteredWorld','fantasy','51 · Расколотая планета','51 · Shattered world','51 · Жарылған ғаламшар',['bg','hero','fragment','fragment2','fragment3','fragment4','rocks','debris','crack-mask','magma-art']],
- ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs']],
+ ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs','optics']],
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','water','portrait']],
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2']],
  ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','scarf','grass','grass2','cloak','grasses']],
@@ -326,6 +326,48 @@ function planetMagma(c,A,w,h,t,L,bass,mid,high,beat){
  }
  shade(c,w,h,.22);
 }
+export const KATANA_OPTIC_REGIONS=Object.freeze({
+ rays:[[27,8,152,690],[183,10,149,690],[338,14,131,684],[472,5,148,695],[626,3,140,697],[783,10,148,688],[936,5,143,695],[1088,3,149,695],[1240,6,144,692],[1389,8,147,690]],
+ streaks:[[18,706,1310,79],[246,792,834,64],[26,860,1488,77],[242,946,746,70]]
+});
+// Authored blade registration measured on opaque steel pixels: source x,
+// upper edge and cutting edge in the actual 1536×1024 original artwork.
+export const KATANA_BLADE_EDGE=Object.freeze([[40,944,962],[100,915,959],[150,891,948],[200,867,932],[300,818,894],[400,767,850],[500,713,803],[600,657,752],[700,599,698],[800,538,640],[900,474,579],[1000,408,513],[1100,339,445],[1138,312,419]]);
+function katanaOptics(c,A,w,h,t,L,bass,mid,high){
+ const u=Math.min(w,h),narrow=w<h*.9,P=A('hero'),F=A('optics'),pw=w*(narrow?1.50:1.26),ph=pw*2/3,cx=w*(narrow?.43:.48),cy=h*(narrow?.51:.455)+u*.003*wind(t,2),rot=(narrow?.035:.14)+wind(t,5)*.009,cs=Math.cos(rot),sn=Math.sin(rot);
+ const world=(sx,sy)=>{const x=(sx/1536-.5)*pw,y=(sy/1024-.5)*ph;return {x:cx+x*cs-y*sn,y:cy+x*sn+y*cs};};
+ const edge=(sx)=>{let j=0;while(j<KATANA_BLADE_EDGE.length-2&&KATANA_BLADE_EDGE[j+1][0]<sx)j++;const a=KATANA_BLADE_EDGE[j],b=KATANA_BLADE_EDGE[j+1],f=clamp((sx-a[0])/(b[0]-a[0]));return [lerp(a[1],b[1],f),lerp(a[2],b[2],f)];};
+ const point=(sx,inside=.05)=>{const [top,bottom]=edge(sx);return world(sx,lerp(bottom,top,inside));};
+ let start=40;while(start<1100&&point(start).x<w*.023)start+=5;
+ let end=1130;while(end>start+40&&point(end).x>w*.975)end-=5;
+ // Reflective lacquer and separately anchored branches/flowers.
+ const shore=narrow?.69:.71;surface(c,A('floor'),w,h,shore,t,.88,true);
+ sprite(c,A('branch'),-w*.03,h*(narrow?.28:.33),w*.56,u*.32,-.16+wind(t,5)*.025,.78,0,.70);
+ for(let i=0;i<5;i++){const s=u*(.09+.015*(i%2));tile(c,A('sprigs'),i,5,w*(.09+.062*i),h*(.24+.019*Math.sin(i)),s,s,-.36+wind(t,i+2)*.055,.86,.18,.8);}
+ // The blade is a real independent sprite, not a painted waveform overlay.
+ if(P){c.save();c.translate(cx,cy);c.rotate(rot);c.drawImage(P,-pw*.5,-ph*.5,pw,ph);c.restore();}
+ if(F){
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<64;i++){
+   const f=i/63,v=L[i],sx=lerp(start,end,f),p=point(sx,.04),[top,bottom]=edge(sx),face=(bottom-top)/1024*ph,env=.39+.61*Math.sin(PI*f)**.8,height=Math.min(u*.19,face*(.05+1.37*v*env)+u*.017*v),width=u*(.008+.024*v)*(.74+.26*seed(i+18)),r=KATANA_OPTIC_REGIONS.rays[(i*7+Math.floor(seed(i+12)*10))%10];
+   c.globalAlpha=.20+.80*v;c.drawImage(F,...r,p.x-width*.5,p.y-height,width,height+u*.004);
+   if(i%4===0&&v>.06)glow(c,p.x,p.y,u*.034,'#f6a8e36a',.23+.53*v);
+   // Project individual spectral reflections onto the ground plane and ripple.
+   const ry=h*(shore+.085+.10*(1-f)),rh=u*(.004+.073*v),rx=p.x+u*.006*Math.sin(t*1.5+i*.39);
+   c.globalAlpha=(.08+.28*v)*(1-.62*f);c.save();c.translate(rx,ry);c.scale(1,-1);c.drawImage(F,...r,-width*.75,-rh,width*1.5,rh);c.restore();
+  }
+  // Generated overlapping streaks make the exact cutting edge itself luminous.
+  for(let i=0;i<8;i++){const a=point(lerp(start,end,i/8),.045),b=point(lerp(start,end,(i+1)/8),.045),angle=Math.atan2(b.y-a.y,b.x-a.x),span=Math.hypot(b.x-a.x,b.y-a.y)*1.44;inkAsset(c,F,KATANA_OPTIC_REGIONS.streaks[i%4],(a.x+b.x)/2,(a.y+b.y)/2,span,u*(.016+.011*bass),.63+.31*bass,angle);}
+  // Actual optical glints travel along the measured cutting edge.
+  for(let i=0;i<9;i++){const f=frac(seed(i+21)+t*(.065+.05*seed(i+99))),sx=lerp(start,end,f),p=point(sx,.08),q=point(Math.min(end,sx+15),.08),angle=Math.atan2(q.y-p.y,q.x-p.x),span=u*(.10+.24*seed(i+44));inkAsset(c,F,KATANA_OPTIC_REGIONS.streaks[i%4],p.x,p.y,span,u*(.011+.016*bass),Math.sin(PI*f)*(.42+.45*bass),angle);}
+  c.restore();
+ }
+ // Larger loose blossoms on the near reflective surface and their reflections.
+ for(let i=0;i<3;i++){const f=A(['flower','flower2','flower3'][i]),xx=w*(.70+.14*i),yy=h*(.84+.045*i),sz=u*(.135+.067*i),r=-.18+i*.29+wind(t,i+11)*.025;reflection(c,f,xx,yy,sz,sz,r,.29);sprite(c,f,xx,yy,sz,sz,r,.98,.5,1);}
+ for(let i=0;i<23;i++){const p=frac(seed(i+88)+t*(.032+.055*seed(i+19))),x=w*(seed(i+42)*.92+.04)+Math.sin(PI*p*2+i)*w*.048,land=h*(shore+.06+.19*seed(i+57)),fall=smooth(0,.82,p),yy=lerp(-h*.06,land,fall),sz=u*(.009+.024*seed(i+7)),a=smooth(0,.09,p)*(1-smooth(.91,1,p));tile(c,A('petals'),i%10,5,x,yy,sz,sz,Math.sin(t*.75+i)*.4+p*TAU,a*.97);}
+ for(let i=0;i<2;i++){const f=A(i?'petal2':'petal'),xx=w*(.26+.25*i),yy=h*(.88+.05*i);sprite(c,f,xx,yy,u*.035,u*.035,i*.8,.90);reflection(c,f,xx,yy,u*.035,u*.035,i*.8,.23);}
+ shimmer(c,w,h,h*shore,t,'#e9a4d3',.17+.12*high);shade(c,w,h,.16);
+}
 function sakuraBranches(c,A,w,h,u,t){
  const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
  sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
@@ -368,7 +410,8 @@ export function createCollectionRenderers({styledCaption}){
   backdrop(c,B,w,h,'#111a20','#090d10');
   planetMagma(c,A,w,h,t,L,bass,mid,high,clamp(num(s.beat)));break;}
  case 'sakuraKatana':{
-  backdrop(c,B,w,h,'#130c14','#08070a');surface(c,A('floor'),w,h,.66,t,.62);branches(c,A('branch'),A('branch'),A('flower'),w,h,u,t);for(let i=0;i<6;i++)sprite(c,A(['flower','flower2','flower3'][i%3]),w*(.10+.048*i),h*(.14-.011*i),u*.07,u*.07,wind(t,i)*.12,.85);sprigs(c,A('sprigs'),w,h,u,t);const P=A('hero'),x=w*.52,y=h*.53,[pw,ph]=fit(P,w*.91,u*.77);sprite(c,P,x,y,w*.91,u*.77,0);const a={x:x-pw*.23,y:y+ph*.20},b={x:x+pw*.46,y:y-ph*.43};spectrum(c,L,f=>({x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f),dx:0,dy:-1,gain:.64+.36*Math.sin(PI*f)}),{...pink,height:u*.13,mirror:.03});petals(c,[A('petal'),A('petal2')],t,w,h,25,'#eaa2b0',A('petals'));shimmer(c,w,h,h*.80,t,'#dc94ba',.25);shade(c,w,h,.19);break;}
+  backdrop(c,B,w,h,'#100913','#07050b');
+  katanaOptics(c,A,w,h,t,L,bass,mid,high);break;}
  case 'moonMountains':{
   const scenery=narrow&&A('portrait')?A('portrait'):B;backdrop(c,scenery,w,h,'#08101c','#101e32',.5,narrow?.65:.5);for(let i=0;i<3;i++){const x=w*(.19+.32*i)+Math.sin(t*.034+i)*w*.11;flexible(c,A(['cloud','cloud2','cloud3'][i]),x,h*(.35+.075*(i%2)),w*.58,u*.25,t,u*.006,i,.53);}
   water(c,scenery,w,h,t,narrow?.68:.69,energy,.5,narrow?.65:.5);surface(c,A('water'),w,h,.76,t,.20,true);shimmer(c,w,h,h*.70,t,'#aad4ff',.22);lineBars(c,L,w*.12,w*.88,h*.64,u*.21,cold,f=>-u*.085*Math.sin(PI*f));c.save();c.globalAlpha=.34;spectrum(c,L,f=>({x:w*(.12+.76*f),y:h*.695+u*.065*Math.sin(PI*f),dx:0,dy:1,gain:.65+.35*Math.sin(PI*f)}),{...cold,height:u*.12,halo:.3});c.restore();shade(c,w,h,.15);break;}
