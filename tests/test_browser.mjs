@@ -17,7 +17,7 @@ let browser;
 async function waitForGate(promise,label,timeout=60000){
  let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Timed out waiting for '+label)),timeout);})]);}finally{clearTimeout(timer);}
 }
-async function openCategory(page,id){const preset=page.locator('#catalog button[data-id="'+id+'"]');await preset.waitFor({state:'attached'});const section=preset.locator('xpath=ancestor::section[contains(@class,"catalog-category")]');const toggle=section.locator('.category-toggle');if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}
+async function openCategory(page,id){const categories=page.locator('#catalogCategories');if(await categories.getAttribute('aria-pressed')!=='true')await categories.click();const preset=page.locator('#catalog button[data-id="'+id+'"]');await preset.waitFor({state:'attached'});const section=preset.locator('xpath=ancestor::section[contains(@class,"catalog-category")]');const toggle=section.locator('.category-toggle');if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}
 try{
  const base=await child.ready;
  const info=await (await fetch(base+'/api/info')).json();assert(info.ffmpeg);assert.equal(info.previewVolume,50);
@@ -40,6 +40,7 @@ try{
  await page.locator('#catalogCategories').click();
  for(const e of NEW_SCENES){const b=page.locator('#catalog button[data-id="'+e.id+'"]');assert.equal(await b.locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),e.category);}
  await page.locator('#catalogAll').click();
+ for(const e of NEW_SCENES)assert.equal(await page.locator('#catalog button[data-id="'+e.id+'"]').count(),1);
  await page.waitForFunction(()=>!document.getElementById('snapshot').disabled);
  await openCategory(page,'03-walk');
  await page.locator('#catalog button[data-id="03-walk"]').click();

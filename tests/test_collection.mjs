@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {startTestServer} from './test_server_process.mjs';
-import {NEW_SCENES,collectionLevels} from '../web/new_scenes.js';
+import {NEW_SCENES,collectionLevels,COLLECTION_TILES} from '../web/new_scenes.js';
 import {render,emptySignal} from '../web/engine.js';
 import {createHash} from 'node:crypto';
 const home=mkdtempSync(join(tmpdir(),'sono-collection-')),child=startTestServer(home);
@@ -30,6 +30,12 @@ try{
    if(!/-bg\.webp$|-floor\.webp$|-water\.webp$|-poster\.webp$/.test(n)){
     const c=new Canvas(a.width,a.height),g=c.getContext('2d');g.drawImage(a,0,0);const b=raw(g);let opaque=0,transparent=0,green=0;
     for(let i=0;i<b.length;i+=4){if(b[i+3]>32){opaque++;if(b[i+1]-Math.max(b[i],b[i+2])>95&&b[i+1]>170)green++;}else transparent++;}
+    const part=n.slice(e.id.length+1,-5),layout=COLLECTION_TILES[part];
+    if(layout){const [cols,defaultCount]=layout,count=part==='petals'&&e.id==='61-crimson-rose'?5:defaultCount,cell=a.width/cols;
+     assert(Number.isInteger(cell)&&a.height===Math.ceil(count/cols)*cell,n+' invalid tile layout');const unique=new Set();
+     for(let i=0;i<count;i++){const pixels=g.getImageData(i%cols*cell,Math.floor(i/cols)*cell,cell,cell).data;let coverage=0;for(let j=3;j<pixels.length;j+=4)if(pixels[j]>40)coverage++;assert(coverage>60,n+' blank tile '+i);unique.add(digest(Buffer.from(pixels)));}
+     assert.equal(unique.size,count,n+' repeated tiles');
+    }
     assert(opaque>5&&transparent>0,n+' invalid transparent cutout');assert(green<=Math.max(2,opaque*.003),n+' chroma residue '+green);
    }
   }
@@ -45,7 +51,8 @@ try{
    assert.notEqual(digest(lows),digest(mids));assert.notEqual(digest(mids),digest(highs));
    // Independently authored source image must materially contribute to the frame.
    const missing={...media};delete missing[e.id+'-bg.webp'];assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
-   const without={...media};const primary=e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
+   const without={...media};const primary=e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
+   for(const part of e.parts.filter(x=>COLLECTION_TILES[x])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.001,e.id+' '+part+' not actually drawn');}
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
    assert(max<4.5,e.id+' abrupt autonomous motion '+max);
