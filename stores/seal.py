@@ -1,0 +1,78 @@
+"""Sign an embedded catalog of DLC and executable content. Build machine only."""
+import argparse
+import base64
+import getpass
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from release_guard import check_release
+
+
+def fingerprint(path):
+    with path.open('rb') as source:
+        return hashlib.file_digest(source, 'sha256').hexdigest()
+
+
+def inventory(root, channel):
+    check_release(root)
+    paths = {'SONOMOTION-engine.exe', '_internal/web/index.html', '_internal/web/app.js',
+             '_internal/web/engine.js', '_internal/web/style.css', '_internal/ffmpeg.exe'}
+    if channel == 'Steam':
+        paths.update(('SonoSteam.dll', 'steam_api64.dll'))
+    elif channel != 'Microsoft':
+        raise ValueError('Unsupported channel')
+    for path in (root/'_internal').rglob('*'):
+        if path.suffix.lower() in {'.js', '.html', '.css', '.pyd', '.dll', '.zip', '.wasm'}:
+            paths.add(path.relative_to(root).as_posix())
+    return {name: fingerprint(root/name) for name in sorted(paths)}
+
+
+def check_addons(folder, catalog):
+    for pack in catalog['packs']:
+        root = folder/pack['id']/'packs'/pack['id']
+        check_release(root)
+        actual = {p.stem: fingerprint(p) for p in root.glob('*.mvpreset')}
+        if not actual or actual != pack['files']:
+            raise ValueError('Content changed after preparation: ' + pack['id'])
+
+
+def encode(data):
+    return base64.b64encode(data).decode('ascii')
+
+
+def seal(stage, key):
+    from cryptography.hazmat.primitives.asymmetric import rsa, padding
+    from cryptography.hazmat.primitives import hashes
+    if not isinstance(key, rsa.RSAPrivateKey) or key.key_size < 3072:
+        raise ValueError('Expected RSA signing key of at least 3072 bits')
+    work = stage/'private'
+    catalog = json.loads((work/'catalog.json').read_text(encoding='utf-8'))
+    check_addons(stage/'addons', catalog)
+    catalog['runtime'] = inventory(stage/'main', catalog['channel'])
+    catalog['format'] = 'SonoMotion.catalog.v1'
+    payload = json.dumps(catalog, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    signature = key.sign(payload, padding.PKCS1v15(), hashes.SHA256())
+    public = key.public_key()
+    public.verify(signature, payload, padding.PKCS1v15(), hashes.SHA256())
+    numbers = public.public_numbers()
+    def unsigned(number):
+        return encode(number.to_bytes((number.bit_length()+7)//8, 'big'))
+    envelope = dict(payload=encode(payload), signature=encode(signature),
+                    modulus=unsigned(numbers.n), exponent=unsigned(numbers.e))
+    with (work/'sealed.json').open('x', encoding='ascii') as target:
+        json.dump(envelope, target)
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('stage', type=Path)
+    cli.add_argument('key', type=Path)
+    args = cli.parse_args()
+    if args.key.resolve().is_relative_to(args.stage.resolve()):
+        cli.error('Keep the private key outside the staging directory')
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
+    key = load_pem_private_key(args.key.read_bytes(), password=getpass.getpass('Catalog key password: ').encode())
+    seal(args.stage, key)

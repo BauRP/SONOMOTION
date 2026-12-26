@@ -15,6 +15,14 @@ namespace SonomotionDesktop
         [STAThread]
         private static int Main(string[] args)
         {
+#if STORE_STEAM || STORE_MICROSOFT
+            if (Array.IndexOf(args, "--verify-store-files") >= 0)
+            {
+                try { StoreIntegrity.Read(); return 0; }
+                catch (InvalidDataException) { return 23; }
+                catch (Exception) { return 24; }
+            }
+#endif
             bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;
             try
             {
@@ -181,7 +189,9 @@ namespace SonomotionDesktop
                     StandardErrorEncoding = Encoding.UTF8
                 };
 #if STORE_STEAM || STORE_MICROSOFT
-                store = new StoreBridge(Handle, () => {
+                var verified = await Task.Run(() => StoreIntegrity.Read());
+                if (closing) return;
+                store = new StoreBridge(verified, Handle, () => {
                     if (!closing && engine != null && view.CoreWebView2 != null)
                         StoreRequest("store:refresh");
                 });

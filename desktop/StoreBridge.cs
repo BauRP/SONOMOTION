@@ -29,6 +29,8 @@ namespace SonomotionDesktop
         }
         public class Catalog
         {
+            public string format { get; set; }
+            public Dictionary<string,string> runtime { get; set; }
             public string channel { get; set; }
             public string app { get; set; }
             public Product[] packs { get; set; }
@@ -49,10 +51,9 @@ namespace SonomotionDesktop
         private interface IInitializeWithWindow { void Initialize(IntPtr hwnd); }
         private readonly StoreContext context;
 #endif
-        internal StoreBridge(IntPtr hwnd, Action refresh)
+        internal StoreBridge(Catalog verified, IntPtr hwnd, Action refresh)
         {
-            using (var reader = new StreamReader(typeof(StoreBridge).Assembly.GetManifestResourceStream("Sono.Store.json")))
-                catalog = json.Deserialize<Catalog>(reader.ReadToEnd());
+            catalog = verified;
 #if STORE_STEAM
             if (catalog.channel != "Steam" || StartStore(uint.Parse(catalog.app)) != 1)
                 throw new InvalidOperationException("Запустите купленную версию SONOMOTION через Steam.");

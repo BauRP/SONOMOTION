@@ -24,14 +24,18 @@
 
 ## Сборка
 
-В Windows x64 используйте чистую распакованную стандартную сборку из этого же коммита, исходники с подготовленным значком, Python 3.10+, .NET SDK с поддержкой net48, для Steam также x64 Developer PowerShell с MSVC и официальный Steamworks SDK. Для кириллицы в сценарии используйте PowerShell 7. Каждый запуск требует новой папки назначения.
+В Windows x64 используйте чистую распакованную стандартную сборку из этого же коммита, исходники с подготовленным значком, Python 3.11+ с Pillow и cryptography 50.0.0, .NET SDK с поддержкой net48, для Steam также x64 Developer PowerShell с MSVC и официальный Steamworks SDK. Для кириллицы в сценарии используйте PowerShell 7. Каждый запуск требует новой папки назначения.
 
 ~~~powershell
-./stores/build.ps1 -Channel Steam -Base D:\Base -Config D:\Steam.json -Source D:\Content -Destination D:\SteamBuild -SteamSdk D:\sdk
-./stores/build.ps1 -Channel Microsoft -Base D:\Base -Config D:\Microsoft.json -Source D:\Content -Destination D:\StoreBuild
+./stores/build.ps1 -Channel Steam -Base D:\Base -Config D:\Steam.json -Source D:\Content -Destination D:\SteamBuild -CatalogKey E:\Private\catalog.pem -SteamSdk D:\sdk
+./stores/build.ps1 -Channel Microsoft -Base D:\Base -Config D:\Microsoft.json -Source D:\Content -Destination D:\StoreBuild -CatalogKey E:\Private\catalog.pem
 ~~~
 
-Сценарий не подписывает и не загружает файлы. Используйте результат только после успешного завершения.
+Сценарий подписывает каталог локально. Автоматической публикации нет. Для закрытого ключа каталога требуется защищённый паролем RSA PEM не менее 3072 бит. Храните его вне проекта и сборки. Пароль вводится только на компьютере сборки. Ключ создаёт и хранит владелец выпуска. Не передавайте ключи и пароли через чат.
+
+При наличии сертификата подписи программ в CurrentUser/My и Microsoft SignTool передайте в build.ps1 параметры -Thumbprint и -TimestampUrl со значениями от поставщика сертификата. Подпись движка и модуля Steam ставится до вычисления хешей, подпись главной программы после встраивания каталога. Без этих параметров возможна только тестовая сборка без Authenticode. Для отдельного установщика после компиляции запустите stores/sign-windows.ps1 с параметрами -File, -Thumbprint и -TimestampUrl. Подписание MSIX происходит отдельно.
+
+Встроенный каталог связывает канал, товары, хеши всех платных сцен и список исполняемых файлов. Проверка не требует сети. Для проверки подлинности самой программы нужен доверенный подписанный выпуск. После сборки ключ каталога в открытой части доступен внутри программы, закрытый ключ остаётся у издателя. Повторная сборка изменённых файлов требует новой подписи. Используйте результат только после успешного завершения.
 
 - main содержит основной продукт с каталогом и превью. У Steam это корень основного depot. Для Microsoft требуется подписанная упаковка MSIX с данными из Partner Center и поддержкой desktop full trust.
 - addons/winter содержит корень отдельного Steam depot или дополнительного пакета Microsoft. Сохраните внутри путь packs/winter. У Microsoft свяжите optional package с основным пакетом и проверьте совпадение издателя и семейства. Папку addons в основной продукт не включайте.

@@ -15,6 +15,9 @@ on:
     branches: [main]
     paths:
       - 'server.py'
+      - 'release_guard.py'
+      - 'store_packs.py'
+      - 'stores/**'
       - 'audio_preview.py'
       - 'upload_stream.py'
       - 'profile_lock.py'
@@ -51,6 +54,17 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  store_integrity:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.3.0 cryptography==50.0.0
+      - run: python prepare_branding.py
+      - run: python tests/test_store_host.py
   review_scope:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
@@ -162,6 +176,9 @@ jobs:
           node tests/test_review_bitmap.mjs
           python tests/test_layer_validation.py
           python tests/test_preset_contract.py
+          python tests/test_store_packs.py
+          python -m pip install cryptography==50.0.0
+          python tests/test_release_guard.py
           python tests/test_stock_presets.py
           python tests/test_profile_lock.py
           python tests/test_export_integrity.py
@@ -280,7 +297,13 @@ jobs:
           foreach ($file in @('SONOMOTION.exe','SONOMOTION-engine.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll')) {
             if (!(Test-Path (Join-Path 'dist/SONOMOTION' $file) -PathType Leaf)) { throw "Missing desktop component: $file" }
           }
-          Copy-Item README.md,AGENTS2.md,ARCHITECTURE.md dist/SONOMOTION/
+          Copy-Item installer/README.md dist/SONOMOTION/
+          Get-ChildItem -LiteralPath dist/SONOMOTION -File -Recurse -Filter '*.pdb' | ForEach-Object {
+            $relative = [IO.Path]::GetRelativePath((Resolve-Path dist/SONOMOTION).Path, $_.FullName)
+            $target = Join-Path $env:RUNNER_TEMP "private-symbols/$relative"
+            New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+            Move-Item -LiteralPath $_.FullName -Destination $target
+          }
           $root = Resolve-Path dist/SONOMOTION
           $bundled = Join-Path $root '_internal/ffmpeg.exe'
           if (!(Test-Path $bundled)) { throw 'Bundled FFmpeg missing' }

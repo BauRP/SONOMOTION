@@ -1,4 +1,4 @@
-# Run from a Windows x64 Developer PowerShell. Never signs or uploads.
+# Run from a Windows x64 Developer PowerShell. Optionally signs Windows binaries. Never uploads.
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][ValidateSet('Steam','Microsoft')][string]$Channel,
@@ -6,7 +6,10 @@ param(
   [Parameter(Mandatory)][string]$Config,
   [Parameter(Mandatory)][string]$Source,
   [Parameter(Mandatory)][string]$Destination,
-  [string]$SteamSdk
+  [Parameter(Mandatory)][string]$CatalogKey,
+  [string]$SteamSdk,
+  [string]$Thumbprint,
+  [uri]$TimestampUrl
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
@@ -22,24 +25,36 @@ if ($Channel -eq 'Steam') {
   $SteamSdk = (Resolve-Path -LiteralPath $SteamSdk).Path
   Get-Command cl.exe -ErrorAction Stop | Out-Null
 }
+if ([bool]$Thumbprint -ne [bool]$TimestampUrl) { throw 'Provide both signing parameters' }
+python "$repo/package_inventory.py" verify "$Base"
+if ($LASTEXITCODE) { throw 'Invalid base inventory' }
 python "$PSScriptRoot/prepare.py" $Channel $Config $Source $Destination --base "$Base"
 if ($LASTEXITCODE) { throw 'Catalog preparation failed' }
 $stage = (Resolve-Path -LiteralPath $Destination).Path
 $work = Join-Path $stage 'private'
 $main = Join-Path $stage 'main'
 New-Item -ItemType Directory -Path $work | Out-Null
+Copy-Item -LiteralPath $Base -Destination $main -Recurse
+Move-Item -LiteralPath "$main/PACKAGE-INVENTORY.json" -Destination "$work/base-inventory.json"
 Move-Item -LiteralPath "$stage/catalog.json" -Destination "$work/catalog.json"
-dotnet build "$repo/desktop/SONOMOTION.csproj" -c Release -o "$work/host" "-p:StoreChannel=$Channel" "-p:StoreCatalog=$work/catalog.json"
-if ($LASTEXITCODE) { throw 'Store host build failed' }
 if ($Channel -eq 'Steam') {
   Push-Location $work
   try {
     cl.exe /nologo /LD /EHsc /O2 /MT "/I$SteamSdk/public" "$PSScriptRoot/steam.cpp" "$SteamSdk/redistributable_bin/win64/steam_api64.lib" /link /OUT:SonoSteam.dll
     if ($LASTEXITCODE) { throw 'Steam adapter build failed' }
-    Copy-Item -LiteralPath 'SonoSteam.dll',"$SteamSdk/redistributable_bin/win64/steam_api64.dll" -Destination "$work/host"
+    Copy-Item -LiteralPath 'SonoSteam.dll',"$SteamSdk/redistributable_bin/win64/steam_api64.dll" -Destination $main
   } finally { Pop-Location }
 }
-Copy-Item -LiteralPath $Base -Destination $main -Recurse
+if ($Thumbprint) {
+  & "$PSScriptRoot/sign-windows.ps1" "$main/SONOMOTION-engine.exe" $Thumbprint $TimestampUrl
+  if ($Channel -eq 'Steam') {
+    & "$PSScriptRoot/sign-windows.ps1" "$main/SonoSteam.dll" $Thumbprint $TimestampUrl
+  }
+}
+python "$PSScriptRoot/seal.py" "$stage" "$CatalogKey"
+if ($LASTEXITCODE) { throw 'Catalog signing failed' }
+dotnet build "$repo/desktop/SONOMOTION.csproj" -c Release -o "$work/host" "-p:StoreChannel=$Channel" "-p:StoreCatalog=$work/sealed.json"
+if ($LASTEXITCODE) { throw 'Store host build failed' }
 Copy-Item "$work/host/*" -Destination $main -Recurse -Force
 Move-Item -LiteralPath "$stage/store-previews.zip" -Destination $main
 Get-ChildItem -LiteralPath $main -Recurse -File -Filter '*.pdb' | ForEach-Object {
@@ -48,4 +63,13 @@ Get-ChildItem -LiteralPath $main -Recurse -File -Filter '*.pdb' | ForEach-Object
   New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
   Move-Item -LiteralPath $_.FullName -Destination $target
 }
+if ($Thumbprint) {
+  & "$PSScriptRoot/sign-windows.ps1" "$main/SONOMOTION.exe" $Thumbprint $TimestampUrl
+} else {
+  Write-Warning 'Test build only. Authenticode signing was not requested.'
+}
+python "$repo/release_guard.py" "$main"
+if ($LASTEXITCODE) { throw 'Private files in store build' }
+$verification = Start-Process -FilePath "$main/SONOMOTION.exe" -ArgumentList '--verify-store-files' -PassThru -Wait
+if ($verification.ExitCode -ne 0) { throw 'Store application rejected the signed catalog or runtime files' }
 Write-Output "Base files: $main. Never upload the private or parent folders."

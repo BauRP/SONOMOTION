@@ -31,6 +31,6 @@
   </ItemGroup>
   <Target Name="ValidateStore" BeforeTargets="PrepareForBuild" Condition="'$(StoreChannel)' != ''">
     <Error Condition="'$(StoreChannel)' != 'Steam' And '$(StoreChannel)' != 'Microsoft'" Text="Unknown StoreChannel" />
-    <Error Condition="!Exists('$(StoreCatalog)')" Text="Run stores/prepare.py first" />
+    <Error Condition="!Exists('$(StoreCatalog)')" Text="Run stores/build.ps1 to sign the catalog" />
   </Target>
 </Project>

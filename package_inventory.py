@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 from windows_payload import DESKTOP_REQUIRED, verify_desktop_payload, verify_windows_executable
 import candidate_bundle
+from release_guard import check_release
 from server import read_preset
 from make_presets import COLLECTION_ASSETS
 from collect_notices import FFMPEG_BUILD_ORIGINS, FFMPEG_LICENSE_NAME, ffmpeg_upstream_identity, REQUIRED_NOTICE_PACKAGES, NOTICE_SCHEMA
@@ -109,6 +110,7 @@ def verify_ffmpeg_provenance(root):
 
 def inventory(root):
     root = Path(root)
+    check_release(root)
     for name in REQUIRED:
         path = root / name
         if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
