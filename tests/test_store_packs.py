@@ -102,6 +102,55 @@ class StoreTests(unittest.TestCase):
     def test_microsoft(self):
         self.check_channel('Microsoft')
 
+    def test_update_replaces_only_a_complete_matching_pack(self):
+        import hashlib
+        for channel in ('Steam', 'Microsoft'):
+            with self.subTest(channel=channel):
+                stage = self.home/channel
+                catalog = prepare(channel, self.config(channel), self.folder.parent, stage)
+                pack = catalog['packs'][0]
+                root = stage/'addons'/'winter'/'packs'/'winter'
+                pack.update(owned=True, root=str(root))
+                def check(status):
+                    server.sync_store(snapshot(catalog))
+                    self.assertEqual(server.STORE_PUBLIC['packs'][0]['status'], status)
+                    ids = set(pack['files']) if status == 'installed' else set()
+                    self.assertEqual(set(server.PRESETS), {'free'} | ids)
+                check('installed')
+                first = root/(self.pid+'.mvpreset')
+                old = first.read_bytes()
+                previous = root/'dlc-winter-second.mvpreset'
+                del pack['files'][previous.stem]
+                with zipfile.ZipFile(first, 'a') as z:
+                    z.writestr('updated.png', b'new')
+                new = first.read_bytes()
+                # New signed catalog with a removed scene still on disk.
+                pack['files'][self.pid] = hashlib.sha256(new).hexdigest()
+                check('invalid')
+                previous.unlink()
+                check('installed')
+                first.write_bytes(old)
+                check('invalid')
+                first.write_bytes(new)
+                check('installed')
+                pack['owned'] = False
+                check('available')
+
+    def test_change_during_update(self):
+        catalog = prepare('Steam', self.config('Steam'), self.folder.parent, self.dst)
+        root = self.dst/'addons'/'winter'/'packs'/'winter'
+        catalog['packs'][0].update(owned=True,root=str(root))
+        original = server.read_preset
+        def change_first(file, **kw):
+            item = original(file, **kw)
+            if item['id'].endswith('second'):
+                (root/(self.pid+'.mvpreset')).write_bytes(b'changed')
+            return item
+        with patch.object(server,'read_preset',change_first):
+            server.sync_store(snapshot(catalog))
+        self.assertEqual(set(server.PRESETS), {'free'})
+        self.assertEqual(server.STORE_PUBLIC['packs'][0]['status'],'invalid')
+
     def test_base_separation(self):
         check_base(server.LIB)
         shutil.copyfile(self.folder/(self.pid+'.mvpreset'), server.LIB/'other.mvpreset')

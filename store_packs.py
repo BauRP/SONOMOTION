@@ -45,6 +45,16 @@ def verified(pack, cache, read, identity):
     root = Path(pack['root'])
     if not root.is_absolute() or root.resolve(strict=True) != root or root.name != pack['id']:
         raise ValueError('Invalid installation path')
+    # A store may replace several files in separate operations. Do not present
+    # a mixed generation, including a scene removed by a more recent release.
+    expected = {pid + '.mvpreset' for pid in pack['files']}
+    def members():
+        return {p.name for p in root.iterdir() if p.suffix.lower() == '.mvpreset'}
+    actual = members()
+    if actual - expected:
+        raise ValueError('Unexpected preset version')
+    if expected - actual:
+        raise FileNotFoundError('Incomplete pack update')
     entries = {}
     for pid, checksum in pack['files'].items():
         path = root / (pid + '.mvpreset')
@@ -66,6 +76,8 @@ def verified(pack, cache, read, identity):
                 raise ValueError('Invalid pack file')
             manifest['_revision'] = checksum
             entries[path] = stamp, manifest, handle
+    if members() != expected or any(identity(p.stat()) != entry[0] for p, entry in entries.items()):
+        raise ValueError('Pack changed during verification')
     return entries
 
 
