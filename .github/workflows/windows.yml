@@ -54,6 +54,36 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  protected_runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install Cython==3.1.6 setuptools==80.9.0 Pillow==12.3.0 pyinstaller==6.12.0
+      - if: runner.os == 'Linux'
+        run: npm install --no-save --package-lock=false terser@5.39.0 skia-canvas@3.0.8
+      - if: runner.os == 'Windows'
+        run: npm install --no-save --package-lock=false --ignore-scripts terser@5.39.0
+      - if: runner.os == 'Linux'
+        run: python release_checks/ensure_ci_ffmpeg.py
+      - run: python prepare_branding.py
+      - run: python make_presets.py
+      - run: python release_checks/stage_runtime.py
+      - run: python tests/test_protected_runtime.py
+      - if: runner.os == 'Windows'
+        run: python release_checks/package_runtime.py --probe
+      - if: runner.os == 'Windows'
+        run: python tests/test_protected_runtime.py --frozen
   store_integrity:
     runs-on: windows-latest
     timeout-minutes: 12
@@ -207,9 +237,9 @@ jobs:
           node tests/test_export.mjs
           node tests/test_browser.mjs
   windows:
-    needs: [checks, review_scope, social_art, social_motion]
+    needs: [checks, review_scope, social_art, social_motion, protected_runtime, store_integrity]
     if: >-
-      ${{ !cancelled() && needs.checks.result == 'success' &&
+      ${{ !cancelled() && needs.checks.result == 'success' && needs.protected_runtime.result == 'success' && needs.store_integrity.result == 'success' &&
       (github.event_name == 'workflow_dispatch' ||
       (needs.review_scope.result == 'success' &&
       (needs.social_art.result == 'success' || (needs.social_art.result == 'skipped' && needs.review_scope.outputs.art == 'false')) &&
@@ -224,6 +254,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install packaging dependencies
         shell: pwsh
         run: |
@@ -277,7 +310,13 @@ jobs:
       - name: Build and self-test Windows portable application
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --name SONOMOTION --icon desktop/sonomotion.ico --add-data 'web;web' --add-data 'Визуализации;Визуализации' --add-binary 'ffmpeg.exe;.' --add-data 'ffmpeg-binary-manifest.json;.' server.py
+          python -m pip install Cython==3.1.6 setuptools==80.9.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --no-save --package-lock=false --ignore-scripts terser@5.39.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python release_checks/stage_runtime.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python release_checks/package_runtime.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:SONOMOTION_HOME = "$env:RUNNER_TEMP\sonomotion-smoke"
           & dist/SONOMOTION/SONOMOTION.exe --self-test

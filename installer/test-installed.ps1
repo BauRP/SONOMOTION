@@ -16,6 +16,12 @@ function Run-Checked([string]$File, [string]$Arguments, [int]$Timeout) {
     }
 }
 Run-Checked $Setup ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon" /DIR="' + $target + '"') 180
+$forbidden = @('AGENTS.md','AGENTS2.md','ARCHITECTURE.md','PROGRESS.md')
+Get-ChildItem -LiteralPath $target -Recurse -File -Force | ForEach-Object {
+    if ($_.Name -in $forbidden -or $_.Extension -in @('.pdb','.map','.pfx','.key')) {
+        throw "Internal file installed: $($_.Name)"
+    }
+}
 $inventory = Get-Content -Raw -Encoding utf8 (Join-Path $target 'PACKAGE-INVENTORY.json') | ConvertFrom-Json
 foreach ($entry in $inventory.files) {
     $p = Join-Path $target $entry.path

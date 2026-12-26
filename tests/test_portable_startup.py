@@ -32,6 +32,8 @@ def check_export(post, ffmpeg, output):
 
 
 def check(executable):
+    staged = ROOT/'build/protected/runtime/web'
+    assert staged.is_dir(), 'Missing protected web copy'
     with tempfile.TemporaryDirectory(prefix='sono-portable-') as temp:
         root=pathlib.Path(temp)
         package=root/'Приложение SONOMOTION'
@@ -68,7 +70,7 @@ def check(executable):
                 assert {'beam_title.js','violet_tree.js','walk_sixth.js'} <= set(modules)
                 assert {p.name for p in shipped.glob('*.js')}==set(modules), 'Incorrect packaged module inventory'
                 for name,kind in [('index.html','text/html'),('style.css','text/css')]+[(name,'text/javascript') for name in modules]:
-                    expected=(ROOT/'web'/name).read_bytes()
+                    expected=(staged/name if name.endswith('.js') else ROOT/'web'/name).read_bytes()
                     assert expected and (shipped/name).read_bytes()==expected, 'Packaged resource mismatch: '+name
                     with get('/'+name) as r:
                         assert r.headers.get_content_type()==kind and r.read()==expected, 'Installed HTTP resource mismatch: '+name
