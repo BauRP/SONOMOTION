@@ -18,14 +18,14 @@ export const EXPANSION_SCENES=Object.freeze([
  ['74-desert-resonance','desertResonance','fantasy','74 · Резонанс пустыни','74 · Desert resonance','74 · Шөл жаңғырығы',['bg','atlas','logo','stone','lava']],
  ['75-cellular-wave','cellularWave','abstract','75 · Переливы клеток','75 · Cellular wave','75 · Жасуша толқыны',['bg','atlas','logo','orb','prism']],
  ['76-mobius-loop','mobiusLoop','abstract','76 · Лента Мёбиуса','76 · Möbius loop','76 · Мёбиус таспасы',['bg','floor','atlas','fx','logo','gold']],
- ['77-ballet-light','balletLight','characters','77 · Балет света','77 · Ballet of light','77 · Жарық балеті',['bg','rig','atlas','fx']],
+ ['77-ballet-light','balletLight','characters','77 · Балет света','77 · Ballet of light','77 · Жарық балеті',['bg','rig','atlas','fx','skirt']],
  ['78-lightning-wave','lightningWave','nature','78 · Волна молний','78 · Lightning wave','78 · Найзағай толқыны',['bg','atlas','logo']],
  ['79-retro-mountains','retroMountains','nature','79 · Закат над горами','79 · Mountain sunset','79 · Таулы күнбатуы',['bg','floor','atlas','logo']],
  ['80-dashboard-pulse','dashboardPulse','tech','80 · Пульс приборной панели','80 · Dashboard pulse','80 · Аспаптар панелі',['bg','atlas']],
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:10,lava:9},'75-cellular-wave':{atlas:4,prism:10},'76-mobius-loop':{atlas:1,fx:12,gold:10},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:10,lava:9},'75-cellular-wave':{atlas:4,prism:10},'76-mobius-loop':{atlas:1,fx:12,gold:10},'77-ballet-light':{atlas:2,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -865,22 +865,62 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'balletLight':{
-  const x=w*.50,y=h*.87,u0=Math.min(u,w*.94),scale=u0*(narrow?1.12:.96),shoulder=y-scale*.67,breath=wind(t,2)*scale*.008,bodyAngle=wind(t,5)*.028;
-  const rib=scale*.24,hip=shoulder+rib*.95,xx=x+breath;
-  softWarp(c,im,id,'atlas',1,x-scale*.27,hip-scale*.01,scale*.61,scale*.33,t,u*.055,1,.82);softWarp(c,im,id,'atlas',2,x+scale*.27,hip+scale*.045,scale*.61,scale*.33,t,u*.049,3,.82);
-  const limb=(part,px,py,len,wd,angle)=>{D('rig',part,px,py,wd,len,angle,1,.5,0,false,true);return [px-Math.sin(angle)*len*.94,py+Math.cos(angle)*len*.94];};
-  const dance=Math.sin(t*.59),drift=wind(t,7);
-  // Two legs, separately articulated upper/lower segments and pointed slippers.
-  let [jx,jy]=limb(6,xx-scale*.042,hip,scale*.20,scale*.085,.08+.08*dance);limb(7,jx,jy,scale*.23,scale*.071,-.09+.06*drift);
-  [jx,jy]=limb(8,xx+scale*.053,hip,scale*.20,scale*.085,-1.17-.14*dance);limb(9,jx,jy,scale*.23,scale*.072,-1.45+.10*drift);
-  // Upper arms and forearms rotate about shoulder/elbow; neck and torso stay attached.
-  [jx,jy]=limb(2,xx-scale*.078,shoulder+scale*.025,scale*.14,scale*.061,2.02+.20*dance);limb(3,jx,jy,scale*.17,scale*.057,2.38+.17*drift);
-  [jx,jy]=limb(4,xx+scale*.078,shoulder+scale*.025,scale*.14,scale*.061,-1.91+.13*drift);limb(5,jx,jy,scale*.17,scale*.057,-2.05+.20*dance);
-  D('rig',1,xx,shoulder,scale*.21,rib,bodyAngle,1,.5,0,false,true);
-  D('rig',0,xx,shoulder+scale*.035,scale*.14,scale*.18,bodyAngle+wind(t,3)*.055,1,.5,.94);
-  softWarp(c,im,id,'rig',10,xx,hip+scale*.13,scale*.44,scale*.36,t,scale*.027,2,.99);
-  glow(c,x,y-u*.04,u*.19,'#fff3e63b',.35+.45*bass);
-  particles(c,im,id,'fx',12,t,w,h,x,hip,{n:40,speed:.17,range:.52,spread:.88,size:.035,alpha:.62});straight(c,L,w*.04,w*.96,h*.86,u*.19,'#f9f6ef',wd);break;}
+  const z=Math.min(h*1.03,w*.98),x=w*.54,y=h*.53+z*.44;
+  const cycle=Math.sin(.83*t),rise=Math.sin(t*1.21),lean=.04*cycle,hip=y-z*.466,hx=x+Math.sin(lean)*z*.466;
+  const torso=.105+.04*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
+  // The toe is the fixed end of the supporting chain.
+  const limb=(i,x,y,len,width,a)=>{
+   D('rig',i,x,y,z*width,z*len,a,1,.5,.04,true,true);
+   return [x-z*len*.914*Math.sin(a),y+z*len*.914*Math.cos(a)];
+  };
+  c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
+  const joint=limb(6,hx,hip,.235,.077,lean);
+  D('rig',7,...joint,z*.058,z*.262,lean,1,.5,.04,true,true);
+  const lift=1.14+.15*rise+.04*mid;
+  const knee=limb(8,hx,hip,.266,.084,lift);
+  limb(9,...knee,.315,.057,lift+.042);
+  // Two silk trains, with a travelling wave that vanishes at the seam.
+  const silk=A('atlas');
+  if(silk)for(let j=0;j<2;j++){
+   const [a,b,sw,sh]=srcRect(id,'atlas',j,silk),len=z*(j?.65:.82),N=32,step=len/N;
+   c.save();c.translate(hx,hip);c.scale(j?1:-1,1);
+   const arc=f=>z*(.19*Math.sin(f*2.2)+f*(.07*Math.sin(f*7-t*1.7+j*3)-.18*j));
+   for(let i=0;i<N;i++){
+    const f=i/N,d=arc(f),slope=(arc((i+1)/N)-d)/step;
+    c.save();c.transform(1,slope,0,1,f*len,d);
+    c.drawImage(silk,a+sw*f,b,sw/N,sh,0,-z*.09,step+.5,z*.18);c.restore();
+   }
+   c.restore();
+  }
+  const arm=(side,i,a,b)=>{
+   const elbow=limb(i,sx+side*.068*z,sy+.028*z,.147,.042,a);
+   limb(i+1,...elbow,.193,.034,b);
+  };
+  arm(1,2,-2.17+.22*cycle,-2.39+.2*Math.sin(.83*t-.5));
+  arm(-1,4,1.62+.19*rise,1.44+.24*Math.sin(1.21*t-.4));
+  D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
+  D('rig',0,sx,sy+.041*z,z*.119,z*.159,torso-.18+.12*cycle,1,.5,.96,true);
+  softWarp(c,im,id,'skirt',0,hx-z*.067,hip+z*.083,z*.51,z*.30,t,z*.029,2,1);
+  c.save();c.globalCompositeOperation='lighter';
+  for(let i=0;i<48;i++){
+   const f=frac(t*(.31+.13*seed(i+2))+seed(i+19)),side=i%2?1:-1;
+   const px=hx+side*z*(.15+.62*f)*(.63+.45*seed(i+4)),py=hip+z*(.15+f*(.37-seed(i+7))-.22*Math.sin(f*PI));
+   D('fx',i%12,px,py,z*.039,z*.032,side*f*2,Math.sin(PI*f)*(.36+.39*high));
+  }
+  for(let i=0;i<240;i++){
+   const f=frac(.26*t+seed(i+67)),a=seed(i+122);
+   c.globalAlpha=Math.sin(f*PI)*(.36+high*.56);
+   c.fillStyle='#fff7eb';c.beginPath();
+   c.arc(hx+(i%2?1:-1)*z*(.19+f*.57)*(.82+.36*a),hip+z*(.15-.72*f*f*seed(i+3)+.19*f*wind(t,i)),z*(.0006+.0019*a),0,TAU);c.fill();
+  }
+  c.globalAlpha=1;
+  const base=h*.53+z*.29;
+  L.forEach((v,i)=>{
+   const f=i/63,px=w*(.04+.92*f),len=z*(.003+v*(.04+.125*Math.sin(PI*f)**2)),r=Math.min(z*.005,w*.005);
+   glow(c,px,base-len*.36,r*(3+4*v),'#ffeadfa0',.46+v*.5);
+   c.fillStyle='#fffaf1';c.beginPath();c.moveTo(px-r,base);c.quadraticCurveTo(px-r*.42,base-len*1.16,px,base-len);c.quadraticCurveTo(px+r*.42,base-len*1.16,px+r,base);c.fill();
+   c.beginPath();c.arc(px,base-len,r*.47,0,TAU);c.fill();
+  });c.restore();break;}
  case 'lightningWave':{
   for(let j=0;j<15;j++){const f=j/14,xx=w*(.02+.96*frac(f+t*(.009+.007*seed(j+1)))),yy=h*(.20+.58*seed(j+5)),sz=u*(.23+.24*seed(j+69));D('atlas',j,xx,yy,sz,sz*.61,wind(t,j)*.021,.50+.26*mid);}
   for(let k=0;k<4;k++){c.save();c.strokeStyle=k===3?'#eefbff':'#4cafff';c.lineWidth=(4-k)*wd;c.globalAlpha=k===3?.98:.16+.15*energy;c.beginPath();for(let i=0;i<=180;i++){const f=i/180,lv=L[Math.min(63,Math.floor(f*64))],yy=h*.50+u*(.09+.17*lv)*Math.sin(f*TAU*2.8+t*.27)+u*.009*Math.sin(f*415+t*3.4+k*.2);if(i)c.lineTo(w*f,yy);else c.moveTo(0,yy);}c.stroke();c.restore();}

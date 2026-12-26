@@ -121,7 +121,7 @@ COLLECTION_ASSETS = {
     'desertResonance': ['74-desert-resonance-bg.webp', '74-desert-resonance-atlas.webp', '74-desert-resonance-logo.webp', '74-desert-resonance-stone.webp', '74-desert-resonance-lava.webp', '74-desert-resonance-poster.webp'],
     'cellularWave': ['75-cellular-wave-bg.webp', '75-cellular-wave-atlas.webp', '75-cellular-wave-logo.webp', '75-cellular-wave-orb.webp', '75-cellular-wave-prism.webp', '75-cellular-wave-poster.webp'],
     'mobiusLoop': ['76-mobius-loop-bg.webp', '76-mobius-loop-floor.webp', '76-mobius-loop-atlas.webp', '76-mobius-loop-fx.webp', '76-mobius-loop-logo.webp', '76-mobius-loop-gold.webp', '76-mobius-loop-poster.webp'],
-    'balletLight': ['77-ballet-light-bg.webp', '77-ballet-light-rig.webp', '77-ballet-light-atlas.webp', '77-ballet-light-fx.webp', '77-ballet-light-poster.webp'],
+    'balletLight': ['77-ballet-light-bg.webp', '77-ballet-light-rig.webp', '77-ballet-light-atlas.webp', '77-ballet-light-fx.webp', '77-ballet-light-skirt.webp', '77-ballet-light-poster.webp'],
     'lightningWave': ['78-lightning-wave-bg.webp', '78-lightning-wave-atlas.webp', '78-lightning-wave-logo.webp', '78-lightning-wave-poster.webp'],
     'retroMountains': ['79-retro-mountains-bg.webp', '79-retro-mountains-floor.webp', '79-retro-mountains-atlas.webp', '79-retro-mountains-logo.webp', '79-retro-mountains-poster.webp'],
     'dashboardPulse': ['80-dashboard-pulse-bg.webp', '80-dashboard-pulse-atlas.webp', '80-dashboard-pulse-poster.webp'],
