@@ -17,7 +17,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['73-ink-dragon','inkDragon','japan','73 · Дракон тушью','73 · Ink dragon','73 · Сиялы айдаһар',['bg','atlas','logo','neck','tail','seal','strokes']],
  ['74-desert-resonance','desertResonance','fantasy','74 · Резонанс пустыни','74 · Desert resonance','74 · Шөл жаңғырығы',['bg','atlas','logo','stone','lava']],
  ['75-cellular-wave','cellularWave','abstract','75 · Переливы клеток','75 · Cellular wave','75 · Жасуша толқыны',['bg','atlas','logo','orb','prism']],
- ['76-mobius-loop','mobiusLoop','abstract','76 · Лента Мёбиуса','76 · Möbius loop','76 · Мёбиус таспасы',['bg','floor','atlas','fx','logo']],
+ ['76-mobius-loop','mobiusLoop','abstract','76 · Лента Мёбиуса','76 · Möbius loop','76 · Мёбиус таспасы',['bg','floor','atlas','fx','logo','gold']],
  ['77-ballet-light','balletLight','characters','77 · Балет света','77 · Ballet of light','77 · Жарық балеті',['bg','rig','atlas','fx']],
  ['78-lightning-wave','lightningWave','nature','78 · Волна молний','78 · Lightning wave','78 · Найзағай толқыны',['bg','atlas','logo']],
  ['79-retro-mountains','retroMountains','nature','79 · Закат над горами','79 · Mountain sunset','79 · Таулы күнбатуы',['bg','floor','atlas','logo']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:10,lava:9},'75-cellular-wave':{atlas:4,prism:10},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:10,lava:9},'75-cellular-wave':{atlas:4,prism:10},'76-mobius-loop':{atlas:1,fx:12,gold:10},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -827,10 +827,43 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();c.restore();break;}
  case 'mobiusLoop':{
-  renderedFloor(c,A('floor'),w,h,t,.74,bass);
-  const x=w*.50,y=h*.50,mw=Math.min(w*.95,u*1.45),mh=u*.75,angle=wind(t,4)*.018;const [rw,rh]=D('atlas',0,x,y,mw,mh,angle,1);spriteReflection(c,im,id,'atlas',0,x,y+rh*.45,mw,mh,angle,.16);
-  // The equalizer follows the front surface of the twisted band.
-  straight(c,L,x-rw*.44,x+rw*.44,y+rh*.10,u*.23,'#ffd597',wd,f=>rh*.22*Math.sin(f*TAU-.6),{mirror:.08});particles(c,im,id,'fx',12,t,w,h,x,y,{n:48,speed:.16,range:.65,spread:1.10,size:.035,alpha:.74});break;}
+  const x=w*.5,y=h*.474,rw=Math.min(w*.931,h*1.529),rh=rw*.485;
+  const tilt=wind(t,5)*.026,centerY=y+u*.009*wind(t,2),ground=centerY+rh*.491;
+  renderedFloor(c,A('floor'),w,h,t,ground/h-.051,bass);
+  c.save();c.fillStyle='#040407a6';c.fillRect(0,0,w,h);
+  glow(c,x+rw*.28,ground,rh*.42,'#ff9206',.17+.28*bass);
+  ellipse(c,x,ground,rw*.463,rh*.056,'#000000',.77);
+  c.save();c.translate(x,ground);c.scale(1,-.37);c.translate(0,centerY-ground);
+  D('atlas',0,0,0,rw,rh,tilt,.58,.5,.5,false,true);c.restore();
+  c.translate(x,centerY);c.rotate(tilt);
+  D('atlas',0,0,0,rw,rh,0,1,.5,.5,false,true);
+  // Sample the visible lower lip using a cubic interpolation in ribbon coordinates.
+  const edge=[.735,.902,.958,.932,.881,.791,.691,.574,.465,.355,.284,.247,.311];
+  const surface=f=>{
+   const q=clamp(f)*(edge.length-1),i=Math.min(edge.length-2,Math.floor(q)),v=q-i;
+   const a=edge[Math.max(0,i-1)],b=edge[i],d=edge[i+1],e=edge[Math.min(edge.length-1,i+2)];
+   return (b+.5*v*(d-a+v*(2*a-5*b+4*d-e+v*(3*(b-d)+e-a)))-.5)*rh;
+  };
+  const along=f=>(f-.5)*rw*.936;
+  for(let i=0;i<64;i++){
+   const f=i/63,px=along(f),py=surface(f),lv=L[i],bw=rw*.0148;
+   const depth=.81+.19*f,ht=rh*(.016+(.122+.215*seed(i+57))*depth*lv);
+   const angle=-.156+.15*f+.062*Math.sin(f*TAU);
+   c.save();c.translate(px,py);c.rotate(angle);c.fillStyle='#241100';c.globalAlpha=.58;c.fillRect(-bw*.61,-ht,bw*1.22,ht);c.restore();
+   glow(c,px,py,bw*2.9,'#ff9008',.18+.49*lv);
+   D('gold',i%10,px,py,bw*1.21*depth,ht,angle,1,.5,.985,false,true);
+   ellipse(c,px,py,bw*.45,u*.005,'#fff1bf',.6+.4*lv);
+  }
+  for(let i=0;i<74;i++){
+   const f=seed(i+4),a=frac(seed(i+44)+t*(.092+.126*seed(i+78))),j=i%12;
+   const side=i%4===0,drift=Math.sin(a*4.9+i)*rw*.052*a;
+   const px=along(f)+drift+(side?a*a*(w*.6-along(f)):rw*.12*a);
+   const py=surface(f)-a*(side?rh*.39:h*.57+surface(f));
+   const size=u*(.016+.061*seed(i+34)**3)*(.84+.42*high);
+   const alpha=smooth(0,.066,a)*(1-smooth(.82,1,a));
+   D('fx',j,px,py,size,size,t*.89+i,alpha*(.56+.44*L[i%64]));
+  }
+  c.restore();break;}
  case 'balletLight':{
   const x=w*.50,y=h*.87,u0=Math.min(u,w*.94),scale=u0*(narrow?1.12:.96),shoulder=y-scale*.67,breath=wind(t,2)*scale*.008,bodyAngle=wind(t,5)*.028;
   const rib=scale*.24,hip=shoulder+rib*.95,xx=x+breath;
