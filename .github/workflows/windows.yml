@@ -107,6 +107,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP/pack-cache-test/CacheTests.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify publisher, timestamp and rejection of modified Windows binaries
+        shell: pwsh
+        run: ./tests/test_authenticode.ps1
       - run: python tests/test_store_host.py
   review_scope:
     if: github.event_name == 'push'

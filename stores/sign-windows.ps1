@@ -6,7 +6,11 @@ param(
   [Parameter(Mandatory)][uri]$TimestampUrl
 )
 $ErrorActionPreference = 'Stop'
-$path = (Get-Item -LiteralPath $File -ErrorAction Stop).FullName
+$item = Get-Item -LiteralPath $File -ErrorAction Stop
+if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+  throw 'Expected a regular Windows binary'
+}
+$path = $item.FullName
 if ((Split-Path -Leaf $path) -notin @('SONOMOTION.exe','SONOMOTION-engine.exe','SonoSteam.dll','SONOMOTION-Setup-x64.exe')) {
   throw 'Select a SonoMotion application component or installer'
 }
@@ -20,11 +24,16 @@ $toolSignature = Get-AuthenticodeSignature -LiteralPath $tool
 if ($toolSignature.Status -ne 'Valid' -or $toolSignature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,') {
   throw 'Use the Microsoft Windows SDK SignTool'
 }
-& $tool sign /s My /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl.AbsoluteUri /td SHA256 $path
-if ($LASTEXITCODE) { throw 'Signing failed' }
-& $tool verify /pa /all /tw $path
-if ($LASTEXITCODE) { throw 'Signature verification failed' }
-$result = Get-AuthenticodeSignature -LiteralPath $path
-if ($result.Status -ne 'Valid' -or $result.SignerCertificate.Thumbprint -ne $Thumbprint -or !$result.TimeStamperCertificate) {
-  throw 'Missing timestamp or incorrect signer'
+# Publish only the verified copy. Timestamp outages leave the input untouched.
+$temp = Join-Path $item.DirectoryName ([guid]::NewGuid().ToString('N') + $item.Extension)
+try {
+  [IO.File]::Copy($path,$temp)
+  & $tool sign /s My /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl.AbsoluteUri /td SHA256 $temp
+  if ($LASTEXITCODE) { throw 'Signing failed' }
+  & $tool verify /pa /all /tw $temp
+  if ($LASTEXITCODE) { throw 'Signature verification failed' }
+  & "$PSScriptRoot/verify-windows.ps1" -File $temp -Thumbprint $Thumbprint
+  [IO.File]::Replace($temp,$path,[NullString]::Value)
+} finally {
+  if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force }
 }
