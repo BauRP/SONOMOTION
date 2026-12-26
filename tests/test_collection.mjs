@@ -21,6 +21,10 @@ assert(collectionLevels(quiet).every(v=>v===0));
 for(let j=0;j<64;j++){const L=collectionLevels(band(j));assert.equal(L.filter(v=>v>0).length,1);assert(L[j]>0);}
 const history={n:100,stride:71,frames:new Float32Array(7100)};history.frames[30*71+70]=.9;history.frames[65*71+65]=.8;
 assert.equal(desertPulseHistory(history,99/60).length,2);assert.equal(desertPulseHistory(history,8/60).length,0);
+const sustained={...history,frames:new Float32Array(7100)};
+for(let f=10;f<100;f++)sustained.frames[f*71+65]=.84;
+for(const f of [30,60,90])sustained.frames[f*71+70]=.93;
+assert.deepEqual(desertPulseHistory(sustained,99/60).map(e=>Math.round(e.age*60)),[9,39,69,89]);
 const only=process.argv.find(a=>a.startsWith('--scene='))?.slice(8);
 if(only)assert(NEW_SCENES.some(e=>e.id===only),'Unknown collection preset '+only);
 let frames=0,assets=0,totalBytes=0,timing=[];
@@ -166,7 +170,7 @@ try{
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
-   if(['clayLofi','inkDragon','neonPiano','palmSunset','smokeCircle','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
+   if(['clayLofi','desertResonance','inkDragon','neonPiano','palmSunset','smokeCircle','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
     for(const part of e.parts){
      const miss={...media};delete miss[e.id+'-'+part+'.webp'];
      assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' hidden layer '+part);

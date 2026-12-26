@@ -118,8 +118,12 @@ export function desertPulseHistory(data,t,previous=null){
  if(!validHistoryBlock(data)||!Number.isFinite(t))return [];
  const now=Math.round(t*60)+(data.frameOffset??0),read=audioHistoryReader(data,previous),out=[];
  for(let f=now;f>=Math.max(0,now-96);f--){
-  const a=Math.max(read(f,70),read(f,65)*.82),before=Math.max(read(f-1,70),read(f-1,65)*.82);
-  if(a>=.34&&before<.34&&a-before>.006){out.push({age:(now-f)/60,strength:a});f-=11;}
+  // A held bass note must not mask subsequent beat crossings.
+  const beat=read(f,70),bass=read(f,65)*.82;
+  const rising=(value,prior)=>value>=.34&&prior<.34&&value-prior>.006;
+  if(rising(beat,read(f-1,70))||rising(bass,read(f-1,65)*.82)){
+   out.push({age:(now-f)/60,strength:Math.max(beat,bass)});f-=11;
+  }
   if(out.length===8)break;
  }
  return out;
