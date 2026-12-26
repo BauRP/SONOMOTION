@@ -185,7 +185,7 @@ function applyPreferences(value){
  else $('sceneName').textContent=tr(all.length?'Загрузка…':'Нет визуализаций');
  if(!musicFile)$('trackFile').textContent=tr('Выберите аудиофайл');
  for(const button of $('catalog').querySelectorAll('button[data-id]')){const p=all.find(x=>x.id===button.dataset.id);if(p){const label=button.querySelector('span');label.textContent=presetText(p,p.name);label.title=label.textContent;syncPresetAccess(button,p);}}
- localizeFields();status(lastStatus,lastStatusError);syncPreviewVolume();updateEstimate();localizeCategories();renderShortcuts();
+ renderStore();localizeFields();status(lastStatus,lastStatusError);syncPreviewVolume();updateEstimate();localizeCategories();renderShortcuts();
  $('preferencesStatus').textContent='';
  hardwareStatus();
 }
@@ -341,7 +341,7 @@ function rememberPreferences(){
 $('openSettings').onclick=()=>{if(!$('preferences').open){showPreferencesPage('main',false);preferencesMainScroll=0;$('preferencesScroll').scrollTop=0;$('preferences').showModal();$('closeSettings').focus({preventScroll:true});}};
 $('closeSettings').onclick=()=>$('preferences').close();
 $('preferences').addEventListener('cancel',e=>{if(preferencesPage!=='main'){e.preventDefault();showPreferencesPage('main');}});
-$('preferences').addEventListener('close',()=>{if($('preferences').open)return;showPreferencesPage('main',false);preferencesMainScroll=0;$('preferencesScroll').scrollTop=0;$('openSettings').focus({preventScroll:true});});
+$('preferences').addEventListener('close',()=>{if($('preferences').open)return;for(const v of $('storeItems').querySelectorAll('video'))v.pause();showPreferencesPage('main',false);preferencesMainScroll=0;$('preferencesScroll').scrollTop=0;$('openSettings').focus({preventScroll:true});});
 $('uiLanguage').onchange=rememberPreferences;$('uiTheme').onchange=rememberPreferences;
 function rememberOutputSettings(){
  if(info&&!exporting)void saveOutputSettings({aspect:$('aspect').value,resolution:$('res').value,fps:$('fps').value,quality:$('videoQuality').value});
@@ -387,7 +387,53 @@ async function flushLibrary(){
 window.addEventListener('focus',()=>{if(info&&(!desktopBridge||!watchActive))libraryChanged();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&info&&(libraryDirty||!watchActive))libraryChanged();});
 const desktopBridge=window.chrome?.webview;
+for(const [label,en,kk] of [
+ ['Паки визуализаторов','Visualizer packs','Визуализаторлар топтамалары'],
+ ['Восстановить покупки','Restore purchases','Сатып алғандарды қалпына келтіру'],
+ ['Купить в магазине','Buy in store','Дүкеннен сатып алу'],
+ ['Установить пак','Install pack','Топтаманы орнату'],
+ ['Установлено','Installed','Орнатылды'],
+ ['Проверьте файлы в магазине','Verify files in the store','Файлдарды дүкенде тексеріңіз'],
+ ['Проверяем покупки…','Checking purchases…','Сатып алулар тексерілуде…'],
+ ['Магазин недоступен. Повторите проверку.','Store unavailable. Try again.','Дүкен қолжетімсіз. Қайталап көріңіз.'],
+ ['После загрузки восстановите покупки. Если пак не появился, перезапустите приложение.','Restore purchases after downloading. Restart the app if the pack is missing.','Жүктегеннен кейін сатып алуларды қалпына келтіріңіз. Топтама көрінбесе, қолданбаны қайта іске қосыңыз.']
+])translations.set(label,[en,kk]);
+let storeData=null,storePending=false,storeError=false;
+function renderStore(){
+ if(!storeData&&!storeError)return;
+ $('storePanel').hidden=false;
+ $('storeLabel').textContent=tr('Паки визуализаторов')+(storeData?.channel?' · '+storeData.channel:'');
+ $('storeRestore').textContent=tr('Восстановить покупки');
+ $('storeRestore').disabled=storePending;
+ $('storeHint').textContent=tr(storePending?'Проверяем покупки…':storeError?'Магазин недоступен. Повторите проверку.':'После загрузки восстановите покупки. Если пак не появился, перезапустите приложение.');
+ const items=$('storeItems');items.replaceChildren();
+ for(const p of storeData?.packs||[]){
+  const row=document.createElement('div'),name=document.createElement('span'),action=document.createElement('button');
+  row.className='preference-row';name.textContent=p.name;
+  action.type='button';action.className='secondary';
+  action.textContent=tr(({available:'Купить в магазине',download:'Установить пак',installed:'Установлено',invalid:'Проверьте файлы в магазине'})[p.status]);
+  action.disabled=storePending||!['available','download'].includes(p.status);
+  action.onclick=()=>requestStore((p.status==='available'?'buy:':'install:')+p.id);
+  row.append(name,action);items.append(row);
+  if(p.preview){
+   const video=document.createElement('video');video.controls=true;video.muted=true;video.preload='none';
+   video.width=240;video.src='/api/store-preview/'+encodeURIComponent(p.id);items.append(video);
+  }
+ }
+}
+function requestStore(command){
+ if(storePending||!desktopBridge)return;
+ storePending=true;renderStore();desktopBridge.postMessage('store:'+command);
+}
+async function receiveStore(failed){
+ try{storeData=failed?null:await api('/api/store');storeError=failed;}
+ catch{storeData=null;storeError=true;}
+ finally{storePending=false;renderStore();libraryChanged();}
+}
+$('storeRestore').onclick=()=>requestStore('refresh');
+window.addEventListener('focus',()=>{if(storeData||storeError)requestStore('refresh');});
 if(desktopBridge)desktopBridge.addEventListener('message',event=>{
+ if(event.data==='store:updated'||event.data==='store:error'){void receiveStore(event.data==='store:error');return;}
  if(event.data==='watch-active'){watchActive=true;return;}
  if(event.data==='watch-failed'){watchActive=false;return;}
  if(event.data==='library-changed'){libraryChanged();return;}
@@ -1542,7 +1588,7 @@ function requestExportCancel(){
  return cancelRequest;
 }
 $('cancel').onclick=()=>{abortExport=true;exportAbortController?.abort();$('cancel').disabled=true;status('Останавливаем экспорт…');void requestExportCancel();};
-$('export').onclick=async()=>{if(exporting||resettingProject||choosingOutputFolder||preparePending||playbackPending||pendingPhoto()||fontPending>0||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;shutdownRequested=$('shutdownAfter').checked&&!!desktopBridge;$('shutdownAfter').checked=false;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),fps=Number($('fps').value),quality=$('videoQuality').value,n=Math.ceil(data.n*fps/60),started=performance.now();can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');if(p.scene==='miami'||p.scene==='sunset'){const loaded=await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),exportAbortController.signal);if(!loaded.some(font=>font.status==='loaded'))throw Error('Не удалось загрузить шрифт неоновой сцены');invalidateTextMetrics();}const threadMode=advanced.threads;let encoderMode=advanced.hardware==='cpu'?'cpu':advanced.encoder;for(let attempt=0;attempt<2;attempt++){try{const request=exportAudioRequest({w,h,frames:n,fps,quality,encoder:encoderMode,threads:threadMode,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;const encoderName=({h264_qsv:'Intel Quick Sync',h264_nvenc:'NVIDIA NVENC',h264_amf:'AMD AMF',h264_mf:'Windows GPU',libx264:'CPU'})[r.encoder]||'CPU';if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal,p.scene,p.reactivity),exportId=job,videos=sceneVideoSources(p,im,w<h);started=performance.now();
+$('export').onclick=async()=>{if(exporting||resettingProject||choosingOutputFolder||preparePending||playbackPending||pendingPhoto()||fontPending>0||!data||!musicFile||!selected||!readyAssets)return;seekResume=null;shutdownRequested=$('shutdownAfter').checked&&!!desktopBridge;$('shutdownAfter').checked=false;exporting=true;abortExport=false;cancelRequest=null;exportAbortController=new AbortController();$('cancel').disabled=false;let can=null;try{audio.pause();updateControls();let [w,h]=dims(),fps=Number($('fps').value),quality=$('videoQuality').value,n=Math.ceil(data.n*fps/60),started=performance.now();can=document.createElement('canvas');can.width=w;can.height=h;let cx=can.getContext('2d',{alpha:false});if(!cx)throw Error('Не удалось создать холст экспорта');let p=selected,m=Object.assign(Object.create(null),model(p)),im=Object.assign(Object.create(null),sceneImages(p)),f=musicFile;progress(0);status('Подготовка экспорта…');if(p.scene==='miami'||p.scene==='sunset'){const loaded=await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),exportAbortController.signal);if(!loaded.some(font=>font.status==='loaded'))throw Error('Не удалось загрузить шрифт неоновой сцены');invalidateTextMetrics();}const threadMode=advanced.threads;let encoderMode=advanced.hardware==='cpu'?'cpu':advanced.encoder;for(let attempt=0;attempt<2;attempt++){try{const request=exportAudioRequest({preset:p.id,w,h,frames:n,fps,quality,encoder:encoderMode,threads:threadMode,title:(m.track||m.title||f.name.replace(/\.[^.]+$/,''))},f,data,audioSession);let r=await boundedExportRequest(s=>api(request.path,request.body,s),600000,'Не получено подтверждение запуска экспорта. Повторите попытку после освобождения предыдущего задания.');job=r.id;const encoderName=({h264_qsv:'Intel Quick Sync',h264_nvenc:'NVIDIA NVENC',h264_amf:'AMD AMF',h264_mf:'Windows GPU',libx264:'CPU'})[r.encoder]||'CPU';if(abortExport){await requestExportCancel();throw Error('Экспорт отменён');}const signal=exportAbortController.signal,frameSignal=createExportSignal(data,signal,p.scene,p.reactivity),exportId=job,videos=sceneVideoSources(p,im,w<h);started=performance.now();
 await streamExportFrames(n,async index=>{const t=index/fps;if(videos.length)await seekExportVideos(videos,t,signal);const values=await frameSignal(t);if(signal.aborted)throw Error('Экспорт отменён');render(cx,p,m,(p.scene==='club'||p.scene==='halo'||p.scene==='paper'||p.scene==='prism'||p.scene==='backstage'||p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'||p.scene==='filmDolls')?{...values,duration:Number($('seek').max)}:values,t,w,h,im);return blobFrame(can,signal,{standard:.88,high:.94,maximum:.98}[quality]);},(start,batch)=>boundedExportRequest(s=>api(url('/api/export/frames',{id:exportId,start,count:batch.length}),new Blob(batch,{type:'application/octet-stream'}),s),420000,'Не получено подтверждение записи кадров. Экспорт остановлен.',signal),()=>abortExport,written=>{progress(written/n);const elapsed=(performance.now()-started)/1000,eta=written>0?elapsed*(n-written)/written:0;status(`Экспорт: ${Math.floor(written/n*100)}% · ${playbackClock(written/fps)} / ${playbackClock(n/fps)} · ${w}×${h}, ${fps} FPS · ${encoderName}`);$('exportEstimate').textContent=tr('Осталось примерно')+': '+playbackClock(eta);$('exportEstimate').title=$('exportEstimate').textContent;},signal);if(abortExport)throw Error('Экспорт отменён');status('Завершение MP4…');let res=await boundedExportRequest(s=>api(url('/api/export/finish',{id:exportId}),new Blob(),s),2400000,'Не получено подтверждение сохранения MP4. Проверьте папку готовых видео.',signal);job=null;status('Видео сохранено: '+res.file);progress(1);finishExportNotification();break;}catch(e){if(e.code!=='hardware_encode_failed'||attempt!==0||abortExport||encoderMode==='cpu')throw e;job=null;cancelRequest=null;encoderMode='cpu';progress(0);status('Повтор экспорта через CPU…');}}}catch(e){exportAbortController?.abort();let cancelled=false;if(job)cancelled=await requestExportCancel();job=null;status(abortExport?(cancelled?'Экспорт отменён':'Отмена не подтверждена: '+e.message+'. Проверьте папку готовых видео.'):e.message,!abortExport||!cancelled);progress(null)}finally{exportAbortController?.abort();exportAbortController=null;cancelRequest=null;if(can){can.width=1;can.height=1;}exporting=false;if(libraryDirty)libraryChanged();$('cancel').disabled=false;frameTime=-1;updateControls();draw(true);flushArtworkRefresh()}};
 window.addEventListener('pagehide',e=>{if(!e.persisted&&job)fetch(url('/api/export/cancel',{id:job}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&candidateSession)fetch(url('/api/audio/release',{id:candidateSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&audioSession)fetch(url('/api/audio/release',{id:audioSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{});if(!e.persisted&&playbackSession)fetch(url('/api/playback/release',{id:playbackSession}),{method:'POST',headers:{'X-MVS-Token':info.token},keepalive:true}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(exporting){e.preventDefault();e.returnValue='';}});
@@ -1551,4 +1597,4 @@ initStaticLocale();
 (async()=>{try{info=await libraryRequest('/api/info',undefined,30000,'Библиотека не отвечает. Нажмите «Обновить».');applyPreferences(info.uiPreferences);restoreAdvanced(info.advancedPreferences);restorePreviewVolume(info.previewVolume);
  // Preload the bundled multilingual scene-07 font before the catalog renders.
  try{await waitAsset(document.fonts.load('400 32px "Bad Script"','Artist ӘҒҚҢӨҰҮҺІ Русский'),new AbortController().signal);invalidateTextMetrics();}catch{}
- restoreOutputSettings(info.outputSettings);lastProjectOptions=projectOptions();showOutputFolder(info.output);updateControls();resize();desktopBridge?.postMessage('library-watch-status');const scanned=await scan();loop();if(scanned&&(!selected||readyAssets))status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>{const touch=(path,id)=>libraryRequest(url(path,{id}),new Blob(),10000,'Сервер не отвечает').catch(()=>{});if(exporting&&job)touch('/api/export/touch',job);if(candidateSession)touch('/api/audio/touch',candidateSession);if(audioSession&&audioSession!==candidateSession)touch('/api/audio/touch',audioSession);if(playbackSession)touch('/api/playback/touch',playbackSession)},60000)}catch(e){status(e.message,true)}})();
+ restoreOutputSettings(info.outputSettings);lastProjectOptions=projectOptions();showOutputFolder(info.output);updateControls();resize();desktopBridge?.postMessage('library-watch-status');desktopBridge?.postMessage('store:refresh');const scanned=await scan();loop();if(scanned&&(!selected||readyAssets))status(info.ffmpeg?'Выберите визуализацию и добавьте музыку.':'Предпросмотр доступен. Экспорт недоступен: '+(info.ffmpegError||'установите FFmpeg рядом с программой.'));setInterval(()=>{const touch=(path,id)=>libraryRequest(url(path,{id}),new Blob(),10000,'Сервер не отвечает').catch(()=>{});if(exporting&&job)touch('/api/export/touch',job);if(candidateSession)touch('/api/audio/touch',candidateSession);if(audioSession&&audioSession!==candidateSession)touch('/api/audio/touch',audioSession);if(playbackSession)touch('/api/playback/touch',playbackSession)},60000)}catch(e){status(e.message,true)}})();

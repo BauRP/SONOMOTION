@@ -48,6 +48,14 @@ namespace SonomotionDesktop
         private Icon brandIcon;
         private readonly StringBuilder errors = new StringBuilder();
         private Process engine;
+#if STORE_STEAM || STORE_MICROSOFT
+        private StoreBridge store;
+        private async void StoreRequest(string command)
+        {
+            var response = await store.Dispatch(command, engine);
+            if (!closing && response != null) view.CoreWebView2.PostWebMessageAsString(response);
+        }
+#endif
         private Uri origin;
         private FileSystemWatcher catalogWatcher;
         private string libraryPath;
@@ -172,6 +180,15 @@ namespace SonomotionDesktop
                     StandardOutputEncoding = Encoding.UTF8,
                     StandardErrorEncoding = Encoding.UTF8
                 };
+#if STORE_STEAM || STORE_MICROSOFT
+                store = new StoreBridge(Handle, () => {
+                    if (!closing && engine != null && view.CoreWebView2 != null)
+                        StoreRequest("store:refresh");
+                });
+                await store.VerifyBase();
+                if (closing) return;
+                info.Arguments += " --store-child";
+#endif
                 info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
                 engine = new Process { StartInfo = info };
                 engine.ErrorDataReceived += (s, e) =>
@@ -264,6 +281,13 @@ namespace SonomotionDesktop
             string message;
             try { message = e.TryGetWebMessageAsString(); }
             catch (ArgumentException) { return; }
+#if STORE_STEAM || STORE_MICROSOFT
+            if (message != null && message.StartsWith("store:", StringComparison.Ordinal))
+            {
+                StoreRequest(message);
+                return;
+            }
+#endif
             if (message == "library-watch-status") { SendWatchStatus(); return; }
             if (message == "open-graphics-settings") {
                 try { Process.Start(new ProcessStartInfo("ms-settings:display-advancedgraphics") { UseShellExecute = true }); }
@@ -359,6 +383,9 @@ namespace SonomotionDesktop
         {
             if (closing) return;
             closing = true;
+#if STORE_STEAM || STORE_MICROSOFT
+            if (store != null) store.Dispose();
+#endif
             if (catalogWatcher != null) { catalogWatcher.Dispose(); catalogWatcher = null; }
             deadline.Stop();
             monitor.Stop();

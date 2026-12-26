@@ -16,4 +16,21 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <EmbeddedResource Include="sonomotion.ico" LogicalName="SonomotionDesktop.BrandIcon.ico" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(StoreChannel)' == 'Steam'">
+    <DefineConstants>$(DefineConstants);STORE_STEAM</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(StoreChannel)' == 'Microsoft'">
+    <DefineConstants>$(DefineConstants);STORE_MICROSOFT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(StoreChannel)' == 'Microsoft'">
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.22621.2428" />
+    <Reference Include="System.Runtime.WindowsRuntime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(StoreChannel)' != ''">
+    <EmbeddedResource Include="$(StoreCatalog)" LogicalName="Sono.Store.json" />
+  </ItemGroup>
+  <Target Name="ValidateStore" BeforeTargets="PrepareForBuild" Condition="'$(StoreChannel)' != ''">
+    <Error Condition="'$(StoreChannel)' != 'Steam' And '$(StoreChannel)' != 'Microsoft'" Text="Unknown StoreChannel" />
+    <Error Condition="!Exists('$(StoreCatalog)')" Text="Run stores/prepare.py first" />
+  </Target>
 </Project>

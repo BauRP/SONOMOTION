@@ -7,6 +7,7 @@ from audio_preview import PreviewCache, byte_range, AUDIO_FORMATS
 from export_frames import validate_frames, verify_encoded_frames, verify_mp4, ffmpeg_error_tail
 from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
+import store_packs
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
 from upload_stream import receive_upload, discard_upload
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -804,7 +805,24 @@ def save_output_folder(value):
     return path
 
 
+STORE_SNAPSHOT = {'channel': None, 'packs': []}
+STORE_PUBLIC = dict(STORE_SNAPSHOT)
+
+
+def sync_store(line):
+    global STORE_SNAPSHOT
+    with PRESET_LOCK:
+        try:
+            STORE_SNAPSHOT = store_packs.decode(line)
+        except Exception:
+            STORE_SNAPSHOT = {'channel': None, 'packs': []}
+            scan()
+            raise
+        scan()
+
+
 def scan():
+    global STORE_PUBLIC
     with PRESET_LOCK:
         # Current accepted paths take precedence; a persisted preference restores
         # that choice after restart, only if the package still passes validation.
@@ -830,6 +848,8 @@ def scan():
                         if handle_identity!=preset_identity(os.fstat(source.fileno())) or identity!=preset_identity(p.stat()):
                             raise ValueError('Пакет изменился во время чтения')
                     m['_revision']=':'.join(map(str,identity))
+                if m['id'].startswith('dlc-'):
+                    raise ValueError('Установите дополнение через магазин')
                 fresh[p]=(identity,m,handle_identity)
                 candidates.append((p,m))
             except RetiredPresetError:
@@ -841,6 +861,9 @@ def scan():
                 # filesystem errors or a package being written at this moment.
                 if identity is not None and isinstance(exc,(ValueError,KeyError,TypeError,zipfile.BadZipFile,NotImplementedError)) and 'изменился во время' not in message:
                     failures[p]=(identity,message)
+        STORE_PUBLIC,paid=store_packs.collect(STORE_SNAPSHOT,PRESET_CACHE,read_preset,preset_identity)
+        fresh.update(paid)
+        candidates.extend((path,entry[1]) for path,entry in paid.items())
         winners={}
         for p,m in candidates:
             pid=m['id']
@@ -1264,6 +1287,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         except (ConnectionError,TimeoutError): self.close_connection=True
                         return
                 except FileNotFoundError: return self.send(404,{'error':'Копия воспроизведения недоступна'})
+            if path.startswith('/api/store-preview/'):
+                slug=path.removeprefix('/api/store-preview/')
+                if not any(p['id']==slug and p['preview'] for p in STORE_PUBLIC['packs']):
+                    return self.send(404,{'error':'No preview'})
+                folder=Path(sys.executable).parent if getattr(sys,'frozen',False) else ROOT
+                try:
+                    with zipfile.ZipFile(folder/'store-previews.zip') as z: return self.send_asset(z,slug+'.mp4')
+                except (OSError,KeyError,zipfile.BadZipFile):
+                    return self.send(404,{'error':'No preview'})
+            if path=='/api/store': return self.send(200,STORE_PUBLIC)
             if path=='/api/presets': return self.send(200,scan())
             if path.startswith('/asset/'):
                 _,_,pid,asset=path.split('/',3)
@@ -1499,6 +1532,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     else:
                         self.save_body(pending,256*1024*1024)
                     manifest=read_preset(pending,check_resources=True)
+                    if manifest['id'].startswith('dlc-'):
+                        raise ValueError('Установите дополнение через магазин')
                     with PRESET_LOCK:
                         current=scan()
                         if any(x['id']==manifest['id'] for x in current['presets']):
@@ -1512,6 +1547,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send(200,r)
                 finally: pending.unlink(missing_ok=True)
             if u.path=='/api/export/start':
+                pid=q.get('preset',[''])[0]
+                if pid.startswith('dlc-'):
+                    with PRESET_LOCK:
+                        scan()
+                        if pid not in PRESETS: raise ValueError('Дополнение недоступно')
                 exe=ffmpeg()
                 _,encode,reason=ffmpeg_status()
                 if not exe or not encode: raise ValueError(reason or 'FFmpeg недоступен')
@@ -1701,7 +1741,16 @@ def run_application():
     if '--desktop-child' in sys.argv:
         # Closing the desktop launcher closes its stdin pipe, including on crash.
         def watch_desktop():
-            try: sys.stdin.read(1)
+            try:
+                if '--store-child' not in sys.argv:
+                    sys.stdin.read(1)
+                    return
+                for line in sys.stdin.buffer:
+                    try:
+                        sync_store(line)
+                        print('store-ok',flush=True)
+                    except Exception:
+                        print('store-error',flush=True)
             finally: s.shutdown()
         threading.Thread(target=watch_desktop,daemon=True).start()
     elif '--no-browser' not in sys.argv: webbrowser.open(url)
