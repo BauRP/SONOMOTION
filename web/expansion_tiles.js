@@ -2303,10 +2303,10 @@ export const TILE_BOUNDS=Object.freeze({
  "80-dashboard-pulse": {
   "atlas": [
    [
-    40,
-    39,
-    340,
-    341
+    0,
+    0,
+    1250,
+    1250
    ]
   ]
  },

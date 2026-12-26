@@ -1012,8 +1012,31 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'dashboardPulse':{
-  const x=w*.50,y=h*(narrow?.57:.65),r=Math.min(w*.43,u*.40);bars(c,L,f=>{const a=PI*(1.07+.86*f);return {x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,dx:Math.cos(a),dy:Math.sin(a),gain:.57+.43*Math.sin(PI*f)};},u*.13,'#71ebff',u*.008);
-  ring(c,x,y,r*1.20,'#2b637d',u*.002,.65,PI*1.07,PI*1.93);glow(c,x,y-r*.52,r*1.1,'#2a9edc2a',.38+.45*bass);D('atlas',0,x,h*(narrow?.85:.92),Math.min(w*.90,u*1.15),u*.87,wind(t,1)*.019,1,.5,.30);break;}
+  const z=Math.min(w/1.43,h),x=w*.5,cy=h*.49+z*.391,r=z*.504;
+  c.fillStyle='#01081177';c.fillRect(0,0,w,h);
+  // Thirty-three bevelled instrument segments span all 64 input bins.
+  c.save();c.translate(x,cy);
+  const ink=c.createLinearGradient(-r,0,r,0);
+  for(const [p,col] of [[0,'#066091'],[.23,'#1dc6fb'],[.48,'#76ffff'],[.76,'#28ddff'],[1,'#0c5b9c']])ink.addColorStop(p,col);
+  glow(c,0,-r,r*.93,'#07547163',.39+.42*bass);
+  for(let i=0;i<33;i++){
+   const f=i/32,k=Math.floor(64*i/33),end=Math.floor(64*(i+1)/33),v=Math.max(L[k],L[end-1]),a=PI*(1.14+.72*f);
+   const dx=Math.cos(a),dy=Math.sin(a),len=z*(.012+v*(.034+.082*Math.sin(PI*f)**1.1));
+   const stroke=(r0,r1,width,color,alpha)=>{
+    c.strokeStyle=color;c.globalAlpha=alpha;c.lineWidth=z*width;
+    c.beginPath();c.moveTo(dx*r0,dy*r0);c.lineTo(dx*r1,dy*r1);c.stroke();
+   };
+   stroke(r-z*.039,r-z*.01,.018,ink,.27+.45*v);
+   stroke(r,r+len,.036,ink,.055+.091*v);
+   stroke(r,r+len,.017,ink,.96);
+   stroke(r+len-z*.005,r+len,.016,'#d7ffff',.22+.73*v);
+  }
+  c.restore();
+  const wheel=z*1.99,top=cy-z*.161;
+  D('atlas',0,x-z*.044,top+wheel*.5,wheel,wheel,.066*wind(t,3)+.015*mid,.97,.5,.5,false,true);
+  c.save();c.globalCompositeOperation='lighter';
+  glow(c,x-z*.07,top,z*.32,'#007aba52',.38+.57*bass);
+  c.restore();break;}
  case 'vinylSpectrum':c.fillStyle='#000000c0';c.fillRect(0,0,w,h);turntable(c,im,id,w,h,t,L,bass,true);break;
  }
  if(e.scene!=='neonPiano'&&e.parts.includes('logo'))logo(c,A('logo'),w,h,u);
