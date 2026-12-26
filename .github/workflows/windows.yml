@@ -17,6 +17,7 @@ on:
       - 'server.py'
       - 'release_guard.py'
       - 'store_packs.py'
+      - 'protected_content.py'
       - 'stores/**'
       - 'audio_preview.py'
       - 'upload_stream.py'
@@ -69,7 +70,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m pip install Cython==3.1.6 setuptools==80.9.0 Pillow==12.3.0 pyinstaller==6.12.0
+      - run: python -m pip install Cython==3.1.6 setuptools==80.9.0 Pillow==12.3.0 pyinstaller==6.12.0 cryptography==50.0.0
       - if: runner.os == 'Linux'
         run: npm install --no-save --package-lock=false terser@5.39.0 skia-canvas@3.0.8
       - if: runner.os == 'Windows'
@@ -99,6 +100,14 @@ jobs:
         run: |
           Add-Type -Path @('desktop/LicensePolicy.cs','tests/LicensePolicyTests.cs')
           [SonomotionDesktop.LicensePolicyTests]::Verify()
+      - name: Verify encrypted Windows key cache
+        shell: pwsh
+        run: |
+          $program = Join-Path $env:RUNNER_TEMP 'PackAccessTests.exe'
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /define:STORE_STEAM /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.Extensions.dll "/out:$program" desktop/PackAccess.cs tests/PackAccessTests.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $program
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - run: python tests/test_store_host.py
   review_scope:
     if: github.event_name == 'push'
@@ -237,8 +246,9 @@ jobs:
           python tests/test_preset_contract.py
           g++ -std=c++14 -Wall -Wextra -Werror tests/test_steam_policy.cpp -o "$RUNNER_TEMP/steam-policy"
           "$RUNNER_TEMP/steam-policy"
-          python tests/test_store_packs.py
           python -m pip install cryptography==50.0.0
+          python tests/test_store_packs.py
+          python tests/test_content_access.py
           python tests/test_release_guard.py
           python tests/test_stock_presets.py
           python tests/test_profile_lock.py
@@ -290,7 +300,7 @@ jobs:
       - name: Install packaging dependencies
         shell: pwsh
         run: |
-          python -m pip install pyinstaller==6.12.0 Pillow==12.3.0
+          python -m pip install pyinstaller==6.12.0 cryptography==50.0.0 Pillow==12.3.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_prepare_fonts.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

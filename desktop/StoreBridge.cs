@@ -23,6 +23,7 @@ namespace SonomotionDesktop
         {
             public string id { get; set; }
             public string name { get; set; }
+            public string keyId { get; set; }
             public string product { get; set; }
             public bool preview { get; set; }
             public string family { get; set; }
@@ -31,6 +32,7 @@ namespace SonomotionDesktop
         [System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]
         public class Catalog
         {
+            public string licenseService { get; set; }
             public string format { get; set; }
             public Dictionary<string,string> runtime { get; set; }
             public string channel { get; set; }
@@ -47,6 +49,24 @@ namespace SonomotionDesktop
         [DllImport(Library, EntryPoint = "Download")] private static extern int Download(uint dlc);
         [DllImport(Library, EntryPoint = "Pump")] private static extern int Pump();
         [DllImport(Library, EntryPoint = "StopStore")] private static extern void StopStore();
+        [DllImport(Library, EntryPoint = "CurrentAccount")] private static extern ulong CurrentAccount();
+        [DllImport(Library, EntryPoint = "BeginProof")] private static extern int BeginProof();
+        [DllImport(Library, EntryPoint = "ReadProof")] private static extern int ReadProof([Out] byte[] data, int size);
+        [DllImport(Library, EntryPoint = "EndProof")] private static extern void EndProof();
+
+        private async Task<string> Ticket(string unused)
+        {
+            if (disposed || BeginProof() != 1) return null;
+            byte[] data = new byte[2560];
+            for (int i=0; i<100 && !disposed; ++i)
+            {
+                int count = ReadProof(data,data.Length);
+                if (count < 0) break;
+                if (count > 0) return BitConverter.ToString(data,0,count).Replace("-","");
+                await Task.Delay(80);
+            }
+            return null;
+        }
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 100 };
 #else
         [ComImport, Guid("3E68D4BD-7135-4D10-8018-9FB6D9F33FA1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -84,7 +104,7 @@ namespace SonomotionDesktop
         {
             var requested = catalog.packs.SingleOrDefault(p =>
                 message == "store:buy:" + p.id || message == "store:install:" + p.id);
-            if (requested == null && message != "store:refresh") throw new ArgumentException();
+            if (requested == null && message != "store:refresh" && message != "store:restore") throw new ArgumentException();
             var entries = new List<object>();
 #if STORE_STEAM
             if (Ownership(uint.Parse(catalog.app)) != 1) throw new InvalidOperationException();
@@ -118,7 +138,8 @@ namespace SonomotionDesktop
 #endif
             foreach (var p in catalog.packs)
             {
-                string root = null;
+                if (disposed) throw new ObjectDisposedException("Store");
+                string root = null, key = null;
 #if STORE_STEAM
                 uint id = uint.Parse(p.product);
                 int state = Ownership(id);
@@ -128,13 +149,42 @@ namespace SonomotionDesktop
                     Process.Start(new ProcessStartInfo("steam://store/" + id) { UseShellExecute = true });
                 if (requested == p && message.StartsWith("store:install:") && state == 1 && Download(id) != 1)
                     throw new InvalidOperationException();
-                if (state == 2) root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "packs", p.id);
+                if (state == 2) root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "packs", p.id));
+                ulong user = CurrentAccount();
+                if (user == 0) throw new InvalidOperationException();
+                string account = user.ToString();
 #else
                 bool owned = owns(p);
+                string account = catalog.app;
                 var package = Package.Current.Dependencies.FirstOrDefault(d => d.IsOptional && d.Id.FamilyName == p.family);
                 if (owned && package != null) root = Path.Combine(package.InstalledLocation.Path, "packs", p.id);
 #endif
+                if (!String.IsNullOrEmpty(p.keyId))
+                {
+                    var access = new PackAccess(catalog.licenseService,catalog.channel,p.keyId,account);
+                    if (!owned) access.Forget();
+                    else if (root != null)
+                    {
+#if STORE_STEAM
+                        try { key = await access.Resolve(message=="store:restore",Ticket); }
+                        finally { if (!disposed) EndProof(); }
+                        if (disposed || CurrentAccount()!=user || Ownership(id)!=2)
+                            throw new InvalidOperationException();
+#else
+                        key = await access.Resolve(message=="store:restore",async token =>
+                            await context.GetCustomerCollectionsIdAsync(token,"sono"));
+                        if (disposed) throw new ObjectDisposedException("Store");
+                        license = await context.GetAppLicenseAsync();
+                        if (!LicensePolicy.CanRun(license.IsActive,license.IsTrial) || !owns(p))
+                        {
+                            access.Forget();
+                            throw new InvalidOperationException();
+                        }
+#endif
+                    }
+                }
                 entries.Add(new Dictionary<string,object> {
+                    {"keyId",p.keyId},{"key",key},
                     {"id", p.id}, {"name", p.name}, {"preview", p.preview},
                     {"files", p.files}, {"owned", owned}, {"root", root}
                 });

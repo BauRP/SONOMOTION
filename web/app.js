@@ -389,6 +389,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&info&&(li
 const desktopBridge=window.chrome?.webview;
 for(const [label,en,kk] of [
  ['Паки визуализаторов','Visualizer packs','Визуализаторлар топтамалары'],
+ ['Для активации подключитесь к интернету и восстановите покупки.','Connect to the internet and restore purchases to activate.','Іске қосу үшін интернетке қосылып, сатып алуларды қалпына келтіріңіз.'],
  ['Восстановить покупки','Restore purchases','Сатып алғандарды қалпына келтіру'],
  ['Купить в магазине','Buy in store','Дүкеннен сатып алу'],
  ['Установить пак','Install pack','Топтаманы орнату'],
@@ -411,7 +412,7 @@ function renderStore(){
   const row=document.createElement('div'),name=document.createElement('span'),action=document.createElement('button');
   row.className='preference-row';name.textContent=p.name;
   action.type='button';action.className='secondary';
-  action.textContent=tr(({available:'Купить в магазине',download:'Установить пак',installed:'Установлено',invalid:'Проверьте файлы в магазине'})[p.status]);
+  action.textContent=tr(({activation:'Для активации подключитесь к интернету и восстановите покупки.',available:'Купить в магазине',download:'Установить пак',installed:'Установлено',invalid:'Проверьте файлы в магазине'})[p.status]);
   action.disabled=storePending||!['available','download'].includes(p.status);
   action.onclick=()=>requestStore((p.status==='available'?'buy:':'install:')+p.id);
   row.append(name,action);items.append(row);
@@ -430,7 +431,7 @@ async function receiveStore(failed){
  catch{storeData=null;storeError=true;}
  finally{storePending=false;renderStore();libraryChanged();}
 }
-$('storeRestore').onclick=()=>requestStore('refresh');
+$('storeRestore').onclick=()=>requestStore('restore');
 window.addEventListener('focus',()=>{if(storeData||storeError)requestStore('refresh');});
 if(desktopBridge)desktopBridge.addEventListener('message',event=>{
  if(event.data==='store:updated'||event.data==='store:error'){void receiveStore(event.data==='store:error');return;}

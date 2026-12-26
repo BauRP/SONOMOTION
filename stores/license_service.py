@@ -1,0 +1,153 @@
+"""Publisher-side WSGI application. Deploy behind HTTPS, never bundle with the client."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import threading
+import time
+from urllib.parse import urlencode
+from urllib.request import build_opener, HTTPRedirectHandler, Request
+
+STEAM = 'https://partner.steam-api.com/'
+COLLECTIONS = 'https://collections.mp.microsoft.com/v6.0/collections/query'
+AUDIENCE = 'https://onestore.microsoft.com'
+CLIENT_AUDIENCE = AUDIENCE + '/b2b/keys/create/collections'
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args):
+        return None
+
+
+def request_json(url, *, form=None, body=None, token=None):
+    headers = {'Accept':'application/json'}
+    data = None
+    if form is not None:
+        data = urlencode(form).encode('ascii')
+    elif body is not None:
+        data = json.dumps(body).encode()
+        headers['Content-Type'] = 'application/json'
+    if token:
+        headers['Authorization'] = 'Bearer '+token
+    with build_opener(NoRedirect()).open(Request(url,data,headers),timeout=6) as result:
+        if result.status != 200:
+            raise OSError('Unexpected provider response')
+        return json.loads(result.read(2*1024*1024))
+
+
+class Licenses:
+    def __init__(self, rights, config, send=request_json):
+        self.rights, self.config, self.send = rights, config, send
+        self.tokens = {}
+        self.lock = threading.Lock()
+        self.attempts = {}
+        for identity, grant in rights.items():
+            key = base64.b64decode(grant['key'],validate=True)
+            if (len(key)!=32 or hashlib.sha256(key).hexdigest()!=identity or
+                    grant['channel'] not in ('Microsoft','Steam')):
+                raise ValueError('Invalid private license record')
+
+    def token(self, resource):
+        with self.lock:
+            now = time.monotonic()
+            cached, expires = self.tokens.get(resource, (None,0))
+            if expires > now:
+                return cached
+            tenant = self.config['MS_TENANT_ID']
+            if not re.fullmatch(r'[A-Za-z0-9.-]+',tenant):
+                raise ValueError('Invalid tenant')
+            response = self.send('https://login.microsoftonline.com/'+tenant+'/oauth2/token',
+                form=dict(grant_type='client_credentials',client_id=self.config['MS_CLIENT_ID'],
+                          client_secret=self.config['MS_CLIENT_SECRET'],resource=resource))
+            value = response['access_token']
+            self.tokens[resource] = (value,now+max(0,int(response['expires_in'])-120))
+            return value
+
+    def steam(self, grant, ticket):
+        if not re.fullmatch(r'(?:[0-9a-fA-F]{2}){1,2560}',ticket):
+            return False
+        def call(method, **fields):
+            fields['key'] = self.config['STEAM_PUBLISHER_KEY']
+            return self.send(STEAM+method+'/?'+urlencode(fields))
+        auth = call('ISteamUserAuth/AuthenticateUserTicket/v1',appid=grant['app'],
+                    identity='sonomotion-dlc',ticket=ticket)['response']
+        params = auth.get('params',{})
+        user = params.get('steamid','')
+        if params.get('result')!='OK' or not re.fullmatch('[0-9]{1,20}',user):
+            return False
+        for app in (grant['app'],grant['product']):
+            reply = call('ISteamUser/CheckAppOwnership/v4',steamid=user,appid=app)
+            if reply['appownership']['ownsapp'] is not True:
+                return False
+        return True
+
+    def microsoft(self, grant, proof):
+        query = dict(beneficiaries=[dict(identityType='b2b',identityValue=proof,
+                    localTicketReference='sono')],validityType='Valid',
+                    productTypes=['Durable'],maxPageSize=100)
+        for _ in range(10):
+            data = self.send(COLLECTIONS,body=query,token=self.token(AUDIENCE))
+            if any(item.get('status')=='Active' and item.get('productId')==grant['product']
+                   for item in data.get('items',[])):
+                return True
+            if not data.get('continuationToken'):
+                return False
+            query['continuationToken'] = data['continuationToken']
+        return False
+
+    def authorize(self, path, data):
+        grant = self.rights.get(data.get('keyId'))
+        if not grant or grant['channel']!=data.get('channel'):
+            raise PermissionError()
+        if path=='/v1/collections-token' and grant['channel']=='Microsoft':
+            return {'token':self.token(CLIENT_AUDIENCE)}
+        proof = data.get('proof')
+        if path!='/v1/grant' or not isinstance(proof,str) or not proof:
+            raise PermissionError()
+        verify = self.steam if grant['channel']=='Steam' else self.microsoft
+        if not verify(grant,proof):
+            raise PermissionError()
+        return {'key':grant['key']}
+
+    def allowed(self, address):
+        with self.lock:
+            minute = int(time.monotonic()/60)
+            if self.attempts.get(None)!=minute:
+                self.attempts = {None:minute}
+            if len(self.attempts)>10000 and address not in self.attempts:
+                return False
+            self.attempts[address] = self.attempts.get(address,0)+1
+            return self.attempts[address]<=120
+
+    def __call__(self, env, start):
+        status, result = '400 Bad Request', {}
+        try:
+            size = int(env.get('CONTENT_LENGTH') or 0)
+            if env.get('wsgi.url_scheme')!='https' or env.get('REQUEST_METHOD')!='POST':
+                status = '403 Forbidden'
+            elif not self.allowed(env.get('REMOTE_ADDR') or 'local'):
+                status = '429 Too Many Requests'
+            elif 0 < size <= 32768 and env.get('CONTENT_TYPE','').split(';')[0]=='application/json':
+                data = json.loads(env['wsgi.input'].read(size))
+                if isinstance(data,dict):
+                    result = self.authorize(env['PATH_INFO'],data)
+                    status = '200 OK'
+        except PermissionError:
+            status = '403 Forbidden'
+        except Exception:
+            # Never return provider URLs, tokens, keys or raw exception messages.
+            status = '503 Service Unavailable'
+        start(status,[('Content-Type','application/json'),('Cache-Control','no-store')])
+        return [json.dumps(result).encode()]
+
+
+def create_app():
+    rights = {}
+    for name in os.environ['SONO_RIGHTS_FILES'].split(os.pathsep):
+        records = json.loads(Path(name).read_text(encoding='utf-8'))
+        if records.keys() & rights.keys():
+            raise ValueError('Duplicate key identifier')
+        rights.update(records)
+    return Licenses(rights,os.environ)

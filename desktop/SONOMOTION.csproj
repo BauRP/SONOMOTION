@@ -26,6 +26,8 @@
     <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.22621.2428" />
   </ItemGroup>
   <ItemGroup Condition="'$(StoreChannel)' != ''">
+    <Reference Include="System.Security" />
+    <Reference Include="System.Net.Http" />
     <EmbeddedResource Include="$(StoreCatalog)" LogicalName="Sono.Store.json" />
   </ItemGroup>
   <Target Name="ValidateStore" BeforeTargets="PrepareForBuild" Condition="'$(StoreChannel)' != ''">

@@ -28,7 +28,9 @@ def test_stage():
     shutil.copytree(ROOT/'tests',STAGE/'tests',ignore=shutil.ignore_patterns('__pycache__'))
     (STAGE/'stores').mkdir()
     shutil.copyfile(ROOT/'stores/prepare.py',STAGE/'stores/prepare.py')
-    for name in ('test_store_packs.py','test_stock_presets.py'):
+    for name in ('seal.py','license_service.py'):
+        shutil.copyfile(ROOT/'stores'/name,STAGE/'stores'/name)
+    for name in ('test_store_packs.py','test_content_access.py','test_stock_presets.py'):
         subprocess.run([sys.executable, 'tests/'+name],cwd=STAGE,check=True,timeout=90)
     if sys.platform != 'win32':
         for name in ('test_export_integrity.py','test_streaming.py'):

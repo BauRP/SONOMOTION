@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import protected_content
 
 SLUG = r'[a-z][a-z0-9_]{0,23}'
 
@@ -34,11 +35,37 @@ def decode(line):
                 or not isinstance(pack['files'], dict) or not pack['files']):
             raise ValueError('Invalid pack')
         seen.add(slug)
+        if pack.get('keyId'):
+            if not re.fullmatch('[0-9a-f]{64}',pack['keyId']):
+                raise ValueError('Invalid license ID')
+            if pack['owned'] and pack.get('key'):
+                secret = base64.b64decode(pack['key'],validate=True)
+                if len(secret)!=32 or protected_content.key_id(secret)!=pack['keyId']:
+                    raise ValueError('Wrong pack key')
+                pack['_secret'] = secret
+            else:
+                pack.pop('_secret',None)
+        pack.pop('key',None)
         for pid, checksum in pack['files'].items():
             validate_id(slug, pid)
             if not re.fullmatch('[0-9a-f]{64}', checksum):
                 raise ValueError('Invalid hash')
     return snapshot
+
+
+def contents(pack, source, pid):
+    if pack.get('keyId'):
+        return protected_content.Archive(source,pack['_secret'],pid)
+    return source
+
+
+def asset_source(snapshot, source, pid):
+    if not pid.startswith('dlc-'):
+        return source
+    for pack in snapshot['packs']:
+        if pack['owned'] and pid in pack['files']:
+            return contents(pack,source,pid)
+    raise ValueError('No active purchase')
 
 
 def verified(pack, cache, read, identity):
@@ -70,7 +97,7 @@ def verified(pack, cache, read, identity):
             if digest(source) != checksum:
                 raise ValueError('Invalid pack hash')
             source.seek(0)
-            manifest = read(source, check_resources=True)
+            manifest = read(contents(pack,source,pid), check_resources=True)
             if (manifest['id'] != pid or stamp != identity(path.stat())
                     or handle != identity(os.fstat(source.fileno()))):
                 raise ValueError('Invalid pack file')
@@ -88,7 +115,9 @@ def collect(snapshot, cache, read, identity):
         status = 'available'
         if pack['owned']:
             status = 'download'
-            if pack.get('root'):
+            if pack.get('root') and pack.get('keyId') and '_secret' not in pack:
+                status = 'activation'
+            elif pack.get('root'):
                 try:
                     entries = verified(pack, cache, read, identity)
                 except FileNotFoundError:

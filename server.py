@@ -1313,7 +1313,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with p.open('rb') as source:
                     if preset_identity(p.stat())!=identity or preset_identity(os.fstat(source.fileno()))!=handle_identity:
                         return self.send(409,{'error':'Пресет изменился. Обновите каталог.'})
-                    with zipfile.ZipFile(source) as z: return self.send_asset(z,asset)
+                    with PRESET_LOCK:
+                        if pid.startswith('dlc-') and PRESET_CACHE.get(p) is not entry:
+                            return self.send(409,{'error':'Обновите каталог'})
+                        archive=store_packs.asset_source(STORE_SNAPSHOT,source,pid)
+                    with archive, zipfile.ZipFile(archive) as z: return self.send_asset(z,asset)
             name=path.lstrip('/') or 'index.html'
             if name not in STATIC_TYPES: return self.send(404,{'error':'Не найдено'})
             # Source checkout can run without build-time Pillow; the installed

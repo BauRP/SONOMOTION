@@ -33,7 +33,7 @@ def inventory(root, channel):
 def check_addons(folder, catalog):
     for pack in catalog['packs']:
         root = folder/pack['id']/'packs'/pack['id']
-        check_release(root)
+        check_release(root, encrypted=bool(pack.get("keyId")))
         actual = {p.stem: fingerprint(p) for p in root.glob('*.mvpreset')}
         if not actual or actual != pack['files']:
             raise ValueError('Content changed after preparation: ' + pack['id'])
@@ -51,6 +51,21 @@ def seal(stage, key):
     work = stage/'private'
     catalog = json.loads((work/'catalog.json').read_text(encoding='utf-8'))
     check_addons(stage/'addons', catalog)
+    if catalog.get('licenseService'):
+        from protected_content import Archive, key_id
+        import zipfile
+        rights = json.loads((work/'rights.json').read_text())
+        for pack in catalog['packs']:
+            grant = rights[pack['keyId']]
+            key_bytes = base64.b64decode(grant['key'], validate=True)
+            if (key_id(key_bytes) != pack['keyId'] or grant['product'] != pack['product']
+                    or grant['channel'] != catalog['channel'] or grant['app'] != catalog['app']):
+                raise ValueError('Mismatched license record')
+            for pid in pack['files']:
+                path = stage/'addons'/pack['id']/'packs'/pack['id']/(pid+'.mvpreset')
+                with path.open('rb') as raw, Archive(raw,key_bytes,pid) as source, zipfile.ZipFile(source) as archive:
+                    if archive.testzip() is not None or json.loads(archive.read('manifest.json'))['id'] != pid:
+                        raise ValueError('Encrypted content failed validation')
     catalog['runtime'] = inventory(stage/'main', catalog['channel'])
     catalog['format'] = 'SonoMotion.catalog.v1'
     payload = json.dumps(catalog, ensure_ascii=False, separators=(',', ':')).encode('utf-8')

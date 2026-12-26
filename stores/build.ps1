@@ -33,7 +33,7 @@ if ($LASTEXITCODE) { throw 'Catalog preparation failed' }
 $stage = (Resolve-Path -LiteralPath $Destination).Path
 $work = Join-Path $stage 'private'
 $main = Join-Path $stage 'main'
-New-Item -ItemType Directory -Path $work | Out-Null
+New-Item -ItemType Directory -Path $work -Force | Out-Null
 Copy-Item -LiteralPath $Base -Destination $main -Recurse
 Move-Item -LiteralPath "$main/PACKAGE-INVENTORY.json" -Destination "$work/base-inventory.json"
 Move-Item -LiteralPath "$stage/catalog.json" -Destination "$work/catalog.json"

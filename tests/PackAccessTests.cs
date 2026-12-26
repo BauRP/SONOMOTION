@@ -1,0 +1,38 @@
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using SonomotionDesktop;
+
+class PackAccessTests
+{
+    static void Main()
+    {
+        var key = new byte[32];
+        using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(key);
+        string id;
+        using (var sha = SHA256.Create())
+            id = BitConverter.ToString(sha.ComputeHash(key)).Replace("-","").ToLowerInvariant();
+        const string url = "https://example.invalid";
+        var owner = new PackAccess(url,"Steam",id,"a");
+        try
+        {
+            owner.Remember(key);
+            var restart = new PackAccess(url,"Steam",id,"a");
+            if (restart.Cached()!=Convert.ToBase64String(key)) throw new Exception("Offline read");
+            if (new PackAccess(url,"Steam",id,"b").Cached()!=null) throw new Exception("Other user");
+            if (new PackAccess(url,"Microsoft",id,"a").Cached()!=null) throw new Exception("Other store");
+            try { owner.Remember(new byte[32]); throw new Exception("Wrong key accepted"); }
+            catch (InvalidDataException) { }
+            bool called = false;
+            string restored = restart.Resolve(false, token => {
+                called = true;
+                return System.Threading.Tasks.Task.FromResult("");
+            }).GetAwaiter().GetResult();
+            if (called || restored!=restart.Cached()) throw new Exception("Offline hit network");
+            owner.Forget();
+            if (restart.Cached()!=null) throw new Exception("Revocation");
+        }
+        finally { owner.Forget(); }
+        Console.WriteLine("DPAPI restart, separation and revocation PASS");
+    }
+}
