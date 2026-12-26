@@ -19,8 +19,8 @@ namespace SonomotionDesktop
             if (Array.IndexOf(args, "--verify-store-files") >= 0)
             {
                 try { StoreIntegrity.Read(); return 0; }
-                catch (InvalidDataException) { return 23; }
-                catch (Exception) { return 24; }
+                catch (InvalidDataException ex) { Program.WriteSmokeError(ex.ToString()); return 23; }
+                catch (Exception ex) { Program.WriteSmokeError(ex.ToString()); return 24; }
             }
 #endif
             bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;

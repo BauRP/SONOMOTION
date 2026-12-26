@@ -1,6 +1,7 @@
 """Windows-only cross-language test. No Steam DLL or Store account is invoked."""
 from pathlib import Path
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -28,9 +29,13 @@ def verify(channel, stage, key):
     import shutil
     shutil.copytree(work/'out',root,dirs_exist_ok=True)
     cmd = [str(root/'SONOMOTION.exe'),'--verify-store-files']
-    subprocess.run(cmd,check=True,timeout=25)
+    log = work/'diagnostic.txt'
+    env = dict(os.environ, SONOMOTION_SMOKE_LOG=str(log))
+    if subprocess.run(cmd,env=env,timeout=25).returncode:
+        raise AssertionError(log.read_text(encoding='utf-8') if log.exists() else 'Verification failed')
     (root/'_internal/web/engine.js').write_bytes(b'tampered')
-    if subprocess.run(cmd,timeout=25).returncode != 23:
+    if (subprocess.run(cmd,env=env,timeout=25).returncode != 23 or
+            '_internal/web/engine.js' not in log.read_text(encoding='utf-8')):
         raise AssertionError('Expected rejection of changed engine')
     print(channel,'verified catalog and rejected tampering')
 
@@ -38,5 +43,11 @@ def verify(channel, stage, key):
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
         key = rsa.generate_private_key(public_exponent=65537,key_size=3072)
+        failures = []
         for channel in ['Steam','Microsoft']:
-            verify(channel,Path(tmp)/channel,key)
+            try:
+                verify(channel,Path(tmp)/channel,key)
+            except Exception as exc:
+                failures.append((channel, str(exc)))
+        if failures:
+            raise AssertionError(failures)

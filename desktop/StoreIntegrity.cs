@@ -41,13 +41,15 @@ namespace SonomotionDesktop
                 !catalog.runtime.ContainsKey("_internal/web/app.js") ||
                 !catalog.runtime.ContainsKey("_internal/web/engine.js"))
                 throw new InvalidDataException("Неполный каталог SONOMOTION.");
-            string root = AppDomain.CurrentDomain.BaseDirectory;
+            // Windows can launch from an 8.3 alias even when GetFullPath expands it.
+            string root = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory)
+                .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             using (var sha = SHA256.Create())
             {
                 foreach (var item in catalog.runtime)
                 {
                     string path = Path.GetFullPath(Path.Combine(root, item.Key));
-                    if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ||
+                    if (Path.IsPathRooted(item.Key) || !path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ||
                         (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                         throw new InvalidDataException("Недопустимый путь компонента SONOMOTION.");
                     using (var stream = File.OpenRead(path))
