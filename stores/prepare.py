@@ -9,6 +9,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -56,6 +57,10 @@ def prepare(channel, config, source, destination, *, production=False):
         if (endpoint.scheme != 'https' or not endpoint.hostname or endpoint.username is not None
                 or endpoint.query or endpoint.fragment or endpoint.path not in ('','/')):
             raise ValueError('A trusted HTTPS licenseService origin is required for paid packs')
+        generation = config.get('releaseNumber', time.time_ns()//1_000_000)
+        if type(generation) is not int or not 0 < generation < 2**63:
+            raise ValueError('Expected a positive release number')
+        catalog['releaseNumber'] = generation
         catalog['licenseService'] = service.rstrip('/')
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:

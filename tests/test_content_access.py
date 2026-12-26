@@ -131,6 +131,7 @@ class AccessTests(unittest.TestCase):
         signed = base64.b64decode(envelope['payload']).decode()
         self.assertNotIn(self.key,signed)
         self.assertIn(self.id,signed)
+        self.assertEqual(json.loads(signed)['releaseNumber'],self.catalog['releaseNumber'])
 
     def test_steam_service(self):
         calls = []

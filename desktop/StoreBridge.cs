@@ -32,6 +32,7 @@ namespace SonomotionDesktop
         [System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]
         public class Catalog
         {
+            public long releaseNumber { get; set; }
             public string licenseService { get; set; }
             public string format { get; set; }
             public Dictionary<string,string> runtime { get; set; }
@@ -105,6 +106,9 @@ namespace SonomotionDesktop
             var requested = catalog.packs.SingleOrDefault(p =>
                 message == "store:buy:" + p.id || message == "store:install:" + p.id);
             if (requested == null && message != "store:refresh" && message != "store:restore") throw new ArgumentException();
+            if (!String.IsNullOrEmpty(catalog.licenseService))
+                ReleaseFloor.Accept(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SONOMOTION","Licenses"),catalog.channel,catalog.app,catalog.releaseNumber);
             var entries = new List<object>();
 #if STORE_STEAM
             if (Ownership(uint.Parse(catalog.app)) != 1) throw new InvalidOperationException();

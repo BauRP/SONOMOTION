@@ -14,3 +14,14 @@ tests/preview.png
 /desktop/sonomotion.ico
 
 /web/fonts/
+
+# Issuer credentials and local Windows test outputs
+rights.json
+*.pfx
+*.p12
+*.key
+*.pem
+.env
+.env.*
+tests/pack_access/bin/
+tests/pack_access/obj/

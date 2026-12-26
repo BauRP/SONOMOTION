@@ -103,10 +103,9 @@ jobs:
       - name: Verify encrypted Windows key cache
         shell: pwsh
         run: |
-          $program = Join-Path $env:RUNNER_TEMP 'PackAccessTests.exe'
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /define:STORE_STEAM /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.Extensions.dll "/out:$program" desktop/PackAccess.cs tests/PackAccessTests.cs
+          dotnet build tests/pack_access/CacheTests.csproj -c Release -o "$env:RUNNER_TEMP/pack-cache-test"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $program
+          & "$env:RUNNER_TEMP/pack-cache-test/CacheTests.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - run: python tests/test_store_host.py
   review_scope:

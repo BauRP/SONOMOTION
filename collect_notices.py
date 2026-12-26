@@ -53,7 +53,7 @@ def collect(destination, candidate=False):
     destination=pathlib.Path(destination)
     destination.mkdir(parents=True,exist_ok=True)
     records=[]
-    for name in ('pyinstaller','pyinstaller-hooks-contrib','imageio-ffmpeg','altgraph','packaging','pefile','pywin32-ctypes','setuptools'):
+    for name in ('pyinstaller','pyinstaller-hooks-contrib','imageio-ffmpeg','altgraph','packaging','pefile','pywin32-ctypes','setuptools','cryptography','cffi','pycparser','cython'):
         try: dist=metadata.distribution(name)
         except metadata.PackageNotFoundError:
             if name in required:

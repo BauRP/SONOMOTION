@@ -33,6 +33,19 @@ class PackAccessTests
             if (restart.Cached()!=null) throw new Exception("Revocation");
         }
         finally { owner.Forget(); }
+        string work = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            ReleaseFloor.Accept(work,"Steam","example",10);
+            ReleaseFloor.Accept(work,"Steam","example",11);
+            ReleaseFloor.Accept(work,"Steam","example",11);
+            ReleaseFloor.Accept(work,"Microsoft","example",9);
+            try { ReleaseFloor.Accept(work,"Steam","example",10); throw new Exception("Downgrade accepted"); }
+            catch (InvalidDataException) { }
+            ReleaseFloor.Accept(work,"Steam","example",12);
+        }
+        finally { if (Directory.Exists(work)) Directory.Delete(work,true); }
+        Console.WriteLine("Signed release ordering and store separation PASS");
         Console.WriteLine("DPAPI restart, separation and revocation PASS");
     }
 }
