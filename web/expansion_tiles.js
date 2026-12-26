@@ -2293,10 +2293,10 @@ export const TILE_BOUNDS=Object.freeze({
  "79-retro-mountains": {
   "atlas": [
    [
-    43,
-    42,
-    334,
-    335
+    0,
+    0,
+    900,
+    900
    ]
   ]
  },
