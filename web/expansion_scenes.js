@@ -13,7 +13,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['69-pigment-tide','pigmentTide','characters','69 · Прилив красок','69 · Pigment tide','69 · Бояу толқыны',['bg','floor','atlas','torso','brush']],
  ['70-smoke-circle','smokeCircle','abstract','70 · Дымовой резонанс','70 · Smoke resonance','70 · Түтін жаңғырығы',['bg','fx','atlas','jets']],
  ['71-palm-sunset','palmSunset','retro','71 · Пальмовый ретро-закат','71 · Palm retro sunset','71 · Пальмалы ретро күнбатуы',['bg','floor','atlas','sun','city','beams']],
- ['72-neon-piano','neonPiano','tech','72 · Неоновая симфония','72 · Neon symphony','72 · Неон симфониясы',['bg','keys','atlas','logo']],
+ ['72-neon-piano','neonPiano','tech','72 · Неоновая симфония','72 · Neon symphony','72 · Неон симфониясы',['bg','keys','atlas','logo','pipes']],
  ['73-ink-dragon','inkDragon','japan','73 · Дракон тушью','73 · Ink dragon','73 · Сиялы айдаһар',['bg','atlas','logo']],
  ['74-desert-resonance','desertResonance','fantasy','74 · Резонанс пустыни','74 · Desert resonance','74 · Шөл жаңғырығы',['bg','atlas','logo']],
  ['75-cellular-wave','cellularWave','abstract','75 · Переливы клеток','75 · Cellular wave','75 · Жасуша толқыны',['bg','atlas','logo']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -638,15 +638,56 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   ripples(c,w,h,t,.712,'#ff85cd',.34);break;}
  case 'neonPiano':{
-  // Independently pressing keys; perspective is retained from the generated key sprites.
-  // Route both editable fields through the shared caption pipeline (font, opacity,
-  // position, scale and bounded text). Only absent values get poster defaults.
-  styledCaption(c,m,'title',{x:w*.5,y:h*.12,w:w*.86,h:h*.084,size:Math.round(u*.065),safeInk:true},[{color:'#f4fbff',font:'sans-serif',weight:'600'}],m.title??'AI Symphony');
-  styledCaption(c,m,'artist',{x:w*.5,y:h*.18,w:w*.80,h:h*.036,size:Math.round(u*.029),safeInk:true},[{color:'#f4fbff',font:'sans-serif',weight:'400'}],m.artist??'Cinematic');
-  const cx=w*.50,cy=h*.71;D('atlas',0,cx,cy,w*.98,u*.48,0,1);
-  const n=20,left=w*.075,dx=w*.85/n,kH=u*.25;c.save();c.translate(w*.50,cy);c.transform(1,-.13,.25,1,0,0);c.translate(-w*.50,-cy);const baseGrad=c.createLinearGradient(0,cy-u*.12,0,cy+u*.18);baseGrad.addColorStop(0,'#26394e');baseGrad.addColorStop(.45,'#1b1c35');baseGrad.addColorStop(1,'#090916');c.fillStyle=baseGrad;c.beginPath();c.roundRect(left-u*.02,cy-u*.14,dx*n+u*.04,u*.31,u*.016);c.fill();for(let i=0;i<n;i++){const f=i/(n-1),x=left+(i+.5)*dx,y=cy+u*.075*(.5-f),v=L[Math.floor(f*63)],press=u*.018*smooth(.20,.87,v);D('keys',i%10,x,y+press,dx*.98,kH,0,1,.5,.5,false,true);if(v>.06)glow(c,x,y+u*.06,dx*1.7,i%2?'#e84eff70':'#58ecff70',v*.68);}
-  for(let i=0;i<n-1;i++){if([2,6].includes(i%7))continue;const f=i/(n-1),x=left+(i+1)*dx,y=cy-u*.06+u*.075*(.5-f),v=L[Math.floor(f*63)],press=u*.015*smooth(.18,.8,v);D('keys',10+i%10,x,y+press,dx*.67,kH*.65,0,1,.5,.5,false,true);}c.restore();
-  straight(c,L,w*.06,w*.94,h*.59,u*.22,'#92efff',wd,f=>u*.07*(.5-f));for(let j=0;j<22;j++){const p=frac(seed(j+45)+t*(.095+.07*seed(j))),a=smooth(0,.08,p)*(1-smooth(.78,1,p)),sz=u*(.035+.054*seed(j+68));D('atlas',3+j%3,w*(.09+.82*seed(j+7))+wind(t,j)*u*.04,h*(.56-.65*p),sz,sz,wind(t,j)*.3,a*(.25+.75*L[(j*7)%64]));}break;}
+  const n=20,dx=w*1.065/n,depth=u*.26,skew=narrow?.46:.85;
+  const left=-w*.128,cy=h*(narrow?.58:.526),slope=(narrow?.205:.326)*h/w;
+  const tint=f=>f<.39?'#00ddff':f<.57?'#6178ff':f<.77?'#f75bfa':'#ff7ab4';
+  const keyY=px=>cy+(w*.5-px)*slope;
+  // Pivot each key at the back rail. The front face moves farther than the hinge.
+  const key=(i,black)=>{
+   const f=(i+(black?1:.5))/n,k=Math.floor(i*64/n);
+   const v=black?L[k+1]:Math.max(L[k],L[Math.floor((i+1)*64/n)-1]);
+   const px=left+dx*(i+(black?1:.5)),py=keyY(px)-(black?u*.031:0);
+   const sy=black?.597:1,press=u*(black?.024:.035)*smooth(.36,.86,v);
+   const length=depth*sy,width=dx*(black?.648:1.065),col=tint(f);
+   c.save();c.translate(px,py);c.transform(1,-slope,skew,1+press/length,0,0);
+   const cap=(black?10:0)+i%10;
+   c.fillStyle=black?'#030521':'#111332';
+   c.fillRect(-width*.5,0,width,length);
+   D('keys',cap,0,0,width,length,0,1,.5,0,false,true);
+   const edge=c.createLinearGradient(0,0,0,length);
+   edge.addColorStop(0,col);edge.addColorStop(.49,black?'#00001300':col+'18');edge.addColorStop(1,col);
+   c.fillStyle=edge;c.globalAlpha=.28+.62*v;c.fillRect(-width*.46,0,width*.92,length);
+   c.restore();
+   const endX=px+length*skew,endY=py+length+press;
+   c.save();c.translate(endX,endY);c.transform(1,-slope,0,1,0,0);
+   const thick=u*(black?.021:.069);
+   const g=c.createLinearGradient(0,0,0,thick);g.addColorStop(0,col);g.addColorStop(.13,black?'#06092e':'#475382');g.addColorStop(1,'#040317');
+   c.fillStyle=g;c.fillRect(-width*.5,-1,width,thick+1);
+   c.globalAlpha=.31+.59*v;c.fillStyle=col;c.fillRect(width*.454,0,width*.04,thick);c.restore();
+   glow(c,endX,endY,dx*1.38,col,v*(black?.26:.54));
+  };
+  for(let i=0;i<n;i++)key(i,false);
+  for(let i=0;i<n-1;i++)if(i%7!==2&&i%7!==6)key(i,true);
+  for(let j=0;j<64;j++){
+   const f=j/63,px=w*(.005+.946*f),py=keyY(px),lv=L[j],col=tint(f);
+   const length=u*(.012+lv*(.069+.172*seed(j+8)));
+   D('pipes',Math.round(9*f),px,py,w*.0179,length,0,1,.5,.97,false,true);
+   glow(c,px,py,w*.044,col,.15+.45*lv);
+  }
+  for(let j=0;j<28;j++){
+   const f=(j+.28+.45*seed(j+44))/28,p=frac(seed(j+45)+t*(.098+.087*seed(j)));
+   const x=w*(.035+.906*f)+u*.033*wind(t,j),y=lerp(keyY(x),-u*.065,p);
+   const size=u*(.056+.096*seed(j+68)),v=L[Math.floor(63*f)];
+   const clearance=1-(1-smooth(.12*h,.29*h,y))*(1-smooth(w*.485,w*.618,x));
+   const fade=clearance*smooth(0,.091,p)*(1-smooth(.85,1,p));
+   D('atlas',j%6,x,y,size,size,.38*wind(t,j),fade*(.45+.55*v));
+  }
+  const logoSize=u*.115;
+  D('logo',0,w*.047,h*.061,logoSize,logoSize,0,1,0,0);
+  const tx=w*.05+logoSize+u*.032;
+  styledCaption(c,m,'title',{x:tx+w*.134,y:h*.061+u*.032,w:w*.268,h:u*.081,size:Math.round(u*.062),safeInk:true},[{color:'#f4fbff',font:'sans-serif',weight:'600'}],m.title??'AI Symphony');
+  styledCaption(c,m,'artist',{x:tx+w*.134,y:h*.061+u*.098,w:w*.268,h:u*.051,size:Math.round(u*.039),safeInk:true},[{color:'#d1e5ff',font:'sans-serif',weight:'400'}],m.artist??'Cinematic');
+  break;}
  case 'inkDragon':{
   // Separate animated head and anchored ink body with flexible strip deformation.
   const x=w*.49,y=h*.52,mw=Math.min(w*.84,u*1.35),mh=u*.76;softWarp(c,im,id,'atlas',0,x,y,mw,mh,t,u*.021,2,1);const [bw,bh]=getFit(im,id,'atlas',0,mw,mh);
@@ -698,7 +739,7 @@ export function createExpansionRenderers({styledCaption}={}){
   ring(c,x,y,r*1.20,'#2b637d',u*.002,.65,PI*1.07,PI*1.93);glow(c,x,y-r*.52,r*1.1,'#2a9edc2a',.38+.45*bass);D('atlas',0,x,h*(narrow?.85:.92),Math.min(w*.90,u*1.15),u*.87,wind(t,1)*.019,1,.5,.30);break;}
  case 'vinylSpectrum':c.fillStyle='#000000c0';c.fillRect(0,0,w,h);turntable(c,im,id,w,h,t,L,bass,true);break;
  }
- if(e.parts.includes('logo'))logo(c,A('logo'),w,h,u);
+ if(e.scene!=='neonPiano'&&e.parts.includes('logo'))logo(c,A('logo'),w,h,u);
  vignette(c,w,h);
  }]));
 }

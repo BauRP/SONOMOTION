@@ -116,7 +116,7 @@ COLLECTION_ASSETS = {
     'pigmentTide': ['69-pigment-tide-bg.webp', '69-pigment-tide-floor.webp', '69-pigment-tide-atlas.webp', '69-pigment-tide-torso.webp', '69-pigment-tide-brush.webp', '69-pigment-tide-poster.webp'],
     'smokeCircle': ['70-smoke-circle-bg.webp', '70-smoke-circle-fx.webp', '70-smoke-circle-atlas.webp', '70-smoke-circle-jets.webp', '70-smoke-circle-poster.webp'],
     'palmSunset': ['71-palm-sunset-bg.webp', '71-palm-sunset-floor.webp', '71-palm-sunset-atlas.webp', '71-palm-sunset-sun.webp', '71-palm-sunset-city.webp', '71-palm-sunset-beams.webp', '71-palm-sunset-poster.webp'],
-    'neonPiano': ['72-neon-piano-bg.webp', '72-neon-piano-keys.webp', '72-neon-piano-atlas.webp', '72-neon-piano-logo.webp', '72-neon-piano-poster.webp'],
+    'neonPiano': ['72-neon-piano-bg.webp', '72-neon-piano-keys.webp', '72-neon-piano-atlas.webp', '72-neon-piano-logo.webp', '72-neon-piano-pipes.webp', '72-neon-piano-poster.webp'],
     'inkDragon': ['73-ink-dragon-bg.webp', '73-ink-dragon-atlas.webp', '73-ink-dragon-logo.webp', '73-ink-dragon-poster.webp'],
     'desertResonance': ['74-desert-resonance-bg.webp', '74-desert-resonance-atlas.webp', '74-desert-resonance-logo.webp', '74-desert-resonance-poster.webp'],
     'cellularWave': ['75-cellular-wave-bg.webp', '75-cellular-wave-atlas.webp', '75-cellular-wave-logo.webp', '75-cellular-wave-poster.webp'],

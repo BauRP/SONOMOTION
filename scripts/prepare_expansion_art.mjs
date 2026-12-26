@@ -70,6 +70,7 @@ for(let n=0;n<EXPANSION_SCENES.length;n++){
  if(e.scene==='pigmentTide'){await import('./prepare_pigment.mjs');continue;}
  if(e.scene==='smokeCircle'){await import('./prepare_smoke.mjs');continue;}
  if(e.scene==='palmSunset'){await import('./prepare_palm.mjs');continue;}
+ if(e.scene==='neonPiano'){await import('./prepare_piano.mjs');continue;}
  bounds[id]={};
  await(await cut('bg'+(1+Math.floor(n/4)),n%4,3)).resize(1120,630,{fit:'cover'}).webp({quality:90,effort:5}).toFile(resolve(web,id+'-bg.webp'));
  if(e.parts.includes('floor'))await(await cut('floor',floors[62+n],3)).resize(920,420,{fit:'cover'}).webp({quality:87,effort:4}).toFile(resolve(web,id+'-floor.webp'));
