@@ -335,12 +335,28 @@ export function createVioletTreeRenderer({stageCanvas}){
   if(!scene||scene.height!==sh||scene.width!==sw)scene=layer(c,sw,sh);
   const q=scene.getContext('2d');q.setTransform(sw/w,0,0,sh/h,0,0);q.clearRect(0,0,w,h);q.drawImage(art.sky,0,0,w,ground);
   const a=violetTreeBands(s),bw=w/128,maxH=Math.min(treeH*.40,h*.28),barGround=ground-treeH*18/H;
+  const core=images?.['violet-tree-core.webp'],arms=images?.['violet-tree-arms.webp'],neural=core&&arms;
+  if(neural){
+   const horizon=ground-treeH*.076,ink=q.createLinearGradient(0,0,w,0);
+   for(const [x,color] of [[0,'#357aff'],[.2,'#00eaff'],[.51,'#a45aff'],[.75,'#ff47f5'],[1,'#ab48ff']])ink.addColorStop(x,color);
+   q.save();q.globalCompositeOperation='lighter';q.fillStyle=ink;q.fillRect(0,horizon,w,1);
+   for(let i=0;i<128;i++){
+    const f=(i+.5)/128,x=f*w,v=a[i],shape=.14+.78*Math.sin(2*Math.PI*f)**2;
+    const len=treeH*(.004+.176*v*shape*(.26+.74*Math.sin(i*37)**2));
+    q.globalAlpha=.045+.115*v;q.fillStyle=ink;q.fillRect(x-bw,horizon-len,bw*2,1.32*len);
+    q.globalAlpha=.91;q.fillRect(x-bw*.24,horizon-len,bw*.48,len*1.33);
+    q.fillStyle='#f0ffff';q.globalAlpha=.85;q.fillRect(x-bw*.1,horizon-len,bw*.2,len*1.23);
+    q.beginPath();q.arc(x,horizon-len,bw*(.11+.21*v),0,TAU);q.fill();
+   }
+   q.restore();
+  }else{
   q.save();q.globalCompositeOperation='screen';q.fillStyle='#d6a3ec';q.globalAlpha=.55;q.fillRect(0,barGround-1,w,1);
   for(let i=0;i<128;i++){const x=(i+.5)*bw,bar=violetTreeBarStyle(a[i],BAR_SHAPE[i],maxH);if(bar.haloAlpha>.006){q.globalAlpha=bar.haloAlpha;q.drawImage(art.bars,x-bw*bar.haloWidth/2,barGround-bar.height,bw*bar.haloWidth,bar.height);}q.globalAlpha=bar.alpha;q.drawImage(art.bars,x-bw*.43,barGround-bar.height,bw*.86,bar.height);}q.restore();
+  }
   const strength=C(Math.max(s.bass||0,s.beat||0,s.onset||0)),events=s.violetTreeEvents??(strength>.15?[{age:.16,strength},{age:.64,strength:strength*.7}]:[]);let treeFrame;
   const generatedImage=violetTreeArtAsset(images),rootImage=violetTreeRootAsset(images),gen=generatedImage?generatedTree(c,generatedImage,rootImage):null;
   if(!gen){legacyTree(c);treeFrame=art.rest;}
-  if(gen){treeFrame=gen.rest;if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(gen.rest,0,0);generatedGlow(gen.mask,events,s);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();paintRootTexture(g,gen.root,events);paintGeneratedPetals(g,gen,events,s);}}
+  if(gen){treeFrame=gen.rest;if(!neural&&(events.length||C(s.high)>.02)){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(gen.rest,0,0);generatedGlow(gen.mask,events,s);g.save();g.globalCompositeOperation='screen';g.drawImage(crownLight,0,0);g.restore();paintRootTexture(g,gen.root,events);paintGeneratedPetals(g,gen,events,s);}}
   else if(events.length||C(s.high)>.02){treeFrame=lit;const g=lit.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(art.bark,0,0);
   const bins=events.length?violetTreeLightGroups(events,s.mid):[];
   if(events.length){g.save();g.globalCompositeOperation='screen';g.lineCap='round';
@@ -359,8 +375,51 @@ export function createVioletTreeRenderer({stageCanvas}){
   const poses=(gen?GENERATED_LEAF_ORDER:LEAF_ORDER).map(p=>violetTreeLeafPose(p.i,t,!!gen,gen?.anchors));
   for(const p of poses)if(p.depth<.37)drawLeaf(p);
   const sx=sw/w,sy=sh/h;
+  if(neural)q.globalAlpha=.023;
   for(let i=0;i<28;i++){const p=violetTreeSwayStrip(i,28,t,treeW,treeH,top);q.setTransform(sx,0,sx*p.shear,sy,sx*(p.offset-p.shear*p.dy),0);q.drawImage(treeFrame,0,p.y,W,p.sourceH,left,p.dy,treeW,p.height+.35);}
   q.setTransform(sx,0,0,sy,0,0);
+  q.globalAlpha=1;
+  if(neural){
+   q.save();q.translate(left,top);q.scale(treeW/W,treeH/H);
+   q.globalCompositeOperation='lighter';
+   const light=(x,y,r,color,a)=>{q.globalAlpha=a;q.fillStyle=rad(q,x,y,r,color,'#00000000');q.fillRect(x-r,y-r,2*r,2*r);};
+   light(290,290,300,'#006aff',.2+.14*C(s.mid));light(623,273,300,'#c014fc',.17+.14*C(s.high));
+   for(let i=0;i<6;i++){
+    const side=i%2?1:-1,row=i>>1,angle=[.27,-.19,-.36][row]+.045*Math.sin(t*(.7+.11*i)+i*3)+.017*Math.sin(t*1.7+i);
+    const len=[290,257,245][row],ht=[145,149,143][row],v=C(s.bands?.[5+i*10]);
+    q.save();q.translate(450+side*[124,118,0][row],[260,266,232][row]);
+    q.scale(side,1);q.rotate(angle);
+    const draw=()=>q.drawImage(arms,(i%2)*720,row*400,720,400,-16,-ht*.78,len,ht);
+    q.globalAlpha=.98;draw();
+    q.globalAlpha=.17+.37*v+.18*C(s.high);draw();
+    for(let j=0;j<16;j++){
+     const k=i*16+j,f=.22+.71*(.5+.5*Math.sin(k*53.13)),px=f*len,py=-ht*(.24+.43*Math.sin(k*18.3))*(.3+f);
+     const flick=.5+.5*Math.sin(t*(1.8+k%5)+k);
+     light(px,py,4+7*flick+5*v,j%2?'#077bff':'#eb25ff',.4+.43*flick);
+     q.globalAlpha=.34+.63*flick;q.fillStyle='#dbffff';q.beginPath();q.arc(px,py,1+flick*1.55,0,TAU);q.fill();
+    }
+    q.restore();
+   }
+   q.globalCompositeOperation='source-over';q.globalAlpha=1;q.drawImage(core,214,218,472,345);
+   if(gen?.root){
+    const rr=VIOLET_TREE_ROOT_RECT;
+    q.globalCompositeOperation='screen';q.globalAlpha=.23;
+    q.drawImage(gen.root.source,rr.x,rr.y,rr.w,rr.h);
+    paintRootTexture(q,gen.root,events);
+   }
+   q.globalCompositeOperation='lighter';
+   for(const side of [-1,1]){
+    light(450+side*124,262,37,side<0?'#11afff':'#ff39dc',.71);
+    q.save();q.translate(450,225);q.scale(side,1);q.rotate(-.98+.061*Math.sin(t*1.23+side));
+    q.drawImage(arms,side<0?0:720,800,720,400,-19,-86,216,114);q.restore();
+   }
+   for(const e of events){
+    const f=C(e.age/.93),power=C(e.strength)*Math.sin(Math.PI*f);
+    light(450,520-314*f,82,'#369fff',power*.77);
+    if(f>.59)for(const side of [-1,1])light(450+side*780*(f-.59),267-190*(f-.59),97,side<0?'#008aff':'#f525ff',power*.58);
+   }
+   q.restore();
+  }
   for(const p of poses)if(p.depth>=.37)drawLeaf(p);
   c.drawImage(scene,0,0,w,h);c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();c.drawImage(art.water,0,ground,w,depth);
   const gy=Math.floor(ground*sh/h),rh=Math.max(1,Math.ceil(depth*sh/h)),waterEnergy=violetTreeWaterEnergy(events,s.energy);

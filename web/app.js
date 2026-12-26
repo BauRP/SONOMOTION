@@ -1187,7 +1187,7 @@ const catalogStockAssets=new Map([
  ["43-neon-dance", {scene:"neonDance",assets:new Set(["neon-dance-city.webp","neon-dance-floor.webp","neon-dance-rig.webp","neon-dance-spectrum.webp"])}],
  ["44-thunder-letters", {scene:"thunderLetters",assets:new Set(["thunder-artist.webp","thunder-bolts.webp","thunder-cloud.webp","thunder-sky.webp","thunder-title.webp"])}],
  ["45-beam-title", {scene:"beamTitle",assets:new Set(["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png"])}],
- ["46-violet-tree", {scene:"violetTree",assets:new Set(["violet-tree-leaves.png","violet-tree-water.webp","violet-tree-art.webp","violet-tree-roots.webp"])}],
+ ["46-violet-tree", {scene:"violetTree",assets:new Set(["violet-tree-leaves.png","violet-tree-water.webp","violet-tree-art.webp","violet-tree-roots.webp","violet-tree-core.webp","violet-tree-arms.webp"])}],
 ]);
 function isCatalogStockAsset(p,asset){if(p.id==='03-walk'&&p.scene==='walk'&&p.assets?.includes(WALK_POSTER))return asset===WALK_POSTER;const stock=catalogStockAssets.get(p.id);return stock?.scene===p.scene&&stock.assets.has(asset);}
 function buildCatalog(){

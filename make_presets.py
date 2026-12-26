@@ -258,7 +258,7 @@ def build_presets(destination):
             manifest['assets'] = ["alien-chamber-liquid.webp","alien-chamber-person.webp","alien-chamber-room.webp","alien-chamber-shell.webp","alien-chamber-steam-left.webp","alien-chamber-steam-right.webp"]
             manifest['status'] = 'original generated room, vessel, liquid, adult alien and two steam layers; deterministic mesh and mirrored spectrum'
         elif scene == 'violetTree':
-            manifest['assets'] = ['violet-tree-leaves.png', 'violet-tree-water.webp', 'violet-tree-art.webp', 'violet-tree-roots.webp']
+            manifest['assets'] = ['violet-tree-leaves.png', 'violet-tree-water.webp', 'violet-tree-art.webp', 'violet-tree-roots.webp','violet-tree-core.webp','violet-tree-arms.webp']
             manifest['status'] = 'original neural-generated tree cutout, separately generated luminous root texture and water surface, transparent atlas of fifteen leaf sprites; image-aligned root and branch conductors, travelling wave with interpolated root texture delays, independent sky and spectrum, live reflections, procedural fallback'
         elif scene == 'beamTitle':
             manifest['assets'] = ["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png"]

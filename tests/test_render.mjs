@@ -610,11 +610,17 @@ try {
   const beamMedia=await loadBeamTitleAssets(base,presets.find(p=>p.id==='45-beam-title'));
   const violetTreePreset=presets.find(p=>p.id==='46-violet-tree'),leafName='violet-tree-leaves.png';
   const waterName='violet-tree-water.webp',treeName='violet-tree-art.webp',rootName='violet-tree-roots.webp';
-  assert.deepEqual(violetTreePreset.assets,[leafName,waterName,treeName,rootName]);
+  const neuralLayers=['violet-tree-core.webp','violet-tree-arms.webp'];
+  assert.deepEqual(violetTreePreset.assets,[leafName,waterName,treeName,rootName,...neuralLayers]);
   const leafResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+leafName+'?rev='+encodeURIComponent(violetTreePreset._revision),{signal:AbortSignal.timeout(60000)});
   assert(leafResponse.ok,'packaged neural leaf atlas must be served');
   const leafImage=await loadImage(Buffer.from(await leafResponse.arrayBuffer())),violetTreeMedia={[leafName]:leafImage};
   assert.deepEqual([leafImage.width,leafImage.height],[360,24]);
+  for(const name of neuralLayers){
+   const response=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+name+'?rev='+encodeURIComponent(violetTreePreset._revision));
+   assert(response.ok,name);violetTreeMedia[name]=await loadImage(Buffer.from(await response.arrayBuffer()));
+   assert(violetTreeMedia[name].width>=900);
+  }
   const waterResponse=await fetch(base+'/asset/'+encodeURIComponent(violetTreePreset.id)+'/'+waterName+'?rev='+encodeURIComponent(violetTreePreset._revision),{signal:AbortSignal.timeout(60000)});
   assert(waterResponse.ok,'packaged neural water must be served');
   const waterImage=await loadImage(Buffer.from(await waterResponse.arrayBuffer()));assert.deepEqual([waterImage.width,waterImage.height],[320,180]);violetTreeMedia[waterName]=waterImage;
@@ -674,7 +680,7 @@ try {
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
     if(p.id==='46-violet-tree'){
-      for(const key of [leafName,waterName,treeName,rootName]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),'Independent neural contribution '+key);}
+      for(const key of [leafName,waterName,treeName,rootName,...neuralLayers]){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),'Independent neural contribution '+key);}
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Neural tree preview/export mismatch');
       const rootOnly={...quiet,violetTreeEvents:[{age:.15,strength:1}]};render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);const rootOn=captureFrame(ctx);const noRoot={...sceneMedia};delete noRoot[rootName];render(ctx,p,m,rootOnly,sampleTime,w,h,noRoot);assert(!rootOn.equals(captureFrame(ctx)),'Animated root texture contributes to early attack');render(ctx,p,m,rootOnly,sampleTime,w,h,sceneMedia);assert(rootOn.equals(captureFrame(ctx)),'Root cache rebuild is deterministic');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
