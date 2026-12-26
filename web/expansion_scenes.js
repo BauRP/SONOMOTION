@@ -16,7 +16,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['72-neon-piano','neonPiano','tech','72 · Неоновая симфония','72 · Neon symphony','72 · Неон симфониясы',['bg','keys','atlas','logo','pipes']],
  ['73-ink-dragon','inkDragon','japan','73 · Дракон тушью','73 · Ink dragon','73 · Сиялы айдаһар',['bg','atlas','logo','neck','tail','seal','strokes']],
  ['74-desert-resonance','desertResonance','fantasy','74 · Резонанс пустыни','74 · Desert resonance','74 · Шөл жаңғырығы',['bg','atlas','logo','stone','lava']],
- ['75-cellular-wave','cellularWave','abstract','75 · Переливы клеток','75 · Cellular wave','75 · Жасуша толқыны',['bg','atlas','logo']],
+ ['75-cellular-wave','cellularWave','abstract','75 · Переливы клеток','75 · Cellular wave','75 · Жасуша толқыны',['bg','atlas','logo','orb','prism']],
  ['76-mobius-loop','mobiusLoop','abstract','76 · Лента Мёбиуса','76 · Möbius loop','76 · Мёбиус таспасы',['bg','floor','atlas','fx','logo']],
  ['77-ballet-light','balletLight','characters','77 · Балет света','77 · Ballet of light','77 · Жарық балеті',['bg','rig','atlas','fx']],
  ['78-lightning-wave','lightningWave','nature','78 · Волна молний','78 · Lightning wave','78 · Найзағай толқыны',['bg','atlas','logo']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:10,lava:9},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:10,lava:9},'75-cellular-wave':{atlas:4,prism:10},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -770,10 +770,62 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'cellularWave':{
-  const x=w*.5,y=h*.49,r=Math.min(w*.39,u*.37);
-  for(let i=0;i<11;i++){const a=i/11*TAU+t*.034,rr=r*(.97+.27*seed(i+3)),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*.91,sz=u*(.18+.20*seed(i+12)),deform=1+.06*wind(t,i);D('atlas',1+i%3,xx,yy,sz*deform,sz/deform,wind(t,i)*.10,.75,.5,.5,false,true);}
-  const puls=1+.04*bass;D('atlas',0,x,y,r*2*puls,r*2*(1+.023*wind(t,2)),wind(t,7)*.026,1,.5,.5,false,true);
-  c.save();c.beginPath();c.ellipse(x,y,r*.83*puls,r*.82,0,0,TAU);c.clip();straight(c,L,x-r*.81,x+r*.81,y+r*.18,r*.85,'#fff1b3',wd,f=>r*.06*Math.sin(f*PI),{mirror:.40});c.restore();break;}
+  const r=Math.min(w*.351,u*.36),x=w*.5+.018*u*wind(t*.5,6),y=h*.475+.019*u*wind(t,5);
+  const rx=r*(1.136+.047*bass+.024*wind(t,3)),ry=r*(.947+.051*beat-.019*wind(t,3));
+  c.save();c.fillStyle='#10091b52';c.fillRect(0,0,w,h);
+  const contacts=[];
+  for(let j=0;j<9;j++){
+   const a=j*TAU/9+.067*wind(t*.47,j)+.027*mid;
+   const radius=r*(.249+.202*seed(j+11)),squeeze=.5+.5*wind(t*.9,j+4);
+   const reach=1/Math.hypot(Math.cos(a)/rx,Math.sin(a)/ry);
+   const depth=.135+.27*squeeze+.065*bass;
+   const dist=reach+radius*(1-depth),sx=radius*(1-.21*depth),sy=radius*(1+.27*depth);
+   const half=Math.sqrt(depth)*radius*.84;
+   contacts.push([a,reach,half]);
+   c.save();c.translate(x,y);c.rotate(a);
+   D('atlas',j%4,dist,0,sx*2,sy*2,0,.72,.5,.5,false,true);
+   // Smooth liquid meniscus joins the facing surfaces at their instantaneous contact.
+   for(const sign of [-1,1]){
+    const color=sign>0?'#ffc27e':'#a3f6ff';
+    c.beginPath();c.moveTo(reach-half*.76,sign*half*1.76);
+    c.quadraticCurveTo(reach,sign*half*.48,dist-sx*.34,sign*sy*.94);
+    c.strokeStyle=color;c.globalAlpha=.71;c.lineWidth=u*.004;c.stroke();
+    c.globalAlpha=.21;c.lineWidth=u*.013;c.stroke();c.globalAlpha=1;
+   }
+   c.restore();
+  }
+  // Depress the boundary at each contact, with volume restored at the sides.
+  c.save();c.translate(x,y);c.beginPath();
+  for(let j=0;j<=120;j++){
+   const a=TAU*j/120,rad=1/Math.hypot(Math.cos(a)/rx,Math.sin(a)/ry);
+   let d=rad;
+   for(const [b,reach,half] of contacts){
+    const cosine=Math.cos(a-b);
+    if(cosine>.85)d=Math.min(d,(reach-.26*half)/cosine);
+   }
+   c.lineTo(d*Math.cos(a),d*Math.sin(a));
+  }
+  c.closePath();c.clip();
+  c.fillStyle='#140923';c.fillRect(-rx,-ry,2*rx,2*ry);
+  D('orb',0,0,0,rx*2.07,ry*2.08,.032*wind(t,7),1,.5,.5,false,true);
+  for(let j=0;j<92;j++){
+   const p=frac(seed(j)+t*(.046+.086*seed(j+17)));
+   const tx=rx*(1.93*seed(j+45)-.965+.06*Math.sin(p*TAU+j));
+   const size=u*(.0012+.006*seed(j+31)**3);
+   ellipse(c,tx,ry*(1-2*p),size,size,j%3?'#ffba62':'#96e9ff',Math.sin(PI*p)*(.49+.46*high));
+  }
+  for(let j=0;j<31;j++){
+   const f=j/30,tx=rx*(f-.5)*1.61;
+   const lv=Math.max(...L.slice(Math.floor(j*64/31),Math.floor((j+1)*64/31)));
+   const base=ry*(.257+.039*Math.cos(f*TAU)),height=ry*(.04+lv*(.25+.65*seed(j+6))*(.39+.61*Math.sin(PI*f)));
+   const tint=f<.4?'#ff9926':f<.72?'#fe32a1':'#4bdcff',width=rx*.047;
+   D('prism',Math.round(9*f),tx,base,width,height,0,1,.5,.962,false,true);
+   glow(c,tx,base,rx*.19,tint,.22+.64*lv);
+   c.save();c.translate(tx,base);c.scale(1,-.37);
+   D('prism',Math.round(9*f),0,0,width,height,.08*wind(t,j),.44,.5,.966,false,true);
+   c.restore();
+  }
+  c.restore();c.restore();break;}
  case 'mobiusLoop':{
   renderedFloor(c,A('floor'),w,h,t,.74,bass);
   const x=w*.50,y=h*.50,mw=Math.min(w*.95,u*1.45),mh=u*.75,angle=wind(t,4)*.018;const [rw,rh]=D('atlas',0,x,y,mw,mh,angle,1);spriteReflection(c,im,id,'atlas',0,x,y+rh*.45,mw,mh,angle,.16);
