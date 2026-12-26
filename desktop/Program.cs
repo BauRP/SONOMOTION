@@ -49,6 +49,53 @@ namespace SonomotionDesktop
         private readonly StringBuilder errors = new StringBuilder();
         private Process engine;
         private Uri origin;
+        private FileSystemWatcher catalogWatcher;
+        private string libraryPath;
+
+        private void WatchLibrary()
+        {
+            if (catalogWatcher != null) { catalogWatcher.Dispose(); catalogWatcher = null; }
+            try
+            {
+                catalogWatcher = new FileSystemWatcher(libraryPath, "*.mvpreset")
+                {
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                    SynchronizingObject = this
+                };
+                catalogWatcher.Changed += LibraryChanged;
+                catalogWatcher.Created += LibraryChanged;
+                catalogWatcher.Deleted += LibraryChanged;
+                catalogWatcher.Renamed += LibraryChanged;
+                catalogWatcher.Error += (sender, args) =>
+                {
+                    if (!closing && sender == catalogWatcher) {
+                        LibraryChanged(sender, null);
+                        WatchLibrary();
+                        SendWatchStatus();
+                    }
+                };
+                catalogWatcher.EnableRaisingEvents = true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is UnauthorizedAccessException)
+            {
+                if (catalogWatcher != null) { catalogWatcher.Dispose(); catalogWatcher = null; }
+                // Manual refresh and window activation remain available.
+            }
+        }
+
+        private void SendWatchStatus()
+        {
+            if (closing || view.CoreWebView2 == null) return;
+            try { view.CoreWebView2.PostWebMessageAsString(catalogWatcher == null ? "watch-failed" : "watch-active"); }
+            catch (InvalidOperationException) { }
+        }
+
+        private void LibraryChanged(object sender, FileSystemEventArgs args)
+        {
+            if (closing || sender != catalogWatcher || view.CoreWebView2 == null) return;
+            try { view.CoreWebView2.PostWebMessageAsString("library-changed"); }
+            catch (InvalidOperationException) { /* WebView is closing. */ }
+        }
         private bool closing;
         private bool previewFullscreen;
         private FormWindowState previousWindowState;
@@ -109,7 +156,11 @@ namespace SonomotionDesktop
                 try { runtime = CoreWebView2Environment.GetAvailableBrowserVersionString(); }
                 catch (WebView2RuntimeNotFoundException) { throw new InvalidOperationException("Не установлен Microsoft WebView2 Runtime. Повторите установку SONOMOTION."); }
                 if (String.IsNullOrWhiteSpace(runtime)) throw new InvalidOperationException("Не установлен Microsoft WebView2 Runtime. Повторите установку SONOMOTION.");
+                if (!Environment.Is64BitOperatingSystem)
+                    throw new InvalidOperationException("Для SONOMOTION требуется 64-разрядная Windows.");
                 string directory = AppDomain.CurrentDomain.BaseDirectory;
+                if (!File.Exists(Path.Combine(directory, "SONOMOTION-engine.exe")))
+                    throw new InvalidOperationException("Не найден SONOMOTION-engine.exe. Восстановите установку SONOMOTION.");
                 var info = new ProcessStartInfo(Path.Combine(directory, "SONOMOTION-engine.exe"), "--desktop-child")
                 {
                     WorkingDirectory = directory,
@@ -149,12 +200,17 @@ namespace SonomotionDesktop
                 if (String.IsNullOrWhiteSpace(home))
                     home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SONOMOTION");
                 var options = new CoreWebView2EnvironmentOptions();
+                libraryPath = Path.Combine(home, "Визуализации");
                 try {
                     var preferences = Path.Combine(home, ".advanced-preferences.json");
-                    if (File.Exists(preferences) && new FileInfo(preferences).Length <= 8192 &&
-                        File.ReadAllText(preferences).Contains("\"hardware\": \"cpu\""))
-                        options.AdditionalBrowserArguments = "--disable-gpu";
-                } catch (IOException) { }
+                    if (File.Exists(preferences) && new FileInfo(preferences).Length <= 8192) {
+                        var reader = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 8192 };
+                        var settings = reader.Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(preferences));
+                        object mode;
+                        if (settings != null && settings.TryGetValue("hardware", out mode) && (mode as string) == "cpu")
+                            options.AdditionalBrowserArguments = "--disable-gpu";
+                    }
+                } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidOperationException) { }
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(home, "WebView2"), options);
                 if (closing) return;
                 await view.EnsureCoreWebView2Async(environment);
@@ -191,6 +247,7 @@ namespace SonomotionDesktop
                         Fail("Компонент отображения SONOMOTION завершился.");
                 };
                 core.NavigationCompleted += NavigationCompleted;
+                WatchLibrary();
                 view.Source = origin;
                 monitor.Start();
             }
@@ -207,6 +264,12 @@ namespace SonomotionDesktop
             string message;
             try { message = e.TryGetWebMessageAsString(); }
             catch (ArgumentException) { return; }
+            if (message == "library-watch-status") { SendWatchStatus(); return; }
+            if (message == "open-graphics-settings") {
+                try { Process.Start(new ProcessStartInfo("ms-settings:display-advancedgraphics") { UseShellExecute = true }); }
+                catch (Exception ex) { MessageBox.Show(ex.Message, "SONOMOTION", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                return;
+            }
             if (message == "export-complete-sound") { System.Media.SystemSounds.Asterisk.Play(); return; }
             if (message == "shutdown-after-export") {
                 // Explicit user opt-in and cancelable countdown are in the local UI. Never force-close other programs.
@@ -283,6 +346,7 @@ namespace SonomotionDesktop
         private void Fail(string message)
         {
             if (closing) return;
+            if (catalogWatcher != null) { catalogWatcher.Dispose(); catalogWatcher = null; }
             deadline.Stop();
             monitor.Stop();
             Result = 1;
@@ -295,6 +359,7 @@ namespace SonomotionDesktop
         {
             if (closing) return;
             closing = true;
+            if (catalogWatcher != null) { catalogWatcher.Dispose(); catalogWatcher = null; }
             deadline.Stop();
             monitor.Stop();
             try { view.Dispose(); }

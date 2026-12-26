@@ -8,6 +8,11 @@ with tempfile.TemporaryDirectory() as td:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(24000); f.writeframes(b'\0\0'*24000)
     with running_test_engine(ROOT,td) as base:
         token=json.load(urllib.request.urlopen(base+'/api/info',timeout=10))['token']
+        for path in ["/api/info","/api/presets","/"]:
+            for headers in [{"Origin":"https://example.invalid"},{"Sec-Fetch-Site":"cross-site"}]:
+                try: urllib.request.urlopen(urllib.request.Request(base+path,headers=headers),timeout=10)
+                except urllib.error.HTTPError as exc: assert exc.code==403; exc.close()
+                else: raise AssertionError("Unexpected non-local access")
         def post(path,body=b''):
             return urllib.request.urlopen(urllib.request.Request(base+path,data=body,headers={'X-MVS-Token':token}),timeout=30)
         with post('/api/playback/prepare',source.read_bytes()) as response: meta=json.load(response)

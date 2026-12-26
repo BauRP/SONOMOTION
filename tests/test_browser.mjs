@@ -28,9 +28,10 @@ try{
  const stockMedia=stockCatalog.flatMap(p=>(p.assets||[]).filter(name=>/\.(png|jpe?g|webp)$/i.test(name)).map(name=>[p.id,name,p._revision]));
  const walkStock=stockMedia.filter(([id])=>id==='03-walk').map(([,name])=>name).sort();
  assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-male-1.webp','walk-male-2.webp','walk-ponytail-girl.webp','walk-sixth-0.png','walk-sixth-1.png','walk-sixth-2.png','walk-sixth-3.png','walk-sixth-expression.png','walk-sweater-male.webp',...WALK_RIG_ASSETS,'walk-motion-poster.webp'].sort(),'Expected original assets plus complete fast motion bundle');
- assert.equal(stockMedia.filter(([id])=>id!=='03-walk'&&!NEW_SCENES.some(e=>e.id===id)).length,68,'Expected unchanged non-Walk stock image inventory');
- assert.equal(stockMedia.length,90+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
+ assert.equal(stockMedia.filter(([id])=>id!=='03-walk'&&!NEW_SCENES.some(e=>e.id===id)).length,70,'Expected non-Walk stock image inventory');
+ assert.equal(stockMedia.length,92+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
  for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.assets);
+ for(const name of ['violet-tree-core.webp','violet-tree-arms.webp'])assert(stockMedia.some(([id,n])=>id==='46-violet-tree'&&n===name),name);
  const walkRequests=[];page.on('request',r=>{const u=new URL(r.url());if(u.pathname.startsWith('/asset/03-walk/'))walkRequests.push(u.pathname.split('/').pop());});
  const pendingStock=stockMedia.filter(([id,name])=>NEW_SCENES.some(e=>e.id===id)?name===id+'-poster.webp':id!=='03-walk'||name==='walk-motion-poster.webp'||WALK_RIG_ASSETS.includes(name)).map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
  await Promise.all([page.goto(base),...pendingStock]);
@@ -316,6 +317,24 @@ try{
  console.log('Browser: one modal and one scroll owner in all settings pages at three viewport sizes PASS');
  await page.locator('#openSettings').click();
  assert(await page.locator('#preferences').evaluate(e=>e.open));
+ // Exercise persistence and the no-driver fallback without assuming a GPU on CI.
+ async function changeDevice(selector,value){
+  const response=page.waitForResponse(r=>r.url().endsWith('/api/advanced-preferences')&&r.request().method()==='POST');
+  if(typeof value==='boolean')await page.locator(selector).setChecked(value);
+  else await page.locator(selector).selectOption(value);
+  const r=await response;assert(r.ok());return r.json();
+ }
+ assert((await changeDevice('#glMode',true)).webgl);
+ assert((await page.locator('#glStatus').textContent()).includes('WebGL 2'));
+ assert.equal((await changeDevice('#encoderMode','h264_amf')).encoder,'h264_amf');
+ assert.equal((await changeDevice('#cpuMode','quiet')).threads,'quiet');
+ await changeDevice('#hardwareMode','cpu');
+ assert(await page.locator('#encoderMode').isDisabled());
+ assert.equal(await page.locator('#encoderMode').inputValue(),'cpu');
+ await changeDevice('#hardwareMode','auto');
+ assert.equal(await page.locator('#encoderMode').inputValue(),'h264_amf');
+ await changeDevice('#encoderMode','auto');await changeDevice('#cpuMode','auto');await changeDevice('#glMode',false);
+ console.log('Browser: graphics controls, CPU override and saved encoder PASS');
  await page.locator('#openShortcuts').click();assert.equal(await page.locator('#shortcutList button').count(),15);
  await page.locator('[data-shortcut="play"]').click();await page.keyboard.press('KeyM');assert((await page.locator('#shortcutStatus').textContent()).includes('занята'));
  await page.keyboard.press('KeyP');assert.equal(await page.locator('[data-shortcut="play"]').textContent(),'P');

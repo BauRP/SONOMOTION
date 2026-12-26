@@ -229,10 +229,24 @@ def ffmpeg_status():
 # Hardware capability is established by a real encode at the requested dimensions,
 # never merely by the encoder appearing in "-encoders". Keep the qualified binary.
 HARDWARE_ENCODERS=('h264_qsv','h264_nvenc','h264_amf','h264_mf')
-def video_encoder_options(encoder,w,h,fps,quality):
+def logical_cpus():
+    return max(1,getattr(os,'process_cpu_count',os.cpu_count)() or 1)
+
+def thread_budgets():
+    return {p:[cpu_threads(p),cpu_threads(p,True)] for p in ('auto','quiet','fast')}
+
+def cpu_threads(policy='auto', hardware=False):
+    # Leave headroom for WebView, audio and the OS. This is a worker
+    # budget, not a process-wide percentage or an affinity mask.
+    count=logical_cpus()
+    if policy=='quiet': return max(1,min(4,count//4))
+    if policy=='fast': return max(1,min(16,count-1))
+    return max(1,min(4 if hardware else 8,count//(3 if hardware else 2)))
+
+def video_encoder_options(encoder,w,h,fps,quality,policy='auto'):
     qp={'standard':23,'high':19,'maximum':15}[quality]
     if encoder=='libx264':
-        return ['-c:v',encoder,'-preset','veryfast','-crf',str(qp),'-threads','2']
+        return ['-c:v',encoder,'-preset','veryfast','-crf',str(qp),'-threads',str(cpu_threads(policy))]
     if encoder=='h264_qsv':
         return ['-c:v',encoder,'-global_quality',str(qp),'-look_ahead','0','-bf','0']
     if encoder=='h264_nvenc':
@@ -272,7 +286,10 @@ def select_video_encoder(exe,w,h,fps,quality,mode):
     if mode=='cpu':return 'libx264'
     try:
         stat=Path(exe).stat()
-        for encoder in listed_hardware_encoders(exe,stat.st_mtime_ns,stat.st_size):
+        available=listed_hardware_encoders(exe,stat.st_mtime_ns,stat.st_size)
+        if mode!='auto':
+            available=tuple(e for e in available if e==mode)
+        for encoder in available:
             if probe_hardware_encoder(exe,stat.st_mtime_ns,stat.st_size,encoder,w,h,fps,quality):
                 return encoder
     except OSError:pass
@@ -723,7 +740,12 @@ DEFAULT_SHORTCUTS={"play":"Space","back":"ArrowLeft","forward":"ArrowRight","vol
 SHORTCUT_PATTERN=re.compile(r'(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Space|Arrow(?:Up|Down|Left|Right)|Escape|Home|End|PageUp|PageDown|Insert|Delete|Backspace)')
 RESERVED_SHORTCUTS={'Alt+F4','Ctrl+Alt+Delete','Ctrl+Shift+Escape','Ctrl+KeyW','Ctrl+KeyR','Ctrl+F4','F5'}
 def validated_advanced_preferences(value):
-    if not isinstance(value,dict) or set(value)!={'hardware','sound','shortcuts'} or value['hardware'] not in ('auto','cpu') or type(value['sound']) is not bool:
+    required={'hardware','sound','shortcuts'}
+    if (not isinstance(value,dict) or not required<=value.keys()<=required|{'webgl','threads','encoder'}
+        or value['hardware'] not in ('auto','cpu') or type(value['sound']) is not bool
+        or type(value.get('webgl',False)) is not bool
+        or value.get('threads','auto') not in ('auto','quiet','fast')
+        or value.get('encoder','auto') not in ('cpu','auto',*HARDWARE_ENCODERS)):
         raise ValueError('Неверные дополнительные настройки')
     keys=value['shortcuts']
     if not isinstance(keys,dict) or set(keys)!=set(DEFAULT_SHORTCUTS) or any(not isinstance(v,str) or not SHORTCUT_PATTERN.fullmatch(v) or v in RESERVED_SHORTCUTS for v in keys.values()) or len(set(keys.values()))!=len(keys):
@@ -1080,7 +1102,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def send(self,code,data,typ='application/json; charset=utf-8'):
         if not isinstance(data,bytes): data=json.dumps(data,ensure_ascii=False).encode()
-        self.send_response(code); self.send_header('Content-Type',typ); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data)
+        self.send_response(code); self.send_header('Content-Type',typ); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.end_headers(); self.wfile.write(data)
     def body_length(self,limit):
         n=int(self.headers.get('Content-Length','0'))
         if n<0 or n>limit: raise ValueError('Слишком большой файл')
@@ -1195,14 +1217,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return token.isascii() and secrets.compare_digest(token,TOKEN)
     def allowed_host(self):
         return self.headers.get('Host') == f'127.0.0.1:{self.server.server_address[1]}'
+    def local_request(self):
+        # Browser requests must originate in this exact instance. CLI and
+        # desktop health checks do not always send browser metadata.
+        return (self.allowed_host() and self.headers.get('Origin') in (None,'http://'+self.headers['Host'])
+                and self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none'))
+
     def do_GET(self):
-        if not self.allowed_host(): return self.send(403,{'error':'Forbidden host'})
+        if not self.local_request(): return self.send(403,{'error':'Forbidden host'})
         try:
             path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
             if path=='/api/info':
-                if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 decode,encode,reason=ffmpeg_status()
-                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'previewVolume':load_preview_volume(),'advancedPreferences':load_advanced_preferences(),'version':'0.2','fontCatalog':font_catalog()})
+                return self.send(200,{'token':TOKEN,'ffmpeg':encode,'audioDecode':decode,'ffmpegError':reason,'folder':str(LIB),'output':str(load_output_folder()),'outputSettings':load_output_settings(),'uiPreferences':load_ui_preferences(),'previewVolume':load_preview_volume(),'advancedPreferences':load_advanced_preferences(),'threadBudgets':thread_budgets(),'version':'0.2','fontCatalog':font_catalog()})
             if path.startswith('/fonts/'):
                 name=path.removeprefix('/fonts/')
                 if not name.endswith('.ttf') or name[:-4] not in FONT_FILES:return self.send(404,{'error':'Font not found'})
@@ -1210,7 +1237,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not font.is_file():return self.send(404,{'error':'Font not installed'})
                 return self.send(200,font.read_bytes(),'font/ttf')
             if path.startswith('/playback/'):
-                if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return self.send(403,{'error':'Forbidden'})
                 key=path.removeprefix('/playback/')
                 try:
                     with PLAYBACK.open(key) as (stream,size):
@@ -1268,7 +1294,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception as e: self.send(400,{'error':str(e)})
     def do_POST(self):
         self._body_received=0; self._body_read_failed=False
-        if not self.allowed_host() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
+        if not self.local_request() or not self.authorized(): return self.send(403,{'error':'Запрещено'})
         try:
             u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
         except ValueError:
@@ -1511,11 +1537,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',title).strip(' .')[:70] or 'Видео'
                     target=destination/(safe+'_'+time.strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(2)+'.mp4'); log=open(tmp/'ffmpeg.log','wb')
                     requested=q.get('encoder',['auto'])[0]
-                    if requested not in ('auto','cpu'): raise ValueError('Неверный режим кодирования')
-                    mode='cpu' if requested=='cpu' else load_advanced_preferences()['hardware']
+                    prefs=load_advanced_preferences()
+                    policy=q.get('threads',[prefs.get('threads','auto')])[0]
+                    if requested not in ('auto','cpu',*HARDWARE_ENCODERS) or policy not in ('auto','quiet','fast'):
+                        raise ValueError('Неверный режим кодирования')
+                    mode=requested if 'encoder' in q else prefs.get('encoder','auto')
+                    if prefs['hardware']=='cpu': mode='cpu'
                     encoder=select_video_encoder(exe,w,h,fps,quality,mode)
+                    workers=cpu_threads(policy,encoder!='libx264')
                     pixel='yuv420p' if encoder=='libx264' else 'nv12'
-                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format={pixel}',*video_encoder_options(encoder,w,h,fps,quality),'-r',str(fps),'-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/fps:.9f}','-y',str(tmp/'output.mp4')]
+                    cmd=[exe,'-hide_banner','-loglevel','error','-nostdin','-progress',str(tmp/'progress.txt'),'-nostats','-filter_threads',str(workers),'-threads','1','-f','image2pipe','-framerate',str(fps),'-vcodec','mjpeg','-i','pipe:0','-protocol_whitelist','file,pipe','-format_whitelist',AUDIO_FORMATS,'-i',str(tmp/'audio'),'-map','0:v:0','-map','1:a:0','-vf',f'scale={w}:{h}:flags=fast_bilinear,format={pixel}',*video_encoder_options(encoder,w,h,fps,quality,policy),'-r',str(fps),'-c:a','aac','-b:a','192k','-movflags','+faststart','-t',f'{n/fps:.9f}','-y',str(tmp/'output.mp4')]
                     with LOCK:
                         require_running()
                         proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
@@ -1529,7 +1560,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if tmp: remove_export_work(tmp)
                     raise
                 finally: START_LOCK.release()
-                try: return self.send(200,{'id':jid,'encoder':encoder})
+                try: return self.send(200,{'id':jid,'encoder':encoder,'workers':workers})
                 except Exception:
                     # No client received the job identifier; do not retain the encoder.
                     try: cancel_export(jid,job)

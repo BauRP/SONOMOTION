@@ -1,3 +1,4 @@
+import './test_device_modes.mjs';
 import assert from 'node:assert/strict';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from '../web/export-pipeline.js';
 const M=1024*1024;

@@ -95,3 +95,17 @@ with tempfile.TemporaryDirectory() as tmp:
         except server.HardwareEncodeFailed: pass
         else: raise AssertionError('Missing hardware output accepted')
 print('Hardware output integrity: CPU retry classification without filesystem retry PASS')
+
+# Limits apply to the codec/filter pools, never to all processes on the PC.
+for count,expected in [(1,(1,1)),(4,(2,1)),(8,(4,2)),(64,(8,4))]:
+    with patch.object(server.os,'process_cpu_count',return_value=count,create=True):
+        assert (server.cpu_threads(),server.cpu_threads(hardware=True))==expected
+        assert server.cpu_threads('quiet')<=server.cpu_threads()<=server.cpu_threads('fast')<=count
+        assert server.video_encoder_options('libx264',1280,720,60,'high')[-1]==str(expected[0])
+with patch.object(server,'listed_hardware_encoders',return_value=server.HARDWARE_ENCODERS),patch.object(server,'probe_hardware_encoder',return_value=True) as probe:
+    for codec in server.HARDWARE_ENCODERS:
+        assert server.select_video_encoder(__file__,1280,720,60,'standard',codec)==codec
+        assert probe.call_args.args[3]==codec
+    probe.return_value=False
+    assert server.select_video_encoder(__file__,1280,720,60,'standard','h264_amf')=='libx264'
+print('Explicit vendor preference, CPU fallback and worker budgets PASS')

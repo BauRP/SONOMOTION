@@ -12,6 +12,7 @@
     <ApplicationIcon>sonomotion.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <EmbeddedResource Include="sonomotion.ico" LogicalName="SonomotionDesktop.BrandIcon.ico" />
   </ItemGroup>

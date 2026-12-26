@@ -102,4 +102,12 @@ with tempfile.TemporaryDirectory() as tmp:
             except ValueError: pass
             else: raise AssertionError('Invalid advanced preferences saved')
         assert server.load_advanced_preferences()==saved
-print('Advanced settings and unique remappable shortcuts PASS')
+        modern=dict(saved,hardware='auto',threads='quiet',webgl=True,encoder='h264_nvenc')
+        server.save_advanced_preferences(modern)
+        assert server.load_advanced_preferences()==modern
+        for invalid in [dict(modern,webgl=1),dict(modern,encoder='invalid'),dict(modern,threads=50)]:
+            try: server.save_advanced_preferences(invalid)
+            except ValueError: pass
+            else: raise AssertionError('Invalid device option')
+        assert server.load_advanced_preferences()==modern
+print('Advanced settings, device preferences and unique remappable shortcuts PASS')
