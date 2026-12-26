@@ -114,7 +114,7 @@ COLLECTION_ASSETS = {
     'monochromeRain': ['67-monochrome-rain-bg.webp', '67-monochrome-rain-facade.webp', '67-monochrome-rain-floor.webp', '67-monochrome-rain-atlas.webp', '67-monochrome-rain-walker.webp', '67-monochrome-rain-silver.webp', '67-monochrome-rain-poster.webp'],
     'amberOwl': ['68-amber-owl-bg.webp', '68-amber-owl-atlas.webp', '68-amber-owl-face.webp', '68-amber-owl-chest.webp', '68-amber-owl-embers.webp', '68-amber-owl-eyes.webp', '68-amber-owl-poster.webp'],
     'pigmentTide': ['69-pigment-tide-bg.webp', '69-pigment-tide-floor.webp', '69-pigment-tide-atlas.webp', '69-pigment-tide-torso.webp', '69-pigment-tide-brush.webp', '69-pigment-tide-poster.webp'],
-    'smokeCircle': ['70-smoke-circle-bg.webp', '70-smoke-circle-fx.webp', '70-smoke-circle-atlas.webp', '70-smoke-circle-poster.webp'],
+    'smokeCircle': ['70-smoke-circle-bg.webp', '70-smoke-circle-fx.webp', '70-smoke-circle-atlas.webp', '70-smoke-circle-jets.webp', '70-smoke-circle-poster.webp'],
     'palmSunset': ['71-palm-sunset-bg.webp', '71-palm-sunset-floor.webp', '71-palm-sunset-atlas.webp', '71-palm-sunset-poster.webp'],
     'neonPiano': ['72-neon-piano-bg.webp', '72-neon-piano-keys.webp', '72-neon-piano-atlas.webp', '72-neon-piano-logo.webp', '72-neon-piano-poster.webp'],
     'inkDragon': ['73-ink-dragon-bg.webp', '73-ink-dragon-atlas.webp', '73-ink-dragon-logo.webp', '73-ink-dragon-poster.webp'],

@@ -166,13 +166,20 @@ try{
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
-   if(['clayLofi','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
+   if(['clayLofi','smokeCircle','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
     for(const part of e.parts){
      const miss={...media};delete miss[e.id+'-'+part+'.webp'];
      assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' hidden layer '+part);
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});
     assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
+   }
+   if(e.scene==='smokeCircle'){
+    const smokeOnly={...media};
+    delete smokeOnly[e.id+'-jets.webp'];
+    const streams=['bass','mid','high'].map(key=>frame({...quiet,[key]:1},1.2,smokeOnly));
+    assert.equal(new Set(streams.map(digest)).size,3,'Smoke channels must differ');
+    for(const stream of streams)assert(delta(stream,frame(quiet,1.2,smokeOnly))>.02,'Smoke channel inactive');
    }
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
