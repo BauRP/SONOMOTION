@@ -24,7 +24,6 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(StoreChannel)' == 'Microsoft'">
     <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.22621.2428" />
-    <Reference Include="System.Runtime.WindowsRuntime" />
   </ItemGroup>
   <ItemGroup Condition="'$(StoreChannel)' != ''">
     <EmbeddedResource Include="$(StoreCatalog)" LogicalName="Sono.Store.json" />
