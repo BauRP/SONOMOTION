@@ -166,7 +166,7 @@ try{
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
-   if(['clayLofi','neonPiano','palmSunset','smokeCircle','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
+   if(['clayLofi','inkDragon','neonPiano','palmSunset','smokeCircle','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
     for(const part of e.parts){
      const miss={...media};delete miss[e.id+'-'+part+'.webp'];
      assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' hidden layer '+part);

@@ -14,7 +14,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['70-smoke-circle','smokeCircle','abstract','70 · Дымовой резонанс','70 · Smoke resonance','70 · Түтін жаңғырығы',['bg','fx','atlas','jets']],
  ['71-palm-sunset','palmSunset','retro','71 · Пальмовый ретро-закат','71 · Palm retro sunset','71 · Пальмалы ретро күнбатуы',['bg','floor','atlas','sun','city','beams']],
  ['72-neon-piano','neonPiano','tech','72 · Неоновая симфония','72 · Neon symphony','72 · Неон симфониясы',['bg','keys','atlas','logo','pipes']],
- ['73-ink-dragon','inkDragon','japan','73 · Дракон тушью','73 · Ink dragon','73 · Сиялы айдаһар',['bg','atlas','logo']],
+ ['73-ink-dragon','inkDragon','japan','73 · Дракон тушью','73 · Ink dragon','73 · Сиялы айдаһар',['bg','atlas','logo','neck','tail','seal','strokes']],
  ['74-desert-resonance','desertResonance','fantasy','74 · Резонанс пустыни','74 · Desert resonance','74 · Шөл жаңғырығы',['bg','atlas','logo']],
  ['75-cellular-wave','cellularWave','abstract','75 · Переливы клеток','75 · Cellular wave','75 · Жасуша толқыны',['bg','atlas','logo']],
  ['76-mobius-loop','mobiusLoop','abstract','76 · Лента Мёбиуса','76 · Möbius loop','76 · Мёбиус таспасы',['bg','floor','atlas','fx','logo']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20,pipes:10},'73-ink-dragon':{atlas:6,strokes:10},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -689,11 +689,44 @@ export function createExpansionRenderers({styledCaption}={}){
   styledCaption(c,m,'artist',{x:tx+w*.134,y:h*.061+u*.098,w:w*.268,h:u*.051,size:Math.round(u*.039),safeInk:true},[{color:'#d1e5ff',font:'sans-serif',weight:'400'}],m.artist??'Cinematic');
   break;}
  case 'inkDragon':{
-  // Separate animated head and anchored ink body with flexible strip deformation.
-  const x=w*.49,y=h*.52,mw=Math.min(w*.84,u*1.35),mh=u*.76;softWarp(c,im,id,'atlas',0,x,y,mw,mh,t,u*.021,2,1);const [bw,bh]=getFit(im,id,'atlas',0,mw,mh);
-  const turn=wind(t,4),head=turn<-.48?2:1,hx=x+bw*.29+u*.018*turn,hy=y-bh*.265;D('atlas',head,hx,hy,bw*.46,bh*.43,turn*.055,1);glow(c,hx+bw*.12,hy-bh*.035,u*.06,'#ff3b2c7d',.45+.45*bass);
-  for(let j=0;j<3;j++){D('atlas',3+j,w*.025,h*(.15+.14*j),u*(.26+.05*(j%2)),u*.27,wind(t,j+4)*.063,1,.05,.53);}
-  straight(c,L,w*.06,w*.94,h*.63,u*.25,'#211916',wd,f=>0,{halo:false,mirror:.25});break;}
+  const W=Math.min(w,h*1.57),H=Math.min(h,w*1.055),left=(w-W)/2,top=(h-H)*.5;
+  const pulse=.58*bass+.42*beat,clock=wind(t*.61,7);
+  const baseline=top+H*.652,bend=wind(t*.74,6)*.039;
+  const sunSize=u*.214;
+  D('seal',0,w-u*.153,top+H*.144,sunSize,sunSize,0,.96);
+  // The neck and the head share the same pivot. The tip of the tail has its own lag.
+  const neckX=left+W*.561,neckY=top+H*.274;
+  D('neck',0,neckX,neckY,W*.461,H*.516,bend,1,.957,.238,false,true);
+  D('tail',0,left+W*.551,baseline-H*.026,W*.449,H*.378,.066*wind(t*.56,1),1,.051,.196,false,true);
+  const turn=.184*clock+.067*Math.sin(t*1.46)-.042*high;
+  c.save();c.translate(neckX,neckY);c.rotate(turn);
+  const hw=W*.347,hh=Math.min(hw*.95,H*.509);
+  c.scale(.964+.036*wind(t,2),1);
+  D('atlas',1,0,0,hw,hh,0,1,.329,.523,false,true);
+  const ex=hw*(.684-.329),ey=hh*(.512-.523);
+  glow(c,ex,ey,hh*.096,'#ef1e0b',.46+.49*pulse);
+  c.save();c.translate(ex,ey);c.rotate(.51);
+  ellipse(c,0,0,hw*(.021+.009*pulse),hh*.013,'#fff1d6',.82+.18*mid);
+  c.restore();c.restore();
+  // Three independent boughs held by their left ends.
+  for(let i=0;i<3;i++){
+   const y=top+H*[.48,.495,.367][i],a=[-.28,.78,-.448][i]+.056*wind(t*(.64+.12*i),i+4);
+   D('atlas',i+3,-u*.026,y,W*[.257,.23,.276][i],H*.49,a,1,.07,.935);
+  }
+  const center=left+.486*W,step=W*.0139;
+  for(let j=0;j<45;j++){
+   const f=j/44,px=center+(j-22)*step;
+   const lv=Math.max(...L.slice(Math.floor(j*64/45),Math.floor((j+1)*64/45)));
+   const env=Math.exp(-Math.abs(j-22)*.168);
+   const length=H*(.018+lv*(.021+env*(.242+.138*seed(j+80))));
+   const width=step*(1.04+.28*env);
+   D('strokes',j%10,px,baseline,width,length,0,1,.5,1,false,true);
+   c.save();c.translate(px,baseline);c.scale(1,-1);
+   D('strokes',(j+3)%10,0,0,width*.86,length*.68,.024*wind(t,j),.89,.5,1,false,true);
+   c.restore();
+   ellipse(c,px,baseline,step*.91,H*.006,'#140e0d',.83);
+  }
+  break;}
  case 'desertResonance':{
   const x=w*.5,y=h*.45,r=Math.min(w*.40,u*.40),pulse=Math.max(bass,beat);
   eventRings(c,x,h*.77,r*1.08,t,s,u,'#ffab53');glow(c,x,h*.78,r*.86,'#ff8e262a',.35+.55*pulse);
