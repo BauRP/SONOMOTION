@@ -2313,16 +2313,10 @@ export const TILE_BOUNDS=Object.freeze({
  "81-vinyl-spectrum": {
   "atlas": [
    [
-    43,
-    56,
-    334,
-    308
-   ],
-   [
-    454,
-    64,
-    352,
-    291
+    0,
+    0,
+    1600,
+    1600
    ]
   ]
  }
