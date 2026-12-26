@@ -44,7 +44,7 @@ namespace SonomotionDesktop
         private const string Library = "SonoSteam.dll";
         [DllImport(Library, EntryPoint = "StartStore")] private static extern int StartStore(uint app);
         [DllImport(Library, EntryPoint = "Ownership")] private static extern int Ownership(uint dlc);
-        [DllImport(Library, EntryPoint = "Download")] private static extern void Download(uint dlc);
+        [DllImport(Library, EntryPoint = "Download")] private static extern int Download(uint dlc);
         [DllImport(Library, EntryPoint = "Pump")] private static extern int Pump();
         [DllImport(Library, EntryPoint = "StopStore")] private static extern void StopStore();
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 100 };
@@ -73,7 +73,7 @@ namespace SonomotionDesktop
         {
 #if STORE_MICROSOFT
             var license = await context.GetAppLicenseAsync();
-            if (!license.IsActive || license.IsTrial)
+            if (disposed || !LicensePolicy.CanRun(license.IsActive, license.IsTrial))
                 throw new InvalidOperationException("Проверьте лицензию SONOMOTION в Microsoft Store.");
 #else
             await Task.CompletedTask;
@@ -87,13 +87,13 @@ namespace SonomotionDesktop
             if (requested == null && message != "store:refresh") throw new ArgumentException();
             var entries = new List<object>();
 #if STORE_STEAM
-            if (Ownership(uint.Parse(catalog.app)) == 0) throw new InvalidOperationException();
+            if (Ownership(uint.Parse(catalog.app)) != 1) throw new InvalidOperationException();
             await Task.CompletedTask;
 #else
             var license = await context.GetAppLicenseAsync();
-            if (!license.IsActive || license.IsTrial || disposed) throw new InvalidOperationException();
-            Func<Product,bool> owns = p => license.AddOnLicenses.Values.Any(l => l.IsActive &&
-                l.SkuStoreId.StartsWith(p.product + "/", StringComparison.OrdinalIgnoreCase));
+            if (disposed || !LicensePolicy.CanRun(license.IsActive, license.IsTrial)) throw new InvalidOperationException();
+            Func<Product,bool> owns = p => license.AddOnLicenses.Values.Any(l =>
+                LicensePolicy.OwnsProduct(l.IsActive, l.SkuStoreId, p.product));
             if (requested != null && !disposed)
             {
                 if (message.StartsWith("store:buy:") && !owns(requested))
@@ -104,12 +104,15 @@ namespace SonomotionDesktop
                         purchase.Status != StorePurchaseStatus.NotPurchased)
                         throw new InvalidOperationException();
                     license = await context.GetAppLicenseAsync();
-                    if (!license.IsActive || license.IsTrial) throw new InvalidOperationException();
+                    if (disposed || !LicensePolicy.CanRun(license.IsActive, license.IsTrial)) throw new InvalidOperationException();
                 }
                 else if (message.StartsWith("store:install:") && owns(requested))
                 {
                     var result = await context.RequestDownloadAndInstallStorePackagesAsync(new[]{requested.product});
-                    if (result.OverallState != StorePackageUpdateState.Completed) throw new InvalidOperationException();
+                    if (result.OverallState != StorePackageUpdateState.Completed &&
+                        result.OverallState != StorePackageUpdateState.Canceled) throw new InvalidOperationException();
+                    license = await context.GetAppLicenseAsync();
+                    if (disposed || !LicensePolicy.CanRun(license.IsActive, license.IsTrial)) throw new InvalidOperationException();
                 }
             }
 #endif
@@ -119,10 +122,12 @@ namespace SonomotionDesktop
 #if STORE_STEAM
                 uint id = uint.Parse(p.product);
                 int state = Ownership(id);
-                bool owned = state != 0;
+                if (state < 0 || state > 2) throw new InvalidOperationException();
+                bool owned = state == 1 || state == 2;
                 if (requested == p && message.StartsWith("store:buy:") && !owned)
                     Process.Start(new ProcessStartInfo("steam://store/" + id) { UseShellExecute = true });
-                if (requested == p && message.StartsWith("store:install:") && owned) Download(id);
+                if (requested == p && message.StartsWith("store:install:") && state == 1 && Download(id) != 1)
+                    throw new InvalidOperationException();
                 if (state == 2) root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "packs", p.id);
 #else
                 bool owned = owns(p);

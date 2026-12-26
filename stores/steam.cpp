@@ -1,5 +1,6 @@
 // Compile x64 against the publisher's official Steamworks SDK.
 #include <steam/steam_api.h>
+#include "steam_policy.h"
 #define EXPORT extern "C" __declspec(dllexport)
 namespace {
     struct Installs {
@@ -9,22 +10,27 @@ namespace {
         Installs() : listener(this, &Installs::installed) {}
     };
     Installs *installs = nullptr;
+    AppId_t application = 0;
+    AppId_t activeApp() { return application && SteamUtils() ? SteamUtils()->GetAppID() : 0; }
 }
 EXPORT int StartStore(AppId_t id) {
-    if (!SteamAPI_Init()) return 0;
+    if (!id || application || !SteamAPI_Init()) return 0;
     if (!SteamUtils() || !SteamApps() || SteamUtils()->GetAppID() != id ||
         !SteamApps()->BIsSubscribedApp(id)) {
         SteamAPI_Shutdown();
         return 0;
     }
+    application = id;
     installs = new Installs();
     return 1;
 }
 EXPORT int Ownership(AppId_t id) {
-    if (!SteamApps()->BIsSubscribedApp(id)) return 0;
-    return SteamApps()->BIsDlcInstalled(id) ? 2 : 1;
+    if (!application) return -1;
+    return static_cast<int>(sono::access(SteamApps(), application, activeApp(), id));
 }
-EXPORT void Download(AppId_t id) { SteamApps()->InstallDLC(id); }
+EXPORT int Download(AppId_t id) {
+    return application && sono::install(SteamApps(), application, activeApp(), id) ? 1 : 0;
+}
 EXPORT int Pump() {
     SteamAPI_RunCallbacks();
     if (!installs || !installs->changed) return 0;
@@ -32,6 +38,8 @@ EXPORT int Pump() {
     return 1;
 }
 EXPORT void StopStore() {
+    if (!application) return;
+    application = 0;
     delete installs;
     installs = nullptr;
     SteamAPI_Shutdown();

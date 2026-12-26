@@ -92,8 +92,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install Pillow==12.3.0 cryptography==50.0.0
+      - run: python -m pip install Pillow==12.3.0 cryptography==50.0.0 pefile==2023.2.7
       - run: python prepare_branding.py
+      - name: Verify inactive, trial and mismatched licenses
+        shell: pwsh
+        run: |
+          Add-Type -Path @('desktop/LicensePolicy.cs','tests/LicensePolicyTests.cs')
+          [SonomotionDesktop.LicensePolicyTests]::Verify()
       - run: python tests/test_store_host.py
   review_scope:
     if: github.event_name == 'push'
@@ -230,6 +235,8 @@ jobs:
           node tests/test_review_bitmap.mjs
           python tests/test_layer_validation.py
           python tests/test_preset_contract.py
+          g++ -std=c++14 -Wall -Wextra -Werror tests/test_steam_policy.cpp -o "$RUNNER_TEMP/steam-policy"
+          "$RUNNER_TEMP/steam-policy"
           python tests/test_store_packs.py
           python -m pip install cryptography==50.0.0
           python tests/test_release_guard.py
