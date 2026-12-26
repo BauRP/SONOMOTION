@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from release_guard import check_release
@@ -21,7 +22,8 @@ class ReleaseTests(unittest.TestCase):
         self.work.mkdir()
         self.file = self.root/'addons/winter/packs/winter/dlc-winter-one.mvpreset'
         self.file.parent.mkdir(parents=True)
-        self.file.write_bytes(b'original')
+        with zipfile.ZipFile(self.file, 'w') as archive:
+            archive.writestr('manifest.json', b'original')
         for name in ['SONOMOTION-engine.exe','_internal/web/index.html','_internal/web/app.js',
                      '_internal/web/style.css','_internal/web/engine.js','_internal/ffmpeg.exe',
                      '_internal/web/extra.js','SonoSteam.dll','steam_api64.dll']:
@@ -41,6 +43,16 @@ class ReleaseTests(unittest.TestCase):
                 path.unlink()
         (self.main/'README.md').touch()
         check_release(self.main)
+
+    def test_nested_documents(self):
+        for archive_name in ('scene.mvpreset', 'store-previews.zip'):
+            path = self.main/archive_name
+            for name in ('folder/AGENTS2.md','ARCHITECTURE.MD','sub/Progress.md','code.js.map'):
+                with zipfile.ZipFile(path, 'w') as z:
+                    z.writestr(name, 'internal')
+                with self.assertRaisesRegex(ValueError, 'Private file'):
+                    check_release(self.main)
+            path.unlink()
 
     def test_runtime(self):
         for channel in ['Steam','Microsoft']:

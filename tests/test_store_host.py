@@ -26,6 +26,11 @@ def verify(channel, stage, key):
     subprocess.run(['dotnet','build','desktop/SONOMOTION.csproj','--no-incremental','-c','Release',
                     '-o',str(work/'out'),'-p:StoreChannel='+channel,
                     '-p:StoreCatalog='+str(work/'sealed.json')],check=True,timeout=240)
+    subprocess.run(['pwsh','-NoProfile','-File','release_checks/protect_host.ps1',
+                    '-HostDirectory',str(work/'out'),'-PrivateDirectory',str(work/'host-map')],
+                   check=True,timeout=180)
+    subprocess.run([sys.executable,'tests/test_branding.py','--exe',str(work/'out/SONOMOTION.exe')],
+                   check=True,timeout=60)
     import shutil
     shutil.copytree(work/'out',root,dirs_exist_ok=True)
     cmd = [str(root/'SONOMOTION.exe'),'--verify-store-files']

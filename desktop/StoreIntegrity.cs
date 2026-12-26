@@ -10,6 +10,7 @@ namespace SonomotionDesktop
     // The public key belongs to this release's executable, never to a downloaded DLC.
     internal static class StoreIntegrity
     {
+        [System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]
         public class Envelope
         {
             public string payload { get; set; }

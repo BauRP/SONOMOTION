@@ -55,6 +55,7 @@ python "$PSScriptRoot/seal.py" "$stage" "$CatalogKey"
 if ($LASTEXITCODE) { throw 'Catalog signing failed' }
 dotnet build "$repo/desktop/SONOMOTION.csproj" -c Release -o "$work/host" "-p:StoreChannel=$Channel" "-p:StoreCatalog=$work/sealed.json"
 if ($LASTEXITCODE) { throw 'Store host build failed' }
+& "$repo/release_checks/protect_host.ps1" -HostDirectory "$work/host" -PrivateDirectory "$work/host-map"
 Copy-Item "$work/host/*" -Destination $main -Recurse -Force
 Move-Item -LiteralPath "$stage/store-previews.zip" -Destination $main
 Get-ChildItem -LiteralPath $main -Recurse -File -Filter '*.pdb' | ForEach-Object {

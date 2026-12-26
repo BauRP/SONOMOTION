@@ -18,6 +18,7 @@ namespace SonomotionDesktop
     // Public product identifiers only. No credentials or editable license cache.
     internal sealed class StoreBridge : IDisposable
     {
+        [System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]
         public class Product
         {
             public string id { get; set; }
@@ -27,6 +28,7 @@ namespace SonomotionDesktop
             public string family { get; set; }
             public Dictionary<string,string> files { get; set; }
         }
+        [System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]
         public class Catalog
         {
             public string format { get; set; }
@@ -40,11 +42,11 @@ namespace SonomotionDesktop
         private bool busy, disposed;
 #if STORE_STEAM
         private const string Library = "SonoSteam.dll";
-        [DllImport(Library)] private static extern int StartStore(uint app);
-        [DllImport(Library)] private static extern int Ownership(uint dlc);
-        [DllImport(Library)] private static extern void Download(uint dlc);
-        [DllImport(Library)] private static extern int Pump();
-        [DllImport(Library)] private static extern void StopStore();
+        [DllImport(Library, EntryPoint = "StartStore")] private static extern int StartStore(uint app);
+        [DllImport(Library, EntryPoint = "Ownership")] private static extern int Ownership(uint dlc);
+        [DllImport(Library, EntryPoint = "Download")] private static extern void Download(uint dlc);
+        [DllImport(Library, EntryPoint = "Pump")] private static extern int Pump();
+        [DllImport(Library, EntryPoint = "StopStore")] private static extern void StopStore();
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 100 };
 #else
         [ComImport, Guid("3E68D4BD-7135-4D10-8018-9FB6D9F33FA1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -127,9 +129,12 @@ namespace SonomotionDesktop
                 var package = Package.Current.Dependencies.FirstOrDefault(d => d.IsOptional && d.Id.FamilyName == p.family);
                 if (owned && package != null) root = Path.Combine(package.InstalledLocation.Path, "packs", p.id);
 #endif
-                entries.Add(new { p.id, p.name, p.preview, p.files, owned, root });
+                entries.Add(new Dictionary<string,object> {
+                    {"id", p.id}, {"name", p.name}, {"preview", p.preview},
+                    {"files", p.files}, {"owned", owned}, {"root", root}
+                });
             }
-            return json.Serialize(new { catalog.channel, packs = entries });
+            return json.Serialize(new Dictionary<string,object> { {"channel", catalog.channel}, {"packs", entries} });
         }
 
         internal async Task<string> Dispatch(string message, Process engine)
@@ -144,7 +149,7 @@ namespace SonomotionDesktop
                 catch (Exception)
                 {
                     failed = true;
-                    payload = json.Serialize(new { catalog.channel, packs = new object[0] });
+                    payload = json.Serialize(new Dictionary<string,object> { {"channel", catalog.channel}, {"packs", new object[0]} });
                 }
                 if (disposed) return null;
                 await engine.StandardInput.WriteLineAsync(Convert.ToBase64String(Encoding.UTF8.GetBytes(payload)));
