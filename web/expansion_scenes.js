@@ -12,7 +12,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['68-amber-owl','amberOwl','nature','68 · Янтарная сова','68 · Amber owl','68 · Кәріптас үкі',['bg','atlas','face','chest','embers','eyes']],
  ['69-pigment-tide','pigmentTide','characters','69 · Прилив красок','69 · Pigment tide','69 · Бояу толқыны',['bg','floor','atlas','torso','brush']],
  ['70-smoke-circle','smokeCircle','abstract','70 · Дымовой резонанс','70 · Smoke resonance','70 · Түтін жаңғырығы',['bg','fx','atlas','jets']],
- ['71-palm-sunset','palmSunset','retro','71 · Пальмовый ретро-закат','71 · Palm retro sunset','71 · Пальмалы ретро күнбатуы',['bg','floor','atlas']],
+ ['71-palm-sunset','palmSunset','retro','71 · Пальмовый ретро-закат','71 · Palm retro sunset','71 · Пальмалы ретро күнбатуы',['bg','floor','atlas','sun','city','beams']],
  ['72-neon-piano','neonPiano','tech','72 · Неоновая симфония','72 · Neon symphony','72 · Неон симфониясы',['bg','keys','atlas','logo']],
  ['73-ink-dragon','inkDragon','japan','73 · Дракон тушью','73 · Ink dragon','73 · Сиялы айдаһар',['bg','atlas','logo']],
  ['74-desert-resonance','desertResonance','fantasy','74 · Резонанс пустыни','74 · Desert resonance','74 · Шөл жаңғырығы',['bg','atlas','logo']],
@@ -25,7 +25,7 @@ export const EXPANSION_SCENES=Object.freeze([
  ['81-vinyl-spectrum','vinylSpectrum','retro','81 · Виниловый спектр','81 · Vinyl spectrum','81 · Винил спектрі',['bg','atlas','logo']]
 ].map(([id,scene,category,ru,en,kk,parts])=>Object.freeze({id,scene,category,ru,en,kk,parts:Object.freeze(parts),assets:Object.freeze([...parts.map(p=>id+'-'+p+'.webp'),id+'-poster.webp'])})));
 export const EXPANSION_COUNTS=Object.freeze({
- '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
+ '62-clay-lofi':{atlas:4,fx:5,sticks:5},'63-neon-wanderer':{atlas:9,facade:2,looks:4,tubes:10},'64-sakura-night':{atlas:6,fx:5,'moon-rays':10},'65-amber-turntable':{atlas:3,fire:10},'66-blue-speaker':{atlas:8,fx:5,vapour:6,shards:9,rays:10},'67-monochrome-rain':{atlas:4,facade:2,silver:10},'68-amber-owl':{atlas:6,embers:10},'69-pigment-tide':{atlas:3,brush:10},'70-smoke-circle':{atlas:1,fx:30,jets:10},'71-palm-sunset':{atlas:5,beams:10},'72-neon-piano':{atlas:6,keys:20},'73-ink-dragon':{atlas:6},'74-desert-resonance':{atlas:11},'75-cellular-wave':{atlas:4},'76-mobius-loop':{atlas:1,fx:12},'77-ballet-light':{atlas:6,fx:12,rig:12},'78-lightning-wave':{atlas:15},'79-retro-mountains':{atlas:1},'80-dashboard-pulse':{atlas:1},'81-vinyl-spectrum':{atlas:2}
 });
 function spectrum(s){return Array.from({length:64},(_,i)=>clamp(Math.pow(clamp(safe(s?.bands?.[i])),.72)*(i<14?1.1:i<42?1.25:1.44)));}
 function image(im,id,n){const a=im[id+'-'+n+'.webp'];return a&&(a.naturalWidth||a.width)>0?a:null;}
@@ -581,9 +581,62 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'palmSunset':{
-  const x=w*.5,y=h*.36,r=Math.min(w*.35,u*.32);D('atlas',4,x,y,r*2,r*2,0,1);glow(c,x,y,r*1.35,'#ff60414d',.40+.27*bass);
-  water(c,bg,w,h,t,.61,bass);renderedFloor(c,A('floor'),w,h,t,.61,bass);for(let i=0;i<4;i++){const xx=w*(i%2?.84:.16),yy=h*(.74-(i>1?.09:0)),size=u*(i<2?.74:.42);const [pw,ph]=D('atlas',i%2,xx+(i>1?(i%2?-1:1)*w*.12:0),yy,size*.55,size,wind(t,i)*.036,1,.5,1,i%2===1);if(i<2)D('atlas',2+i,xx,yy-ph*.82,pw*.66,ph*.18,wind(t,i+8)*.04,.85,i===0?.18:.82,.55,i===1);}
-  straight(c,L,w*.04,w*.96,h*.65,u*.22,'#ff89e5',wd);slicedReflection(c,L,w*.04,w*.96,h*.662,u*.17,'#ff66b8',wd);ripples(c,w,h,t,.65,'#ff65ce',.35);break;}
+  const horizon=h*.701,x=w*.5,R=Math.min(u*.348,w*.39),sunY=h*(narrow?.439:.435);
+  const floor=A('floor'),city=A('city'),sun=A('sun');
+  // Crop away the old horizon, leaving the upper sky for the new skyline.
+  if(bg){
+   const [iw,ih]=dim(bg);
+   c.drawImage(bg,0,0,iw,ih*.49,0,0,w,horizon+2);
+  }
+  glow(c,x,sunY,R*1.68,'#ff085a',.45+.19*bass);
+  if(sun)c.drawImage(sun,x-R,sunY-R,2*R,2*R);
+  const skylineH=u*.233;
+  if(city)c.drawImage(city,0,horizon-skylineH,w,skylineH);
+  if(floor){
+   const [iw,ih]=dim(floor);
+   c.drawImage(floor,0,ih*.224,iw,ih*.776,0,horizon,w,h-horizon);
+  }
+  c.save();c.fillStyle='#1802268a';c.fillRect(0,horizon,w,h-horizon);
+  // Reflect the actual city in displaced strips across the wet tiles.
+  if(city){
+   const [iw,ih]=dim(city);
+   for(let j=0;j<20;j++){
+    const f=j/20,dx=u*.008*wind(t+f*17,3);
+    c.globalAlpha=.67*(1-f);
+    c.drawImage(city,0,ih*(19-j)/20,iw,ih/20,dx,horizon+f*skylineH*.67,w,skylineH*.67/20+1);
+   }
+  }
+  c.restore();
+  const step=w*.81/47;
+  for(let j=0;j<47;j++){
+   const f=j/46,lv=Math.max(...L.slice(Math.floor(j*64/47),Math.floor((j+1)*64/47)));
+   const px=x+(j-23)*step,gain=.176+.824*Math.sin(PI*f);
+   const ht=u*(.012+lv*gain*(.085+.145*seed(j+8)));
+   const bw=step*1.28;
+   D('beams',j%10,px,horizon,bw,ht,0,1,.5,.96,false,true);
+   glow(c,px,horizon,bw*2.6,'#ff1985',(.14+.64*lv)*gain);
+   c.save();c.translate(px,horizon+u*.005);c.scale(1,-1);
+   D('beams',j%10,0,0,bw,ht*.83,wind(t+j,j)*.063,.79*lv,.5,.96,false,true);
+   c.restore();
+  }
+  for(const side of [-1,1]){
+   const px=x+side*w*.473,py=h*.786;
+   for(const back of [true,false]){
+    const ax=px-side*w*(back?.13:0),ay=py-(back?.091:0)*h;
+    const angle=wind(t*.72,side+(back?2:0))*.035;
+    const ph=h*(back?.275:.742),pw=Math.min(w*(back?.16:.365),ph*.765);
+    c.save();c.translate(ax,ay);c.rotate(angle);
+    D('atlas',side<0?0:1,0,0,pw,ph,0,back?.78:1,side<0?.183:.817,1,false,true);
+    if(!back){
+     const leafX=pw*(side<0?.37:-.38);
+     D('atlas',side<0?2:3,leafX,-ph*.818,pw*.414,ph*.126,wind(t,side)*.094,.95,side<0?.055:.945,.5);
+     c.scale(1,-.63);
+     D('atlas',side<0?0:1,0,0,pw,ph,0,.63,side<0?.183:.817,1,false,true);
+    }
+    c.restore();
+   }
+  }
+  ripples(c,w,h,t,.712,'#ff85cd',.34);break;}
  case 'neonPiano':{
   // Independently pressing keys; perspective is retained from the generated key sprites.
   // Route both editable fields through the shared caption pipeline (font, opacity,
