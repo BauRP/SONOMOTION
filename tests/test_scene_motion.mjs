@@ -91,3 +91,46 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   }
  }
 }
+
+// These are the joints used by the actual image layers, before viewport scaling.
+{
+ const {mixerRig,chromeDjPose,santaSleeve}=await import('../web/engine.js');
+ const {balletPose}=await import('../web/expansion_scenes.js');
+ const previous=new Map();
+ let contacts=0,raised=0;
+ for(let n=0;n<=3600;n++){
+  const t=n/60,rig=mixerRig(t,chromeDjPose(t,quiet)),pose=balletPose(t);
+  const toeX=pose.hipX-.235*.914*Math.sin(pose.thigh)-.262*.96*Math.sin(pose.shin);
+  const toeY=pose.hipY+.235*.914*Math.cos(pose.thigh)+.262*.96*Math.cos(pose.shin);
+  assert(Math.hypot(toeX,toeY)<1e-10,'ballet toe drift');
+  assert(pose.thigh<pose.shin&&pose.shinLift<pose.lift,'knee reversed');
+  if(n>0){
+   const prev=previous.get('ballet');
+   for(const k of ['reach','frontElbow','back','backElbow','lift','shinLift','head','torso'])
+    assert(Math.abs(pose[k]-prev[k])<.035,'ballet discontinuity '+k+' at '+t);
+  }
+  previous.set('ballet',pose);
+  for(const side of [-1,1]){
+   const arm=side<0?rig.left:rig.right,tip=rig.point(side,67);
+   const sleeve=santaSleeve(t,side);
+   if(!arm.release){
+    assert(Math.hypot(tip.x-arm.target,tip.y-549)<1e-7,'mixer contact drift at '+t);
+    contacts++;
+   }
+   if(tip.y<160)raised++;
+   if(n>0){
+    const prev=previous.get(side);
+    assert(Math.hypot(prev.x-tip.x,prev.y-tip.y)<20,'DJ hand discontinuity at '+t);
+    for(const key of ['shoulder','bend','wrist'])
+     assert(Math.abs(sleeve[key]-prev.sleeve[key])<.06,'Santa arm discontinuity at '+t);
+   }
+   previous.set(side,{...tip,sleeve});
+   if(n%2===0){
+    assert.deepEqual(tip,mixerRig(n/2/30,chromeDjPose(n/2/30,hit)).point(side,67));
+    assert.deepEqual(sleeve,santaSleeve(n/2/30,side));
+   }
+  }
+ }
+ assert(contacts>1500&&raised>40);
+ console.log('60s of anchored ballet, mixer and Santa gestures PASS',contacts,'contacts');
+}

@@ -177,7 +177,11 @@ export function walkRigPose(kind,t,slot=-1){
  // Different resting gaze for every drawing and each repeated crowd
  // identity. Slow, subtle individual changes are not tied to every step.
  const headBias=slot<0?0:(((slot*7+kind*3)%13)-6)*.004;
- const headAngle=d.headJoint[4]+headBias+headStabilizer*.62+
+ // Brief weight-independent glances. Offset the timing for each pedestrian.
+ const gazePeriod=8.9+1.7*Math.sin(g.seed),time=frac((t+g.seed)/gazePeriod)*gazePeriod;
+ const glance=(smooth((time-.6)/.63)-smooth((time-1.93)/.84))*.034
+  -(smooth((time-4.04)/.82)-smooth((time-5.35)/.71))*.026;
+ const headAngle=d.headJoint[4]+headBias+headStabilizer*.62+glance+
    .018*Math.sin(t*(.43+kind*.023)+g.seed)+.009*Math.sin(t*.19+g.seed*1.7);
  const pelvis=[pelvisX,pelvisY],headRise=clamp(v[7]*len*.6,-.55,.55);
  const map=bodyMap(d,pelvis,torsoAngle,headStabilizer,headRise,v[15]*len*.12),head=headRig(d,map,headAngle);

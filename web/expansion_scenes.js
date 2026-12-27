@@ -115,6 +115,36 @@ function eventRings(c,x,y,r,t,s,u,color){
  }
  c.restore();
 }
+// Absolute-time preparation, extension, suspension and recovery. This is
+// authored for the side-view rig after studying CMU 05_03 (arabesque).
+// No capture files or per-frame joint tables are needed during playback.
+function movement(t,start,up,hold,down){
+ const ease=x=>{const f=clamp(x);return f*f*f*(10+f*(-15+6*f));};
+ return ease((t-start)/up)-ease((t-start-up-hold)/down);
+}
+export function balletPose(t){
+ const phase=(t+.98)%8.6;
+ const phrase=delay=>movement(phase,.28+delay,1.39,.54,1.53)
+   +.71*movement(phase,4.26+delay,1.06,.29,1.87);
+ const extension=phrase(0),prepare=phrase(-.19),follow=phrase(.17);
+ const breath=Math.sin(2.03*t+.2);
+ const lean=-.062+.086*prepare+.008*Math.sin(1.31*t);
+ const flex=.037+.118*(1-prepare)+.033*movement(phase,3.71,.29,0,.45);
+ const shin=lean+.46*flex,thigh=lean-.54*flex;
+ const a=.235*.914,b=.262*.96;
+ // Solve uphill from the planted toe, with different shank and thigh angles.
+ const hipX=a*Math.sin(thigh)+b*Math.sin(shin);
+ const hipY=-a*Math.cos(thigh)-b*Math.cos(shin);
+ const torso=.059+.166*prepare+.018*breath;
+ const lift=1.064+.334*extension+.018*breath;
+ const kneeBend=.095+.164*(1-follow);
+ const reach=-1.79-.49*phrase(-.11)-.04*breath;
+ const back=1.24+.412*phrase(.08)+.027*Math.sin(t*1.29);
+ return {hipX,hipY,thigh,shin,torso,lift,shinLift:lift-kneeBend,reach,back,
+  frontElbow:reach-.154-.215*(1-follow),backElbow:back-.142-.194*(1-prepare),
+  head:-.034-.105*phrase(-.24)+.026*Math.sin(1.48*t),
+  cloth:phrase(.31),extension};
+}
 export function createExpansionRenderers({styledCaption}={}){
  return Object.fromEntries(EXPANSION_SCENES.map(e=>[e.scene,(c,w,h,s,t,m,im)=>{
  const id=e.id,A=n=>image(im,id,n),D=(n,i,x,y,mw,mh,...args)=>cell(c,im,id,n,i,x,y,mw,mh,...args),u=Math.min(w,h),narrow=w<h*.90,L=spectrum(s),bass=clamp(safe(s.bass)),mid=clamp(safe(s.mid)),high=clamp(safe(s.high)),beat=clamp(safe(s.beat)),energy=clamp(safe(s.energy)),wd=Math.max(1,u*.0032);t=Math.max(0,t);
@@ -238,10 +268,14 @@ export function createExpansionRenderers({styledCaption}={}){
   const width=Math.min(w*.69,u*(narrow?.64:.469)),height=(h-base)*.941+u*.009*breath;
   const neck=h-height*.85;
   c.save();c.translate(cx,h);c.rotate(.026*lean);c.translate(-cx,-h);
-  D('coat',0,cx,h+height*.04,width,height,0,1,.5,1,false,true);
-  const yaw=Math.sin(t*.64),cycle=frac(t/10.3),up=smooth(.72,.81,cycle)*(1-smooth(.88,.97,cycle));
+  const clock=t%13.6;
+  const yaw=movement(clock,.47,.85,1.31,.67)-movement(clock,4.11,.73,.75,.96);
+  const up=movement(clock,8.34,.93,.88,1.12);
+  // The collar follows the gaze after the neck has begun the turn.
+  const follow=movement(clock,.67,.93,.99,.86)-movement(clock,4.29,.81,.48,1.08);
+  D('coat',0,cx,h+height*.04,width,height,.028*follow,1,.5,1,false,true);
   const turn=smooth(.45,.86,Math.abs(yaw))*(1-up);
-  const hx=cx+width*(.025*yaw),hy=neck+width*(.015*breath-.025*up);
+  const hx=cx+width*(.025*yaw+.024*follow),hy=neck+width*(.015*breath-.025*up);
   const head=(idx,a)=>D('looks',idx,hx,hy,width*.406,width*.433,.077*yaw-.06*up,a,.5,.89,false,true);
   if(turn<1&&up<1)head(0,1);
   if(turn>0)head(yaw<0?1:2,turn);
@@ -575,7 +609,10 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.beginPath();c.rect(0,0,w,waist+1);c.clip();
   c.translate(x,waist);c.rotate(sway);
   const shoulder=bodyW*.43,armW=bodyW*.40,armH=bodyH*.751;
-  const angle=(side,time)=>side*(-.025+.095*Math.sin(time*(side<0?1.34:1.67)+side)+.033*wind(time,side));
+  const angle=(side,time)=>{
+   const reach=movement(((time+12.4)%12.4+12.4)%12.4,side<0?.75:5.5,1.62,.47,2.13);
+   return side*(-.028-.196*reach+.042*Math.sin(time*1.47+side)+.025*wind(time,side));
+  };
   for(const side of [-1,1]){
    D('atlas',side<0?1:2,side*shoulder,-bodyH*.635,armW,armH,angle(side,t),1,side<0?.75:.25,.012,false,true);
   }
@@ -993,26 +1030,22 @@ export function createExpansionRenderers({styledCaption}={}){
   break;}
  case 'balletLight':{
   const z=Math.min(h*1.03,w*.98),x=w*.54,y=h*.53+z*.44;
-  const cycle=Math.sin(.67*t),rise=Math.sin(t*.81-.46),lean=.045*cycle-.043;
-  const support=z*(.235*.914+.262*.96),hip=y-support*Math.cos(lean),hx=x+Math.sin(lean)*support;
-  const torso=.109+.068*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
+  const pose=balletPose(t),hx=x+z*pose.hipX,hip=y+z*pose.hipY;
+  const {torso,lift,reach,back}=pose,sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
   const limb=(i,x,y,len,width,a)=>{
    D('rig',i,x,y,z*width,z*len,a,1,.5,.04,true,true);
    return [x-z*len*.914*Math.sin(a),y+z*len*.914*Math.cos(a)];
   };
   c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
-  const joint=limb(6,hx,hip,.235,.077,lean);
-  D('rig',7,...joint,z*.058,z*.262,lean,1,.5,.04,true,true);
-  const lift=1.135+.097*rise;
-  const knee=limb(8,hx,hip,.266,.084,lift);
-  limb(9,...knee,.315,.057,lift+.094+.075*Math.sin(t*.81-.83));
+  const joint=limb(6,hx,hip,.235,.077,pose.thigh);
+  D('rig',7,...joint,z*.058,z*.262,pose.shin,1,.5,.04,true,true);
   // Two silk trains, with a travelling wave that vanishes at the seam.
   const silk=A('atlas');
   if(silk)for(let j=0;j<2;j++){
    const [a,b,sw,sh]=srcRect(id,'atlas',j,silk),len=z*(j?.65:.82),N=32,step=len/N;
    c.save();c.translate(hx,hip);c.scale(j?1:-1,1);
-   const arc=f=>z*(.165*Math.sin(f*2.35)+f*(.076*Math.sin(f*7-t*1.7+j*3)-.183*j)+.021*f*Math.sin(13*f-2.3*t+j));
+   const arc=f=>z*((.191-.079*pose.cloth)*Math.sin(f*2.35)+f*(.076*Math.sin(f*7-t*1.7+j*3)-.183*j)+.021*f*Math.sin(13*f-2.3*t+j));
    for(let i=0;i<N;i++){
     const f=i/N,d=arc(f),slope=(arc((i+1)/N)-d)/step;
     c.save();c.transform(1,slope,0,1,f*len,d);
@@ -1020,17 +1053,18 @@ export function createExpansionRenderers({styledCaption}={}){
    }
    c.restore();
   }
+  const knee=limb(8,hx,hip,.266,.084,lift);
+  limb(9,...knee,.315,.057,pose.shinLift);
   const arm=(side,i,a,b)=>{
    const elbow=limb(i,sx+side*.068*z,sy+.028*z,.147,.042,a);
    limb(i+1,...elbow,.193,.034,b);
   };
-  const reach=-2.27+.125*cycle,back=1.56+.115*rise;
-  arm(1,2,reach,reach+.14+.105*Math.cos(.67*t-.35));
-  arm(-1,4,back,back-.15-.105*Math.cos(.81*t-.72));
+  arm(1,2,reach,pose.frontElbow);
+  arm(-1,4,back,pose.backElbow);
 
   D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
-  D('rig',0,sx,sy+.041*z,z*.119,z*.159,torso-.18+.12*cycle,1,.5,.96,true);
-  c.save();c.translate(hx,hip);c.rotate(.085+.087*rise);
+  D('rig',0,sx,sy+.041*z,z*.119,z*.159,pose.head,1,.5,.96,true);
+  c.save();c.translate(hx,hip);c.rotate(.046+.094*pose.cloth);
   softWarp(c,im,id,'skirt',0,-z*.067,z*.083,z*.537,z*.299,t,z*.033,2,1);
   c.restore();
   c.save();c.globalCompositeOperation='lighter';

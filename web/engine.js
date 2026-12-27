@@ -10609,8 +10609,18 @@ function chromeDjHandLight(c,l,pose,s,t,anchor=null){
  c.restore();
 }
 // Analytic two-bone IK; elbow stays on the outside of the body.
-export function chromeDjReach(side,x,y,hand=0){
- const sx=side*147,sy=220,L=155,F=135,dx=x-sx,dy=y-sy,d=Math.min(L+F-.01,Math.max(Math.abs(L-F)+.01,Math.hypot(dx,dy))),theta=Math.atan2(dx,dy);
+// Quintic ease provides zero speed and acceleration at a hold. Sample in
+// absolute seconds so a seek or a change in export FPS cannot change a pose.
+function gestureEase(x){
+ const f=clamp(x);
+ return f*f*f*(10+f*(-15+6*f));
+}
+function holdGesture(t,start,inTime,hold,outTime){
+ const elapsed=t-start;
+ return gestureEase(elapsed/inTime)-gestureEase((elapsed-inTime-hold)/outTime);
+}
+export function chromeDjReach(side,x,y,hand=0,shoulder=147,sy=220,L=155,F=135){
+ const dx=x-side*shoulder,dy=y-sy,d=Math.min(L+F-.01,Math.max(Math.abs(L-F)+.01,Math.hypot(dx,dy))),theta=Math.atan2(dx,dy);
  const upper=theta+side*Math.acos(clamp((L*L+d*d-F*F)/(2*L*d),-1,1));
  const lower=-side*Math.acos(clamp((d*d-L*L-F*F)/(2*L*F),-1,1));
  return {upper,lower,hand:hand-upper-lower};
@@ -17196,11 +17206,14 @@ function filmPart(c,im,id,x,y,w,h){
 export function santaSleeve(t,side){
  const phase=t*2.39+side*1.63,pump=.5+.5*Math.sin(phase);
  const open=(.5+.5*Math.cos(t*1.37+.42))**3;
- const x=-94+124*open+19*Math.sin(phase*.56),y=149-103*pump+14*Math.sin(t*1.18);
+ const relax=holdGesture(t%9.7,side<0?2.12:5.77,.79,.33,.82);
+ const x=-92+102*open+16*Math.sin(phase*.56)+18*relax;
+ const y=155-87*pump+12*Math.sin(t*1.18)+47*relax;
  const upper=133,lower=123;
  const bend=Math.acos(clamp((x*x+y*y-upper*upper-lower*lower)/(2*upper*lower),-1,1));
  const shoulder=Math.atan2(-x,y)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
- return {shoulder,bend,wrist:.24*Math.sin(phase)-.21*open};
+ // Counter-rotate the fist slightly after the elbow begins to flex.
+ return {shoulder,bend,wrist:.14*Math.sin(phase-.31)-.16*open-.18*(bend-1.9)};
 }
 function filmSleeve(c,art,id,width,height,overlap){
  c.save();c.beginPath();
@@ -17226,36 +17239,38 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
   nightDriveGlow(c,x,y,r*.88,span*.78+r*.83,'255,201,27',.84);c.restore();
  }
  c.save();c.translate(cx,cy+28*k);c.scale(k*1.075,k*1.075);
- const swing=Math.sin(2.39*t),turn=Math.sin(t*1.18+.3);
+ const swing=Math.sin(2.39*t),lookTime=t%11.4;
+ const turn=holdGesture(lookTime,.46,1.02,.56,1.19)+holdGesture(lookTime,6.78,.89,.33,1.12)
+  -.58*holdGesture(lookTime,3.91,.85,.65,.83)+.043*Math.sin(t*1.7);
  // Lean from the hips, letting the head follow the shoulder a little later.
  const dip=(.5+.5*Math.sin(2.39*t-.54))**3;
- c.translate(41*swing+18*turn,31*dip+8*Math.sin(t*4.78));c.rotate(.122*swing);
+ const rock=.091*swing+.037*turn;
+ c.translate(21*swing+11*turn,232+23*dip+5*Math.sin(t*4.78));c.rotate(rock);c.translate(0,-232);
  filmPart(c,art,1,-194,-48,388,426);
  for(const side of [-1,1]){
   const a=santaSleeve(t,side);
-  c.save();c.translate(side*146,45);c.scale(side,1);
+  c.save();c.translate(side*146,45-7*Math.sin(t*2.39+side*1.63-.48));c.scale(side,1);
   c.rotate(a.shoulder);filmSleeve(c,art,3,117,133,51);
   c.translate(0,133);circle(c,0,0,43,'#380811');
   c.rotate(a.bend);filmSleeve(c,art,4,102,123,39);
   c.translate(0,123);c.rotate(Math.PI+a.wrist);
   filmPart(c,art,5,-40,-74,80,96);c.restore();
  }
- c.save();c.translate(14*turn,-53+10*Math.cos(t*4.78)+13*dip);c.rotate(.172*turn-.086*swing);
- c.scale(1-.048*turn*turn,1);
- // The atlas contains a separate three-quarter portrait with a smile.
- // Turn across the nod and hold the alternate silhouette through its peak.
- const look=clamp((turn-.56)/.34),blend=look*look*(3-2*look);
- // Register both portraits at the nose bridge. Keep the glasses aligned
- // during the nod, and fade the outgoing outline before it can double up.
- const portrait=(tile,noseX,noseY,a)=>{
-  c.save();c.translate(17+27*blend,-57-8*blend);
-  c.rotate(.114*((tile===2?1:0)-blend));
-  c.globalAlpha=a;
-  filmPart(c,art,tile,-noseX,-noseY,236,251);
-  c.restore();
+ c.save();c.translate(14*turn,-53+10*Math.cos(t*4.78)+13*dip);c.rotate(.114*turn-.65*rock+.051*Math.sin(2.39*t-.41));
+ // A single portrait on a rounded head. Project the front of the
+ // glasses farther than the ear cups. The pompom sits behind the left
+ // cup and follows the hat, without cross-fading a second silhouette.
+ const yaw=.286*turn,cs=Math.cos(yaw),sn=Math.sin(yaw);
+ const project=u=>{
+  const x=236*u-142;
+  const z=u<.18?-26+26*u/.18:82*Math.sin(Math.PI*(u-.18)/.82);
+  return x*cs+z*sn;
  };
- if(blend<1)portrait(0,142,101,1-blend**3);
- if(blend>0)portrait(2,169,93,blend);
+ c.translate(17,-57-7*turn);
+ for(let i=0;i<32;i++){
+  const u=i/32,x=project(u),width=project((i+1)/32)-x;
+  c.drawImage(art,3+474*u,3,474/32,474,x,-101,width+.45,251);
+ }
  c.restore();c.restore();
  // Backlit velvet loses detail in the shadows below the spectrum.
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#19071100'],[.4,'#0a0c1930'],[.78,'#08091875'],[1,'#090818e0']]));
@@ -17275,6 +17290,41 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
  }
  c.lineTo(x+width,y);c.closePath();c.fillStyle=ink;c.shadowColor='#ff8115';c.shadowBlur=k*13;c.fill();
  line(c,[[x,y],[x+width,y]],'#ffca38',2*k);c.restore();
+}
+// Map an anchored fingertip back through the torso transform. This rig has
+// shorter sleeves than the fallback drawing. Never stretch a sleeve to reach.
+export function mixerRig(t,pose){
+ const turn=.5+.5*Math.sin(t*1.12+.42);
+ const angle=pose.turn*.32+.064*turn,lean=-.066*turn,depth=1-.105*turn;
+ const shoulder=135,top=234,upper=151,lower=133;
+ const cs=Math.cos(angle),sn=Math.sin(angle),tx=pose.sway+21*turn;
+ const phase=(t/7.6)%1;
+ const pulse=(center,width)=>gestureEase(1-Math.min(Math.abs(phase-center),1-Math.abs(phase-center))/width);
+ function solve(side){
+  const lift=side<0?pulse(.063,.213):0,spread=pulse(.46,.173),reach=side>0?pulse(.77,.136):0;
+  const release=lift+spread+reach;
+  const adjust=holdGesture(t%5.9,side>0?1.25:3.75,.55,.48,.69);
+  const target=side*(108+22*adjust);
+  const handAngle=side*(.086+.079*adjust);
+  const contactY=549;
+  const dx=target-tx,dy=contactY-pose.nod;
+  const y=dy*cs-dx*sn,x=(dx*cs+dy*sn-lean*y)/depth;
+  const theta=Math.atan2((Math.sin(handAngle+angle)-lean*Math.cos(handAngle+angle))/depth,Math.cos(handAngle+angle));
+  const lock=chromeDjReach(side,x-67*Math.sin(theta),y-67*Math.cos(theta),theta,shoulder,top,upper,lower);
+  const rest=1-release;
+  const a=rest*lock.upper-2.055*lift+side*1.09*spread+.97*reach;
+  const b=rest*lock.lower-.77*lift+side*1.07*spread-.79*reach;
+  const wrist=rest*theta-2.91*lift+side*1.83*spread+.38*reach;
+  return {upper:a,lower:b,hand:wrist-a-b,release,target};
+ }
+ const left=solve(-1),right=solve(1);
+ function point(side,length=0){
+  const a=side<0?left:right,b=a.upper+a.lower,q=b+a.hand;
+  const y=top+upper*Math.cos(a.upper)+lower*Math.cos(b)+length*Math.cos(q);
+  const x=depth*(side*shoulder+upper*Math.sin(a.upper)+lower*Math.sin(b)+length*Math.sin(q))+lean*y;
+  return {x:tx+x*cs-y*sn,y:pose.nod+x*sn+y*cs};
+ }
+ return {turn,angle,lean,depth,shoulder,top,upper,lower,left,right,point};
 }
 function filmDj(c,w,h,t,s,art){
  const l=chromeDjLayout(w,h),{scale,cx,floor,u}=l,pose=chromeDjPose(t,s);
@@ -17310,18 +17360,11 @@ function filmDj(c,w,h,t,s,art){
   filmPart(c,art,0,coverSize*.21,-coverSize*.09,coverSize*.56,coverSize*.72);
   rect(c,0,0,coverSize,coverSize,'#ec3d6970');c.restore();
  }
- const turn=.5+.5*Math.sin(t*1.12+.42);
-
- const angle=pose.turn*.32+.064*turn,lean=-.066*turn,depth=1-.105*turn;
- const shoulder=135,top=234,upper=151,lower=127;
- // Project the same joint chain as the sleeve artwork. The older hand
- // positions belong to the vector rig, which has different arm lengths.
+ const rig=mixerRig(t,pose);
+ const {turn,angle,lean,depth,shoulder,top,upper,lower}=rig;
  chromeDjHandLight(c,l,pose,s,t,side=>{
-  const a=side<0?pose.left:pose.right,bend=a.upper+a.lower;
-  const y=top+upper*Math.cos(a.upper)+lower*Math.cos(bend);
-  const x=depth*(side*shoulder+upper*Math.sin(a.upper)+lower*Math.sin(bend))+lean*y;
-  return {x:cx+scale*1.04*(pose.sway+21*turn+x*Math.cos(angle)-y*Math.sin(angle)),
-   y:floor+scale*(pose.nod-548+x*Math.sin(angle)+y*Math.cos(angle))};
+  const p=rig.point(side);
+  return {x:cx+scale*1.04*p.x,y:floor+scale*(p.y-548)};
  });
  const body=()=>{
   c.translate(cx,floor-548*scale);c.scale(1.04*scale,scale);
@@ -17329,7 +17372,7 @@ function filmDj(c,w,h,t,s,art){
  };
  function arms(front){
   for(const side of [-1,1]){
-   const a=side<0?pose.left:pose.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
+   const a=side<0?rig.left:rig.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
    c.rotate(-side*a.upper);
    if(!front)filmSleeve(c,art,3,95,upper,41);
    else{
@@ -17340,8 +17383,10 @@ function filmDj(c,w,h,t,s,art){
   }
  }
  c.save();body();filmPart(c,art,1,-161,145,322,425);arms(false);
+ const glance=holdGesture(t%9.4,1.48,.66,.7,.81)-holdGesture(t%9.4,5.71,.47,.37,.64);
  const nod=.5+.5*Math.sin(2.42*t-.35);
- c.translate(14*Math.sin(t*1.31)+21*turn,176+13*nod);c.rotate(.124*Math.sin(t*1.23)+.066*turn);
+ c.translate(13*glance+16*turn,173+12*nod+6*Math.abs(glance));
+ c.rotate(.095*glance+.061*Math.sin(t*1.23)-.42*angle);
  filmPart(c,art,0,-98,-178+6*Math.cos(t*2.15),196,247);c.restore();
  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
  // Placements are relative to the projected platters, not the moving torso.
@@ -17396,9 +17441,14 @@ function filmAudience(c,stage,people,arms,t,s){
   rect(c,300+7.4*i,401-h,4,h,'#d5f6ffaf');
  }
 
- const ax=534+60*Math.sin(t*.62),ay=292+6*Math.sin(t*4.15);
- for(const side of [-1,1])limb(ax+side*43,ay,135,side,.93+.78*Math.sin(t*1.12+side),-.43,.19,3);
- c.drawImage(arms,527,268,226,232,ax-65,ay-78,130,127);
+ const step=holdGesture(t%11,.6,1.24,2.1,1.26)-holdGesture(t%11,5.89,1.31,1.74,1.35);
+ const ax=534+64*step+6*Math.sin(t*1.28),ay=292+4*Math.sin(t*3.37);
+ c.save();c.translate(ax,ay+38);c.rotate(.054*Math.sin(1.58*t)-.061*step);
+ for(const side of [-1,1]){
+  const lift=holdGesture((t+(side<0?0:3.12))%7.6,.52,.93,1.81,.98);
+  limb(side*43,-38,135,side,2.36-1.89*lift,-.93+.61*lift,.19*Math.cos(3.1*t+side),3);
+ }
+ c.drawImage(arms,527,268,226,232,-65,-116,130,127);c.restore();
  rect(c,296,333,486,6,'#eff2f5');
  for(let i=0;i<20;i++){
   const row=i<9?0:i<16?1:2,slot=i-[0,9,16][row],count=[9,7,4][row];
@@ -17407,8 +17457,11 @@ function filmAudience(c,stage,people,arms,t,s){
   c.save();c.translate(x,y);c.rotate(.057*Math.sin(phase*.81));
   for(const side of [-1,1]){
    if((i+side+2)%4===0)continue;
-   const wave=Math.sin(phase*.74+side*1.77),reach=.5+.5*Math.sin(phase*.28+side*.7);
-   limb(side*.346*size,-size*.3,size*(i===16||i===19?1.72:1.29),side,.33+.31*wave+.36*reach,-.24-.19*reach,.22*Math.cos(phase+side),2+(i+side+3)%3);
+   const wave=Math.sin(phase*.74+side*1.77);
+   const clock=(t+9*stageHash(i,side,794))%(5.6+4.2*stageHash(i,side,795));
+   const rest=holdGesture(clock,.57,.69,.68+1.3*stageHash(i,side,796),.88);
+   const reach=.5+.5*Math.sin(phase*.28+side*.7);
+   limb(side*.346*size,-size*.3,size*(i===16||i===19?1.72:1.29),side,.33+.31*wave+.36*reach+1.21*rest,-.24-.19*reach-.74*rest,.22*Math.cos(phase+side-.28),2+(i+side+3)%3);
   }
   c.drawImage(people,i%5*160+3,Math.floor(i/5)*160+3,154,154,-size*.5,-size,size,size);c.restore();
  }
