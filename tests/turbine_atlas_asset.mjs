@@ -7,6 +7,6 @@ export async function loadTurbineAtlas(base,preset){
  assert.equal(preset?.id,'24-turbine-corridor');assert.deepEqual(preset.assets,[TURBINE_ATLAS_ASSET]);
  const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+TURBINE_ATLAS_ASSET+'?rev='+encodeURIComponent(preset._revision));
  assert(res.ok);assert.equal(res.headers.get('content-type'),'image/webp');
- const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'5b4ce97abd121d497e78b166460b4aaba88210ed61755eb514ea27f9ee0a95d9');
- const im=await loadImage(bytes);assert.equal(im.width,384);assert.equal(im.height,384);return im;
+ const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'1ecd8152f3c9199c565fcc87312cde50e5358dcde974afe48b04425bf100a0fb');
+ const im=await loadImage(bytes);assert.equal(im.width,1280);assert.equal(im.height,1290);return im;
 }

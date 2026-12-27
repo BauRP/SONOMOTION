@@ -2419,6 +2419,25 @@ function originalChromeSpray(i,layer,t,l,band){
 }
 
 {
+ const {filmRoadPoint,filmDriftShot}=await import('../web/engine.js');
+ for(const bend of [-.037,0,.037])for(let d=-30;d<=30;d+=.25){
+  const a=filmRoadPoint(d,0,bend),b=filmRoadPoint(d,3.5,bend);
+  const f=filmRoadPoint(d+.001,0,bend),r=filmRoadPoint(d-.001,0,bend);
+  assert(Math.abs(Math.hypot(b[0]-a[0],b[1]-a[1])-3.5)<1e-8);
+  assert(Math.abs((b[0]-a[0])*(f[0]-r[0])+(b[1]-a[1])*(f[1]-r[1]))<1e-8);
+ }
+ const cuts=[];
+ for(let i=0;i<522;i++){
+  const shot=filmDriftShot(i/30);
+  assert.equal(shot,filmDriftShot(2*i/60));
+  assert.equal(shot,filmDriftShot(i/30+17.4));
+  if(cuts.at(-1)?.[1]!==shot)cuts.push([i,shot]);
+ }
+ assert.deepEqual(cuts,[[0,'side'],[28,'wide'],[134,'front'],[156,'top'],[193,'side'],[257,'top'],[297,'front'],[340,'wide'],[398,'front'],[443,'top'],[464,'side']]);
+ console.log('Car shots at 30/60 FPS, loop seam and normal road offsets PASS');
+}
+
+{
  const {moonDriftCamera,moonDriftLayout,moonDriftLightPool,moonDriftSpectrum,MOON_DRIFT_CAMERA_CYCLE}=await import('../web/engine.js');
  const ends=[2433,7467,9700,12433,16067,18900,21833,25267,28267,30467,33900],oldEnds=[933,4467,5200,6433,8567,9900,11333,13267,14767,15467,17400],modes=['side','wide','front','top','side','top','front','wide','front','top','side'];
  assert.equal(MOON_DRIFT_CAMERA_CYCLE,33.9);

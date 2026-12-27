@@ -7,6 +7,6 @@ export async function loadSilverOrbitAsset(base,preset){
  assert.equal(preset?.id,'22-silver-orbit');assert.deepEqual(preset.assets,[SILVER_ORBIT_ASSET]);
  const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+SILVER_ORBIT_ASSET+'?rev='+encodeURIComponent(preset._revision));
  assert(res.ok);assert.equal(res.headers.get('content-type'),'image/webp');
- const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'6fd939b776533e41f2aaeedd08b36a3dba345064d9b52bbabd657c26b07ce681');
- const im=await loadImage(bytes);assert.equal(im.width,224);assert.equal(im.height,224);return im;
+ const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'aadc70646eb1b3911f3725a6ea907e7a76db555f569daeee63a10318f4525b70');
+ const im=await loadImage(bytes);assert.equal(im.width,640);assert.equal(im.height,640);return im;
 }

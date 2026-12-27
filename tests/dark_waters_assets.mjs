@@ -3,8 +3,8 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 const {loadImage}=createRequire(import.meta.url)('skia-canvas');
 const expected={
- 'dark-sky.jpg':{mime:'image/jpeg',sha:'337bb5d87c455531cdb229f13c51b194c024d0874ba3b66c14c8dcc0e77a44f1',w:1152,h:404},
- 'dark-boat.webp':{mime:'image/webp',sha:'74a22660002bb3d875c6a6db7c2ffb41e227f83efb794fbff36563b168562687',w:720,h:248}
+ 'dark-sky.jpg':{mime:'image/jpeg',sha:'42cd3e82bbd6a845287f6a277f5aed4b0e18aa02b1e48dd109ad3672fd28f278',w:1280,h:720},
+ 'dark-boat.webp':{mime:'image/webp',sha:'c765ec1030e45a812b98efca8f277b7b9a28f2c9d4f30c6088a2ffdf4f450c75',w:680,h:465}
 };
 export async function loadDarkWatersAssets(base,preset){
  assert.equal(preset?.id,'19-dark-waters');const images={};

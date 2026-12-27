@@ -7,6 +7,6 @@ export async function loadChromeDjArt(base,preset){
  assert.equal(preset?.id,'23-chrome-dj');assert.deepEqual(preset.assets,[CHROME_DJ_ASSET]);assert.deepEqual(preset.texts,[]);assert.deepEqual(preset.images,[]);
  const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+CHROME_DJ_ASSET+'?rev='+encodeURIComponent(preset._revision));
  assert(res.ok);assert.equal(res.headers.get('content-type'),'image/webp');
- const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'7d2a2620c538dfcdf3352cf9c642c1dacbb0767c3ee6de3b95c44a96f0f9a62e');
- const im=await loadImage(bytes);assert.equal(im.width,959);assert.equal(im.height,540);return im;
+ const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'b6d805f1b9534d23a006e58eec0b6fe55c14a3630c611618c91855c4c91580ed');
+ const im=await loadImage(bytes);assert.equal(im.width,1440);assert.equal(im.height,960);return im;
 }
