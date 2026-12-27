@@ -10554,8 +10554,14 @@ function chromeDjSpriteArm(c,img,side,a,front=false){
   chromeDjSprite(c,img,'upper',-53,-36,96,210);c.restore();
  }
  c.rotate(-a.upper*side);
- if(!front){chromeDjSprite(c,img,'upper',-42,-35,84,208);c.restore();return;}
- c.translate(0,155);c.rotate(-a.lower*side);chromeDjSprite(c,img,'fore',-35,-24,70,177);
+ if(!front){
+  chromeDjSprite(c,img,'upper',-44,-35,88,212);
+  c.restore();return;
+ }
+ c.translate(0,155);c.rotate(-a.lower*side);
+ // Crop the hard edge of the sleeve to a rounded elbow seam.
+ c.save();c.beginPath();c.roundRect(-36,-29,72,194,34);c.clip();
+ chromeDjSprite(c,img,'fore',-35,-29,70,182);c.restore();
  c.translate(0,135);c.rotate(-a.hand*side);chromeDjSprite(c,img,'glove',-25,-10,50,79);c.restore();
 }
 function chromeDjSpriteBody(c,img,pose){
@@ -10564,7 +10570,6 @@ function chromeDjSpriteBody(c,img,pose){
  c.drawImage(img,41,190,310,349,-160,180,320,375);
  c.save();c.translate(0,185);c.rotate(pose.turn*.55);c.drawImage(img,41,2,310,197,-160,-204,320,208);c.restore();
  chromeDjSpriteArm(c,img,-1,pose.left);chromeDjSpriteArm(c,img,1,pose.right);
- chromeDjSpriteArm(c,img,-1,pose.left,true);chromeDjSpriteArm(c,img,1,pose.right,true);
  c.restore();
 }
 // Same transform as the rendered arms: moving light is attached to actual joints.
@@ -10605,16 +10610,17 @@ export function chromeDjPose(t,s){
  const pulse=(center,width)=>{const d=Math.abs(phase-center),q=Math.min(d,1-d)/width;return q>=1?0:Math.pow(Math.cos(q*Math.PI/2),2);};
  const raise=pulse(.03,.18),spread=pulse(.46,.15),bend=pulse(.77,.12),mix=(a,b,k)=>a+(b-a)*k;
  const sway=Math.sin(t*1.54)*4+Math.sin(t*.76)*3,nod=Math.sin(t*3.8)*2+Math.sin(t*2.37)*3;
- // The deck is at y=548; fingertips end near y=542 during the resting gesture.
- const restY=493-nod,restX=112,restMotion=Math.sin(t*3.2)*6;
+ // The deck is at y=548; fingertips end near y=558 during the resting gesture.
+ const restY=493-nod,restX=92,restMotion=Math.sin(t*3.2)*11;
  // Blend joint angles through the lift. A linear wrist path can cross the
  // shoulder and cause an instantaneous elbow flip when the arm unfolds.
  const gesture=side=>{
-  const rest=chromeDjReach(side,side*restX-restMotion,restY);
+  const reachX=side*restX-restMotion+13*Math.sin(t*1.8+side*1.3);
+  const rest=chromeDjReach(side,reachX,restY-3*Math.sin(t*3.4+side));
   const up=side<0?raise:0,reach=side>0?bend:0;
   const upper=mix(mix(mix(rest.upper,-1.84,up),side*1.09,spread),.97,reach);
   const lower=mix(mix(mix(rest.lower,-1.04,up),side*1.07,spread),-.79,reach);
-  const wrist=mix(mix(mix(0,-2.91,up),side*1.83,spread),.38,reach);
+  const wrist=mix(mix(mix(-side*.18+.11*Math.sin(t*2.3),-2.91,up),side*1.83,spread),.38,reach);
   return {upper,lower,hand:wrist-upper-lower};
  };
  const left=gesture(-1),right=gesture(1);
@@ -10788,33 +10794,58 @@ export function chromeDjFlareRect(c,w,h,cx){
  const r=h*.61,y=h*.31,left=Math.max(0,cx-r-pad),top=Math.max(0,y-r-pad),right=Math.min(w,cx+r+pad),bottom=Math.min(h,y+r+pad);
  return [left,top,Math.max(0,right-left),Math.max(0,bottom-top)];
 }
+// Triangular light field on the far side of the console. Each stereo
+// half has 32 spectrum columns, with perspective rows flowing toward the DJ.
+function chromeDjWaveField(c,l,s,t){
+ const {w,u,cx,floor}=l,rows=chromeDjSpectrum(s,t);
+ c.save();c.globalCompositeOperation='screen';c.lineJoin='round';
+ for(let j=0;j<14;j++){
+  const f=(j/14+t*.32)%1,fade=Math.sin(Math.PI*f),depth=.3+.7*f;
+  c.beginPath();
+  for(let i=0;i<64;i++){
+   const p=rows[i],x=cx+w*(p.x-.5)*(.95-.22*f);
+   const level=(rows[Math.max(0,i-1)].v+2*p.v+rows[Math.min(63,i+1)].v)*.25;
+   const arch=1-Math.abs(2*p.x-1)**1.4;
+   const y=floor-u*(.012+arch*depth*(.15+.23*level+.047*Math.sin(p.phase*1.6+5*f)));
+   if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+  }
+  c.globalAlpha=fade*(.22+.5*f);c.strokeStyle=j%3?'#698bff':'#f3f6ff';
+  c.lineWidth=Math.max(.72,u*.0021);c.stroke();
+ }
+ c.globalAlpha=1;
+ for(let k=0;k<3;k++){
+  c.beginPath();
+  for(const p of rows){
+   const side=p.i<32?-1:1,reach=Math.abs(2*p.x-1);
+   for(let j=k;j<27;j+=3){
+    const f=(stageHash(p.i,j,269)+t*(.77+.21*reach))%1,arc=Math.sin(f*Math.PI);
+    const x=cx+side*w*(.13+.34*reach+.046*f),y=floor-u*(.015+arc*p.height*(1.37-reach)+.04*f);
+    const size=u*(.0014+.004*p.v)*arc;
+    c.rect(x,y,size,size);
+   }
+  }
+  c.fillStyle=['#527cff','#a5caff','#f3fdff'][k];c.fill();
+ }c.restore();
+}
 function chromeDj(c,w,h,s,t,m,img={}){
  const l=chromeDjLayout(w,h),pose=chromeDjPose(t,s),{u,cx,floor,scale}=l,photo=img['chrome-dj-art.webp'],asset=photo?.width===959&&photo?.height===540?photo:null;
  c.fillStyle=grad(c,0,0,0,h,[[0,'#45202b'],[.18,'#502347'],[.34,'#56205d'],[.49,'#73216a'],[.66,'#4d2395'],[.83,'#3214bd'],[1,'#1420d0']]);c.fillRect(0,0,w,h);
  const horizon=h*.49;c.fillStyle=grad(c,0,horizon-h*.11,0,horizon+h*.105,[[0,'#f5153300'],[.31,'rgba(240,0,54,'+(.08+.40*pose.light)+')'],[.49,'rgba(255,19,57,'+(.39+.50*pose.light)+')'],[.53,'rgba(255,44,65,'+(.50+.40*pose.light)+')'],[.69,'#f6175d42'],[1,'#d1154300']]);c.fillRect(0,horizon-h*.12,w,h*.215);
  c.save();c.globalCompositeOperation='screen';const flare=c.createRadialGradient(cx,h*.31,0,cx,h*.31,h*.61);flare.addColorStop(0,'rgba(255,25,22,'+(.045+.82*pose.light)+')');flare.addColorStop(.28,'rgba(255,9,42,'+(.025+.53*pose.light)+')');flare.addColorStop(1,'#ff124300');c.fillStyle=flare;c.fillRect(...chromeDjFlareRect(c,w,h,cx));c.restore();
  chromeDjParticles(c,l,s,t,true);
- // A stereo fan of luminous grains rises from the two platters.
- c.save();c.globalCompositeOperation='screen';
- const spray=chromeDjSpectrum(s,t);
- for(let k=0;k<3;k++){
-  c.beginPath();
-  for(const p of spray){
-   const side=p.i<32?-1:1,reach=Math.abs(2*p.x-1);
-   for(let j=k;j<27;j+=3){
-    const f=(stageHash(p.i,j,269)+t*(.77+.21*reach))%1,arc=Math.sin(f*Math.PI);
-    const x=cx+side*w*(.13+.34*reach+.046*f),y=floor-u*(.015+arc*p.height*(1.37-reach)+.04*f);
-    const size=u*(.0007+.0027*p.v)*arc;
-    c.rect(x,y,size,size);
-   }
-  }
-  c.fillStyle=['#527cff','#a5caff','#f3fdff'][k];c.fill();
- }c.restore();
+ chromeDjWaveField(c,l,s,t);
  chromeDjHandLight(c,l,pose,s,t);
  c.save();c.translate(cx,floor-548*scale);c.scale(scale*1.13,scale);if(asset)chromeDjSpriteBody(c,asset,pose);else chromeDjBody(c,pose);c.restore();
  // Local shoulder rim and narrow lens flare, not a full-screen opacity jump.
  c.save();c.globalCompositeOperation='screen';for(const x of [cx-scale*74,cx+scale*62]){const y=floor-scale*378,r=u*.115,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,32,8,'+pose.light*.93+')');g.addColorStop(1,'#ff321000');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}c.restore();
  chromeDjDeck(c,l,s,t,asset);
+ // The deck occludes the jacket. Both hands must pass above its controls.
+ if(asset){
+  c.save();c.translate(cx,floor-548*scale);c.scale(scale*1.13,scale);
+  c.translate(pose.sway,pose.nod);c.rotate(pose.turn*.19);
+  chromeDjSpriteArm(c,asset,-1,pose.left,true);chromeDjSpriteArm(c,asset,1,pose.right,true);
+  c.restore();
+ }
 }
 
 
@@ -15039,7 +15070,13 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  for(const q of cyanCrowdFogPose(t,s))cyanCrowdStamp(c,fog,q.x,q.y,q.w/2,q.h/2,q.alpha);
  cyanCrowdCompositeDj(c,art,d,cache||cyanCrowdDjBuffers(c,art),detail);
  for(const p of cyanCrowdPaintOrder){
-  const v=cyanCrowdPose(p,t,{energy:.62,bass:.5+.35*Math.sin(t*3.75+p.phase)}),z=p.size;if(!cyanCrowdVisible(p,v,view,!!people))continue;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
+  const v=cyanCrowdPose(p,t,{energy:.62,bass:.5+.35*Math.sin(t*3.75+p.phase)}),z=p.size;
+  // Use the same parallax offset for viewport culling and joint placement.
+  const depth=clamp((z-84)/260);
+  v.sway+=depth*13*Math.sin(t*.71+p.phase)/z;
+  v.bob+=depth*4*Math.sin(t*1.78+p.pausePhase)/z;
+  if(!cyanCrowdVisible(p,v,view,!!people))continue;
+  c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
   c.rotate(v.tilt);
   const [leftAnchor,rightAnchor,shoulderY]=people?cyanCrowdShoulderArt[p.body]:[.27,.27,.61],shoulder=-z*(1-shoulderY),armSize=z*p.armScale;
   // Measured shoulder anchors and independent elbow/wrist axes; all twenty remain live.
@@ -15057,7 +15094,11 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
 const cyanCrowdContourTangent=4/3*Math.tan(TAU/64/4);
 export function cyanCrowdTrace(c,l,samples){
  const {cx,cy,k,inner}=l;
- const radius=i=>inner+(samples[i].edge+8+cyanCrowdSpectrumGeometry[i].edgeNoise)*k;
+ const radius=i=>{
+  const prev=samples[(i+126)%128],next=samples[(i+2)%128];
+  const envelope=(prev.edge+2*samples[i].edge+next.edge)*.25;
+  return inner+(envelope*.76+9+cyanCrowdSpectrumGeometry[i].edgeNoise*.5)*k;
+ };
  let g=cyanCrowdSpectrumGeometry[0],r=radius(0),x=cx+g.cos*r,y=cy+g.sin*r;
  c.beginPath();c.moveTo(x,y);
  for(let step=1;step<=64;step++){
@@ -15070,7 +15111,7 @@ export function cyanCrowdTrace(c,l,samples){
 }
 function cyanCrowd(c,w,h,s,t,m,images){
  const l=cyanCrowdLayout(w,h),{cx,cy,k}=l,drive=cyanCrowdSpectrum(s),zoom=1+.013*(.5+.5*Math.sin(t*2.17)),r=l.disc*zoom,inner=l.inner;
- // Source background landmarks move with the large cyan disc on strong hits.
+ // The camera breathes independently of the stage lighting.
  // Keep the text and small spectrum centered; only background/disc share the zoom.
  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
  const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z,art=images?.['cyan-crowd-art.webp'],preview=s.previewPerformance===true;
@@ -15345,10 +15386,17 @@ export function santaBeatDrive(s,t){
   const extra=equalizerBandBoost(u,17,24)*Math.pow(v,.68);
   return {x:i/103,height:2+(santaBeatCaps[i]-2)*Math.pow(v,.72)+extra,level:v};
  });
- const phase=n*TAU/1.48,groove=(.56+.44*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.45+.55*pulse)*Math.sin(phase*2-.5);
  const accent=clamp(Math.max((Number(s.onset)||0),(Number(s.bass)||0)*.76));
+ return {bars,pulse,energy,...santaJointPose(n,pulse,accent)};
+}
+export function santaBeatPose(t){
+ const bass=.57+.38*Math.sin(t*TAU/1.48-.35);
+ return santaJointPose(t,bass*.87,bass*.76);
+}
+function santaJointPose(n,pulse,accent){
+ const phase=n*TAU/1.48,groove=(.56+.44*pulse)*(.84*Math.sin(phase)+.16*Math.sin(phase*2+.65)),nod=(.45+.55*pulse)*Math.sin(phase*2-.5);
  const leftPose=Math.pow(.5+.5*Math.sin(phase+.8),2),rightPose=Math.pow(.5+.5*Math.sin(phase+3.6),2);
- return {bars,pulse,energy,zoom:1+.20*accent*accent,rise:62*accent,tilt:.20*groove,headX:21*groove,headY:9*nod,bodyX:12*groove,bodyTilt:.052*groove,left:clamp(.05+.66*leftPose*(.48+.52*pulse)+.22*pulse),right:clamp(.05+.66*rightPose*(.48+.52*pulse)+.22*pulse),phase};
+ return {zoom:1+.20*accent*accent,rise:62*accent,tilt:.20*groove,headX:21*groove,headY:9*nod,bodyX:12*groove,bodyTilt:.052*groove,left:clamp(.05+.66*leftPose*(.48+.52*pulse)+.22*pulse),right:clamp(.05+.66*rightPose*(.48+.52*pulse)+.22*pulse),phase};
 }
 export function santaBeatOverlay(l,d){
  const lift=(l.wide?1:.58)*d.rise*l.k,stretch=1+.025*d.pulse,w=l.spectrum.w*stretch,cy=l.spectrum.y-lift;
@@ -15445,21 +15493,21 @@ function santaBeatArm(c,side,lift,t){
 function santaPerformer(c,d,t,atlas){
  const santaRects=[[0,0,400,482],[420,0,390,500],[0,510,390,348],[420,510,390,343]];
  const breathe=Math.sin(t*2.1),turn=Math.sin(t*1.02+.4);
- c.translate(d.bodyX+19*turn,1.6*breathe+3*turn*turn);
+ c.translate(d.bodyX+28*turn,3*breathe+6*turn*turn);
  c.rotate(d.bodyTilt+.064*turn);
  c.drawImage(atlas,...santaRects[1],-181,-41,362,475);
  for(const side of [-1,1]){
   const lift=side<0?d.left:d.right;
-  c.save();c.translate(side*132,34+side*3*turn);
+  c.save();c.translate(side*135,40+side*6*turn);
   // Rotate around the shoulder seam. The forearm foreshortens as the fist rises.
-  c.rotate(side*(.08-.87*lift));
-  const width=158,height=222-15*lift;
+  c.rotate(side*(-.13-.76*lift));
+  const width=156,height=223-15*lift;
   const [sx,sy,sw,sh]=santaRects[side<0?2:3];
   c.drawImage(atlas,sx,sy,sw,sh,side<0?-50:50-width,-13,width,height);
   c.restore();
  }
  c.save();c.translate(d.headX*.67+9*turn,-26+d.headY*.76);
- c.rotate(d.tilt+.095*turn);
+ c.rotate(d.tilt+.135*turn);
  c.transform(1-.028*Math.abs(turn),0,.048*turn,1,0,0);
  // The neck pivot is inside the beard, which stays in front of the coat.
  c.drawImage(atlas,...santaRects[0],-92,-188,213,249);
@@ -15468,7 +15516,7 @@ function santaPerformer(c,d,t,atlas){
 function santaBeat(c,w,h,s,t,m,img){
  const atlas=img?.['santa-art.webp'];
  const l=santaBeatLayout(w,h),audio=santaBeatDrive(s,t),
-  groove=santaBeatDrive({bass:.57+.38*Math.sin(t*TAU/1.48-.35)},t),
+  groove=santaBeatPose(t),
   d={...groove,bars:audio.bars,pulse:audio.pulse,zoom:1+(groove.zoom-1)*.35,rise:groove.rise*.22},k=l.k,{cx,cy}=l,overlay=santaBeatOverlay(l,d),motion=l.wide?1:.58;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#170e14'],[.30,'#3c1117'],[.63,'#4b1518'],[1,'#1a1018']]));
  c.save();c.translate(cx,cy-d.rise*k*motion);c.scale(l.wide?d.zoom:1+(d.zoom-1)*.45,l.wide?d.zoom:1+(d.zoom-1)*.45);c.translate(-cx,-cy);
@@ -15477,7 +15525,10 @@ function santaBeat(c,w,h,s,t,m,img){
  wash.addColorStop(0,'#ff2a18');wash.addColorStop(.42,'rgba(255,36,17,.97)');wash.addColorStop(.76,'rgba(184,35,28,.58)');wash.addColorStop(1,'rgba(39,15,21,0)');
  rect(c,cx-550*k,cy-390*k,1100*k,780*k,wash);
  for(let side of [-1,1])for(let i=0;i<4;i++){
-  const x=cx+side*(247+i*108)*k,y=cy-21*k+(i%2?1:-4)*k,p=Math.max(...d.bars.slice(i*13+(side<0?0:52),i*13+(side<0?13:65)).map(b=>b.level)),amp=clamp(p*.65+d.pulse*.48);
+  const x=cx+side*(247+i*108)*k,y=cy-21*k+(i%2?1:-4)*k,start=i*13+(side<0?0:52);
+  let sum=0;
+  for(let j=start;j<start+13;j++)sum+=d.bars[j].level**2;
+  const amp=clamp(Math.sqrt(sum/13)*1.15+d.pulse*.26);
   const sway=Math.sin(d.phase*.54+i*.8+side*.4);
   const rx=(36+14*amp+4*sway)*k,ry=(36+i*17+54*amp+6*sway)*k;
   c.save();c.translate(x+side*sway*7*k,y);c.scale(rx,ry);

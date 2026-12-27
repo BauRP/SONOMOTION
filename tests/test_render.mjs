@@ -2849,6 +2849,13 @@ function originalChromeSpray(i,layer,t,l,band){
 }
 
 {
+ const {santaBeatPose}=await import('../web/engine.js');
+ for(let frame=1;frame<=300;frame++){
+  const pose=santaBeatPose(frame/30),prev=santaBeatPose((frame-1)/30);
+  assert.deepEqual(pose,santaBeatPose(frame*2/60));
+  for(const key of ['left','right','tilt'])assert(Math.abs(pose[key]-prev[key])<.16);
+  assert(Math.abs(pose.headX-prev.headX)<5);
+ }
  const {santaBeatLayout,santaBeatDrive,santaBeatOverlay}=await import('../web/engine.js');
  const q=emptySignal(),a=emptySignal();a.bands.fill(.8);a.bass=.8;a.onset=.7;
  const quiet=santaBeatDrive(q,0),loud=santaBeatDrive(a,0);assert.equal(quiet.bars.length,104);assert(quiet.bars.every(p=>p.height===2));assert.equal(quiet.zoom,1);
