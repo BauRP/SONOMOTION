@@ -268,3 +268,45 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('24 desert stems inside the illuminated face PASS');
 }
+
+{
+ // Inspect the transformed top edge of the moving sprite, not its nominal centre.
+ const {christmasLayout,CHRISTMAS_ART_ASSET,winterBarLevel}=await import('../web/engine.js');
+ for(let i=0;i<64;i++){
+  const bands=new Float32Array(64);bands[i]=1;
+  let active=0;
+  for(let j=0;j<12;j++)for(const side of [-1,1])active+=winterBarLevel(bands,j,side);
+  assert.equal(active,1,'Unmapped or duplicated Christmas frequency '+i);
+ }
+ const art=await loadImage(fileURLToPath(new URL(CHRISTMAS_ART_ASSET,dir)));
+ const preset={scene:'christmas',id:'15-christmas',texts:[],images:[],bindings:{}};
+ for(const [w,h] of [[512,288],[288,512],[352,352],[320,400]]){
+  const g=new Canvas(w,h).getContext('2d'),{title,subtitle}=christmasLayout(w,h);
+  assert(title.y-title.h/2>0 && title.y+title.h/2<subtitle.y-subtitle.h/2);
+  let top;
+  const draw=g.drawImage.bind(g);
+  g.drawImage=(im,...args)=>{
+   if(im===art&&args[0]===585){
+    const [x,y,width]=args.slice(4),{b,d,f}=g.getTransform();
+    top=f+d*y+Math.min(b*x,b*(x+width));
+   }
+   draw(im,...args);
+  };
+  for(const [t,caption] of [[0,'Wish'],[2.7,'Вторая часть'],[7.93,'Жаңа жыл'],[11.96,'Вторая часть праздничной ночи']]){
+   const frame=text=>{
+    top=Infinity;g.reset();
+    render(g,preset,{title:'Christmas',subtitle:text},hit,t,w,h,{[CHRISTMAS_ART_ASSET]:art});
+    return g.getImageData(0,0,w,h).data;
+   };
+   const a=frame(''),b=frame(caption);
+   assert(Number.isFinite(top)&&subtitle.y+subtitle.h/2<top-h*.014);
+   let pixels=0,last=0;
+   for(let i=0;i<a.length;i+=4){
+    if(Math.abs(a[i]-b[i])<20&&Math.abs(a[i+1]-b[i+1])<20)continue;
+    pixels++;last=Math.floor(i/(4*w));
+   }
+   assert(pixels>20&&last<top-h*.01,'Second line missing or touching Santa at '+[w,h,t]);
+  }
+ }
+ console.log('Christmas lettering clears the moving hat in four layouts PASS');
+}

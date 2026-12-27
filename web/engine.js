@@ -9138,7 +9138,21 @@ function lake(c,w,h,s,t,m,images){
 
 
  // Scene 15: original snowy forest, illuminated spruce and seated viewer.
-export function christmasLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,ground:h*.845,treeX:w*.5,treeTop:h*.202,treeBase:h*.965,treeWidth:Math.min(w*.44,h*.84),personX:w*.5,personScale:Math.min(h*.405,w*.55),personBase:h*1.012,topperY:h*.202-u*.039,title:{x:w*.5,y:h*.265,w:w*(compact?.91:.53),h:h*.292,size:u*.245,safeInk:true},subtitle:{x:w*.5,y:h*.570,w:w*(compact?.73:.32),h:h*.292,size:u*.255,safeInk:true}};}
+export function christmasLayout(w,h){
+ const u=Math.min(w,h),compact=w/h<1.4;
+ // Reserve the entire swept area of the hat, including both turns and breathing.
+ // Keep the lettering stationary even when the performer changes direction.
+ const sw=Math.min(w*.38,h*.541);
+ const hatLimit=h*.951-sw*(.54+.007+.5*Math.sin(.055));
+ const gap=h*.018,bottom=Math.min(h*.615,hatLimit-gap);
+ const height=(bottom-h*.047-gap)*.5;
+ const row=(index,width,size)=>({x:w*.5,y:h*.047+height*.5+index*(height+gap),
+  w:w*width,h:height,size:u*size,safeInk:true});
+ return {u,ground:h*.845,treeX:w*.5,treeTop:h*.202,treeBase:h*.965,
+  treeWidth:Math.min(w*.44,h*.84),personX:w*.5,personScale:Math.min(h*.405,w*.55),
+  personBase:h*1.012,topperY:h*.202-u*.039,santaWidth:sw,
+  title:row(0,compact?.91:.53,.245),subtitle:row(1,compact?.73:.32,.255)};
+}
 export function christmasPulse(s){return clamp(.62*(s.onset||0)+.30*(s.beat||0)+.28*(s.bass||0)+.08*(s.sub||0));}
 const christmasBarPlan=Array.from({length:22},(_,k)=>{const side=Math.floor(k/11),i=k%11,f=(i+.5)/11,bin=side===0?i:10-i;return {side,bin,x:side===0?.045+.265*f:.69+.265*f,focus:.16+.84*Math.exp(-Math.pow((f-.50)/.17,2)),sway:Math.sin(i*1.7+side)};});
 const christmasBarBins=Array.from({length:11},(_,bin)=>[Math.floor(bin*64/11),Math.floor((bin+1)*64/11)]);
@@ -11113,7 +11127,7 @@ function turbineGround(c,cam,L,R,Z){
 function turbineCorridor(c,w,h,s,t,m,img={}){
  const cam=turbineCamera(w,h,t),lights=turbineLights(s),u=cam.u,z0=cam.z+cam.near+.001,Z=34,L=-3.7,R=3.7,H=4.35,art=img['turbine-atlas.webp'];
  if(art?.height===1290){
-  filmVent(c,w,h,t,s,art);
+  filmVent(c,w,h,t,s,art,lights);
  }else{
   c.fillStyle='#080b10';c.fillRect(0,0,w,h);
  // All surfaces meet at the shared vanishing point.
@@ -12261,7 +12275,16 @@ let midnightLyricsCarLayer=null;
 function midnightLyrics(c,w,h,s,t,m,img={}){
  const l=midnightLyricsLayout(w,h,t),art=img['midnight-lyrics-art.webp'],generated=recoveryAtlasSize(art,448,576),g=generated?midnightArtLayout(l,t):midnightLyricsCarGeometry(l,t),u=l.u,cam=l.c;
  if(art?.height===2080){
+  c.save();
+  if(cam.mode==='rear'){
+   // Bank the shot as a unit. Overscan protects all four corners, even in portrait.
+   // Captions are composited after restoring the level camera.
+   const bank=-.082-.035*Math.sin(cam.phase*1.49);
+   const zoom=Math.cos(bank)+Math.abs(Math.sin(bank))*Math.max(w/h,h/w)+.003;
+   c.translate(w*.5,h*.5);c.rotate(bank);c.scale(zoom,zoom);c.translate(-w*.5,-h*.5);
+  }
   filmCity(c,w,h,t,cam,art,img['midnight-streets.webp']);
+  c.restore();
  }else{
   if(generated)midnightArtCity(c,l,t,art);else midnightLyricsCity(c,l,t);
  // Render the sedan once, then use its exact alpha image for the wet-road reflection.
@@ -15226,7 +15249,7 @@ function cyanCrowd(c,w,h,s,t,m,images){
  if(art&&showLive){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);if(art.width===1280)filmAudience(c,art,images['cyan-crowd-people.webp'],images['cyan-crowd-detail.webp'],t,s);else cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,cyanCrowdStageView(w,h,cx,cy,zoom,z),Math.min(c.canvas.width/w,c.canvas.height/h)*z*zoom,images?.['cyan-crowd-detail.webp']);c.restore();}else if(showLive)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
  if(background&&backgroundOpacity>0){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,background,w,h);c.restore();}c.restore();
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
- c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#20d9eb');c.globalCompositeOperation='source-over';
+ c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,art?.width===1280?'#38e5ef':'#20d9eb');c.globalCompositeOperation='source-over';
  const tint=grad(c,cx-r*.72,cy-r*.8,cx+r*.75,cy+r*.85,[[0,'rgba(7,190,214,.11)'],[.55,'rgba(0,136,166,.16)'],[1,'rgba(0,94,123,.24)']]);rect(c,cx-r,cy-r,2*r,2*r,tint);
  const edge=c.createRadialGradient(cx,cy,r*.83,cx,cy,r);edge.addColorStop(0,'rgba(0,44,61,0)');edge.addColorStop(.96,'rgba(0,44,61,.035)');edge.addColorStop(1,'rgba(0,44,61,.24)');circle(c,cx,cy,r,edge);c.restore();
  circle(c,cx,cy,r,null,'rgba(12,73,85,.42)',1.15*k);
@@ -16786,10 +16809,10 @@ export function cityVehicleCamera(w,h,t,shot=midnightLyricsCamera(t)){
  const {mode,phase}=shot,inside=mode==='window'||mode==='interior';
  const side=mode==='side'||inside,rear=mode==='rear',detail=mode==='detail';
  const view=side?'side':rear?'rear':detail?'top':'wide';
- const W=Math.min(w*(side?.45:rear?.402:detail?1.08:.91),h*(side?.83:rear?.735:detail?1.45:1.64))*(1+.045*Math.sin(phase*1.5));
+ const W=Math.min(w*(side?.45:rear?.349:detail?1.08:.91),h*(side?.83:rear?.647:detail?1.45:1.64))*(1+.045*Math.sin(phase*1.5));
  const focal=h*(side?1.8:rear?1.65:1.95),focus=rear?1.392:side?0:1.48;
  const range=focus+focal*(side?4.8:rear?2.12:4.48)/W;
- const horizon=h*(side&&!inside?.59:mode==='front'?.444:.54),bottom=h*shot.bottom;
+ const horizon=h*(side&&!inside?.59:mode==='front'?.444:.54),bottom=h*(rear?.785:shot.bottom);
  const floor=inside?h*.8:horizon+(bottom-horizon)*(range-focus)/range;
  const orbit=side?.067*Math.sin(t*1.05):rear?.213*Math.sin(phase*1.25-.48):.19+.084*Math.sin(phase*1.3);
  const x=w*(shot.cx+.046*Math.sin(1.08*t))+(rear?1.392*Math.sin(orbit)*focal/(range-focus):0);
@@ -17179,6 +17202,8 @@ function filmChase(c,w,h,s,t,l,art){
   nightDriveGlow(c,0,size*.39,size*.082,size*.65,'255,197,128',.56);c.restore();
  }
  for(const side of [-1,1])filmRail(c,cam,side);
+ // Cool distance haze keeps the distant skyline behind the car.
+ rect(c,0,0,w,horizon*1.36,grad(c,0,0,0,horizon*1.36,[[0,'#151a3244'],[.75,'#4741577d'],[1,'#33273500']]));
  // Each highlight stretches from the projected post toward the camera.
  c.save();c.globalCompositeOperation='screen';
  for(const k of [-1,1]){
@@ -17224,8 +17249,10 @@ function filmChase(c,w,h,s,t,l,art){
   }
   for(let j=0;j<16;j++){
    const f=(j+cam.travel*.54)%16/16;
-   nightDriveGlow(c,px+side*cw*.082*f,py+ch*.91*f,cw*(.048+.05*f),ch*.078,
-    '255,80,27',.46*(1-f)*(.75+.25*Math.cos(j*4+t*3)));
+   const v=s.bands[(side>0?32:0)+j*2];
+   const dx=cw*(side*.082*f+.012*Math.sin(37*f+side));
+   nightDriveGlow(c,px+dx,py+ch*.91*f,cw*(.029+.026*f),ch*.048,
+    '255,80,27',(.12+.36*v)*(1-f)*(.75+.25*Math.cos(j*4+t*3)));
   }
  }
  coupeSurface(c,art,cam,w,h,t,false,'chase');
@@ -17237,7 +17264,12 @@ function filmChase(c,w,h,s,t,l,art){
    rect(c,x-radius*.005,y-radius*.066*level,radius*.01,radius*.123*level,'#fff7af');
   }
   const [x,y]=cam.vehicle(-2.16,side*.54,.624),[rx,ry]=cam.vehicle(-1.49,side*.61);
-  nightDriveGlow(c,x,y,cw*.17,ch*.13,'255,59,7',.3+.7*s.bass);
+  // Light surrounding the lamp and the hot filament have distinct falloffs.
+  c.save();c.globalCompositeOperation='screen';
+  nightDriveGlow(c,x,y,cw*.22,ch*.24,'255,48,9',strength);
+  nightDriveGlow(c,x,y,cw*.124,ch*.12,'255,180,61',strength);
+  nightDriveGlow(c,x,y,cw*.061,ch*.084,'255,248,193',strength);
+  c.restore();
   for(let j=0;j<32;j++){
    const f=(t*1.44+stageHash(j,side,211))%1;
    const dx=side*cw*(.035+.25*stageHash(j,side,212)),dy=ch*(.41*f*f-.13*Math.sin(f*Math.PI));
@@ -17273,13 +17305,24 @@ function filmCity(c,w,h,t,cam,art,streets){
   c.restore();
  }
  rect(c,0,0,w,base,'#05020a71');
- if(!detail)filmAsphalt(c,w,h,art,800,road,view);
+ if(!detail&&!(streets&&(mode==='rear'||mode==='interior')))filmAsphalt(c,w,h,art,800,road,view);
  if(streets&&(mode==='rear'||mode==='interior')){
   // Zoom toward the vanishing point. The moving road is visible below the skyline.
   const z=1.04+.051*phase,anchor=mode==='rear'?base:h*.46;
-  c.drawImage(streets,0,512,1536,400,w*(.5-z*.5),anchor*(1-z),w*z,anchor*z+1);
-  c.save();c.globalAlpha=.54;
-  c.drawImage(streets,0,912,1536,112,0,anchor,w,h-anchor);c.restore();
+  const left=w*(.5-z*.5);
+  c.drawImage(streets,0,512,1536,400,left,anchor*(1-z),w*z,anchor*z+1);
+  // Continue the same facade through the horizon at identical magnification.
+  // Add broken specular streaks only below the vanishing point.
+  c.drawImage(streets,0,912,1536,112,left,anchor,w*z,h-anchor);
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<30;i++){
+   const f=i/30,depth=f*f,dy=(h-anchor)*depth;
+   const p=(i+1)/30,step=(h-anchor)*(p*p-depth);
+   const ripple=Math.sin(i*2.41-5.3*t)*depth*w*.005;
+   c.globalAlpha=.29*depth;
+   c.drawImage(streets,0,912+depth*108,1536,4,left+ripple,anchor+dy,w*z,step+.5);
+  }
+  c.restore();
  }
  if(streets&&mode==='window'){
   // A close pass at a lit storefront. Keep the window frame fixed in
@@ -17351,8 +17394,8 @@ function filmCity(c,w,h,t,cam,art,streets){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<7;i++){
    const f=(i/7+phase*.23)%1;
-   const x=w*(.353-.38*f),y=base+(h-base)*f;
-   const strength=Math.sin(Math.PI*f)*.71;
+   const x=w*(.394-.32*f),y=base+(h-base)*f;
+   const strength=Math.sin(Math.PI*f)*.95;
    nightDriveGlow(c,x,y,w*.034,h*(.053+.27*f),'255,158,69',strength);
    nightDriveGlow(c,x+w*.019,y,w*.009,h*.23,'255,234,170',strength);
   }
@@ -17552,12 +17595,16 @@ function filmDj(c,w,h,t,s,art){
   for(let i=0;i<144;i++){
    const p=i/143,b=p*63,k=Math.floor(b);
    const v=levels[k]+(levels[Math.min(k+1,63)]-levels[k])*(b-k);
-   const arc=Math.sin(Math.PI*p),x=w*(.5+(p-.5)*(.99-f*.26));
+   const arc=Math.sin(Math.PI*p),x=w*(.5+(p-.5)*(.99-f*.16));
+   // Neighbouring frequencies share a crest. Break up the regular grid
+   // with stable particle offsets which travel with the wave.
+   const amplitude=.44*v+.28*(levels[Math.max(0,k-1)]+levels[Math.min(63,k+1)]);
+   const scatter=stageHash(i,j,761)-.5;
    const crest=.5+.5*Math.cos(f*10+t*1.67+p*14);
-   const y=floor-h*(.009+arc*(.018+.082*f+.071*crest+(.084+.235*crest)*v));
+   const y=floor-h*(.014+arc*(.038+.149*f+.084*crest+(.13+.198*crest)*amplitude+.042*scatter));
 
-   const r=Math.max(.62,u*(.00155+.00285*v)*(.78+.42*stageHash(i,j,522)));
-   c.rect(x-r,y-r,2*r,2*r);
+   const r=Math.max(.5,u*(.00106+.00187*v)*(.78+.42*stageHash(i,j,522)));
+   c.rect(x-r+scatter*u*.014,y-r,2*r,2*r);
   }
   c.globalAlpha=shine*(.68+.3*f);
   c.fillStyle=j%4?'#80baff':'#efffff';c.fill();
@@ -17602,21 +17649,25 @@ function filmDj(c,w,h,t,s,art){
   for(const side of [-1,1]){
    const a=side<0?rig.left:rig.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
    c.rotate(-side*a.upper);
-   if(!front)filmSleeve(c,art,3,107,upper,43);
+   if(!front){
+    // The underarm is behind the torso. Overlap the sleeve cap with the shoulder.
+    circle(c,0,0,39,'#16111b');
+    filmSleeve(c,art,3,111,upper,58);
+   }
    else{
-    c.translate(0,upper);circle(c,0,0,31,"#17131d");c.rotate(-side*a.lower);filmSleeve(c,art,4,82,lower,33);
+    c.translate(0,upper);circle(c,0,0,31,"#17131d");c.rotate(-side*a.lower);filmSleeve(c,art,4,89,lower,38);
     c.translate(0,lower);c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);
    }
    c.restore();
   }
  }
- c.save();body();filmPart(c,art,1,-172,145,344,425);arms(false);
+ c.save();body();arms(false);filmPart(c,art,1,-183,142,366,428);
  const glance=holdGesture(t%9.4,1.48,.66,.7,.81)-holdGesture(t%9.4,5.71,.47,.37,.64);
  const nod=.5+.5*Math.sin(2.42*t-.35);
  const glanceDown=holdGesture(t%7.6,1.74,.42,.43,.63)+holdGesture(t%7.6,4.09,.44,.39,.54);
- c.translate(13*glance+16*turn,173+12*nod+6*Math.abs(glance)+10*glanceDown);
+ c.translate(13*glance+16*turn,152+12*nod+6*Math.abs(glance)+10*glanceDown);
  c.rotate(.095*glance+.061*Math.sin(t*1.23)-.42*angle);
- c.scale(1,1-.064*glanceDown);filmPart(c,art,0,-98,-178+6*Math.cos(t*2.15),196,247);c.restore();
+ c.scale(1,1-.064*glanceDown);filmPart(c,art,0,-105,-195+6*Math.cos(t*2.15),210,264);c.restore();
  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
  // Placements are relative to the projected platters, not the moving torso.
  for(const k of [-1,1]){
@@ -17674,9 +17725,11 @@ function filmAudience(c,stage,people,arms,t,s){
   };
   segment(.43*len,.061*len,.044*len,0);c.rotate(bend);
   segment(.39*len,.047*len,.027*len,1);c.rotate(wrist);
-  const hw=(hand===2?.188:hand===3?.154:.141)*len;
-  const sx=hand===2?525:hand===3?15:269;
-  c.drawImage(arms,sx,hand===2?10:267,hand===4?166:224,230,-hw*(hand===3?.56:.5),-len*.19,hw,.214*len);
+  // Pivot each pose on its own wrist, not on the middle of the crop.
+  const [sx,sy,sw,sh,pivot]=hand===2?[521,7,237,241,.54]:
+   hand===3?[9,262,238,242,.55]:[266,262,166,242,.48];
+  const hh=len*.205,hw=hh*sw/sh;
+  c.drawImage(arms,sx,sy,sw,sh,-hw*pivot,-hh*.856,hw,hh);
   c.restore();
  }
  rect(c,296,334,486,150,'#191c23');
@@ -17707,10 +17760,20 @@ function filmAudience(c,stage,people,arms,t,s){
   for(const side of [-1,1]){
    if((i+side+2)%4===0)continue;
    const arm=audienceGesture(i,side,t);
-   limb(side*.346*size,-size*(.306+.041*arm.reach),size*arm.length,side,arm.upper,arm.bend,arm.wrist,2+(i+side+3)%3);
+   limb(side*.346*size,-size*(.306+.041*arm.reach),size*arm.length,side,arm.upper,arm.bend,arm.wrist,i===16||i===19?2:2+(i+side+3)%3);
   }
   c.drawImage(people,i%5*160+3,Math.floor(i/5)*160+3,154,154,-size*.5,-size,size,size);c.restore();
  }
+ // Broad crossing beams behind the transparent disc.
+ c.save();c.globalCompositeOperation='screen';
+ for(const side of [-1,1]){
+  c.save();c.translate(539+side*422,-22);c.rotate(side*(.65+.23*Math.sin(t*.57+side)));
+  const beam=grad(c,0,0,0,684,[[0,'#ffffffc2'],[.55,'#f7faff44'],[1,'#ffffff00']]);
+  c.globalAlpha=.47+.27*s.mid;
+  c.beginPath();c.moveTo(-17,0);c.lineTo(17,0);c.lineTo(161,684);c.lineTo(-161,684);c.closePath();
+  c.fillStyle=beam;c.fill();c.restore();
+ }
+ c.restore();
  // Reflected light from the stage separates the back rows.
  c.save();c.globalCompositeOperation='screen';
  rect(c,0,0,1078,604,grad(c,0,115,0,604,[[0,'#ffffff31'],[.6,'#e8edff25'],[1,'#cad8eb09']]));
@@ -17724,6 +17787,13 @@ function filmAudience(c,stage,people,arms,t,s){
  c.restore();
 }
 
+// Interleave the two banks across the spectrum. Cover all 64 bins exactly once.
+export function winterBarLevel(bands,j,side){
+ const slot=2*j+(side>0?1:0),end=Math.floor((slot+1)*64/24);
+ let peak=0;
+ for(let i=Math.floor(slot*64/24);i<end;i++)peak=Math.max(peak,bands[i]);
+ return peak;
+}
 function filmWinter(c,w,h,t,s,m,art){
  const l=christmasLayout(w,h),{u}=l,tw=Math.min(w*.414,h*.612),cx=w*.5;
  c.drawImage(art,0,0,1280,540,0,0,w,h);
@@ -17754,15 +17824,18 @@ function filmWinter(c,w,h,t,s,m,art){
  nightDriveGlow(c,cx,h*.12,u*.094,u*.094,'255,186,45',.18+.31*s.onset);
  c.save();c.lineCap='round';c.shadowColor='#c4dfff';c.shadowBlur=.008*u;
  for(let j=0;j<12;j++)for(const side of [-1,1]){
-  const x=w*(.5+side*(.205+.023*j)),v=s.bands[(j*5+(side>0?2:0))%64],y=h*.855;
+  const x=w*(.5+side*(.205+.023*j)),y=h*.855;
+  const v=winterBarLevel(s.bands,j,side);
   const size=u*(.003+.095*v**1.55*(.4+.6*Math.sin(j*.8)**2));
   line(c,[[x,y],[x+side*size*.047,y-size]],'#ebf3ff',u*.005);
   nightDriveGlow(c,x,y,u*.021,u*.009,'162,206,252',v*.78);
  }
  c.restore();
- nightDriveGlow(c,cx,h*.56,tw*.58,h*.29,'13,8,25',.48);
+ // Dim the tree under both lines while retaining the outer lights.
+ for(const b of [l.title,l.subtitle])
+  nightDriveGlow(c,b.x,b.y,b.w*.63,b.h*.76,'8,9,26',.67);
  christmasText(c,w,h,l,m,s,t);
- const sw=Math.min(w*.38,h*.541);
+ const sw=l.santaWidth;
  const look=holdGesture(t%12,.8,1.32,1.52,1.31)-holdGesture(t%12,6.6,1.08,1.4,1.52);
  c.save();c.translate(cx+sw*.022*look,h*.951+sw*.007*Math.sin(t*1.51));
  c.rotate(.043*look+.012*Math.sin(.96*t));
@@ -17791,6 +17864,16 @@ function hullMirror(c,boat){
  }
  boatMirrors.set(boat,surface);return surface;
 }
+const shadedHulls=new WeakMap();
+function hullShade(c,boat){
+ if(shadedHulls.has(boat))return shadedHulls.get(boat);
+ const {width,height}=boat,surface=stageCanvas(c,width,height),g=surface.getContext('2d');
+ g.drawImage(boat,0,0);
+ g.globalCompositeOperation='source-atop';
+ rect(g,0,0,width,height,grad(g,0,0,0,height,[[0,'#03091256'],[.45,'#020710ac'],[1,'#00040dc9']]));
+ shadedHulls.set(boat,surface);
+ return surface;
+}
 function filmWater(c,w,h,t,s,m,img){
  const sky=img['dark-sky.jpg'],boat=img['dark-boat.webp'],l=darkWatersLayout(w,h),u=l.u;
  c.drawImage(sky,0,0,1280,385,0,0,w,h*.475+1);
@@ -17809,6 +17892,22 @@ function filmWater(c,w,h,t,s,m,img){
   const y=.367+.048*Math.sin(i*12.3+t*.19);
   nightDriveGlow(c,w*(p+drift),h*y,w*(.15+.061*Math.sin(i)),h*.169,'172,193,227',.36);
  }
+ // The small wavelets ride the same travelling displacement as the surface.
+ c.save();c.lineCap='round';
+ for(let j=0;j<330;j++){
+  const f=stageHash(j,17,901),p=stageHash(j,18,901);
+  const phase=f*43-t*1.7;
+  const drift=(Math.sin(phase)+.39*Math.sin(phase*2.76+t*3.1))*f*.012;
+  const x=w*(p+drift),y=h*(.482+.514*f);
+  const span=w*(.008+.069*f)*(.22+.78*stageHash(j,19,901));
+  const slope=h*f*.008*Math.sin(phase+11*p),shine=.5+.5*Math.cos(phase+27*p);
+  c.beginPath();c.moveTo(x-span,y+slope);
+  c.quadraticCurveTo(x,y-slope,x+span,y+slope*.2);
+  c.lineWidth=Math.max(.55,u*(.00064+.002*f));
+  c.strokeStyle=j%3?'rgba(139,173,210,'+(.028+.115*shine)+')':'rgba(1,7,16,'+(.12+.31*shine)+')';
+  c.stroke();
+ }
+ c.restore();
  const y=h*.437;
  for(let i=0;i<64;i++){
   const p=i/63,x=w*(.135+.73*p),v=s.bands[i],r=h*.038*v**1.15*(.35+.65*Math.sin(9*p)**2);
@@ -17826,7 +17925,7 @@ function filmWater(c,w,h,t,s,m,img){
   // Follow the sloping keel instead of mirroring the empty bounding box.
   c.save();c.translate(x,by);c.rotate(.031*Math.sin(t*1.42));c.scale(-1,1);
   const bw=b.w,bh=b.h;
-  const mirror=hullMirror(c,boat),rows=42;
+  const hull=hullShade(c,boat),mirror=hullMirror(c,hull),rows=42;
   c.save();
   for(let j=0;j<rows;j++){
    const p=j/rows,dx=bw*(.029*Math.sin(t*1.76+p*31)+.024*Math.sin(72*p-t))*p;
@@ -17836,9 +17935,9 @@ function filmWater(c,w,h,t,s,m,img){
   }
   c.restore();
   nightDriveGlow(c,-bw*.08,-bh*.07,bw*.63,bh*.29,'0,6,13',.98);
-  c.globalAlpha=.79;c.drawImage(boat,-bw*.5,-bh,bw,bh);c.globalAlpha=1;
-  c.globalCompositeOperation='source-atop';
-  nightDriveGlow(c,0,-bh*.47,bw*.99,bh*1.46,'0,4,12',1);
+  // Darken the wood in isolation. A source-atop wash on the main canvas
+  // would paint a dark halo over the water as well.
+  c.drawImage(hull,-bw*.5,-bh,bw,bh);
   c.restore();
   for(let i=0;i<9;i++){
    const p=(i/9+t*.255)%1;
@@ -17882,18 +17981,22 @@ function filmSilver(c,l,cover,back,s,t){
   c.restore();
  }
 }
-function filmVent(c,w,h,t,s,art){
+function filmVent(c,w,h,t,s,art,lights){
  const u=Math.min(w,h),travel=.5+.5*Math.sin(t*.4);
  c.drawImage(art,0,0,1280,720,-w*.068*travel,-h*.041*travel,w*(1+.113*travel),h*(1+.1*travel));
  rect(c,0,0,w,h,'#050b18aa');
  for(let i=2;i>=0;i--){
   const x=w*([.194,.407,.545][i]-.038*travel),y=h*(.408+i*.035),r=u*[.166,.112,.073][i]*(1+.19*travel);
-  const v=[s.bass,s.mid,s.high][i],rgb=['45,131,255','246,23,230','251,126,57'][i];
-  const power=(.5+.5*Math.cos(.91*t-i*1.58-.13))**5*clamp(.016+v*1.65);
+  // Pink bass in the middle, blue mids near the camera, amber highs at the back.
+  // A solo input can illuminate only the turbine assigned to its range.
+  const lamp=lights[[1,0,2][i]],rgb=lamp.rgb;
+  const sampleAt=f=>s.bands[lamp.lo+Math.round((lamp.hi-lamp.lo-1)*f)];
+  const competing=i===1?0:i===0?lights[0].level:Math.max(lights[0].level,lights[1].level);
+  const power=lamp.level*(1-.94*Math.min(1,competing*1.8));
   const reach=w-x;
   c.save();c.globalCompositeOperation='screen';
-  for(let j=0;j<20;j++){
-   const p=j/19,level=s.bands[Math.round((i*20+j)*63/59)],span=r*(.33+.85*level);
+  if(power>0)for(let j=0;j<20;j++){
+   const p=j/19,level=sampleAt(p),span=r*(.33+.85*level);
    const bx=x+reach*p,by=y+(h*.864-y)*p;
    nightDriveGlow(c,bx,by,reach*.116,span,rgb,power*(1-p)*.59);
    nightDriveGlow(c,bx,h*(.752+.16*p+.027*Math.sin(p*12+t)),reach*.083,span*.28,rgb,power*(1-p)*.45);
@@ -17905,24 +18008,27 @@ function filmVent(c,w,h,t,s,art){
   c.save();c.rotate(t*(1.75+.56*i));c.globalAlpha=.116+.76*power;
   c.drawImage(art,0,724,566,566,-r,-r,r*2,r*2);c.restore();
   for(let j=0;j<32;j++){
-   const a=TAU*j/32,k=r*(.94+.123*s.bands[(j*2+i)%64]);
+   const a=TAU*j/32,k=r*(.94+.123*sampleAt(j/31));
    line(c,[[Math.cos(a)*r*.93,Math.sin(a)*r*.93],[Math.cos(a)*k,Math.sin(a)*k]],'rgba('+rgb+','+(.12+.8*power)+')',r*.024);
   }
   c.restore();
+  if(!power)continue;
   c.save();c.globalCompositeOperation='screen';
+  // A fan blade casts a shadow down the light cone as it turns.
   for(let j=0;j<10;j++){
-   const dy=r*Math.sin(j*TAU/10+t*(1.75+.56*i));
-   const sample=s.bands[Math.round((i*10+j)*63/29)];
+   const angle=j*TAU/10+t*(1.75+.56*i),dy=r*Math.sin(angle);
+   const mouth=x+.55*r*Math.cos(angle);
+   const sample=sampleAt(j/9);
    // Outer rays meet the floor first and separate as they pass the blades.
    const endY=h*(.832+.062*sample)+dy*.83;
    const width=r*(.042+.27*sample);
-   c.beginPath();c.moveTo(x,y+dy);c.lineTo(w,endY-width);c.lineTo(w,endY+width);c.lineTo(x,y+dy+r*.13);c.closePath();
+   c.beginPath();c.moveTo(mouth,y+dy);c.lineTo(w,endY-width);c.lineTo(w,endY+width);c.lineTo(mouth,y+dy+r*.13);c.closePath();
    c.fillStyle=grad(c,x,0,w,0,[[0,'rgba('+rgb+','+power*(.24+.4*sample)+')'],[1,'rgba('+rgb+',0)']]);c.fill();
   }
   // Scatter light in thin patches of vapour along the moving shaft.
   for(let j=0;j<16;j++){
    const p=(stageHash(j,i,67)+t*.115)%1;
-   const v=s.bands[Math.round((16*i+j)*63/47)];
+   const v=sampleAt(j/15);
    const offset=r*(stageHash(i,j,37)-.5)*1.48;
    const py=y+(h*.864-y)*p+offset*(1-.6*p);
    nightDriveGlow(c,x+reach*p,py,r*(.24+.39*p),r*(.09+.21*v),rgb,power*v*Math.sin(Math.PI*p)*.7);
@@ -17934,9 +18040,9 @@ function filmVent(c,w,h,t,s,art){
    circle(c,px,py,u*(.0007+.002*stageHash(i,j,76)),'rgba('+rgb+','+power*Math.sin(Math.PI*p)+')');
   }
   nightDriveGlow(c,x,y,r*2.8,r*1.73,rgb,power*.86);
-  nightDriveGlow(c,x+w*.14,h*.79,w*.3,h*.08,rgb,power*.67);
+  nightDriveGlow(c,x+reach*.58,h*.81,w*.3,h*.08,rgb,power*.67);
   for(let j=0;j<32;j++){
-   const f=j/32,px=x+w*(.19+.21*f+.038*Math.sin(f*42+t)),py=h*(.767+.23*f);
+   const f=j/32,px=x+reach*(.42+.32*f+.034*Math.sin(f*42+t)),py=h*(.767+.23*f);
    nightDriveGlow(c,px,py,w*(.09+.12*stageHash(i,j,24)),u*.008,rgb,power*(1-f)*.46);
   }c.restore();
  }
