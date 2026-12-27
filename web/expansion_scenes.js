@@ -235,7 +235,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
   const lean=wind(t*.55,1),breath=wind(t*1.48,4);
-  const width=Math.min(w*.69,u*(narrow?.68:.525)),height=(h-base)*1.023+u*.009*breath;
+  const width=Math.min(w*.69,u*(narrow?.64:.469)),height=(h-base)*.941+u*.009*breath;
   const neck=h-height*.85;
   c.save();c.translate(cx,h);c.rotate(.026*lean);c.translate(-cx,-h);
   D('coat',0,cx,h+height*.04,width,height,0,1,.5,1,false,true);
@@ -582,7 +582,15 @@ export function createExpansionRenderers({styledCaption}={}){
   D('torso',0,0,0,bodyW,bodyH,0,1,.5,1,false,true);c.restore();
   spriteReflection(c,im,id,'torso',0,x,waist,bodyW,bodyH,-sway,.57);
   for(const side of [-1,1]){
-   const contact=time=>x+side*(shoulder+armW*.417)-bodyH*.635*Math.tan(angle(side,time));
+   // Intersect the moving forearm axis with the water in world coordinates.
+   // Re-evaluate the shoulder at emission time so the ripple stays behind.
+   const contact=time=>{
+    const a=.024*wind(time,5),dy=size*(1+.008*wind(time,2))*.635;
+    const sx=side*shoulder*Math.cos(a)+dy*Math.sin(a);
+    const sy=side*shoulder*Math.sin(a)-dy*Math.cos(a);
+    return x+sx+sy*Math.tan(a+angle(side,time));
+   };
+   glow(c,contact(t),waist,u*.073,side<0?'#50faff':'#ff498d',.52);
    for(let j=0;j<4;j++){
     const f=frac(t*.581+j/4+(side<0?.137:0)),then=t-f/.581,px=contact(then);
     const speed=Math.abs(contact(then)-contact(then-.06))/bodyH*140;
@@ -621,13 +629,13 @@ export function createExpansionRenderers({styledCaption}={}){
   c.restore();break;}
  case 'smokeCircle':{
   const x=w*.5,y=h*.472,r=Math.min(w*.43,u*.397),diam=2*r;
-  c.save();c.fillStyle='#080609bb';c.fillRect(0,0,w,h);
+  c.save();c.fillStyle='#15131b89';c.fillRect(0,0,w,h);
   const power=[bass,mid,high];
   const tint=['#ff1707','#f4e8e4','#020205'];
   const cloud=(k,j)=>{
    const idx=k*10+j,lv=power[k],clock=t*(.246+.079*seed(idx+41))+j*.1+k*.031;
    const cycle=Math.floor(clock),f=frac(clock),key=idx+71*cycle;
-   const axis=[.46,4.49,3.12][k],angle=axis+(seed(key+6)-.5)*[2.26,2.8,2.26][k];
+   const axis=[.38,4.47,2.74][k],angle=axis+(seed(key+6)-.5)*[2.26,2.8,2.26][k];
    const alpha=smooth(0,.065,f)*(1-smooth(.72,1,f))*(.09+.91*Math.sqrt(lv));
    const dir=angle+.29*Math.sin(f*5+key)*f;
    const distance=r*(1-(1-f)**1.44)*(.92+.47*seed(key+8));
@@ -635,8 +643,12 @@ export function createExpansionRenderers({styledCaption}={}){
    const size=r*(.027+(1.03+1.03*seed(idx+81))*f**.73);
    // Align the plume stem with the emitter, roll its head off the axis.
    const spin=dir+PI/2+.53*Math.sin(f*4+idx);
-   if(k===2)glow(c,px,py,size*.44,'#020106',alpha*.93);
-   D('fx',idx,px,py,size,size*1.2,spin,alpha,.5,.53,false,true);
+   if(k===2){
+    // Backscatter on the far edge keeps dark smoke visible against the void.
+    glow(c,px+size*.23*Math.cos(dir),py+size*.23*Math.sin(dir),size*.63,'#b9adbc',alpha*.16);
+    glow(c,px,py,size*.51,'#020106',alpha*.98);
+   }
+   D('fx',idx,px,py,size,size*1.2,spin,k===2?Math.min(1,alpha*1.53):alpha,.5,.53,false,true);
    const curl=spin+f*4,offset=size*(.16+.14*f);
    D('fx',k*10+(j+3)%10,px+offset*Math.cos(curl),py+offset*Math.sin(curl),size*.76,size*.72,-spin,alpha*.76);
    if(!k)glow(c,px,py,size*.52,tint[k],alpha*.32);
@@ -932,11 +944,11 @@ export function createExpansionRenderers({styledCaption}={}){
   c.restore();c.restore();break;}
  case 'mobiusLoop':{
   const x=w*.5,y=h*.474,rw=Math.min(w*.931,h*1.529),rh=rw*.517;
-  const tilt=wind(t,5)*.026,centerY=y+u*.009*wind(t,2),ground=centerY+rh*.491;
+  const tilt=wind(t,5)*.026,centerY=y+u*.009*wind(t,2),ground=centerY+rh*.456;
   renderedFloor(c,A('floor'),w,h,t,ground/h-.051,bass);
   c.save();c.fillStyle='#040407a6';c.fillRect(0,0,w,h);
   glow(c,x+rw*.28,ground,rh*.42,'#ff9206',.17+.28*bass);
-  for(const k of [-1,1])reflectedLight(c,x+k*rw*.31,ground,rh*.35,rw*.046,t,'#ffaf48',.72,'polished',u);
+  for(const k of [-1,1])reflectedLight(c,x+k*rw*.31,ground,rh*.43,rw*.072,t,'#ffaf48',.92,'polished',u);
   ellipse(c,x,ground,rw*.463,rh*.056,'#000000',.77);
   c.save();c.translate(x,ground);c.scale(1,-.37);c.translate(0,centerY-ground);
   D('atlas',0,0,0,rw,rh,tilt,.58,.5,.5,false,true);c.restore();
@@ -952,7 +964,7 @@ export function createExpansionRenderers({styledCaption}={}){
   const along=f=>(f-.5)*rw*.936;
   for(let i=0;i<64;i++){
    const f=i/63,px=along(f),py=surface(f),lv=L[i],bw=rw*.0148;
-   const depth=.81+.19*f,ht=rh*(.016+(.079+.164*seed(i+57))*depth*lv);
+   const depth=.73+.41*f,ht=rh*(.016+(.09+.207*seed(i+57))*depth*lv);
    const angle=-.156+.15*f+.062*Math.sin(f*TAU);
    c.save();c.translate(px,py);c.rotate(angle);c.fillStyle='#241100';c.globalAlpha=.29;c.fillRect(-bw*.61,-ht,bw*1.22,ht);c.restore();
    glow(c,px,py,bw*2.9,'#ff9008',.18+.49*lv);
@@ -981,7 +993,7 @@ export function createExpansionRenderers({styledCaption}={}){
   const z=Math.min(h*1.03,w*.98),x=w*.54,y=h*.53+z*.44;
   const cycle=Math.sin(.67*t),rise=Math.sin(t*.81-.46),lean=.045*cycle-.043;
   const support=z*(.235*.914+.262*.96),hip=y-support*Math.cos(lean),hx=x+Math.sin(lean)*support;
-  const torso=.185+.062*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
+  const torso=.109+.068*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
   const limb=(i,x,y,len,width,a)=>{
    D('rig',i,x,y,z*width,z*len,a,1,.5,.04,true,true);
@@ -990,7 +1002,7 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
   const joint=limb(6,hx,hip,.235,.077,lean);
   D('rig',7,...joint,z*.058,z*.262,lean,1,.5,.04,true,true);
-  const lift=1.167+.124*rise;
+  const lift=1.135+.097*rise;
   const knee=limb(8,hx,hip,.266,.084,lift);
   limb(9,...knee,.315,.057,lift+.094+.075*Math.sin(t*.81-.83));
   // Two silk trains, with a travelling wave that vanishes at the seam.
@@ -1017,7 +1029,7 @@ export function createExpansionRenderers({styledCaption}={}){
   D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
   D('rig',0,sx,sy+.041*z,z*.119,z*.159,torso-.18+.12*cycle,1,.5,.96,true);
   c.save();c.translate(hx,hip);c.rotate(.085+.087*rise);
-  softWarp(c,im,id,'skirt',0,-z*.067,z*.083,z*.53,z*.315,t,z*.043,2,1);
+  softWarp(c,im,id,'skirt',0,-z*.067,z*.083,z*.537,z*.299,t,z*.033,2,1);
   c.restore();
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<48;i++){

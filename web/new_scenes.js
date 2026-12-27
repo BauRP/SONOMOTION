@@ -234,7 +234,7 @@ export const WOLF_FROST_REGIONS=Object.freeze({
  mist:[[0,702,390,318],[404,702,365,318],[782,702,369,318],[1166,702,370,318]]
 });
 function wolfFrost(c,A,w,h,t,L,bass,mid,high){
- const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),F=A('frost-art'),forest=A('forest'),[pw,ph]=fit(P,w*(narrow?1.30:.98),h*(narrow?.98:1.06)),x=w*(narrow?.32:.48),y=h*(narrow?.52:.555),left=x-pw*.5,top=y-ph*.5,q=wind(t,4)*u*.014;
+ const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),F=A('frost-art'),forest=A('forest'),[pw,ph]=fit(P,w*(narrow?1.30:.98),h*(narrow?.98:1.017)),x=w*(narrow?.32:.48),y=h*(narrow?.52:.539),left=x-pw*.5,top=y-ph*.5,q=wind(t,4)*u*.014;
  // The whole skull tilts slowly as the lower neck stays anchored. Fine mane
  // slices bend independently, without deforming the skull into a generic zoom.
  flexible(c,A('detail'),left+pw*.30,top+ph*.43,pw*.66,ph*.75,t,u*.024,4,.67);
@@ -253,7 +253,7 @@ function wolfFrost(c,A,w,h,t,L,bass,mid,high){
   // Round ice cores with textured halos trace the curve of the animal's mane.
   // Vary orientation, width, mirrored roots and bloom by frequency, not colour.
   // A shallow shelf below the shoulder falls away at the throat.
-  const base=f=>h*(narrow?.63:.674)+u*(.105*smooth(.63,.98,f)-.028*Math.sin(TAU*f)+.009*Math.sin(12*f+t*.36));
+  const base=f=>h*(narrow?.63:.674)+u*(.136*smooth(.65,.98,f)-.046*Math.sin(PI*f)+.009*Math.sin(12*f+t*.36));
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<64;i++){
    const f=i/63,v=L[i],xx=w*(.087+(narrow?.63:.56)*f),yy=base(f),env=(.39+.61*Math.sin(PI*f)**.67)*(.32+.68*seed(i+16)),r=WOLF_FROST_REGIONS.spikes[(i*5+Math.floor(seed(i+18)*8))%8],ht=u*(.005+.238*v*env),wd=u*(.010+.027*v)*(.72+.28*seed(i+27)),rot=(f-.46)*.063;
@@ -292,12 +292,12 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
  }
  // Tangent-anchored, individually faceted crystal blades. The band arc follows
  // the curved neck, never crosses the eye or snout, and has no generic bars.
- const curve=f=>.836-.228*Math.sin(PI*f*.93)-.108*f+.011*Math.sin(f*9.2);
+ const curve=f=>.847-.247*Math.sin(PI*f*.99)-.086*f+.011*Math.sin(f*9.2);
  if(C){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<64;i++){
    const f=i/63,v=L[i],start=Math.max(.135,(w*.045-left)/pw),fx=lerp(start,.625,f),fy=curve((fx-.135)/.49),xx=left+pw*fx+dx(fy),yy=top+ph*fy,env=(.32+.68*Math.sin(PI*f)**.75)*(.27+.73*seed(i+128)),ht=u*(.003+.232*v*env),wd=u*(.009+.018*v)*(.75+.25*seed(i+130)),index=(i*7+Math.floor(seed(i+8)*10))%10,r=DRAGON_CRYSTAL_REGIONS[index],coreX=[124,262,416,542,682,829,976,1118,1290,1439][index];
-   c.save();c.translate(xx,yy);c.rotate((f-.47)*.21);c.globalAlpha=.13+.18*v;c.drawImage(C,...r,-wd*.5,-ht,wd,ht+u*.004);c.globalAlpha=.25+.75*v;const coreW=u*(.0019+.0045*v);c.drawImage(C,coreX-7,18,14,498,-coreW*.5,-ht,coreW,ht);filament(c,0,0,ht,u*.0042,'#5af4ff',.34+.66*v);
+   c.save();c.translate(xx,yy);c.rotate((f-.47)*.21);c.globalAlpha=.23+.27*v;c.drawImage(C,...r,-wd*.5,-ht,wd,ht+u*.004);c.globalAlpha=.25+.75*v;const coreW=u*(.0019+.0045*v);c.drawImage(C,coreX-7,18,14,498,-coreW*.5,-ht,coreW,ht);filament(c,0,0,ht,u*.0042,'#5af4ff',.34+.66*v);
    c.scale(1,-1);c.globalAlpha=.23*v;c.drawImage(C,...r,-wd*.42,-ht*.64,wd*.84,ht*.64);c.restore();
    if(v>.03&&(i%4===0||v>Math.max(L[Math.max(0,i-1)],L[Math.min(63,i+1)])+.28))glow(c,xx,yy,u*(.023+.021*v),'#2cf3ff70',.12+.54*v);
    if(i%2===0&&v>.22){const p=frac(seed(i+518)+t*(.10+.12*seed(i+59)));c.fillStyle='#c1f7ff';c.globalAlpha=Math.sin(PI*p)*v*.73;c.beginPath();c.arc(xx+u*.013*Math.sin(i+t),yy-ht-u*.045*p,u*(.0009+.002*seed(i+17)),0,TAU);c.fill();}
@@ -313,7 +313,7 @@ export const PLANET_MAGMA_REGIONS=Object.freeze({
  cracks:[[20,680,725,157],[772,680,755,157],[15,860,730,158],[770,862,760,155]]
 });
 function planetMagma(c,A,w,h,t,L,bass,mid,high,beat){
- const u=Math.min(w,h),narrow=w<h*.9,x=w*.5,y=h*.485,P=A('hero'),R=A('rocks'),F=A('magma-art'),M=A('crack-mask'),size=Math.min(w*(narrow?.94:.69),u*.94),rot=wind(t,4)*.043,burst=.34+.24*wind(t*.34,11);
+ const u=Math.min(w,h),narrow=w<h*.9,x=w*.5,y=h*.485,P=A('hero'),R=A('rocks'),F=A('magma-art'),M=A('crack-mask'),size=Math.min(w*(narrow?.93:.66),u*.862),rot=wind(t,4)*.043,burst=.34+.24*wind(t*.34,11);
  glow(c,x,y,size*.79,'#d8402135',.67+.09*wind(t,5));
  // Independent tumbling fragments: different depths, phases, paths and radius.
  const D=A('debris'),rocks=(front)=>{for(let i=0;i<78;i++){
@@ -325,11 +325,17 @@ function planetMagma(c,A,w,h,t,L,bass,mid,high,beat){
  sprite(c,P,x,y,size,size,rot,1);
  // The glowing surface is a pixel-registered mask of the authored magma veins.
  if(M){c.save();c.globalCompositeOperation='screen';sprite(c,M,x,y,size,size,rot,.58+.14*wind(t,3));c.restore();}
+ // A second, closer field crosses the rim. The orbit uses scene time only.
+ if(D)for(let j=0;j<18;j++){
+  const a=seed(j+604)*TAU+.042*wind(t*.64,j),d=size*(.465+.086*seed(j+82));
+  const span=size*(.048+.089*seed(j+71));
+  tile(c,D,j%12,4,x+Math.cos(a)*d,y+Math.sin(a)*d,span,span,a+.13*wind(t,j),.96);
+ }
  rocks(true);
  // Larger rupture fragments are released near opposite fissure ends, while
  // the distant dust field remains independently phased.
  if(D){const sites=[[.48,-.32],[.37,-.46],[.24,-.55],[.55,-.12],[.62,.09],[-.50,.26],[-.39,.43],[-.24,.54],[-.56,-.18],[.18,.54],[-.13,-.55],[.51,.32]];
- for(let i=0;i<sites.length;i++){const [rx,ry]=sites[i],p=1+.12*burst+.06*wind(t,i+65),xx=x+size*rx*p,yy=y+size*ry*p,sz=u*(.035+.045*seed(i+91));tile(c,D,i,4,xx,yy,sz,sz,t*(i%2?-.13:.16)+seed(i+31)*TAU,.90);}}
+ for(let i=0;i<sites.length;i++){const [rx,ry]=sites[i],p=1+.12*burst+.06*wind(t,i+65),xx=x+size*rx*p,yy=y+size*ry*p,sz=u*(.049+.068*seed(i+91));tile(c,D,i,4,xx,yy,sz,sz,t*(i%2?-.13:.16)+seed(i+31)*TAU,.90);}}
  for(let i=0;i<4;i++){const a=-.62+i*1.83+t*(i%2?-.012:.017)+wind(t,9+i)*.07,s=u*(.075+.075*seed(i+42)),vx=Math.cos(a),vy=Math.sin(a)*.94,rMax=Math.min((w*.48-s*.66)/Math.max(.01,Math.abs(vx)),(h*.46-s*.66)/Math.max(.01,Math.abs(vy))),r=Math.min(size*(.55+.11*seed(i+20))+u*.04*burst,rMax),q=x+vx*r,z=y+vy*r;sprite(c,A(['fragment','fragment2','fragment3','fragment4'][i]),q,z,s,s,t*(i%2?-.12:.18)+i*.8,.92);}
  if(F){
   c.save();c.globalCompositeOperation='screen';
@@ -480,7 +486,7 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
   }c.restore();
  }
  // Foreground translucent flowing ribbon partially envelops the optical field.
- float('ribbon3',cx-r*1.24,cy-r*1.53,w*(narrow?1.13:.58),u*.46,2,.91);
+ float('ribbon3',cx-r*1.65,cy-r*1.48,w*(narrow?1.42:.79),u*.53,2,.98);
  glow(c,cx,cy,r*1.5,'#8bcaff23',.35+.38*bass);
  // Source ring has a transparent optical interior. Audio controls radius and
  // layered highlights; very slow opposing movement makes the ring read as silk.
@@ -497,7 +503,7 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
   c.save();c.beginPath();c.arc(cx,cy,r*.91,0,TAU);c.clip();c.globalCompositeOperation='screen';
   for(let i=0;i<32;i++){
    const f=i/31,v=(.7*L[i*2]+.3*L[i*2+1]),x=cx+r*(f*1.61-.805),baseline=cy+r*(.43+.10*Math.sin(f*PI)+.045*Math.sin(f*TAU+t*.49)),envelope=.36+.64*Math.sin(PI*f)**.77;
-   const height=r*(.018+1.28*v*envelope*(.34+.66*seed(i+47))),width=Math.max(1,r*(.021+.027*v))*(.8+.3*seed(i+34)),a=(.17+.83*v)*smooth(0,.035,f)*smooth(0,.035,1-f);
+   const height=r*(.018+1.52*v*envelope*(.25+.75*seed(i+47))),width=Math.max(1,r*(.021+.027*v))*(.8+.3*seed(i+34)),a=(.17+.83*v)*smooth(0,.035,f)*smooth(0,.035,1-f);
    const region=SILK_OPTIC_REGIONS.needles[(i*5+Math.floor(seed(i+8)*8))%8];
    if(region){inkAsset(c,art,region,x,baseline-height*.48,width,height,a);if(v>.03)inkAsset(c,art,[region[0]+region[2]*.42,region[1],region[2]*.16,region[3]],x,baseline-height*.48,Math.max(.7,r*.014),height,a*.85);}
    filament(c,x,baseline,height,r*.016,'#afd9ff',a);
@@ -722,7 +728,7 @@ export const DECK_LAYOUT=Object.freeze({"wheels":[[0.2365,0.3612,0.1435,0.2091],
 function deckLight(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),compact=w/h<1.35,narrow=w/h<.9,P=A('hero'),art=A('deck-optics'),controls=A('controls');
  backdrop(c,A('bg'),w,h,'#020711','#030e1b',.5,.51);
- const pw=P?w*(narrow?1.29:compact?1.12:1.10):0,ph=P?pw*dims(P)[1]/dims(P)[0]*(narrow?.89:compact?.81:.667):0,tx=(w-pw)/2,ty=h*(narrow?.92:1.022)-ph,sx=f=>tx+f*pw,sy=f=>ty+f*ph;
+ const pw=P?w*(narrow?1.29:compact?1.12:1.10):0,ph=P?pw*dims(P)[1]/dims(P)[0]*(narrow?.89:compact?.77:.579):0,tx=(w-pw)/2,ty=h*(narrow?.92:1.022)-ph,sx=f=>tx+f*pw,sy=f=>ty+f*ph;
  const horizon=P?ty+ph*.045:h*.52;
  // Long-exposure distant light clusters at distinct depths and slow phases.
  if(art){
@@ -735,10 +741,10 @@ function deckLight(c,A,w,h,t,L,bass,mid,high){
   for(let i=0;i<64;i++){
    const f=i/63,v=L[i],x=w*(.016+.968*f),center=.52+.48*Math.sin(PI*f)**.5,base=horizon+u*.005*wind(t*.43,i),len=u*(.003+(narrow?.54:.325)*v*center)*(.28+.83*seed(i+120)),ww=Math.max(1.2,Math.min(w*.030,u*(.020+.024*v))),region=DECK_OPTIC_REGIONS.columns[(i*7)%10];
    if(!region)continue;
-   if(i%3===0)glow(c,x,base-len*.51,u*.103,'#117dee6b',.27+.36*v);
+   if(i%3===0)glow(c,x,base-len*.51,u*.142,'#117dee8a',.38+.45*v);
    if(v>.025&&i%2===0)inkAsset(c,art,DECK_OPTIC_REGIONS.columns[(i+3)%10],x+u*.009,base-len*.55,ww*2,len*1.16,v*.23);
    inkAsset(c,art,region,x,base-len*.49,ww,len,.72+.28*v);
-   filament(c,x,base,len,u*.0095,i%4?'#26c5ff':'#718eff',.54+.46*v);
+   filament(c,x,base,len,u*.011,i%4?'#26c5ff':'#718eff',.54+.46*v);
    if(v>.018){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.41,region[1],region[2]*.18,region[3]],x,base-len*.49,Math.max(.8,u*(.0031+.0015*v)),len,.72+.28*v);c.restore();}
    if(v>.06&&i%2===0)inkAsset(c,art,DECK_OPTIC_REGIONS.halos[i%5],x,base,w*.04,u*.019,.28+.36*v);
   }
@@ -795,6 +801,14 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
  const S=A('sun'),[sunX,sunY]=COUPE_LAYOUT.sun,sunSize=Math.min(w*(narrow?.94:.46),h*(narrow?.56:.68))*(1+.009*bass),sunCY=h*(narrow?.30:w/h>1.4?.344:sunY);
  glow(c,w*sunX,sunCY,sunSize*.92,'#ff247c3b',.25+.39*bass);
  sprite(c,S,w*sunX,sunCY,sunSize,sunSize,0,.97+.03*bass);
+ if(S){
+  c.save();c.beginPath();c.arc(w*sunX,sunCY,sunSize*.477,0,TAU);c.clip();
+  for(let j=0;j<5;j++){
+   c.fillStyle='rgba(34,1,46,'+(.52+j*.073)+')';
+   c.fillRect(w*sunX-sunSize*.5,sunCY+sunSize*(j*.065-.066),sunSize,sunSize*(.008+j*.003));
+  }
+  c.restore();
+ }
  water(c,B,w,h,t,shore,energy,.5,.5);
  surface(c,A('floor'),w,h,shore+.015,t,.75,true);
  if(S&&art)for(let i=0;i<9;i++){
@@ -826,8 +840,8 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
    const f=i/63,v=L[i],x=w*(.018+.964*f),y=base-u*.009+u*.008*wind(t*.37,i),len=u*(.004+(narrow?.43:.365)*v*(.30+.70*Math.sin(PI*f)**.66))*(.21+.9*seed(i+29)**1.3),width=Math.max(1.4,Math.min(w*.029,u*(.019+.024*v))),region=COUPE_OPTIC_REGIONS.rays[(i*7)%10];
    if(region){inkAsset(c,art,region,x,y-len*.49,width,len,.71+.29*v);if(v>.018){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.41,region[1],region[2]*.18,region[3]],x,y-len*.49,u*.0037,len,.78+.22*v);c.restore();}}
    filament(c,x,y,len,u*.0069,'#ff4fbf',.53+.47*v);
-   if(v>.025)for(let j=0;j<3;j++){
-    const p=(j+.75)/3.75,depth=(h-base)*p*(.29+.71*v),dx=u*.008*Math.sin(t*1.71+i*.62+j*.78);
+   if(v>.025)for(let j=0;j<6;j++){
+    const p=(j+.75)/6.75,depth=(h-base)*p*(.39+.61*Math.sqrt(v)),dx=u*.008*Math.sin(t*1.71+i*.62+j*.78);
     inkAsset(c,art,COUPE_OPTIC_REGIONS.ripples[(i+j)%5],x+dx,y+depth,w*(.014+.028*p),u*(.005+.010*p),v*(.71-.26*p)*(.52+.48*Math.sin(t*.97+i+j)**2));
    }
   }
