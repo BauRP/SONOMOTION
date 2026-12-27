@@ -11,7 +11,7 @@ const quiet=emptySignal(),hit={...emptySignal(),bass:1,beat:1,energy:1,mid:1,hig
 const subjects={
  41:['person'],49:['hero'],50:['hero'],51:['hero','rocks','fragment','debris'],
  54:['hero'],55:['hero','cloak'],56:['hero','hair'],61:['hero','stem'],63:['coat','looks'],
- 66:['shards','vapour'],68:['face','atlas','eyes'],69:['torso'],72:['keys'],73:['neck','tail'],
+ 66:['shards','vapour'],67:['walker'],68:['face','atlas','eyes'],69:['torso'],72:['keys'],73:['neck','tail'],
  74:['stone','atlas'],77:['rig','skirt']
 };
 const dir=new URL('../web/',import.meta.url);
@@ -133,4 +133,47 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  assert(contacts>1500&&raised>40);
  console.log('60s of anchored ballet, mixer and Santa gestures PASS',contacts,'contacts');
+}
+
+// Follow both shoes for the entire 30-phrase choreography. Checking only
+// the lowest pixel would miss lateral sliding during weight transfer.
+{
+ const {neonDancePose,neonDanceSkeleton}=await import('../web/engine.js');
+ const raised=[0,0],moves=new Set();
+ for(let n=0;n<4320;n++){
+  const pose=neonDancePose(hit,n/60),{feet}=neonDanceSkeleton(pose);
+  moves.add(pose.index);
+  assert(feet.some(({x,y},i)=>Math.hypot(x-[67,188][i],y-345)<1e-6),'missing supporting foot at '+n);
+  feet.forEach((f,i)=>{if(f.y<344)raised[i]++;});
+  if(n%2===0)assert.deepEqual(feet,neonDanceSkeleton(neonDancePose(hit,n/2/30)).feet);
+ }
+ assert.equal(moves.size,30);
+ assert(raised.every(n=>n>0));
+ console.log('Neon dancer: both legs travel, one foot planted throughout 4320 frames PASS');
+}
+
+{
+ const art=await loadImage(fileURLToPath(new URL('../web/neon-hex-dj.webp',import.meta.url)));
+ const cover=new Canvas(1440,960);
+ function capture(t,custom=false){
+  const ctx=new Canvas(640,360).getContext('2d'),draw=ctx.drawImage.bind(ctx),parts=[];
+  ctx.drawImage=(im,...args)=>{
+   if(im===art||im===cover){
+    const {a,b,c,d,e,f}=ctx.getTransform();
+    parts.push([im===art,args.length,args[0],args[1],a,b,c,d,e,f]);
+   }
+   return draw(im,...args);
+  };
+  render(ctx,{scene:'neonHex'},{artist:'',track:''},quiet,t,640,360,
+    {'neon-hex-dj.webp':art,...(custom?{cover}:{})});
+  return parts;
+ }
+ const a=capture(0),b=capture(1.45);
+ assert.equal(a.length,9);
+ assert.equal(new Set(a.map(p=>p.slice(2,4).join())).size,6);
+ assert.deepEqual(a,capture(0));
+ assert.deepEqual(a[2],b[2],'mixer must stay anchored');
+ for(const i of [0,1,3,4,5,6,7,8])assert.notDeepEqual(a[i],b[i]);
+ assert.deepEqual(capture(1,true).map(p=>p.slice(0,2)),[[false,4]]);
+ console.log('Neon Hex: articulated DJ, stationary mixer and custom cover PASS');
 }

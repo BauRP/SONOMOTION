@@ -23,3 +23,21 @@ const m={track:'SONG NAME / ӘН',artist:'Artist / Исполнитель'};cons
 for(const [w,h] of [[1280,720],[720,1280],[720,720],[720,900]]){const l=filmDollLayout(w,h);check(l.y>=0&&l.y+l.total<=h+1e-8,'layout height');check(l.panels.every(p=>p.x>=0&&p.x+p.w<=w),'panels fit');const cv=new Canvas(w,h),ctx=cv.getContext('2d');const draw=(s,t,images=imgs)=>{render(ctx,{scene:'filmDolls'},m,s,t,w,h,images);return cv.toBufferSync('png')};const loud=draw(sig,2.06),quiet=draw(signal(),2.06);check(!loud.equals(quiet),'music response');check(loud.equals(draw(sig,2.06)),'deterministic render');for(const k of Object.keys(imgs)){const copy={...imgs};delete copy[k];check(!loud.equals(draw(sig,2.06,copy)),'independent '+k);}}
 for(let i=0;i<64;i++){const s=signal();s.bands[i]=.4;const v=filmDollSpectrum(s);check(v.filter(x=>x>0).length===1&&v[Math.floor(i/2)]>0,'band '+i);}
 console.log('PASS',checks,'assertions; 15 poses each; deterministic full-track/block; 4 formats; six generated layers');
+
+// Two attacks only three frames apart on opposite sides of a slot boundary.
+// The second must start at the interrupted gesture, also after a seek.
+{
+ const d={n:120,stride:str,frames:new Float32Array(120*str)};
+ for(const channel of channels)d.frames[24*str+channel]=.45;
+ const pose=(f,i)=>filmDollPose(i,filmDollMotionAt(d,f/60)[i]);
+ const before=channels.map((_,i)=>pose(27,i));
+ for(const channel of channels)d.frames[27*str+channel]=.95;
+ for(let i=0;i<3;i++){
+  assert(pose(27,i).every((v,j)=>Math.abs(v-before[i][j])<1e-10));
+  const frames=Array.from({length:38},(_,k)=>pose(24+k,i));
+  assert(new Set(frames.map(v=>v.join(','))).size>=22);
+  for(let k=1;k<frames.length;k++)
+   assert(frames[k].every((v,j)=>Math.abs(v-frames[k-1][j])<.16));
+ }
+ console.log('Interrupted doll gestures preserve joint positions PASS');
+}

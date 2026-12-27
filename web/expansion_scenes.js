@@ -507,7 +507,8 @@ export function createExpansionRenderers({styledCaption}={}){
 
   }
   const x=w*(narrow?.727:.708),height=Math.min(h*.43,u*.557),width=height*.371;
-  const lean=.018*wind(t,3),tilt=.075*wind(t,5)+.028*wind(t*2,9);
+  const brace=movement(t%9.2,1.34,.91,1.66,1.21)-movement(t%9.2,5.8,.68,.92,.99);
+  const lean=.015*wind(t,3)+.024*brace,tilt=.072*wind(t,5)+.021*wind(t*2,9)-.062*brace;
   const canopyW=height*.79,canopyH=canopyW*.416;
   const rain=(start,end)=>{
    for(let i=start;i<end;i++){
@@ -526,12 +527,30 @@ export function createExpansionRenderers({styledCaption}={}){
    c.globalAlpha=1;
   };
   rain(0,230);
-  c.save();c.translate(x,ground);c.scale(1,-.71);
-  D('walker',0,0,0,width,height,0,.72,.5,1,false,true);c.restore();
-  c.save();c.translate(x,ground);c.rotate(lean);
-  D('walker',0,0,0,width,height,0,1,.5,1,false,true);
-  c.translate(width*.394,-height*.984);c.rotate(tilt);
-  D('atlas',1,0,0,canopyW,canopyH,0,1,.65,.695,false,true);
+  // Plant both shoes, carry the handle with the upper body and let the
+  // canopy pivot at the hand. Mirror the same pose on the wet street.
+  const walker=A('walker'),offset=height*lean;
+  if(walker){
+   const [iw,ih]=dim(walker);
+   const shift=f=>offset*(1-smooth(.31,.84,f));
+   const drawWalker=reflection=>{
+    c.save();c.translate(x,ground);
+    if(reflection)c.scale(1,-.71);
+    for(let j=0;j<12;j++){
+     const f=j/12,dx=shift(f),dy=height/12;
+     if(reflection&&dy*(11-j)*.71>h-ground)continue;
+     c.save();c.transform(1,0,(shift(f+1/12)-dx)/dy,1,dx-width*.5,height*(f-1));
+     c.globalAlpha=reflection?.56*(.74+.24*Math.sin(j*4+t*2)):1;
+     c.drawImage(walker,0,ih*f,iw,ih/12,0,0,width,dy+.24);c.restore();
+    }
+    c.restore();
+   };
+   drawWalker(true);drawWalker(false);
+  }
+  c.save();c.translate(x+width*.301+offset,ground-height*.628);c.rotate(tilt);
+  c.strokeStyle='#12131a';c.lineWidth=u*.004;c.beginPath();c.moveTo(0,0);
+  c.lineTo(width*.093,-height*.356);c.stroke();
+  D('atlas',1,width*.093,-height*.356,canopyW,canopyH,0,1,.65,.695,false,true);
   c.restore();rain(230,316);c.restore();break;}
  case 'amberOwl':{
   c.save();c.fillStyle='#02050bb9';c.fillRect(0,0,w,h);

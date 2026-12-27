@@ -465,11 +465,24 @@ function lunarMountains(c,A,w,h,t,L,bass,mid,high,energy){
 // Independent transparent tissue forms and light optics. Each ring and
 // frequency needle samples its own generated image, not a stroked bar.
 export const SILK_OPTIC_REGIONS=Object.freeze({rings:[[0,0,362,362],[362,0,362,362],[724,0,362,362],[1086,0,362,362]],needles:[[50,365,265,350],[412,365,265,350],[774,365,265,350],[1136,365,265,350],[50,725,265,350],[412,725,265,350],[774,725,265,350],[1136,725,265,350]]});
+// A look has a preparation, a hold and a slower return to neutral.
+// Use the scene clock rather than the instantaneous signal.
+function portraitLook(t,period){
+ const phase=frac(t/period);
+ return smooth(.046,.143,phase)-smooth(.203,.344,phase)
+  -.72*(smooth(.539,.66,phase)-smooth(.766,.928,phase));
+}
 function silkOptics(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),art=A('silk-optics');
  const maxW=narrow?w*1.74:w*.98,maxH=narrow?h*.89:h*1.20,[pw,ph]=fit(P,maxW,maxH),px=w*(narrow?.245:.55),py=h*(narrow?.505:.59);
- const dx=wind(t*.51,2)*u*.012,dy=wind(t*.48,7)*u*.013,angle=wind(t*.43,5)*.029;
- const cx=px+pw*(narrow?.072:-.055)+dx,cy=py+ph*.020+dy,r=u*(narrow?.205:.195)*(1+.025*bass);
+ const breath=Math.sin(1.43*t-.4),incline=portraitLook(t,11.7);
+ const dx=wind(t*.51,2)*u*.012,dy=wind(t*.48,7)*u*.009-u*.005*breath;
+ const angle=wind(t*.43,5)*.025+.032*incline+.007*breath;
+ // Rotate the optical centre around the same shoulder as the face.
+ const earX=pw*(narrow?.072:-.055),earY=-ph*.34;
+ const cx=px+dx+earX*Math.cos(angle)-earY*Math.sin(angle);
+ const cy=py+dy+ph*.36+earY*Math.cos(angle)+earX*Math.sin(angle);
+ const r=u*(narrow?.205:.195)*(1+.025*bass);
  // Two silk forms remain behind the portrait and billow along their lengths.
  const float=(name,x,y,ww,hh,i,alpha)=>flexible(c,A(name),x+Math.sin(t*.46+i*2.3)*u*.025,y+Math.sin(t*.61+i)*u*.022,ww,hh,t*.77,u*(.029),i,alpha);
  float('ribbon',px-pw*.30,py-ph*.22,w*(narrow?1.18:.9),u*.72,0,.96);
@@ -562,12 +575,22 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  }
  // Independently billowing cloth components are anchored into the actual
  // shoulder area. The quiet traveller subtly sways, keeping his feet planted.
- const tilt=wind(t*.37,3)*.033;
+ const tilt=wind(t*.37,3)*.023+.026*portraitLook(t,12.6);
+ const shoulder=ph*(.7*Math.sin(tilt)+.005*Math.sin(t*1.62));
  if(P){
-  const attachX=px-pw*.06,attachY=ground-ph*.70;
+  const attachX=px-pw*.06+shoulder,attachY=ground-ph*.70;
   flexible(c,A('cloak'),attachX-pw*.33,attachY+ph*.14,pw*.83,ph*.47,t*.71,ph*.044,0,.99);
   flexible(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.049,2,.96);
-  sprite(c,P,px,ground,pw,ph,tilt,1,.5,1);
+  // A fixed lower leg, weight transfer through the hips and a rigid hat.
+  const [iw,ih]=dims(P),N=14;
+  const shift=f=>shoulder*(1-smooth(.24,.82,f))+
+    ph*.009*wind(t*.81,6)*(1-smooth(.55,.87,f));
+  for(let j=0;j<N;j++){
+   const f=j/N,dx=shift(f),dy=ph/N;
+   c.save();c.transform(1,0,(shift((j+1)/N)-dx)/dy,1,px-pw/2+dx,ground-ph+ph*f);
+   c.drawImage(P,0,ih*f,iw,Math.min(ih/N+.2,ih*(1-f)),0,0,pw,dy+(j===N-1?0:.32));
+   c.restore();
+  }
   flexible(c,A('cloak2'),attachX-pw*.26,attachY+ph*.30,pw*.74,ph*.35,t*.69,ph*.031,5,.97);
   flexible(c,A('scarf2'),attachX-pw*.21,attachY+ph*.01,pw*.57,ph*.17,t*1.05,ph*.031,7,.93);
  }
@@ -599,8 +622,9 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   const f=seed(i+271),x=w*(.035+.93*f),y=h*(.24+.53*seed(i+352)),r=u*(.007+.027*seed(i+91));
   glow(c,x,y,r,i%3===0?'#71a9ff4a':'#cf60ff57',(.18+.29*high)*(.3+.7*Math.sin(t*.77+i*1.83)**2));
  }
- const compact=w/h<1.35,[pw,ph]=fit(P,w*(narrow?2.0:compact?1.38:.86),h*(compact?.93:1.16)),x=w*(narrow?.56:.50),y=compact?h*1.01-ph/2:h*.57,tx=x-pw/2,ty=y-ph/2,ang=wind(t*.64,4)*.011;
- c.save();c.translate(x,y);c.rotate(ang);c.translate(-x,-y);
+ const compact=w/h<1.35,[pw,ph]=fit(P,w*(narrow?2.0:compact?1.38:.86),h*(compact?.93:1.16)),x=w*(narrow?.56:.50),y=compact?h*1.01-ph/2:h*.57,tx=x-pw/2,ty=y-ph/2,ang=wind(t*.64,4)*.017+.036*portraitLook(t,9.7);
+ const neckX=tx+pw*.48,neckY=ty+ph*.68;
+ c.save();c.translate(neckX,neckY);c.rotate(ang);c.translate(-neckX,-neckY);
  // Real independently generated strands are partly occluded by their root
  // behind the original head. The free ends deform, never the face.
  const locks=[[.57,.36,.46,.24],[.64,.28,.44,.19],[.62,.49,.43,.25],[.60,.18,.43,.18]];
@@ -615,7 +639,8 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  if(A('logo'))c.drawImage(A('logo'),ex-r*.68,ey-r*.68,r*1.36,r*1.36);c.restore();
  c.save();c.strokeStyle='#e2a2ff';c.globalAlpha=.26+.59*bass;c.lineWidth=Math.max(.8,u*.003);c.beginPath();c.arc(ex,ey,r*(.84+.035*bass),0,TAU);c.stroke();c.restore();
  // A locally registered brief blink shares the exact head transform.
- const b=1-smooth(.031,.10,Math.abs(frac((t+.72)/4.65)-.5)*4.65);
+ const blink=phase=>smooth(-.082,0,phase)*(1-smooth(.026,.161,phase));
+ const clock=t%12.9,b=Math.max(blink(clock-1.57),blink(clock-5.74),blink(clock-6.09),blink(clock-10.83));
  if(P&&b>.01){
   const [xu,yu,rw,rh]=VIOLET_FACE.eye,xx=tx+pw*xu,yy=ty+ph*yu,rx=ph*rw,ry=ph*rh,[iw,ih]=dims(P);
   c.save();c.globalAlpha=b;c.beginPath();c.ellipse(xx,yy,rx,ry,0,0,TAU);c.clip();

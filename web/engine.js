@@ -9112,7 +9112,7 @@ function lake(c,w,h,s,t,m,images){
 
 
  // Scene 15: original snowy forest, illuminated spruce and seated viewer.
-export function christmasLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,ground:h*.845,treeX:w*.5,treeTop:h*.202,treeBase:h*.965,treeWidth:Math.min(w*.44,h*.84),personX:w*.5,personScale:Math.min(h*.405,w*.55),personBase:h*1.012,topperY:h*.202-u*.039,title:{x:w*.5,y:h*.345,w:w*(compact?.91:.53),h:h*.292,size:u*.245,safeInk:true},subtitle:{x:w*.5,y:h*.650,w:w*(compact?.73:.32),h:h*.292,size:u*.255,safeInk:true}};}
+export function christmasLayout(w,h){const u=Math.min(w,h),compact=w/h<1.4;return {u,ground:h*.845,treeX:w*.5,treeTop:h*.202,treeBase:h*.965,treeWidth:Math.min(w*.44,h*.84),personX:w*.5,personScale:Math.min(h*.405,w*.55),personBase:h*1.012,topperY:h*.202-u*.039,title:{x:w*.5,y:h*.265,w:w*(compact?.91:.53),h:h*.292,size:u*.245,safeInk:true},subtitle:{x:w*.5,y:h*.570,w:w*(compact?.73:.32),h:h*.292,size:u*.255,safeInk:true}};}
 export function christmasPulse(s){return clamp(.62*(s.onset||0)+.30*(s.beat||0)+.28*(s.bass||0)+.08*(s.sub||0));}
 const christmasBarPlan=Array.from({length:22},(_,k)=>{const side=Math.floor(k/11),i=k%11,f=(i+.5)/11,bin=side===0?i:10-i;return {side,bin,x:side===0?.045+.265*f:.69+.265*f,focus:.16+.84*Math.exp(-Math.pow((f-.50)/.17,2)),sway:Math.sin(i*1.7+side)};});
 const christmasBarBins=Array.from({length:11},(_,bin)=>[Math.floor(bin*64/11),Math.floor((bin+1)*64/11)]);
@@ -13780,6 +13780,39 @@ function neonHexText(c,m,key,b,weight){
   c.fillStyle=key==='track'?'#fff2a5':'#d8d39c';c.strokeStyle='rgba(90,65,36,.30)';c.lineWidth=b.size*.045;c.strokeText(txt,0,2*b.size/66);c.fillText(txt,0,0);c.restore();
  });
 }
+// The stock performer uses six isolated cells. Imported cover images and
+// the earlier square portrait retain their original fit and opacity.
+function hexPerformer(c,art,x,y,t){
+ c.save();c.translate(x,y);
+ rect(c,-150,-150,300,300,grad(c,0,-117,0,110,[[0,'#581238'],[.52,'#da5737'],[1,'#2b0d21']]));
+ for(const side of [-1,1]){
+  const px=side*(72+18*Math.sin(.75*t+side));
+  nightDriveGlow(c,px,-67,99,88,side<0?'255,152,48':'255,52,131',.98);
+  nightDriveGlow(c,px,-67,19,16,'255,228,161',.94);
+ }
+ const rock=.082*Math.sin(1.72*t)+.042*Math.sin(t*.69);
+ const chest=2*Math.sin(t*2.23),look=holdGesture(t%9.2,.7,.8,1.4,.87)-holdGesture(t%9.2,4.56,.86,.62,1.07);
+ const cs=Math.cos(rock),sn=Math.sin(rock);
+ c.save();c.translate(0,63+chest);c.rotate(rock);
+ filmPart(c,art,1,-52,-100,104,130);
+ c.translate(0,-88);c.rotate(.14*look-.54*rock+.045*Math.sin(t*2.13-.3));
+ filmPart(c,art,0,-34,-66,68,84);c.restore();
+ filmPart(c,art,2,-117,56,234,58);
+ for(const side of [-1,1]){
+  // Solve from the two independently moving controls back to the shoulder.
+  const slide=holdGesture(t%7.8,side<0?.45:4.13,.72,.87,.83);
+  const sx=side*33*cs+76*sn,sy=63+chest+side*33*sn-76*cs;
+  const tx=side*(24+19*slide),ty=60+2*Math.sin(2*t+side);
+  const arm=chromeDjReach(side,tx-sx,ty-sy,0,0,0,47,43);
+  c.save();c.translate(sx,sy);c.rotate(-arm.upper);
+  filmSleeve(c,art,3,28,47,10);
+  c.translate(0,47);c.rotate(-arm.lower);
+  filmSleeve(c,art,4,19,43,7);
+  c.translate(0,43);c.rotate(-arm.hand+.13*side*Math.sin(2.56*t+side));
+  c.scale(side,1);filmPart(c,art,5,-9,-6,18,29);c.restore();
+ }
+ c.restore();
+}
 function neonHex(c,w,h,s,t,m,images){
  const l=neonHexLayout(w,h),d=neonHexSpectrum(s,t),art=images?.['neon-hex-effects.webp'];
  c.fillStyle='#090d20';c.fillRect(0,0,w,h);
@@ -13790,7 +13823,8 @@ function neonHex(c,w,h,s,t,m,images){
  const r=145*(1+.035*d.pulse),x=541,y=253;
  c.save();neonHexPolygon(c,x,y,r*.875);c.clip();
  const portrait=neonHexCover(images)||neonHexDj(c),iw=portrait.naturalWidth||portrait.width,ih=portrait.naturalHeight||portrait.height;
- if(iw>0&&ih>0){
+ if(!images?.cover&&iw===1440&&ih===960)hexPerformer(c,portrait,x,y,t);
+ else if(iw>0&&ih>0){
   const scale=Math.max(r*2/iw,r*1.8/ih)*(images?.cover?1:1.035)*(1+.012*d.pulse);
   c.save();c.globalAlpha*=photoOpacity(portrait);c.drawImage(portrait,x-iw*scale/2,y-ih*scale/2,iw*scale,ih*scale);c.restore();
  }
@@ -15996,7 +16030,7 @@ export function alienChamberMotion(t){t=Math.max(0,Number.isFinite(t)?t:0);const
   const z=clamp((u-.13)/.73),e=(u>.13&&u<.86)?Math.sin(Math.PI*z)**2:0;
   // Independent involuntary contractions, with a softer release than attack.
   const phase=((t+p.offset)%p.period),d=phase-(name==='torso'?3.9:1.45);
-  const twitch=Math.exp(-((d/(d<0?.105:.24))**2))-.24*Math.exp(-(((d-.35)/.18)**2));
+  const twitch=holdGesture(d,-.18,.18,.025,.37)-.18*holdGesture(d,.18,.21,0,.36);
   const [dx,dy]=p.moves[index],weight=e+(name==='hair'||name==='head'?0:name==='torso'?2.15:2.89)*twitch;
   result[name]={dx:dx*weight,dy:dy*weight,index,envelope:e};
  }
@@ -16008,6 +16042,12 @@ export function alienChamberVertex(u,v,t,motion=alienChamberMotion(t)){
   const a=(u-p.center[0])/p.radius[0],b=(v-p.center[1])/p.radius[1],weight=Math.exp(-2.3*(a*a+b*b));
   dx+=motion[name].dx*weight;dy+=motion[name].dy*weight;
  }
+ // The torso expands around the ribs, then settles. The head follows
+ // the upper back, while the extremities retain their independent motion.
+ const ribs=Math.exp(-30*(v-.49)**2-17*(u-.54)**2);
+ const breath=Math.sin(t*1.47)+.17*Math.sin(t*2.94-.48);
+ dx+=(u-.54)*ribs*.047*breath;
+ dy-=ribs*.008*breath+.005*Math.exp(-45*(v-.28)**2)*Math.sin(t*1.47-.32);
  const hair=Math.exp(-15*(v-.16)**2)*Math.min(1,Math.abs(u-.5)*2.1+.16);
  dx+=hair*.012*Math.sin(t*1.48+u*6-v*9);dy+=hair*.008*Math.sin(t*1.1+u*11+v*3);
  // Restrict displacement at sprite boundaries to keep the silhouette within the glass.
@@ -16106,15 +16146,15 @@ export function filmDollMotionAt(data,t,previous=null){
  const read=audioHistoryReader(data,previous);
  return filmDollChannels.map((k,side)=>{
   const min=Math.max(0,absolute-FILM_DOLL_HISTORY_FRAMES+filmDollSlot+9),start=Math.floor(min/filmDollSlot)*filmDollSlot;
-  let last=null,prior=null;
+  let last=null,prior=null,earlier=null;
   for(let slot=start;slot<=absolute;slot+=filmDollSlot){
    for(let at=Math.max(0,slot);at<=Math.min(absolute,slot+filmDollSlot-1);at+=filmDollStride){
     const v=read(at,k),floor=filmDollThreshold[side];
     if(v<floor)continue;
     const before=Math.max(read(at-3,k),read(at-6,k));
     if(before<floor*.72||v-before>=Math.max(.016,v*.13)){
-     const serial=Math.floor(slot/filmDollSlot),index=1+(serial*[7,11,13][side]+[2,5,8][side]+Math.floor(serial/15))%15;
-     prior=last;last={index,at,strength:clamp(.35+v*.65)};break;
+     const serial=Math.floor(slot/filmDollSlot),index=dollIndex(serial,side);
+     earlier=prior;prior=last;last={index,at,strength:clamp(.35+v*.65)};break;
     }
    }
   }
@@ -16123,19 +16163,40 @@ export function filmDollMotionAt(data,t,previous=null){
   const from=prior&&last.at-prior.at<420?prior.index:0;
   // Very long rests settle to the neutral pose before the finite lookback expires.
   if(age>=7)return {index:0,from:last.index,age:age-7,strength:last.strength};
-  return {index:last.index,from,age,strength:last.strength};
+  const event={index:last.index,from,age,strength:last.strength};
+  // An attack near the slot boundary can interrupt an unfinished gesture.
+  // Two slots span more than the maximum transition, so only one earlier
+  // difference can still contribute. Also handle a return from a long rest.
+  if(prior&&age<.45){
+   const gap=last.at-prior.at;
+   if(gap<27)event.overlap={from:earlier&&prior.at-earlier.at<420?earlier.index:0,to:prior.index,age:age+gap/60};
+   else if(gap>=420&&gap<447)event.overlap={from:prior.index,to:0,age:age+(gap-420)/60};
+  }
+  return event;
  });
 }
-export function filmDollFallback(s,t){
- return ['mid','bass','high'].map((key,i)=>{const v=clamp(s[key]||0);if(v<filmDollThreshold[i])return {index:0,from:0,age:0,strength:0};const slot=Math.floor(Math.max(0,t)*60/filmDollSlot),index=1+(slot*[7,11,13][i]+[2,5,8][i]+Math.floor(slot/15))%15;return {index,from:0,age:Math.max(0,t)-slot*filmDollSlot/60,strength:clamp(.35+v*.65)};});
+function dollIndex(slot,i){
+ return 1+(slot*[7,11,13][i]+[2,5,8][i]+Math.floor(slot/15))%15;
 }
+export function filmDollFallback(s,t){
+ const slot=Math.floor(Math.max(0,t)*60/filmDollSlot);
+ return ['mid','bass','high'].map((key,i)=>{
+  const v=clamp(s[key]||0);
+  if(v<filmDollThreshold[i])return {index:0,from:0,age:0,strength:0};
+  return {index:dollIndex(slot,i),from:slot?dollIndex(slot-1,i):0,
+   age:Math.max(0,t)-slot*filmDollSlot/60,strength:clamp(.35+v*.65)};
+ });
+}
+const dollLag=[.018,0,.063,.019,.042,.074,.019,.042,.074,.006,.027,.006,.027];
 export function filmDollPose(side,event){
  const poses=filmDollPoses[side],a=poses[event.from]||poses[0],b=poses[event.index]||poses[0];
- // 4 intentionally stepped positions then a held still pose, no dance loop.
- const age=Math.max(0,event.age||0),duration=[.30,.24,.20][side],step=Math.min(4,Math.floor(age/duration*5+1e-7));
- const u=[0,.20,.81,1.10,1][step];
- const twitch=event.strength>0&&event.index>0?[0,3,-1.5,1,0][step]*event.strength:0;
- return b.map((v,i)=>(a[i]+(v-a[i])*u+twitch*(i===0?1:i===1?-1.5:i===3||i===6?2:0))*Math.PI/180);
+ const duration=[.41,.378,.354][side],prior=event.overlap;
+ return b.map((v,i)=>{
+  const progress=age=>gestureEase((age-dollLag[i])/(duration-dollLag[i]));
+  let degrees=a[i]+(v-a[i])*progress(event.age||0);
+  if(prior)degrees+=(poses[prior.from][i]-poses[prior.to][i])*(1-progress(prior.age));
+  return degrees*Math.PI/180;
+ });
 }
 function filmDollTurn(p,o,angle){const x=p[0]-o[0],y=p[1]-o[1],c=Math.cos(angle),s=Math.sin(angle);return [o[0]+x*c-y*s,o[1]+x*s+y*c];}
 function filmDollMove(p,o,at,angle){const r=filmDollTurn(p,o,angle);return [r[0]+at[0]-o[0],r[1]+at[1]-o[1]];}
@@ -16293,11 +16354,14 @@ export function neonDancePose(s,t){
  const tempoAccent=Math.sin((t%2.4)*2*Math.PI/ndClamp(m.period,.32,.85));
  p[3]+=envelope*(8*osc+5*counter+2.5*beat*tempoAccent);p[5]-=envelope*(8*osc-5*counter);p[4]+=envelope*12*counter;p[6]-=envelope*12*counter;
  p[7]*=.70+.30*Math.cos(cycle);p[9]*=.70+.30*Math.cos(cycle);p[8]=Math.max(0,p[8]);p[10]=Math.max(0,p[10]);
- // Raise a travelling foot during transfer, then plant it at the middle pose.
- const travel=Math.sin(Math.PI*u)**2*Math.abs(Math.sin(cycle));
- const leftTravel=Math.abs(a[7])>1?amp*travel*5:0,rightTravel=Math.abs(a[9])>1?amp*travel*5:0;
- if(p[8]>0||leftTravel>=rightTravel&&p[10]===0)p[8]+=leftTravel;else p[10]+=rightTravel;
- if(p[8]>0&&p[10]>0){if(p[8]>=p[10])p[10]=0;else p[8]=0;}
+ // Move only the unloaded foot. A smooth arc has zero vertical
+ // velocity at takeoff and landing; the supporting foot stays in world space.
+ const left=Math.abs(a[8])>Math.abs(a[10])||(a[8]===a[10]&&Math.abs(a[7])>=Math.abs(a[9]));
+ const moving=left?7:9,planted=left?9:7;
+ p[planted]=0;p[planted+1]=0;
+ const stride=gestureEase(u/.42)-gestureEase((u-.58)/.42);
+ p[moving]=a[moving]*amp*stride;
+ p[moving+1]+=amp*Math.abs(a[moving])*.45*4*stride*(1-stride);
  const q=cycle,headModes=[[0,Math.sin(q*2)*3,1],[Math.sin(q*2)*4,Math.sin(q*4)*4,1],[-12*x,-2,1],[12*x,-2,1],[10*Math.sin(q),0,1],[-8*x,1,.86],[8*x,1,.86],[3,-5*x,1.03],[-3,5*x,.97],[8*Math.sin(q),3*Math.cos(q),.95]][headIndex];
  const tilt=headModes[0]*envelope+envelope*2*Math.sin(q*2),nod=headModes[1]*envelope,faceScale=1+(headModes[2]-1)*envelope;
  // Secondary hair motion lags head and shoulder, with independent tip flex.
@@ -16318,6 +16382,14 @@ function neonDanceIK(src,hip,goal,side){
 }
 export function neonDanceSkeleton(pose){
  const p=pose.p,parts={},waist=[ndWaist[0]+p[0],ndWaist[1]+p[1]],lean=p[2]*ndRad,roll=p[11]*ndRad;
+ // Lower the pelvis just enough to keep both ankle targets reachable.
+ // Compensating after IK would let a supporting ankle slide horizontally.
+ for(let i=0;i<2;i++){
+  const leg=ndLegs[i],hip=ndTurn(leg[0],ndWaist,waist,roll*.27);
+  const span=ndLen(leg[0],leg[1])+ndLen(leg[1],leg[2])-.002;
+  const dx=leg[2][0]+p[i?9:7]-hip[0],dy=leg[2][1]-p[i?10:8]-hip[1];
+  waist[1]+=Math.max(0,dy-Math.sqrt(Math.max(0,span*span-dx*dx)));
+ }
  const add=(name,src,at,angle,sx=1,sy=1)=>{parts[name]={src,at,angle,sx,sy};};
  add('pelvis',ndWaist,waist,roll*.27);add('body',ndWaist,waist,lean);
  const neck=ndTurn(ndNeck,ndWaist,waist,lean),headAt=[neck[0],neck[1]+pose.nod];
@@ -17501,7 +17573,9 @@ function filmWinter(c,w,h,t,s,m,art){
  nightDriveGlow(c,cx,h*.56,tw*.58,h*.29,'13,8,25',.48);
  christmasText(c,w,h,l,m,s,t);
  const sw=Math.min(w*.38,h*.541);
- c.save();c.translate(cx,h*1.01);c.rotate(.014*Math.sin(.96*t));
+ const look=holdGesture(t%12,.8,1.32,1.52,1.31)-holdGesture(t%12,6.6,1.08,1.4,1.52);
+ c.save();c.translate(cx+sw*.022*look,h*1.01+sw*.007*Math.sin(t*1.51));
+ c.rotate(.043*look+.012*Math.sin(.96*t));
  c.drawImage(art,585,544,595,596,-sw*.5,-sw*.54,sw,sw*.78);c.restore();
  rect(c,0,h*.69,w,h*.31,grad(c,0,h*.69,0,h,[[0,'#05082000'],[1,'#05081b83']]));
  c.save();c.fillStyle='#f0f7ff';
