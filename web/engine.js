@@ -119,9 +119,12 @@ export function desertPulseHistory(data,t,previous=null){
  const now=Math.round(t*60)+(data.frameOffset??0),read=audioHistoryReader(data,previous),out=[];
  for(let f=now;f>=Math.max(0,now-96);f--){
   // A held bass note must not mask subsequent beat crossings.
-  const beat=read(f,70),bass=read(f,65)*.82;
+  const beat=read(f,70),bass=Math.max(read(f,64),read(f,65))*.82;
+  // The shared onset detector also marks high-only accents. A drum hit
+  // in a mixed signal needs low-end evidence before disturbing the sand.
+  const treble=Math.max(read(f,66),read(f,67)),kick=bass>=treble*.26;
   const rising=(value,prior)=>value>=.34&&prior<.34&&value-prior>.006;
-  if(rising(beat,read(f-1,70))||rising(bass,read(f-1,65)*.82)){
+  if((kick&&rising(beat,read(f-1,70)))||rising(bass,Math.max(read(f-1,64),read(f-1,65))*.82)){
    out.push({age:(now-f)/60,strength:Math.max(beat,bass)});f-=11;
   }
   if(out.length===8)break;
@@ -15716,11 +15719,11 @@ export function visitRetroCoreSegments(height,tailHeight,alpha,visit){const a=cl
 // Alien chamber: screenshot-inspired original 2.5D scene. All motion is a pure function of track time.
 const alienParts=Object.freeze({
  head:{center:[.48,.28],radius:[.33,.23],period:7.3,offset:1.2,moves:[[.010,-.012],[-.014,.006],[.017,.003],[-.006,-.016],[.008,.012]]},
- leftArm:{center:[.39,.47],radius:[.24,.16],period:8.1,offset:3.1,moves:[[.014,-.016],[-.017,.008],[.021,.004],[-.008,-.018],[.006,.018]]},
+ leftArm:{center:[.34,.395],radius:[.24,.16],period:8.1,offset:3.1,moves:[[.014,-.016],[-.017,.008],[.021,.004],[-.008,-.018],[.006,.018]]},
  rightArm:{center:[.66,.45],radius:[.26,.18],period:8.7,offset:5.2,moves:[[-.012,-.016],[.015,.009],[-.021,.004],[.008,-.018],[-.007,.016]]},
  torso:{center:[.65,.61],radius:[.33,.30],period:9.7,offset:2.2,moves:[[.012,-.008],[-.012,.009],[.006,-.014],[.017,.003],[-.007,.012]]},
  leftLeg:{center:[.38,.77],radius:[.22,.25],period:8.9,offset:4.8,moves:[[-.016,-.018],[.018,.006],[.005,.022],[-.010,.015],[.020,-.013]]},
- rightLeg:{center:[.58,.70],radius:[.24,.24],period:9.2,offset:1.7,moves:[[.014,-.012],[-.017,.004],[-.004,.018],[.011,.012],[-.019,-.011]]},
+ rightLeg:{center:[.49,.73],radius:[.24,.24],period:9.2,offset:1.7,moves:[[.014,-.012],[-.017,.004],[-.004,.018],[.011,.012],[-.019,-.011]]},
  hair:{center:[.44,.15],radius:[.48,.26],period:6.4,offset:.5,moves:[[.022,-.011],[-.025,.009],[.017,.016],[-.011,-.023],[.026,.003]]}
 });
 export function alienChamberLayout(w,h){
@@ -15738,7 +15741,11 @@ export function alienChamberMotion(t){t=Math.max(0,Number.isFinite(t)?t:0);const
   const q=(t+p.offset)/p.period,n=Math.floor(q),u=q-n,index=n%5;
   // Smooth rest -> movement -> rest, zero velocity at both boundaries; distinct gestures for each region.
   const z=clamp((u-.13)/.73),e=(u>.13&&u<.86)?Math.sin(Math.PI*z)**2:0;
-  const [dx,dy]=p.moves[index];result[name]={dx:dx*e,dy:dy*e,index,envelope:e};
+  // Independent involuntary contractions, with a softer release than attack.
+  const phase=((t+p.offset)%p.period),d=phase-(name==='torso'?3.9:1.45);
+  const twitch=Math.exp(-((d/(d<0?.105:.24))**2))-.24*Math.exp(-(((d-.35)/.18)**2));
+  const [dx,dy]=p.moves[index],weight=e+(name==='hair'||name==='head'?0:name==='torso'?2.15:2.89)*twitch;
+  result[name]={dx:dx*weight,dy:dy*weight,index,envelope:e};
  }
  return result;
 }
@@ -15757,12 +15764,12 @@ export function alienChamberVertex(u,v,t,motion=alienChamberMotion(t)){
 export function alienChamberSteam(t,side,l){
  const dir=side===0?-1:1,x=l.w/2+dir*(l.tw*.5+(l.w-l.tw)*.24),h=l.h;
  return Array.from({length:3},(_,i)=>{const period=5.7+i*1.15,phase=((t/period+i/3+side*.137)%1+1)%1;
-  return {x:x+Math.sin(t*.55+i*2.1+side)*l.w*.011+dir*phase*l.w*.014,y:-h*.38+phase*h*1.34,w:Math.min(l.w*.24,h*.35)*(1+phase*.18),h:h*(.67+phase*.09),alpha:(.22+.08*(1-i/3))*Math.sin(Math.PI*phase)**.65,phase};});
+  return {x:x+Math.sin(t*.55+i*2.1+side)*l.w*.011+dir*phase*l.w*.014,y:-h*.38+phase*h*1.34,w:Math.min(l.w*.24,h*.35)*(1+phase*.18),h:h*(.67+phase*.09),alpha:(.34+.12*(1-i/3))*Math.sin(Math.PI*phase)**.65,phase};});
 }
 function alienChamberTriangle(c,img,src,a,b,d,reverse){
  // Draw a source rectangle through an affine triangle; slightly overlap adjacent opaque interiors to avoid subpixel seams.
  const cx=(a[0]+b[0]+d[0])/3,cy=(a[1]+b[1]+d[1])/3;
- c.save();c.beginPath();for(const [i,p] of [a,b,d].entries()){const vx=p[0]-cx,vy=p[1]-cy,z=Math.hypot(vx,vy)||1;const x=p[0]+vx/z*.30,y=p[1]+vy/z*.30;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.clip();
+ c.save();c.beginPath();for(const [i,p] of [a,b,d].entries()){const vx=p[0]-cx,vy=p[1]-cy,z=Math.hypot(vx,vy)||1;const x=p[0]+vx/z*.89,y=p[1]+vy/z*.89;if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.closePath();c.clip();
  if(reverse)c.transform(a[0]-b[0],a[1]-b[1],a[0]-d[0],a[1]-d[1],b[0]+d[0]-a[0],b[1]+d[1]-a[1]);
  else c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
  c.drawImage(img,-src[0]/src[2],-src[1]/src[3],img.width/src[2],img.height/src[3]);c.restore();
@@ -15784,12 +15791,18 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const room=art('room'),sideW=l.x-w*.004;
  if(room){const split=room.width*600/1576,center=room.width-2*split;c.drawImage(room,0,0,split,room.height,0,0,sideW,h);c.drawImage(room,split,0,center,room.height,sideW,0,w-2*sideW,h);c.drawImage(room,room.width-split,0,split,room.height,w-sideW,0,sideW,h);}
  // The two groups of physical lamp sockets are traced directly from the generated wall texture.
- // A column is a pair of real frequency bins; the same level lights both sides from the bottom up.
+ // Both walls run from the outside edge toward the glass. Bass occupies the bottom.
+ const rows=Array.from({length:l.rows},(_,j)=>{
+  const start=Math.floor((6-j)*32/7),end=Math.floor((7-j)*32/7);
+  let power=0,peak=0;
+  for(let k=start;k<end;k++){power+=levels[k]**2;peak=Math.max(peak,levels[k]);}
+  return clamp(.53*Math.sqrt(power/(end-start))+.12*peak+.35*levels[start]);
+ });
  const nearOuter=[83,119,154,190,225,259,293],nearInner=[110,138,167,195,225,255,285],farOuter=[49,93,134,176,218,258,300],farInner=[78,114,150,187,223,259,294];
  for(let row=0;row<l.rows;row++)for(let i=0;i<l.columns;i++){
   const near=i<20,k=near?i:i-20,n=near?20:12,u=(k+.5)/n,lo=near?230:19,hi=near?578:208,srcX=hi-(hi-lo)*u,step=(hi-lo)/n*sideW/600;
   const x=srcX/600*sideW-step*.46,y=((near?nearInner[row]:farInner[row])*(1-u)+(near?nearOuter[row]:farOuter[row])*u)*h/355,cellH=h*.020,cw=step*.83;
-  const level=levels[i],a=clamp(level*l.rows-(l.rows-1-row));
+  const a=clamp(rows[row]*l.columns-(l.columns-1-i));
   c.fillStyle='rgba(3,3,3,.83)';c.fillRect(x-step*.12,y-cellH*.85,cw+step*.24,cellH*1.7);c.fillRect(w-x-cw-step*.12,y-cellH*.85,cw+step*.24,cellH*1.7);
   c.fillStyle='rgba(105,74,37,.55)';c.fillRect(x,y-cellH*.5,cw,cellH);c.fillRect(w-x-cw,y-cellH*.5,cw,cellH);
   if(a>0){c.fillStyle=`rgba(255,179,66,${(.10+.20*a).toFixed(3)})`;c.fillRect(x-step*.10,y-cellH*.85,cw+step*.20,cellH*1.7);c.fillRect(w-x-cw-step*.10,y-cellH*.85,cw+step*.20,cellH*1.7);
@@ -15800,7 +15813,12 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const fluid=art('liquid');if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.46;c.drawImage(fluid,b.x-b.w*.035+Math.sin(t*.45)*b.w*.025,b.y-b.h*.025+Math.sin(t*.56)*b.h*.018,b.w*1.07,b.h*1.05);c.restore();}
  // Independent buoyant particles behind the figure, analytically advected upward with soft life boundaries.
  for(let i=0;i<28;i++){const q=((t*(.055+(i%7)*.009)+i*.381966)%1+1)%1,px=b.x+b.w*(.08+.84*((i*.618033)%1)) +Math.sin(t*.8+i*1.4)*b.w*.018,py=b.y+b.h*(1-q),r=Math.max(.7,b.w*(.006+(i%4)*.002));c.globalAlpha=.12+.38*Math.sin(Math.PI*q);c.strokeStyle='#ffd993';c.lineWidth=Math.max(.5,r*.27);c.beginPath();c.ellipse(px,py,r,r*.88,0,0,Math.PI*2);c.stroke();}c.globalAlpha=1;
+ const center=b.x+b.w*.5;
+ const pool=c.createRadialGradient(center,b.y+b.h*.63,0,center,b.y+b.h*.63,b.h*.54);
+ pool.addColorStop(0,'#ffeac1ba');pool.addColorStop(.56,'#eab56452');pool.addColorStop(1,'#efcc8b00');
+ c.fillStyle=pool;c.fillRect(b.x,b.y,b.w,b.h);
  alienChamberPerson(c,art('person'),b,t);
+ c.fillStyle=alienChamberGradient(c,0,b.y,0,b.y+b.h,[[0,'#fff2be40'],[.51,'#efcd8a13'],[1,'#ffdd9866']]);c.fillRect(b.x,b.y,b.w,b.h);
  // Front liquid is translucent; moving caustics and soft ripples pass over the figure without replacing it.
  if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.11+.025*clamp(s.mid||0);c.drawImage(fluid,b.x-b.w*.025,b.y-b.h*.025+Math.sin(t*.51+.8)*b.h*.017,b.w*1.05,b.h*1.05);c.restore();}
  for(let i=0;i<13;i++){const q=((t*(.09+(i%4)*.014)+i*.236067)%1+1)%1,x=b.x+b.w*(.12+.76*((i*.754877)%1))+Math.sin(t+i)*b.w*.025,y=b.y+b.h*(1-q),r=Math.max(.6,b.w*(.005+(i%3)*.002));c.globalAlpha=.12+.25*Math.sin(Math.PI*q);c.strokeStyle='#ffe6ae';c.lineWidth=.8;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();}c.globalAlpha=1;
@@ -15810,7 +15828,7 @@ function alienChamber(c,w,h,s,t,m,images={}){
  for(let side=0;side<2;side++){
   const img=art(side===0?'steam-left':'steam-right');if(!img)continue;
   const nozzle=l.w/2+(side===0?-1:1)*(l.tw*.5+(l.w-l.tw)*.24);
-  c.save();c.globalAlpha=.34;c.drawImage(img,nozzle-Math.min(w*.19,h*.25)/2,-h*.015,Math.min(w*.19,h*.25),h*.57);c.restore();
+  c.save();c.globalAlpha=.59;c.drawImage(img,nozzle-Math.min(w*.19,h*.25)/2,-h*.015,Math.min(w*.19,h*.25),h*.57);c.restore();
   for(const p of alienChamberSteam(t,side,l)){c.save();c.globalAlpha=p.alpha;c.drawImage(img,p.x-p.w/2,p.y,p.w,p.h);c.restore();}
  }
  // Subtle static lens falloff; no player chrome, text, or unrequested camera movement.

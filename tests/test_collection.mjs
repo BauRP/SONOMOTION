@@ -21,6 +21,12 @@ assert(collectionLevels(quiet).every(v=>v===0));
 for(let j=0;j<64;j++){const L=collectionLevels(band(j));assert.equal(L.filter(v=>v>0).length,1);assert(L[j]>0);}
 const history={n:100,stride:71,frames:new Float32Array(7100)};history.frames[30*71+70]=.9;history.frames[65*71+65]=.8;
 assert.equal(desertPulseHistory(history,99/60).length,2);assert.equal(desertPulseHistory(history,8/60).length,0);
+const accents={...history,frames:new Float32Array(7100)};
+for(const f of [9,35,62])accents.frames[f*71+70]=1;
+accents.frames[9*71+67]=1;accents.frames[35*71+66]=1;accents.frames[62*71+64]=.9;
+assert.deepEqual(desertPulseHistory(accents,99/60).map(e=>Math.round(e.age*60)),[37]);
+const splitBlock={...accents,frameOffset:70,n:30,frames:accents.frames.slice(70*71)};
+assert.deepEqual(desertPulseHistory(splitBlock,29/60,accents),desertPulseHistory(accents,99/60));
 const sustained={...history,frames:new Float32Array(7100)};
 for(let f=10;f<100;f++)sustained.frames[f*71+65]=.84;
 for(const f of [30,60,90])sustained.frames[f*71+70]=.93;

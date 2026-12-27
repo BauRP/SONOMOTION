@@ -807,7 +807,7 @@ function nightDriveSignal(d,t,previous=null){
  const s=signalAt(d,t);s.nightDriveTailLevels=nightDriveTailLevelsAt(d,t,previous);return s;
 }
 function sceneHistoryFrames(scene){
- return scene==='glitch'?GLITCH_BASS_HISTORY_FRAMES:scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='neonHex'?NEON_HEX_HISTORY_FRAMES:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
+ return scene==='desertResonance'?98:scene==='glitch'?GLITCH_BASS_HISTORY_FRAMES:scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='neonHex'?NEON_HEX_HISTORY_FRAMES:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
 }
 function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  if(scene==='glitch'){const s=signalAt(d,t);s.glitchBassEnvelope=glitchBassEnvelopeAt(d,t,previous,reactivity);return s;}

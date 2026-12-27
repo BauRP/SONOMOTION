@@ -41,6 +41,32 @@ function spriteReflection(c,im,id,name,i,x,y,mw,mh,rot=0,alpha=.24){
 }
 function glow(c,x,y,r,col,alpha=1){if(r<=0||alpha<=0)return;c.save();c.globalAlpha*=alpha;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'#00000000');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore();}
 function ellipse(c,x,y,rx,ry,col,alpha=1){if(rx<=0||ry<=0)return;c.save();c.globalAlpha*=alpha;c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();c.restore();}
+
+function tube(c,x,y,len,width,color,alpha=1){
+ if(len<=0)return;
+ c.save();c.lineCap='round';
+ for(const [scale,opacity,ink] of [[2.8,.2,color],[1.5,.65,color],[.78,.97,'#fff9f4']]){
+  c.strokeStyle=ink;c.globalAlpha=alpha*opacity;c.lineWidth=Math.max(.6,width*scale);
+  c.beginPath();c.moveTo(x,y);c.lineTo(x,y-len);c.stroke();
+ }
+ c.restore();
+}
+// Trace the reflected light from the same emitter. Neighbouring columns
+// sample one wave field. Rough paving breaks up a stationary narrow streak.
+function reflectedLight(c,x,y,length,width,t,ink,strength,surface,u){
+ const wet=surface==='street',metal=surface==='polished',bands=metal?10:19;
+ const step=length/bands;
+ if(step<=0)return;
+ c.save();c.fillStyle=ink;c.globalCompositeOperation='screen';
+ for(let i=0;i<bands;i++){
+  const d=i*step,f=i/bands,q=x/u,phase=d/u*108+q*4;
+  const wave=wet?.24*Math.sin(phase*3.6):metal?.09*Math.sin(phase):Math.sin(phase-t*2)+.47*Math.sin(phase*2.65+t*2.6-q*9);
+  const dx=width*(.05+1.57*f)*wave;
+  const spread=width*(.6+f*(wet?.45:metal?.25:1.79))*(1+.33*Math.sin(phase*2+wave));
+  c.globalAlpha=clamp(strength*(1-f)**1.42*(wet?.56+.44*seed(i+Math.floor(q*35)): .64+.35*Math.cos(phase+wave)));
+  c.fillRect(x+dx-spread*.5,y+d,spread,step*(wet?.77:metal?1.06:.88)+.15);
+ }c.restore();
+}
 function bars(c,L,path,height,color='#baf5ff',width=2,opts={}){
  const {halo=true,mirror=0,min=.8,baseAlpha=1}=opts;c.save();c.lineCap='round';c.beginPath();for(let i=0;i<L.length;i++){const f=i/(L.length-1),p=path(f),l=min+height*L[i]*(p.gain??1),dx=p.dx??0,dy=p.dy??-1;c.moveTo(p.x-dx*l*mirror,p.y-dy*l*mirror);c.lineTo(p.x+dx*l,p.y+dy*l);}
  if(halo){c.globalAlpha=baseAlpha*.16;c.strokeStyle=color;c.lineWidth=width*5;c.stroke();c.globalAlpha=baseAlpha*.40;c.lineWidth=width*2.1;c.stroke();}c.globalAlpha=baseAlpha;c.strokeStyle=color;c.lineWidth=width;c.stroke();c.restore();
@@ -73,8 +99,8 @@ function softWarp(c,im,id,name,i,x,y,mw,mh,t,amount,phase=0,alpha=1){
 function slicedReflection(c,L,x0,x1,y,height,col,width){c.save();c.globalAlpha=.26;bars(c,L,f=>({x:lerp(x0,x1,f),y:y+Math.sin(f*TAU*3)*1.2,dy:1,gain:.55+.45*Math.sin(PI*f)}),height,col,width,{halo:false});c.restore();}
 function lightRay(c,x,y,r,col,a){glow(c,x,y,r,col,a);}
 function eventRings(c,x,y,r,t,s,u,color){
- const amp=Math.max(clamp(safe(s.bass)),clamp(safe(s.beat)));
- const events=Array.isArray(s.desertRings)?s.desertRings:amp>.34?[{age:frac(t*.8)*1.24,strength:amp}]:[];
+ // A looped amplitude is not an onset. Offline and preview supply the same history.
+ const events=Array.isArray(s.desertRings)?s.desertRings:[];
  c.save();
  for(const {age,strength} of events){
   for(let j=0;j<3;j++){
@@ -120,8 +146,8 @@ export function createExpansionRenderers({styledCaption}={}){
    const x=w*.25+step*(i+.5),lo=Math.floor(i*64/11),hi=Math.floor((i+1)*64/11);
    let peak=0,sum=0;
    for(let k=lo;k<hi;k++){peak=Math.max(peak,L[k]);sum+=L[k]*L[k];}
-   const power=.45*peak+.55*Math.sqrt(sum/(hi-lo));
-   const height=h*(.101+contour[i]*(.23+.28*power)+.088*power),width=step*1.01;
+   const power=clamp((.32*peak+.46*Math.sqrt(sum/(hi-lo))+.22*L[lo]-.05)*1.18);
+   const height=h*(.101+contour[i]*(.16+.35*power)+.127*power),width=step*1.01;
    const [sx,sy,sw,sh]=TILE_BOUNDS[id].sticks[Math.min(4,Math.floor(i*.46))];
    const cap=Math.round(sw*.6),ch=Math.min(width*.6,height*.8);
    shadow(x,base,width*.83,width*.21,.66);
@@ -144,7 +170,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   break;}
  case 'neonWanderer':{
-  const cx=w*.5,r=Math.min(w*.435,h*.464),cy=h*(narrow?.464:.478),ground=cy+.638*r;
+  const cx=w*.5,r=Math.min(w*.435,h*.49),cy=h*(narrow?.464:.505),ground=cy+.638*r;
   const shore=ground/h;
   D('facade',0,w*.008,ground,w*.29,ground,0,.96,.05,1,false,true);
   D('facade',1,w*.992,ground,w*.29,ground,0,.96,.95,1,false,true);
@@ -161,28 +187,34 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.beginPath();c.rect(0,0,w,ground);c.clip();
   const pulse=.52*bass+.31*beat+.17*mid;
-  const size=r*(2.10+.064*pulse);
-  D('gate',0,cx,cy,size,size,0,.48+.42*pulse,.5,.5,false,true);
+  const size=r*(2.05+.017*pulse);
+  D('gate',0,cx,cy,size,size,0,.3+.32*pulse,.5,.5,false,true);
+  const neon=c.createLinearGradient(cx-r,cy,cx+r,cy);
+  for(const [at,color] of [[0,'#00dfff'],[.39,'#568aff'],[.61,'#dc6aff'],[1,'#ff15c2']])neon.addColorStop(at,color);
+  for(const [radius,thickness,alpha] of [[.95,.042,.21],[.95,.009,.96],[.893,.004,.85],[.992,.002,.8]])
+   ring(c,cx,cy,r*radius,neon,r*thickness,alpha);
+  ring(c,cx,cy,r*.95,'#fff5ff',r*.003,.5+.49*pulse);
   for(const side of [-1,1]){
    const color=side<0?'#009cff':'#ff00bc';
    glow(c,cx+side*r*.88,cy,r*.48,color,.31+.5*(side<0?bass:high));
   }
   for(let i=0;i<64;i++){
-   const a=TAU*i/64,level=L[i],dist=r*(.913+.03*pulse);
+   const a=TAU*i/64,level=L[i],dist=r*(.905+.008*pulse);
    const hue=Math.cos(a)<0?(beat>.72?'#82ffff':'#26bfff'):(high>.57?'#ff9def':'#fe28af');
    ring(c,cx,cy,dist,hue,r*(.005+.017*level),.21+.78*level,a,a+.078);
    if(i%3!==0)continue;
    const f=a+t*.137;
    glow(c,cx+dist*Math.cos(f),cy+dist*Math.sin(f),r*(.024+.072*level),Math.cos(f)<0?'#19ccff':'#ff40d1',.19+.57*level);
   }
-  const base=cy+r*.15;
+  const base=cy+r*.112;
   for(let i=0;i<32;i++){
    const p=i/31,x=cx+(p-.5)*1.79*r;
    const level=.68*Math.max(L[2*i],L[2*i+1])+.16*(L[2*i]+L[2*i+1]);
-   const ht=r*(.018+level*(.26+.56*Math.sin(PI*p))*(.58+.53*seed(i+4)));
+   const ht=r*(.018+level*(.115+.61*Math.sin(PI*p))*(.58+.53*seed(i+4)));
    const col=p<.5?'#00bfff':'#ff33d9';
    glow(c,x,base-ht*.32,r*.135,col,.34*level);
    D('tubes',Math.round(p*9),x,base,r*.053,ht,0,.56+.44*level,.5,1,false,true);
+   tube(c,x,base,ht,r*.014,col,.67+.33*level);
   }
   c.restore();
   // Reflected feet of the gate scatter over the wet paving stones.
@@ -196,15 +228,15 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
   const lean=wind(t*.55,1),breath=wind(t*1.48,4);
-  const width=Math.min(w*.69,u*(narrow?.68:.443)),height=(h-base)*.89+u*(.008*breath+.004*bass);
-  const neck=h-height*.933;
+  const width=Math.min(w*.69,u*(narrow?.68:.472)),height=(h-base)*.92+u*.009*breath;
+  const neck=h-height*.85;
   c.save();c.translate(cx,h);c.rotate(.026*lean);c.translate(-cx,-h);
   D('coat',0,cx,h+height*.04,width,height,0,1,.5,1,false,true);
   const yaw=Math.sin(t*.64),cycle=frac(t/10.3),up=smooth(.72,.81,cycle)*(1-smooth(.88,.97,cycle));
   const turn=smooth(.45,.86,Math.abs(yaw))*(1-up);
   const hx=cx+width*(.025*yaw),hy=neck+width*(.015*breath-.025*up);
-  const head=(idx,a)=>D('looks',idx,hx,hy,width*.368,width*.383,.077*yaw-.06*up,a,.5,.89,false,true);
-  head(0,1-Math.pow(Math.max(up,turn),3));head(yaw<0?1:2,turn);head(3,up);
+  const head=(idx,a)=>D('looks',idx,hx,hy,width*.406,width*.433,.077*yaw-.06*up,a,.5,.89,false,true);
+  head(0,1);head(yaw<0?1:2,turn*.92);head(3,up*.97);
   glow(c,cx,h-height*.644,width*.29,'#ff00c4',.08+.14*beat);
   c.restore();break;}
  case 'sakuraNight':{
@@ -231,12 +263,14 @@ export function createExpansionRenderers({styledCaption}={}){
    D('moon-rays',i%10,x,horizon,bw,height,0,.8+.2*lv,.5,1,false,true);
    D('moon-rays',i%10,x,horizon,bw*.47,height*.96,0,.95*lv,.5,1,false,true);
    glow(c,x,horizon-u*.024,gap*2.4,'#ff8add',.11+.33*lv);
-   // Break the mirror image into independently displaced ribbons of light.
-   for(let k=0;k<9;k++){
-    const f=(k+.62*seed(i+k*7))/9,dx=(1+2*f)*Math.sin(t*2.3+f*21+i*.28);
-    const dy=(h-horizon)*(.12+.79*lv)*gain;
-    ellipse(c,x+dx*u*.003,horizon+f*dy,gap*(.28+.78*seed(i+k)),u*(.002+.005*seed(9*i+k)),'#ffb5e8',(.16+.82*lv)*(1-f));
-   }
+   tube(c,x,horizon,height,gap*.276,'#ff6cbb',.56+.44*lv);
+   reflectedLight(c,x,horizon,height*1.07,gap*.76,t,'#ff83ce',.78,'lake',u);
+   reflectedLight(c,x,horizon,height*.91,gap*.39,t,'#fff6fc',.96,'lake',u);
+
+
+
+
+
   }
   ripples(c,w,h,t,.712,'#ffade1',.47);
   const tw=w*(narrow?.788:.7),th=h*.825,tx=-tw*.042,ty=h*.795;
@@ -331,23 +365,38 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let j=0;j<18;j++){
    const f=frac(t*(.056+.071*seed(j+32))+seed(j+26));
    const a=-.71+PI*(j%2)+.41*wind(t*.45,j)+.34*(seed(j+3)-.5);
-   const dist=r*(.72+1.54*f+.076*drive),size=r*(.49+.85*f);
+   const dist=r*(.72+1.54*f),size=r*(.49+.85*f);
    const alpha=smooth(0,.23,f)*(1-smooth(.58,1,f));
    const px=x+dist*Math.cos(a),py=y+dist*Math.sin(a);
-   D('vapour',j%6,px,py,size,size,a+.34*wind(t,j),alpha*(.27+.17*mid));
+   D('vapour',j%6,px,py,size,size,a+.34*wind(t,j),alpha*.32);
    if(j%3===0)D('fx',j%5,px,py,size*.88,size*.87,a-.7*f,.13*alpha);
   }
   for(let j=0;j<32;j++){
    const f=frac(seed(j+19)+t*(.058+.042*seed(j+9)));
    const a=(j%2)*PI-.72+1.45*(seed(j+38)-.5)+.24*wind(t*.34,j);
-   const d=r*(.86+1.38*f+.12*drive),size=r*(.092+.378*seed(j+87)**3)*(.85+.51*f);
+   const d=r*(.86+1.38*f),size=r*(.092+.378*seed(j+87)**3)*(.85+.51*f);
    D('shards',j%9,x+Math.cos(a)*d,y+Math.sin(a)*d,size,size,t*(.25+.51*seed(j))+j,smooth(0,.12,f)*(1-smooth(.77,1,f)));
   }
   const halo=r*(2.54+.096*drive);
   D('plasma',0,x,y,halo,halo,.13*wind(t,8),.35+.37*drive);
+  // Every arc grows out from behind the rim and expires before its next seed.
+  for(let j=0;j<8;j++){
+   const clock=t*(.59+.29*seed(j+4))+seed(j+9),cycle=Math.floor(clock),life=frac(clock);
+   const key=cycle*181+j*49,theta=TAU*(j+.83*seed(key))/8;
+   const extent=r*(.42+.82*seed(key+4))*smooth(0,.42,life);
+   c.save();c.translate(x,y);c.rotate(theta);c.beginPath();c.moveTo(.88*r,0);
+   for(let k=1;k<=18;k++){
+    const f=k/18,px=r*.88+extent*f,py=r*((seed(key+k)-.5)*.142+.19*f*Math.sin(theta*8+f*4));
+    c.lineTo(px,py);
+    if(k%5===0){c.lineTo(px+.043*r,py-.066*r);c.lineTo(px+.17*r,py-.105*r);c.moveTo(px,py);}
+   }
+   for(const [color,thick,a] of [['#1876ff',.034,.32],['#36bdff',.013,.8],['#efffff',.005,1]]){
+    c.globalAlpha=a*Math.sin(PI*life)*(.6+.4*drive);c.strokeStyle=color;c.lineWidth=r*thick;c.stroke();
+   }c.restore();
+  }
   for(let j=0;j<72;j++){
    const f=frac(seed(j+18)+t*(.12+.19*seed(j+88))),a=j*2.4+.08*f;
-   const d=r*(.92+f*1.13+.094*drive),sz=r*(.002+.013*seed(j+72)**3);
+   const d=r*(.92+f*1.13),sz=r*(.002+.013*seed(j+72)**3);
    ellipse(c,x+Math.cos(a)*d,y+Math.sin(a)*d,sz,sz*.87,j%3?'#ff9848':'#c1eaff',(1-f)*(.6+.4*high));
   }
   const span=x-r*1.014,step=span/23;
@@ -360,6 +409,7 @@ export function createExpansionRenderers({styledCaption}={}){
    D('rays',j%10,px,y+r*.08,bw,length,0,.91,.5,.974,false,true);
    D('rays',j%10,px,y+r*.08,bw*.78,length*.96,0,.95*lv,.5,.974,false,true);
    glow(c,px,y+r*.078,step*1.9,'#80bdff',.10+.23*lv);
+   tube(c,px,y+r*.08,length,step*.31,'#68c4ff',.67+.33*lv);
   }
   // The outer mounting bolts stay fixed. Only the suspension and dust cap travel.
   D('atlas',0,x,y,2*r,2*r,0,1,.5,.5,false,true);
@@ -402,10 +452,11 @@ export function createExpansionRenderers({styledCaption}={}){
    D('silver',i%10,x,y,bw*.79,ht*.98,0,lv,.5,.94,false,true);
    D('silver',i%10,x,y,bw*.71,ht*.96,0,.95*lv,.5,.94,false,true);
    glow(c,x,y-u*.011,bw*2.47,'#ffffff',lv*.33);
-   for(let j=0;j<7;j++){
-    const f0=(j+.35*seed(j+3*i))/7;
-    ellipse(c,x+u*.006*Math.sin(t*2+j*2+i),y+ht*.85*f0,bw*(.11+.24*seed(j+i)),u*(.002+.007*seed(j+17*i)),'#fafcff',lv*(1-f0)*.86);
-   }
+   tube(c,x,y,ht,bw*.24,'#cde0ff',.62+.38*lv);
+   reflectedLight(c,x,y,ht*1.18,bw*.69,t,'#e9f0ff',.86,'street',u);
+
+
+
   }
   const x=w*(narrow?.727:.708),height=Math.min(h*.43,u*.557),width=height*.371;
   const lean=.018*wind(t,3),tilt=.075*wind(t,5)+.028*wind(t*2,9);
@@ -447,13 +498,13 @@ export function createExpansionRenderers({styledCaption}={}){
   for(const side of [-1,1]){
    const flick=Math.pow(Math.max(0,Math.sin(t*2.36+side*1.42)),10);
    D('atlas',side<0?4:5,side*W*.268,-H*.215,W*.372,H*.427,
-    side*(-.087+.14*flick+.067*high)+wind(t,side)*.058,1,side<0?.807:.193,.84,false,true);
+    side*(-.087+.14*flick)+wind(t,side)*.058,1,side<0?.807:.193,.84,false,true);
   }
   D('face',0,0,0,W,H,0,1,.5,.5,false,true);
   // Lid edge traverses each iris instead of crossfading between two pairs of eyes.
   const elapsed=frac((t+.7)/4.7)*4.7-2.35;
   const blink=smooth(-.115,-.012,elapsed)*(1-smooth(.049,.202,elapsed));
-  const close=Math.max(blink,smooth(.76,1,beat)*.44);
+  const close=blink;
   const atlas=A('atlas');
   for(const side of [-1,1]){
    const ex=W*side*.183,ey=-H*.121,rx=W*.082,ry=H*.089;
@@ -462,7 +513,7 @@ export function createExpansionRenderers({styledCaption}={}){
     c.save();c.beginPath();c.ellipse(ex,ey,rx*.95,ry*.94,0,0,TAU);c.clip();
     c.drawImage(eyes,-W*.295+turn*W*.008,-H*.234+breath*H*.003,W*.59,H*.222);c.restore();
    }
-   glow(c,ex,ey,rx*1.46,'#ff7500',(.065+.151*mid)*(1-close));
+   glow(c,ex,ey,rx*1.46,'#ff7500',(.14+.04*breath)*(1-close));
    if(atlas&&close>0){
     c.save();c.translate(ex,ey);c.scale(rx,ry);c.beginPath();c.arc(0,0,1,0,TAU);c.clip();
     const edge=-1.15+2.38*close;
@@ -483,6 +534,7 @@ export function createExpansionRenderers({styledCaption}={}){
    const lv=Math.max(...L.slice(Math.floor(i*64/51),Math.floor((i+1)*64/51)));
    const gain=.078+.922*Math.sin(PI*f)**1.7,ht=u*(.008+lv*gain*(.105+.179*seed(i+4)));
    D('embers',i%10,px,lightY,step*1.43,ht,0,1,.5,.935,false,true);
+   tube(c,px,lightY,ht,step*.24,'#ff9c53',.6+.4*lv);
    D('embers',i%10,px,lightY,step*.91,ht*.94,0,.92*lv,.5,.935,false,true);
    glow(c,px,lightY,step*2.05,'#ff6c13',(.05+.66*lv)*gain);
    ellipse(c,px,lightY,step*.32,u*.0043,'#ffd695',.4+.58*lv);
@@ -491,7 +543,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'pigmentTide':{
-  const waist=h*(narrow?.751:.878),size=Math.min(h*.756,w*.985),bodyW=size*.501;
+  const waist=h*(narrow?.751:.878),size=Math.min(h*.756,w*.985),bodyW=size*.615;
   const x=w*(narrow?.462:.405),sway=.024*wind(t,5),bodyH=size*(1+.008*wind(t,2));
   const colors=['#ff2287','#16dfff','#ffb619','#ffe260'];
   c.save();c.fillStyle='#0c03113b';c.fillRect(0,0,w,h);
@@ -505,15 +557,15 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.save();c.beginPath();c.rect(0,0,w,waist+1);c.clip();
   c.translate(x,waist);c.rotate(sway);
-  const shoulder=bodyW*.43,armW=bodyW*.492,armH=bodyH*.751;
+  const shoulder=bodyW*.43,armW=bodyW*.40,armH=bodyH*.751;
   const angle=(side,time)=>side*(-.025+.095*Math.sin(time*(side<0?1.34:1.67)+side)+.033*wind(time,side));
   for(const side of [-1,1]){
-   D('atlas',side<0?1:2,side*shoulder,-bodyH*.597,armW,armH,angle(side,t),1,side<0?.75:.25,.012,false,true);
+   D('atlas',side<0?1:2,side*shoulder,-bodyH*.635,armW,armH,angle(side,t),1,side<0?.75:.25,.012,false,true);
   }
   D('torso',0,0,0,bodyW,bodyH,0,1,.5,1,false,true);c.restore();
   spriteReflection(c,im,id,'torso',0,x,waist,bodyW,bodyH,-sway,.57);
   for(const side of [-1,1]){
-   const contact=time=>x+side*(shoulder+armW*.417)-bodyH*.597*Math.tan(angle(side,time));
+   const contact=time=>x+side*(shoulder+armW*.417)-bodyH*.635*Math.tan(angle(side,time));
    for(let j=0;j<4;j++){
     const f=frac(t*.581+j/4+(side<0?.137:0)),then=t-f/.581,px=contact(then);
     const speed=Math.abs(contact(then)-contact(then-.06))/bodyH*140;
@@ -529,18 +581,20 @@ export function createExpansionRenderers({styledCaption}={}){
   const base=waist-.16*size;
   for(let i=0;i<41;i++){
    const f=i/40,px=w*(.089+f*.825),lv=Math.max(...L.slice(Math.floor(i*64/41),Math.floor((i+1)*64/41)));
-   const height=u*(.012+lv*(.097+.202*seed(i+41))*(.23+.77*Math.sin(PI*f)));
+   const height=u*(.012+lv*(.097+.146*seed(i+41))*(.23+.77*Math.sin(PI*f)));
    const bw=w*.0234;
    glow(c,px,base,bw*2.23,colors[i%4],.095+.27*lv);
-   D('brush',i%10,px,base,bw,height,0,1,.5,.92,false,true);
-   D('brush',i%10,px,base,bw*.79,height*.92,0,.74*lv,.5,.92,false,true);
-   D('brush',i%10,px,base,bw*.68,height*.86,0,lv,.5,.92,true,true);
+   D('brush',i%10,px,base,bw*.85,height,0,.45,.5,1,false,true);
+   tube(c,px,base,height,bw*.235,colors[i%4],.58+.42*lv);
+
+
    const p=frac(seed(i+17)+t*(.37+.21*seed(i)));
-   ellipse(c,px+u*.036*Math.sin(i+p*4),base-height-p*u*.15,u*.006,u*(.004+.011*seed(i+1)),colors[i%4],(1-p)*lv);
-   for(let j=0;j<5;j++){
-    const k=(j+.1)/5;
-    ellipse(c,px+u*.011*wind(t*2+j,i),waist+k*(h-waist),bw*.43,u*.004,j%2?colors[i%4]:'#fff5dd',lv*(1-k)*.52);
-   }
+   ellipse(c,px+u*.036*Math.sin(i+p*4),base-height-p*u*.15,u*.003,u*(.003+.006*seed(i+1)),colors[i%4],(1-p)*lv);
+   reflectedLight(c,px,waist+(waist-base)*.24,height*.48,bw*.45,t,colors[i%4],.94,'lake',u);
+   reflectedLight(c,px,waist+(waist-base)*.24,height*.38,bw*.21,t,'#fff7ed',.7,'lake',u);
+
+
+
   }
   c.restore();break;}
  case 'smokeCircle':{
@@ -549,23 +603,39 @@ export function createExpansionRenderers({styledCaption}={}){
   const power=[bass,mid,high];
   const tint=['#ff1707','#f4e8e4','#020205'];
   const cloud=(k,j)=>{
-   const idx=k*10+j,lv=power[k],f=frac(seed(idx+162)+t*(.119+.057*seed(2*idx+46)));
-   const gain=smooth(0,.112,f)*(1-smooth(.674,1,f));
-   // Red to the lower right, white across the left and crown, charcoal in between.
-   const dir=[.46,3.72,2.21][k]+(seed(73+idx)-.5)*[2.31,2.87,3.65][k]+.28*wind(t*.38,idx);
-   const distance=r*f*(1.31+.46*lv);
-   const px=x+distance*Math.cos(dir),py=y+distance*Math.sin(dir)-r*.175*f*f;
-   const size=r*(.145+(.61+.51*seed(idx+81))*Math.sqrt(f))*(.85+.27*lv);
-   const alpha=gain*(.095+.905*lv);
-   const rotation=dir+PI*.5+.4*wind(t*.6,j+3*k);
-   D('fx',idx,px,py,size,size*(1.04+.18*lv),rotation,alpha,.5,.61,false,true);
-   if(k===0)glow(c,px,py,size*.51,tint[k],alpha*.29);
+   const idx=k*10+j,lv=power[k],clock=t*(.182+.053*seed(idx+41))+j*.1+k*.031;
+   const cycle=Math.floor(clock),f=frac(clock),key=idx+71*cycle;
+   const axis=[.51,4.05,2.69][k],angle=axis+(seed(key+6)-.5)*[1.66,2.65,3.94][k];
+   const alpha=smooth(0,.095,f)*(1-smooth(.68,1,f))*(.13+.87*lv)*(k===2?.55:1);
+   const dir=angle+.29*Math.sin(f*5+key)*f;
+   const distance=r*f*(1.1+.47*seed(key+8));
+   const px=x+distance*Math.cos(dir),py=y+distance*Math.sin(dir)-r*.17*f*f;
+   const size=r*(.035+(.9+.72*seed(idx+81))*f**.87);
+   const spin=angle+f*(j%2?1:-1)*1.78;
+   D('fx',idx,px,py,size,size*1.2,spin,alpha,.5,.53,false,true);
+   const curl=spin+f*4,offset=size*(.16+.14*f);
+   D('fx',k*10+(j+3)%10,px+offset*Math.cos(curl),py+offset*Math.sin(curl),size*.76,size*.72,-spin,alpha*.76);
+   if(!k)glow(c,px,py,size*.54,tint[k],alpha*.43);
+
+
+
+
+
+
+
+
+
+
   };
   glow(c,x+r*.81,y+r*.38,r*.96,tint[0],.17+.51*bass);
   glow(c,x-r*.51,y-r*.63,r*.86,tint[1],.10+.19*mid);
   for(const k of [1,0,2])for(let j=0;j<8;j++)cloud(k,j);
   const ringSize=diam*(1.177+.028*beat);
   D('atlas',0,x,y,ringSize,ringSize,-.136+.105*wind(t*.6,4),.72+.28*energy,.5,.5,false,true);
+  for(const side of [-1,1]){
+   const start=side<0?PI*.48:-PI*.52;
+   ring(c,x,y,r,side<0?'#fff8fa':'#ff4432',u*.005,.58+.41*power[side<0?1:0],start,start+PI);
+  }
   for(const k of [1,0,2])for(let j=8;j<10;j++)cloud(k,j);
   for(let i=0;i<68;i++){
    const f=frac(seed(i+81)+t*(.083+.106*seed(i+11))),a=i*2.4+.13*wind(t,i),d=r*(.57+f*.92);
@@ -580,11 +650,12 @@ export function createExpansionRenderers({styledCaption}={}){
    glow(c,px,base,step*2.24,i<25?'#ffffff':'#ff2116',lv*gain*.51);
    D('jets',i%10,px,base,step*1.64,ht,0,1,.5,.915,false,true);
    D('jets',i%10,px,base,step*1.11,ht*.92,0,.95*lv,.5,.915,true,true);
+   tube(c,px,base,ht,step*.21,i<25?'#fddddd':'#ff2e19',.66+.34*lv);
    ellipse(c,px,base,step*.31,u*.003,'#fff7f3',.21+.77*lv);
   }
   c.restore();break;}
  case 'palmSunset':{
-  const horizon=h*.701,x=w*.5,R=Math.min(u*.348,w*.39),sunY=h*(narrow?.439:.435);
+  const horizon=h*.701,x=w*.5,R=Math.min(u*.39,w*.39),sunY=h*(narrow?.439:.446);
   const floor=A('floor'),city=A('city'),sun=A('sun');
   // Crop away the old horizon, leaving the upper sky for the new skyline.
   if(bg){
@@ -593,7 +664,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   glow(c,x,sunY,R*1.68,'#ff085a',.45+.19*bass);
   if(sun)c.drawImage(sun,x-R,sunY-R,2*R,2*R);
-  const skylineH=u*.233;
+  const skylineH=u*.279;
   if(city)c.drawImage(city,0,horizon-skylineH,w,skylineH);
   if(floor){
    const [iw,ih]=dim(floor);
@@ -610,17 +681,28 @@ export function createExpansionRenderers({styledCaption}={}){
    }
   }
   c.restore();
+  // Reflected sunset and road joints converge at the distant skyline.
+  c.save();c.globalCompositeOperation='screen';
+  const road=c.createLinearGradient(0,horizon,0,h);
+  road.addColorStop(0,'#ff2c9999');road.addColorStop(.36,'#f4198336');road.addColorStop(1,'#58004305');
+  c.fillStyle=road;c.fillRect(0,horizon,w,h-horizon);
+  for(const dir of [-1,1])for(const scale of [.23,.46]){
+   c.beginPath();c.moveTo(x+dir*w*scale*.29,horizon);c.lineTo(x+dir*w*scale,h);
+   c.strokeStyle='#ff4abb86';c.lineWidth=u*.003;c.stroke();
+  }
+  c.restore();
   const step=w*.81/47;
   for(let j=0;j<47;j++){
    const f=j/46,lv=Math.max(...L.slice(Math.floor(j*64/47),Math.floor((j+1)*64/47)));
    const px=x+(j-23)*step,gain=.176+.824*Math.sin(PI*f);
-   const ht=u*(.012+lv*gain*(.085+.145*seed(j+8)));
+   const ht=u*(.012+lv*gain*(.109+.185*seed(j+8)));
    const bw=step*1.28;
    D('beams',j%10,px,horizon,bw,ht,0,1,.5,.96,false,true);
    glow(c,px,horizon,bw*2.6,'#ff1985',(.14+.64*lv)*gain);
-   c.save();c.translate(px,horizon+u*.005);c.scale(1,-1);
-   D('beams',j%10,0,0,bw,ht*.83,wind(t+j,j)*.063,.79*lv,.5,.96,false,true);
-   c.restore();
+   tube(c,px,horizon,ht,step*.276,'#ff58bc',.67+.33*lv);
+   reflectedLight(c,px,horizon,ht*1.46,bw*.59,t,'#ff3ebc',.89,'lake',u);
+
+
   }
   for(const side of [-1,1]){
    const px=x+side*w*.473,py=h*.786;
@@ -646,11 +728,15 @@ export function createExpansionRenderers({styledCaption}={}){
   const tint=f=>f<.39?'#00ddff':f<.57?'#6178ff':f<.77?'#f75bfa':'#ff7ab4';
   const keyY=px=>cy+(w*.5-px)*slope;
   // Pivot each key at the back rail. The front face moves farther than the hinge.
+  // Sparse hand positions. Key motion is independent of the spectral pipes.
+  const clock=t*2.32,step=Math.floor(clock),phase=frac(clock);
+  const chord=[[3,9,13],[5,10],[6,12,16],[4,11],[3,8,14],[6,10],[5,9,15],[4,12]][step%8];
+  const touch=smooth(0,.22,phase)*(1-smooth(.55,.98,phase));
   const key=(i,black)=>{
    const f=(i+(black?1:.5))/n,k=Math.floor(i*64/n);
-   const v=black?L[k+1]:Math.max(L[k],L[Math.floor((i+1)*64/n)-1]);
+   const v=touch*(black?Number(step%4===1&&i===8):Number(chord.includes(i)));
    const px=left+dx*(i+(black?1:.5)),py=keyY(px)-(black?u*.031:0);
-   const sy=black?.597:1,press=u*(black?.024:.035)*smooth(.36,.86,v);
+   const sy=black?.597:1,press=u*(black?.024:.035)*v;
    const length=depth*sy,width=dx*(black?.648:1.065),col=tint(f);
    c.save();c.translate(px,py);c.transform(1,-slope,skew,1+press/length,0,0);
    const cap=(black?10:0)+i%10;
@@ -675,15 +761,18 @@ export function createExpansionRenderers({styledCaption}={}){
    const f=j/63,px=w*(.005+.946*f),py=keyY(px),lv=L[j],col=tint(f);
    const length=u*(.012+lv*(.069+.172*seed(j+8)));
    D('pipes',Math.round(9*f),px,py,w*.0179,length,0,1,.5,.97,false,true);
+   tube(c,px,py,length,w*.0036,col,.48+.52*lv);
    glow(c,px,py,w*.044,col,.15+.45*lv);
   }
-  for(let j=0;j<28;j++){
-   const f=(j+.28+.45*seed(j+44))/28,p=frac(seed(j+45)+t*(.098+.087*seed(j)));
+  for(let j=0;j<3;j++){
+   const clock=t*.248+j/3,p=frac(clock),variant=j+3*Math.floor(clock);
+   const f=.08+((j+.14+.42*seed(variant+44))/3)*.92;
+
    const x=w*(.035+.906*f)+u*.033*wind(t,j),y=lerp(keyY(x),-u*.065,p);
-   const size=u*(.056+.096*seed(j+68)),v=L[Math.floor(63*f)];
+   const size=u*(.092+.093*seed(j+68)),v=L[Math.floor(63*f)];
    const clearance=1-(1-smooth(.12*h,.29*h,y))*(1-smooth(w*.485,w*.618,x));
    const fade=clearance*smooth(0,.091,p)*(1-smooth(.85,1,p));
-   D('atlas',j%6,x,y,size,size,.38*wind(t,j),fade*(.45+.55*v));
+   D('atlas',variant%6,x,y,size,size,.38*wind(t,j),fade*(.78+.22*v));
   }
   const logoSize=u*.115;
   D('logo',0,w*.047,h*.061,logoSize,logoSize,0,1,0,0);
@@ -701,7 +790,7 @@ export function createExpansionRenderers({styledCaption}={}){
   const neckX=left+W*.561,neckY=top+H*.274;
   D('neck',0,neckX,neckY,W*.461,H*.516,bend,1,.957,.238,false,true);
   D('tail',0,left+W*.551,baseline-H*.026,W*.449,H*.378,.066*wind(t*.56,1),1,.051,.196,false,true);
-  const turn=.184*clock+.067*Math.sin(t*1.46)-.042*high;
+  const turn=.184*clock+.067*Math.sin(t*1.46);
   c.save();c.translate(neckX,neckY);c.rotate(turn);
   const hw=W*.347,hh=Math.min(hw*.95,H*.509);
   c.scale(.964+.036*wind(t,2),1);
@@ -716,14 +805,16 @@ export function createExpansionRenderers({styledCaption}={}){
    const y=top+H*[.48,.495,.367][i],a=[-.28,.78,-.448][i]+.056*wind(t*(.64+.12*i),i+4);
    D('atlas',i+3,-u*.026,y,W*[.257,.23,.276][i],H*.49,a,1,.07,.935);
   }
-  const center=left+.486*W,step=W*.0139;
+  const center=w*.502,step=w*.0207;
   for(let j=0;j<45;j++){
    const f=j/44,px=center+(j-22)*step;
    const lv=Math.max(...L.slice(Math.floor(j*64/45),Math.floor((j+1)*64/45)));
-   const env=Math.exp(-Math.abs(j-22)*.168);
-   const length=H*(.018+lv*(.021+env*(.242+.138*seed(j+80))));
-   const width=step*(1.04+.28*env);
+   const env=.108+.892*Math.exp(-Math.abs(j-22)*.145);
+   const length=H*(.018+lv*(.027+env*(.194+.106*seed(j+80))));
+   const width=step*(.67+.22*env);
    D('strokes',j%10,px,baseline,width,length,0,1,.5,1,false,true);
+   c.save();c.lineWidth=step*(.16+.16*env);c.strokeStyle='#100e0e';c.lineCap='round';
+   c.beginPath();c.moveTo(px,baseline+length*.45);c.lineTo(px,baseline-length*.92);c.stroke();c.restore();
    c.save();c.translate(px,baseline);c.scale(1,-1);
    D('strokes',(j+3)%10,0,0,width*.86,length*.68,.024*wind(t,j),.89,.5,1,false,true);
    c.restore();
@@ -731,8 +822,8 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   break;}
  case 'desertResonance':{
-  const x=w*.5,ground=h*.752,rockH=Math.min(u*.618,w*.58);
-  const pulse=Math.max(beat,bass),cy=ground-rockH*.619+wind(t,1)*u*.031;
+  const x=w*.5,ground=h*.752,rockH=Math.min(u*.666,w*.58);
+  const cy=ground-rockH*.619+wind(t,1)*u*.031;
   // Relative depths are fixed while each rock has a separate period and phase.
   const stones=[[.068,.52,.188],[.162,.314,.19],[.236,.452,.072],[.28,.571,.097],[.318,.497,.043],
    [.678,.587,.054],[.763,.513,.196],[.845,.393,.058],[.914,.534,.121],[.968,.442,.053]];
@@ -740,23 +831,25 @@ export function createExpansionRenderers({styledCaption}={}){
    const [p,f,k]=stones[j],phase=t*(.631+.5*seed(j+51))+j*2.41;
    const px=p*w,py=ground-(.75-f)*Math.min(h,w)+u*(.015+.084*k)*Math.sin(phase);
    const size=Math.min(u*k,w*k*.73);
-   D('atlas',j,px,py,size,size*1.39,Math.sin(phase*.63)*.062);
+   D('atlas',j,px,py,size,size*1.12,Math.sin(phase*.63)*.079,1,.5,.5,false,true);
    ellipse(c,px,ground-u*(.074-.25*k),size*.37,size*.039,'#471f12',.28);
   }
   ellipse(c,x,ground,u*.185,u*.024,'#421605',.38);
-  eventRings(c,x,ground,Math.min(w*.396,u*.64),t,s,u,'#ff6009');
-  glow(c,x,ground,rockH*.62,'#ff740d',.068+.19*pulse);
+  eventRings(c,x,ground,Math.min(w*.396,u*.68),t,s,u,'#ff6009');
+  glow(c,x,ground,rockH*.62,'#ff740d',.068+.19*(s.desertRings?.[0]?.strength||0));
   c.save();c.translate(x,cy);c.rotate(.031*wind(t*.74,2));
-  const rw=rockH*.805;
+  const rw=rockH*.88;
   D('stone',0,0,0,rw,rockH,0,1,.5,.5,false,true);
   for(let j=0;j<24;j++){
-   const f=j/23,px=rw*(f-.5)*.672,base=rockH*(.067*Math.sin(TAU*f+.42)+.018-.144*f);
+   const f=j/23,px=rw*(f-.5)*.734,base=rockH*(.058*Math.sin(TAU*f+.04)+.126-.179*f);
    const v=Math.max(...L.slice(Math.floor(j*64/24),Math.floor((j+1)*64/24)));
-   const power=Math.sin(PI*f)**1.2,height=rockH*(.022+v*(.084+power*(.147+.175*seed(j+6))));
-   const width=rw*.044;
+   const power=Math.sin(PI*f)**1.2,height=rockH*(.022+v*(.092+power*(.104+.103*seed(j+6))));
+   const width=rw*.038;
    glow(c,px,base,width*3.95,'#ff4700',.17+.69*v);
-   D('lava',j%9,px,base,width,height,0,1,.5,.67,false,true);
+   D('lava',j%9,px,base,width,height,0,.55,.5,.67,false,true);
    D('lava',j%9,px,base,width*.63,height*.97,0,.86*v,.5,.67,false,true);
+   tube(c,px,base+height*.28,height,width*.62,'#ff5305',.89);
+   ellipse(c,px,base,width*.29,width*.4,'#fff3bb',v);
   }
   c.restore();break;}
  case 'cellularWave':{
@@ -828,7 +921,7 @@ export function createExpansionRenderers({styledCaption}={}){
   c.translate(x,centerY);c.rotate(tilt);
   D('atlas',0,0,0,rw,rh,0,1,.5,.5,false,true);
   // Sample the visible lower lip using a cubic interpolation in ribbon coordinates.
-  const edge=[.735,.902,.958,.932,.881,.791,.691,.574,.465,.355,.284,.247,.311];
+  const edge=[.668,.871,.938,.902,.803,.695,.564,.45,.336,.279,.258,.277,.38];
   const surface=f=>{
    const q=clamp(f)*(edge.length-1),i=Math.min(edge.length-2,Math.floor(q)),v=q-i;
    const a=edge[Math.max(0,i-1)],b=edge[i],d=edge[i+1],e=edge[Math.min(edge.length-1,i+2)];
@@ -837,11 +930,13 @@ export function createExpansionRenderers({styledCaption}={}){
   const along=f=>(f-.5)*rw*.936;
   for(let i=0;i<64;i++){
    const f=i/63,px=along(f),py=surface(f),lv=L[i],bw=rw*.0148;
-   const depth=.81+.19*f,ht=rh*(.016+(.122+.215*seed(i+57))*depth*lv);
+   const depth=.81+.19*f,ht=rh*(.016+(.079+.164*seed(i+57))*depth*lv);
    const angle=-.156+.15*f+.062*Math.sin(f*TAU);
-   c.save();c.translate(px,py);c.rotate(angle);c.fillStyle='#241100';c.globalAlpha=.58;c.fillRect(-bw*.61,-ht,bw*1.22,ht);c.restore();
+   c.save();c.translate(px,py);c.rotate(angle);c.fillStyle='#241100';c.globalAlpha=.29;c.fillRect(-bw*.61,-ht,bw*1.22,ht);c.restore();
    glow(c,px,py,bw*2.9,'#ff9008',.18+.49*lv);
    D('gold',i%10,px,py,bw*1.21*depth,ht,angle,1,.5,.985,false,true);
+   c.save();c.translate(px,py);c.rotate(angle);
+   tube(c,0,0,ht,bw*.36,'#ffad3f',.76+.24*lv);c.restore();
    ellipse(c,px,py,bw*.45,u*.005,'#fff1bf',.6+.4*lv);
   }
   for(let i=0;i<74;i++){
@@ -853,10 +948,17 @@ export function createExpansionRenderers({styledCaption}={}){
    const alpha=smooth(0,.066,a)*(1-smooth(.82,1,a));
    D('fx',j,px,py,size,size,t*.89+i,alpha*(.56+.44*L[i%64]));
   }
-  c.restore();break;}
+  c.restore();
+  for(let i=0;i<64;i++){
+   const f=i/63,dx=along(f),dy=surface(f),px=x+dx*Math.cos(tilt)-dy*Math.sin(tilt);
+   const distance=ground-(centerY+dx*Math.sin(tilt)+dy*Math.cos(tilt));
+   reflectedLight(c,px,ground+distance*.37,rh*.118*L[i],rw*.008,t,'#ffb749',.5,'polished',u);
+  }
+  break;}
  case 'balletLight':{
   const z=Math.min(h*1.03,w*.98),x=w*.54,y=h*.53+z*.44;
-  const cycle=Math.sin(.83*t),rise=Math.sin(t*1.21),lean=.04*cycle,hip=y-z*.466,hx=x+Math.sin(lean)*z*.466;
+  const cycle=Math.sin(.67*t),rise=Math.sin(t*.81-.46),lean=.052*cycle;
+  const support=z*(.235*.914+.262*.96),hip=y-support*Math.cos(lean),hx=x+Math.sin(lean)*support;
   const torso=.105+.04*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
   const limb=(i,x,y,len,width,a)=>{
@@ -866,9 +968,9 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
   const joint=limb(6,hx,hip,.235,.077,lean);
   D('rig',7,...joint,z*.058,z*.262,lean,1,.5,.04,true,true);
-  const lift=1.14+.15*rise+.04*mid;
+  const lift=1.137+.16*rise;
   const knee=limb(8,hx,hip,.266,.084,lift);
-  limb(9,...knee,.315,.057,lift+.042);
+  limb(9,...knee,.315,.057,lift+.094+.075*Math.sin(t*.81-.83));
   // Two silk trains, with a travelling wave that vanishes at the seam.
   const silk=A('atlas');
   if(silk)for(let j=0;j<2;j++){
@@ -886,8 +988,10 @@ export function createExpansionRenderers({styledCaption}={}){
    const elbow=limb(i,sx+side*.068*z,sy+.028*z,.147,.042,a);
    limb(i+1,...elbow,.193,.034,b);
   };
-  arm(1,2,-2.17+.22*cycle,-2.39+.2*Math.sin(.83*t-.5));
-  arm(-1,4,1.62+.19*rise,1.44+.24*Math.sin(1.21*t-.4));
+  const reach=-2.11+.227*cycle,back=1.61+.19*rise;
+  arm(1,2,reach,reach+.14+.105*Math.cos(.67*t-.35));
+  arm(-1,4,back,back-.15-.105*Math.cos(.81*t-.72));
+
   D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
   D('rig',0,sx,sy+.041*z,z*.119,z*.159,torso-.18+.12*cycle,1,.5,.96,true);
   softWarp(c,im,id,'skirt',0,hx-z*.067,hip+z*.083,z*.51,z*.30,t,z*.029,2,1);
@@ -908,8 +1012,8 @@ export function createExpansionRenderers({styledCaption}={}){
   L.forEach((v,i)=>{
    const f=i/63,px=w*(.04+.92*f),len=z*(.003+v*(.04+.125*Math.sin(PI*f)**2)),r=Math.min(z*.005,w*.005);
    glow(c,px,base-len*.36,r*(3+4*v),'#ffeadfa0',.46+v*.5);
-   c.fillStyle='#fffaf1';c.beginPath();c.moveTo(px-r,base);c.quadraticCurveTo(px-r*.42,base-len*1.16,px,base-len);c.quadraticCurveTo(px+r*.42,base-len*1.16,px+r,base);c.fill();
-   c.beginPath();c.arc(px,base-len,r*.47,0,TAU);c.fill();
+   tube(c,px,base,len,r*1.07,'#ffe8d4',.75+.25*v);
+
   });c.restore();break;}
  case 'lightningWave':{
   // The large wave stays continuous as narrow peaks brighten individual forks.
@@ -918,16 +1022,20 @@ export function createExpansionRenderers({styledCaption}={}){
    const p=clamp(f)*63,j=Math.floor(p);
    return lerp(L[j],L[Math.min(63,j+1)],p-j);
   };
-  const wave=f=>center+amp*(.34+.62*Math.sin(PI*f))*(.70+.48*pulse)*Math.sin(f*TAU*2.58+t*.71+.15*bass);
+  const wave=f=>{
+   const v=.5*strength(f)+.25*(strength(f-1/63)+strength(f+1/63));
+   return center+amp*(.34+.62*Math.sin(PI*f))*(.39+.34*pulse+.73*v)*Math.sin(f*TAU*2.58+t*.71+.15*bass);
+  };
   c.fillStyle='#02081889';c.fillRect(0,0,w,h);
   for(let i=0;i<15;i++){
    const f=frac(i*.618+t*(.011+.008*seed(i+3))),x=(f*1.9-.45)*w,y=center+amp*(seed(i+23)*3.4-1.7)+u*.034*wind(t,i);
    const r=u*(.41+.31*seed(i+4)),light=Math.exp(-Math.abs(y-wave(x/w))/(amp*.88));
-   D('atlas',i,x,y,r,r*.68,wind(t,i)*.092,.044+light*(.12+.27*strength(x/w)+.14*beat));
+   D('atlas',i,x,y,r,r*.68,wind(t,i)*.092,.065+.075*pulse+light*(.14+.37*strength(x/w)+.18*beat));
   }
   const haze=c.createLinearGradient(0,center-amp*2.4,0,center+amp*2.4);
   for(const [pos,col] of [[0,'#03091499'],[.28,'#04102296'],[.5,'#040b1826'],[.72,'#040b18aa'],[1,'#030914']])haze.addColorStop(pos,col);
   c.fillStyle=haze;c.fillRect(0,0,w,h);
+  glow(c,w*.5,center,Math.max(w,h)*.63,'#5da6ff',.035+.105*pulse+.08*beat);
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<19;i++){
    const f=i/18;
@@ -1006,6 +1114,26 @@ export function createExpansionRenderers({styledCaption}={}){
   c.fillStyle='#01081177';c.fillRect(0,0,w,h);
   // Thirty-three bevelled instrument segments span all 64 input bins.
   c.save();c.translate(x,cy);
+  c.save();c.textAlign='center';c.textBaseline='middle';
+  for(const side of [-1,1]){
+   const a=r*side*1.26,b=-r*.56,q=r*.258;
+   ellipse(c,a,b,q,q,'#07121b',.94);
+   ring(c,a,b,q,'#4b748b',z*.004,.74,PI*.77,PI*2.23);
+   for(let i=0;i<=8;i++){
+    const ang=PI*(.77+1.46*i/8);
+    ring(c,a,b,q*.86,i===8?'#ff7033':'#9adde9',q*.12,.8,ang,ang+.04);
+   }
+   const ang=PI*(.77+1.46*(side===1?.71+.018*wind(t*.35):.41+.22*bass));
+   c.beginPath();c.moveTo(a,b);c.lineTo(a+q*.72*Math.cos(ang),b+q*.72*Math.sin(ang));
+   c.strokeStyle='#ff7847';c.lineWidth=z*.005;c.stroke();
+   c.font='bold '+z*.027+'px Arial';c.fillStyle='#b7ecfa';c.fillText(side<0?'RPM':'FUEL',a,b+q*.51);
+  }
+  c.font='bold '+z*.035+'px Arial';c.fillStyle='#c3f7ff';
+  for(let i=0;i<=8;i++){
+   const a=PI*(1.14+.72*i/8);
+   c.fillText(String(20*i),r*.852*Math.cos(a),r*.852*Math.sin(a));
+  }
+  c.font=z*.031+'px Arial';c.fillStyle='#82dcfd';c.fillText('km/h',0,-r*.59);c.restore();
   const ink=c.createLinearGradient(-r,0,r,0);
   for(const [p,col] of [[0,'#066091'],[.23,'#1dc6fb'],[.48,'#76ffff'],[.76,'#28ddff'],[1,'#0c5b9c']])ink.addColorStop(p,col);
   glow(c,0,-r,r*.93,'#07547163',.39+.42*bass);
@@ -1023,13 +1151,26 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();
   const wheel=z*1.99,top=cy-z*.161;
-  D('atlas',0,x-z*.044,top+wheel*.5,wheel,wheel,.066*wind(t,3)+.015*mid,.97,.5,.5,false,true);
+  D('atlas',0,x-z*.044,top+wheel*.5,wheel,wheel,.066*wind(t,3),.97,.5,.5,false,true);
   c.save();c.globalCompositeOperation='lighter';
   glow(c,x-z*.07,top,z*.32,'#007aba52',.38+.57*bass);
   c.restore();break;}
  case 'vinylSpectrum':{
-  const x=w*(narrow?.77:.832),y=h*.646,rx=w*.714,ry=Math.min(rx*.425,h*.344),rot=t*TAU*5/9;
-  c.fillStyle='#02070bb8';c.fillRect(0,0,w,h);
+  const x=w*(narrow?.77:.832),y=h*.631,rx=w*.714,ry=Math.min(rx*.425,h*.303),rot=t*TAU*5/9;
+  c.fillStyle='#02070b67';c.fillRect(0,0,w,h);
+  // Deck, stepped aluminium platter and strobe dots under the vinyl.
+  const base=c.createLinearGradient(0,y-ry,0,h);
+  for(const [p,ink] of [[0,'#101117'],[.69,'#35343a'],[.8,'#19191e'],[1,'#09090b']])base.addColorStop(p,ink);
+  c.save();c.globalAlpha=.81;c.fillStyle=base;c.beginPath();c.moveTo(0,y-ry*.34);c.lineTo(w,y-ry*1.1);c.lineTo(w,h);c.lineTo(0,h);c.fill();c.restore();
+  for(const [d,a,ink] of [[.15,1.046,'#070708'],[.108,1.04,'#75695c'],[.094,1.04,'#131319'],[.023,1.04,'#89796b'],[.017,1.032,'#252327']])
+   ellipse(c,x,y+ry*d,rx*a,ry*a,ink);
+  for(let j=0;j<114;j++){
+   const a=(j+frac(rot*114/TAU))*TAU/114;
+   if(Math.sin(a)>0)ellipse(c,x+rx*1.041*Math.cos(a),y+ry*(.068+1.04*Math.sin(a)),u*.004,u*.005,'#ddc6a3',.64);
+  }
+  ellipse(c,w*.063,h*.851,u*.045,u*.024,'#9a9185');
+  ellipse(c,w*.063,h*.841,u*.043,u*.022,'#25262c');
+  ellipse(c,w*.063,h*.788,u*.009,u*.004,'#ff6633');
   // Rotation lives in the record plane. The camera, spindle and softbox stay fixed.
   c.save();c.translate(x,y);c.scale(1,ry/rx);
   c.beginPath();c.arc(0,0,rx,0,TAU);c.clip();

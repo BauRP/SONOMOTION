@@ -7,7 +7,7 @@ import {NEW_SCENES} from '../web/new_scenes.js';
 import {render,emptySignal} from '../web/engine.js';
 const require=createRequire(import.meta.url),{Canvas,loadImage}=require('skia-canvas'),sharp=require('sharp');
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const signal={...emptySignal(),bass:.75,mid:.60,high:.60,energy:.70,bands:Float32Array.from({length:64},(_,i)=>(.08+.72*Math.sin(i*.24)**2)*Math.exp(-i/170))};
+const signal={...emptySignal(),desertRings:[{age:.86,strength:.95},{age:.29,strength:.9}],bass:.75,mid:.60,high:.60,energy:.70,bands:Float32Array.from({length:64},(_,i)=>(.08+.72*Math.sin(i*.24)**2)*Math.exp(-i/170))};
 const only=process.argv.find(a=>a.startsWith('--scene='))?.slice(8);
 if(only&&!NEW_SCENES.some(e=>e.id===only))throw Error('Unknown collection preset '+only);
 for(const e of NEW_SCENES.filter(e=>(!only||e.id===only)&&(!process.argv.includes('--expansion')||Number(e.id.slice(0,2))>=62))){
