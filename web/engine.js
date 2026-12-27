@@ -16614,14 +16614,6 @@ function filmMirror(c,art,src,x,y,w,h,t,amount){
  }
  c.restore();
 }
-// Rotate the photographed hub in a unit circle, then project its ellipse
-// back into the measured wheel well. The tire/contact patch stays still.
-function filmHub(c,art,src,w,h,hub,angle){
- const [a,b,r,v]=hub,[x,y,sw,sh]=src;
- c.save();c.translate((a-.5)*w,(b-.5)*h);c.scale(r*w,v*h);
- c.beginPath();c.arc(0,0,1,0,TAU);c.clip();c.rotate(angle);
- c.drawImage(art,x+(a-r)*sw,y+(b-v)*sh,2*r*sw,2*v*sh,-1,-1,2,2);c.restore();
-}
 // Shot boundaries measured in the original 17.4 s edit, independent of FPS.
 export function filmDriftShot(t){
  const ms=Math.round(((t%17.4)+17.4)%17.4*1000);
@@ -16640,7 +16632,89 @@ export function coupeCamera(w,h,mode,t){
  const orbit=(side?.055:wide?.145:.038)*Math.sin(t*1.16);
  return filmCamera(w,h,mode,t,{range,focal,orbit});
 }
-function coupeSurface(c,art,cam,w,h,t,top){
+// Place the focus on the visible axle in rear shots. The road and wheels
+// share one focal distance, including in narrow portrait exports.
+export function cityVehicleCamera(w,h,t,shot=midnightLyricsCamera(t)){
+ const {mode,phase}=shot,inside=mode==='window'||mode==='interior';
+ const side=mode==='side'||inside,rear=mode==='rear',detail=mode==='detail';
+ const view=side?'side':rear?'rear':detail?'top':'wide';
+ const W=Math.min(w*(side?.45:rear?.52:detail?1.08:.76),h*(side?.83:rear?.92:1.45))*(1+.045*Math.sin(phase*1.5));
+ const focal=h*(side?1.8:rear?1.65:1.95),focus=rear?1.392:side?0:1.48;
+ const range=focus+focal*(side?4.8:rear?2.12:4.48)/W;
+ const horizon=h*(side&&!inside?.59:.54),bottom=h*shot.bottom;
+ const floor=inside?h*.8:horizon+(bottom-horizon)*(range-focus)/range;
+ const orbit=side?.067*Math.sin(t*1.05):rear?.099*Math.sin(phase*1.25-.9):.19+.084*Math.sin(phase*1.3);
+ const x=w*(shot.cx+.046*Math.sin(1.08*t))+(rear?1.392*Math.sin(orbit)*focal/(range-focus):0);
+ const road=filmCamera(w,h,view,t,{horizon,floor,x,speed:12,bend:.0015*Math.sin(t),range,focal,orbit});
+ if(detail){
+  const angle=-Math.PI/2+.065*Math.sin(t),px=W/4.8;
+  road.px=px;
+  road.vehicle=(d,l=0,z=0)=>{
+   const scale=px*9/(9-z);
+   return [w*.824+scale*(d*Math.cos(angle)+l*Math.sin(angle)),h*.55+scale*(d*Math.sin(angle)-l*Math.cos(angle))];
+  };
+  road.depth=(d,l,z=0)=>9-z;
+ }
+ return {road,view};
+}
+export function chaseCamera(w,h,t,layout){
+ const {cw,cx,floor,roll}=layout,focal=h*1.36,range=1.49+focal*2.22/cw;
+ const orbit=.056*Math.sin(.78*t)+.031*Math.sin(1.35*t);
+ const horizon=h*.415;
+ const cam=filmCamera(w,h,'rear',t,{horizon,focal,range,orbit,
+  floor:horizon+(floor-horizon)*(range-1.49)/range,x:cx+1.49*Math.sin(orbit)*focal/(range-1.49)});
+ const project=cam.vehicle;
+ cam.vehicle=(d,l=0,z=0)=>project(d,l,z+l*roll);
+ return cam;
+}
+// Rear chase model. Each section has a longitudinal station, height,
+// half-width and the corresponding row in the silver car texture.
+function chaseBody(vertex,join,triangle,travel){
+ const strip=(rows,emit)=>{
+  let last;
+  for(const row of rows){
+   const next=emit(...row);
+   if(last)join(last,next);
+   last=next;
+  }
+ };
+ const cross=[-1,-.94,-.86,-.72,-.53,-.41,0,.41,.53,.72,.86,.94,1];
+ const panel=(d,z,r,v,half=r/2.08)=>cross.map(k=>
+  vertex(d+.083*k**6,k*r,z-.022*k**4,.5-k*half,v));
+ strip([[-2.03,.215,.72,.85,.365],[-2.06,.29,.818,.705,.393],
+  [-2.19,.375,.881,.665],[-2.22,.466,.917,.576],[-2.20,.503,.926,.535],
+  [-2.151,.532,.921,.512],[-2.143,.735,.843,.345],[-2.096,.796,.806,.288],
+  [-1.04,1.219,.642,.026,.256],[-.86,1.246,.618,.009,.227],
+  [.41,1.216,.598,.012,.218],[1.15,.78,.78,.27],[2.05,.62,.866,.32]],panel);
+ // Louver blades are separate plates above the inclined rear glass.
+ for(let i=0;i<6;i++){
+  const q=(i+.44)/6,d=-2.096+q*1.056,z=.796+.423*q,r=.68-.19*q,v=.288-.262*q;
+  strip([[d-.041,z+.013,r,v+.007],[d-.041,z+.035,r,v-.007],[d+.061,z+.057,r-.018,v-.019]],panel);
+ }
+ for(const k of [-1,1]){
+  // Blue side housings and the inset exhaust tips.
+  strip([[-1.85,.35,.858,.73],[-2,.49,1.025,.54],[-1.97,.614,1.03,.43],
+   [-1.87,.756,.962,.335],[-1.62,.826,.83,.283]],(d,z,r,v)=>
+    [0,.55,1].map(p=>vertex(d+.117*p,k*(.775+(r-.775)*p),z,.5-k*(.387+.109*p),v)));
+  strip([[-2.08,.209,.821],[-2.212,.229,.801],[-2.212,.301,.744],[-2.078,.314,.722]],(d,z,v)=>
+    [-1,1].map(p=>vertex(d,k*.584+p*.081,z,.5-k*.289-p*.037,v)));
+  for(const axle of [-1.49,1.41]){
+   const hub=vertex(axle,k*.978,.348,.5-k*.414,.786);
+   let last;
+   for(let i=0;i<=40;i++){
+    const a=i*Math.PI/20,d=axle+.348*Math.cos(a),z=.348*(1+Math.sin(a));
+    const row=[-.174,-.13,-.076,-.025,.032,.085,.13,.174].map(offset=>
+     vertex(d,k*(.804+offset),z,.5-k*(.363+.46*offset),.842+.131*Math.cos(a+travel/.348)));
+    if(last){join(last,row);triangle(hub,last[7],row[7],true);}
+    last=row;
+   }
+  }
+ }
+}
+
+function coupeSurface(c,art,cam,w,h,t,top,model='blue'){
+ const city=model==='city',chase=model==='chase';
+ const axles=city?[-1.392,1.6656]:chase?[-1.49,1.41]:[-1.258,1.594];
  let tex=coupeTextures.get(art);
  if(!tex){
   const g=stageCanvas(c,1536,800).getContext('2d');
@@ -16648,7 +16722,16 @@ function coupeSurface(c,art,cam,w,h,t,top){
   try{tex=g.getImageData(0,0,1536,800).data;}
   catch(error){
    if(error.name!=='SecurityError')throw error;
-   return false;
+   if(!city&&!chase)return false;
+   const index=top?3:cam.cs>.5?1:cam.cs<-.2?2:0;
+   const size=chase?2.22*cam.f/(cam.range-1.49):top?4.8*cam.px:[4.8,2.12,4.48][index]*cam.f/(cam.range-[0,1.392,1.48][index]);
+   const height=size*(chase?.605:[.314,.684,.471,.44][index]);
+   c.save();
+   if(top){c.translate(w*.824,h*.55);c.rotate(Math.PI/2+.065*Math.sin(t));}
+   else c.translate(cam.x,cam.vehicle(chase?-1.49:city&&index===1?-1.392:0,0)[1]-height/2);
+   const src=chase?[0,0,1000,520]:[3+768*(index%2),3+(index>>1)*400,762,394];
+   c.drawImage(art,...src,-size/2,-height/2,size,height);c.restore();
+   return;
   }
   coupeTextures.set(art,tex);
  }
@@ -16666,9 +16749,18 @@ function coupeSurface(c,art,cam,w,h,t,top){
   coupeTarget={width,height,canvas,ctx,frame:ctx.createImageData(width,height),depth:new Float32Array(width*height)};
  }
  const {width,canvas,ctx,frame,depth}=coupeTarget,pixels=frame.data;
- depth.fill(Infinity);pixels.fill(0);
+ // Clear just the active rows after switching from a large overhead shot.
+ depth.fill(Infinity,0,width*ph);pixels.fill(0,0,width*ph*4);
+ const lit=city||chase;
+ const pass=lit?(cam.travel/(city?17:12))%1:0;
+ const sweep=lit?new Float32Array(pw):null;
+ if(lit)for(let x=0;x<pw;x++){
+  const d=x/pw-1.6*pass+.3;
+  sweep[x]=.34*Math.exp(-92*d*d);
+ }
  function vertex(d,l,z,u,v,tile=0){
   const [x,y]=cam.vehicle(d,l,z),iz=1/cam.depth(d,l,z);
+  if(chase)return [(x-left)*scale,(y-up)*scale,iz,(1+997*clamp(u,0,1))*iz,(1+517*clamp(v,0,1))*iz];
   return [(x-left)*scale,(y-up)*scale,iz,(3+(tile%2)*768+761*clamp(u,0,1))*iz,(3+(tile>>1)*400+393*clamp(v,0,1))*iz];
  }
  function triangle(a,b,e,rubber=false){
@@ -16691,10 +16783,11 @@ function coupeSurface(c,art,cam,w,h,t,top){
     if(rubber||tex[src+3]<80){
      pixels[dst]=8;pixels[dst+1]=11;pixels[dst+2]=17;
     }else{
-     const fx=tx-u,fy=ty-v;
+     const fx=tx-u,fy=ty-v,shine=lit?sweep[x]*(1-y/ph):0;
      for(let ch=0;ch<3;ch++){
       const p=src+ch;
-      pixels[dst+ch]=(1-fy)*((1-fx)*tex[p]+fx*tex[p+4])+fy*((1-fx)*tex[p+6144]+fx*tex[p+6148]);
+      const color=(1-fy)*((1-fx)*tex[p]+fx*tex[p+4])+fy*((1-fx)*tex[p+6144]+fx*tex[p+6148]);
+      pixels[dst+ch]=lit?color+shine*(color+23)*(1-.22*ch):color;
      }
     }
     pixels[dst+3]=255;
@@ -16707,76 +16800,126 @@ function coupeSurface(c,art,cam,w,h,t,top){
    triangle(row[i-1],next[i],next[i-1],rubber);
   }
  }
- // Longitudinal sections: distance fraction, crown height, half-width,
- // shoulder height and half-width at the roof.
- // Inner wheel wells and floor occlude the opposite wheels on low shots.
- for(const k of [-1,1]){
-  const well=d=>[.24,.81].map(z=>vertex(d,k*.67,z,0,0));
-  join(well(-2.32),well(2.32),true);
- }
- const underside=d=>[-.8,.8].map(l=>vertex(d,l,.25,0,0));
- join(underside(-2.29),underside(2.28),true);
- const sections=[[0,.89,.82,.81,.78],[.025,.96,.93,.90,.83],[.15,1.04,.98,.99,.87],[.18,1.07,.98,1,.86],
-  [.30,1.37,.98,1,.72],[.365,1.445,.97,1,.67],[.54,1.45,.97,1,.67],[.565,1.43,.97,1,.69],
-  [.65,1.06,.98,1,.85],[.69,1.04,.99,.99,.88],[.86,1,.99,.95,.87],[.965,.95,.965,.89,.85],[1,.88,.89,.81,.81]];
- let last;
- for(const [q,z,r,b,a] of sections){
-  const d=(q-.5)*4.8;
-  const row=[-1,-.88,-.6,0,.6,.88,1].map(k=>vertex(d,k*a,z-.036*k*k,q,.5-k*a/2,3));
-  if(last)join(last,row);
-  last=row;
- }
- for(const sign of [-1,1]){
-  last=null;
-  for(let i=1;i<sections.length;i++){
-   const prev=sections[i-1],next=sections[i],steps=Math.ceil((next[0]-prev[0])*90);
-   for(let j=last?1:0;j<=steps;j++){
-    const [q,z,r,b,a]=prev.map((v,k)=>v+(next[k]-v)*j/steps),d=(q-.5)*4.8;
-    const dist=Math.min(Math.abs(d+1.258),Math.abs(d-1.594));
-    const sill=dist<.416?.36+Math.sqrt(.416**2-dist**2):q<.13?.39:q>.94?.31:.24;
-    const point=(l,y)=>vertex(d,sign*l,y,q,1-y/1.46);
-    const row=[point(a,z-.036),point(r*.95,b),point(r,Math.max(b-.14,sill)),point(r*.97,sill)];
-    if(last)join([last[3],last[4]],[row[3],point(.66,sill)],true);
-    row.push(point(.66,sill));
-    if(last)join(last.slice(0,4),row);
-    last=row;
-   }
+ if(chase){
+  chaseBody(vertex,join,triangle,cam.travel);
+ }else{
+  // Longitudinal sections: distance fraction, crown height, half-width,
+  // shoulder height and half-width at the roof.
+  // Inner wheel wells and floor occlude the opposite wheels on low shots.
+  for(const k of [-1,1]){
+   const well=d=>[.24,.81].map(z=>vertex(d,k*.67,z,0,0));
+   join(well(-2.32),well(2.32),true);
   }
-  // Steering rotates around the axle centre. Spin follows travelled distance.
-  for(const axle of [-1.258,1.594]){
-   const steer=axle>0?-cam.slip:0,cs=Math.cos(steer),sn=Math.sin(steer);
-   const hub=axle>0?.832:.238;
-   function wheel(angle,r,offset){
-    const x=r*Math.cos(angle),z=r*Math.sin(angle),spin=angle+cam.travel/.36;
-    return vertex(axle+x*cs-offset*sn,sign*.83+x*sn+offset*cs,.36+z,hub+r*.204*Math.cos(spin),.733-r*.67*Math.sin(spin));
-   }
-   const center=wheel(0,0,sign*.128);
+  const underside=d=>[-.8,.8].map(l=>vertex(d,l,.25,0,0));
+  join(underside(-2.29),underside(2.28),true);
+  const sections=city?[
+   [0,.98,.87,.92,.81],[.035,1.01,.949,.95,.87],[.103,1.04,.975,.97,.88],
+   [.17,1.12,.983,.98,.83],[.29,1.36,.982,.998,.716],[.39,1.45,.963,1,.66],
+   [.50,1.46,.962,1,.66],[.557,1.426,.97,.992,.68],[.686,1.028,.98,.96,.869],
+   [.82,.98,.995,.92,.9],[.925,.89,.975,.84,.894],[.98,.79,.918,.76,.86],[1,.728,.85,.691,.81]
+  ]:[[0,.89,.82,.81,.78],[.025,.96,.93,.90,.83],[.15,1.04,.98,.99,.87],[.18,1.07,.98,1,.86],
+   [.30,1.37,.98,1,.72],[.365,1.445,.97,1,.67],[.54,1.45,.97,1,.67],[.565,1.43,.97,1,.69],
+   [.65,1.06,.98,1,.85],[.69,1.04,.99,.99,.88],[.86,1,.99,.95,.87],[.965,.95,.965,.89,.85],[1,.88,.89,.81,.81]];
+  let last;
+  for(const [q,z,r,b,a] of sections){
+   const d=(q-.5)*4.8;
+   const row=[-1,-.88,-.6,0,.6,.88,1].map(k=>vertex(d,k*a,z-.036*k*k,q,.5-k*a/(city?2.24:2),3));
+   if(last)join(last,row);
+   last=row;
+  }
+  for(const sign of [-1,1]){
    last=null;
-   for(let i=0;i<=36;i++){
-    const angle=i*Math.PI/18,row=[wheel(angle,.36,sign*.128),wheel(angle,.36,-sign*.128)];
-    if(last){join(last,row,true);triangle(center,last[0],row[0]);}
-    last=row;
+   for(let i=1;i<sections.length;i++){
+    const prev=sections[i-1],next=sections[i],steps=Math.ceil((next[0]-prev[0])*90);
+    for(let j=last?1:0;j<=steps;j++){
+     const [q,z,r,b,a]=prev.map((v,k)=>v+(next[k]-v)*j/steps),d=(q-.5)*4.8;
+     const dist=Math.min(Math.abs(d-axles[0]),Math.abs(d-axles[1]));
+     const sill=dist<.416?.36+Math.sqrt(.416**2-dist**2):q<.13?.39:q>.94?.31:.24;
+     const point=(l,y)=>vertex(d,sign*l,y,q,1-y/1.46);
+     const row=[point(a,z-.036),point(r*.95,b),point(r,Math.max(b-.14,sill)),point(r*.97,sill)];
+     if(last)join([last[3],last[4]],[row[3],point(.66,sill)],true);
+     row.push(point(.66,sill));
+     if(last)join(last.slice(0,4),row);
+     last=row;
+    }
+   }
+   // Steering rotates around the axle centre. Spin follows travelled distance.
+   for(const axle of axles){
+    const steer=axle>0?-cam.slip:0,cs=Math.cos(steer),sn=Math.sin(steer);
+    const hub=.5+axle/4.8;
+    function wheel(angle,r,offset){
+     const x=r*Math.cos(angle),z=r*Math.sin(angle),spin=angle+cam.travel/.36;
+     return vertex(axle+x*cs-offset*sn,sign*.83+x*sn+offset*cs,.36+z,hub+r*.204*Math.cos(spin),(city?.75:.733)-r*.67*Math.sin(spin));
+    }
+    const center=wheel(0,0,sign*.128);
+    last=null;
+    for(let i=0;i<=36;i++){
+     const angle=i*Math.PI/18,row=[wheel(angle,.36,sign*.128),wheel(angle,.36,-sign*.128)];
+     if(last){join(last,row,true);triangle(center,last[0],row[0]);}
+     last=row;
+    }
    }
   }
- }
- last=null;
- for(const k of [-1,-.91,-.77,-.56,0,.56,.77,.91,1]){
-  const l=k*.89;
-  const row=[.24+.07*k**8,.40,.79,.88-.036*k*k].map(z=>vertex(2.4,l,z,.5+k*(z<.4?.398:.48),1-z/1.46,2));
-  if(last)join(last,row);
-  last=row;
+  if(city){
+   // Rear deck and curved bumper use the straight rear image. The front
+   // plate and headlights are calibrated to the oblique grille texture.
+   for(const end of [-1,1]){
+    last=null;
+    for(const k of [-1,-.94,-.81,-.64,-.44,0,.44,.64,.81,.94,1]){
+     const row=end<0?[.314+.073*k**6,.434,.53,.72,.88,.98-.036*k*k].map(z=>
+      vertex(-2.4+.053*k**4,z>.9?k*.81:k*.87,z,.5-k*.47,z<.434?.896-.11*k**6:1-z/1.50,1)):
+      [.21+.024*k**4,.32,.53,.65,.728-.036*k*k].map(z=>
+       vertex(2.4-.022*k**4,k*.85,z,.764+.222*k-.022*k*k,.87-z*(.645-.044*k),2));
+     if(last)join(last,row);
+     last=row;
+    }
+   }
+  }else{
+  last=null;
+  for(const k of [-1,-.91,-.77,-.56,0,.56,.77,.91,1]){
+   const l=k*.89;
+   const row=[.24+.07*k**8,.40,.79,.88-.036*k*k].map(z=>vertex(2.4,l,z,.5+k*(z<.4?.398:.48),1-z/1.46,2));
+   if(last)join(last,row);
+   last=row;
+  }
+  }
  }
  ctx.putImageData(frame,0,0,0,0,pw,ph);
  const W=pw/scale,H=ph/scale;
  if(!top){
-  for(const d of [-1.258,1.594])for(const l of [-.83,.83]){
+  for(const d of axles)for(const l of [-.83,.83]){
    const [x,y]=cam.vehicle(d,l),r=cam.f/cam.depth(d,l);
    nightDriveGlow(c,x,y,r*.55,r*.065,'0,0,0',.94);
   }
   nightDriveGlow(c,cam.x,cam.floor,W*.55,H*.18,'0,0,0',.95);
-  filmMirror(c,canvas,[0,0,pw,ph],left+W/2,down,W,H,t,.16);
+  let bottom=ph;
+  if(lit){
+   while(bottom>1){
+    let x=0;
+    while(x<pw&&!pixels[((bottom-1)*width+x)*4+3])x++;
+    if(x<pw)break;
+    bottom--;
+   }
+  }
+  filmMirror(c,canvas,[0,0,pw,bottom],left+W/2,up+bottom/scale,W,H,t,chase?.49:city?.37:.16);
  }
  c.drawImage(canvas,0,0,pw,ph,left,up,W,H);
+ if(chase)return;
+ if(city){
+  for(const k of [-1,1]){
+   const rear=cam.vehicle(-2.39,k*.625,.89),front=cam.vehicle(2.395,k*.61,.64);
+   const r=top?cam.px:cam.f/cam.depth(-2.4,k*.625);
+   if(top||cam.cs>0||cam.sn>.97&&k<0){
+    nightDriveGlow(c,...rear,r*.33,r*.092,'255,26,4',.85);
+    if(!top)nightDriveGlow(c,rear[0],cam.floor+r*.23,r*.124,r*.42,'255,50,12',.53);
+   }
+   if(top||cam.cs<-.1||cam.sn>.97&&k<0){
+    const f=top?cam.px:cam.f/cam.depth(2.4,k*.61);
+    nightDriveGlow(c,...front,f*.28,f*.126,'193,224,255',.67);
+   }
+  }
+  return;
+ }
  for(const k of [-1,1]){
   if(!top&&cam.sn>.97&&k>0)continue;
   const [x,y]=cam.vehicle(2.4,k*.62,.67);
@@ -16849,8 +16992,8 @@ function filmRail(c,cam,side){
  c.restore();
 }
 function filmChase(c,w,h,s,t,l,art){
- const cam=filmCamera(w,h,'rear',t,{x:l.cx,floor:l.floor}),{horizon,u}=cam;
- const {floor,cx,cw,ch}=l;
+ const cam=chaseCamera(w,h,t,l),{horizon}=cam;
+ const {cw,ch}=l;
  c.drawImage(art,0,834,768,512,-.08*w+w*.035*Math.sin(.33*t),0,1.16*w,horizon+2);
  filmAsphalt(c,w,h,art,834,cam,'rear');
  for(let i=10;i>=0;i--)for(const side of [-1,1]){
@@ -16866,38 +17009,32 @@ function filmChase(c,w,h,s,t,l,art){
   nightDriveGlow(c,0,size*.39,size*.082,size*.65,'255,197,128',.56);c.restore();
  }
  for(const side of [-1,1])filmRail(c,cam,side);
- nightDriveGlow(c,cx,floor,cw*.75,ch*.23,'0,0,0',1);
- filmMirror(c,art,[0,0,1000,520],cx,floor,cw,ch,t,.52);
- c.save();c.translate(cx,floor);c.rotate(l.roll);c.drawImage(art,0,0,1000,520,-cw/2,-ch,cw,ch);
+ coupeSurface(c,art,cam,w,h,t,false,'chase');
  for(const side of [-1,1]){
-  for(let i=0;i<32;i++){
-   const level=clamp(s.bands[i+(side>0?32:0)]),x=side*cw*(.156+i*.0064);
-   rect(c,x,-ch*(.52+.073*level),cw*.005,ch*.105*level,'#fff7af');
-  }
   const strength=.22+.6*s.bass+.16*s.onset;
-  nightDriveGlow(c,side*.294*cw,ch*.26,cw*.09,ch*.48,'255,70,15',strength*.62);
+  for(let i=0;i<32;i++){
+   const level=clamp(s.bands[i+(side>0?32:0)]),lateral=side*(.32+i*.0136);
+   const [x,y]=cam.vehicle(-2.16,lateral,.624),radius=cam.f/cam.depth(-2.16,lateral);
+   rect(c,x-radius*.005,y-radius*.066*level,radius*.01,radius*.123*level,'#fff7af');
+  }
+  const [x,y]=cam.vehicle(-2.16,side*.54,.624),[rx,ry]=cam.vehicle(-1.49,side*.61);
+  nightDriveGlow(c,x,y,cw*.17,ch*.13,'255,59,7',.3+.7*s.bass);
+  nightDriveGlow(c,rx,ry+ch*.26,cw*.09,ch*.48,'255,70,15',strength*.62);
+  nightDriveGlow(c,rx,ry,cw*.21,ch*.16,'36,143,255',.15+.75*s.onset);
   for(let j=0;j<18;j++){
    const f=(cam.travel*.19+j/18)%1;
-   const x=side*cw*(.266+.165*f+.016*Math.sin(f*71)),y=f*ch*.5;
-   rect(c,x-cw*.042,y,cw*.084,ch*.009,'rgba(255,97,32,'+strength*.5*Math.sin(f*Math.PI)+')');
+   const dx=side*cw*(.165*f+.016*Math.sin(f*71));
+   rect(c,rx+dx-cw*.042,ry+f*ch*.5,cw*.084,ch*.009,'rgba(255,97,32,'+strength*.5*Math.sin(f*Math.PI)+')');
   }
-  nightDriveGlow(c,side*.255*cw,-ch*.52,cw*.187,ch*.14,'255,59,7',.3+.7*s.bass);
-  nightDriveGlow(c,side*.31*cw,0,cw*.21,ch*.16,'36,143,255',.15+.75*s.onset);
   for(let i=0;i<12;i++){
    const f=(i/12+t*1.7)%1;
-   nightDriveGlow(c,side*cw*(.27+.25*f),f*ch*.45,cw*.052,ch*.035,'255,56,16',.33*(1-f));
+   nightDriveGlow(c,rx+side*cw*.25*f,ry+f*ch*.45,cw*.052,ch*.035,'255,56,16',.33*(1-f));
   }
  }
- c.restore();
 }
 function filmCity(c,w,h,t,cam,art){
- const {mode,phase}=cam,side=mode==='side',rear=mode==='rear',detail=mode==='detail',inside=mode==='window'||mode==='interior';
- const u=Math.min(w,h),base=h*(side?.59:.54);
- const idx=side?0:rear?1:detail?3:2,src=[3+768*(idx%2),3+400*Math.floor(idx/2),762,394];
- const W=Math.min(w*(side?.426:rear?.52:detail?1.08:.76),h*(side?.83:rear?.92:1.45))*(1+.045*Math.sin(phase*1.5));
- const H=W*[.314,.684,.471,.44][idx],x=w*(cam.cx+.046*Math.sin(1.08*t)),y=h*cam.bottom;
- const view=side||inside?'side':rear?'rear':'wide';
- const road=filmCamera(w,h,view,t,{horizon:base,floor:inside?h*.8:y,x,speed:12,bend:.0015*Math.sin(t),range:side?h*1.02*4.85/W:rear?5.7:6.4});
+ const {mode}=cam,side=mode==='side',detail=mode==='detail',inside=mode==='window'||mode==='interior';
+ const u=Math.min(w,h),{road,view}=cityVehicleCamera(w,h,t,cam),base=road.horizon;
  const slide=road.travel*(side||inside?.034:.008)%1;
  // Reverse every other facade to keep the edge continuous as it wraps.
  const block=Math.floor(road.travel*(side||inside?.034:.008));
@@ -16907,7 +17044,7 @@ function filmCity(c,w,h,t,cam,art){
   c.drawImage(art,0,800,768,512,0,0,w+1,base);c.restore();
  }
  rect(c,0,0,w,base,'#05020a71');
- filmAsphalt(c,w,h,art,800,road,view);
+ if(!detail)filmAsphalt(c,w,h,art,800,road,view);
  if(inside){
   rect(c,0,0,w,h,'#05060bd1');
   for(let i=0;i<18;i++){
@@ -16915,30 +17052,29 @@ function filmCity(c,w,h,t,cam,art){
    nightDriveGlow(c,x,y,w*.14,u*.05,i%2?'246,117,45':'89,165,228',.33);
   }
   line(c,[[w*.62,0],[w*.97,h*.87]],'#05050b',u*.117);
-  c.drawImage(art,0,1312,1152,768,-w*.02+w*.014*Math.sin(t*3),-h*.024,w*1.04,h*1.05);return;
+  // The rear-view mirror sees the receding street, independently of the windshield.
+  const dx=-w*.02+w*.014*Math.sin(t*3),dy=-h*.024;
+  c.save();c.translate(dx,dy);c.scale(w*1.04/480,h*1.05/320);
+  c.save();c.beginPath();c.rect(333,45,147,44);c.clip();
+  c.translate(480,0);c.scale(-1,1);
+  c.drawImage(art,140+86*Math.sin(t*.87),938,410,242,0,45,147,44);
+  rect(c,0,45,147,44,'#08101ca8');
+  for(const k of [-1,1])nightDriveGlow(c,77+k*8+26*Math.sin(.91*t),77,9,4,'255,226,168',.84);
+  c.restore();
+  c.drawImage(art,0,1312,1152,768,0,0,480,320);
+  const pass=.5+.5*Math.cos(road.travel*.31);
+  nightDriveGlow(c,94+259*pass,197,129,71,'255,170,94',.14*pass);
+  c.restore();return;
  }
  if(detail){
   const shift=road.travel/10%1;
   for(let i=-1;i<1;i++)c.drawImage(art,768,834,768,460,0,h*(i+shift),w,h+1);
   const lane=w*.47;rect(c,lane,0,w*.014,h,'#ccc5b3');
   for(let j=0;j<4;j++)nightDriveGlow(c,w*.62,h*((t*.88+j*.25)%1),w*.4,h*.115,'255,144,76',.48);
-  c.save();c.translate(w*.824,h*.55);c.rotate(Math.PI/2+.065*Math.sin(t));
-  c.drawImage(art,...src,-W/2,-H/2,W,H);c.restore();rect(c,0,0,w,h,'#0305118c');return;
+  coupeSurface(c,art,road,w,h,t,true,'city');
+  rect(c,0,0,w,h,'#03051173');return;
  }
- c.save();c.translate(x,y);c.rotate(cam.roll);
- nightDriveGlow(c,0,0,W*.72,H*.24,'0,0,0',1);
- filmMirror(c,art,src,0,0,W,H,t,.46);
- c.drawImage(art,...src,-W/2,-H,W,H);
- if(rear)for(const k of [-1,1]){
-  nightDriveGlow(c,k*.328*W,-H*.611,W*.17,H*.08,'255,22,8',.82);
-  nightDriveGlow(c,k*.34*W,H*.18,W*.055,H*.28,'255,47,12',.61);
- }
- if(side||idx===2){
-  c.translate(0,-H/2);
-  const hubs=side?[[.21,.75,.056,.184],[.847,.75,.056,.184]]:[[.029,.638,.019,.13],[.337,.713,.045,.211]];
-  for(const hub of hubs)filmHub(c,art,src,W,H,hub,road.travel/.35);
- }
- c.restore();
+ coupeSurface(c,art,road,w,h,t,false,'city');
 }
 
 // Six independently pivoted parts per performer. Coordinates are local to

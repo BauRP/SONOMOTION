@@ -2471,6 +2471,36 @@ function originalChromeSpray(i,layer,t,l,band){
  assert.deepEqual(cuts,[[0,'side'],[28,'wide'],[134,'front'],[156,'top'],[193,'side'],[257,'top'],[297,'front'],[340,'wide'],[398,'front'],[443,'top'],[464,'side']]);
  console.log('Car shots at 30/60 FPS, loop seam and normal road offsets PASS');
 }
+{
+ const {cityVehicleCamera,chaseCamera,nightDriveLayout,midnightLyricsCamera}=await import('../web/engine.js');
+ for(const [w,h] of [[1280,720],[720,1280],[960,960],[864,1080]]){
+  const cuts=[];
+  for(let i=0;i<467;i++){
+   const t=i/30,l=nightDriveLayout(w,h,t),chase=chaseCamera(w,h,t,l);
+   const [x,y]=chase.vehicle(-1.49);
+   assert(Math.abs(x-l.cx)<1&&Math.abs(y-l.floor)<1);
+   for(const sign of [-1,1]){
+    const [a,b]=chase.vehicle(-2.16,sign*.54,.624);
+    assert(a>0&&a<w&&b>0&&b<y);
+    assert(Math.sign(a-x)===-sign);
+   }
+   if(i>=459)continue;
+   const shot=midnightLyricsCamera(t);
+   if(cuts.at(-1)!==shot.mode)cuts.push(shot.mode);
+   const {road}=cityVehicleCamera(w,h,t,shot),other=cityVehicleCamera(w,h,2*i/60).road;
+   for(const axle of [-1.392,1.6656])for(const side of [-.83,.83]){
+    const pt=road.vehicle(axle,side);
+    assert(pt.every(Number.isFinite)&&road.depth(axle,side,1.46)>.55);
+    assert.deepEqual(pt,other.vehicle(axle,side));
+    if(shot.mode==='detail')assert(road.depth(axle,side,1.4)<road.depth(axle,side));
+    else assert(road.vehicle(axle,side,1.4)[1]<pt[1]);
+   }
+  }
+  assert.deepEqual(cuts,['detail','side','rear','detail','window','interior','front','detail']);
+ }
+ console.log('City and chase camera projection, tail lights and cut order PASS');
+}
+
 
 {
  const {moonDriftCamera,moonDriftLayout,moonDriftLightPool,moonDriftSpectrum,MOON_DRIFT_CAMERA_CYCLE}=await import('../web/engine.js');
