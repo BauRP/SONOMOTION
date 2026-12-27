@@ -688,14 +688,15 @@ export function createExpansionRenderers({styledCaption}={}){
    const [iw,ih]=dim(floor);
    c.drawImage(floor,0,ih*.224,iw,ih*.776,0,horizon,w,h-horizon);
   }
-  c.save();c.fillStyle='#1802268a';c.fillRect(0,horizon,w,h-horizon);
+  c.save();c.fillStyle='#13021be8';c.fillRect(0,horizon,w,h-horizon);
   // Reflect the actual city in displaced strips across the wet tiles.
   if(city){
    const [iw,ih]=dim(city);
-   for(let j=0;j<20;j++){
-    const f=j/20,dx=u*.008*wind(t+f*17,3);
-    c.globalAlpha=.67*(1-f);
-    c.drawImage(city,0,ih*(19-j)/20,iw,ih/20,dx,horizon+f*skylineH*.67,w,skylineH*.67/20+1);
+   const rows=56,depth=h-horizon;
+   for(let j=0;j<rows;j++){
+    const f=j/rows,dx=u*(.001+.008*f)*Math.sin(j*2.71+t*1.4);
+    c.globalAlpha=.83*(1-f);
+    c.drawImage(city,0,ih*(rows-1-j)/rows,iw,ih/rows,dx,horizon+f*depth,w,depth/rows+.5);
    }
   }
   c.restore();
@@ -718,7 +719,8 @@ export function createExpansionRenderers({styledCaption}={}){
    D('beams',j%10,px,horizon,bw,ht,0,1,.5,.96,false,true);
    glow(c,px,horizon,bw*2.6,'#ff1985',(.14+.64*lv)*gain);
    tube(c,px,horizon,ht,step*.276,'#ff58bc',.67+.33*lv);
-   reflectedLight(c,px,horizon,ht*1.88,bw*.71,t,'#ff3ebc',.95,'lake',u);
+   reflectedLight(c,px,horizon,ht*1.67,bw*.40,t,'#ff3ebc',.92,'street',u);
+   reflectedLight(c,px,horizon,ht*1.19,bw*.21,t,'#ffe4ff',.91,'polished',u);
 
 
   }

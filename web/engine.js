@@ -10589,20 +10589,20 @@ export function chromeDjHandAnchor(l,pose,side){
   angle=pose.turn*.19,cs=Math.cos(angle),sn=Math.sin(angle);
  return {x:l.cx+l.scale*1.13*(pose.sway+q.x*cs-q.y*sn),y:l.floor-548*l.scale+l.scale*(pose.nod+q.x*sn+q.y*cs)};
 }
-export function chromeDjHandSpark(l,pose,side,i,t,s){
- const a=chromeDjHandAnchor(l,pose,side),f=((stageHash(i,side,1901)+t*(.68+.42*stageHash(i,side,1902)))%1+1)%1,
+export function chromeDjHandSpark(l,pose,side,i,t,s,a=chromeDjHandAnchor(l,pose,side)){
+ const f=((stageHash(i,side,1901)+t*(.68+.42*stageHash(i,side,1902)))%1+1)%1,
   noise=stageHash(i,side,1903)-.5,band=clamp(Number(s.bands?.[i%64])||0),
   hit=clamp(.48*(s.bass||0)+.58*(s.onset||0)+.31*(s.beat||0)),fade=Math.sin(Math.PI*f)**1.4;
  return {x:a.x+side*l.u*(.32*f+.10*f*f)+noise*l.u*.21*f,y:a.y-l.u*(.18*f+.20*f*f)+noise*l.u*.13*f,
   r:l.u*(.00065+.0022*stageHash(i,side,1904))*(.6+.65*band),alpha:fade*(.04+.62*hit+.34*band)};
 }
-function chromeDjHandLight(c,l,pose,s,t){
+function chromeDjHandLight(c,l,pose,s,t,anchor=null){
  c.save();c.globalCompositeOperation='screen';
  for(const side of [-1,1]){
-  const a=chromeDjHandAnchor(l,pose,side),hit=clamp(.70*(s.onset||0)+.36*(s.bass||0)+.18*(s.beat||0)),r=l.u*(.055+.07*hit);
+  const a=anchor?anchor(side):chromeDjHandAnchor(l,pose,side),hit=clamp(.70*(s.onset||0)+.36*(s.bass||0)+.18*(s.beat||0)),r=l.u*(.055+.07*hit);
   c.globalAlpha=.10+.68*hit;circle(c,a.x,a.y,r,radial(c,a.x,a.y,r,'#a5c9ff'));
   for(let k=0;k<3;k++){
-   c.beginPath();for(let i=k;i<210;i+=3){const p=chromeDjHandSpark(l,pose,side,i,t,s);if(p.alpha<.08)continue;c.moveTo(p.x,p.y);c.rect(p.x,p.y,p.r,p.r);}
+   c.beginPath();for(let i=k;i<210;i+=3){const p=chromeDjHandSpark(l,pose,side,i,t,s,a);if(p.alpha<.08)continue;c.moveTo(p.x,p.y);c.rect(p.x,p.y,p.r,p.r);}
    c.globalAlpha=(.20+.65*hit)*[.52,.74,1][k];c.fillStyle=['#5a85ff','#b0caff','#f8f4ff'][k];c.fill();
   }
  }
@@ -11011,7 +11011,7 @@ function turbineFanRing(c,cam,z,y,r,light,t,idx,art){
 }
 function turbineBeam(c,cam,z,y,r,light,t,idx,art){
  if(light.level<=0||z+r<=cam.z+cam.near)return;
- const g=light.level,rad=cam.f*r/Math.max(cam.near,z-cam.z),reach=6.7+g*.65,src=turbineProject(cam,-3.56,y,z);
+ const g=light.level**1.4,rad=cam.f*r/Math.max(cam.near,z-cam.z),reach=6.7+g*.65,src=turbineProject(cam,-3.56,y,z);
  const blue=light.rgb==='23,109,255',rgb=blue?'25,111,255':light.rgb,core=blue?'78,228,255':light.rgb;
  c.save();c.globalCompositeOperation='screen';
  if(src){
@@ -11030,6 +11030,13 @@ function turbineBeam(c,cam,z,y,r,light,t,idx,art){
   turbineFace(c,cam,[A,B,F,E],b);
  }
  turbineGeneratedFog(c,cam,art,z,y,r,g,rgb,t,idx);
+ // Long glints stay on the floor at the projected contact point of each shaft.
+ const spot=turbineProject(cam,-3.56+reach,.02,z+.7);
+ if(spot){
+  const size=Math.min(cam.u*.52,rad*2.1);
+  nightDriveGlow(c,spot[0],spot[1],size,size*.22,rgb,.68*g);
+  nightDriveGlow(c,spot[0],spot[1],size*.83,size*.03,core,.76*g);
+ }
  for(let j=0;j<16;j++){
   const x=-3.15+j*.42,zp=z+.12+j*.047+(stageHash(j,idx,1402)-.5)*1.05;
   const p=turbineProject(cam,x,.019,zp);if(!p)continue;
@@ -17080,13 +17087,28 @@ function filmCity(c,w,h,t,cam,art,streets){
   c.drawImage(streets,0,912,1536,112,0,anchor,w,h-anchor);c.restore();
  }
  if(streets&&mode==='window'){
-  const dx=w*(.64-.72*phase);
-  rect(c,0,0,w,h,'#03040aba');
-  c.save();c.beginPath();c.moveTo(w*.12,h*.58);c.bezierCurveTo(.32*w,.09*h,.76*w,.04*h,.96*w,.56*h);
-  c.lineTo(w,.71*h);c.lineTo(.1*w,.71*h);c.closePath();c.clip();
-  c.drawImage(streets,0,0,1536,500,dx-w,0,w*2,h*.73);
-  rect(c,0,0,w,h,'#05091196');nightDriveGlow(c,dx,h*.38,w*.22,h*.42,'255,143,56',.58);
-  line(c,[[w*.58,0],[w*.65,h*.75]],'#0b0c10',w*.067);
+  // A close pass at a lit storefront. Keep the window frame fixed in
+  // camera space while the street and its reflections pass at different depths.
+  const dx=w*(1.22-1.52*phase);
+  rect(c,0,0,w,h,'#03040bf7');
+  c.save();c.beginPath();c.moveTo(-.08*w,.29*h);
+  c.bezierCurveTo(.18*w,-.07*h,.68*w,-.04*h,.86*w,.11*h);
+  c.lineTo(1.04*w,.74*h);c.lineTo(-.08*w,.69*h);c.closePath();
+  c.strokeStyle='#343338';c.lineWidth=.014*u;c.stroke();c.clip();
+  const sx=phase*690;
+  c.drawImage(streets,sx,0,810,500,0,0,w,h*.75);
+  rect(c,0,0,w,h,'#06081970');
+  c.save();c.globalCompositeOperation='screen';
+  for(let j=0;j<6;j++){
+   const px=dx+w*(j-2)*.092,py=h*(.31+.05*Math.sin(j));
+   nightDriveGlow(c,px,py,w*.2,h*.52,j===5?'96,188,255':'255,108,19',.72);
+   nightDriveGlow(c,px,py,w*.057,h*.34,'255,212,104',.89);
+   nightDriveGlow(c,px-w*.05,h*.57,w*.21,h*.023,'255,153,74',.55);
+  }
+  c.restore();
+  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#01030be0'],[.38,'#10121a0a'],[.72,'#01020aed'],[1,'#020307']]));
+  line(c,[[w*.74,0],[w*.81,h*.75]],'#07080b',w*.052);
+  line(c,[[w*.71,0],[w*.78,h*.75]],'#ffb57856',u*.004);
   c.restore();return;
  }
  if(streets)rect(c,0,0,w,h,'#02030c5c');
@@ -17152,12 +17174,16 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
   let rms=0;
   for(let i=0;i<8;i++)rms+=s.bands[8*j+i+(side>0?32:0)]**2;
   const v=Math.sqrt(rms/8),x=cx+side*(223+113*j)*k,y=cy-21*k;
-  const r=(45+18*v)*k,span=(24+j*23+105*v**1.45)*k;
+  // Separate round bulbs at rest, rising columns on sustained notes.
+  const r=(54+18*v)*k,span=(10+j*9+165*v*v)*k;
+  nightDriveGlow(c,x,y,r*3.2,span*1.6+2*r,'255,46,4',.84);
   nightDriveGlow(c,x,y,r*2.65,span*1.97,'255,98,8',.98);
   for(let n=-3;n<=3;n++)nightDriveGlow(c,x,y+n*span*.235,r*1.53,r*1.65,'255,201,40',.74);
-  nightDriveGlow(c,x,y,r*.98,span*.93,'255,249,105',.58);
+  c.save();c.globalCompositeOperation='screen';
+  nightDriveGlow(c,x,y,r*1.3,span*.92+r,'255,242,58',.95);
+  nightDriveGlow(c,x,y,r*.88,span*.78+r*.83,'255,201,27',.84);c.restore();
  }
- c.save();c.translate(cx,cy+40*k);c.scale(k,k);
+ c.save();c.translate(cx,cy+28*k);c.scale(k*1.075,k*1.075);
  const swing=Math.sin(2.39*t),turn=Math.sin(t*1.18+.3);
  c.translate(46*swing+18*turn,11*Math.sin(t*4.78));c.rotate(.124*swing);
  filmPart(c,art,1,-194,-48,388,426);
@@ -17223,7 +17249,7 @@ function filmDj(c,w,h,t,s,art){
   }
   c.globalAlpha=shine*(.35+.48*f);c.strokeStyle=j%3?'#7c97ff':'#efffff';c.lineWidth=Math.max(.8,u*.0023);c.stroke();
  }
- c.restore();chromeDjHandLight(c,l,pose,s,t);
+ c.restore();
  // Independent sleeve artwork for the square cover, clear of the mixer.
  const coverSize=Math.min(w*.168,h*.25);
  if(w>h*1.12){
@@ -17236,18 +17262,29 @@ function filmDj(c,w,h,t,s,art){
  }
  const turn=.5+.5*Math.sin(t*1.12+.42);
 
+ const angle=pose.turn*.32+.064*turn,lean=-.066*turn,depth=1-.105*turn;
+ const shoulder=135,top=234,upper=151,lower=127;
+ // Project the same joint chain as the sleeve artwork. The older hand
+ // positions belong to the vector rig, which has different arm lengths.
+ chromeDjHandLight(c,l,pose,s,t,side=>{
+  const a=side<0?pose.left:pose.right,bend=a.upper+a.lower;
+  const y=top+upper*Math.cos(a.upper)+lower*Math.cos(bend);
+  const x=depth*(side*shoulder+upper*Math.sin(a.upper)+lower*Math.sin(bend))+lean*y;
+  return {x:cx+scale*1.04*(pose.sway+21*turn+x*Math.cos(angle)-y*Math.sin(angle)),
+   y:floor+scale*(pose.nod-548+x*Math.sin(angle)+y*Math.cos(angle))};
+ });
  const body=()=>{
   c.translate(cx,floor-548*scale);c.scale(1.04*scale,scale);
-  c.translate(pose.sway+21*turn,pose.nod);c.rotate(pose.turn*.32+.064*turn);c.transform(1-.105*turn,0,-.066*turn,1,0,0);
+  c.translate(pose.sway+21*turn,pose.nod);c.rotate(angle);c.transform(depth,0,lean,1,0,0);
  };
  function arms(front){
   for(const side of [-1,1]){
-   const a=side<0?pose.left:pose.right;c.save();c.translate(135*side,234);c.scale(side,1);
+   const a=side<0?pose.left:pose.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
    c.rotate(-side*a.upper);
-   if(!front)filmSleeve(c,art,3,95,151,41);
+   if(!front)filmSleeve(c,art,3,95,upper,41);
    else{
-    c.translate(0,151);circle(c,0,0,31,"#17131d");c.rotate(-side*a.lower);filmSleeve(c,art,4,75,127,30);
-    c.translate(0,127);c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);
+    c.translate(0,upper);circle(c,0,0,31,"#17131d");c.rotate(-side*a.lower);filmSleeve(c,art,4,75,lower,30);
+    c.translate(0,lower);c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);
    }
    c.restore();
   }
