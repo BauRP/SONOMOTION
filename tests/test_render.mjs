@@ -2426,6 +2426,27 @@ function originalChromeSpray(i,layer,t,l,band){
   assert(Math.abs(Math.hypot(b[0]-a[0],b[1]-a[1])-3.5)<1e-8);
   assert(Math.abs((b[0]-a[0])*(f[0]-r[0])+(b[1]-a[1])*(f[1]-r[1]))<1e-8);
  }
+ const {filmCamera}=await import('../web/engine.js');
+ for(const mode of ['side','wide','front','top','rear']){
+  for(const [w,h] of [[1280,720],[720,1280],[960,960],[864,1080]]){
+   for(let i=0;i<=522;i++){
+    const camera=filmCamera(w,h,mode,i/30),origin=camera.project(0,0);
+    assert.deepEqual(origin,camera.vehicle(0,0));
+    assert.equal(origin[0],camera.x);
+    assert(Math.abs(origin[1]-(mode==='top'?h*.48:camera.floor))<1e-8);
+    const next=filmCamera(w,h,mode,(i+1)/30);
+    assert(Math.abs(next.travel-camera.travel-camera.speed/30)<1e-9);
+    for(const side of [-1,1]){
+     const lamp=camera.vehicle(2.24,side*.69,.49);
+     assert(lamp&&lamp.every(Number.isFinite));
+     if(mode==='top'){
+      const [x,y]=camera.vehicle(2.24,side*.69);
+      assert(Math.abs(Math.hypot(x-origin[0],y-origin[1])-camera.px*Math.hypot(2.24,.69))<1e-7);
+     }
+    }
+   }
+  }
+ }
  const cuts=[];
  for(let i=0;i<522;i++){
   const shot=filmDriftShot(i/30);

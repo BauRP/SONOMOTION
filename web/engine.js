@@ -16506,22 +16506,27 @@ export function filmRoadPoint(distance,lateral,curvature){
  return Math.abs(curvature)<1e-8?[lateral,distance]:
   [2*Math.sin(a/2)**2/curvature+lateral*cs,sn/curvature-lateral*sn];
 }
-function filmCamera(w,h,mode,t){
+// Distances are metres. One clock drives the hubs, pavement, dashes,
+// lamp posts and wheel spray. Seeking never integrates previous frames.
+export function filmCamera(w,h,mode,t,setup={}){
  const side=mode==='side',wide=mode==='wide',top=mode==='top',rear=mode==='rear';
- const u=Math.min(w,h),horizon=h*(side?.54:wide?.46:.415);
+ const u=Math.min(w,h),horizon=setup.horizon??h*(side?.54:wide?.46:.415);
  const yaw=side?Math.PI/2:wide?Math.PI*.71:rear?0:Math.PI;
  const cs=Math.cos(yaw),sn=Math.sin(yaw),f=h*1.02;
- const floor=h*(side?.696:wide?.676:rear?.73:.68),x=w*(.5+.028*Math.sin(.86*t));
- const bend=rear?.002*Math.sin(t*.57):.029+.008*Math.sin(t*.72);
- const range=side?6.1:wide?9.5:6.5;
+ const floor=setup.floor??h*(side?.696:wide?.676:rear?.73:.68),x=setup.x??w*(.5+.028*Math.sin(.86*t));
+ const bend=setup.bend??(rear?.002*Math.sin(t*.57):.029+.008*Math.sin(t*.72));
+ const speed=setup.speed??(rear?23:8),travel=speed*t;
+ const range=setup.range??(side?6.1:wide?9.5:6.5);
  const px=Math.min(w*.125,h*.212),roll=.32*Math.sin(.8*t)-.19;
- const project=(d,l=0,height=0)=>{
-  const [a,b]=filmRoadPoint(d,l,bend);
+ const slip=clamp(bend*4.8+.045*Math.sin(t*1.44),-.28,.28);
+ const view=(a,b,height=0)=>{
   if(top)return [x+px*(b*Math.cos(roll)+a*Math.sin(roll)),h*.48+px*(b*Math.sin(roll)-a*Math.cos(roll))];
   const z=range+b*cs+a*sn;if(z<.55)return null;
   return [x+(b*sn-a*cs)*f/z,horizon+((floor-horizon)*range-height*f)/z];
  };
- return {x,u,floor,horizon,project,roll,px,bend};
+ const project=(d,l=0,height=0)=>view(...filmRoadPoint(d,l,bend),height);
+ const vehicle=(d,l=0,height=0)=>view(l*Math.cos(slip)-d*Math.sin(slip),d*Math.cos(slip)+l*Math.sin(slip),height);
+ return {x,u,floor,horizon,project,vehicle,roll,px,bend,range,f,cs,sn,travel,speed,slip};
 }
 function filmLane(c,cam,start,end,offset,width,color){
  const n=Math.max(2,Math.ceil((end-start)*1.25)),edge=[];
@@ -16536,35 +16541,67 @@ function filmLane(c,cam,start,end,offset,width,color){
  for(let i=edge.length-1;i>=0;i--)c.lineTo(...edge[i]);
  c.closePath();c.fillStyle=color;c.fill();
 }
-function filmAsphalt(c,w,h,art,y,t,cam,mode){
- const top=mode==='top',side=mode==='side',rear=mode==='rear',base=top?0:cam.horizon;
- rect(c,0,base,w,h-base,grad(c,0,base,0,h,[[0,'#171b24'],[.55,'#303036'],[1,'#111118']]));
+function filmAsphalt(c,w,h,art,y,cam,mode){
+ const top=mode==='top',rear=mode==='rear',base=top?0:cam.horizon;
+ const {travel,range,f,cs,sn,x}=cam;
+ rect(c,0,base,w,h-base,grad(c,0,base,0,h,[[0,'#151822'],[.55,'#272832'],[1,'#101118']]));
  c.save();c.beginPath();c.rect(0,base,w,h-base);c.clip();
- // A flat overhead shot uses translating pavement, never perspective bands.
- if(top||side){
-  c.translate(w*.5,base+(h-base)*.5);c.rotate(top?cam.roll:0);
-  const span=Math.max(w,h)*1.2,shift=(t*(top?cam.px*8:w*.36))%span;
-  c.globalAlpha=.21;
-  for(let i=-1;i<=1;i++)c.drawImage(art,768,y,768,512,(i-.5)*span-shift,-span*.72,span+1,span*1.44);
+ // Draw the decoded image directly. Mirror odd tiles, keeping the same
+ // sampling point at a seam. No per-scanline canvas patterns or readbacks.
+ if(top){
+  c.globalAlpha=.31;c.translate(x,h*.48);c.rotate(cam.roll);
+  const span=cam.px*16,shift=travel*cam.px,first=Math.floor(shift/span);
+  for(let i=first-1;i<=first+1;i++){
+   c.save();c.translate((i+(i&1))*span-shift,0);if(i&1)c.scale(-1,1);
+   c.drawImage(art,768,y,768,512,0,-span*.65,span+1,span*1.3);c.restore();
+  }
  }else{
-  c.globalAlpha=.22;
-  for(let j=0;j<64;j++){
-   const f=(j+.5)/64,z=1/(.06+f),ph=((z*.39+t*(rear?1.23:-.71))%1+1)%1;
-   const span=768/(1+f*1.55);
-   c.drawImage(art,1152-span/2,y+ph*496,span,14,0,base+(h-base)*j/64,w,(h-base)/64+1);
+  const bands=48,step=(h-base)/bands;
+  for(let j=0;j<bands;j++){
+   const depth=(cam.floor-base)*range/((j+.5)*step);
+   const span=f*16/depth;
+   if(span<w*.29)continue;
+   const phase=(depth-range+travel*cs)/10.667;
+   const row=1-Math.abs(((phase%2+2)%2)-1);
+   const start=x-travel*sn*f/depth;
+   c.globalAlpha=.26*clamp((span/w-.29)*2);
+   for(let i=Math.floor(-start/span);i*span+start<w;i++){
+    const left=start+i*span;
+    c.save();c.translate(left+(i&1)*span,base+j*step);if(i&1)c.scale(-1,1);
+    c.drawImage(art,768,y+row*500,768,12,0,0,span+.6,step+.4);c.restore();
+   }
+  }
+ }
+ const start=rear?-range+.55:-42,end=rear?108:mode==='front'?range-.55:20;
+ for(const k of [-1,1]){
+  filmLane(c,cam,start,end,k*(rear?5.8:4.4),.13,k<0?'#b78b4c':'#a8a9ab');
+  if(!rear)filmLane(c,cam,start,-1.35,k*.83+cam.slip*1.35,.17,'#04040a66');
+ }
+ if(!rear){
+  for(const offset of [-1.67,-1.43])filmLane(c,cam,start,end,offset,.084,'#e0dbcc9c');
+ }else for(let i=Math.floor(start/8);i<=Math.ceil(end/8);i++){
+  const d=i*8-travel%8;
+  if(d>=end||d+3<=start)continue;
+  for(const offset of [-1.98,1.98])filmLane(c,cam,Math.max(start,d),Math.min(end,d+3),offset,.092,'#e1decebd');
+ }
+ c.restore();
+}
+// Project two beams onto the ground. At the near plane, stop before
+// projection flips sign. The light travels with the vehicle during slip.
+function filmBeams(c,cam,mode){
+ c.save();c.globalCompositeOperation='screen';
+ for(const side of [-1,1]){
+  const origin=cam.vehicle(2.24,side*.69,.49);if(!origin)continue;
+  for(let j=0;j<22;j++){
+   const f=j/22,d=2.28+f*8,p=cam.vehicle(d,side*(.69+f*.22));
+   if(!p)break;
+   const q=cam.vehicle(d,side*(1.08+1.94*f));if(!q)break;
+   const r=Math.hypot(q[0]-p[0],q[1]-p[1]);
+   const fade=(1-f)**2*Math.min(1,(f+.03)*8);
+   nightDriveGlow(c,p[0],p[1],r*(mode==='side'?2.1:1.35),r*(mode==='top'?1.21:.52),'255,218,165',fade*.34);
   }
  }
  c.restore();
- const start=rear?-5:-32,end=rear?100:side||top?17:5;
- for(const k of [-1,1]){
-  filmLane(c,cam,start,end,k*(rear?5.8:4.4),.13,k<0?'#b78b4c':'#a8a9ab');
-  if(!rear)filmLane(c,cam,start,0,k*.85,.22,'#04040a66');
- }
- for(let i=-5;i<14;i++){
-  const d=i*8-(t*(rear?23:8))%8;
-  if(d>end||d+3<start)continue;
-  for(const x of rear?[-1.98,1.98]:[-1.67,-1.43])filmLane(c,cam,d,d+3,x,.085,'#e1deceaa');
- }
 }
 function filmMirror(c,art,src,x,y,w,h,t,amount){
  c.save();
@@ -16597,15 +16634,16 @@ function filmMoon(c,w,h,t,s,art){
   const mx=w*.84,my=h*.14;nightDriveGlow(c,mx,my,u*.114,u*.114,'196,207,241',.38);
   circle(c,mx,my,u*.034,'#e8e7dc');circle(c,mx+u*.013,my-u*.006,u*.031,'#252e42');
  }
- filmAsphalt(c,w,h,art,800,t,cam,mode);
+ filmAsphalt(c,w,h,art,800,cam,mode);
+ filmBeams(c,cam,mode);
  const index=side?0:wide?1:top?3:2,src=[3+768*(index%2),3+400*Math.floor(index/2),762,394];
  const W=top?cam.px*4.8:Math.min(w*(side?.81:wide?.48:.41),h*(side?1.43:wide?.86:.75))*(1+.035*Math.sin(.98*t));
  const H=W*[.303,.455,.64,.437][index],cy=top?h*.48:floor-H/2;
- const steer=.13+.061*Math.sin(t*1.44);
+ const steer=cam.slip;
  if(!top){
   nightDriveGlow(c,x,floor,W*.61,H*.22,'0,0,0',.96);
   const fx=x+(side?.59:wide?.42:0)*W;
-  nightDriveGlow(c,fx,floor+h*.084,W*.72,h*.173,'255,214,167',.73);
+  nightDriveGlow(c,fx,floor+h*.084,W*.72,h*.173,'255,214,167',.36);
   filmMirror(c,art,src,x,floor,W,H,t,.16);
  }
  c.save();c.translate(x,cy);c.rotate(top?roll+steer:.009*Math.sin(1.72*t));
@@ -16617,28 +16655,69 @@ function filmMoon(c,w,h,t,s,art){
  }
  c.drawImage(art,...src,-W/2,-H/2,W,H);
  const hubs=side?[[.238,.733,.054,.182],[.832,.733,.052,.177]]:wide?[[.062,.644,.018,.131],[.375,.719,.043,.198]]:[];
- for(const hub of hubs)filmHub(c,art,src,W,H,hub,t*12);
+ for(const hub of hubs)filmHub(c,art,src,W,H,hub,cam.travel/.355);
  if(!top)for(const pos of side?[.969]:wide?[.587,.942]:[.16,.84])
   nightDriveGlow(c,(pos-.5)*W,H*(side?.06:wide?-.012:.066),W*.099,H*.16,'255,241,217',.85);
  c.restore();
- if(side||wide||top)for(let i=0;i<24;i++){
-  const f=(t*.63+i/24)%1,p=cam.project(-1.37-f*4.1,.73+Math.sin(i*4.1)*f*.71);
-  if(p)nightDriveGlow(c,p[0],p[1]-u*f*.09,u*(.043+.16*f),u*(.034+.073*f),'157,168,193',Math.sin(f*Math.PI)*.143);
+ if(side||wide||top)for(const k of [-1,1])for(let i=0;i<16;i++){
+  const age=(t*.87+i/16+.23*k+1)%1;
+  const offset=k*.83+cam.slip*1.35+age*.68*Math.sin(i*4.1);
+  const p=cam.project(-1.35-age*cam.speed*.94,offset,.19+age*.55);
+  if(!p)continue;
+  const drift=top?0:u*age*.03;
+  nightDriveGlow(c,p[0],p[1]-drift,u*(.036+.156*age),u*(.026+.09*age),'175,188,206',Math.sin(age*Math.PI)*.13);
  }
 }
+// The rail follows the bend at a fixed distance from the lane centre.
+// Vertical posts and reflectors pass the camera at regular world intervals.
+function filmRail(c,cam,side){
+ const offset=side*6.04;
+ c.save();
+ for(let i=25;i>=0;i--){
+  const d=4*i-cam.travel%4;
+  const foot=cam.project(d,offset),head=cam.project(d,offset,.76);
+  if(!foot||!head)continue;
+  const size=foot[1]-head[1];
+  if(size<.5)continue;
+  line(c,[foot,head],'#252735',Math.max(1,size*.21));
+  line(c,[foot,head],'#8c8e97',Math.max(.6,size*.053));
+ }
+ for(const [height,color,thickness] of [[.53,'#181a22',.34],[.64,'#9596a2',.047],[.54,'#545666',.073],[.44,'#adaeb3',.022]]){
+  const edge=[];c.beginPath();
+  for(let i=0;i<=72;i++){
+   const d=cam.range*(Math.exp(i*.045)-1)-cam.range+.8;
+   const a=cam.project(d,offset,height),b=cam.project(d,offset,height+thickness);
+   if(!a||!b)continue;
+   if(edge.length)c.lineTo(...a);else c.moveTo(...a);
+   edge.push(b);
+  }
+  for(let i=edge.length-1;i>=0;i--)c.lineTo(...edge[i]);
+  c.closePath();c.fillStyle=color;c.fill();
+ }
+ for(let i=0;i<13;i++){
+  const d=i*8-cam.travel%8,p=cam.project(d,offset,.61);
+  if(p&&d>0)circle(c,...p,Math.max(.6,cam.f*.038/(cam.range+d)),side>0?'#ffd496':'#e8f4ff');
+ }
+ c.restore();
+}
 function filmChase(c,w,h,s,t,l,art){
- const cam=filmCamera(w,h,'rear',t),{horizon,u}=cam;
+ const cam=filmCamera(w,h,'rear',t,{x:l.cx,floor:l.floor}),{horizon,u}=cam;
  const {floor,cx,cw,ch}=l;
  c.drawImage(art,0,834,768,512,-.08*w+w*.035*Math.sin(.33*t),0,1.16*w,horizon+2);
- filmAsphalt(c,w,h,art,834,t,cam,'rear');
+ filmAsphalt(c,w,h,art,834,cam,'rear');
  for(let i=10;i>=0;i--)for(const side of [-1,1]){
-  const d=i*12-(23*t)%12+4,p=cam.project(d,side*6.2),q=cam.project(d,side*6.2,5);
+  const d=i*12-cam.travel%12+4,p=cam.project(d,side*6.2),q=cam.project(d,side*6.2,5);
   if(!p||!q)continue;
-  const size=p[1]-q[1];c.save();c.translate(p[0],p[1]);c.scale(-side,1);
-  c.drawImage(art,1010,0,256,520,0,-size,size*.39,size);
+  const size=p[1]-q[1];c.save();c.translate(p[0],p[1]);c.scale(side,1);
+  // The original atlas has a separate metal sample below the lamp head.
+  // Crop to the mast below y=260 so the sample cannot appear in the lane.
+  c.translate(-size*.39*35/256,0);
+  c.drawImage(art,1010,0,256,260,0,-size,size*.39,size*.5);
+  c.drawImage(art,1010,260,110,260,0,-size*.5,size*.39*110/256,size*.5);
   nightDriveGlow(c,size*.33,-size*.94,size*.22,size*.21,'255,202,132',.85);
   nightDriveGlow(c,0,size*.39,size*.082,size*.65,'255,197,128',.56);c.restore();
  }
+ for(const side of [-1,1])filmRail(c,cam,side);
  nightDriveGlow(c,cx,floor,cw*.75,ch*.23,'0,0,0',1);
  filmMirror(c,art,[0,0,1000,520],cx,floor,cw,ch,t,.52);
  c.save();c.translate(cx,floor);c.rotate(l.roll);c.drawImage(art,0,0,1000,520,-cw/2,-ch,cw,ch);
@@ -16646,6 +16725,13 @@ function filmChase(c,w,h,s,t,l,art){
   for(let i=0;i<32;i++){
    const level=clamp(s.bands[i+(side>0?32:0)]),x=side*cw*(.156+i*.0064);
    rect(c,x,-ch*(.52+.073*level),cw*.005,ch*.105*level,'#fff7af');
+  }
+  const strength=.22+.6*s.bass+.16*s.onset;
+  nightDriveGlow(c,side*.294*cw,ch*.26,cw*.09,ch*.48,'255,70,15',strength*.62);
+  for(let j=0;j<18;j++){
+   const f=(cam.travel*.19+j/18)%1;
+   const x=side*cw*(.266+.165*f+.016*Math.sin(f*71)),y=f*ch*.5;
+   rect(c,x-cw*.042,y,cw*.084,ch*.009,'rgba(255,97,32,'+strength*.5*Math.sin(f*Math.PI)+')');
   }
   nightDriveGlow(c,side*.255*cw,-ch*.52,cw*.187,ch*.14,'255,59,7',.3+.7*s.bass);
   nightDriveGlow(c,side*.31*cw,0,cw*.21,ch*.16,'36,143,255',.15+.75*s.onset);
@@ -16658,11 +16744,22 @@ function filmChase(c,w,h,s,t,l,art){
 }
 function filmCity(c,w,h,t,cam,art){
  const {mode,phase}=cam,side=mode==='side',rear=mode==='rear',detail=mode==='detail',inside=mode==='window'||mode==='interior';
- const u=Math.min(w,h),base=h*(side?.59:.54),slide=t*(side?1.3:.13)%1;
- for(let i=0;i<2;i++)c.drawImage(art,0,800,768,512,w*(i-slide),0,w+1,base);
+ const u=Math.min(w,h),base=h*(side?.59:.54);
+ const idx=side?0:rear?1:detail?3:2,src=[3+768*(idx%2),3+400*Math.floor(idx/2),762,394];
+ const W=Math.min(w*(side?.426:rear?.52:detail?1.08:.76),h*(side?.83:rear?.92:1.45))*(1+.045*Math.sin(phase*1.5));
+ const H=W*[.314,.684,.471,.44][idx],x=w*(cam.cx+.046*Math.sin(1.08*t)),y=h*cam.bottom;
+ const view=side||inside?'side':rear?'rear':'wide';
+ const road=filmCamera(w,h,view,t,{horizon:base,floor:inside?h*.8:y,x,speed:12,bend:.0015*Math.sin(t),range:side?h*1.02*4.85/W:rear?5.7:6.4});
+ const slide=road.travel*(side||inside?.034:.008)%1;
+ // Reverse every other facade to keep the edge continuous as it wraps.
+ const block=Math.floor(road.travel*(side||inside?.034:.008));
+ for(let i=0;i<2;i++){
+  const reverse=(block+i)%2;c.save();c.translate(w*(i-slide+reverse),0);
+  if(reverse)c.scale(-1,1);
+  c.drawImage(art,0,800,768,512,0,0,w+1,base);c.restore();
+ }
  rect(c,0,0,w,base,'#05020a71');
- const road=filmCamera(w,h,side?'side':rear?'rear':'wide',t);
- filmAsphalt(c,w,h,art,800,t,{...road,horizon:base},side?'side':rear?'rear':'wide');
+ filmAsphalt(c,w,h,art,800,road,view);
  if(inside){
   rect(c,0,0,w,h,'#05060bd1');
   for(let i=0;i<18;i++){
@@ -16672,11 +16769,8 @@ function filmCity(c,w,h,t,cam,art){
   line(c,[[w*.62,0],[w*.97,h*.87]],'#05050b',u*.117);
   c.drawImage(art,0,1312,1152,768,-w*.02+w*.014*Math.sin(t*3),-h*.024,w*1.04,h*1.05);return;
  }
- const idx=side?0:rear?1:detail?3:2,src=[3+768*(idx%2),3+400*Math.floor(idx/2),762,394];
- const W=Math.min(w*(side?.426:rear?.52:detail?1.08:.76),h*(side?.83:rear?.92:1.45))*(1+.045*Math.sin(phase*1.5));
- const H=W*[.314,.684,.471,.44][idx],x=w*(cam.cx+.046*Math.sin(1.08*t)),y=h*cam.bottom;
  if(detail){
-  const shift=(t*1.42)%1;
+  const shift=road.travel/10%1;
   for(let i=-1;i<1;i++)c.drawImage(art,768,834,768,460,0,h*(i+shift),w,h+1);
   const lane=w*.47;rect(c,lane,0,w*.014,h,'#ccc5b3');
   for(let j=0;j<4;j++)nightDriveGlow(c,w*.62,h*((t*.88+j*.25)%1),w*.4,h*.115,'255,144,76',.48);
@@ -16694,7 +16788,7 @@ function filmCity(c,w,h,t,cam,art){
  if(side||idx===2){
   c.translate(0,-H/2);
   const hubs=side?[[.21,.75,.056,.184],[.847,.75,.056,.184]]:[[.029,.638,.019,.13],[.337,.713,.045,.211]];
-  for(const hub of hubs)filmHub(c,art,src,W,H,hub,t*13);
+  for(const hub of hubs)filmHub(c,art,src,W,H,hub,road.travel/.35);
  }
  c.restore();
 }
