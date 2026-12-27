@@ -217,3 +217,36 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('Dancer fingertips, submerged wrists, 20 spectator gestures and 11 drift shots PASS');
 }
+
+// A plume outlives the note that launched it. Check all ten variants,
+// a short impulse, silence, a block boundary and seek determinism.
+{
+ const {smokeHistory,SMOKE_HISTORY_FRAMES}=await import('../web/engine.js');
+ const data={stride:71,n:1200,frames:new Float32Array(1200*71)};
+ const block=frameOffset=>({n:600,stride:71,frameOffset,
+  frames:data.frames.subarray(frameOffset*71,(frameOffset+600)*71)});
+ assert.deepEqual(smokeHistory(data,3),[]);
+ for(const lane of [64,65,66,67]){
+  data.frames.fill(0);
+  data.frames[598*71+lane]=.75;
+  const pulse=smokeHistory(data,10);
+  assert.equal(pulse.length,1);
+  assert.equal(pulse[0].strength,.75);
+  assert.equal(pulse[0].k,Math.max(0,lane-65));
+  const later=smokeHistory(data,11);
+  assert(later[0].age>pulse[0].age);
+  assert.equal(later[0].strength,pulse[0].strength);
+  assert.deepEqual(smokeHistory(data,13),[]);
+  assert.deepEqual(smokeHistory(data,10),pulse);
+ }
+ const variants=[new Set(),new Set(),new Set()];
+ for(let i=0;i<900;i++)for(let k=65;k<=67;k++)data.frames[71*i+k]=.2+.1*Math.sin(i+k);
+ for(let frame=600;frame<900;frame++){
+  const now=smokeHistory(data,frame/60);
+  assert.deepEqual(smokeHistory(block(600),(frame-600)/60,frame<600+SMOKE_HISTORY_FRAMES?block(0):null),now);
+  assert(now.length<=30);
+  for(const {k,j,age} of now){variants[k].add(j);assert(age>=0&&age<1);}
+ }
+ assert.deepEqual(variants.map(s=>s.size),[10,10,10]);
+ console.log('Smoke: isolated frequencies, silence, 30 variants, seek and block seams PASS');
+}

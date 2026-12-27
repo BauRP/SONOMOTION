@@ -1,7 +1,7 @@
 import {NEW_SCENES} from './new_scenes.js';
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
 import {glitchBassEnvelopeAt,GLITCH_BASS_HISTORY_FRAMES} from './engine.js';
-import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,desertPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
+import {APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,smokeHistory,SMOKE_HISTORY_FRAMES,desertPulseHistory,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
@@ -807,7 +807,7 @@ function nightDriveSignal(d,t,previous=null){
  const s=signalAt(d,t);s.nightDriveTailLevels=nightDriveTailLevelsAt(d,t,previous);return s;
 }
 function sceneHistoryFrames(scene){
- return scene==='desertResonance'?98:scene==='glitch'?GLITCH_BASS_HISTORY_FRAMES:scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='neonHex'?NEON_HEX_HISTORY_FRAMES:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
+ return scene==='smokeCircle'?SMOKE_HISTORY_FRAMES:scene==='desertResonance'?98:scene==='glitch'?GLITCH_BASS_HISTORY_FRAMES:scene==='stage'?STAGE_HISTORY_FRAMES:scene==='nightDrive'?NIGHT_DRIVE_TAIL_HISTORY:scene==='neonHex'?NEON_HEX_HISTORY_FRAMES:scene==='filmDolls'?FILM_DOLL_HISTORY_FRAMES:scene==='neonDance'?NEON_DANCE_HISTORY_FRAMES:scene==='thunderLetters'?THUNDER_HISTORY_FRAMES:scene==='violetTree'?VIOLET_TREE_HISTORY:0;
 }
 function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  if(scene==='glitch'){const s=signalAt(d,t);s.glitchBassEnvelope=glitchBassEnvelopeAt(d,t,previous,reactivity);return s;}
@@ -815,6 +815,7 @@ function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  if(scene==='thunderLetters'){const s=signalAt(d,t);s.thunderEvents=thunderEventsAt(d,t,previous);return s;}
  if(scene==='neonDance'){const s=signalAt(d,t);s.neonDanceMusic=neonDanceMusicAt(d,t,previous);return s;}
  if(scene==='filmDolls'){const s=signalAt(d,t);s.filmDollMotion=filmDollMotionAt(d,t,previous);return s;}
+ if(scene==='smokeCircle'){const s=signalAt(d,t);s.smokePlumes=smokeHistory(d,t,previous);return s;}
  if(scene==='desertResonance'){const s=signalAt(d,t);s.desertRings=desertPulseHistory(d,t,previous);return s;}
  if(scene==='neonHex'){const s=signalAt(d,t);s.neonHexHistory=neonHexPulseHistory(d,t,previous);return s;}
  return scene==='stage'?stageSignal(d,t,previous):scene==='nightDrive'?nightDriveSignal(d,t,previous):signalAt(d,t);

@@ -342,7 +342,16 @@ export function createVioletTreeRenderer({stageCanvas}){
    q.save();q.globalCompositeOperation='lighter';q.fillStyle=ink;q.fillRect(0,horizon,w,1);
    for(let i=0;i<128;i++){
     const f=(i+.5)/128,x=f*w,v=a[i],shape=.14+.78*Math.sin(2*Math.PI*f)**2;
-    const len=treeH*(.004+.176*v*shape*(.26+.74*Math.sin(i*37)**2));
+    const len=treeH*(.004+.187*v*shape*(.43+.57*Math.sin(i*37)**2));
+    // Split a lit stem into two fine rootlets at the waterline.
+    if(v>.05){
+     q.strokeStyle=ink;q.lineWidth=Math.max(.55,bw*.12);q.globalAlpha=.68*v;
+     q.beginPath();
+     for(const side of [-1,1]){
+      q.moveTo(x,horizon);q.quadraticCurveTo(x,horizon+len*.16,x+side*bw*(.37+.51*v),horizon+len*.28);
+     }
+     q.stroke();
+    }
     q.globalAlpha=.045+.115*v;q.fillStyle=ink;q.fillRect(x-bw,horizon-len,bw*2,1.32*len);
     q.globalAlpha=.91;q.fillRect(x-bw*.24,horizon-len,bw*.48,len*1.33);
     q.fillStyle='#f0ffff';q.globalAlpha=.85;q.fillRect(x-bw*.1,horizon-len,bw*.2,len*1.23);
@@ -394,8 +403,9 @@ export function createVioletTreeRenderer({stageCanvas}){
     q.globalAlpha=.17+.37*v+.18*C(s.high);draw();
     for(let j=0;j<16;j++){
      const k=i*16+j,f=.22+.71*(.5+.5*Math.sin(k*53.13)),px=f*len,py=-ht*(.24+.43*Math.sin(k*18.3))*(.3+f);
-     const flick=.5+.5*Math.sin(t*(1.8+k%5)+k);
-     light(px,py,9+11*flick+9*v,j%2?'#077bff':'#eb25ff',.4+.43*flick);
+     const wave=violetTreePulse(events,.18+f*.58);
+     const flick=C(.43+.39*Math.sin(t*(1.8+k%5)+k)+.52*wave);
+     light(px,py,11+13*flick+13*v+11*wave,j%2?'#077bff':'#eb25ff',.4+.43*flick);
      q.globalAlpha=.34+.63*flick;q.fillStyle='#dbffff';q.beginPath();q.arc(px,py,1.65+flick*2.33,0,TAU);q.fill();
     }
     q.restore();

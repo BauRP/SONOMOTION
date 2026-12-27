@@ -45,7 +45,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {glitchBassEnvelopeAt,render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,desertPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
+import {smokeHistory,glitchBassEnvelopeAt,render,signalAt,emptySignal,stageEventsAt,sunsetPulseAt,prepareStageTextures,sceneCaption,miamiCaptionBoxes,nightDriveTailLevelsAt,MOON_DRIFT_CAMERA_CYCLE,neonHexPulseHistory,desertPulseHistory,filmDollMotionAt,neonDanceMusicAt,thunderEventsAt} from '../web/engine.js';
 const {Canvas,FontLibrary,Image,loadImage}=createRequire(import.meta.url)('skia-canvas');
 const bitmapSources=installBitmapCanvasSources(Canvas,Image),reviewImages=new Map();
 const shape=process.argv[2],group=Number(process.argv[3]),groupCount=Number(process.argv[4]??2);
@@ -127,6 +127,7 @@ function sceneSignal(p,t){
  if(p.scene==='club')s.clubBassPulse=sunsetPulseAt(data,t);
  if(p.scene==='avatar')s.avatarBassPulse=sunsetPulseAt(data,t);
  if(p.scene==='nightDrive')s.nightDriveTailLevels=nightDriveTailLevelsAt(data,t);
+ if(p.scene==='smokeCircle')s.smokePlumes=smokeHistory(data,t);
  if(p.scene==='desertResonance')s.desertRings=desertPulseHistory(data,t);
  if(p.scene==='neonHex')s.neonHexHistory=neonHexPulseHistory(data,t);
  if(p.scene==='filmDolls')s.filmDollMotion=filmDollMotionAt(data,t);

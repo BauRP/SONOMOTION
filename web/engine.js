@@ -113,6 +113,32 @@ function finiteSignalView(values,start,end){
  }
  return clean||view;
 }
+// One plume per frequency range and time slot. Freeze the launch energy
+// after ignition so that a quiet frame cannot erase an existing plume.
+export const SMOKE_HISTORY_FRAMES=180;
+export function smokeHistory(data,t,previous=null){
+ if(!validHistoryBlock(data)||!Number.isFinite(t))return [];
+ const now=Math.round(t*60)+(data.frameOffset??0),read=audioHistoryReader(data,previous);
+ const events=[],slot=18,lifetime=162;
+ if(!Number.isSafeInteger(now)||now<0||now>Number.MAX_SAFE_INTEGER-slot)return events;
+ for(let k=0;k<3;k++){
+  const level=f=>k===0?Math.max(read(f,64),read(f,65)):read(f,65+k);
+  for(let start=Math.max(0,Math.floor((now-lifetime)/slot)*slot);start<=now;start+=slot){
+   const end=Math.min(now,start+slot-1);
+   for(let at=start;at<=end;at++){
+    let strength=level(at);
+    if(strength<.075)continue;
+    if(now-at<lifetime){
+     for(let j=at+1;j<=Math.min(at+5,now);j++)strength=Math.max(strength,level(j));
+     const n=start/slot;
+     events.push({k,j:n%10,cycle:Math.floor(n/10),age:(now-at)/lifetime,strength});
+    }
+    break;
+   }
+  }
+ }
+ return events;
+}
 // Measured beat/bass transients drive expanding desert rings for 1.6 seconds.
 export function desertPulseHistory(data,t,previous=null){
  if(!validHistoryBlock(data)||!Number.isFinite(t))return [];
@@ -17761,7 +17787,7 @@ function filmVent(c,w,h,t,s,art){
   const reach=w-x;
   c.save();c.globalCompositeOperation='screen';
   for(let j=0;j<20;j++){
-   const p=j/19,level=s.bands[i*20+j],span=r*(.3+1.03*level);
+   const p=j/19,level=s.bands[Math.round((i*20+j)*63/59)],span=r*(.33+.85*level);
    const bx=x+reach*p,by=y+(h*.76-y)*p;
    nightDriveGlow(c,bx,by,reach*.116,span,rgb,power*(1-p)*.59);
    nightDriveGlow(c,bx,h*.814+.035*h*Math.sin(p*12+t),reach*.083,span*.28,rgb,power*(1-p)*.45);
@@ -17780,8 +17806,19 @@ function filmVent(c,w,h,t,s,art){
   c.save();c.globalCompositeOperation='screen';
   for(let j=0;j<10;j++){
    const dy=r*Math.sin(j*TAU/10+t*(1.75+.56*i));
-   c.beginPath();c.moveTo(x,y+dy);c.lineTo(w,h*.74+dy*.9);c.lineTo(w,h*.81+dy);c.lineTo(x,y+dy+r*.23);c.closePath();
-   c.fillStyle=grad(c,x,0,w,0,[[0,'rgba('+rgb+','+power*.43+')'],[1,'rgba('+rgb+',0)']]);c.fill();
+   const sample=s.bands[Math.round((i*10+j)*63/29)];
+   const endY=h*(.742+.057*sample)+dy*.57;
+   const width=r*(.042+.27*sample);
+   c.beginPath();c.moveTo(x,y+dy);c.lineTo(w,endY-width);c.lineTo(w,endY+width);c.lineTo(x,y+dy+r*.13);c.closePath();
+   c.fillStyle=grad(c,x,0,w,0,[[0,'rgba('+rgb+','+power*(.24+.4*sample)+')'],[1,'rgba('+rgb+',0)']]);c.fill();
+  }
+  // Scatter light in thin patches of vapour along the moving shaft.
+  for(let j=0;j<16;j++){
+   const p=(stageHash(j,i,67)+t*.115)%1;
+   const v=s.bands[Math.round((16*i+j)*63/47)];
+   const offset=r*(stageHash(i,j,37)-.5)*1.48;
+   const py=y+(h*.76-y)*p+offset*(1-.6*p);
+   nightDriveGlow(c,x+reach*p,py,r*(.24+.39*p),r*(.09+.21*v),rgb,power*v*Math.sin(Math.PI*p)*.7);
   }
   for(let j=0;j<52;j++){
    const p=(stageHash(j,i,23)+t*(.086+.12*stageHash(j,i,67)))%1;
@@ -17841,7 +17878,8 @@ function filmStorm(c,w,h,t,s,art){
   let energy=0;
   for(let i=0;i<16;i++)energy+=s.bands[16*j+i]**2;
   const level=clamp(Math.sqrt(energy/16)*.94+s.onset*.45);
-  const flash=level*Math.sin(age*Math.PI)**3*(.56+.44*Math.cos(age*23)**4);
+  const pulse=(center,width)=>Math.exp(-(((age-center)/width)**2));
+  const flash=level*Math.sin(age*Math.PI)**2*(.12+.87*pulse(.34,.093)+.55*pulse(.51,.041)+.39*pulse(.68,.104));
   brightest=Math.max(brightest,flash);
   const x=w*(.11+.218*j+.12*hash(0,42)),y=h*(.14+.42*hash(1,21));
   const dir=hash(2,38)>.5?1:-1;
@@ -17858,6 +17896,12 @@ function filmStorm(c,w,h,t,s,art){
   }
   path.push([x,y]);
   fork(x,y,x+dir*u*(.16+.19*hash(13,79)),y+h*(.22+.22*hash(8,58)),5,1,path);
+  // Cloud illumination follows the channel and its forks, including
+  // the diffuse glow that lingers between the return strokes.
+  for(let i=0;i<path.length;i+=4){
+   const [px,py]=path[i],size=u*(.088+.157*hash(i,12));
+   nightDriveGlow(c,px,py,size*1.37,size,'52,141,255',level*Math.sin(age*Math.PI)**2*.19+flash*.31);
+  }
   for(let i=0;i<4;i++){
    const [px,py]=path[4+i*6],branch=[[px,py]];
    fork(px,py,px-dir*u*(.04+.135*hash(i,61)),py+h*.14,3,53+i,branch);
