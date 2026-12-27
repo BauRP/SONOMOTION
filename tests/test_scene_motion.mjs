@@ -250,3 +250,21 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  assert.deepEqual(variants.map(s=>s.size),[10,10,10]);
  console.log('Smoke: isolated frequencies, silence, 30 variants, seek and block seams PASS');
 }
+
+// Sample the actual silhouette, including the ends of each full-height bar.
+// The stem and the stone share a transform in all four aspect ratios.
+{
+ const {desertStem}=await import('../web/expansion_scenes.js');
+ const stone=await loadImage(fileURLToPath(new URL('../web/74-desert-resonance-stone.webp',import.meta.url)));
+ const {width:w,height:h}=stone,ctx=new Canvas(w,h).getContext('2d');
+ ctx.drawImage(stone,0,0);
+ const pixels=ctx.getImageData(0,0,w,h).data;
+ for(let j=0;j<24;j++){
+  const {x,y,height}=desertStem(j,1);
+  for(const offset of [-.012,0,.012])for(let q=0;q<=32;q++){
+   const px=Math.floor(w*(x+offset)),py=Math.floor(h*(y+height*(q/32-.72)));
+   assert(pixels[(py*w+px)*4+3]>160,'desert spectrum outside rock '+[j,px,py]);
+  }
+ }
+ console.log('24 desert stems inside the illuminated face PASS');
+}

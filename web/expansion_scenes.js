@@ -98,6 +98,15 @@ function softWarp(c,im,id,name,i,x,y,mw,mh,t,amount,phase=0,alpha=1){
 }
 function slicedReflection(c,L,x0,x1,y,height,col,width){c.save();c.globalAlpha=.26;bars(c,L,f=>({x:lerp(x0,x1,f),y:y+Math.sin(f*TAU*3)*1.2,dy:1,gain:.55+.45*Math.sin(PI*f)}),height,col,width,{halo:false});c.restore();}
 function lightRay(c,x,y,r,col,a){glow(c,x,y,r,col,a);}
+// Measured facets of 74-desert-resonance-stone.webp in local coordinates.
+// Inset the outer bars from the chipped edge, even on a full-scale signal.
+export function desertStem(j,level){
+ const f=j/23,x=.18+.66*f;
+ const y=.428+.122*Math.sin(f*PI*1.49)-.061*f;
+ const power=Math.sin(PI*f)**1.2;
+ const height=.019+clamp(level)*(.10+power*(.111+.118*seed(j+6)));
+ return {x,y,height};
+}
 function eventRings(c,x,y,r,t,s,u,color){
  // A looped amplitude is not an onset. Offline and preview supply the same history.
  const events=Array.isArray(s.desertRings)?s.desertRings:[];
@@ -106,7 +115,7 @@ function eventRings(c,x,y,r,t,s,u,color){
   for(let j=0;j<3;j++){
    const f=(age-.18*j)/1.24;
    if(f<0||f>=1)continue;
-   const radius=r*(.008+.992*f**.84),a=clamp(strength)*(1-smooth(.69,1,f))*(1-.20*j);
+   const radius=r*(.008+.992*f**.84),a=clamp(strength)*smooth(0,.05,f)*(1-smooth(.68,1,f))*(1-.24*j);
    c.beginPath();c.ellipse(x,y,radius,radius*.154,0,0,TAU);
    for(const [width,alpha,ink] of [[.057,.24,color],[.027,.68,color],[.014,.98,'#ff8521'],[.006,1,'#fff4b9']]){
     c.globalAlpha=alpha*a;c.strokeStyle=ink;c.lineWidth=Math.max(.65,width*u);c.stroke();
@@ -205,8 +214,9 @@ export function createExpansionRenderers({styledCaption}={}){
    const x=w*.25+step*(i+.5),lo=Math.floor(i*64/11),hi=Math.floor((i+1)*64/11);
    let peak=0,sum=0;
    for(let k=lo;k<hi;k++){peak=Math.max(peak,L[k]);sum+=L[k]*L[k];}
-   const power=clamp((.32*peak+.46*Math.sqrt(sum/(hi-lo))+.22*L[lo]-.05)*1.18);
-   const height=h*(.101+contour[i]*(.16+.35*power)+.127*power),width=step*1.01;
+   const level=.25*peak+.62*Math.sqrt(sum/(hi-lo))+.13*L[lo];
+   const power=clamp((level-.045)*1.13);
+   const height=h*(.092+contour[i]*(.19+.314*power)+.155*power),width=step*1.01;
    const [sx,sy,sw,sh]=TILE_BOUNDS[id].sticks[Math.min(4,Math.floor(i*.46))];
    const cap=Math.round(sw*.6),ch=Math.min(width*.6,height*.8);
    shadow(x,base,width*.83,width*.21,.66);
@@ -225,7 +235,10 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let j=0;j<5;j++){
    const f=frac(t*(.26+j*.021)+j*.2),a=smooth(0,.17,f)*(1-smooth(.46,1,f));
    const curl=Math.sin(f*(5+j)+j*1.7)*(.009+.024*f)+wind(t,j)*.037*f;
-   for(let layer=0;layer<2;layer++)D('fx',j,cx+u*(curl-.023),cy-cupH*.88-u*f*(.21+.015*j),u*(.055+.123*f),u*(.10+.153*f),wind(t,j)*.27,a*.92,.5,.87);
+   // The leading curl expands before the thinner tail leaves the cup.
+   const rise=f*(.21+.015*j),angle=wind(t,j)*.27;
+   D('fx',j,cx+u*(curl-.023),cy-cupH*.88-u*rise,u*(.055+.123*f),u*(.10+.153*f),angle,a*.91,.5,.87);
+   D('fx',(j+2)%5,cx+u*(curl*.74-.023),cy-cupH*.88-u*rise*.78,u*(.036+.106*f),u*(.08+.137*f),angle-.19,a*.67,.5,.87);
   }
   break;}
  case 'neonWanderer':{
@@ -328,26 +341,38 @@ export function createExpansionRenderers({styledCaption}={}){
    c.drawImage(bg,(iw-srcW)*.862,(ih-srcH)*.19,srcW,srcH,0,0,w,horizon+1);
   }
   // The lake plate begins below the baked shoreline; use its water only.
+  const displacement=f=>u*(.002+.011*f)*(Math.sin(2*t+f*29)+.38*Math.sin(55*f-1.63*t));
   if(waterPlate){
    const [iw,ih]=dim(waterPlate);
    for(let j=0;j<36;j++){
-    const f=j/36,dy=(h-horizon)/36,dx=u*(.003+.014*f)*Math.sin(2*t+f*29)*(1+bass*.3);
+    const f=j/36,dy=(h-horizon)/36,dx=displacement(f);
     c.drawImage(waterPlate,0,ih*(.337+.66*f),iw,ih*.66/36,dx-u*.022,horizon+j*dy,w+u*.044,dy+.8);
    }
   }
   glow(c,w*.56,horizon,u*.52,'#ff59ce',.17+mid*.18);
-  const light=A('moon-rays'),gap=w*.805/48;
+  const light=A('moon-rays'),start=w*(narrow?.292:.19),gap=(w*.959-start)/47;
   if(light)for(let i=0;i<48;i++){
-   const x=w*.151+gap*i,b0=Math.floor(i*64/48),b1=Math.floor((i+1)*64/48);
-   const lv=Math.max(...L.slice(b0,b1)),gain=.4+.6*Math.sin(PI*i/48);
-   const height=u*(.013+lv*gain*(.147+.21*seed(i+21)**2));
+   const x=start+gap*i,b0=Math.floor(i*64/48),b1=Math.floor((i+1)*64/48);
+   const lv=Math.max(...L.slice(b0,b1)),gain=.25+.75*Math.sin(PI*i/48);
+   const height=u*(.013+lv*gain*(.103+.186*seed(i+21)**2));
    const bw=gap*(.65+.46*lv);
    D('moon-rays',i%10,x,horizon,bw,height,0,.8+.2*lv,.5,1,false,true);
    D('moon-rays',i%10,x,horizon,bw*.47,height*.96,0,.95*lv,.5,1,false,true);
    glow(c,x,horizon-u*.024,gap*2.4,'#ff8add',.11+.33*lv);
    tube(c,x,horizon,height,gap*.276,'#ff6cbb',.56+.44*lv);
-   reflectedLight(c,x,horizon,height*(.74+.39*seed(i+37)),gap*.81,t+seed(i)*.47,'#ff83ce',.65,'lake',u);
-   reflectedLight(c,x,horizon,height*(.42+.46*seed(i+6)),gap*.43,t+seed(i)*.51,'#fff6fc',.82,'lake',u);
+   // The core and pink fringe refract together with the plate below.
+   const reach=Math.min(h-horizon,.87*height);
+   c.save();c.globalCompositeOperation='screen';
+   for(let k=0;k<16;k++){
+    const f=k/16,d=f*reach,px=x+displacement(d/(h-horizon))-displacement(0);
+    const spread=gap*(.58+f*.86)*(.91+.27*Math.sin(d/u*175+i*.21+t));
+    const opacity=(1-f)**1.37*(.27+.68*lv);
+    c.fillStyle='#ff4fbc';c.globalAlpha=opacity*.79;
+    c.fillRect(px-spread*.5,horizon+d,spread,reach*.064);
+    c.fillStyle='#fff5fd';c.globalAlpha=opacity;
+    c.fillRect(px-spread*.19,horizon+d,spread*.38,reach*.042);
+   }
+   c.restore();
 
 
 
@@ -428,11 +453,16 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let i=0;i<64;i++){
    const f=i/63,a=lerp(arcStart,PI*.352,f),lv=L[i],gain=Math.sin(PI*f)**.7;
    const px=x+rx*.973*Math.cos(a),py=y+ry*.97*Math.sin(a);
-   const ht=u*(.011+lv*(.036+gain*(.083+.122*seed(i+12))));
+   const ht=u*(.008+lv*(.026+gain*(.069+.157*seed(i+12))));
    const bw=rx*(.012+.028*Math.sin(a));
    D('fire',i%10,px,py,bw,ht,0,.83+.17*lv,.5,.955,false,true);
    glow(c,px,py,u*(.014+.072*lv),'#ff3503',.22+.37*lv);
    D('fire',i%10,px,py,bw*.62,ht*.96,0,.94*lv,.5,.955,false,true);
+   c.save();c.globalCompositeOperation='screen';
+   const glint=c.createLinearGradient(px,py,px,py+ht*.23);
+   glint.addColorStop(0,'#ffba57aa');glint.addColorStop(1,'#fa5a1200');
+   c.fillStyle=glint;c.globalAlpha=.28+.61*lv;c.fillRect(px-bw*.24,py,bw*.48,ht*.23);
+   c.restore();
    ellipse(c,px,py,bw*.21,u*.004,'#fff8cc',.52+.46*lv);
    const phase=frac(t*(.57+.29*seed(i))+seed(i+2));
    ellipse(c,px+u*.012*phase,py-ht-u*.075*phase,u*.0025,u*.003,'#ffd090',lv*(1-phase));
@@ -614,7 +644,9 @@ export function createExpansionRenderers({styledCaption}={}){
   c.restore();rain(230,316);c.restore();break;}
  case 'amberOwl':{
   c.save();c.fillStyle='#02050bb9';c.fillRect(0,0,w,h);
-  const turn=.68*Math.sin(t*.603)+.32*Math.sin(t*1.17+.2);
+  const clock=t%14.6;
+  const glance=lag=>movement(clock,.62+lag,1.14,1.04,1.21)-movement(clock,5.13+lag,1.11,1.15,1.19)+.54*movement(clock,10.2+lag,1.04,.53,1.3);
+  const turn=.68*glance(.19)+.18*Math.sin(.88*t);
   const breath=wind(t*1.25,2),W=Math.min(w*.79,u*.914),H=W*.839;
   const x=w*.5+W*turn*.036,y=h*(narrow?.484:.475)+W*.009*breath;
   const lightY=narrow?y+H*.513:h*.869;
@@ -623,22 +655,21 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.translate(x,y);c.rotate(.045*turn+.016*wind(t*.67,4));
   c.scale(1-.048*Math.abs(turn),1);
   for(const side of [-1,1]){
-   const flick=Math.pow(Math.max(0,Math.sin(t*2.36+side*1.42)),10);
+   const flick=movement(clock,side<0?2.6:6.37,.13,.03,.32)+movement(clock,9.4+side*.18,.16,.03,.29);
    D('atlas',side<0?4:5,side*W*.268,-H*.215,W*.372,H*.427,
     side*(-.087+.14*flick)+wind(t,side)*.058,1,side<0?.807:.193,.84,false,true);
   }
   D('face',0,0,0,W,H,0,1,.5,.5,false,true);
   // Lid edge traverses each iris instead of crossfading between two pairs of eyes.
-  const elapsed=frac((t+.7)/4.7)*4.7-2.35;
-  const blink=smooth(-.115,-.012,elapsed)*(1-smooth(.049,.202,elapsed));
-  const close=blink;
+  const close=movement(clock,1.54,.106,.043,.161)+movement(clock,4.89,.088,.029,.134)
+    +movement(clock,5.24,.093,.013,.137)+movement(clock,11.93,.131,.12,.202);
   const atlas=A('atlas');
   for(const side of [-1,1]){
    const ex=W*side*.183,ey=-H*.121,rx=W*.082,ry=H*.089;
    const eyes=A('eyes');
    if(eyes){
     c.save();c.beginPath();c.ellipse(ex,ey,rx*.95,ry*.94,0,0,TAU);c.clip();
-    c.drawImage(eyes,-W*.295+turn*W*.008,-H*.234+breath*H*.003,W*.59,H*.222);c.restore();
+    c.drawImage(eyes,-W*.295+glance(0)*W*.012,-H*.234+breath*H*.003,W*.59,H*.222);c.restore();
    }
    glow(c,ex,ey,rx*1.46,'#ff7500',(.14+.04*breath)*(1-close));
    if(atlas&&close>0){
@@ -659,7 +690,7 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let i=0;i<51;i++){
    const f=i/50,px=w*.046+step*(i+.5);
    const lv=Math.max(...L.slice(Math.floor(i*64/51),Math.floor((i+1)*64/51)));
-   const gain=.078+.922*Math.sin(PI*f)**1.7,ht=u*(.008+lv*gain*(.105+.179*seed(i+4)));
+   const gain=.078+.922*Math.sin(PI*f)**1.7,ht=u*(.008+lv*gain*(.079+.153*seed(i+4)));
    D('embers',i%10,px,lightY,step*1.43,ht,0,1,.5,.935,false,true);
    tube(c,px,lightY,ht,step*.24,'#ff9c53',.6+.4*lv);
    D('embers',i%10,px,lightY,step*.91,ht*.94,0,.92*lv,.5,.935,false,true);
@@ -849,9 +880,10 @@ export function createExpansionRenderers({styledCaption}={}){
    const [iw,ih]=dim(city);
    const rows=56,depth=h-horizon;
    for(let j=0;j<rows;j++){
-    const f=j/rows,dx=u*(.001+.008*f)*Math.sin(j*2.71+t*1.4);
+    const f=j/rows,dx=u*(.001+.009*f)*Math.sin(j*2.71+t*1.4);
     c.globalAlpha=.83*(1-f);
-    c.drawImage(city,0,ih*(rows-1-j)/rows,iw,ih/rows,dx,horizon+f*depth,w,depth/rows+.5);
+    const scale=1+.16*f;
+    c.drawImage(city,0,ih*(rows-1-j)/rows,iw,ih/rows,dx+w*(1-scale)/2,horizon+f*depth,w*scale,depth/rows+.5);
    }
   }
   c.restore();
@@ -869,13 +901,15 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let j=0;j<47;j++){
    const f=j/46,lv=Math.max(...L.slice(Math.floor(j*64/47),Math.floor((j+1)*64/47)));
    const px=x+(j-23)*step,gain=.176+.824*Math.sin(PI*f);
-   const ht=u*(.012+lv*gain*(.109+.185*seed(j+8)));
+   const ht=u*(.012+lv*gain*(.086+.159*seed(j+8)));
    const bw=step*1.28;
    D('beams',j%10,px,horizon,bw,ht,0,1,.5,.96,false,true);
    glow(c,px,horizon,bw*2.6,'#ff1985',(.14+.64*lv)*gain);
    tube(c,px,horizon,ht,step*.276,'#ff58bc',.67+.33*lv);
-   reflectedLight(c,px,horizon,ht*1.67,bw*.40,t,'#ff3ebc',.92,'street',u);
-   reflectedLight(c,px,horizon,ht*1.19,bw*.21,t,'#ffe4ff',.91,'polished',u);
+   c.save();c.translate(px,horizon);c.transform(1,0,.16*(px-x)/(h-horizon),1,0,0);
+   reflectedLight(c,0,0,ht*1.43,bw*.46,t+f*.57,'#ff3ebc',.96,'street',u);
+   reflectedLight(c,0,0,ht*1.12,bw*.21,t+f*.57,'#ffe4ff',.81,'polished',u);
+   c.restore();
 
 
   }
@@ -905,11 +939,16 @@ export function createExpansionRenderers({styledCaption}={}){
   // Pivot each key at the back rail. The front face moves farther than the hinge.
   // Sparse hand positions. Key motion is independent of the spectral pipes.
   const clock=t*2.32,step=Math.floor(clock),phase=frac(clock);
-  const chord=[[3,9,13],[5,10],[6,12,16],[4,11],[3,8,14],[6,10],[5,9,15],[4,12]][step%8];
-  const touch=smooth(0,.22,phase)*(1-smooth(.55,.98,phase));
+  const chords=[[3,9,13],[5,10],[6,12,16],[4,11],[3,8,14],[6,10],[5,9,15],[4,12]];
+  const chord=chords[step%chords.length];
+  // Roll through a chord with separate attack and release for each finger.
+  const touch=i=>{
+   const delay=.045*(i%3);
+   return smooth(delay,delay+.164,phase)*(1-smooth(.49+delay,.89+delay,phase));
+  };
   const key=(i,black)=>{
    const f=(i+(black?1:.5))/n,k=Math.floor(i*64/n);
-   const v=touch*(black?Number(step%4===1&&i===8):Number(chord.includes(i)));
+   const v=touch(i)*(black?Number(step%4===1&&i===8):Number(chord.includes(i)));
    const px=left+dx*(i+(black?1:.5)),py=keyY(px)-(black?u*.031:0);
    const sy=black?.597:1,press=u*(black?.024:.035)*v;
    const length=depth*sy,width=dx*(black?.648:1.065),col=tint(f);
@@ -941,9 +980,11 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   for(let j=0;j<3;j++){
    const clock=t*.248+j/3,p=frac(clock),variant=j+3*Math.floor(clock);
-   const f=.08+((j+.14+.42*seed(variant+44))/3)*.92;
+   const played=Math.floor(Math.max(0,t-p/.248)*2.32);
+   const struck=chords[played%chords.length];
+   const f=clamp((left+dx*(struck[j%struck.length]+.5))/w,.076,.923);
 
-   const x=w*(.035+.906*f)+u*.033*wind(t,j),y=lerp(keyY(x),-u*.065,p);
+   const x=w*f+u*.061*p*wind(t,j),y=lerp(keyY(x),-u*.065,p);
    const size=u*(.092+.093*seed(j+68)),v=L[Math.floor(63*f)];
    const clearance=1-(1-smooth(.12*h,.29*h,y))*(1-smooth(w*.485,w*.618,x));
    const fade=clearance*smooth(0,.091,p)*(1-smooth(.85,1,p));
@@ -984,14 +1025,18 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let j=0;j<45;j++){
    const f=j/44,px=center+(j-22)*step;
    const lv=Math.max(...L.slice(Math.floor(j*64/45),Math.floor((j+1)*64/45)));
-   const env=.108+.892*Math.exp(-Math.abs(j-22)*.145);
-   const length=H*(.018+lv*(.027+env*(.194+.106*seed(j+80))));
+   const env=.051+.949*Math.exp(-Math.abs(j-22)*.193);
+   const length=H*(.009+lv*(.018+env*(.164+.097*seed(j+80))));
    const width=step*(.67+.22*env);
    D('strokes',j%10,px,baseline,width,length,0,1,.5,1,false,true);
    c.save();c.lineWidth=step*(.16+.16*env);c.strokeStyle='#100e0e';c.lineCap='round';
    c.beginPath();c.moveTo(px,baseline+length*.45);c.lineTo(px,baseline-length*.92);c.stroke();c.restore();
    c.save();c.translate(px,baseline);c.scale(1,-1);
-   D('strokes',(j+3)%10,0,0,width*.86,length*.68,.024*wind(t,j),.89,.5,1,false,true);
+   D('strokes',j%10,0,0,width*.93,length*.73,.016*wind(t,j),.83,.5,1,false,true);
+   if(lv>.22){
+    const drip=frac(t*(.19+.16*seed(j+52))+seed(j+26));
+    ellipse(c,0,-length*(.65+.31*drip),step*.067,H*.004,'#160f0c',lv*Math.sin(PI*drip));
+   }
    c.restore();
    ellipse(c,px,baseline,step*.91,H*.006,'#140e0d',.83);
   }
@@ -1016,11 +1061,11 @@ export function createExpansionRenderers({styledCaption}={}){
   const rw=rockH*.88;
   D('stone',0,0,0,rw,rockH,0,1,.5,.5,false,true);
   for(let j=0;j<24;j++){
-   const f=j/23,px=rw*(f-.5)*.734,base=rockH*(.058*Math.sin(TAU*f+.04)+.126-.179*f);
    const v=Math.max(...L.slice(Math.floor(j*64/24),Math.floor((j+1)*64/24)));
-   const power=Math.sin(PI*f)**1.2,height=rockH*(.022+v*(.092+power*(.104+.103*seed(j+6))));
+   const stem=desertStem(j,v);
+   const px=rw*(stem.x-.5),base=rockH*(stem.y-.5),height=rockH*stem.height;
    const width=rw*.038;
-   glow(c,px,base,width*3.95,'#ff4700',.17+.69*v);
+   glow(c,px,base,width*2.6,'#ff4700',.14+.58*v);
    D('lava',j%9,px,base,width,height,0,.55,.5,.67,false,true);
    D('lava',j%9,px,base,width*.63,height*.97,0,.86*v,.5,.67,false,true);
    tube(c,px,base+height*.28,height,width*.62,'#ff5305',.89);
@@ -1060,7 +1105,12 @@ export function createExpansionRenderers({styledCaption}={}){
    let d=rad;
    for(const [b,reach,half] of contacts){
     const cosine=Math.cos(a-b);
-    if(cosine>.85)d=Math.min(d,(reach-.26*half)/cosine);
+    if(cosine>.85){
+     // Round off the join between the meniscus and the free surface.
+     const limit=(reach-.31*half)/cosine,blend=.24*half;
+     const q=clamp(.5+.5*(limit-d)/blend);
+     d=lerp(limit,d,q)-blend*q*(1-q);
+    }
    }
    c.lineTo(d*Math.cos(a),d*Math.sin(a));
   }
@@ -1077,9 +1127,12 @@ export function createExpansionRenderers({styledCaption}={}){
    const f=j/30,tx=rx*(f-.5)*1.61;
    const lv=Math.max(...L.slice(Math.floor(j*64/31),Math.floor((j+1)*64/31)));
    const base=ry*(.257+.039*Math.cos(f*TAU)),height=ry*(.04+lv*(.25+.65*seed(j+6))*(.39+.61*Math.sin(PI*f)));
-   const tint=f<.4?'#ff9926':f<.72?'#fe32a1':'#4bdcff',width=rx*.047;
+   const tint=f<.4?'#ff9926':f<.72?'#fe32a1':'#4bdcff',width=rx*.052;
    D('prism',Math.round(9*f),tx,base,width,height,0,1,.5,.962,false,true);
    glow(c,tx,base,rx*.19,tint,.22+.64*lv);
+   const halo=rx*(.026+.072*lv);
+   glow(c,tx,base-height,halo,tint,.47*lv);
+   ellipse(c,tx,base-height,width*.29,width*.31,'#fff4fd',lv*.87);
    c.save();c.translate(tx,base);c.scale(1,-.37);
    D('prism',Math.round(9*f),0,0,width,height,.08*wind(t,j),.44,.5,.966,false,true);
    c.restore();
@@ -1301,11 +1354,12 @@ export function createExpansionRenderers({styledCaption}={}){
   D('atlas',0,x,y,2*r,2*r);
   D('ridge',0,x,edge,w,r*.95,0,1,.5,1,false,true);
   const sea=A('floor'),depth=h-edge;
+  const swell=q=>(.002+.016*q)*Math.sin(q*70.52-t*2.1+Math.sin(q*183.18+t));
   c.fillStyle='#0a0713';c.fillRect(0,edge,w,depth);
   if(sea){
    const [sw,sh]=dim(sea);c.save();c.globalAlpha=.72;
    for(let j=0;j<86;j++){
-    const f=j/86,dy=depth/86,sway=(.004+.021*f)*Math.sin(j*.82-t*2.1+Math.sin(j*2.13+t))*(.72+.58*bass);
+    const f=j/86,dy=depth/86,sway=swell(f);
     c.drawImage(sea,(.056+sway)*sw,(.635+.35*f)*sh,sw*.888,sh*.35/86,0,edge+depth*f,w,dy+.7);
    }
    c.restore();
@@ -1322,8 +1376,9 @@ export function createExpansionRenderers({styledCaption}={}){
    c.fillStyle=ink;c.fillRect(px-bw*.5,edge-bar,bw,bar);
    c.fillStyle='#ffd09980';c.fillRect(px-bw*.5,edge-bar,bw,Math.min(1,bar));
    for(let j=0;j<10;j++){
-    const q=j/10;c.globalAlpha=.27*(1-q)*v;
-    c.fillStyle=ink;c.fillRect(px+bw*(Math.sin(j*7+t*3+f)*q-.5),edge+q*bar*.91,bw*(1+q),bar*.063);
+    const q=j/10;c.globalAlpha=.44*(1-q)*v;
+    c.fillStyle=ink;const delta=q*bar*.91,spread=bw*(1+q*.76);
+    c.fillRect(px-w*swell(delta/depth)/.888-spread/2,edge+delta,spread,bar*.073);
    }
    c.globalAlpha=1;
   }
@@ -1374,7 +1429,17 @@ export function createExpansionRenderers({styledCaption}={}){
    stroke(r+len-z*.005,r+len,.016,'#d7ffff',.22+.73*v);
   }
   c.restore();
+  // The tachometer and the illuminated instrument rim are separate
+  // from the steering wheel, which stays steady across bass hits.
   const wheel=z*1.99,top=cy-z*.161;
+  for(const side of [-1,1]){
+   const px=x+side*r*1.26,py=cy-r*.56;
+   const charge=side<0?bass:high;
+   glow(c,px,py,r*.246,'#097ba7',.12+.27*charge);
+   ellipse(c,px,py,z*.013,z*.013,'#b9ebff',.97);
+   ring(c,px,py,r*.259,'#77cdf5',z*.0025,.38+.45*charge,PI*1.14,PI*1.89);
+  }
+  ring(c,x,cy,r*1.285,'#66c9ef',z*.003,.28+.23*mid,PI*1.23,PI*1.77);
   D('atlas',0,x-z*.044,top+wheel*.5,wheel,wheel,.066*wind(t,3),.97,.5,.5,false,true);
   c.save();c.globalCompositeOperation='lighter';
   glow(c,x-z*.07,top,z*.32,'#007aba52',.38+.57*bass);
@@ -1415,6 +1480,17 @@ export function createExpansionRenderers({styledCaption}={}){
    }
   }
   c.restore();
+  // The spindle is fixed, the label and glints on its concentric
+  // grooves turn in the same projected plane as the vinyl.
+  c.save();c.translate(x,y);c.scale(1,ry/rx);
+  ellipse(c,0,0,rx*.295,rx*.295,'#181615',.84);
+  for(const scale of [.238,.252,.285]){
+   ring(c,0,0,rx*scale,'#e7cca3',u*.0025,.44);
+   ring(c,0,0,rx*scale,'#fff1c8',u*.0035,.77,rot,rot+.63);
+  }
+  c.rotate(rot);c.fillStyle='#d0bb966e';
+  for(let n=0;n<6;n++)c.fillRect(rx*(.117+n*.014),-u*.013,u*.002,u*(.018+.013*seed(n)));
+  c.restore();
   const pin=u*.021,g=c.createLinearGradient(x-pin,0,x+pin,0);
   g.addColorStop(0,'#06080d');g.addColorStop(.21,'#928980');g.addColorStop(.38,'#18171b');g.addColorStop(1,'#050407');
   c.fillStyle=g;c.fillRect(x-pin,y-pin*1.9,pin*2,pin*1.9);
@@ -1423,7 +1499,7 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let i=0;i<26;i++){
    const f=i/25,a=PI*(1.061+.435*f),px=x+rx*Math.cos(a),py=y+ry*Math.sin(a);
    let amp=0;for(let j=Math.floor(i*64/26);j<Math.floor((i+1)*64/26);j++)amp=Math.max(amp,L[j]);
-   const bw=w*(.0055+.007*f),len=u*(.002+amp*(.048+.18*Math.sin(PI*f)**1.45));
+   const bw=w*(.0055+.007*f),len=u*(.002+amp*(.042+.186*Math.sin(PI*f)**1.45)*(.62+.47*seed(i+30)));
    glow(c,px,py-len*.55,bw*5,'#ffb9776b',.32+.44*amp);
    c.fillStyle='#fff1d9';c.fillRect(px-bw/2,py-len,bw,len);
    const sheen=c.createLinearGradient(0,py,0,py+len*.52);

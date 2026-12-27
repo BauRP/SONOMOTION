@@ -135,8 +135,12 @@ function sakuraInk(c,a,w,h,t,L,s,m,styledCaption){
  // Marks have independent authentic brush textures, nonuniform widths and
  // asymmetrical tapered lengths, attached to the changing painted surface.
  for(let i=0;i<64;i++){
-  const f=i/63,v=L[i],x=w*(.012+.976*f),p=(x/w),y=center(p),r=SAKURA_INK_REGIONS.marks[(i*5+Math.floor(seed(i+10)*8))%8],shape=.22+.78*bell(p,.66,.22),grain=.38+.62*seed(i+331);
-  const above=u*(.002+.43*v*shape*grain),below=u*(.001+.32*v*shape*(.3+.7*seed(i+123))),bw=u*(.0026+.0100*seed(i+198))*Math.pow(.16+.84*v,.65);
+  const f=i/63,v=L[i],x=w*(.012+.976*f),p=(x/w),y=center(p),r=SAKURA_INK_REGIONS.marks[(i*5+Math.floor(seed(i+10)*8))%8],shape=.15+.85*bell(p,.66,.205),grain=.38+.62*seed(i+331);
+  const above=u*(.002+.32*v*shape*grain),below=u*(.001+.244*v*shape*(.3+.7*seed(i+123))),bw=u*(.0037+.0120*seed(i+198))*Math.pow(.16+.84*v,.65);
+  if(v>.18){
+   const d=u*.003*(1+.8*seed(i+555));
+   inkAsset(c,a,SAKURA_INK_REGIONS.drops[(i+7)%12],x,y+below,d,d*(1+v*2),v*.88,0);
+  }
   const length=above+below;inkAsset(c,a,r,x,y+(below-above)*.5,bw,length,.69+.31*v,0);
   if(v>.22&&i%3===0)inkAsset(c,a,SAKURA_INK_REGIONS.drops[(i+5)%12],x+u*.003, y-above-u*.006*(1+v),u*.0035*(.5+v),u*.005*(.3+v),v*.55);
  }
@@ -410,12 +414,17 @@ function katanaOptics(c,A,w,h,t,L,bass,mid,high){
  if(F){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],sx=lerp(start,end,f),p=point(sx,.04),[top,bottom]=edge(sx),face=(bottom-top)/1024*ph,env=.39+.61*Math.sin(PI*f)**.8,height=Math.min(u*.19,face*(.05+1.93*v*env)+u*.017*v),width=u*(.008+.024*v)*(.74+.26*seed(i+18)),r=KATANA_OPTIC_REGIONS.rays[(i*7+Math.floor(seed(i+12)*10))%10];
+   const f=i/63,v=L[i],sx=lerp(start,end,f),p=point(sx,.04),[top,bottom]=edge(sx),face=(bottom-top)/1024*ph,env=.29+.71*Math.sin(PI*f)**.8,height=Math.min(u*.19,face*(.05+1.32*v*env)+u*.025*v*(.38+.62*seed(i+30))),width=u*(.008+.024*v)*(.74+.26*seed(i+18)),r=KATANA_OPTIC_REGIONS.rays[(i*7+Math.floor(seed(i+12)*10))%10];
    c.globalAlpha=.20+.80*v;c.drawImage(F,...r,p.x-width*.5,p.y-height,width,height+u*.004);
    filament(c,p.x,p.y,height,u*.0058,'#ff83cb',.6+.4*v);
+   if(v>.04){
+    const inner=point(sx,.79);
+    c.beginPath();c.moveTo(p.x,p.y);c.lineTo(inner.x,inner.y);c.lineWidth=u*.003;
+    c.strokeStyle='#ffb7e4';c.globalAlpha=.63*v;c.stroke();
+   }
    if(i%4===0&&v>.06)glow(c,p.x,p.y,u*.034,'#f6a8e36a',.23+.53*v);
    // Project individual spectral reflections onto the ground plane and ripple.
-   const ry=h*(shore+.085+.10*(1-f)),rh=u*(.004+.073*v),rx=p.x+u*.006*Math.sin(t*1.5+i*.39);
+   const ry=h*(shore+.085+.10*(1-f)),rh=height*(.33+.14*f),rx=p.x+u*.006*Math.sin(t*1.5+i*.39);
    c.globalAlpha=(.08+.28*v)*(1-.62*f);c.save();c.translate(rx,ry);c.scale(1,-1);c.drawImage(F,...r,-width*.75,-rh,width*1.5,rh);c.restore();
   }
   // Generated overlapping streaks make the exact cutting edge itself luminous.
@@ -473,8 +482,8 @@ function lunarMountains(c,A,w,h,t,L,bass,mid,high,energy){
  for(let i=0;i<=128;i++){const x=w*(1-i/128);c.lineTo(x,Y(ridge(sourceX(x)))+u*.0015);}
  c.closePath();c.clip();
  for(let i=0;i<64;i++){
-  const f=i/63,v=L[i],sx=lerp(sourceLeft,sourceRight,f),x=X(sx),y=Y(ridge(sx)),envelope=.24+.76*Math.exp(-(((f-.53)/.31)**2));
-  const len=u*(.003+.214*v*envelope)*(.84+.23*seed(i+73)),width=Math.min(w*.032,u*(.016+.026*v))*(.82+.27*seed(i+20)),a=(.15+.85*v)*smooth(0,.05,f)*smooth(0,.05,1-f);
+  const f=i/63,v=L[i],sx=lerp(sourceLeft,sourceRight,f),x=X(sx),y=Y(ridge(sx)),envelope=.14+.86*Math.exp(-(((f-.53)/.255)**2));
+  const len=u*(.003+.184*v*envelope)*(.84+.23*seed(i+73)),width=Math.min(w*.032,u*(.016+.026*v))*(.82+.27*seed(i+20)),a=(.15+.85*v)*smooth(0,.05,f)*smooth(0,.05,1-f);
   const idx=(i*5+Math.floor(seed(i+4)*8))%8,r=MOONLIGHT_REGIONS.rays[idx],core=r?[r[0]+r[2]*.44,r[1]+6,r[2]*.12,r[3]-13]:null;rays.push({x,y,len,width,a,v,r,core});
   if(art&&r){c.globalCompositeOperation='screen';inkAsset(c,art,r,x,y-len*.51,width,len*1.1,a);if(v>.025)inkAsset(c,art,core,x,y-len*.46,Math.max(.8,u*.0042),len*.98,a*.94);c.globalCompositeOperation='source-over';}
  }
@@ -484,9 +493,9 @@ function lunarMountains(c,A,w,h,t,L,bass,mid,high,energy){
  c.save();c.beginPath();c.rect(0,shore,w,lake);c.clip();c.translate(0,h);c.scale(1,-1);c.globalCompositeOperation='screen';
  for(let i=0;i<rays.length;i++){
   const {x,y,len,width,a,v,r,core}=rays[i];if(!art||!r||v<.005)continue;
-  const base=shore+(shore-y)*Math.min(.56,lake/(h*.61)),depth=len*.64,rx=x+wind(t*.73,i)*u*.004;
-  const opacity=a*(.75+.18*bass),cuts=3;
-  for(let k=0;k<cuts;k++){const f=k/cuts,dy=depth/cuts,offset=(Math.sin(t*2.2+k*1.42+i*.31)+.37*Math.sin(t*1.34+i*.51))*u*.0035*(.4+f),sy=r[1]+r[3]*(1-(k+1)/cuts);
+  const base=shore+(shore-y)*Math.min(.56,lake/(h*.61)),depth=Math.min(len*.61,Math.max(0,h-base)),rx=x+wind(t*.73,i)*u*.004;
+  const opacity=a*(.75+.18*bass),cuts=6;if(depth<.1)continue;
+  for(let k=0;k<cuts;k++){const f=k/cuts,dy=depth/cuts,offset=(Math.sin(t*2.2+k*1.42+i*.18)+.37*Math.sin(t*1.34+i*.51))*u*.0035*(.4+f),sy=r[1]+r[3]*(1-(k+1)/cuts);
    c.globalAlpha=opacity*(.90-.32*f)*(.70+.30*Math.sin(t*2.1+i*.6+k)**2);c.drawImage(art,r[0],sy,r[2],r[3]/cuts,rx+offset-width*.54,h-base-f*depth-dy,width*1.08,dy+.7);const cy=core[1]+core[3]*(1-(k+1)/cuts);c.drawImage(art,core[0],cy,core[2],core[3]/cuts,rx+offset-u*.0018,h-base-f*depth-dy,u*.0036,dy+.4);
   }
   if(i%3===0&&v>.04){const rip=MOONLIGHT_REGIONS.ripples[i%4];if(rip){c.globalAlpha=1;inkAsset(c,art,rip,rx,h-base-depth*(.38+.52*seed(i+3)),u*(.018+.026*v),u*.0065,opacity*.50);}}
@@ -719,7 +728,7 @@ function lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy){
  if(art){
   const pillar=layout.pillars.map(([a,b])=>[X(a),X(b)]);
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],x=w*(.035+.93*f),y=sy-u*.012+u*.004*wind(t*.29,i),len=u*(.003+.125*v*(.52+.48*Math.sin(f*PI)**.85))*(.59+.63*seed(i+32)),width=Math.max(1.2,Math.min(w*.022,u*(.009+.013*v))),region=LAKE_OPTIC_REGIONS.rays[i%10];
+   const f=i/63,v=spectrumSpill(L,i,.33),x=w*(.035+.93*f),y=sy-u*.012+u*.004*wind(t*.29,i),len=u*(.003+.149*v*(.26+.74*Math.sin(f*PI)**.85))*(.59+.63*seed(i+32)),width=Math.max(1.2,Math.min(w*.022,u*(.009+.013*v))),region=LAKE_OPTIC_REGIONS.rays[i%10];
    const occluded=pillar.some(([a,b])=>x>=a&&x<=b);
    if(!occluded&&region){
     inkAsset(c,art,region,x,y-len*.48,width,len,.65+.35*v);
@@ -729,9 +738,9 @@ function lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy){
    if(v>.014&&!occluded){
     // The separate five reflection sprites stretch toward the viewer, split
     // into horizontal fragments rather than mirror the entire equalizer bar.
-    for(let j=0;j<3;j++){
-     const rr=LAKE_OPTIC_REGIONS.ripples[(i+j*3)%5],p=(j+.7)/3.7,depth=u*(.008+.091*p)*(.42+.58*v),dx=u*.005*Math.sin(t*1.7+j*1.3+i*.51);
-     inkAsset(c,art,rr,x+dx,sy+depth,w*(.012+.02*p)*(.5+.5*v),u*(.004+.006*p),v*(.52-.23*p)*( .45+.55*Math.sin(t*.9+i+j)**2));
+    for(let j=0;j<6;j++){
+     const rr=LAKE_OPTIC_REGIONS.ripples[(i+j*3)%5],p=(j+.7)/6.7,depth=u*.008+len*p*.91,dx=u*.005*Math.sin(t*1.7+j*1.3+i*.51);
+     inkAsset(c,art,rr,x+dx,sy+depth,w*(.012+.02*p)*(.5+.5*v),u*(.004+.006*p),v*(.64-.38*p)*( .45+.55*Math.sin(t*.9+i+j)**2));
     }
    }
   }
@@ -967,18 +976,18 @@ function rainGlass(c,A,w,h,t,L,bass,mid,high){
  sill.addColorStop(0,'#02050a');sill.addColorStop(.29,'#060e19');sill.addColorStop(1,'#152434');
  c.fillStyle=sill;c.fillRect(0,base,w,h-base);
  surface(c,A('floor'),w,h,.786,t,.49,true);
- const inner=narrow?.11:.233,outer=narrow?.89:.767,step=w*(outer-inner)/41;
+ const inner=narrow?.088:.12,outer=narrow?.912:.88,step=w*(outer-inner)/41;
  const sample=f=>L[Math.round(clamp(f)*63)];
  if(art){
   for(let i=0;i<42;i++){
    const f=i/41,x=w*lerp(inner,outer,f),first=Math.floor(64*i/42),last=Math.floor(64*(i+1)/42),v=last-first===2?Math.max(L[first],L[first+1]):L[first];
-   const height=u*(.008+v*(.079+.244*Math.sin(f*PI)**1.7)*(.46+.62*seed(i+27))),width=step*(1.04+.52*v),r=RAIN_REGIONS.shafts[(i*3)%10];
+   const height=u*(.008+v*(.026+.229*Math.sin(f*PI)**2.21)*(.46+.62*seed(i+27))),width=step*(1.04+.52*v),r=RAIN_REGIONS.shafts[(i*3)%10];
    inkAsset(c,art,r,x,base-height*.50,width,height,.40+.60*v);
    if(v>.01){
     c.save();c.globalCompositeOperation='screen';
     inkAsset(c,art,[r[0]+r[2]*.34,r[1],r[2]*.32,r[3]],x,base-height*.49,step*.44,height,.73+.26*v);
     for(let j=0;j<4;j++){
-     const p=(j+.4)/4,y=base+u*.037+p*height*.55,dx=u*.005*wind(t*1.75,i+j);
+     const p=(j+.4)/4,y=base+u*.009+p*height*.64,dx=u*.005*wind(t*1.75,i+j);
      inkAsset(c,art,RAIN_REGIONS.reflections[(i+j)%5],x+dx,y,step*(1.5+2*p),u*(.006+.018*p),(.52-.35*p)*v);
     }c.restore();
    }
@@ -993,7 +1002,7 @@ function rainGlass(c,A,w,h,t,L,bass,mid,high){
  c.save();c.beginPath();c.rect(0,0,w,base);c.clip();
  for(let i=0;i<410;i++){
   const running=i<48,p=frac(seed(i+333)+t*(running?.056+.095*seed(i+34):.016+.017*seed(i+81)));
-  const s=running?p-.076*Math.sin(2*TAU*p):seed(i+510)+p*.008,xx=w*seed(i+121)+u*(running?.005:.0004)*Math.sin(21*s+i),yy=base*(running?1.12*s-.06:s);
+  const s=running?p-.073*Math.sin(2*TAU*p):seed(i+510)+p*.008,xx=w*seed(i+121)+u*(running?.005:.0004)*Math.sin(21*s+i),yy=base*(running?1.12*s-.06:s);
   const opacity=smooth(0,.07,p)*(1-smooth(.89,1,p)),r=u*(running?.009+.014*seed(i+11):.004+.014*seed(i+17)**3);
   const freq=sample((xx/w-inner)/(outer-inner)),refract=freq*smooth(.30,.77,yy/h),idx=running?8+i%4:i%8;
   if(running){
@@ -1052,7 +1061,7 @@ function roseDome(c,A,w,h,t,L,bass,mid,high){
   const f=i/31,dx=2*f-1,x=cx+dx*r*.77,y=ground-r*(.185+.115*Math.sqrt(1-dx*dx)),v=L[63-2*i];
   shaft(i,x,y,v,r*(.012+.20*v),.12+.21*v);
  }
- const lean=.038*wind(t*.73,7),stemH=r*.90;
+ const lean=.049*wind(t*.73,7),stemH=r*.946;
  c.save();c.translate(cx,ground);c.rotate(lean);
  if(stem)c.drawImage(stem,-r*.055,-stemH,r*.11,stemH);
  for(const [i,side,dy,size,angle] of [[0,-1,.32,.37,.42],[1,1,.42,.41,.28]]){
@@ -1076,9 +1085,9 @@ function roseDome(c,A,w,h,t,L,bass,mid,high){
  // transient peaks survive the perspective projection. Reflect onto the plinth.
  for(let i=0;i<32;i++){
   const f=i/31,dx=2*f-1,k=Math.sqrt(1-dx*dx),x=cx+dx*r*.77,y=ground-r*(.18-.142*k);
-  const v=Math.max(L[i*2],L[i*2+1]),len=r*(.013+(.115+.243*k)*v)*(.64+.54*seed(i+52));
+  const v=Math.max(L[i*2],L[i*2+1]),len=r*(.013+(.057+.232*k**2)*v)*(.64+.54*seed(i+52));
   shaft(i,x,y,v,len,.71+.29*v);
-  shaft(i,x,ground+r*(.092+.024*k),v,len*.40,.065+.083*v,true);
+  shaft(i,x,ground+r*(.092+.024*k),v,len*.47,.097+.118*v,true);
   if(i%3===0&&art)inkAsset(c,art,ROSE_REGIONS.stars[i%5],x,y,r*.20,r*.065,.21+.44*v);
  }
  glow(c,cx,ground-r*.046,r*.31,'#ff664660',.23+.56*bass);

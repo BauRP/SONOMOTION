@@ -17708,7 +17708,7 @@ function filmWater(c,w,h,t,s,m,img){
  const sky=img['dark-sky.jpg'],boat=img['dark-boat.webp'],l=darkWatersLayout(w,h),u=l.u;
  c.drawImage(sky,0,0,1280,385,0,0,w,h*.475+1);
  for(let j=0;j<86;j++){
-  const f=j/86,phase=f*43-t*1.7,dx=Math.sin(phase)*f*.013*w;
+  const f=j/86,phase=f*43-t*1.7,dx=(Math.sin(phase)+.39*Math.sin(phase*2.76+t*3.1))*f*.012*w;
   c.drawImage(sky,0,384+331*f,1280,5,-w*.017+dx,h*(.475+.525*f),w*1.034,h*.525/86+1);
  }
  rect(c,0,0,w,h,'#07122647');
@@ -17716,12 +17716,14 @@ function filmWater(c,w,h,t,s,m,img){
  for(let i=0;i<7;i++)nightDriveGlow(c,w*(i/6+.066*Math.sin(.38*t+i)),h*.41,w*.266,h*.15,'160,196,228',.18);
  const y=h*.466;
  for(let i=0;i<64;i++){
-  const p=i/63,x=w*(.135+.73*p),v=s.bands[i],r=h*.071*v**1.35*(.35+.65*Math.sin(9*p)**2);
+  const p=i/63,x=w*(.135+.73*p),v=s.bands[i],r=h*.062*v**1.15*(.35+.65*Math.sin(9*p)**2);
   rect(c,x,y-r,Math.max(.7,u*.002),r,'#c2e4ff8c');
   nightDriveGlow(c,x,y-r,.014*u,.014*u,'183,225,254',v*.68);
   for(let n=1;n<=8;n++){
-   const f=n/8,dx=u*.009*f*Math.sin(t*2.31+n*.63+p*18);
-   rect(c,x+dx,y+h*.014+r*f,u*.009*f,u*.0017,'rgba(157,199,234,'+v*(1-f)*.52+')');
+   const f=n/8,depth=r*f/h/.525;
+   const dx=w*.012*depth*(Math.sin(43*depth-1.7*t)+.39*Math.sin(43*depth*2.76-1.592*t))+
+    u*.007*f*Math.sin(t*2.31+n*.63+p*18);
+   rect(c,x+dx,y+h*.014+r*f,u*.009*f,u*.0017,'rgba(157,199,234,'+v*(1-f)*.72+')');
   }
  }
  const b=l.boat,x=b.x+u*.007*Math.sin(.72*t),by=b.y+u*.006*Math.cos(1.32*t);
@@ -17745,7 +17747,9 @@ function filmWater(c,w,h,t,s,m,img){
   c.restore();
   for(let i=0;i<9;i++){
    const p=(i/9+t*.255)%1;
-   c.beginPath();c.ellipse(x,by-bh*.075,bw*(.32+.65*p),bh*(.045+.23*p),0,.063,Math.PI*.97);
+   // Leave each wave where the hull was when it formed.
+   const then=t-p/.255,ox=b.x+u*.007*Math.sin(.72*then),oy=b.y+u*.006*Math.cos(1.32*then);
+   c.beginPath();c.ellipse(ox,oy-bh*.075,bw*(.32+.65*p),bh*(.045+.23*p),.031*Math.sin(then*1.42),.063,Math.PI*.97);
    c.lineWidth=Math.max(.6,u*.0016);c.strokeStyle='rgba(168,207,234,'+.34*Math.sin(p*Math.PI)*(1-p)+')';c.stroke();
   }
  }
@@ -17758,7 +17762,7 @@ function filmSilver(c,l,cover,back,s,t){
  silverOrbitDisc(c,l);
  const rods=[];
  for(let i=0;i<64;i++){
-  const a=TAU*(i/64+.017*t),d=Math.sin(a),v=s.bands[i],height=u*(.018+.46*v**1.78*(.28+.72*(.5+.5*Math.cos(a-t*1.34))**4));
+  const a=TAU*(i/64+.017*t),d=Math.sin(a),v=s.bands[i],height=u*(.017+.364*v**1.49*(.26+.74*(.5+.5*Math.cos(a-t*1.34))**4));
   rods.push({x:cx+Math.cos(a)*rx*.873,y:cy-u*.011+ry*d,d,height,level:v});
  }
  rods.sort((a,b)=>a.d-b.d);
@@ -17768,7 +17772,11 @@ function filmSilver(c,l,cover,back,s,t){
   for(const rod of rods){
    if((rod.d>0)!==near)continue;
    const {x,y,height,level}=rod,width=u*(.012+.005*rod.d);
-   if(near)line(c,[[x,y],[x,y+height*.34]],'#b0c4dc34',width);
+   if(near){
+    const projection=height*(.12+.24*rod.d);
+    const silver=grad(c,x,y,x,y+projection,[[0,'#c6ddff67'],[1,'#819fcb00']]);
+    line(c,[[x,y],[x+(x-cx)*.028*level,y+projection]],silver,width*.83);
+   }
    line(c,[[x,y],[x,y-height]],'#afc7eb49',width*1.78);
    silverOrbitCapsule(c,{x,y,height,width,near,power:level,v:level},l);
    if(level>.36)nightDriveGlow(c,x,y-height,u*.031,u*.031,'209,230,255',level*.67);
@@ -17837,22 +17845,24 @@ function filmVent(c,w,h,t,s,art){
 function filmAurora(c,l,t,s,art){
  const {cx,cy,r,w,h,u}=l;
  c.drawImage(art,-w*(.04+.025*Math.sin(t*.22)),-.03*h,w*1.08,h*1.06);
- rect(c,0,0,w,h,'#00132c78');
+ rect(c,0,0,w,h,'#00132c63');
  nightDriveGlow(c,cx,cy,r*1.45,r*1.25,'21,63,103',.66);
  c.save();c.globalCompositeOperation='screen';
  for(let j=0;j<3;j++){
   const points=[];c.beginPath();
   for(let i=0;i<192;i++){
    const a=TAU*i/192,b=i%64,level=(s.bands[(b+63)%64]+2*s.bands[b]+s.bands[(b+1)%64])*.25;
-   const radius=r*(.858-j*.19)*(1+.109*Math.sin(4*a+t*.56+j)+.065*Math.sin(3*a-t*.67)+.046*level);
-   const x=cx+Math.cos(a)*radius,y=cy+Math.sin(a)*radius*.923;
-   points.push([x,y]);const k=u*.029*level**1.25;
+   const phase=t*.56+j*.87;
+   const radius=r*(.816-j*.191)*(1+.091*Math.sin(4*a+phase)+.069*Math.sin(3*a-t*.67)+.083*level);
+   const twist=.13*Math.sin(t*.32+j)+.074*Math.sin(3*a+phase);
+   const x=cx+Math.cos(a+twist)*radius,y=cy+Math.sin(a+twist)*radius*.889;
+   points.push([x,y]);const k=u*.018*level**1.25;
    c.moveTo(x,y);c.lineTo(x+k*Math.cos(a),y+k*Math.sin(a));
   }
   c.strokeStyle='#8ed3ff9c';c.lineWidth=u*.0016;c.stroke();
   points.push(points[0]);c.shadowColor='#4ebdff';c.shadowBlur=u*.024;
-  line(c,points,'#459dff20',u*.034);line(c,points,'#47c4ff43',u*.014);c.shadowBlur=0;
-  line(c,points,'#4baff76b',u*.004);line(c,points,'#b1deffab',u*.0015);
+  line(c,points,'#459dff20',u*.021);line(c,points,'#47c4ff43',u*.009);c.shadowBlur=0;
+  line(c,points,'#4baff76b',u*.003);line(c,points,'#b1deffab',u*.0013);
   for(let i=0;i<3;i++){
    const pos=(t*12+i*64+21*j)%192,index=Math.floor(pos),f=pos-index;
    const a=points[index],b=points[index+1],x=a[0]+f*(b[0]-a[0]),y=a[1]+f*(b[1]-a[1]);
