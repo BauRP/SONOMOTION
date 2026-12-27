@@ -2426,11 +2426,25 @@ function originalChromeSpray(i,layer,t,l,band){
   assert(Math.abs(Math.hypot(b[0]-a[0],b[1]-a[1])-3.5)<1e-8);
   assert(Math.abs((b[0]-a[0])*(f[0]-r[0])+(b[1]-a[1])*(f[1]-r[1]))<1e-8);
  }
- const {filmCamera}=await import('../web/engine.js');
+ const {filmCamera,coupeCamera}=await import('../web/engine.js');
  for(const mode of ['side','wide','front','top','rear']){
   for(const [w,h] of [[1280,720],[720,1280],[960,960],[864,1080]]){
    for(let i=0;i<=522;i++){
     const camera=filmCamera(w,h,mode,i/30),origin=camera.project(0,0);
+    if(mode!=='rear'){
+     const car=coupeCamera(w,h,mode,i/30);
+     for(const axle of [-1.258,1.594])for(const l of [-.83,.83]){
+      const [x,y]=car.vehicle(axle,l),roof=car.vehicle(axle,l,1.45);
+      assert(x>0&&x<w&&y>0&&y<h);
+      assert(car.depth(axle,l,1.45)>.55);
+      if(mode==='top'){
+       assert.deepEqual([x,y],roof);
+       assert(car.depth(axle,l,1.45)<car.depth(axle,l));
+      }else{
+       assert(Math.abs((y-roof[1])*car.depth(axle,l)-1.45*car.f)<1e-7);
+      }
+     }
+    }
     assert.deepEqual(origin,camera.vehicle(0,0));
     assert.equal(origin[0],camera.x);
     assert(Math.abs(origin[1]-(mode==='top'?h*.48:camera.floor))<1e-8);

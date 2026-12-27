@@ -16511,14 +16511,16 @@ export function filmRoadPoint(distance,lateral,curvature){
 export function filmCamera(w,h,mode,t,setup={}){
  const side=mode==='side',wide=mode==='wide',top=mode==='top',rear=mode==='rear';
  const u=Math.min(w,h),horizon=setup.horizon??h*(side?.54:wide?.46:.415);
- const yaw=side?Math.PI/2:wide?Math.PI*.71:rear?0:Math.PI;
- const cs=Math.cos(yaw),sn=Math.sin(yaw),f=h*1.02;
+
  const floor=setup.floor??h*(side?.696:wide?.676:rear?.73:.68),x=setup.x??w*(.5+.028*Math.sin(.86*t));
  const bend=setup.bend??(rear?.002*Math.sin(t*.57):.029+.008*Math.sin(t*.72));
  const speed=setup.speed??(rear?23:8),travel=speed*t;
  const range=setup.range??(side?6.1:wide?9.5:6.5);
  const px=Math.min(w*.125,h*.212),roll=.32*Math.sin(.8*t)-.19;
  const slip=clamp(bend*4.8+.045*Math.sin(t*1.44),-.28,.28);
+ const yaw=(side?Math.PI/2:wide?Math.PI*.71:rear?0:Math.PI)+(setup.orbit==null?0:setup.orbit-slip);
+ const cs=Math.cos(yaw),sn=Math.sin(yaw),f=setup.focal??h*1.02;
+ const depth=(d,l=0,z=0)=>top?5-z:range+d*Math.cos(yaw+slip)+l*Math.sin(yaw+slip);
  const view=(a,b,height=0)=>{
   if(top)return [x+px*(b*Math.cos(roll)+a*Math.sin(roll)),h*.48+px*(b*Math.sin(roll)-a*Math.cos(roll))];
   const z=range+b*cs+a*sn;if(z<.55)return null;
@@ -16526,7 +16528,7 @@ export function filmCamera(w,h,mode,t,setup={}){
  };
  const project=(d,l=0,height=0)=>view(...filmRoadPoint(d,l,bend),height);
  const vehicle=(d,l=0,height=0)=>view(l*Math.cos(slip)-d*Math.sin(slip),d*Math.cos(slip)+l*Math.sin(slip),height);
- return {x,u,floor,horizon,project,vehicle,roll,px,bend,range,f,cs,sn,travel,speed,slip};
+ return {x,u,floor,horizon,project,vehicle,depth,roll,px,bend,range,f,cs,sn,travel,speed,slip};
 }
 function filmLane(c,cam,start,end,offset,width,color){
  const n=Math.max(2,Math.ceil((end-start)*1.25)),edge=[];
@@ -16626,9 +16628,169 @@ export function filmDriftShot(t){
  const cut=moonDriftOriginalEnds.findIndex(end=>ms<end);
  return moonDriftShotModes[cut<0?0:cut];
 }
+// Model space in metres. Keep the original paint, glazing and grille as UV
+// maps. Depth testing also works on the offline Canvas2D export path.
+const coupeTextures=new WeakMap();
+let coupeTarget;
+export function coupeCamera(w,h,mode,t){
+ const side=mode==='side',wide=mode==='wide';
+ const width=Math.min(w*(side?.75:wide?.48:.41),h*(side?1.32:wide?.86:.75))*(1+.035*Math.sin(.98*t));
+ const focal=h*(side?2.1:wide?1.6:1.8);
+ const range=side?focal*4.8/width:wide?2+focal*4.65/width:2.42+focal*2.05/width;
+ const orbit=(side?.055:wide?.145:.038)*Math.sin(t*1.16);
+ return filmCamera(w,h,mode,t,{range,focal,orbit});
+}
+function coupeSurface(c,art,cam,w,h,t,top){
+ let tex=coupeTextures.get(art);
+ if(!tex){
+  const g=stageCanvas(c,1536,800).getContext('2d');
+  g.drawImage(art,0,0,1536,800,0,0,1536,800);
+  try{tex=g.getImageData(0,0,1536,800).data;}
+  catch(error){
+   if(error.name!=='SecurityError')throw error;
+   return false;
+  }
+  coupeTextures.set(art,tex);
+ }
+ let left=Infinity,right=-Infinity,up=Infinity,down=-Infinity;
+ for(const d of [-2.5,2.5])for(const l of [-1.1,1.1])for(const z of [0,1.52]){
+  const [x,y]=cam.vehicle(d,l,z);
+  left=Math.min(left,x);right=Math.max(right,x);up=Math.min(up,y);down=Math.max(down,y);
+ }
+ const scale=Math.min(c.canvas.width/w*1.2,1280/(right-left),900/(down-up));
+ const pw=Math.ceil((right-left)*scale),ph=Math.ceil((down-up)*scale);
+ if(!coupeTarget||coupeTarget.width<pw||coupeTarget.height<ph){
+  const width=Math.max(coupeTarget?.width||0,Math.ceil(pw/128)*128);
+  const height=Math.max(coupeTarget?.height||0,Math.ceil(ph/128)*128);
+  const canvas=stageCanvas(c,width,height),ctx=canvas.getContext('2d');
+  coupeTarget={width,height,canvas,ctx,frame:ctx.createImageData(width,height),depth:new Float32Array(width*height)};
+ }
+ const {width,canvas,ctx,frame,depth}=coupeTarget,pixels=frame.data;
+ depth.fill(Infinity);pixels.fill(0);
+ function vertex(d,l,z,u,v,tile=0){
+  const [x,y]=cam.vehicle(d,l,z),iz=1/cam.depth(d,l,z);
+  return [(x-left)*scale,(y-up)*scale,iz,(3+(tile%2)*768+761*clamp(u,0,1))*iz,(3+(tile>>1)*400+393*clamp(v,0,1))*iz];
+ }
+ function triangle(a,b,e,rubber=false){
+  const dx=b[0]-a[0],dy=b[1]-a[1],ex=e[0]-a[0],ey=e[1]-a[1],det=dx*ey-dy*ex;
+  if(Math.abs(det)<.001)return;
+  const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],e[0]))),x1=Math.min(pw,Math.ceil(Math.max(a[0],b[0],e[0])));
+  const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],e[1]))),y1=Math.min(ph,Math.ceil(Math.max(a[1],b[1],e[1])));
+  const db=ey/det,de=-dy/det;
+  for(let y=y0;y<y1;y++){
+   let m=((x0+.5-a[0])*ey-(y+.5-a[1])*ex)/det,n=((y+.5-a[1])*dx-(x0+.5-a[0])*dy)/det;
+   for(let x=x0;x<x1;x++,m+=db,n+=de){
+    const k=1-m-n;
+    if(m<-.000001||n<-.000001||k<-.000001)continue;
+    const z=1/(k*a[2]+m*b[2]+n*e[2]),id=y*width+x;
+    if(z>=depth[id])continue;
+    depth[id]=z;
+    const tx=(k*a[3]+m*b[3]+n*e[3])*z,ty=(k*a[4]+m*b[4]+n*e[4])*z;
+    const u=tx|0,v=ty|0;
+    const src=4*(v*1536+u),dst=id*4;
+    if(rubber||tex[src+3]<80){
+     pixels[dst]=8;pixels[dst+1]=11;pixels[dst+2]=17;
+    }else{
+     const fx=tx-u,fy=ty-v;
+     for(let ch=0;ch<3;ch++){
+      const p=src+ch;
+      pixels[dst+ch]=(1-fy)*((1-fx)*tex[p]+fx*tex[p+4])+fy*((1-fx)*tex[p+6144]+fx*tex[p+6148]);
+     }
+    }
+    pixels[dst+3]=255;
+   }
+  }
+ }
+ function join(row,next,rubber=false){
+  for(let i=1;i<row.length;i++){
+   triangle(row[i-1],row[i],next[i],rubber);
+   triangle(row[i-1],next[i],next[i-1],rubber);
+  }
+ }
+ // Longitudinal sections: distance fraction, crown height, half-width,
+ // shoulder height and half-width at the roof.
+ // Inner wheel wells and floor occlude the opposite wheels on low shots.
+ for(const k of [-1,1]){
+  const well=d=>[.24,.81].map(z=>vertex(d,k*.67,z,0,0));
+  join(well(-2.32),well(2.32),true);
+ }
+ const underside=d=>[-.8,.8].map(l=>vertex(d,l,.25,0,0));
+ join(underside(-2.29),underside(2.28),true);
+ const sections=[[0,.89,.82,.81,.78],[.025,.96,.93,.90,.83],[.15,1.04,.98,.99,.87],[.18,1.07,.98,1,.86],
+  [.30,1.37,.98,1,.72],[.365,1.445,.97,1,.67],[.54,1.45,.97,1,.67],[.565,1.43,.97,1,.69],
+  [.65,1.06,.98,1,.85],[.69,1.04,.99,.99,.88],[.86,1,.99,.95,.87],[.965,.95,.965,.89,.85],[1,.88,.89,.81,.81]];
+ let last;
+ for(const [q,z,r,b,a] of sections){
+  const d=(q-.5)*4.8;
+  const row=[-1,-.88,-.6,0,.6,.88,1].map(k=>vertex(d,k*a,z-.036*k*k,q,.5-k*a/2,3));
+  if(last)join(last,row);
+  last=row;
+ }
+ for(const sign of [-1,1]){
+  last=null;
+  for(let i=1;i<sections.length;i++){
+   const prev=sections[i-1],next=sections[i],steps=Math.ceil((next[0]-prev[0])*90);
+   for(let j=last?1:0;j<=steps;j++){
+    const [q,z,r,b,a]=prev.map((v,k)=>v+(next[k]-v)*j/steps),d=(q-.5)*4.8;
+    const dist=Math.min(Math.abs(d+1.258),Math.abs(d-1.594));
+    const sill=dist<.416?.36+Math.sqrt(.416**2-dist**2):q<.13?.39:q>.94?.31:.24;
+    const point=(l,y)=>vertex(d,sign*l,y,q,1-y/1.46);
+    const row=[point(a,z-.036),point(r*.95,b),point(r,Math.max(b-.14,sill)),point(r*.97,sill)];
+    if(last)join([last[3],last[4]],[row[3],point(.66,sill)],true);
+    row.push(point(.66,sill));
+    if(last)join(last.slice(0,4),row);
+    last=row;
+   }
+  }
+  // Steering rotates around the axle centre. Spin follows travelled distance.
+  for(const axle of [-1.258,1.594]){
+   const steer=axle>0?-cam.slip:0,cs=Math.cos(steer),sn=Math.sin(steer);
+   const hub=axle>0?.832:.238;
+   function wheel(angle,r,offset){
+    const x=r*Math.cos(angle),z=r*Math.sin(angle),spin=angle+cam.travel/.36;
+    return vertex(axle+x*cs-offset*sn,sign*.83+x*sn+offset*cs,.36+z,hub+r*.204*Math.cos(spin),.733-r*.67*Math.sin(spin));
+   }
+   const center=wheel(0,0,sign*.128);
+   last=null;
+   for(let i=0;i<=36;i++){
+    const angle=i*Math.PI/18,row=[wheel(angle,.36,sign*.128),wheel(angle,.36,-sign*.128)];
+    if(last){join(last,row,true);triangle(center,last[0],row[0]);}
+    last=row;
+   }
+  }
+ }
+ last=null;
+ for(const k of [-1,-.91,-.77,-.56,0,.56,.77,.91,1]){
+  const l=k*.89;
+  const row=[.24+.07*k**8,.40,.79,.88-.036*k*k].map(z=>vertex(2.4,l,z,.5+k*(z<.4?.398:.48),1-z/1.46,2));
+  if(last)join(last,row);
+  last=row;
+ }
+ ctx.putImageData(frame,0,0,0,0,pw,ph);
+ const W=pw/scale,H=ph/scale;
+ if(!top){
+  for(const d of [-1.258,1.594])for(const l of [-.83,.83]){
+   const [x,y]=cam.vehicle(d,l),r=cam.f/cam.depth(d,l);
+   nightDriveGlow(c,x,y,r*.55,r*.065,'0,0,0',.94);
+  }
+  nightDriveGlow(c,cam.x,cam.floor,W*.55,H*.18,'0,0,0',.95);
+  filmMirror(c,canvas,[0,0,pw,ph],left+W/2,down,W,H,t,.16);
+ }
+ c.drawImage(canvas,0,0,pw,ph,left,up,W,H);
+ for(const k of [-1,1]){
+  if(!top&&cam.sn>.97&&k>0)continue;
+  const [x,y]=cam.vehicle(2.4,k*.62,.67);
+  const size=top?cam.px:cam.f/cam.depth(2.4,k*.62,.67);
+  nightDriveGlow(c,x,y,size*.41,size*.26,'255,241,217',.82);
+  if(top){
+   const rear=cam.vehicle(-2.4,k*.69,.68);
+   nightDriveGlow(c,...rear,size*.48,size*.29,'255,39,9',.76);
+  }
+ }
+}
 function filmMoon(c,w,h,t,s,art){
- const mode=filmDriftShot(t),cam=filmCamera(w,h,mode,t);
- const {x,u,horizon,floor,roll}=cam,top=mode==='top',side=mode==='side',wide=mode==='wide';
+ const mode=filmDriftShot(t),cam=coupeCamera(w,h,mode,t);
+ const {u,horizon}=cam,top=mode==='top',side=mode==='side',wide=mode==='wide';
  if(!top){
   c.drawImage(art,0,800,768,512,-w*.06+w*.03*Math.sin(t*.32),0,w*1.12,horizon+1);
   const mx=w*.84,my=h*.14;nightDriveGlow(c,mx,my,u*.114,u*.114,'196,207,241',.38);
@@ -16636,37 +16798,23 @@ function filmMoon(c,w,h,t,s,art){
  }
  filmAsphalt(c,w,h,art,800,cam,mode);
  filmBeams(c,cam,mode);
- const index=side?0:wide?1:top?3:2,src=[3+768*(index%2),3+400*Math.floor(index/2),762,394];
- const W=top?cam.px*4.8:Math.min(w*(side?.81:wide?.48:.41),h*(side?1.43:wide?.86:.75))*(1+.035*Math.sin(.98*t));
- const H=W*[.303,.455,.64,.437][index],cy=top?h*.48:floor-H/2;
- const steer=cam.slip;
- if(!top){
-  nightDriveGlow(c,x,floor,W*.61,H*.22,'0,0,0',.96);
-  const fx=x+(side?.59:wide?.42:0)*W;
-  nightDriveGlow(c,fx,floor+h*.084,W*.72,h*.173,'255,214,167',.36);
-  filmMirror(c,art,src,x,floor,W,H,t,.16);
- }
- c.save();c.translate(x,cy);c.rotate(top?roll+steer:.009*Math.sin(1.72*t));
- if(top){
-  for(const k of [-1,1]){
-   const y=k*H*.32;nightDriveGlow(c,W*.78,y,W*.5,H*.76,'255,233,184',.54);
-   nightDriveGlow(c,-W*.49,y,W*.13,H*.13,'255,39,9',.76);
+ function driftTrail(k){
+  for(let i=0;i<26;i++){
+   const age=(t*.87+i/26+.23*k+1)%1;
+   const axle=cam.vehicle(-1.258,k*.83,.08);
+   const offset=k*.83+cam.slip*1.258+age*.94*Math.sin(i*4.1);
+   const p=cam.project(-1.258-age*cam.speed,offset,.08+age*(.72+.31*Math.sin(i*3)));
+   if(!p)continue;
+   const mix=Math.min(1,age*6),x=axle[0]+(p[0]-axle[0])*mix,y=axle[1]+(p[1]-axle[1])*mix;
+   const r=u*(.032+.2*age);
+   nightDriveGlow(c,x,y,r*1.2,r*.88,'175,188,206',Math.sin(age*Math.PI)**.7*(top?.12:.19));
   }
  }
- c.drawImage(art,...src,-W/2,-H/2,W,H);
- const hubs=side?[[.238,.733,.054,.182],[.832,.733,.052,.177]]:wide?[[.062,.644,.018,.131],[.375,.719,.043,.198]]:[];
- for(const hub of hubs)filmHub(c,art,src,W,H,hub,cam.travel/.355);
- if(!top)for(const pos of side?[.969]:wide?[.587,.942]:[.16,.84])
-  nightDriveGlow(c,(pos-.5)*W,H*(side?.06:wide?-.012:.066),W*.099,H*.16,'255,241,217',.85);
- c.restore();
- if(side||wide||top)for(const k of [-1,1])for(let i=0;i<16;i++){
-  const age=(t*.87+i/16+.23*k+1)%1;
-  const offset=k*.83+cam.slip*1.35+age*.68*Math.sin(i*4.1);
-  const p=cam.project(-1.35-age*cam.speed*.94,offset,.19+age*.55);
-  if(!p)continue;
-  const drift=top?0:u*age*.03;
-  nightDriveGlow(c,p[0],p[1]-drift,u*(.036+.156*age),u*(.026+.09*age),'175,188,206',Math.sin(age*Math.PI)*.13);
- }
+ driftTrail(1);
+ if(!side&&!wide&&!top)driftTrail(-1);
+ if(coupeSurface(c,art,cam,w,h,t,top)===false)moonDriftCar(c,moonDriftLayout(w,h,t),t);
+ // Far tyre smoke sits behind the body, near tyre smoke in front.
+ if(side||wide||top)driftTrail(-1);
 }
 // The rail follows the bend at a fixed distance from the lane centre.
 // Vertical posts and reflectors pass the camera at regular world intervals.
