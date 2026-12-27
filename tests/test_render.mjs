@@ -2933,7 +2933,14 @@ function originalChromeSpray(i,layer,t,l,band){
 }
 
 {
- const {santaBeatPose}=await import('../web/engine.js');
+ const {santaBeatPose,santaSleeve}=await import('../web/engine.js');
+ // Check the joints used by the current atlas in addition to legacy poses.
+ for(const side of [-1,1])for(let frame=1;frame<=960;frame++){
+  const now=santaSleeve(frame/30,side),prev=santaSleeve((frame-1)/30,side);
+  assert.deepEqual(now,santaSleeve(frame*2/60,side));
+  assert(now.bend>0&&now.bend<Math.PI);
+  for(const key of ['shoulder','bend','wrist'])assert(Math.abs(now[key]-prev[key])<.11);
+ }
  for(let frame=1;frame<=300;frame++){
   const pose=santaBeatPose(frame/30),prev=santaBeatPose((frame-1)/30);
   assert.deepEqual(pose,santaBeatPose(frame*2/60));
