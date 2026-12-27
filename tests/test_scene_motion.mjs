@@ -177,3 +177,43 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  assert.deepEqual(capture(1,true).map(p=>p.slice(0,2)),[[false,4]]);
  console.log('Neon Hex: articulated DJ, stationary mixer and custom cover PASS');
 }
+
+// Follow contact points over complete movement cycles, including seek seams.
+{
+ const {pigmentArm,balletArm,balletPose}=await import('../web/expansion_scenes.js');
+ const {audienceGesture,driftContact,coupeCamera,filmDriftShot}=await import('../web/engine.js');
+ const previous=new Map();
+ for(let n=0;n<=3600;n++){
+  const t=n/60,pose=balletPose(t);
+  for(const side of [-1,1]){
+   const hand=balletArm(pose,side),arm=pigmentArm(t,side);
+   assert(Math.abs(Math.hypot(hand.x-hand.ex,hand.y-hand.ey)-.147*.914)<1e-10);
+   assert(Math.abs(Math.hypot(hand.tx-hand.ex,hand.ty-hand.ey)-.193*.914)<1e-10);
+   assert(arm.ey<0&&arm.wristY>0,'painted sleeve must intersect water');
+   const last=previous.get(side);
+   if(last){
+    assert(Math.abs(last.contact-arm.contact)<.005,'water contact jumped');
+    assert(Math.hypot(last.tx-hand.tx,last.ty-hand.ty)<.012,'glitter origin jumped');
+   }
+   previous.set(side,{...hand,contact:arm.contact});
+   for(let i=0;i<20;i++){
+    const key=i*2+(side>0?1:0)+2,g=audienceGesture(i,side,t),prev=previous.get(key);
+    assert(g.bend<0,'crowd elbow flipped');
+    if(prev){
+     assert.equal(g.length,prev.length);
+     for(const name of ['upper','bend','wrist'])assert(Math.abs(g[name]-prev[name])<.065);
+    }
+    previous.set(key,g);
+   }
+  }
+ }
+ for(let n=0;n<522;n++){
+  const t=n/30,cam=coupeCamera(960,540,filmDriftShot(t),t);
+  for(const side of [-1,1]){
+   const [x,y]=cam.vehicle(-1.258,side*.83),[cx,cy]=driftContact(cam,side,0);
+   assert(Math.hypot(cx-x,cy-y)<1e-7,'skid mark detached from wheel');
+   assert.deepEqual(driftContact(cam,side,2),driftContact(coupeCamera(960,540,filmDriftShot(t),2*n/60),side,2));
+  }
+ }
+ console.log('Dancer fingertips, submerged wrists, 20 spectator gestures and 11 drift shots PASS');
+}

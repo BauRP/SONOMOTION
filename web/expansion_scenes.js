@@ -122,6 +122,26 @@ function movement(t,start,up,hold,down){
  const ease=x=>{const f=clamp(x);return f*f*f*(10+f*(-15+6*f));};
  return ease((t-start)/up)-ease((t-start-up-hold)/down);
 }
+// Angles in screen space, relative to the waist. Keep the submerged
+// wrist below the surface, even at maximum outward reach.
+export function pigmentArm(t,side,size=1){
+ const phase=((t%12.4)+12.4)%12.4,start=side<0?.75:5.5;
+ const sweep=movement(phase,start,1.62,.47,2.13);
+ const follow=movement(phase,start+.22,1.54,.54,2.29);
+ const a=.024*wind(t,5),bodyH=size*(1+.008*wind(t,2));
+ const dx=side*size*.63*.43,dy=bodyH*.635;
+ const sx=dx*Math.cos(a)+dy*Math.sin(a),sy=dx*Math.sin(a)-dy*Math.cos(a);
+ const upper=a+side*(-.028-.19*sweep+.036*Math.sin(t*1.47+side)+.025*wind(t,side));
+ const lower=upper+side*(.085-.19*follow+.049*Math.sin(t*1.46+side-.66));
+ // The painted sleeve is diagonal in the atlas. Its elbow centre is at
+ // 41% / 58% of the cell width, the cuff at 22% / 75%.
+ const length=bodyH*.751,elbowX=side*size*.63*.40*.337;
+ const ex=sx+elbowX*Math.cos(upper)-length*.47*Math.sin(upper);
+ const ey=sy+elbowX*Math.sin(upper)+length*.47*Math.cos(upper);
+ const off=side*size*.63*.40*(side<0?.193:.167);
+ const contact=ex+ey*Math.tan(lower)+off/Math.cos(lower);
+ return {side,sx,sy,upper,lower,ex,ey,elbowX,contact,wristY:ey+off*Math.sin(lower)+length*.518*Math.cos(lower)};
+}
 export function balletPose(t){
  const phase=(t+.98)%8.6;
  const phrase=delay=>movement(phase,.28+delay,1.39,.54,1.53)
@@ -138,12 +158,21 @@ export function balletPose(t){
  const torso=.059+.166*prepare+.018*breath;
  const lift=1.064+.334*extension+.018*breath;
  const kneeBend=.095+.164*(1-follow);
- const reach=-1.79-.49*phrase(-.11)-.04*breath;
- const back=1.24+.412*phrase(.08)+.027*Math.sin(t*1.29);
+ const reach=-1.85-.385*phrase(-.11)-.04*breath;
+ const back=1.23+.341*phrase(.08)+.027*Math.sin(t*1.29);
  return {hipX,hipY,thigh,shin,torso,lift,shinLift:lift-kneeBend,reach,back,
   frontElbow:reach-.154-.215*(1-follow),backElbow:back-.142-.194*(1-prepare),
   head:-.034-.105*phrase(-.24)+.026*Math.sin(1.48*t),
   cloth:phrase(.31),extension};
+}
+// Use the same two rigid segments for drawing the arm and for particles
+// emitted in the past. The origin remains valid after a seek.
+export function balletArm(p,side){
+ const a=side>0?p.reach:p.back,b=side>0?p.frontElbow:p.backElbow;
+ const x=p.hipX+.207*Math.sin(p.torso)+side*.068*Math.cos(p.torso);
+ const y=p.hipY-.207*Math.cos(p.torso)+.028+side*.068*Math.sin(p.torso)*.55;
+ const ex=x-.147*.914*Math.sin(a),ey=y+.147*.914*Math.cos(a);
+ return {a,b,x,y,ex,ey,tx:ex-.193*.914*Math.sin(b),ty:ey+.193*.914*Math.cos(b)};
 }
 export function createExpansionRenderers({styledCaption}={}){
  return Object.fromEntries(EXPANSION_SCENES.map(e=>[e.scene,(c,w,h,s,t,m,im)=>{
@@ -200,7 +229,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   break;}
  case 'neonWanderer':{
-  const cx=w*.5,r=Math.min(w*.485,h*.572),cy=h*(narrow?.464:.483),ground=cy+.596*r;
+  const cx=w*.5,r=Math.min(w*.485,h*.52),cy=h*(narrow?.464:.511),ground=cy+.615*r;
   const shore=ground/h;
   D('facade',0,w*.008,ground,w*.29,ground,0,.96,.05,1,false,true);
   D('facade',1,w*.992,ground,w*.29,ground,0,.96,.95,1,false,true);
@@ -218,12 +247,19 @@ export function createExpansionRenderers({styledCaption}={}){
   c.beginPath();c.rect(0,0,w,ground);c.clip();
   const pulse=.52*bass+.31*beat+.17*mid;
   const size=r*(2.05+.017*pulse);
-  D('gate',0,cx,cy,size,size,0,.3+.32*pulse,.5,.5,false,true);
+  D('gate',0,cx,cy,size,size,0,.21+.29*pulse,.5,.5,false,true);
   const neon=c.createLinearGradient(cx-r,cy,cx+r,cy);
   for(const [at,color] of [[0,'#00dfff'],[.39,'#568aff'],[.61,'#dc6aff'],[1,'#ff15c2']])neon.addColorStop(at,color);
-  for(const [radius,thickness,alpha] of [[.95,.042,.21],[.95,.009,.96],[.893,.004,.85],[.992,.002,.8]])
+  c.save();c.globalCompositeOperation='screen';
+  for(const [radius,thickness,alpha] of [[.95,.129,.11],[.95,.071,.21],[.95,.029,.57],[.95,.012,.98],[.893,.004,.85],[.992,.002,.8]])
    ring(c,cx,cy,r*radius,neon,r*thickness,alpha);
-  ring(c,cx,cy,r*.95,'#fff5ff',r*.003,.5+.49*pulse);
+  ring(c,cx,cy,r*.95,'#fff5ff',r*.005,.56+.43*pulse);
+  // Keep bright segments attached to the rim as they pass each lamp.
+  for(let i=0;i<16;i++){
+   const a=i*TAU/16+t*.19,v=L[4*i];
+   ring(c,cx,cy,r*.95,'#fffaff',r*.013,.44+.54*v,a,a+.046+.125*v);
+  }
+  c.restore();
   for(const side of [-1,1]){
    const color=side<0?'#009cff':'#ff00bc';
    glow(c,cx+side*r*.88,cy,r*.48,color,.31+.5*(side<0?bass:high));
@@ -236,15 +272,15 @@ export function createExpansionRenderers({styledCaption}={}){
    const f=a+t*.137;
    glow(c,cx+dist*Math.cos(f),cy+dist*Math.sin(f),r*(.024+.072*level),Math.cos(f)<0?'#19ccff':'#ff40d1',.19+.57*level);
   }
-  const base=cy+r*.139;
+  const base=cy+r*.123;
   for(let i=0;i<32;i++){
    const p=i/31,x=cx+(p-.5)*1.79*r;
    const level=.68*Math.max(L[2*i],L[2*i+1])+.16*(L[2*i]+L[2*i+1]);
-   const ht=r*(.012+level*(.12+.54*Math.sin(PI*p))*(.19+.91*seed(i+32)));
+   const ht=r*(.012+level*(.155+.57*Math.sin(PI*p)**2)*(.23+.87*seed(i+32)));
    const col=p<.5?'#00bfff':'#ff33d9';
    glow(c,x,base-ht*.32,r*.135,col,.34*level);
    D('tubes',Math.round(p*9),x,base,r*.053,ht,0,.56+.44*level,.5,1,false,true);
-   tube(c,x,base,ht,r*.014,col,.67+.33*level);
+   tube(c,x,base,ht,r*.016,col,.67+.33*level);
   }
   c.restore();
   // Foreground masonry obscures the rim but leaves the moving signs free.
@@ -256,7 +292,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   // Reflected feet of the gate scatter over the wet paving stones.
   for(const side of [-1,1]){
-   const x=cx+side*r*.707,col=side<0?'#00abff':'#ff00c8';
+   const x=cx+side*r*Math.sqrt(.95**2-.615**2),col=side<0?'#00abff':'#ff00c8';
    glow(c,x,ground,r*.36,col,.48+pulse*.4);
    for(let j=0;j<48;j++){
     const f=j/48;
@@ -274,10 +310,12 @@ export function createExpansionRenderers({styledCaption}={}){
   // The collar follows the gaze after the neck has begun the turn.
   const follow=movement(clock,.67,.93,.99,.86)-movement(clock,4.29,.81,.48,1.08);
   D('coat',0,cx,h+height*.04,width,height,.028*follow,1,.5,1,false,true);
-  const turn=smooth(.45,.86,Math.abs(yaw))*(1-up);
+  const turn=smooth(.35,.92,Math.abs(yaw))*(1-up);
   const hx=cx+width*(.025*yaw+.024*follow),hy=neck+width*(.015*breath-.025*up);
-  const head=(idx,a)=>D('looks',idx,hx,hy,width*.406,width*.433,.077*yaw-.06*up,a,.5,.89,false,true);
-  if(turn<1&&up<1)head(0,1);
+  // Turn the neck continuously while changing the view. Attenuate
+  // the outgoing silhouette so there is no fully opaque second ear.
+  const head=(idx,a)=>D('looks',idx,hx,hy,width*(.406-.024*Math.abs(yaw)),width*(.433-.019*up),.094*yaw-.06*up,a,.5,.89,false,true);
+  if(turn<1&&up<1)head(0,1-Math.max(turn,up)**3);
   if(turn>0)head(yaw<0?1:2,turn);
   if(up>0)head(3,up);
   for(const side of [-1,1])glow(c,cx+side*width*.345,h-height*.624,width*.22,side<0?'#1465ee':'#d40fa4',.38+.21*mid);
@@ -625,27 +663,33 @@ export function createExpansionRenderers({styledCaption}={}){
     c.drawImage(floor,0,f*ih,iw,ih/25,dx-u*.02,waist+f*(h-waist),w+u*.04,dy+.8);
    }
   }
-  c.save();c.beginPath();c.rect(0,0,w,waist+1);c.clip();
-  c.translate(x,waist);c.rotate(sway);
-  const shoulder=bodyW*.43,armW=bodyW*.40,armH=bodyH*.751;
-  const angle=(side,time)=>{
-   const reach=movement(((time+12.4)%12.4+12.4)%12.4,side<0?.75:5.5,1.62,.47,2.13);
-   return side*(-.028-.196*reach+.042*Math.sin(time*1.47+side)+.025*wind(time,side));
+  const armW=bodyW*.40,armH=bodyH*.751,atlas=A('atlas');
+  const rig=side=>pigmentArm(t,side,size);
+  const arms=[rig(-1),rig(1)];
+  const figure=()=>{
+   c.save();c.translate(x,waist);
+   if(atlas)for(const p of arms){
+    const [a,b,sw,sh]=srcRect(id,'atlas',p.side<0?1:2,atlas);
+    const left=-armW*(p.side<0?.75:.25);
+    c.save();c.translate(p.sx,p.sy);c.rotate(p.upper);
+    c.drawImage(atlas,a,b,sw,sh*.507,left,-armH*.012,armW,armH*.507);
+    c.translate(p.elbowX,armH*.47);c.rotate(p.lower-p.upper);
+    c.drawImage(atlas,a,b+sh*.46,sw,sh*.54,left-p.elbowX,-armH*.022,armW,armH*.54);
+    c.restore();
+   }
+   D('torso',0,0,0,bodyW,bodyH,sway,1,.5,1,false,true);c.restore();
   };
-  for(const side of [-1,1]){
-   D('atlas',side<0?1:2,side*shoulder,-bodyH*.635,armW,armH,angle(side,t),1,side<0?.75:.25,.012,false,true);
+  c.save();c.beginPath();c.rect(0,0,w,waist);c.clip();figure();c.restore();
+  // Reflect the same pose at the surface. Refraction grows with depth.
+  const depth=Math.min(h-waist,size*.36);
+  for(let i=0;i<16;i++){
+   const f=i/16,dy=f*depth,drift=f*u*(.023*Math.sin(27*f-2.6*t)+.009*Math.sin(52*f+t*1.8));
+   c.save();c.beginPath();c.rect(0,waist+dy,w,depth/16+.3);c.clip();
+   c.translate(drift,waist);c.scale(1,-.36);c.translate(0,-waist);
+   c.globalAlpha=.68*(1-f)**1.35;figure();c.restore();
   }
-  D('torso',0,0,0,bodyW,bodyH,0,1,.5,1,false,true);c.restore();
-  spriteReflection(c,im,id,'torso',0,x,waist,bodyW,bodyH,-sway,.57);
   for(const side of [-1,1]){
-   // Intersect the moving forearm axis with the water in world coordinates.
-   // Re-evaluate the shoulder at emission time so the ripple stays behind.
-   const contact=time=>{
-    const a=.024*wind(time,5),dy=size*(1+.008*wind(time,2))*.635;
-    const sx=side*shoulder*Math.cos(a)+dy*Math.sin(a);
-    const sy=side*shoulder*Math.sin(a)-dy*Math.cos(a);
-    return x+sx+sy*Math.tan(a+angle(side,time));
-   };
+   const contact=time=>x+pigmentArm(time,side,size).contact;
    glow(c,contact(t),waist,u*.073,side<0?'#50faff':'#ff498d',.52);
    for(let j=0;j<4;j++){
     const f=frac(t*.581+j/4+(side<0?.137:0)),then=t-f/.581,px=contact(then);
@@ -655,8 +699,10 @@ export function createExpansionRenderers({styledCaption}={}){
     c.beginPath();c.ellipse(px,waist+u*.009,u*(.016+.205*f),u*(.004+.045*f),0,0,TAU);c.stroke();c.restore();
    }
    for(let j=0;j<17;j++){
-    const f=frac(t*1.77+seed(j+11)),px=contact(t-f/1.77)+u*(seed(j+41)-.5)*.16*f;
-    ellipse(c,px,waist-u*(.061+.064*bass)*4*f*(1-f)*seed(j+17),u*.0031,u*.005,colors[j%4],1-f);
+    const f=frac(t*1.77+seed(j+11)),at=t-f/1.77,origin=contact(at);
+    const speed=(origin-contact(at-.06))/size;
+    const px=origin+size*speed*4*f+u*(seed(j+41)-.5)*.16*f;
+    ellipse(c,px,waist-u*(.017+Math.min(.118,Math.abs(speed)*6))*4*f*(1-f)*seed(j+17),u*.0031,u*.005,colors[j%4],1-f);
    }
   }
   for(let i=0;i<49;i++){
@@ -664,20 +710,20 @@ export function createExpansionRenderers({styledCaption}={}){
    const py=waist+u*(.005+.029*seed(i+18)+.008*wind(t*3,i));
    ellipse(c,px,py,u*(.005+.032*seed(i)),u*.0019,i%3?'#c9faff':'#ffb04c',.23+.6*seed(i+53));
   }
-  const base=waist-.127*size;
+  const base=waist-.164*size;
   for(let i=0;i<41;i++){
    const f=i/40,px=w*(.089+f*.825),lv=Math.max(...L.slice(Math.floor(i*64/41),Math.floor((i+1)*64/41)));
-   const height=u*(.012+lv*(.046+.227*seed(i+41)**2)*(.23+.77*Math.sin(PI*f)));
+   const height=u*(.009+lv*(.057+.268*seed(i+41)**2)*(.23+.77*Math.sin(PI*f)));
    const bw=w*.0234;
    glow(c,px,base,bw*2.23,colors[i%4],.095+.27*lv);
    D('brush',i%10,px,base,bw*.85,height,0,.45,.5,1,false,true);
-   tube(c,px,base,height,bw*.235,'#fff9e8',.6+.4*lv);
+   tube(c,px,base,height,bw*.279,'#fff9e8',.6+.4*lv);
 
 
    const p=frac(seed(i+17)+t*(.37+.21*seed(i)));
    ellipse(c,px+u*.036*Math.sin(i+p*4),base-height-p*u*.15,u*.003,u*(.003+.006*seed(i+1)),colors[i%4],(1-p)*lv);
-   reflectedLight(c,px,waist+(waist-base)*.24,height*.48,bw*.45,t,colors[i%4],.94,'lake',u);
-   reflectedLight(c,px,waist+(waist-base)*.24,height*.38,bw*.21,t,'#fff7ed',.7,'lake',u);
+   reflectedLight(c,px,waist+(waist-base)*.36,height*.48,bw*.45,t,colors[i%4],.94,'lake',u);
+   reflectedLight(c,px,waist+(waist-base)*.36,height*.38,bw*.21,t,'#fff7ed',.7,'lake',u);
 
 
 
@@ -1050,7 +1096,7 @@ export function createExpansionRenderers({styledCaption}={}){
  case 'balletLight':{
   const z=Math.min(h*1.03,w*.98),x=w*.54,y=h*.53+z*.44;
   const pose=balletPose(t),hx=x+z*pose.hipX,hip=y+z*pose.hipY;
-  const {torso,lift,reach,back}=pose,sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
+  const {torso,lift}=pose,sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
   const limb=(i,x,y,len,width,a)=>{
    D('rig',i,x,y,z*width,z*len,a,1,.5,.04,true,true);
@@ -1064,7 +1110,11 @@ export function createExpansionRenderers({styledCaption}={}){
   if(silk)for(let j=0;j<2;j++){
    const [a,b,sw,sh]=srcRect(id,'atlas',j,silk),len=z*(j?.65:.82),N=32,step=len/N;
    c.save();c.translate(hx,hip);c.scale(j?1:-1,1);
-   const arc=f=>z*((.191-.079*pose.cloth)*Math.sin(f*2.35)+f*(.076*Math.sin(f*7-t*1.7+j*3)-.183*j)+.021*f*Math.sin(13*f-2.3*t+j));
+   const arc=f=>{
+    const lag=balletPose(t-f*.88);
+    const sag=.202-(j?.105:.061)*lag.cloth;
+    return z*(lag.hipY-pose.hipY+sag*Math.sin(f*2.48)+f*(.064*Math.sin(f*7-t*1.7+j*3)-.159*j)+.016*f*Math.sin(13*f-2.3*t+j));
+   };
    for(let i=0;i<N;i++){
     const f=i/N,d=arc(f),slope=(arc((i+1)/N)-d)/step;
     c.save();c.transform(1,slope,0,1,f*len,d);
@@ -1074,16 +1124,14 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   const knee=limb(8,hx,hip,.266,.084,lift);
   limb(9,...knee,.315,.057,pose.shinLift);
-  const arm=(side,i,a,b)=>{
-   const elbow=limb(i,sx+side*.068*z,sy+.028*z,.147,.042,a);
-   limb(i+1,...elbow,.193,.034,b);
-  };
-  arm(1,2,reach,pose.frontElbow);
-  arm(-1,4,back,pose.backElbow);
-
+  for(const side of [-1,1]){
+   const hand=balletArm(pose,side),i=side>0?2:4;
+   limb(i,x+z*hand.x,y+z*hand.y,.147,.043,hand.a);
+   limb(i+1,x+z*hand.ex,y+z*hand.ey,.193,.035,hand.b);
+  }
   D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
   D('rig',0,sx,sy+.041*z,z*.119,z*.159,pose.head,1,.5,.96,true);
-  c.save();c.translate(hx,hip);c.rotate(.046+.094*pose.cloth);
+  c.save();c.translate(hx,hip);c.rotate(.035+.171*pose.cloth);
   softWarp(c,im,id,'skirt',0,-z*.067,z*.083,z*.537,z*.299,t,z*.033,2,1);
   c.restore();
   c.save();c.globalCompositeOperation='lighter';
@@ -1092,16 +1140,27 @@ export function createExpansionRenderers({styledCaption}={}){
    const px=hx+side*z*(.15+.62*f)*(.63+.45*seed(i+4)),py=hip+z*(.15+f*(.37-seed(i+7))-.22*Math.sin(f*PI));
    D('fx',i%12,px,py,z*.039,z*.032,side*f*2,Math.sin(PI*f)*(.36+.39*high));
   }
-  for(let i=0;i<240;i++){
-   const f=frac(.26*t+seed(i+67)),a=seed(i+122);
-   c.globalAlpha=Math.sin(f*PI)*(.36+high*.56);
-   c.fillStyle='#fff7eb';c.beginPath();
-   c.arc(hx+(i%2?1:-1)*z*(.19+f*.57)*(.82+.36*a),hip+z*(.15-.72*f*f*seed(i+3)+.19*f*wind(t,i)),z*(.0006+.0019*a),0,TAU);c.fill();
+  // Glitter leaves the fingertips tangentially and settles under gravity.
+  for(let j=0;j<26;j++){
+   const f=frac(t*.94+j/26),age=f/.94;
+   const past=balletPose(t-age),before=balletPose(t-age-.04);
+   for(const side of [-1,1]){
+    const hand=balletArm(past,side),prev=balletArm(before,side);
+    const vx=(hand.tx-prev.tx)*11,vy=(hand.ty-prev.ty)*11;
+    for(let q=0;q<3;q++){
+     const k=j*6+q*2+(side+1)/2;
+     const px=x+z*(hand.tx+age*(vx+side*(.025+.154*seed(k+31))));
+     const py=y+z*(hand.ty+age*(vy-.21*seed(k+16)+age*.301));
+     const r=z*(.00075+.002*seed(k+712)),alpha=(1-f)**1.6*(.54+.4*seed(k));
+     ellipse(c,px,py,r,r,'#fff6e7',alpha);
+     if(q===0)glow(c,px,py,r*4,'#ffeacb',alpha*.49);
+    }
+   }
   }
   c.globalAlpha=1;
-  const base=h*.53+z*.29;
+  const base=h*.53+z*.316;
   L.forEach((v,i)=>{
-   const f=i/63,px=w*(.04+.92*f),len=z*(.003+v*(.04+.125*Math.sin(PI*f)**2)),r=Math.min(z*.005,w*.005);
+   const f=i/63,px=w*(.04+.92*f),len=z*(.003+v*(.032+.093*Math.sin(PI*f)**2)),r=Math.min(z*.005,w*.005);
    glow(c,px,base-len*.36,r*(3+4*v),'#ffeadfa0',.46+v*.5);
    tube(c,px,base,len,r*1.07,'#ffe8d4',.75+.25*v);
 
