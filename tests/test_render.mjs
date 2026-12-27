@@ -2309,6 +2309,18 @@ function originalChromeSpray(i,layer,t,l,band){
  for(const [x,y,w,h] of Object.values(CHROME_DJ_ART))assert(x>=0&&y>=0&&x+w<=959&&y+h<=540);
  for(const side of [-1,1]){const anchor=chromeDjHandAnchor(l,p,side);assert(Number.isFinite(anchor.x)&&Number.isFinite(anchor.y));const spark=chromeDjHandSpark(l,p,side,8,1,q);assert(spark.alpha>=0&&spark.alpha<=1);assert.deepEqual(spark,chromeDjHandSpark(l,p,side,8,1,q));assert(chromeDjHandSpark(l,p,side,8,1,a).alpha>spark.alpha);}
  for(let i=0;i<64;i++){const a=emptySignal();a.bands[i]=1;const r=chromeDjSpectrum(a,2);assert.equal(r.length,64);assert.equal(r.filter(x=>x.v>0).length,1);assert.equal(r[i].v,1);assert(r[i].height>r[(i+1)%64].height);}
+ // Two full gesture cycles, including both directions through each elbow bend.
+ for(const side of [-1,1]){
+  let last;
+  for(let frame=0;frame<=456;frame++){
+   const time=frame/30,arm=side<0?'left':'right',pose=chromeDjPose(time,q);
+   assert.deepEqual(pose[arm],chromeDjPose(frame*2/60,a)[arm]);
+   assert.equal(pose.nod,chromeDjPose(time,a).nod);
+   const {wrist}=chromeDjArmPoints(147*side,220,pose[arm]);
+   if(last)assert(Math.hypot(wrist.x-last.x,wrist.y-last.y)<30,'DJ wrist discontinuity at '+time);
+   last=wrist;
+  }
+ }
  console.log('Night DJ: 64 bands, deterministic pose, audio lighting and safe cover PASS');
 }
 

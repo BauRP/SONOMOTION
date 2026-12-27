@@ -9303,9 +9303,19 @@ function christmasFlake(c,soft){
 let christmasPersonSurface=null,christmasPersonLight=null,christmasPersonKey=null;
 function christmas(c,w,h,s,t,m,images){const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
  withChristmasSnow(w,h,t,snow=>{const pad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;for(const p of snow)if(p.depth<.65&&christmasSnowVisible(p,w,h,pad)){c.globalAlpha=p.alpha*p.twinkle;circle(c,p.x,p.y,p.r,'#e2efff');}c.globalAlpha=1;
+ c.save();
+ const snowLine=l.ground+l.u*.012;
+ c.translate(0,snowLine);c.scale(1,.63);c.translate(0,-snowLine);
  christmasBarInk(c,w,h,s);
+ visitChristmasBars(w,h,s,(x,y,height,lean)=>{
+  const intensity=clamp(height/(l.u*.15));
+  if(intensity<.06)return;
+  nightDriveGlow(c,x,y,l.u*.028,l.u*.014,'174,212,255',.52*intensity);
+  circle(c,x+lean,y-height,l.u*.0032,'rgba(255,255,255,'+intensity+')');
+ });c.restore();
  christmasText(c,w,h,l,m,s,t);
- const pw=Math.ceil(w),ph=Math.ceil(h),key=pw+'x'+ph+':'+w+':'+h+':'+rasterSourceId(valid);if(christmasPersonKey!==key){christmasPersonSurface=glitchSurface(c,christmasPersonSurface,pw,ph);const g=christmasPersonSurface.getContext('2d');g.save();try{g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);const r=christmasArtLayout(w,h).santa;if(!christmasSprite(g,valid,'santa',r.x,r.y,r.w,r.h))christmasPerson(g,l);}finally{g.restore();}christmasPersonLight=glitchSurface(c,christmasPersonLight,pw,ph);const lg=christmasPersonLight.getContext('2d');lg.save();try{lg.setTransform(pw/w,0,0,ph/h,0,0);lg.clearRect(0,0,w,h);const r=l.personScale;lg.fillStyle=radial(lg,l.personX-r*.37,l.personBase-r*.80,r*.80,'#ec8a35');lg.fillRect(l.personX-r,l.personBase-r*1.2,r*2,r*1.3);lg.globalCompositeOperation='destination-in';lg.drawImage(christmasPersonSurface,0,0,w,h);}finally{lg.restore();}christmasPersonKey=key;}c.drawImage(christmasPersonSurface,0,0,w,h);c.save();c.globalCompositeOperation='screen';c.globalAlpha=christmasLighting(s).rim;c.drawImage(christmasPersonLight,0,0,w,h);c.restore();
+ const pw=Math.ceil(w),ph=Math.ceil(h),key=pw+'x'+ph+':'+w+':'+h+':'+rasterSourceId(valid);if(christmasPersonKey!==key){christmasPersonSurface=glitchSurface(c,christmasPersonSurface,pw,ph);const g=christmasPersonSurface.getContext('2d');g.save();try{g.setTransform(pw/w,0,0,ph/h,0,0);g.clearRect(0,0,w,h);const r=christmasArtLayout(w,h).santa;if(!christmasSprite(g,valid,'santa',r.x,r.y,r.w,r.h))christmasPerson(g,l);}finally{g.restore();}christmasPersonLight=glitchSurface(c,christmasPersonLight,pw,ph);const lg=christmasPersonLight.getContext('2d');lg.save();try{lg.setTransform(pw/w,0,0,ph/h,0,0);lg.clearRect(0,0,w,h);const r=l.personScale;lg.fillStyle=radial(lg,l.personX-r*.37,l.personBase-r*.80,r*.80,'#ec8a35');lg.fillRect(l.personX-r,l.personBase-r*1.2,r*2,r*1.3);lg.globalCompositeOperation='destination-in';lg.drawImage(christmasPersonSurface,0,0,w,h);}finally{lg.restore();}christmasPersonKey=key;}c.save();c.translate(w*.5,h);c.rotate(.011*Math.sin(t*.83));c.scale(1,1+.006*Math.sin(t*1.45));c.translate(-w*.5,-h);c.drawImage(christmasPersonSurface,0,0,w,h);c.save();c.globalCompositeOperation='screen';c.globalAlpha=christmasLighting(s).rim;c.drawImage(christmasPersonLight,0,0,w,h);c.restore();
+ c.restore();
  const frontPad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;
  for(const p of snow)if(p.depth>=.65&&christmasSnowVisible(p,w,h,frontPad)){c.save();c.globalAlpha=p.alpha*p.twinkle;const r=p.r*(p.depth>.94?3.4:2.0);c.drawImage(christmasFlake(c,p.depth>.94),p.x-r,p.y-r,r*2,r*2);if(p.depth>.72&&p.depth<.94){c.globalAlpha*=.45;opticalLine(c,p.x-Math.sin(p.angle)*p.tail,p.y-Math.cos(p.angle)*p.tail,p.x,p.y,'#e7effe',Math.max(.5,p.r*.62));}c.restore();}
  });
@@ -10109,7 +10119,21 @@ function darkWatersCaption(c,m,k,b,small,s){
 function darkWaters(c,w,h,s,t,m,images){
  const l=darkWatersLayout(w,h);darkWatersDrawSky(c,w,h,images?.['dark-sky.jpg']);darkWatersWater(c,w,h,t);
  darkWatersFog(c,w,h,t);
- visitDarkWatersBars(w,h,s,(x,y,height,width)=>{if(height<=0)return;c.fillStyle=grad(c,0,y-height,0,y,[[0,'#b1daefb3'],[.30,'#89bad895'],[.76,'#729eba58'],[1,'#557e970d']]);c.fillRect(x-width/2,y-height,width,height);});
+ // Reflected slivers shear together along the same moving wavefront.
+ c.save();c.globalCompositeOperation='screen';
+ visitDarkWatersBars(w,h,s,(x,y,height,width,i)=>{
+  if(height<.3)return;
+  const top=y-height,energy=clamp(height/(h*.05));
+  c.fillStyle=grad(c,0,top,0,y,[[0,'#c4e5ffad'],[.6,'#9bcfff69'],[1,'#87cdf526']]);
+  c.fillRect(x-width/2,top,width,height);
+  nightDriveGlow(c,x,top,width*5,width*3,'187,223,255',energy*.44);
+  for(let row=0;row<9;row++){
+   const f=(row+.5)/9,dy=f*height*1.4,phase=dy*58/h+x*11/w+t*2;
+   const dx=Math.sin(phase)*width*(1+4*f),span=width*(1+f*5)*(.65+.35*Math.cos(phase*3+i));
+   c.fillStyle='rgba(168,218,255,'+(.44*energy*(1-f))+')';
+   c.fillRect(x+dx-span/2,h*.479+dy,span,Math.max(.55,width*.71));
+  }
+ });c.restore();
  darkWatersBoat(c,w,h,t,images?.['dark-boat.webp']);
  darkWatersCaption(c,m,'subtitle',l.subtitle,true,s);darkWatersCaption(c,m,'title',l.title,false,s);
 }
@@ -10491,6 +10515,13 @@ function silverOrbitBloom(c,l,bars,near){
 export function silverOrbitCover(img){return img.cover||img['silver-orbit-cover.webp']||null;}
 function silverOrbit(c,w,h,s,t,m,img){
  const l=silverOrbitLayout(w,h),cover=silverOrbitCover(img)||silverOrbitDefault(c),back=img.background||cover,bars=silverOrbitBars(w,h,s);
+ // Narrow silver reeds with a rotating pool of light on the active frequencies.
+ for(const b of bars){
+  const focus=(.5+.5*Math.cos(b.index*TAU/32-t*1.65))**7;
+  b.width*=.78;
+  b.height=Math.min(b.y-h*.23,Math.max(b.width*.94,b.height*(.32+.52*b.v+2.15*focus)));
+  b.power=clamp(b.power*(1+focus));
+ }
  silverOrbitBackground(c,w,h,l,back);silverOrbitReflection(c,l,cover);silverOrbitSpectrumReflection(c,l,bars);silverOrbitDisc(c,l);
  silverOrbitBloom(c,l,bars,false);for(const b of bars.filter(b=>!b.near).sort((a,b)=>a.depth-b.depth))silverOrbitCapsule(c,b,l);
  const b=l.cover;silverOrbitPhoto(c,cover,b.x,b.y,b.w,b.h);
@@ -10506,7 +10537,7 @@ function silverOrbit(c,w,h,s,t,m,img){
 
 /* Original articulated 2.5D DJ, separate optical and spectral layers. */
 export function chromeDjLayout(w,h){
- const compact=w/h<1.4,u=Math.min(w,h),scale=Math.min(h/608,w/(compact?940:1080)),cx=w*.5,floor=h*(compact?.88:.905);
+ const compact=w/h<1.4,u=Math.min(w,h),scale=Math.min(h/647,w/(compact?940:1080)),cx=w*.5,floor=h*(compact?.88:.905);
  return {w,h,u,scale,cx,floor};
 }
 // Original generated transparent atlas. Coordinates are pixel-verified after
@@ -10516,15 +10547,23 @@ function chromeDjSprite(c,img,key,x,y,w,h){
  c.drawImage(img,...CHROME_DJ_ART[key],x,y,w,h);
 }
 function chromeDjSpriteArm(c,img,side,a,front=false){
- c.save();c.translate(side*147,220);c.scale(side,1);c.rotate(-a.upper*side);
- if(!front){chromeDjSprite(c,img,'upper',-40,-21,80,188);c.restore();return;}
- c.translate(0,155);c.rotate(-a.lower*side);chromeDjSprite(c,img,'fore',-33,-14,66,160);
- c.translate(0,135);c.rotate(-a.hand*side);chromeDjSprite(c,img,'glove',-23,-10,46,77);c.restore();
+ c.save();c.translate(side*147,220);c.scale(side,1);
+ if(!front){
+  // The rounded sleeve cap remains on the torso as the upper arm turns.
+  c.save();c.beginPath();c.arc(-5,4,39,0,TAU);c.clip();
+  chromeDjSprite(c,img,'upper',-53,-36,96,210);c.restore();
+ }
+ c.rotate(-a.upper*side);
+ if(!front){chromeDjSprite(c,img,'upper',-42,-35,84,208);c.restore();return;}
+ c.translate(0,155);c.rotate(-a.lower*side);chromeDjSprite(c,img,'fore',-35,-24,70,177);
+ c.translate(0,135);c.rotate(-a.hand*side);chromeDjSprite(c,img,'glove',-25,-10,50,79);c.restore();
 }
 function chromeDjSpriteBody(c,img,pose){
  c.save();c.translate(pose.sway,pose.nod);c.rotate(pose.turn*.19);
+ // Hinge at the collar. The overlapping strip stays inside the dark headphones.
+ c.drawImage(img,41,190,310,349,-160,180,320,375);
+ c.save();c.translate(0,185);c.rotate(pose.turn*.55);c.drawImage(img,41,2,310,197,-160,-204,320,208);c.restore();
  chromeDjSpriteArm(c,img,-1,pose.left);chromeDjSpriteArm(c,img,1,pose.right);
- chromeDjSprite(c,img,'body',-170,-20,340,568);
  chromeDjSpriteArm(c,img,-1,pose.left,true);chromeDjSpriteArm(c,img,1,pose.right,true);
  c.restore();
 }
@@ -10565,12 +10604,20 @@ export function chromeDjPose(t,s){
  const beat=clamp(s.beat||0),bass=clamp(s.bass||0),onset=clamp(s.onset||0),phase=(t/7.6)%1;
  const pulse=(center,width)=>{const d=Math.abs(phase-center),q=Math.min(d,1-d)/width;return q>=1?0:Math.pow(Math.cos(q*Math.PI/2),2);};
  const raise=pulse(.03,.18),spread=pulse(.46,.15),bend=pulse(.77,.12),mix=(a,b,k)=>a+(b-a)*k;
- const sway=Math.sin(t*1.54)*4+Math.sin(t*.76)*3,nod=Math.sin(t*3.8)*2+beat*3;
+ const sway=Math.sin(t*1.54)*4+Math.sin(t*.76)*3,nod=Math.sin(t*3.8)*2+Math.sin(t*2.37)*3;
  // The deck is at y=548; fingertips end near y=542 during the resting gesture.
  const restY=493-nod,restX=112,restMotion=Math.sin(t*3.2)*6;
- const lx=mix(mix(-restX-restMotion,-343,raise),-393,spread),ly=mix(mix(restY,25,raise),219,spread);
- const rx=mix(mix(restX-restMotion,395,spread),240,bend),ry=mix(mix(restY,233,spread),345,bend);
- const left=chromeDjReach(-1,lx,ly,mix(0,-2.4,raise)-spread*.9),right=chromeDjReach(1,rx,ry,spread*1.05+bend*.38);
+ // Blend joint angles through the lift. A linear wrist path can cross the
+ // shoulder and cause an instantaneous elbow flip when the arm unfolds.
+ const gesture=side=>{
+  const rest=chromeDjReach(side,side*restX-restMotion,restY);
+  const up=side<0?raise:0,reach=side>0?bend:0;
+  const upper=mix(mix(mix(rest.upper,-1.84,up),side*1.09,spread),.97,reach);
+  const lower=mix(mix(mix(rest.lower,-1.04,up),side*1.07,spread),-.79,reach);
+  const wrist=mix(mix(mix(0,-2.91,up),side*1.83,spread),.38,reach);
+  return {upper,lower,hand:wrist-upper-lower};
+ };
+ const left=gesture(-1),right=gesture(1);
  return {sway,nod,turn:Math.sin(t*1.07)*.115,light:clamp(.055+.22*bass+.20*beat+.66*onset),left,right,lift:beat*3};
 }
 export function chromeDjSpectrum(s,t){
@@ -10747,6 +10794,22 @@ function chromeDj(c,w,h,s,t,m,img={}){
  const horizon=h*.49;c.fillStyle=grad(c,0,horizon-h*.11,0,horizon+h*.105,[[0,'#f5153300'],[.31,'rgba(240,0,54,'+(.08+.40*pose.light)+')'],[.49,'rgba(255,19,57,'+(.39+.50*pose.light)+')'],[.53,'rgba(255,44,65,'+(.50+.40*pose.light)+')'],[.69,'#f6175d42'],[1,'#d1154300']]);c.fillRect(0,horizon-h*.12,w,h*.215);
  c.save();c.globalCompositeOperation='screen';const flare=c.createRadialGradient(cx,h*.31,0,cx,h*.31,h*.61);flare.addColorStop(0,'rgba(255,25,22,'+(.045+.82*pose.light)+')');flare.addColorStop(.28,'rgba(255,9,42,'+(.025+.53*pose.light)+')');flare.addColorStop(1,'#ff124300');c.fillStyle=flare;c.fillRect(...chromeDjFlareRect(c,w,h,cx));c.restore();
  chromeDjParticles(c,l,s,t,true);
+ // A stereo fan of luminous grains rises from the two platters.
+ c.save();c.globalCompositeOperation='screen';
+ const spray=chromeDjSpectrum(s,t);
+ for(let k=0;k<3;k++){
+  c.beginPath();
+  for(const p of spray){
+   const side=p.i<32?-1:1,reach=Math.abs(2*p.x-1);
+   for(let j=k;j<27;j+=3){
+    const f=(stageHash(p.i,j,269)+t*(.77+.21*reach))%1,arc=Math.sin(f*Math.PI);
+    const x=cx+side*w*(.13+.34*reach+.046*f),y=floor-u*(.015+arc*p.height*(1.37-reach)+.04*f);
+    const size=u*(.0007+.0027*p.v)*arc;
+    c.rect(x,y,size,size);
+   }
+  }
+  c.fillStyle=['#527cff','#a5caff','#f3fdff'][k];c.fill();
+ }c.restore();
  chromeDjHandLight(c,l,pose,s,t);
  c.save();c.translate(cx,floor-548*scale);c.scale(scale*1.13,scale);if(asset)chromeDjSpriteBody(c,asset,pose);else chromeDjBody(c,pose);c.restore();
  // Local shoulder rim and narrow lens flare, not a full-screen opacity jump.
@@ -10985,8 +11048,20 @@ function turbineCorridor(c,w,h,s,t,m,img={}){
  for(let z=2.8;z<Z;z+=3.7){let last=null;for(let k=0;k<=18;k++){const q=k/18,p=[L+.055,3.15-.75*Math.sin(q*Math.PI),z+q*1.55];if(last)turbineLine(c,cam,last,p,'#48505977',Math.max(.7,u*.0012));last=p;}}
  const fans=[];for(let i=0;i<7;i++)fans.push({z:3.55+i*3.7,y:2.00,r:1.00,idx:i});
  for(let i=6;i>=0;i--){const z=3.05+i*3.7;if(z>cam.z+.85)turbinePipe(c,cam,3.10,z,.43,3.72,.47,art);}
- const active=fans.map(fan=>{const l=lights[[1,0,2][fan.idx%3]],fall=1/(1+Math.max(0,fan.z-cam.z-6)*.17);return {...fan,light:{...l,level:l.level*fall}};}).reverse();
+ const active=fans.map(fan=>{const l=lights[[1,0,2][fan.idx%3]],fall=1/(1+Math.max(0,fan.z-cam.z-6)*.17);return {...fan,light:{...l,level:l.level*fall*(.06+.94*(.5+.5*Math.cos(t*1.28-fan.idx*TAU/3))**3)}};}).reverse();
  for(const f of active)turbineFanRing(c,cam,f.z,f.y,f.r,f.light,t,f.idx,art);
+ rect(c,0,0,w,h,'rgba(3,8,17,.43)');
+ // Each housing has its own projected meter, occluded at the camera plane.
+ for(const f of active){
+  if(f.z-cam.z<1.13+cam.near)continue;
+  c.save();c.lineCap='round';c.beginPath();
+  for(let i=0;i<64;i++){
+   const theta=i*TAU/64,level=clamp(Number(s.bands?.[i])||0);
+   const point=r=>turbineProject(cam,-3.61,f.y+Math.sin(theta)*r,f.z+Math.cos(theta)*r);
+   c.moveTo(...point(.94));c.lineTo(...point(.94+.13*level));
+  }
+  c.strokeStyle='rgba('+f.light.rgb+','+(.09+.78*f.light.level)+')';c.lineWidth=Math.max(.55,cam.f*.013/(f.z-cam.z));c.stroke();c.restore();
+ }
  for(const f of active)turbineBeam(c,cam,f.z,f.y,f.r,f.light,t,f.idx,art);
  // Deep atmospheric darkness and a soft vignette, then sparse moving dust.
  const dark=c.createRadialGradient(w*.58,h*.53,u*.10,w*.58,h*.53,Math.max(w,h)*.73);dark.addColorStop(0,'#00000000');dark.addColorStop(.65,'#00000012');dark.addColorStop(1,'#00000070');c.fillStyle=dark;c.fillRect(0,0,w,h);
@@ -10997,7 +11072,11 @@ function turbineCorridor(c,w,h,s,t,m,img={}){
  if(textStyle(m,'track'))styledCaption(c,m,'track',title,[{font,weight:'900',color:'#f6f7f9'}]);else{c.save();c.translate(cx,0);c.scale(.66,1);c.translate(-cx,0);styledCaption(c,m,'track',{...title,w:title.w/.66},[{font,weight:'900',color:'#f6f7f9'}]);c.restore();}
  styledCaption(c,m,'artist',{x:cx,y:h*.803,w:w*.80,h:h*.033,size:u*.022,safeInk:true},[{font,weight:'400',color:'#326db5'}]);
  const base=h*.878,left=cx-boxW/2,step=boxW/64;
- withTurbineHeights(s,heights=>{for(let i=0;i<heights.length;i++){const bh=heights[i]*h;c.fillStyle='#e0e5e9';c.fillRect(left+i*step,base-bh,Math.max(.65,step*.43),bh);}});
+ withTurbineHeights(s,heights=>{
+  c.save();c.lineCap='round';c.lineWidth=Math.max(.7,step*.48);c.beginPath();
+  for(let i=0;i<heights.length;i++){const x=left+(i+.5)*step;c.moveTo(x,base);c.lineTo(x,base-heights[i]*h);}
+  c.strokeStyle=grad(c,left,0,left+boxW,0,[[0,'#83bbff'],[.5,'#f9ffff'],[1,'#f9baff']]);c.stroke();c.restore();
+ });
  const progress=silverOrbitClock(t,s.duration),py=h*.907;c.fillStyle='#888e98';c.fillRect(left,py,boxW,Math.max(1,u*.0017));c.fillStyle='#e8edf3';c.fillRect(left,py,boxW*progress.fraction,Math.max(1,u*.0017));circle(c,left+boxW*progress.fraction,py,Math.max(1.7,u*.0042),'#e8edf3');
  const clock=progress.text.split(' - ').map(x=>x.startsWith('00:')?x.slice(3):x);sceneCaption(c,clock[0],{x:left+boxW*.12,y:h*.934,w:boxW*.24,h:h*.024,size:u*.013,safeInk:true},[{font,weight:'700',color:'#2864b7'}]);sceneCaption(c,clock[1],{x:left+boxW*.88,y:h*.934,w:boxW*.24,h:h*.024,size:u*.013,safeInk:true},[{font,weight:'700',color:'#2864b7'}]);
 }
@@ -11290,7 +11369,19 @@ function nightDriveCar(c,t,a,art,roll=0){
  if(!nightDriveCarFrame)nightDriveCarFrame=stageCanvas(c,880,600);
  const g=nightDriveCarFrame.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,880,600);g.save();g.scale(2,2);
  g.translate(220,268);g.rotate(roll);g.translate(-220,-268);
- if(art)nightDriveArtImage(g,art,'car',0,0,440,300);else g.drawImage(nightDriveCarBase(c),0,0,440,300);
+ if(art){
+  // The atlas uses black around the silhouette. Clip the plate before the
+  // lamp pass so the street shows through the mirrors and beneath the axle.
+  g.save();g.beginPath();g.moveTo(0,156);g.lineTo(6,126);g.lineTo(34,108);
+  g.lineTo(46,87);g.lineTo(27,85);g.lineTo(28,64);g.lineTo(64,63);
+  g.lineTo(120,9);g.bezierCurveTo(130,3,308,3,321,9);
+  g.lineTo(376,63);g.lineTo(412,64);g.lineTo(413,85);g.lineTo(394,87);
+  g.lineTo(407,108);g.lineTo(434,126);g.lineTo(439,156);
+  g.lineTo(434,279);g.quadraticCurveTo(430,300,421,297);
+  g.lineTo(371,297);g.lineTo(362,258);g.quadraticCurveTo(220,279,77,258);
+  g.lineTo(68,297);g.lineTo(15,297);g.quadraticCurveTo(4,296,4,276);
+  g.closePath();g.clip();nightDriveArtImage(g,art,'car',0,0,440,300);g.restore();
+ }else g.drawImage(nightDriveCarBase(c),0,0,440,300);
  nightDrivePaintTailLights(g,a.tailSegments,art?0:17);
  if(a.arc>.008){g.save();g.globalCompositeOperation='screen';for(const side of [-1,1])for(const kind of [0,1]){const phase=.5+.5*Math.sin(t*(kind?8.2:11.4)+side*1.7+kind*2.1),gate=kind===0?(.35+.65*phase)*(.48+.52*a.bass):(.13+.87*phase)*(.27+.73*Math.max(a.on,a.high));if(a.arc*gate<.07)continue;const pts=nightDriveBoltPoints(t,side,kind,a.arc);g.globalAlpha=a.arc*gate;g.shadowColor='#1978ff';g.shadowBlur=11;line(g,pts,'#1755ff',5.3);g.shadowBlur=4;line(g,pts,'#47aaff',2.5);g.shadowBlur=0;line(g,pts,'#eff7ff',.95);for(let j=3;j<pts.length-2;j+=6){const p=pts[j],q=pts[j+1],dir=side*(j%2?1:-1);line(g,[p,[p[0]+dir*6,p[1]+3],[q[0]+dir*9,q[1]+7]],'#8ac9ff',.65);}}g.restore();}
  g.restore();return nightDriveCarFrame;
@@ -11309,10 +11400,20 @@ function nightDrive(c,w,h,s,t,m,img={}){
  c.save();c.beginPath();for(let i=0;i<84;i++){const z=nightDriveTraffic(t,i*.43,i%2?1:-1),x=nightDriveSpeedPlan[i].x,y=nightDriveSpeedPlan[i].y,p=nightDriveProject(l,x,z.z,y),q=nightDriveProject(l,x,z.z+1.3,y);if(p&&q&&z.fade>.3){c.moveTo(...p);c.lineTo(...q);}}c.strokeStyle='#d6dde13c';c.lineWidth=Math.max(.6,u*.002);c.stroke();c.restore();
  nightDriveGlow(c,cx,floor-u*.006,cw*.65,u*.074,'0,0,0',.98);nightDriveGlow(c,cx-cw*.39,floor+u*.009,cw*.78,u*.064,'0,0,0',.72);
  const car=nightDriveCar(c,t,a,art,l.roll);nightDriveReflection(c,l,car,a);c.drawImage(car,l.carX,l.carY,cw,ch);
+ for(const side of [-1,1]){
+  const x=cx+side*cw*.31;
+  nightDriveGlow(c,x,floor+u*.044,cw*.12,u*.105,'255,45,12',.13+.23*a.energy);
+  for(let j=0;j<32;j++){
+   const f=(t*1.13+j/32)%1,v=clamp(Number(s.bands?.[j+(side>0?32:0)])||0);
+   const dx=side*cw*(.24*f+.043*Math.sin(73*f)),dy=f*f*u*.24;
+   c.fillStyle='rgba(255,82,38,'+(.52*v*Math.sin(f*Math.PI))+')';
+   c.fillRect(x+dx-cw*.028,floor+dy,cw*.056,u*(.001+.005*f));
+  }
+ }
  // Foreground mist around tires catches the reflected road lighting.
  for(const side of [-1,1])nightDriveGlow(c,cx+side*cw*.39,floor-u*.012,cw*.12,u*.041,'176,171,165',.14+.07*a.energy);
  // Main waveform below the car, replacing the former credit.
- const points=nightDriveWave(s,t),waveW=l.wave.w,base=l.wave.y;const coords=points.map(p=>[l.wave.x-waveW/2+p.x*waveW,base+p.y*l.wave.amp]);
+ const points=nightDriveWave(s,t),waveW=l.wave.w,base=l.wave.y;const coords=points.map(p=>[l.wave.x-waveW/2+p.x*waveW,base+p.y*l.wave.amp*.59]);
  c.save();c.shadowColor='#ff6622';c.shadowBlur=u*.013;line(c,coords,'#ec7225',Math.max(1,u*.0023));c.shadowBlur=0;line(c,coords,'#ffb270',Math.max(.6,u*.0011));c.restore();
  const font='"Segoe UI", "DejaVu Sans", Arial, sans-serif';
  // Title gradient is constructed in the translated local caption space. A separate fill pass is mandatory.
@@ -11357,6 +11458,7 @@ export function moonDriftFlash(s){
  return Math.pow(clamp((Math.max(beat,.85*on)*(.48+.52*bass)-.32)/.68),1.45);
 }
 const moonDriftArtCache=new WeakMap();
+const moonDriftOpaqueViews=new WeakSet();
 function moonDriftTile(c,img,key){
  let cache=moonDriftArtCache.get(img);if(!cache){cache=new Map();moonDriftArtCache.set(img,cache);}
  if(cache.has(key))return cache.get(key);
@@ -11366,6 +11468,9 @@ function moonDriftTile(c,img,key){
  if(['side','front','top','wide','wheel','tread','pole','sign'].includes(key)){
   // Remove only dark background connected to the edge. Preserve black windows, tires and grille.
   const data=g.getImageData(0,0,w,h),d=data.data,seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
+  // New views have authored alpha. Retain edge cleanup for old imported packs.
+  if(d[3]<128&&['side','front','top','wide'].includes(key)){cache.set(key,a);return a;}
+  if(['side','front','top','wide'].includes(key))moonDriftOpaqueViews.add(a);
   let read=0,write=0;
   const visit=i=>{if(i<0||i>=w*h||seen[i])return;seen[i]=1;const j=i*4;
    if(Math.max(d[j],d[j+1],d[j+2])<=23){d[j+3]=0;queue[write++]=i;}
@@ -11375,6 +11480,13 @@ function moonDriftTile(c,img,key){
   // Remove the square corners of the isolated wheel, independent of the dark tire tread.
   if(key==='wheel')for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=(i+.5-w*.5)/(w*.49),dy=(j+.5-h*.5)/(h*.49);if(dx*dx+dy*dy>1.03)d[(j*w+i)*4+3]=0;}
   g.putImageData(data,0,0);
+ }
+ if(['fog','lightning','pole','sign'].includes(key)){
+  g.save();g.globalCompositeOperation='destination-in';
+  for(const [dx,dy] of [[w,0],[0,h]]){
+   g.fillStyle=grad(g,0,0,dx,dy,[[0,'#0000'],[.14,'#000'],[.86,'#000'],[1,'#0000']]);g.fillRect(0,0,w,h);
+  }
+  g.restore();
  }
  cache.set(key,a);return a;
 }
@@ -11417,10 +11529,27 @@ function moonDriftGeneratedCar(c,l,t,art){
  const q=moonDriftSpriteLayout(l,t),{w,h,cx,cy,mode,angle,pose}=q,top=mode==='top';
  // Contact patch and rear smoke use the same body/axle transform as the wheel sprites.
  nightDriveGlow(c,cx,l.bottom,w*.58,l.u*(top?.075:.035),'0,0,0',.97);
- c.save();c.translate(cx,cy);c.rotate(angle);
- for(const wheel of q.wheels)moonDriftRotatingWheel(c,art,wheel,mode);
- if(mode==='side'||mode==='wide'){c.save();c.scale(-1,1);moonDriftDrawTile(c,art,mode,-w/2,-h/2,w,h);c.restore();}
- else moonDriftDrawTile(c,art,mode,-w/2,-h/2,w,h);
+ const original=moonDriftOpaqueViews.has(moonDriftTile(c,art,mode));
+ const bodyY=top||original?cy:l.bottom+pose.heave*l.u-h*.5;
+ let axles=q.wheels;
+ if(original){
+  c.save();c.translate(cx,cy);c.rotate(angle);
+  for(const wheel of q.wheels)moonDriftRotatingWheel(c,art,wheel,mode);
+  if(mode==='side'||mode==='wide')c.scale(-1,1);
+  moonDriftDrawTile(c,art,mode,-w/2,-h/2,w,h);c.restore();
+ }
+ c.save();c.translate(cx,bodyY);c.rotate(angle);
+ if(!original){
+ if(top)for(const wheel of q.wheels)moonDriftRotatingWheel(c,art,wheel,mode);
+ moonDriftDrawTile(c,art,mode,-w/2,-h/2,w,h);
+ // The generated tires remain attached to the body. Spin only the inset hubs.
+ const hubs=mode==='side'?[[87/366,88/119,.060,.185],[307/366,87/119,.060,.185]]:
+  mode==='wide'?[[42/372,101/155,.034,.156],[190/372,115/155,.047,.18]]:[];
+ if(hubs.length){
+   axles=hubs.map(([x,y,rx,ry],i)=>({...q.wheels[i],x:w*(x-.5),y:h*(y-.5),rx:w*rx,ry:h*ry}));
+   for(const wheel of axles)moonDriftRotatingWheel(c,art,wheel,mode);
+  }
+ }
  // Reflections travel over the roof and glass, rather than changing the complete body color.
  const glint=.14+.13*Math.pow(.5+.5*Math.sin(pose.travel*.24),3);
  if(top){
@@ -11431,12 +11560,12 @@ function moonDriftGeneratedCar(c,l,t,art){
   c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,gx+w*.13*Math.sin(pose.travel*.21),-h*.35,w*.13,h*.12,'107,166,226',glint);c.restore();
  }
  // Generated lamp assembly is a separate optical layer, with warm and cold light sources.
- if(mode==='front')moonDriftDrawTile(c,art,'lights',-w*.43,-h*.08,w*.86,h*.39,.48,true);
- else if(mode!=='top')moonDriftDrawTile(c,art,'lights',w*.36,-h*.03,w*.13,h*.30,.45,true);
+ const bulbs=mode==='front'?[.144,.858]:mode==='wide'?[.695,.956]:top?[]:[.973];
+ for(const x of bulbs)nightDriveGlow(c,(x-.5)*w,h*(mode==='side'?.124:mode==='wide'?.022:.06),w*.085,h*.17,'255,240,214',.67);
  c.restore();
  // Fine drift smoke expands and dissipates behind the driven rear tires, not the front.
- for(const wheel of q.wheels.filter(v=>!v.front)){
-  const x=cx+Math.cos(angle)*wheel.x-Math.sin(angle)*wheel.y,y=cy+Math.sin(angle)*wheel.x+Math.cos(angle)*wheel.y;
+ for(const wheel of axles.filter(v=>!v.front)){
+  const x=cx+Math.cos(angle)*wheel.x-Math.sin(angle)*wheel.y,y=bodyY+Math.sin(angle)*wheel.x+Math.cos(angle)*wheel.y;
   for(let i=0;i<8;i++){const phase=((t*.58+i/8+wheel.side*.13)%1+1)%1,fade=Math.sin(Math.PI*phase)*(.10+.27*pose.slip);
    const dx=top?-Math.sin(angle)*l.u*.22*phase:-l.u*.29*phase,dy=top?Math.cos(angle)*l.u*.22*phase:-l.u*.07*phase;
    const r=l.u*(.035+.10*phase);moonDriftDrawTile(c,art,'fog',x+dx-r,y+dy-r*.6,r*2,r*1.2,fade,true);
@@ -11592,16 +11721,16 @@ function moonDriftEnvironment(c,l,t,s,art){
   for(let i=0;i<7;i++){const x=w*(i/6),y=h*(.19+.25*stageHash(i,1,2604));nightDriveGlow(c,x,y,w*.16,h*.10,'83,94,113',.09);}
   if(art){
    // Lightning is drawn first, then the independently moving fog obscures its branches.
-   const flash=moonDriftFlash(s),x=w*(.12+.36*stageHash(Math.floor(t*2),1,2691));
-   if(flash>0){moonDriftDrawTile(c,art,'lightning',x-w*.17,h*.08,w*.43,h*.47,flash*.86,true);nightDriveGlow(c,x,h*.32,w*.24,h*.19,'79,131,218',flash*.26);}
+   const flash=moonDriftFlash(s),x=w*(.12+.36*(.5+.5*Math.sin(t*.67)));
+   if(flash>0){moonDriftDrawTile(c,art,'lightning',x-w*.17,h*.08,w*.43,h*.47,flash*.48,true);nightDriveGlow(c,x,h*.32,w*.24,h*.19,'79,131,218',flash*.26);}
    for(let i=0;i<3;i++){const dx=((t*.014+i/3)%1+1)%1;moonDriftDrawTile(c,art,'fog',-w*.35+dx*w*1.35,h*.20+i*h*.045,w*.70,h*.34,.20+.12*flash,true);}
-   c.fillStyle='rgba(15,18,25,'+(.10+.05*(1-flash))+')';c.fillRect(0,h*.25,w,horizon-h*.25);
+   rect(c,0,0,w,horizon,grad(c,0,0,0,horizon,[[0,'#0f121900'],[1,'#0f121934']]));
   }
  }
  c.fillStyle=grad(c,0,horizon,0,h,[[0,'#23242b'],[.4,'#242329'],[1,'#28262a']]);c.fillRect(0,horizon,w,h-horizon);
  const tex=finishGraphicsBuild(buildMoonDriftAsphalt(c));
  c.save();c.globalAlpha=.40;c.drawImage(tex,0,horizon,w,h-horizon);c.restore();
- if(art){const road=moonDriftTile(c,art,'road'),pose=moonDriftPose(t);c.save();c.globalAlpha=.70;
+ if(art){const road=moonDriftTile(c,art,'road'),pose=moonDriftPose(t);c.save();c.globalAlpha=.29;
   // Moving perspective slices from the asphalt texture, bounded to the road.
   for(let j=0;j<36;j++){const q=j/36,y=horizon+(h-horizon)*q,dy=(h-horizon)/36+.7,phase=((pose.travel*.13+(top?q*2:1/(q+.09)*.18))%1+1)%1;
    c.drawImage(road,0,phase*(road.height-2),road.width,2,0,y,w,dy);
@@ -11615,8 +11744,12 @@ function moonDriftEnvironment(c,l,t,s,art){
   if(cam.mode==='wide'){for(const [dx,col,wd] of [[0,'#a0a0a0',.006],[.015,'#787e85',.008]]){c.beginPath();c.moveTo(w*(.30+dx),h);c.bezierCurveTo(w*(.13+dx),h*.79,w*(.53+dx),h*.57,w*(.82+dx),h*.53);c.strokeStyle=col;c.lineWidth=u*wd;c.stroke();}}
   else if(cam.mode==='side'){c.beginPath();c.moveTo(0,h*.84);c.lineTo(w*.36,h);c.strokeStyle='#6d562f';c.lineWidth=u*.015;c.stroke();}
   if(cam.mode!=='front'){const x=w*.62;
-   if(art){const p=moonDriftPose(t),phase=((p.travel*.025)%1+1)%1;moonDriftDrawTile(c,art,'pole',x+w*.08*phase,h*.035,w*.16,horizon-h*.025,.82);if(cam.mode==='wide')moonDriftDrawTile(c,art,'sign',w*.84,horizon-h*.105,w*.08,h*.12,.70);}
-   else{line(c,[[x,horizon],[x,h*.097],[x+w*.074,h*.055]],'#20242a',u*.009);line(c,[[x+w*.057,h*.059],[x+w*.088,h*.050]],'#d2d4d2',u*.005);}
+   const pole=x+w*.033*Math.sin(t*.65);
+   c.beginPath();c.moveTo(pole,horizon);c.lineTo(pole,h*.14);c.quadraticCurveTo(pole,h*.051,pole+w*.072,h*.051);
+   c.lineWidth=u*.008;c.strokeStyle='#15181e';c.stroke();
+   nightDriveGlow(c,pole+w*.072,h*.056,u*.092,u*.091,'255,199,129',.48);
+   line(c,[[pole+w*.058,h*.056],[pole+w*.084,h*.056]],'#ffedce',u*.006);
+   if(art&&cam.mode==='wide')moonDriftDrawTile(c,art,'sign',w*.84,horizon-h*.105,w*.08,h*.12,.70);
   }
  }
  // Ground light anchored to the same projected front of the car, not a fixed overlay.
@@ -11668,6 +11801,9 @@ function moonDrift(c,w,h,s,t,m,img={}){
  const {left,right,base,u}=l,points=moonDriftSpectrum(s);
  // Thin white left-weighted spectral trace, all 64 bands independently retained.
  line(c,points.map(p=>[left+(right-left)*p.x,base-p.y*u*.170]),'#a9adb6',Math.max(.65,u*.0013));
+ c.save();c.lineCap='round';c.beginPath();
+ for(const p of points){const x=left+(right-left)*p.x;c.moveTo(x,base);c.lineTo(x,base+u*p.y*.064);}
+ c.strokeStyle='#a6dbff91';c.lineWidth=Math.max(.65,u*.0015);c.stroke();c.restore();
  const font='"Segoe UI","DejaVu Sans",Arial,sans-serif';
  styledCaption(c,m,'artist',l.artist,[{font,weight:'900',align:'left',color:'#dad9d7'}]);
  styledCaption(c,m,'track',l.track,[{font,weight:'900',align:'left',color:'#e14e48'}]);
@@ -12042,6 +12178,8 @@ function midnightLyrics(c,w,h,s,t,m,img={}){
   c.restore();
   if(cam.mode==='rear'||cam.mode==='front'){for(const k of [-1,1]){const p=generated?[g.cx+(g.lights[k===-1?0:1][0]-.5)*g.w,g.floor]:g.project([k*.75,.03,cam.mode==='rear'?-2.5:2.5]);if(p){c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,p[0],g.floor+u*.068,u*.068,u*.18,cam.mode==='rear'?'255,69,22':'228,239,255',.78);c.restore();}}}
  }
+ // Keep the car's specular highlights above the street exposure layer.
+ rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#07060a92'],[.64,'#0a080948'],[1,'#09081180']]));
  if(!cabin)c.drawImage(midnightLyricsCarLayer,0,0,w,h);
  if(g.close&&!cabin){c.save();c.globalAlpha=.28;c.fillStyle=grad(c,0,0,w,h,[[0,'#00000000'],[.65,'#00000022'],[1,'#000000cc']]);c.fillRect(0,0,w,h);c.restore();}
  c.fillStyle=grad(c,0,0,0,h,[[0,'#00000022'],[.30,'#00000000'],[.72,'#00000000'],[1,'#000000a0']]);fillTransparentMiddle(c,w,h,.30,.72);
@@ -12065,6 +12203,12 @@ function midnightLyrics(c,w,h,s,t,m,img={}){
  styledCaption(c,m,'artist',l.artist,[{font,weight:'500',align:'left',color:'#ceced0'}]);styledCaption(c,m,'track',l.track,[{font,weight:'400',align:'left',color:'#f3f3f4'}]);
  const width=l.waveRight-l.waveLeft,beat=clamp(.46*(s.onset||0)+.44*(s.bass||0)+.20*(s.beat||0));
  c.save();for(let k=3;k>=0;k--){if(k&&beat<.08)continue;const points=midnightLyricsWave(s,k);c.globalAlpha=k?beat*(.40-k*.06):1;line(c,points.map(p=>[l.waveLeft+p.x*width,l.base-p.y*u*.077]),'#e3e3e5',Math.max(.6,u*.0012));}c.restore();
+ c.save();c.beginPath();
+ for(let i=0;i<64;i++){
+  const x=l.waveLeft+(i+.5)*width/64,v=clamp(Number(s.bands?.[i])||0);
+  for(let j=0;j<Math.floor(7*v);j++)c.rect(x,l.base+u*(.005+.003*j),width/130,u*.0019);
+ }
+ c.fillStyle='#ffbd8d93';c.fill();c.restore();
  const clock=whiteReliefClock(t,s.duration);c.save();c.font='400 '+Math.round(u*.028)+'px '+font;c.textAlign='right';c.textBaseline='middle';c.fillStyle='#e2e2e4';c.fillText(clock.text,l.right,l.base);c.restore();
 }
 
@@ -12612,9 +12756,10 @@ export function alpineResonanceRings(c,l,s,t){
  c.save();c.globalCompositeOperation='screen';
  for(let ring=0;ring<3;ring++){
   const bars=alpineSpectrumFromBands(l,s,t,ring,audio);
+  for(const p of bars)p.height*=.14+.24*p.level*p.level;
   // Local contour fog is drawn in two broad passes, not one costly blur per bar.
   c.save();c.shadowColor='#287fc7';c.shadowBlur=l.u*(.023+.012*audio.energy);
-  alpineContourStroke(c,bars,'rgba(26,104,166,'+(.12+.09*audio.energy)+')',l.u*(ring===0?.013:.007));c.restore();
+  alpineContourStroke(c,bars,'rgba(26,104,166,'+(.12+.09*audio.energy)+')',l.u*(ring===0?.006:.003));c.restore();
   alpineContourStroke(c,bars,'rgba(58,141,195,.17)',Math.max(.48,l.u*.00085));
   // Draw compact tangent-aligned light pools behind the discrete white ticks.
   // Their positions derive from the same normals and audio envelope as the bars.
@@ -12630,10 +12775,10 @@ export function alpineResonanceRings(c,l,s,t){
   // soft body of strong flashes. Each bar grows both inward and outward.
   for(let bucket=0;bucket<8;bucket++){
    const group=bars.filter(p=>Math.min(7,Math.floor(p.level*8))===bucket);if(!group.length)continue;
-   const level=(bucket+.5)/8,alpha=.46+.50*Math.sqrt(level);
+   const level=(bucket+.5)/8,alpha=.24+.42*Math.sqrt(level);
    if(bucket>=2){
     c.save();c.beginPath();for(const {x,y,nx,ny,height} of group){c.moveTo(x-nx*height*.28,y-ny*height*.28);c.lineTo(x+nx*height*.72,y+ny*height*.72);}
-    c.strokeStyle='rgba(44,154,222,'+(.38+.33*level)+')';c.lineWidth=l.u*.0062;c.shadowColor='#54b7f3';c.shadowBlur=l.u*(.014+.021*level);c.stroke();c.restore();
+    c.strokeStyle='rgba(44,154,222,'+(.38+.33*level)+')';c.lineWidth=l.u*.0023;c.shadowColor='#54b7f3';c.shadowBlur=l.u*(.006+.009*level);c.stroke();c.restore();
    }
    c.beginPath();for(const {x,y,nx,ny,height} of group){c.moveTo(x-nx*height*.29,y-ny*height*.29);c.lineTo(x+nx*height*.71,y+ny*height*.71);}
    c.strokeStyle='rgba(137,202,236,'+alpha+')';c.lineWidth=Math.max(.58,l.u*(ring===0?.00155:.00124));c.stroke();
@@ -12861,7 +13006,17 @@ function stormHazeTitle(c,l,m,a){
   c.strokeStyle=rim;c.lineWidth=l.u*.0012;c.strokeText(text,0,0);c.restore();
  });
 }
-function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,a,t,img['storm-art.webp']);stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
+function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeDrive(s);stormHazeClouds(c,l,a,t,img['storm-art.webp']);
+ rect(c,0,0,w,h,'rgba(5,19,41,.48)');
+ // The spectral field refracts the haze around the mark.
+ c.save();c.globalCompositeOperation='screen';
+ for(let i=0;i<64;i++){
+  const x=w*(.15+.70*i/63),v=clamp(Number(s.bands?.[i])||0);
+  if(v<.025)continue;
+  const drift=Math.sin(t*.81+i*.29)*h*.038;
+  nightDriveGlow(c,x,h*.49+drift,w*.034,h*(.04+.23*v),'19,127,220',.23*v);
+ }
+ c.restore();stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
 
 
 // 31 — Mystic candle. Independent generated room, wax, metal, flame and storm layers.
@@ -14867,7 +15022,7 @@ export function cyanCrowdLightLevel(s,index){
  return .20+.20*Math.max(hit*.65,band);
 }
 function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
- const d=cyanCrowdDjPose(t,s),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78)),fullPeople=people?cyanCrowdPeopleClean(c,people):null;
+ const d=cyanCrowdDjPose(t,{bass:.52+.34*Math.sin(t*3.75)}),hit=clamp(Math.max(Number(s.onset)||0,(Number(s.bass)||0)*.78)),fullPeople=people?cyanCrowdPeopleClean(c,people):null;
  c.drawImage(cache?cache.stage:cyanCrowdFullStage(c,art),0,0,1078,604);
  for(let i=0;i<3;i++){const x=210+i*329+Math.sin(t*.29+i*1.7)*94,y=116+Math.sin(t*.47+i)*27;
   const alpha=cyanCrowdLightLevel(s,i);
@@ -14884,7 +15039,7 @@ function cyanCrowdLive(c,art,people,t,s,cache,view,pixelScale=1,detail=null){
  for(const q of cyanCrowdFogPose(t,s))cyanCrowdStamp(c,fog,q.x,q.y,q.w/2,q.h/2,q.alpha);
  cyanCrowdCompositeDj(c,art,d,cache||cyanCrowdDjBuffers(c,art),detail);
  for(const p of cyanCrowdPaintOrder){
-  const v=cyanCrowdPose(p,t,s),z=p.size;if(!cyanCrowdVisible(p,v,view,!!people))continue;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
+  const v=cyanCrowdPose(p,t,{energy:.62,bass:.5+.35*Math.sin(t*3.75+p.phase)}),z=p.size;if(!cyanCrowdVisible(p,v,view,!!people))continue;c.save();c.translate(p.x+v.sway*z,p.y+v.bob*z);
   c.rotate(v.tilt);
   const [leftAnchor,rightAnchor,shoulderY]=people?cyanCrowdShoulderArt[p.body]:[.27,.27,.61],shoulder=-z*(1-shoulderY),armSize=z*p.armScale;
   // Measured shoulder anchors and independent elbow/wrist axes; all twenty remain live.
@@ -14914,7 +15069,7 @@ export function cyanCrowdTrace(c,l,samples){
  c.closePath();
 }
 function cyanCrowd(c,w,h,s,t,m,images){
- const l=cyanCrowdLayout(w,h),{cx,cy,k}=l,drive=cyanCrowdSpectrum(s),zoom=cyanCrowdZoom(s),r=l.disc*zoom,inner=l.inner;
+ const l=cyanCrowdLayout(w,h),{cx,cy,k}=l,drive=cyanCrowdSpectrum(s),zoom=1+.013*(.5+.5*Math.sin(t*2.17)),r=l.disc*zoom,inner=l.inner;
  // Source background landmarks move with the large cyan disc on strong hits.
  // Keep the text and small spectrum centered; only background/disc share the zoom.
  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
@@ -14945,9 +15100,9 @@ function cyanCrowd(c,w,h,s,t,m,images){
  {
   const rr=inner+7*k;c.save();c.strokeStyle='rgba(236,255,255,.88)';c.lineCap='round';c.lineJoin='round';
   for(const thick of [false,true]){c.beginPath();c.lineWidth=(thick?1.55:.84)*k;
-   for(let i=0;i<128;i++)if((i%4===0)===thick){const q=drive.samples[i],g=cyanCrowdSpectrumGeometry[i];c.moveTo(cx+g.cos*rr,cy+g.sin*rr);c.lineTo(cx+g.cos*(rr+q.bar*k),cy+g.sin*(rr+q.bar*k));}c.stroke();}
+   for(let i=0;i<128;i++)if((i%4===0)===thick){const q=drive.samples[i],g=cyanCrowdSpectrumGeometry[i];c.moveTo(cx+g.cos*rr,cy+g.sin*rr);c.lineTo(cx+g.cos*(rr+q.bar*k*.72),cy+g.sin*(rr+q.bar*k*.72));}c.stroke();}
   // At 720p/1080p adjacent tip circles do not overlap (arc separation exceeds diameter).
-  c.beginPath();for(let i=0;i<128;i++){const q=drive.samples[i],g=cyanCrowdSpectrumGeometry[i],rad=rr+q.bar*k+6*k,x=cx+g.cos*rad,y=cy+g.sin*rad,pr=(i%3===0?1.12:.55)*k;c.moveTo(x+pr,y);c.arc(x,y,pr,0,TAU);}c.fillStyle='rgba(226,255,255,.72)';c.fill();c.restore();
+  c.beginPath();for(let i=0;i<128;i++){const q=drive.samples[i],g=cyanCrowdSpectrumGeometry[i],rad=rr+q.bar*k*.72+6*k,x=cx+g.cos*rad,y=cy+g.sin*rad,pr=(i%3===0?1.12:.55)*k;c.moveTo(x+pr,y);c.arc(x,y,pr,0,TAU);}c.fillStyle='rgba(226,255,255,.72)';c.fill();c.restore();
  }
  // Official emblem retains the original pulse.
  const scale=k*(1+.045*drive.pulse);drawSonoMark(c,cx,cy,84*scale,88*scale,'cyan',{glow:3*scale});
@@ -15295,20 +15450,12 @@ function santaPerformer(c,d,t,atlas){
  c.drawImage(atlas,...santaRects[1],-181,-41,362,475);
  for(const side of [-1,1]){
   const lift=side<0?d.left:d.right;
-  c.save();c.translate(side*123,34+side*3*turn);
+  c.save();c.translate(side*132,34+side*3*turn);
   // Rotate around the shoulder seam. The forearm foreshortens as the fist rises.
-  c.rotate(side*(-.20-.20*lift));
-  const width=176+15*lift,height=286-65*lift;
+  c.rotate(side*(.08-.87*lift));
+  const width=158,height=222-15*lift;
   const [sx,sy,sw,sh]=santaRects[side<0?2:3];
-  const origin=side<0?-width*.40:-width*.60;
-  // Continuous shear bends the forearm down while the sleeve remains anchored.
-  const drop=(u)=>{const f=clamp(((side<0?u:1-u)-.32)/.57);return (1-lift)*(f*f*(3-2*f))*158;};
-  for(let j=0;j<12;j++){
-   const u=j/12,end=(j+1)/12,y=drop(u);
-   c.save();c.translate(origin+u*width,y);
-   c.transform(1,(drop(end)-y)*12/width,0,1,0,0);
-   c.drawImage(atlas,sx+sw*u,sy,sw/12,sh,0,-12,width/12+.25,height);c.restore();
-  }
+  c.drawImage(atlas,sx,sy,sw,sh,side<0?-50:50-width,-13,width,height);
   c.restore();
  }
  c.save();c.translate(d.headX*.67+9*turn,-26+d.headY*.76);
@@ -15320,7 +15467,9 @@ function santaPerformer(c,d,t,atlas){
 }
 function santaBeat(c,w,h,s,t,m,img){
  const atlas=img?.['santa-art.webp'];
- const l=santaBeatLayout(w,h),d=santaBeatDrive(s,t),k=l.k,{cx,cy}=l,overlay=santaBeatOverlay(l,d),motion=l.wide?1:.58;
+ const l=santaBeatLayout(w,h),audio=santaBeatDrive(s,t),
+  groove=santaBeatDrive({bass:.57+.38*Math.sin(t*TAU/1.48-.35)},t),
+  d={...groove,bars:audio.bars,pulse:audio.pulse,zoom:1+(groove.zoom-1)*.35,rise:groove.rise*.22},k=l.k,{cx,cy}=l,overlay=santaBeatOverlay(l,d),motion=l.wide?1:.58;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#170e14'],[.30,'#3c1117'],[.63,'#4b1518'],[1,'#1a1018']]));
  c.save();c.translate(cx,cy-d.rise*k*motion);c.scale(l.wide?d.zoom:1+(d.zoom-1)*.45,l.wide?d.zoom:1+(d.zoom-1)*.45);c.translate(-cx,-cy);
  // Broad saturated red core, not a small circular spot.
@@ -15328,9 +15477,9 @@ function santaBeat(c,w,h,s,t,m,img){
  wash.addColorStop(0,'#ff2a18');wash.addColorStop(.42,'rgba(255,36,17,.97)');wash.addColorStop(.76,'rgba(184,35,28,.58)');wash.addColorStop(1,'rgba(39,15,21,0)');
  rect(c,cx-550*k,cy-390*k,1100*k,780*k,wash);
  for(let side of [-1,1])for(let i=0;i<4;i++){
-  const x=cx+side*(275+i*130)*k,y=cy-21*k+(i%2?1:-4)*k,p=d.bars[(i*9+2)%104].level,amp=clamp(p*.65+d.pulse*.48);
+  const x=cx+side*(247+i*108)*k,y=cy-21*k+(i%2?1:-4)*k,p=Math.max(...d.bars.slice(i*13+(side<0?0:52),i*13+(side<0?13:65)).map(b=>b.level)),amp=clamp(p*.65+d.pulse*.48);
   const sway=Math.sin(d.phase*.54+i*.8+side*.4);
-  const rx=(46+19*amp+4*sway)*k,ry=(57+i*20+33*amp+6*sway)*k;
+  const rx=(36+14*amp+4*sway)*k,ry=(36+i*17+54*amp+6*sway)*k;
   c.save();c.translate(x+side*sway*7*k,y);c.scale(rx,ry);
   if(atlas){c.drawImage(atlas,0,892,104,188,-1.8,-1.8,3.6,3.6);c.restore();continue;}
   const glow=c.createRadialGradient(0,0,0,0,0,1.8);
@@ -15339,7 +15488,7 @@ function santaBeat(c,w,h,s,t,m,img){
  }
  // Slow, low contrast haze below the light bank.
  for(let i=0;i<13;i++){const xx=cx+(stageHash(i,1,2940)-.5)*1160*k+Math.sin(t*.27+i)*29*k,yy=cy+(95+stageHash(i,2,2940)*210)*k;nightDriveGlow(c,xx,yy,(95+stageHash(i,3,2940)*130)*k,64*k,'133,49,51',.08);}
- c.save();c.translate(cx,cy+10*k);c.scale(k,k);if(atlas)santaPerformer(c,d,t,atlas);
+ c.save();c.translate(cx,cy+32*k);c.scale(k*1.09,k*1.09);if(atlas)santaPerformer(c,d,t,atlas);
  else {
   c.translate(d.bodyX,36);c.rotate(d.bodyTilt);
   c.drawImage(santaBeatBody(c),-215,-56);santaBeatArm(c,-1,d.left,t);santaBeatArm(c,1,d.right,t);
@@ -15356,7 +15505,10 @@ function santaBeat(c,w,h,s,t,m,img){
  }
  c.restore(); // Background and figure zoom; the spectrum retains nearly constant width.
  const b=overlay;c.save();c.shadowColor='#ffb31d';c.shadowBlur=8*k;line(c,[[b.x,b.y],[b.x+b.w,b.y]],'rgba(255,181,37,.95)',1.4*k);
- const ink=grad(c,0,b.y,0,b.y-116*k,[[0,'#ffeb5a'],[.36,'#ffcf39'],[1,'#ff7620']]);for(const p of d.bars){const x=b.x+p.x*b.w;line(c,[[x,b.y],[x,b.y-p.height*k]],ink,Math.max(.8,1.7*k));}c.restore();
+ const ink=grad(c,0,b.y,0,b.y-116*k,[[0,'#ffec61'],[.36,'#ffb523'],[1,'#ff6320']]);
+ c.beginPath();c.lineCap='round';c.lineWidth=Math.max(.8,b.w/106);
+ for(const p of d.bars){const x=b.x+p.x*b.w;c.moveTo(x,b.y);c.lineTo(x,b.y-p.height*k);}
+ c.strokeStyle=ink;c.stroke();c.restore();
  const title={...l.title,y:l.wide?Math.max(l.title.h*.52,l.title.y-d.rise*k*.88):Math.max(l.title.h/2+6*k,l.title.y-d.rise*k*.22)};
  withTextField(c,m,'title',title,font=>{c.save();c.shadowColor='rgba(255,201,177,.55)';c.shadowBlur=6*k;sceneCaption(c,m.title,title,[{font:font||'Georgia, Times New Roman, serif',weight:'400',color:'#f6e8e0'}]);c.restore();});
  const mark={x:cx,y:overlay.brandY,w:220*k,h:28*k,size:18*k};sceneCaption(c,'SONOMOTION',mark,[{font:'Arial, sans-serif',weight:'700',color:'#a6b8bd'}]);
