@@ -10619,7 +10619,7 @@ export function chromeDjPose(t,s){
  t=Number.isFinite(t)?Math.max(0,t):0;
  const beat=clamp(s.beat||0),bass=clamp(s.bass||0),onset=clamp(s.onset||0),phase=(t/7.6)%1;
  const pulse=(center,width)=>{const d=Math.abs(phase-center),q=Math.min(d,1-d)/width;return q>=1?0:Math.pow(Math.cos(q*Math.PI/2),2);};
- const raise=pulse(.03,.18),spread=pulse(.46,.15),bend=pulse(.77,.12),mix=(a,b,k)=>a+(b-a)*k;
+ const raise=pulse(.063,.191),spread=pulse(.46,.15),bend=pulse(.77,.12),mix=(a,b,k)=>a+(b-a)*k;
  const sway=Math.sin(t*1.54)*4+Math.sin(t*.76)*3,nod=Math.sin(t*3.8)*2+Math.sin(t*2.37)*3;
  // The deck is at y=548; fingertips end near y=558 during the resting gesture.
  const restY=493-nod,restX=92,restMotion=Math.sin(t*3.2)*11;
@@ -10629,8 +10629,8 @@ export function chromeDjPose(t,s){
   const reachX=side*restX-restMotion+13*Math.sin(t*1.8+side*1.3);
   const rest=chromeDjReach(side,reachX,restY-3*Math.sin(t*3.4+side));
   const up=side<0?raise:0,reach=side>0?bend:0;
-  const upper=mix(mix(mix(rest.upper,-1.84,up),side*1.09,spread),.97,reach);
-  const lower=mix(mix(mix(rest.lower,-1.04,up),side*1.07,spread),-.79,reach);
+  const upper=mix(mix(mix(rest.upper,-2.055,up),side*1.09,spread),.97,reach);
+  const lower=mix(mix(mix(rest.lower,-.77,up),side*1.07,spread),-.79,reach);
   const wrist=mix(mix(mix(-side*.18+.11*Math.sin(t*2.3),-2.91,up),side*1.83,spread),.38,reach);
   return {upper,lower,hand:wrist-upper-lower};
  };
@@ -16527,7 +16527,7 @@ export function filmCamera(w,h,mode,t,setup={}){
  const bend=setup.bend??(rear?.002*Math.sin(t*.57):.029+.008*Math.sin(t*.72));
  const speed=setup.speed??(rear?23:8),travel=speed*t;
  const range=setup.range??(side?6.1:wide?9.5:6.5);
- const px=Math.min(w*.125,h*.212),roll=.32*Math.sin(.8*t)-.19;
+ const px=setup.px??Math.min(w*.125,h*.212),roll=setup.roll??(.32*Math.sin(.8*t)-.19);
  const slip=clamp(bend*4.8+.045*Math.sin(t*1.44),-.28,.28);
  const yaw=(side?Math.PI/2:wide?Math.PI*.71:rear?0:Math.PI)+(setup.orbit==null?0:setup.orbit-slip);
  const cs=Math.cos(yaw),sn=Math.sin(yaw),f=setup.focal??h*1.02;
@@ -16561,6 +16561,8 @@ function filmAsphalt(c,w,h,art,y,cam,mode){
  c.save();c.beginPath();c.rect(0,base,w,h-base);c.clip();
  // Draw the decoded image directly. Mirror odd tiles, keeping the same
  // sampling point at a seam. No per-scanline canvas patterns or readbacks.
+ // Texture scroll is local. Lane vertices below already include the camera roll.
+ c.save();
  if(top){
   c.globalAlpha=.31;c.translate(x,h*.48);c.rotate(cam.roll);
   const span=cam.px*16,shift=travel*cam.px,first=Math.floor(shift/span);
@@ -16585,17 +16587,25 @@ function filmAsphalt(c,w,h,art,y,cam,mode){
    }
   }
  }
+ c.restore();
  const start=rear?-range+.55:-42,end=rear?108:mode==='front'?range-.55:20;
  for(const k of [-1,1]){
-  filmLane(c,cam,start,end,k*(rear?5.8:4.4),.13,k<0?'#b78b4c':'#a8a9ab');
+  const edge=k*(rear?5.8:top?2.46:4.4);
+  filmLane(c,cam,start,end,edge-.035,.19,'#11121b73');
+  filmLane(c,cam,start,end,edge,.12,k<0?'#cea04ab8':'#bfc8d5ac');
   if(!rear)filmLane(c,cam,start,-1.35,k*.83+cam.slip*1.35,.17,'#04040a66');
  }
  if(!rear){
-  for(const offset of [-1.67,-1.43])filmLane(c,cam,start,end,offset,.084,'#e0dbcc9c');
- }else for(let i=Math.floor(start/8);i<=Math.ceil(end/8);i++){
+  const center=top?1.32:-1.67;
+  for(const offset of [center,center+.17])filmLane(c,cam,start,end,offset,.066,'#e0dbcc9c');
+ }else{
+  // Continuous amber guide lines and broken paint share a single road normal.
+  for(const side of [-1,1])filmLane(c,cam,start,end,side*1.98-.028,.148,'#ff9e357e');
+  for(let i=Math.floor(start/8);i<=Math.ceil(end/8);i++){
   const d=i*8-travel%8;
   if(d>=end||d+3<=start)continue;
-  for(const offset of [-1.98,1.98])filmLane(c,cam,Math.max(start,d),Math.min(end,d+3),offset,.092,'#e1decebd');
+  for(const offset of [-1.98,1.98])filmLane(c,cam,Math.max(start,d),Math.min(end,d+3),offset,.092,'#fff1cfe3');
+  }
  }
  c.restore();
 }
@@ -16641,6 +16651,10 @@ export function coupeCamera(w,h,mode,t){
  const focal=h*(side?2.1:wide?1.6:1.8);
  const range=side?focal*4.8/width:wide?2+focal*4.65/width:2.42+focal*2.05/width;
  const orbit=(side?.055:wide?.145:.038)*Math.sin(t*1.16);
+ if(mode==='top'){
+  // The overhead camera follows the bend more slowly than the rear axle.
+  return filmCamera(w,h,mode,t,{range,focal,orbit,px:Math.min(w*.109,h*.188),roll:-.139+.125*Math.sin(.94*t)});
+ }
  return filmCamera(w,h,mode,t,{range,focal,orbit});
 }
 // Place the focus on the visible axle in rear shots. The road and wheels
@@ -16649,10 +16663,10 @@ export function cityVehicleCamera(w,h,t,shot=midnightLyricsCamera(t)){
  const {mode,phase}=shot,inside=mode==='window'||mode==='interior';
  const side=mode==='side'||inside,rear=mode==='rear',detail=mode==='detail';
  const view=side?'side':rear?'rear':detail?'top':'wide';
- const W=Math.min(w*(side?.45:rear?.52:detail?1.08:.76),h*(side?.83:rear?.92:1.45))*(1+.045*Math.sin(phase*1.5));
+ const W=Math.min(w*(side?.45:rear?.52:detail?1.08:.91),h*(side?.83:rear?.92:detail?1.45:1.64))*(1+.045*Math.sin(phase*1.5));
  const focal=h*(side?1.8:rear?1.65:1.95),focus=rear?1.392:side?0:1.48;
  const range=focus+focal*(side?4.8:rear?2.12:4.48)/W;
- const horizon=h*(side&&!inside?.59:.54),bottom=h*shot.bottom;
+ const horizon=h*(side&&!inside?.59:mode==='front'?.444:.54),bottom=h*shot.bottom;
  const floor=inside?h*.8:horizon+(bottom-horizon)*(range-focus)/range;
  const orbit=side?.067*Math.sin(t*1.05):rear?.099*Math.sin(phase*1.25-.9):.19+.084*Math.sin(phase*1.3);
  const x=w*(shot.cx+.046*Math.sin(1.08*t))+(rear?1.392*Math.sin(orbit)*focal/(range-focus):0);
@@ -17164,6 +17178,12 @@ function filmCity(c,w,h,t,cam,art,streets){
   }
  }
  coupeSurface(c,art,road,w,h,t,false,'city');
+ if(mode==='front'){
+  for(const k of [-1,1]){
+   const p=road.vehicle(2.12,k*.76,.69);
+   if(p)nightDriveGlow(c,p[0],p[1],u*.12,u*.046,'221,235,255',.56);
+  }
+ }
 }
 
 // Six independently pivoted parts per performer. Coordinates are local to
@@ -17195,9 +17215,9 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
  for(let side of [-1,1])for(let j=0;j<4;j++){
   let rms=0;
   for(let i=0;i<8;i++)rms+=s.bands[8*j+i+(side>0?32:0)]**2;
-  const v=Math.sqrt(rms/8),x=cx+side*(223+113*j)*k,y=cy-21*k;
+  const v=Math.sqrt(rms/8),x=cx+side*(238+127*j)*k,y=cy-21*k;
   // Separate round bulbs at rest, rising columns on sustained notes.
-  const r=(54+18*v)*k,span=(10+j*9+165*v*v)*k;
+  const r=(54+18*v)*k,span=(9+j*17+165*v*v)*k;
   nightDriveGlow(c,x,y,r*3.2,span*1.6+2*r,'255,46,4',.84);
   nightDriveGlow(c,x,y,r*2.65,span*1.97,'255,98,8',.98);
   for(let n=-3;n<=3;n++)nightDriveGlow(c,x,y+n*span*.235,r*1.53,r*1.65,'255,201,40',.74);
@@ -17209,7 +17229,7 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
  const swing=Math.sin(2.39*t),turn=Math.sin(t*1.18+.3);
  // Lean from the hips, letting the head follow the shoulder a little later.
  const dip=(.5+.5*Math.sin(2.39*t-.54))**3;
- c.translate(48*swing+18*turn,33*dip+8*Math.sin(t*4.78));c.rotate(.158*swing);
+ c.translate(41*swing+18*turn,31*dip+8*Math.sin(t*4.78));c.rotate(.122*swing);
  filmPart(c,art,1,-194,-48,388,426);
  for(const side of [-1,1]){
   const a=santaSleeve(t,side);
@@ -17245,12 +17265,12 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
   const r=k*(2+14*stageHash(j,6,531)**6);
   nightDriveGlow(c,x,y,r,r,'255,208,146',.66*Math.sin(Math.PI*f));
  }
- const {x,y,w:width}=bar;
+ const width=bar.w*(l.wide?.83:1),x=bar.x+(bar.w-width)/2,y=bar.y;
  c.save();c.globalCompositeOperation='screen';
  const ink=grad(c,0,y,0,y-104*k,[[0,'#ffe952'],[.35,'#ff9917'],[1,'#ff3905']]);
  c.beginPath();c.moveTo(x,y);
  for(const p of d.bars){
-  const py=y-k*p.height*(.89+.13*Math.cos(t*5+19*p.x))*(1-.53*p.x);
+  const py=y-k*p.height*(.93+.09*Math.cos(t*5+19*p.x))*(1-.72*p.x);
   c.lineTo(x+p.x*width,py);
  }
  c.lineTo(x+width,y);c.closePath();c.fillStyle=ink;c.shadowColor='#ff8115';c.shadowBlur=k*13;c.fill();
@@ -17262,16 +17282,22 @@ function filmDj(c,w,h,t,s,art){
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#311324'],[.38,'#73194e'],[.51,'#e32649'],[.62,'#722285'],[1,'#1312e5']]));
  nightDriveGlow(c,w*(.49+.29*Math.sin(t*.81)),horizon,w*.55,h*.58,'255,0,40',.35+.48*s.bass);
  c.save();c.globalCompositeOperation='screen';
- for(let j=0;j<27;j++){
-  const f=(j/27+.24*t)%1,shine=Math.sin(Math.PI*f);
+ // A moving wave of points behind the performer. Continuous propagation
+ // through the rows avoids flashing when the last row wraps to the deck.
+ const levels=s.bands;
+ for(let j=0;j<24;j++){
+  const f=(j/24+.19*t)%1,shine=Math.sin(Math.PI*f);
   c.beginPath();
-  for(let i=0;i<128;i++){
-   const p=i/127,v=s.bands[i>>1],arc=Math.sin(Math.PI*p);
-   const x=w*(.5+(p-.5)*(.97-f*.31));
-   const y=floor-h*(.016+arc*(.045+.138*f+.052*Math.cos(f*12+t*2+p*15)+.115*v));
-   if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+  for(let i=0;i<144;i++){
+   const p=i/143,b=p*63,k=Math.floor(b);
+   const v=levels[k]+(levels[Math.min(k+1,63)]-levels[k])*(b-k);
+   const arc=Math.sin(Math.PI*p),x=w*(.5+(p-.5)*(.99-f*.26));
+   const y=floor-h*(.012+arc*(.038+.123*f+.057*Math.cos(f*12+t*2+p*15)+.147*v));
+   const r=Math.max(.62,u*(.0014+.0024*v)*(.78+.42*stageHash(i,j,522)));
+   c.rect(x-r,y-r,2*r,2*r);
   }
-  c.globalAlpha=shine*(.35+.48*f);c.strokeStyle=j%3?'#7c97ff':'#efffff';c.lineWidth=Math.max(.8,u*.0023);c.stroke();
+  c.globalAlpha=shine*(.47+.44*f);
+  c.fillStyle=j%4?'#7796ff':'#efffff';c.fill();
  }
  c.restore();
  // Independent sleeve artwork for the square cover, clear of the mixer.
@@ -17386,6 +17412,13 @@ function filmAudience(c,stage,people,arms,t,s){
   }
   c.drawImage(people,i%5*160+3,Math.floor(i/5)*160+3,154,154,-size*.5,-size,size,size);c.restore();
  }
+ // Diffuse stage light across the edges of the silhouetted crowd.
+ c.save();c.globalCompositeOperation='screen';
+ for(const side of [-1,1]){
+  nightDriveGlow(c,539+side*425,251,304,377,'235,250,255',.52+.23*s.mid);
+  nightDriveGlow(c,539+side*(303+71*Math.sin(t*.61)),325,116,420,'124,236,255',.29+.19*s.high);
+ }
+ c.restore();
 }
 
 function filmWinter(c,w,h,t,s,m,art){
@@ -17589,6 +17622,7 @@ function filmAurora(c,l,t,s,art){
 }
 function filmStorm(c,w,h,t,s,art){
  const u=Math.min(w,h);
+ let brightest=0;
  c.drawImage(art,-w*(.115+.105*Math.sin(.13*t)),-.08*h,w*1.23,h*1.15);
  rect(c,0,0,w,h,'rgba(0,9,25,'+(.94-.22*s.onset)+')');
  c.save();c.globalCompositeOperation='screen';
@@ -17604,6 +17638,7 @@ function filmStorm(c,w,h,t,s,art){
   for(let i=0;i<16;i++)energy+=s.bands[16*j+i]**2;
   const level=clamp(Math.sqrt(energy/16)*.94+s.onset*.45);
   const flash=level*Math.sin(age*Math.PI)**3*(.56+.44*Math.cos(age*23)**4);
+  brightest=Math.max(brightest,flash);
   const x=w*(.11+.218*j+.12*hash(0,42)),y=h*(.14+.42*hash(1,21));
   const dir=hash(2,38)>.5?1:-1;
   nightDriveGlow(c,x,y+h*.11,w*.26,h*.38,'20,125,255',flash*.87);
@@ -17629,6 +17664,8 @@ function filmStorm(c,w,h,t,s,art){
  }
 
  c.restore();
+ // The cloud field falls back into shadow as the brightest discharge decays.
+ rect(c,0,0,w,h,'rgba(0,12,29,'+(.62-.53*brightest)+')');
 }
 
 const scenes={...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};

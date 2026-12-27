@@ -246,8 +246,8 @@ export function createExpansionRenderers({styledCaption}={}){
   if(turn<1&&up<1)head(0,1);
   if(turn>0)head(yaw<0?1:2,turn);
   if(up>0)head(3,up);
-  for(const side of [-1,1])glow(c,cx+side*width*.345,h-height*.624,width*.17,side<0?'#1465ee':'#d40fa4',.24+.18*mid);
-  glow(c,cx,h-height*.644,width*.29,'#ff00c4',.08+.14*beat);
+  for(const side of [-1,1])glow(c,cx+side*width*.345,h-height*.624,width*.22,side<0?'#1465ee':'#d40fa4',.38+.21*mid);
+  glow(c,cx,h-height*.644,width*.24,'#ff00c4',.19+.22*beat);
   c.restore();break;}
  case 'sakuraNight':{
   const horizon=h*.712,waterPlate=A('floor');
@@ -629,7 +629,7 @@ export function createExpansionRenderers({styledCaption}={}){
   c.restore();break;}
  case 'smokeCircle':{
   const x=w*.5,y=h*.472,r=Math.min(w*.43,u*.397),diam=2*r;
-  c.save();c.fillStyle='#15131b89';c.fillRect(0,0,w,h);
+  c.save();c.fillStyle='#08080cc7';c.fillRect(0,0,w,h);
   const power=[bass,mid,high];
   const tint=['#ff1707','#f4e8e4','#020205'];
   const cloud=(k,j)=>{
@@ -638,9 +638,9 @@ export function createExpansionRenderers({styledCaption}={}){
    const axis=[.38,4.47,2.74][k],angle=axis+(seed(key+6)-.5)*[2.26,2.8,2.26][k];
    const alpha=smooth(0,.065,f)*(1-smooth(.72,1,f))*(.09+.91*Math.sqrt(lv));
    const dir=angle+.29*Math.sin(f*5+key)*f;
-   const distance=r*(1-(1-f)**1.44)*(.92+.47*seed(key+8));
+   const distance=r*(1-(1-f)**1.97)*(.97+.31*seed(key+8));
    const px=x+distance*Math.cos(dir),py=y+distance*Math.sin(dir)-r*.17*f*f;
-   const size=r*(.027+(1.03+1.03*seed(idx+81))*f**.73);
+   const size=r*(.027+(.89+.83*seed(idx+81))*f**.88);
    // Align the plume stem with the emitter, roll its head off the axis.
    const spin=dir+PI/2+.53*Math.sin(f*4+idx);
    if(k===2){
@@ -653,13 +653,15 @@ export function createExpansionRenderers({styledCaption}={}){
    D('fx',k*10+(j+3)%10,px+offset*Math.cos(curl),py+offset*Math.sin(curl),size*.76,size*.72,-spin,alpha*.76);
    if(!k)glow(c,px,py,size*.52,tint[k],alpha*.32);
    if(j%2===0){
-    const trail=distance*.56;
-    D('fx',k*10+(j+1)%10,x+trail*Math.cos(dir),y+trail*Math.sin(dir),size*.46,size*.74,spin+.34,alpha*.68);
+    const trail=distance*.71;
+    D('fx',k*10+(j+1)%10,x+trail*Math.cos(dir),y+trail*Math.sin(dir),size*.46,size*.74,spin+.34,alpha*.49);
    }
   };
   glow(c,x+r*.81,y+r*.38,r*.96,tint[0],.17+.51*bass);
   glow(c,x-r*.51,y-r*.63,r*.86,tint[1],.10+.19*mid);
   for(const k of [1,0,2])for(let j=0;j<8;j++)cloud(k,j);
+  // Keep the opening deep while allowing fresh wisps to cross the rim.
+  glow(c,x,y,r*.87,'#020104',.84);
   const ringSize=diam*(1.177+.028*beat);
   D('atlas',0,x,y,ringSize,ringSize,-.136+.105*wind(t*.6,4),.72+.28*energy,.5,.5,false,true);
   for(const side of [-1,1]){

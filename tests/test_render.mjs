@@ -2427,6 +2427,20 @@ function originalChromeSpray(i,layer,t,l,band){
   assert(Math.abs((b[0]-a[0])*(f[0]-r[0])+(b[1]-a[1])*(f[1]-r[1]))<1e-8);
  }
  const {filmCamera,coupeCamera}=await import('../web/engine.js');
+ // Probe paint at the projected edge, using a blank vehicle atlas. A second
+ // camera transform during asphalt sampling moves the stripe off this point.
+ for(const t of [5.7,9.5,15]){
+  const w=640,h=360,g=new Canvas(w,h).getContext('2d');
+  assert.equal(filmDriftShot(t),'top');
+  const atlas=new Canvas(1536,1312);
+  render(g,{scene:'moonDrift'},{},emptySignal(),t,w,h,{'moon-drift-art.webp':atlas});
+  const cam=coupeCamera(w,h,'top',t);
+  for(const d of [-1,1]){
+   const [x,y]=cam.project(d,-2.4);
+   const [r,green,b]=g.getImageData(Math.floor(x),Math.floor(y),1,1).data;
+   assert(r>green&&green>b&&r>b+36,'Projected amber edge missing at '+t+'s, station '+d);
+  }
+ }
  for(const mode of ['side','wide','front','top','rear']){
   for(const [w,h] of [[1280,720],[720,1280],[960,960],[864,1080]]){
    for(let i=0;i<=522;i++){
