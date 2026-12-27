@@ -11465,6 +11465,10 @@ function nightDrive(c,w,h,s,t,m,img={}){
  c.save();c.shadowColor='#ff6622';c.shadowBlur=u*.013;line(c,coords,'#ec7225',Math.max(1,u*.0023));c.shadowBlur=0;line(c,coords,'#ffb270',Math.max(.6,u*.0011));c.restore();
  const font='"Segoe UI", "DejaVu Sans", Arial, sans-serif';
  // Title gradient is constructed in the translated local caption space. A separate fill pass is mandatory.
+ if(art?.height===1346){
+  l.title={...l.title,size:l.title.size*.65,w:l.title.w*.74,y:h*.087};
+  l.subtitle={...l.subtitle,size:l.subtitle.size*.64,w:l.subtitle.w*.74,y:h*.15};
+ }
  const titleColor=grad(c,0,-l.title.size*.42,0,l.title.size*.40,[[0,'#ffde9e'],[.20,'#ff993f'],[.48,'#e14d17'],[.56,'#ffb269'],[.84,'#bd4e19'],[1,'#76351b']]);
  const subColor=grad(c,0,-l.subtitle.size*.40,0,l.subtitle.size*.40,[[0,'#ffc17b'],[.34,'#ff8a31'],[.65,'#d65b1c'],[1,'#77371f']]);
  const pass=(color,extra={})=>({font,weight:'900',italic:true,color,...extra});
@@ -12214,7 +12218,7 @@ let midnightLyricsCarLayer=null;
 function midnightLyrics(c,w,h,s,t,m,img={}){
  const l=midnightLyricsLayout(w,h,t),art=img['midnight-lyrics-art.webp'],generated=recoveryAtlasSize(art,448,576),g=generated?midnightArtLayout(l,t):midnightLyricsCarGeometry(l,t),u=l.u,cam=l.c;
  if(art?.height===2080){
-  filmCity(c,w,h,t,cam,art);
+  filmCity(c,w,h,t,cam,art,img['midnight-streets.webp']);
  }else{
   if(generated)midnightArtCity(c,l,t,art);else midnightLyricsCity(c,l,t);
  // Render the sedan once, then use its exact alpha image for the wet-road reflection.
@@ -16626,7 +16630,7 @@ const coupeTextures=new WeakMap();
 let coupeTarget;
 export function coupeCamera(w,h,mode,t){
  const side=mode==='side',wide=mode==='wide';
- const width=Math.min(w*(side?.75:wide?.48:.41),h*(side?1.32:wide?.86:.75))*(1+.035*Math.sin(.98*t));
+ const width=Math.min(w*(side?.704:wide?.48:.41),h*(side?1.245:wide?.86:.75))*(1+.035*Math.sin(.98*t));
  const focal=h*(side?2.1:wide?1.6:1.8);
  const range=side?focal*4.8/width:wide?2+focal*4.65/width:2.42+focal*2.05/width;
  const orbit=(side?.055:wide?.145:.038)*Math.sin(t*1.16);
@@ -16949,8 +16953,8 @@ function filmMoon(c,w,h,t,s,art){
    const p=cam.project(-1.258-age*cam.speed,offset,.08+age*(.72+.31*Math.sin(i*3)));
    if(!p)continue;
    const mix=Math.min(1,age*6),x=axle[0]+(p[0]-axle[0])*mix,y=axle[1]+(p[1]-axle[1])*mix;
-   const r=u*(.032+.2*age);
-   nightDriveGlow(c,x,y,r*1.2,r*.88,'175,188,206',Math.sin(age*Math.PI)**.7*(top?.12:.19));
+   const r=u*(.038+.249*age);
+   nightDriveGlow(c,x,y,r*1.2,r*.88,'175,188,206',Math.sin(age*Math.PI)**.7*(top?.15:.235));
   }
  }
  driftTrail(1);
@@ -17009,6 +17013,19 @@ function filmChase(c,w,h,s,t,l,art){
   nightDriveGlow(c,0,size*.39,size*.082,size*.65,'255,197,128',.56);c.restore();
  }
  for(const side of [-1,1])filmRail(c,cam,side);
+ // Each highlight stretches from the projected post toward the camera.
+ c.save();c.globalCompositeOperation='screen';
+ for(const k of [-1,1]){
+  for(let i=0;i<9;i++){
+   const d=i*12-cam.travel%12+4;
+   const foot=cam.project(d,k*4.25),tip=cam.project(d-3.2,k*4.25);
+   if(!foot||!tip)continue;
+   const width=cam.f*.11/(cam.range+d);
+   line(c,[foot,tip],'#ffe2bb40',width*1.8);
+   line(c,[foot,tip],'#ffd6a98f',width*.37);
+  }
+ }
+ c.restore();
  coupeSurface(c,art,cam,w,h,t,false,'chase');
  for(const side of [-1,1]){
   const strength=.22+.6*s.bass+.16*s.onset;
@@ -17019,7 +17036,15 @@ function filmChase(c,w,h,s,t,l,art){
   }
   const [x,y]=cam.vehicle(-2.16,side*.54,.624),[rx,ry]=cam.vehicle(-1.49,side*.61);
   nightDriveGlow(c,x,y,cw*.17,ch*.13,'255,59,7',.3+.7*s.bass);
-  nightDriveGlow(c,rx,ry+ch*.26,cw*.09,ch*.48,'255,70,15',strength*.62);
+  for(let j=0;j<32;j++){
+   const f=(t*1.44+stageHash(j,side,211))%1;
+   const dx=side*cw*(.035+.25*stageHash(j,side,212)),dy=ch*(.41*f*f-.13*Math.sin(f*Math.PI));
+   const strength=(.15+.85*s.bands[j+(side>0?32:0)])*Math.sin(f*Math.PI);
+   const px=rx+dx*f,py=ry+dy;
+   c.save();c.globalAlpha=strength;
+   line(c,[[px,py],[px+dx*.067,py+ch*.034*f]],j%3?'#70bfff':'#fff2cd',Math.max(.65,cw*.003));c.restore();
+  }
+  nightDriveGlow(c,rx,ry+ch*.26,cw*.09,ch*.69,'255,70,15',strength*.62);
   nightDriveGlow(c,rx,ry,cw*.21,ch*.16,'36,143,255',.15+.75*s.onset);
   for(let j=0;j<18;j++){
    const f=(cam.travel*.19+j/18)%1;
@@ -17032,8 +17057,8 @@ function filmChase(c,w,h,s,t,l,art){
   }
  }
 }
-function filmCity(c,w,h,t,cam,art){
- const {mode}=cam,side=mode==='side',detail=mode==='detail',inside=mode==='window'||mode==='interior';
+function filmCity(c,w,h,t,cam,art,streets){
+ const {mode,phase}=cam,side=mode==='side',detail=mode==='detail',inside=mode==='window'||mode==='interior';
  const u=Math.min(w,h),{road,view}=cityVehicleCamera(w,h,t,cam),base=road.horizon;
  const slide=road.travel*(side||inside?.034:.008)%1;
  // Reverse every other facade to keep the edge continuous as it wraps.
@@ -17041,12 +17066,32 @@ function filmCity(c,w,h,t,cam,art){
  for(let i=0;i<2;i++){
   const reverse=(block+i)%2;c.save();c.translate(w*(i-slide+reverse),0);
   if(reverse)c.scale(-1,1);
-  c.drawImage(art,0,800,768,512,0,0,w+1,base);c.restore();
+  if(streets)c.drawImage(streets,0,0,1536,504,0,0,w+1,base);
+  else c.drawImage(art,0,800,768,512,0,0,w+1,base);
+  c.restore();
  }
  rect(c,0,0,w,base,'#05020a71');
  if(!detail)filmAsphalt(c,w,h,art,800,road,view);
+ if(streets&&(mode==='rear'||mode==='interior')){
+  // Zoom toward the vanishing point. The moving road is visible below the skyline.
+  const z=1.04+.051*phase,anchor=mode==='rear'?base:h*.46;
+  c.drawImage(streets,0,512,1536,400,w*(.5-z*.5),anchor*(1-z),w*z,anchor*z+1);
+  c.save();c.globalAlpha=.54;
+  c.drawImage(streets,0,912,1536,112,0,anchor,w,h-anchor);c.restore();
+ }
+ if(streets&&mode==='window'){
+  const dx=w*(.64-.72*phase);
+  rect(c,0,0,w,h,'#03040aba');
+  c.save();c.beginPath();c.moveTo(w*.12,h*.58);c.bezierCurveTo(.32*w,.09*h,.76*w,.04*h,.96*w,.56*h);
+  c.lineTo(w,.71*h);c.lineTo(.1*w,.71*h);c.closePath();c.clip();
+  c.drawImage(streets,0,0,1536,500,dx-w,0,w*2,h*.73);
+  rect(c,0,0,w,h,'#05091196');nightDriveGlow(c,dx,h*.38,w*.22,h*.42,'255,143,56',.58);
+  line(c,[[w*.58,0],[w*.65,h*.75]],'#0b0c10',w*.067);
+  c.restore();return;
+ }
+ if(streets)rect(c,0,0,w,h,'#02030c5c');
  if(inside){
-  rect(c,0,0,w,h,'#05060bd1');
+  rect(c,0,0,w,h,streets?'#05060b61':'#05060bd1');
   for(let i=0;i<18;i++){
    const x=w*(1-(t*1.13+i/18)%1),y=h*(.27+.30*stageHash(i,1,456));
    nightDriveGlow(c,x,y,w*.14,u*.05,i%2?'246,117,45':'89,165,228',.33);
@@ -17114,7 +17159,7 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
  }
  c.save();c.translate(cx,cy+40*k);c.scale(k,k);
  const swing=Math.sin(2.39*t),turn=Math.sin(t*1.18+.3);
- c.translate(33*swing+16*turn,8*Math.sin(t*4.78));c.rotate(.078*swing);
+ c.translate(46*swing+18*turn,11*Math.sin(t*4.78));c.rotate(.124*swing);
  filmPart(c,art,1,-194,-48,388,426);
  for(const side of [-1,1]){
   const a=santaSleeve(t,side);
@@ -17127,7 +17172,21 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
  }
  c.save();c.translate(14*turn,-53+9*Math.cos(t*4.78));c.rotate(.172*turn-.086*swing);
  c.scale(1-.048*turn*turn,1);
- filmPart(c,art,0,-125,-158,236,251);c.restore();c.restore();
+ // The atlas contains a separate three-quarter portrait with a smile.
+ // Turn across the nod and hold the alternate silhouette through its peak.
+ const look=clamp((turn-.56)/.34),blend=look*look*(3-2*look);
+ // Register both portraits at the nose bridge. Keep the glasses aligned
+ // during the nod, and fade the outgoing outline before it can double up.
+ const portrait=(tile,noseX,noseY,a)=>{
+  c.save();c.translate(17+27*blend,-57-8*blend);
+  c.rotate(.114*((tile===2?1:0)-blend));
+  c.globalAlpha=a;
+  filmPart(c,art,tile,-noseX,-noseY,236,251);
+  c.restore();
+ };
+ if(blend<1)portrait(0,142,101,1-blend**3);
+ if(blend>0)portrait(2,169,93,blend);
+ c.restore();c.restore();
  // Backlit velvet loses detail in the shadows below the spectrum.
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#19071100'],[.4,'#0a0c1930'],[.78,'#08091875'],[1,'#090818e0']]));
  for(let j=0;j<62;j++){
@@ -17165,9 +17224,21 @@ function filmDj(c,w,h,t,s,art){
   c.globalAlpha=shine*(.35+.48*f);c.strokeStyle=j%3?'#7c97ff':'#efffff';c.lineWidth=Math.max(.8,u*.0023);c.stroke();
  }
  c.restore();chromeDjHandLight(c,l,pose,s,t);
+ // Independent sleeve artwork for the square cover, clear of the mixer.
+ const coverSize=Math.min(w*.168,h*.25);
+ if(w>h*1.12){
+  c.save();c.translate(.09*w,h*.571);
+  c.beginPath();c.rect(0,0,coverSize,coverSize);c.clip();
+  rect(c,0,0,coverSize,coverSize,'#cb6a95');
+  filmPart(c,art,1,0,coverSize*.45,coverSize,coverSize*1.12);
+  filmPart(c,art,0,coverSize*.21,-coverSize*.09,coverSize*.56,coverSize*.72);
+  rect(c,0,0,coverSize,coverSize,'#ec3d6970');c.restore();
+ }
+ const turn=.5+.5*Math.sin(t*1.12+.42);
+
  const body=()=>{
   c.translate(cx,floor-548*scale);c.scale(1.04*scale,scale);
-  c.translate(pose.sway,pose.nod);c.rotate(pose.turn*.19);
+  c.translate(pose.sway+21*turn,pose.nod);c.rotate(pose.turn*.32+.064*turn);c.transform(1-.105*turn,0,-.066*turn,1,0,0);
  };
  function arms(front){
   for(const side of [-1,1]){
@@ -17182,7 +17253,7 @@ function filmDj(c,w,h,t,s,art){
   }
  }
  c.save();body();filmPart(c,art,1,-161,145,322,425);arms(false);
- c.translate(14*Math.sin(t*1.31),165+6*Math.cos(3.1*t));c.rotate(.124*Math.sin(t*1.23));
+ c.translate(14*Math.sin(t*1.31)+21*turn,165+6*Math.cos(3.1*t));c.rotate(.124*Math.sin(t*1.23));
  filmPart(c,art,0,-98,-178+6*Math.cos(t*2.15),196,247);c.restore();
  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
  // Placements are relative to the projected platters, not the moving torso.
@@ -17207,6 +17278,10 @@ function filmAudience(c,stage,people,arms,t,s){
  c.drawImage(stage,0,0,1280,720,0,0,1078,604);
  for(let j=0;j<3;j++)nightDriveGlow(c,240+j*300+80*Math.sin(t*.53+j),130,237,183,'255,255,255',.22+.51*s.bands[j*21]);
  if(!people||!arms)return;
+ for(let i=0;i<7;i++){
+  const p=(i+.5)/7;
+  nightDriveGlow(c,p*1078+38*Math.sin(.63*t+i),235+19*Math.cos(t*.82+i),225,246,'243,250,255',.24+.2*s.bands[i*9]);
+ }
  function limb(x,y,len,side,angle,bend,wrist,hand){
   c.save();c.translate(x,y);c.scale(side,1);c.rotate(angle);
   // Taper into the wrist instead of stretching a square crop across the joint.
@@ -17239,7 +17314,7 @@ function filmAudience(c,stage,people,arms,t,s){
  rect(c,296,333,486,6,'#eff2f5');
  for(let i=0;i<20;i++){
   const row=i<9?0:i<16?1:2,slot=i-[0,9,16][row],count=[9,7,4][row];
-  const phase=i*2.399+t*(1.57+.96*stageHash(i,3,582)),size=[121,181,261][row]*(.87+.28*stageHash(i,4,582));
+  const phase=i*2.399+t*(1.57+.96*stageHash(i,3,582)),size=[124,197,279][row]*(.87+.28*stageHash(i,4,582));
   const x=(slot+.5)*1078/count+Math.sin(phase*.58)*size*.068,y=[476,573,667][row]+Math.sin(phase)*size*.037;
   c.save();c.translate(x,y);c.rotate(.057*Math.sin(phase*.81));
   for(const side of [-1,1]){
@@ -17266,7 +17341,7 @@ function filmWinter(c,w,h,t,s,m,art){
   const lit=(.5+.5*Math.sin(i*21+t*2.1))**3;
   nightDriveGlow(c,x,y,u*.021,u*.021,'255,210,98',lit*(.47+.53*s.bands[i%64]));
  }
- nightDriveGlow(c,cx,h*.12,u*.12,u*.12,'255,186,45',.46+.52*s.onset);
+ nightDriveGlow(c,cx,h*.12,u*.094,u*.094,'255,186,45',.18+.31*s.onset);
  c.save();c.lineCap='round';c.shadowColor='#c4dfff';c.shadowBlur=.008*u;
  for(let j=0;j<12;j++)for(const side of [-1,1]){
   const x=w*(.5+side*(.205+.023*j)),v=s.bands[(j*5+(side>0?2:0))%64],y=h*.855;
@@ -17274,8 +17349,10 @@ function filmWinter(c,w,h,t,s,m,art){
   line(c,[[x,y],[x+side*size*.047,y-size]],'#ebf3ff',u*.005);
   nightDriveGlow(c,x,y,u*.021,u*.009,'162,206,252',v*.78);
  }
- c.restore();christmasText(c,w,h,l,m,s,t);
- const sw=Math.min(w*.41,h*.59);
+ c.restore();
+ nightDriveGlow(c,cx,h*.56,tw*.58,h*.29,'13,8,25',.48);
+ christmasText(c,w,h,l,m,s,t);
+ const sw=Math.min(w*.38,h*.541);
  c.save();c.translate(cx,h*1.01);c.rotate(.014*Math.sin(.96*t));
  c.drawImage(art,585,544,595,596,-sw*.5,-sw*.54,sw,sw*.78);c.restore();
  rect(c,0,h*.69,w,h*.31,grad(c,0,h*.69,0,h,[[0,'#05082000'],[1,'#05081b83']]));
@@ -17325,7 +17402,7 @@ function filmWater(c,w,h,t,s,m,img){
  const b=l.boat,x=b.x+u*.007*Math.sin(.72*t),by=b.y+u*.006*Math.cos(1.32*t);
  if(boat){
   // Follow the sloping keel instead of mirroring the empty bounding box.
-  c.save();c.translate(x,by);c.rotate(.031*Math.sin(t*1.42));
+  c.save();c.translate(x,by);c.rotate(.031*Math.sin(t*1.42));c.scale(-1,1);
   const bw=b.w,bh=b.h;
   const mirror=hullMirror(c,boat),rows=42;
   c.save();
@@ -17339,7 +17416,7 @@ function filmWater(c,w,h,t,s,m,img){
   nightDriveGlow(c,-bw*.08,-bh*.07,bw*.63,bh*.29,'0,6,13',.98);
   c.drawImage(boat,-bw*.5,-bh,bw,bh);
   c.globalCompositeOperation='source-atop';
-  nightDriveGlow(c,0,-bh*.43,bw*.88,bh*.89,'1,11,22',.86);
+  nightDriveGlow(c,0,-bh*.43,bw*.96,bh*.96,'1,11,22',.97);
   c.restore();
   for(let i=0;i<9;i++){
    const p=(i/9+t*.255)%1;
@@ -17381,7 +17458,7 @@ function filmVent(c,w,h,t,s,art){
  for(let i=2;i>=0;i--){
   const x=w*([.104,.319,.433][i]-.061*travel),y=h*(.44+i*.017),r=u*[.192,.108,.062][i]*(1+.19*travel);
   const v=[s.bass,s.mid,s.high][i],rgb=['45,131,255','246,23,230','251,126,57'][i];
-  const power=(.5+.5*Math.cos(1.38*t-i*2.1))**2*clamp(.04+v*1.65);
+  const power=(.5+.5*Math.cos(1.38*t-i*2.1))**3*clamp(.016+v*1.65);
   const reach=w-x;
   c.save();c.globalCompositeOperation='screen';
   for(let j=0;j<20;j++){
@@ -17414,7 +17491,11 @@ function filmVent(c,w,h,t,s,art){
    circle(c,px,py,u*(.0007+.002*stageHash(i,j,76)),'rgba('+rgb+','+power*Math.sin(Math.PI*p)+')');
   }
   nightDriveGlow(c,x,y,r*2.8,r*1.73,rgb,power*.86);
-  nightDriveGlow(c,x+w*.14,h*.79,w*.3,h*.08,rgb,power*.44);c.restore();
+  nightDriveGlow(c,x+w*.14,h*.79,w*.3,h*.08,rgb,power*.67);
+  for(let j=0;j<32;j++){
+   const f=j/32,px=x+w*(.19+.21*f+.038*Math.sin(f*42+t)),py=h*(.767+.23*f);
+   nightDriveGlow(c,px,py,w*(.09+.12*stageHash(i,j,24)),u*.008,rgb,power*(1-f)*.46);
+  }c.restore();
  }
 }
 function filmAurora(c,l,t,s,art){
@@ -17434,12 +17515,12 @@ function filmAurora(c,l,t,s,art){
   }
   c.strokeStyle='#8ed3ff9c';c.lineWidth=u*.0016;c.stroke();
   points.push(points[0]);c.shadowColor='#4ebdff';c.shadowBlur=u*.024;
-  line(c,points,'#47c4ff43',u*.014);c.shadowBlur=0;
+  line(c,points,'#459dff20',u*.034);line(c,points,'#47c4ff43',u*.014);c.shadowBlur=0;
   line(c,points,'#4baff76b',u*.004);line(c,points,'#b1deffab',u*.0015);
   for(let i=0;i<3;i++){
    const pos=(t*12+i*64+21*j)%192,index=Math.floor(pos),f=pos-index;
    const a=points[index],b=points[index+1],x=a[0]+f*(b[0]-a[0]),y=a[1]+f*(b[1]-a[1]);
-   nightDriveGlow(c,x,y,u*.121,u*.105,'52,162,243',.25+.58*s.bands[i*20+j]);
+   nightDriveGlow(c,x,y,u*.186,u*.135,'52,162,243',.21+.64*s.bands[i*20+j]);
   }
  }
  c.restore();
@@ -17447,7 +17528,7 @@ function filmAurora(c,l,t,s,art){
 function filmStorm(c,w,h,t,s,art){
  const u=Math.min(w,h);
  c.drawImage(art,-w*(.115+.105*Math.sin(.13*t)),-.08*h,w*1.23,h*1.15);
- rect(c,0,0,w,h,'#0017339c');
+ rect(c,0,0,w,h,'rgba(0,13,35,'+(.83-.19*s.onset)+')');
  c.save();c.globalCompositeOperation='screen';
  for(let layer=0;layer<2;layer++){
   c.globalAlpha=.17;c.translate(w,0);c.scale(-1,1);

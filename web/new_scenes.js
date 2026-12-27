@@ -135,7 +135,7 @@ function sakuraInk(c,a,w,h,t,L,s,m,styledCaption){
  // Marks have independent authentic brush textures, nonuniform widths and
  // asymmetrical tapered lengths, attached to the changing painted surface.
  for(let i=0;i<64;i++){
-  const f=i/63,v=L[i],x=w*(.012+.976*f),p=(x/w),y=center(p),r=SAKURA_INK_REGIONS.marks[(i*5+Math.floor(seed(i+10)*8))%8],shape=.22+.78*bell(p,.66,.22),grain=.25+.75*seed(i+331);
+  const f=i/63,v=L[i],x=w*(.012+.976*f),p=(x/w),y=center(p),r=SAKURA_INK_REGIONS.marks[(i*5+Math.floor(seed(i+10)*8))%8],shape=.22+.78*bell(p,.66,.22),grain=.38+.62*seed(i+331);
   const above=u*(.002+.43*v*shape*grain),below=u*(.001+.32*v*shape*(.3+.7*seed(i+123))),bw=u*(.0026+.0100*seed(i+198))*Math.pow(.16+.84*v,.65);
   const length=above+below;inkAsset(c,a,r,x,y+(below-above)*.5,bw,length,.69+.31*v,0);
   if(v>.22&&i%3===0)inkAsset(c,a,SAKURA_INK_REGIONS.drops[(i+5)%12],x+u*.003, y-above-u*.006*(1+v),u*.0035*(.5+v),u*.005*(.3+v),v*.55);
@@ -252,19 +252,20 @@ function wolfFrost(c,A,w,h,t,L,bass,mid,high){
  if(F){
   // Round ice cores with textured halos trace the curve of the animal's mane.
   // Vary orientation, width, mirrored roots and bloom by frequency, not colour.
-  const base=f=>h*(narrow?.65:.72)-u*.095*Math.sin(PI*f)+u*.060*f*f;
+  // A shallow shelf below the shoulder falls away at the throat.
+  const base=f=>h*(narrow?.63:.674)+u*(.105*smooth(.63,.98,f)-.028*Math.sin(TAU*f)+.009*Math.sin(12*f+t*.36));
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],xx=w*(.045+(narrow?.68:.64)*f),yy=base(f),env=.38+.62*Math.sin(PI*f)**.62,r=WOLF_FROST_REGIONS.spikes[(i*5+Math.floor(seed(i+18)*8))%8],ht=u*(.007+.205*v*env),wd=u*(.010+.027*v)*(.72+.28*seed(i+27)),rot=(f-.46)*.15;
+   const f=i/63,v=L[i],xx=w*(.087+(narrow?.63:.56)*f),yy=base(f),env=(.39+.61*Math.sin(PI*f)**.67)*(.32+.68*seed(i+16)),r=WOLF_FROST_REGIONS.spikes[(i*5+Math.floor(seed(i+18)*8))%8],ht=u*(.005+.238*v*env),wd=u*(.010+.027*v)*(.72+.28*seed(i+27)),rot=(f-.46)*.063;
    c.save();c.translate(xx,yy);c.rotate(rot);c.globalAlpha=.18+.24*v;c.drawImage(F,...r,-wd*.5,-ht+u*.004,wd,ht);filament(c,0,0,ht,u*.0063,'#82ceff',.55+.45*v);
-   c.globalAlpha=.04+.24*v*smooth(.23,.92,f);c.scale(1,-1);const down=ht*(.18+.69*f);c.drawImage(F,...r,-wd*.39,-down+u*.004,wd*.78,down);c.restore();if(i%3===0)glow(c,xx,yy,u*.046,'#72caff55',.17+.48*v);
+   c.globalAlpha=.074+.48*v*smooth(.23,.92,f);c.scale(1,-1);const down=ht*(.17+.74*f);c.drawImage(F,...r,-wd*.39,-down+u*.004,wd*.78,down);c.restore();if(i%3===0)glow(c,xx,yy,u*.046,'#72caff55',.17+.48*v);
   }
   // Independent wind-borne frost, low fog and small breath wisps at the muzzle.
   for(let i=0;i<11;i++){const p=frac(seed(i+18)+t*(.04+.035*seed(i+31))),xx=w*(-.15+1.3*p),yy=h*((narrow?.73:.80)+.08*seed(i+123))+Math.sin(t*.37+i)*u*.035,sz=u*(.31+.38*seed(i+67));inkAsset(c,F,WOLF_FROST_REGIONS.mist[i%4],xx,yy,sz,sz*.32,Math.sin(PI*p)*(.22+.18*bass),wind(t,i)*.08);}
   for(let i=0;i<4;i++){const p=frac(seed(i+8)+t*.19),xx=left+pw*.96+u*(.02+.15*p),yy=top+ph*.53+u*.028*p,sz=u*(.045+.10*p);inkAsset(c,F,WOLF_FROST_REGIONS.mist[i],xx,yy,sz,sz*.42,Math.sin(PI*p)*.28,0);}
   c.restore();
  }
- if(forest){c.save();c.globalAlpha=.96;c.drawImage(forest,0,h*(narrow?.68:.66),w,h*(narrow?.32:.34));c.restore();}
+ if(forest){c.save();c.globalAlpha=.96;c.drawImage(forest,0,h*(narrow?.65:.606),w,h*(narrow?.35:.394));c.restore();}
  dust(c,t,w,h,{count:57,color:'#a9defb',speed:.024,top:.21,bottom:.85,alpha:.26});shade(c,w,h,.15);
 }
 export const DRAGON_CRYSTAL_REGIONS=Object.freeze([
@@ -291,12 +292,13 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
  }
  // Tangent-anchored, individually faceted crystal blades. The band arc follows
  // the curved neck, never crosses the eye or snout, and has no generic bars.
- const curve=f=>.82-.20*Math.sin(PI*f*.90)-.12*f;
+ const curve=f=>.836-.228*Math.sin(PI*f*.93)-.108*f+.011*Math.sin(f*9.2);
  if(C){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],start=Math.max(.135,(w*.045-left)/pw),fx=lerp(start,.625,f),fy=curve((fx-.135)/.49),xx=left+pw*fx+dx(fy),yy=top+ph*fy,env=.49+.51*Math.sin(PI*f)**.6,ht=u*(.004+.28*v*env),wd=u*(.015+.035*v)*(.75+.25*seed(i+130)),index=(i*7+Math.floor(seed(i+8)*10))%10,r=DRAGON_CRYSTAL_REGIONS[index],coreX=[124,262,416,542,682,829,976,1118,1290,1439][index];
-   c.save();c.translate(xx,yy);c.rotate((f-.36)*.34-.10);c.globalAlpha=.14+.24*v;c.drawImage(C,...r,-wd*.5,-ht,wd,ht+u*.004);c.globalAlpha=.25+.75*v;const coreW=u*(.0019+.0045*v);c.drawImage(C,coreX-7,18,14,498,-coreW*.5,-ht,coreW,ht);filament(c,0,0,ht,u*.005,'#5af4ff',.4+.6*v);c.restore();
+   const f=i/63,v=L[i],start=Math.max(.135,(w*.045-left)/pw),fx=lerp(start,.625,f),fy=curve((fx-.135)/.49),xx=left+pw*fx+dx(fy),yy=top+ph*fy,env=(.32+.68*Math.sin(PI*f)**.75)*(.27+.73*seed(i+128)),ht=u*(.003+.232*v*env),wd=u*(.009+.018*v)*(.75+.25*seed(i+130)),index=(i*7+Math.floor(seed(i+8)*10))%10,r=DRAGON_CRYSTAL_REGIONS[index],coreX=[124,262,416,542,682,829,976,1118,1290,1439][index];
+   c.save();c.translate(xx,yy);c.rotate((f-.47)*.21);c.globalAlpha=.13+.18*v;c.drawImage(C,...r,-wd*.5,-ht,wd,ht+u*.004);c.globalAlpha=.25+.75*v;const coreW=u*(.0019+.0045*v);c.drawImage(C,coreX-7,18,14,498,-coreW*.5,-ht,coreW,ht);filament(c,0,0,ht,u*.0042,'#5af4ff',.34+.66*v);
+   c.scale(1,-1);c.globalAlpha=.23*v;c.drawImage(C,...r,-wd*.42,-ht*.64,wd*.84,ht*.64);c.restore();
    if(v>.03&&(i%4===0||v>Math.max(L[Math.max(0,i-1)],L[Math.min(63,i+1)])+.28))glow(c,xx,yy,u*(.023+.021*v),'#2cf3ff70',.12+.54*v);
    if(i%2===0&&v>.22){const p=frac(seed(i+518)+t*(.10+.12*seed(i+59)));c.fillStyle='#c1f7ff';c.globalAlpha=Math.sin(PI*p)*v*.73;c.beginPath();c.arc(xx+u*.013*Math.sin(i+t),yy-ht-u*.045*p,u*(.0009+.002*seed(i+17)),0,TAU);c.fill();}
   }c.restore();
@@ -316,7 +318,7 @@ function planetMagma(c,A,w,h,t,L,bass,mid,high,beat){
  // Independent tumbling fragments: different depths, phases, paths and radius.
  const D=A('debris'),rocks=(front)=>{for(let i=0;i<78;i++){
   if((i%3===0)!==front)continue;
-  const a=seed(i+303)*TAU+wind(t,i+3)*.04+t*(seed(i+19)-.5)*.037,depth=seed(i+505),rr=size*(.47+.32*depth)+u*(.012+.055*depth)*burst+u*.014*wind(t,i+5),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*(narrow?.98:.93),sz=u*(i<24?.025+.071*seed(i+12)**2:.014+.047*seed(i+111)**2),rot=seed(i+19)*TAU+t*(seed(i+89)-.5)*.22,al=(front?.95:.55+.35*depth);
+  const a=seed(i+303)*TAU+wind(t,i+3)*.04+t*(seed(i+19)-.5)*.037,depth=seed(i+505),rr=size*(.49+.378*depth)+u*(.012+.055*depth)*burst+u*.014*wind(t,i+5),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr*(narrow?.98:.93),sz=u*(i<24?.019+.058*seed(i+12)**2:.012+.037*seed(i+111)**2),rot=seed(i+19)*TAU+t*(seed(i+89)-.5)*.22,al=(front?.95:.55+.35*depth);
   if(D&&i>=24)tile(c,D,(i-24)%12,4,xx,yy,sz,sz,rot,al);else if(R)tile(c,R,i%24,6,xx,yy,sz,sz,rot,al);
  }};
  rocks(false);
@@ -392,8 +394,8 @@ function katanaOptics(c,A,w,h,t,L,bass,mid,high){
  shimmer(c,w,h,h*shore,t,'#e9a4d3',.17+.12*high);shade(c,w,h,.16);
 }
 function sakuraBranches(c,A,w,h,u,t){
- const narrow=w<h*.9,span=w*(narrow?.74:.56),y=h*(narrow?.24:.29);
- sprite(c,A('hero'),-span*.025,y,span,u*.37,wind(t,2)*.017,1,0,.92);
+ const narrow=w<h*.9,span=w*(narrow?.78:.62),y=h*(narrow?.255:.335);
+ sprite(c,A('hero'),-span*.025,y,span,u*.437,wind(t,2)*.017,1,0,.92);
  sprite(c,A('branch'),span*.15,y-u*.12,span*.61,u*.075,-.25+wind(t,5)*.06,.97,0,.82);
  const sites=[[.14,.19],[.25,.245],[.36,.28],[.48,.34],[.63,.42]];
  for(let i=0;i<sites.length;i++){
@@ -464,7 +466,7 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
  const cx=px+pw*(narrow?.072:-.055)+dx,cy=py+ph*.020+dy,r=u*(narrow?.205:.195)*(1+.025*bass);
  // Two silk forms remain behind the portrait and billow along their lengths.
  const float=(name,x,y,ww,hh,i,alpha)=>flexible(c,A(name),x+Math.sin(t*.46+i*2.3)*u*.025,y+Math.sin(t*.61+i)*u*.022,ww,hh,t*.77,u*(.029),i,alpha);
- float('ribbon',px-pw*.30,py-ph*.22,w*(narrow?1.02:.78),u*.66,0,.80);
+ float('ribbon',px-pw*.30,py-ph*.22,w*(narrow?1.18:.9),u*.72,0,.96);
  float('ribbon2',px-pw*.26,py+ph*.21,w*(narrow?1.22:.72),u*.49,1,.85);
  // Gentle head/neck sway is tied to the shoulder anchor, not an unrelated
  // rotation around the screen. Profile eyes stay serenely closed as authored.
@@ -495,7 +497,7 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
   c.save();c.beginPath();c.arc(cx,cy,r*.91,0,TAU);c.clip();c.globalCompositeOperation='screen';
   for(let i=0;i<32;i++){
    const f=i/31,v=(.7*L[i*2]+.3*L[i*2+1]),x=cx+r*(f*1.61-.805),baseline=cy+r*(.43+.10*Math.sin(f*PI)+.045*Math.sin(f*TAU+t*.49)),envelope=.36+.64*Math.sin(PI*f)**.77;
-   const height=r*(.018+1.05*v*envelope),width=Math.max(1,r*(.021+.027*v))*(.8+.3*seed(i+34)),a=(.17+.83*v)*smooth(0,.035,f)*smooth(0,.035,1-f);
+   const height=r*(.018+1.28*v*envelope*(.34+.66*seed(i+47))),width=Math.max(1,r*(.021+.027*v))*(.8+.3*seed(i+34)),a=(.17+.83*v)*smooth(0,.035,f)*smooth(0,.035,1-f);
    const region=SILK_OPTIC_REGIONS.needles[(i*5+Math.floor(seed(i+8)*8))%8];
    if(region){inkAsset(c,art,region,x,baseline-height*.48,width,height,a);if(v>.03)inkAsset(c,art,[region[0]+region[2]*.42,region[1],region[2]*.16,region[3]],x,baseline-height*.48,Math.max(.7,r*.014),height,a*.85);}
    filament(c,x,baseline,height,r*.016,'#afd9ff',a);
@@ -529,7 +531,7 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  if(wave){
   for(let i=0;i<8;i++){const f=i/7,x=lerp(x0,x1,f),y=base+u*.004*Math.sin(t*.7+i);inkAsset(c,wave,SAMURAI_WAVE_REGIONS.smears[i%5],x,y,w*(narrow?.083:.106),u*.018,.31+.23*bass,wind(t,i)*.025);}
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],x=lerp(x0,x1,f),crest=.33+.67*Math.sin(PI*f)**.65,y=base+u*(.005*Math.sin(f*40)+.005*wind(t*.6,i)),len=u*(.009+.289*v*crest)*(.73+.38*seed(i+41)),ww=Math.max(1,Math.min((x1-x0)/64*1.57,u*(.008+.014*v))),idx=(i*7+Math.floor(seed(i+60)*10))%10,reg=SAMURAI_WAVE_REGIONS.marks[idx];
+   const f=i/63,v=L[i],x=lerp(x0,x1,f),crest=.33+.67*Math.sin(PI*f)**.65,y=base+u*(.005*Math.sin(f*40)+.005*wind(t*.6,i)),len=u*(.009+.289*v*crest)*(.29+.75*seed(i+41)),ww=Math.max(1,Math.min((x1-x0)/64*1.14,u*(.008+.014*v))),idx=(i*7+Math.floor(seed(i+60)*10))%10,reg=SAMURAI_WAVE_REGIONS.marks[idx];
    if(!reg)continue;
    inkAsset(c,wave,reg,x,y-len*.37,ww,len*.72,.35,wind(t*.4,i)*.08);
    c.save();c.strokeStyle='#100d11';c.lineCap='round';c.lineWidth=Math.max(.85,(x1-x0)*.008);
@@ -616,14 +618,14 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  }c.restore();
  // Genuine optical spire and filament textures are registered to a continuous
  // animated, locally displaced violet wave rather than a row of colored bars.
- const yAt=f=>h*(compact?.79:.78)+u*(.055*Math.sin(TAU*f*1.24+t*.67)+.023*Math.sin(TAU*f*2.66-t*.44)+.031*bass*Math.sin(TAU*f*1.7+t*.85));
+ const yAt=f=>h*(compact?.802:.8)+u*(-.066*Math.cos(TAU*(f-.116)*1.47)+.016*Math.sin(TAU*f*2.26-t*.44)+.025*bass*Math.sin(TAU*f*1.7+t*.85));
  if(art){
   for(let k=0;k<22;k++){
    const f=k/21,xx=w*f,yy=yAt(f),a=Math.atan2(yAt(Math.min(1,f+.012))-yAt(Math.max(0,f-.012)),w*(f===0||f===1?.012:.024));
    inkAsset(c,art,VIOLET_OPTIC_REGIONS.trails[k%5],xx,yy,w*.075,u*(.027+.02*bass),.64+.18*mid,a);
   }
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],xx=w*(.028+.944*f),yy=yAt(xx/w),len=u*(.008+.213*v*(.75+.25*Math.sin(PI*f))),width=Math.max(1.4,Math.min(w*.024,u*(.017+.012*v)));
+   const f=i/63,v=L[i],xx=w*(.028+.944*f),yy=yAt(xx/w),len=u*(.007+.19*v*(.43+.66*seed(i+15))),width=Math.max(1.4,Math.min(w*.024,u*(.017+.012*v)));
    const region=VIOLET_OPTIC_REGIONS.rays[(i*7)%10];
    inkAsset(c,art,region,xx,yy-len*.48,width,len,.72+.28*v);
    filament(c,xx,yy,len,u*.0068,'#dd86ff',.54+.46*v);
@@ -655,7 +657,7 @@ function lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy){
  if(art){
   const pillar=layout.pillars.map(([a,b])=>[X(a),X(b)]);
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],x=w*(.035+.93*f),y=sy-u*.012+u*.004*wind(t*.29,i),len=u*(.004+.176*v*(.52+.48*Math.sin(f*PI)**.85))*(.59+.63*seed(i+32)),width=Math.max(1.2,Math.min(w*.022,u*(.009+.013*v))),region=LAKE_OPTIC_REGIONS.rays[i%10];
+   const f=i/63,v=L[i],x=w*(.035+.93*f),y=sy-u*.012+u*.004*wind(t*.29,i),len=u*(.003+.125*v*(.52+.48*Math.sin(f*PI)**.85))*(.59+.63*seed(i+32)),width=Math.max(1.2,Math.min(w*.022,u*(.009+.013*v))),region=LAKE_OPTIC_REGIONS.rays[i%10];
    const occluded=pillar.some(([a,b])=>x>=a&&x<=b);
    if(!occluded&&region){
     inkAsset(c,art,region,x,y-len*.48,width,len,.65+.35*v);
@@ -681,7 +683,7 @@ function lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy){
   const a=A(['lantern','lantern2','lantern3'][i%3]),atlas=A('lights');
   // Tiny reflected streaks shift independently down the lake.
   if(art)for(let j=0;j<7;j++){
-   const p=(j+.5)/7,ry=y+sz*(.11+1.02*p),rx=x+sz*.11*Math.sin(t*1.85+i*1.3+j*.72),op=flicker*(1-p)*(.45+.36*Math.sin(t*1.24+i+j)**2);
+   const p=(j+.5)/7,ry=y+sz*(.11+1.32*p),rx=x+sz*.11*Math.sin(t*1.85+i*1.3+j*.72),op=flicker*(1-p)*(.64+.35*Math.sin(t*1.24+i+j)**2);
    inkAsset(c,art,LAKE_OPTIC_REGIONS.ripples[(i+j)%5],rx,ry,sz*(.75+.60*p),sz*(.075+.045*p),op);
   }
   if(atlas){
@@ -720,7 +722,7 @@ export const DECK_LAYOUT=Object.freeze({"wheels":[[0.2365,0.3612,0.1435,0.2091],
 function deckLight(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),compact=w/h<1.35,narrow=w/h<.9,P=A('hero'),art=A('deck-optics'),controls=A('controls');
  backdrop(c,A('bg'),w,h,'#020711','#030e1b',.5,.51);
- const pw=P?w*(narrow?1.29:compact?1.12:1.10):0,ph=P?pw*dims(P)[1]/dims(P)[0]*(narrow?.93:compact?.85:.74):0,tx=(w-pw)/2,ty=h*(narrow?.92:1.022)-ph,sx=f=>tx+f*pw,sy=f=>ty+f*ph;
+ const pw=P?w*(narrow?1.29:compact?1.12:1.10):0,ph=P?pw*dims(P)[1]/dims(P)[0]*(narrow?.89:compact?.81:.667):0,tx=(w-pw)/2,ty=h*(narrow?.92:1.022)-ph,sx=f=>tx+f*pw,sy=f=>ty+f*ph;
  const horizon=P?ty+ph*.045:h*.52;
  // Long-exposure distant light clusters at distinct depths and slow phases.
  if(art){
@@ -731,8 +733,9 @@ function deckLight(c,A,w,h,t,L,bass,mid,high){
   // The secondary distant pillars and primary bright stage columns arise
   // from the actual spectrum. Optical texture, thickness and depth differ.
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],x=w*(.016+.968*f),center=.52+.48*Math.sin(PI*f)**.5,base=horizon+u*.005*wind(t*.43,i),len=u*(.003+(narrow?.54:.325)*v*center)*(.75+.49*seed(i+120)),ww=Math.max(1.2,Math.min(w*.030,u*(.020+.024*v))),region=DECK_OPTIC_REGIONS.columns[(i*7)%10];
+   const f=i/63,v=L[i],x=w*(.016+.968*f),center=.52+.48*Math.sin(PI*f)**.5,base=horizon+u*.005*wind(t*.43,i),len=u*(.003+(narrow?.54:.325)*v*center)*(.28+.83*seed(i+120)),ww=Math.max(1.2,Math.min(w*.030,u*(.020+.024*v))),region=DECK_OPTIC_REGIONS.columns[(i*7)%10];
    if(!region)continue;
+   if(i%3===0)glow(c,x,base-len*.51,u*.103,'#117dee6b',.27+.36*v);
    if(v>.025&&i%2===0)inkAsset(c,art,DECK_OPTIC_REGIONS.columns[(i+3)%10],x+u*.009,base-len*.55,ww*2,len*1.16,v*.23);
    inkAsset(c,art,region,x,base-len*.49,ww,len,.72+.28*v);
    filament(c,x,base,len,u*.0095,i%4?'#26c5ff':'#718eff',.54+.46*v);
@@ -820,12 +823,12 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
   // A skyline of textured luminous pillars is recessed behind the car;
   // small and large reflective strips extend forward from each stem.
   for(let i=0;i<64;i++){
-   const f=i/63,v=L[i],x=w*(.018+.964*f),y=base-u*.009+u*.008*wind(t*.37,i),len=u*(.004+(narrow?.43:.365)*v*(.30+.70*Math.sin(PI*f)**.66))*(.67+.55*seed(i+29)),width=Math.max(1.4,Math.min(w*.029,u*(.019+.024*v))),region=COUPE_OPTIC_REGIONS.rays[(i*7)%10];
+   const f=i/63,v=L[i],x=w*(.018+.964*f),y=base-u*.009+u*.008*wind(t*.37,i),len=u*(.004+(narrow?.43:.365)*v*(.30+.70*Math.sin(PI*f)**.66))*(.21+.9*seed(i+29)**1.3),width=Math.max(1.4,Math.min(w*.029,u*(.019+.024*v))),region=COUPE_OPTIC_REGIONS.rays[(i*7)%10];
    if(region){inkAsset(c,art,region,x,y-len*.49,width,len,.71+.29*v);if(v>.018){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.41,region[1],region[2]*.18,region[3]],x,y-len*.49,u*.0037,len,.78+.22*v);c.restore();}}
    filament(c,x,y,len,u*.0069,'#ff4fbf',.53+.47*v);
    if(v>.025)for(let j=0;j<3;j++){
     const p=(j+.75)/3.75,depth=(h-base)*p*(.29+.71*v),dx=u*.008*Math.sin(t*1.71+i*.62+j*.78);
-    inkAsset(c,art,COUPE_OPTIC_REGIONS.ripples[(i+j)%5],x+dx,y+depth,w*(.014+.028*p),u*(.005+.010*p),v*(.46-.22*p)*(.52+.48*Math.sin(t*.97+i+j)**2));
+    inkAsset(c,art,COUPE_OPTIC_REGIONS.ripples[(i+j)%5],x+dx,y+depth,w*(.014+.028*p),u*(.005+.010*p),v*(.71-.26*p)*(.52+.48*Math.sin(t*.97+i+j)**2));
    }
   }
  }
@@ -953,7 +956,8 @@ function roseDome(c,A,w,h,t,L,bass,mid,high){
  glow(c,cx,cy,r*1.32,'#57050e66',.28+.29*bass);
  c.save();c.translate(cx,ground+r*.07);c.scale(1,.18);
  glow(c,0,0,r*.92,'#030206ed',.95);c.restore();
- ellipse(c,cx,ground+r*.072,.67*r,.061*r,'#0e0508',.66);
+ ellipse(c,cx,ground+r*.072,.79*r,.061*r,'#0e0508',.66);
+ ellipse(c,cx,ground+r*.062,.768*r,.035*r,'#ff372b',.21);
  // The back of the elliptical spectrum is seen through the rose.
  const shaft=(i,x,y,v,len,alpha,reflection=false)=>{
   if(!art)return;
@@ -979,9 +983,9 @@ function roseDome(c,A,w,h,t,L,bass,mid,high){
   else sprite(c,A(i?'leaf2':'leaf'),0,0,r*size,r*size,0,1,0,.9);
   c.restore();
  }
- const tilt=-.036+.047*wind(t*.81,3),width=r*(.94+.012*wind(t,3));
+ const tilt=-.036+.047*wind(t*.81,3),width=r*(1.115+.012*wind(t,3));
  glow(c,0,-stemH-r*.28,r*.69,'#ff192940',.38+.26*bass);
- sprite(c,bud,0,-stemH+r*.11,width,r*.76,tilt,1,.5,.98);
+ sprite(c,bud,0,-stemH+r*.11,width,r*.87,tilt,1,.5,.98);
  c.restore();
  // Transparent outer shell and slow clockwise travelling glints.
  if(orb)sprite(c,orb,cx,cy,2.08*r,2.08*r,t*.105,.43+.14*high);

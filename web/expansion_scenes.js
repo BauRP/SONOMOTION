@@ -60,10 +60,10 @@ function reflectedLight(c,x,y,length,width,t,ink,strength,surface,u){
  c.save();c.fillStyle=ink;c.globalCompositeOperation='screen';
  for(let i=0;i<bands;i++){
   const d=i*step,f=i/bands,q=x/u,phase=d/u*108+q*4;
-  const wave=wet?.24*Math.sin(phase*3.6):metal?.09*Math.sin(phase):Math.sin(phase-t*2)+.47*Math.sin(phase*2.65+t*2.6-q*9);
+  const wave=wet?.57*Math.sin(phase*3.6-t*1.3)+.41*Math.sin(q*22+t*.78):metal?.09*Math.sin(phase):Math.sin(phase-t*2)+.47*Math.sin(phase*2.65+t*2.6-q*9);
   const dx=width*(.05+1.57*f)*wave;
   const spread=width*(.6+f*(wet?.45:metal?.25:1.79))*(1+.33*Math.sin(phase*2+wave));
-  c.globalAlpha=clamp(strength*(1-f)**1.42*(wet?.56+.44*seed(i+Math.floor(q*35)): .64+.35*Math.cos(phase+wave)));
+  c.globalAlpha=clamp(strength*(1-f)**1.42*(wet?.23+.73*seed(i+Math.floor(q*35)): .64+.35*Math.cos(phase+wave)));
   c.fillRect(x+dx-spread*.5,y+d,spread,step*(wet?.77:metal?1.06:.88)+.15);
  }c.restore();
 }
@@ -170,7 +170,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   break;}
  case 'neonWanderer':{
-  const cx=w*.5,r=Math.min(w*.435,h*.49),cy=h*(narrow?.464:.505),ground=cy+.638*r;
+  const cx=w*.5,r=Math.min(w*.485,h*.572),cy=h*(narrow?.464:.483),ground=cy+.596*r;
   const shore=ground/h;
   D('facade',0,w*.008,ground,w*.29,ground,0,.96,.05,1,false,true);
   D('facade',1,w*.992,ground,w*.29,ground,0,.96,.95,1,false,true);
@@ -206,17 +206,24 @@ export function createExpansionRenderers({styledCaption}={}){
    const f=a+t*.137;
    glow(c,cx+dist*Math.cos(f),cy+dist*Math.sin(f),r*(.024+.072*level),Math.cos(f)<0?'#19ccff':'#ff40d1',.19+.57*level);
   }
-  const base=cy+r*.112;
+  const base=cy+r*.139;
   for(let i=0;i<32;i++){
    const p=i/31,x=cx+(p-.5)*1.79*r;
    const level=.68*Math.max(L[2*i],L[2*i+1])+.16*(L[2*i]+L[2*i+1]);
-   const ht=r*(.018+level*(.115+.61*Math.sin(PI*p))*(.58+.53*seed(i+4)));
+   const ht=r*(.012+level*(.12+.54*Math.sin(PI*p))*(.19+.91*seed(i+32)));
    const col=p<.5?'#00bfff':'#ff33d9';
    glow(c,x,base-ht*.32,r*.135,col,.34*level);
    D('tubes',Math.round(p*9),x,base,r*.053,ht,0,.56+.44*level,.5,1,false,true);
    tube(c,x,base,ht,r*.014,col,.67+.33*level);
   }
   c.restore();
+  // Foreground masonry obscures the rim but leaves the moving signs free.
+  for(const side of [-1,1]){
+   const edge=cx+side*r*.963;
+   c.save();c.beginPath();c.rect(side<0?0:edge,0,side<0?edge:w-edge,ground);c.clip();
+   D('facade',side<0?0:1,side<0?w*.008:w*.992,ground,w*.29,ground,0,.69,side<0?.05:.95,1,false,true);
+   c.restore();
+  }
   // Reflected feet of the gate scatter over the wet paving stones.
   for(const side of [-1,1]){
    const x=cx+side*r*.707,col=side<0?'#00abff':'#ff00c8';
@@ -228,7 +235,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
   const lean=wind(t*.55,1),breath=wind(t*1.48,4);
-  const width=Math.min(w*.69,u*(narrow?.68:.472)),height=(h-base)*.92+u*.009*breath;
+  const width=Math.min(w*.69,u*(narrow?.68:.525)),height=(h-base)*1.023+u*.009*breath;
   const neck=h-height*.85;
   c.save();c.translate(cx,h);c.rotate(.026*lean);c.translate(-cx,-h);
   D('coat',0,cx,h+height*.04,width,height,0,1,.5,1,false,true);
@@ -236,7 +243,10 @@ export function createExpansionRenderers({styledCaption}={}){
   const turn=smooth(.45,.86,Math.abs(yaw))*(1-up);
   const hx=cx+width*(.025*yaw),hy=neck+width*(.015*breath-.025*up);
   const head=(idx,a)=>D('looks',idx,hx,hy,width*.406,width*.433,.077*yaw-.06*up,a,.5,.89,false,true);
-  head(0,1);head(yaw<0?1:2,turn*.92);head(3,up*.97);
+  if(turn<1&&up<1)head(0,1);
+  if(turn>0)head(yaw<0?1:2,turn);
+  if(up>0)head(3,up);
+  for(const side of [-1,1])glow(c,cx+side*width*.345,h-height*.624,width*.17,side<0?'#1465ee':'#d40fa4',.24+.18*mid);
   glow(c,cx,h-height*.644,width*.29,'#ff00c4',.08+.14*beat);
   c.restore();break;}
  case 'sakuraNight':{
@@ -264,8 +274,8 @@ export function createExpansionRenderers({styledCaption}={}){
    D('moon-rays',i%10,x,horizon,bw*.47,height*.96,0,.95*lv,.5,1,false,true);
    glow(c,x,horizon-u*.024,gap*2.4,'#ff8add',.11+.33*lv);
    tube(c,x,horizon,height,gap*.276,'#ff6cbb',.56+.44*lv);
-   reflectedLight(c,x,horizon,height*1.07,gap*.76,t,'#ff83ce',.78,'lake',u);
-   reflectedLight(c,x,horizon,height*.91,gap*.39,t,'#fff6fc',.96,'lake',u);
+   reflectedLight(c,x,horizon,height*(.74+.39*seed(i+37)),gap*.81,t+seed(i)*.47,'#ff83ce',.65,'lake',u);
+   reflectedLight(c,x,horizon,height*(.42+.46*seed(i+6)),gap*.43,t+seed(i)*.51,'#fff6fc',.82,'lake',u);
 
 
 
@@ -361,6 +371,10 @@ export function createExpansionRenderers({styledCaption}={}){
   const x=w*.5,y=h*.49,r=Math.min(w*.296,u*.39),drive=Math.max(bass,beat*.92);
   c.save();c.fillStyle='#080709bb';c.fillRect(0,0,w,h);
   glow(c,x,y,r*1.69,'#037dff',.42+.52*drive);
+  for(let i=0;i<13;i++){
+   const a=i*TAU/13+.073*wind(t,i);
+   glow(c,x+r*Math.cos(a),y+r*Math.sin(a),r*(.16+.31*seed(i+65)),'#159aff',.25+.53*drive);
+  }
   // Two opposing streams of dust. Clouds have separate drift and expansion speeds.
   for(let j=0;j<18;j++){
    const f=frac(t*(.056+.071*seed(j+32))+seed(j+26));
@@ -374,7 +388,7 @@ export function createExpansionRenderers({styledCaption}={}){
   for(let j=0;j<32;j++){
    const f=frac(seed(j+19)+t*(.058+.042*seed(j+9)));
    const a=(j%2)*PI-.72+1.45*(seed(j+38)-.5)+.24*wind(t*.34,j);
-   const d=r*(.86+1.38*f),size=r*(.092+.378*seed(j+87)**3)*(.85+.51*f);
+   const d=r*(.86+1.38*f),size=r*(.11+.439*seed(j+87)**3)*(.8+.76*f);
    D('shards',j%9,x+Math.cos(a)*d,y+Math.sin(a)*d,size,size,t*(.25+.51*seed(j))+j,smooth(0,.12,f)*(1-smooth(.77,1,f)));
   }
   const halo=r*(2.54+.096*drive);
@@ -427,7 +441,7 @@ export function createExpansionRenderers({styledCaption}={}){
   D('facade',1,w,vanishing,w*.29,h*.67,0,.44,1,1,false,true);
   renderedFloor(c,A('floor'),w,h,t,.631,bass);
   c.save();c.fillStyle='#00000061';c.fillRect(0,0,w,h);
-  glow(c,w*.535,vanishing,u*.48,'#fbf9f4',.35+.13*mid);
+  glow(c,w*.535,vanishing,u*.53,'#fbf9f4',.55+.16*mid);
   // Lamp positions are measured from the vanishing point on each kerb.
   for(let i=5;i>=0;i--){
    const f=[1,.58,.37,.235,.15,.09][i],right=i%2===0;
@@ -543,10 +557,13 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'pigmentTide':{
-  const waist=h*(narrow?.751:.878),size=Math.min(h*.756,w*.985),bodyW=size*.615;
+  const waist=h*(narrow?.751:.829),size=Math.min(h*.748,w*.985),bodyW=size*.63;
   const x=w*(narrow?.462:.405),sway=.024*wind(t,5),bodyH=size*(1+.008*wind(t,2));
   const colors=['#ff2287','#16dfff','#ffb619','#ffe260'];
   c.save();c.fillStyle='#0c03113b';c.fillRect(0,0,w,h);
+  glow(c,x,waist-size*.56,size*.815,'#070614',.96);
+  glow(c,x-bodyW*.46,waist-size*.61,size*.316,'#36eaff',.55);
+  glow(c,x+bodyW*.53,waist-size*.55,size*.358,'#ffb628',.61);
   const floor=A('floor');
   if(floor){
    const [iw,ih]=dim(floor);
@@ -578,14 +595,19 @@ export function createExpansionRenderers({styledCaption}={}){
     ellipse(c,px,waist-u*(.061+.064*bass)*4*f*(1-f)*seed(j+17),u*.0031,u*.005,colors[j%4],1-f);
    }
   }
-  const base=waist-.16*size;
+  for(let i=0;i<49;i++){
+   const f=frac(i*.618+t*.051),px=x+(f-.5)*bodyW*1.47;
+   const py=waist+u*(.005+.029*seed(i+18)+.008*wind(t*3,i));
+   ellipse(c,px,py,u*(.005+.032*seed(i)),u*.0019,i%3?'#c9faff':'#ffb04c',.23+.6*seed(i+53));
+  }
+  const base=waist-.127*size;
   for(let i=0;i<41;i++){
    const f=i/40,px=w*(.089+f*.825),lv=Math.max(...L.slice(Math.floor(i*64/41),Math.floor((i+1)*64/41)));
-   const height=u*(.012+lv*(.097+.146*seed(i+41))*(.23+.77*Math.sin(PI*f)));
+   const height=u*(.012+lv*(.046+.227*seed(i+41)**2)*(.23+.77*Math.sin(PI*f)));
    const bw=w*.0234;
    glow(c,px,base,bw*2.23,colors[i%4],.095+.27*lv);
    D('brush',i%10,px,base,bw*.85,height,0,.45,.5,1,false,true);
-   tube(c,px,base,height,bw*.235,colors[i%4],.58+.42*lv);
+   tube(c,px,base,height,bw*.235,'#fff9e8',.6+.4*lv);
 
 
    const p=frac(seed(i+17)+t*(.37+.21*seed(i)));
@@ -598,34 +620,30 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'smokeCircle':{
-  const x=w*.5,y=h*.472,r=Math.min(w*.395,u*.383),diam=2*r;
-  c.save();c.fillStyle='#0806098c';c.fillRect(0,0,w,h);
+  const x=w*.5,y=h*.472,r=Math.min(w*.43,u*.397),diam=2*r;
+  c.save();c.fillStyle='#080609bb';c.fillRect(0,0,w,h);
   const power=[bass,mid,high];
   const tint=['#ff1707','#f4e8e4','#020205'];
   const cloud=(k,j)=>{
-   const idx=k*10+j,lv=power[k],clock=t*(.182+.053*seed(idx+41))+j*.1+k*.031;
+   const idx=k*10+j,lv=power[k],clock=t*(.246+.079*seed(idx+41))+j*.1+k*.031;
    const cycle=Math.floor(clock),f=frac(clock),key=idx+71*cycle;
-   const axis=[.51,4.05,2.69][k],angle=axis+(seed(key+6)-.5)*[1.66,2.65,3.94][k];
-   const alpha=smooth(0,.095,f)*(1-smooth(.68,1,f))*(.13+.87*lv)*(k===2?.55:1);
+   const axis=[.46,4.49,3.12][k],angle=axis+(seed(key+6)-.5)*[2.26,2.8,2.26][k];
+   const alpha=smooth(0,.065,f)*(1-smooth(.72,1,f))*(.09+.91*Math.sqrt(lv));
    const dir=angle+.29*Math.sin(f*5+key)*f;
-   const distance=r*f*(1.1+.47*seed(key+8));
+   const distance=r*(1-(1-f)**1.44)*(.92+.47*seed(key+8));
    const px=x+distance*Math.cos(dir),py=y+distance*Math.sin(dir)-r*.17*f*f;
-   const size=r*(.035+(.9+.72*seed(idx+81))*f**.87);
-   const spin=angle+f*(j%2?1:-1)*1.78;
+   const size=r*(.027+(1.03+1.03*seed(idx+81))*f**.73);
+   // Align the plume stem with the emitter, roll its head off the axis.
+   const spin=dir+PI/2+.53*Math.sin(f*4+idx);
+   if(k===2)glow(c,px,py,size*.44,'#020106',alpha*.93);
    D('fx',idx,px,py,size,size*1.2,spin,alpha,.5,.53,false,true);
    const curl=spin+f*4,offset=size*(.16+.14*f);
    D('fx',k*10+(j+3)%10,px+offset*Math.cos(curl),py+offset*Math.sin(curl),size*.76,size*.72,-spin,alpha*.76);
-   if(!k)glow(c,px,py,size*.54,tint[k],alpha*.43);
-
-
-
-
-
-
-
-
-
-
+   if(!k)glow(c,px,py,size*.52,tint[k],alpha*.32);
+   if(j%2===0){
+    const trail=distance*.56;
+    D('fx',k*10+(j+1)%10,x+trail*Math.cos(dir),y+trail*Math.sin(dir),size*.46,size*.74,spin+.34,alpha*.68);
+   }
   };
   glow(c,x+r*.81,y+r*.38,r*.96,tint[0],.17+.51*bass);
   glow(c,x-r*.51,y-r*.63,r*.86,tint[1],.10+.19*mid);
@@ -664,7 +682,7 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   glow(c,x,sunY,R*1.68,'#ff085a',.45+.19*bass);
   if(sun)c.drawImage(sun,x-R,sunY-R,2*R,2*R);
-  const skylineH=u*.279;
+  const skylineH=u*.32;
   if(city)c.drawImage(city,0,horizon-skylineH,w,skylineH);
   if(floor){
    const [iw,ih]=dim(floor);
@@ -700,7 +718,7 @@ export function createExpansionRenderers({styledCaption}={}){
    D('beams',j%10,px,horizon,bw,ht,0,1,.5,.96,false,true);
    glow(c,px,horizon,bw*2.6,'#ff1985',(.14+.64*lv)*gain);
    tube(c,px,horizon,ht,step*.276,'#ff58bc',.67+.33*lv);
-   reflectedLight(c,px,horizon,ht*1.46,bw*.59,t,'#ff3ebc',.89,'lake',u);
+   reflectedLight(c,px,horizon,ht*1.88,bw*.71,t,'#ff3ebc',.95,'lake',u);
 
 
   }
@@ -788,8 +806,8 @@ export function createExpansionRenderers({styledCaption}={}){
   D('seal',0,w-u*.153,top+H*.144,sunSize,sunSize,0,.96);
   // The neck and the head share the same pivot. The tip of the tail has its own lag.
   const neckX=left+W*.561,neckY=top+H*.274;
-  D('neck',0,neckX,neckY,W*.461,H*.516,bend,1,.957,.238,false,true);
-  D('tail',0,left+W*.551,baseline-H*.026,W*.449,H*.378,.066*wind(t*.56,1),1,.051,.196,false,true);
+  D('neck',0,neckX,neckY,W*.461,H*.58,bend,1,.957,.238,false,true);
+  D('tail',0,left+W*.551,baseline-H*.026,W*.449,H*.421,.066*wind(t*.56,1),1,.051,.196,false,true);
   const turn=.184*clock+.067*Math.sin(t*1.46);
   c.save();c.translate(neckX,neckY);c.rotate(turn);
   const hw=W*.347,hh=Math.min(hw*.95,H*.509);
@@ -872,8 +890,9 @@ export function createExpansionRenderers({styledCaption}={}){
     const color=sign>0?'#ffc27e':'#a3f6ff';
     c.beginPath();c.moveTo(reach-half*.76,sign*half*1.76);
     c.quadraticCurveTo(reach,sign*half*.48,dist-sx*.34,sign*sy*.94);
-    c.strokeStyle=color;c.globalAlpha=.71;c.lineWidth=u*.004;c.stroke();
-    c.globalAlpha=.21;c.lineWidth=u*.013;c.stroke();c.globalAlpha=1;
+    c.strokeStyle=color;c.globalAlpha=.91;c.lineWidth=u*.0053;c.stroke();
+    c.globalAlpha=.28;c.lineWidth=u*.017;c.stroke();c.globalAlpha=1;
+    glow(c,reach,sign*half*.99,u*.034,color,.52+.25*mid);
    }
    c.restore();
   }
@@ -910,11 +929,12 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();c.restore();break;}
  case 'mobiusLoop':{
-  const x=w*.5,y=h*.474,rw=Math.min(w*.931,h*1.529),rh=rw*.485;
+  const x=w*.5,y=h*.474,rw=Math.min(w*.931,h*1.529),rh=rw*.517;
   const tilt=wind(t,5)*.026,centerY=y+u*.009*wind(t,2),ground=centerY+rh*.491;
   renderedFloor(c,A('floor'),w,h,t,ground/h-.051,bass);
   c.save();c.fillStyle='#040407a6';c.fillRect(0,0,w,h);
   glow(c,x+rw*.28,ground,rh*.42,'#ff9206',.17+.28*bass);
+  for(const k of [-1,1])reflectedLight(c,x+k*rw*.31,ground,rh*.35,rw*.046,t,'#ffaf48',.72,'polished',u);
   ellipse(c,x,ground,rw*.463,rh*.056,'#000000',.77);
   c.save();c.translate(x,ground);c.scale(1,-.37);c.translate(0,centerY-ground);
   D('atlas',0,0,0,rw,rh,tilt,.58,.5,.5,false,true);c.restore();
@@ -957,9 +977,9 @@ export function createExpansionRenderers({styledCaption}={}){
   break;}
  case 'balletLight':{
   const z=Math.min(h*1.03,w*.98),x=w*.54,y=h*.53+z*.44;
-  const cycle=Math.sin(.67*t),rise=Math.sin(t*.81-.46),lean=.052*cycle;
+  const cycle=Math.sin(.67*t),rise=Math.sin(t*.81-.46),lean=.045*cycle-.043;
   const support=z*(.235*.914+.262*.96),hip=y-support*Math.cos(lean),hx=x+Math.sin(lean)*support;
-  const torso=.105+.04*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
+  const torso=.185+.062*wind(t,4),sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
   const limb=(i,x,y,len,width,a)=>{
    D('rig',i,x,y,z*width,z*len,a,1,.5,.04,true,true);
@@ -968,7 +988,7 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
   const joint=limb(6,hx,hip,.235,.077,lean);
   D('rig',7,...joint,z*.058,z*.262,lean,1,.5,.04,true,true);
-  const lift=1.137+.16*rise;
+  const lift=1.167+.124*rise;
   const knee=limb(8,hx,hip,.266,.084,lift);
   limb(9,...knee,.315,.057,lift+.094+.075*Math.sin(t*.81-.83));
   // Two silk trains, with a travelling wave that vanishes at the seam.
@@ -976,7 +996,7 @@ export function createExpansionRenderers({styledCaption}={}){
   if(silk)for(let j=0;j<2;j++){
    const [a,b,sw,sh]=srcRect(id,'atlas',j,silk),len=z*(j?.65:.82),N=32,step=len/N;
    c.save();c.translate(hx,hip);c.scale(j?1:-1,1);
-   const arc=f=>z*(.19*Math.sin(f*2.2)+f*(.07*Math.sin(f*7-t*1.7+j*3)-.18*j));
+   const arc=f=>z*(.165*Math.sin(f*2.35)+f*(.076*Math.sin(f*7-t*1.7+j*3)-.183*j)+.021*f*Math.sin(13*f-2.3*t+j));
    for(let i=0;i<N;i++){
     const f=i/N,d=arc(f),slope=(arc((i+1)/N)-d)/step;
     c.save();c.transform(1,slope,0,1,f*len,d);
@@ -988,13 +1008,15 @@ export function createExpansionRenderers({styledCaption}={}){
    const elbow=limb(i,sx+side*.068*z,sy+.028*z,.147,.042,a);
    limb(i+1,...elbow,.193,.034,b);
   };
-  const reach=-2.11+.227*cycle,back=1.61+.19*rise;
+  const reach=-2.27+.125*cycle,back=1.56+.115*rise;
   arm(1,2,reach,reach+.14+.105*Math.cos(.67*t-.35));
   arm(-1,4,back,back-.15-.105*Math.cos(.81*t-.72));
 
   D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
   D('rig',0,sx,sy+.041*z,z*.119,z*.159,torso-.18+.12*cycle,1,.5,.96,true);
-  softWarp(c,im,id,'skirt',0,hx-z*.067,hip+z*.083,z*.51,z*.30,t,z*.029,2,1);
+  c.save();c.translate(hx,hip);c.rotate(.085+.087*rise);
+  softWarp(c,im,id,'skirt',0,-z*.067,z*.083,z*.53,z*.315,t,z*.043,2,1);
+  c.restore();
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<48;i++){
    const f=frac(t*(.31+.13*seed(i+2))+seed(i+19)),side=i%2?1:-1;
@@ -1156,8 +1178,10 @@ export function createExpansionRenderers({styledCaption}={}){
   glow(c,x-z*.07,top,z*.32,'#007aba52',.38+.57*bass);
   c.restore();break;}
  case 'vinylSpectrum':{
-  const x=w*(narrow?.77:.832),y=h*.631,rx=w*.714,ry=Math.min(rx*.425,h*.303),rot=t*TAU*5/9;
-  c.fillStyle='#02070b67';c.fillRect(0,0,w,h);
+  const x=w*(narrow?.77:.832),y=h*.631,rx=w*.743,ry=Math.min(rx*.431,h*.344),rot=t*TAU*5/9;
+  const shade=c.createLinearGradient(0,0,w*.48,0);
+  shade.addColorStop(0,'#02070bef');shade.addColorStop(.47,'#02070b84');shade.addColorStop(1,'#02070b2a');
+  c.fillStyle=shade;c.fillRect(0,0,w,h);
   // Deck, stepped aluminium platter and strobe dots under the vinyl.
   const base=c.createLinearGradient(0,y-ry,0,h);
   for(const [p,ink] of [[0,'#101117'],[.69,'#35343a'],[.8,'#19191e'],[1,'#09090b']])base.addColorStop(p,ink);

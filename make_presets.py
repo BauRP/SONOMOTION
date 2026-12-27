@@ -237,7 +237,7 @@ def build_presets(destination):
             manifest['assets'] = ['moonlit-art.webp']
             manifest['status'] = 'original generated night sky, moon, moving sea and reflected moonlight'
         elif scene == 'midnightLyrics':
-            manifest['assets'] = ['midnight-lyrics-art.webp']
+            manifest['assets'] = ['midnight-lyrics-art.webp','midnight-streets.webp']
             manifest['status'] = 'original generated multi-view car, moving wheels, cabin, wet road and city layers'
         elif scene == 'moonDrift':
             manifest['assets'] = ['moon-drift-art.webp']

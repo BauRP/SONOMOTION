@@ -1359,7 +1359,7 @@ const catalogStockAssets=new Map([
  ["24-turbine-corridor", {scene:"turbineCorridor",assets:new Set(["turbine-atlas.webp"])}],
  ["25-night-drive", {scene:"nightDrive",assets:new Set(["night-drive-art.webp"])}],
  ["26-moon-drift", {scene:"moonDrift",assets:new Set(["moon-drift-art.webp"])}],
- ["27-midnight-lyrics", {scene:"midnightLyrics",assets:new Set(["midnight-lyrics-art.webp"])}],
+ ["27-midnight-lyrics", {scene:"midnightLyrics",assets:new Set(["midnight-lyrics-art.webp","midnight-streets.webp"])}],
  ["28-moonlit-resonance", {scene:"moonlitResonance",assets:new Set(["moonlit-art.webp"])}],
  ["29-alpine-resonance", {scene:"alpineResonance",assets:new Set(["alpine-art.webp"])}],
  ["30-storm-haze", {scene:"stormHaze",assets:new Set(["storm-art.webp"])}],
