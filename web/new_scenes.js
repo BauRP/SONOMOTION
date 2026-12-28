@@ -508,16 +508,20 @@ export const SILK_OPTIC_REGIONS=Object.freeze({rings:[[0,0,362,362],[362,0,362,3
 // A look has a preparation, a hold and a slower return to neutral.
 // Use the scene clock rather than the instantaneous signal.
 function portraitLook(t,period){
- const phase=frac(t/period);
- return smooth(.046,.143,phase)-smooth(.203,.344,phase)
-  -.72*(smooth(.539,.66,phase)-smooth(.766,.928,phase));
+ // Each phrase starts and ends at rest. Vary direction and dwell on replay.
+ const phase=frac(t/period),cycle=Math.floor(t/period);
+ const first=.66+.34*seed(cycle+117),second=.44+.33*seed(cycle+71);
+ const hold=.18+.08*seed(cycle+53);
+ return (cycle%2?-1:1)*(first*(smooth(.046,.143,phase)-smooth(hold,.39,phase))
+  -second*(smooth(.539,.66,phase)-smooth(.766,.928,phase)));
 }
 function silkOptics(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),art=A('silk-optics');
  const maxW=narrow?w*1.74:w*.98,maxH=narrow?h*.89:h*1.20,[pw,ph]=fit(P,maxW,maxH),px=w*(narrow?.245:.55),py=h*(narrow?.505:.59);
  const breath=Math.sin(1.43*t-.4),incline=portraitLook(t,11.7);
- const dx=wind(t*.51,2)*u*.012,dy=wind(t*.48,7)*u*.009-u*.005*breath;
- const angle=wind(t*.43,5)*.025+.032*incline+.007*breath;
+ const settle=portraitLook(t-.38,11.7);
+ const dx=u*(wind(t*.51,2)*.012+.015*settle),dy=u*(wind(t*.48,7)*.009-.005*breath+.007*settle*settle);
+ const angle=wind(t*.43,5)*.025+.061*incline-.021*settle+.007*breath;
  // Rotate the optical centre around the same shoulder as the face.
  const earX=pw*(narrow?.072:-.055),earY=-ph*.34;
  const cx=px+dx+earX*Math.cos(angle)-earY*Math.sin(angle);
@@ -615,7 +619,8 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  }
  // Independently billowing cloth components are anchored into the actual
  // shoulder area. The quiet traveller subtly sways, keeping his feet planted.
- const tilt=wind(t*.37,3)*.023+.026*portraitLook(t,12.6);
+ const survey=portraitLook(t,12.6),transfer=portraitLook(t-.46,12.6);
+ const tilt=wind(t*.37,3)*.023+.037*transfer;
  const shoulder=ph*(.7*Math.sin(tilt)+.005*Math.sin(t*1.62));
  if(P){
   const attachX=px-pw*.06+shoulder,attachY=ground-ph*.70;
@@ -623,7 +628,9 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
   flexible(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.049,2,.96);
   // A fixed lower leg, weight transfer through the hips and a rigid hat.
   const [iw,ih]=dims(P),N=14;
-  const shift=f=>shoulder*(1-smooth(.24,.82,f))+
+  const shift=f=>ph*.023*(survey-.47*transfer)*(1-smooth(.13,.30,f))+
+    ph*.012*portraitLook(t-.72,12.6)*(smooth(.27,.53,f)-smooth(.53,.84,f))+
+    shoulder*(1-smooth(.24,.82,f))+
     ph*.009*wind(t*.81,6)*(1-smooth(.55,.87,f));
   for(let j=0;j<N;j++){
    const f=j/N,dx=shift(f),dy=ph/N;
@@ -664,7 +671,9 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  }
  const compact=w/h<1.35,[pw,ph]=fit(P,w*(narrow?2.0:compact?1.38:.86),h*(compact?.93:1.16)),x=w*(narrow?.56:.50),y=compact?h*1.01-ph/2:h*.57,tx=x-pw/2,ty=y-ph/2,ang=wind(t*.64,4)*.017+.036*portraitLook(t,9.7);
  const neckX=tx+pw*.48,neckY=ty+ph*.68;
- c.save();c.translate(neckX,neckY);c.rotate(ang);c.translate(-neckX,-neckY);
+ const balance=portraitLook(t-.33,9.7),inhale=Math.sin(t*1.57+.32*Math.sin(t*.42));
+ c.save();c.translate(u*.019*balance,u*(.006*balance*balance-.008*inhale));
+ c.translate(neckX,neckY);c.rotate(ang+.031*portraitLook(t+.11,9.7)-.018*balance);c.translate(-neckX,-neckY);
  // Real independently generated strands are partly occluded by their root
  // behind the original head. The free ends deform, never the face.
  const locks=[[.57,.36,.46,.24],[.64,.28,.44,.19],[.62,.49,.43,.25],[.60,.18,.43,.18]];

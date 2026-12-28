@@ -61,7 +61,7 @@ translations.set('Объёмные перфорированные буквы, 12
 translations.set('44 · Грозовые буквы',['44 · Thunder letters','44 · Найзағайлы әріптер']);
 translations.set('43 · Неоновый танец',['43 · Neon dance','43 · Неонды би']);
 translations.set('Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.',['Three jointed ballerinas in old film: mids on the left, bass in the center, highs on the right, stepped poses and monochrome spectrum next to the credits.','Ескі кинотаспаға түскен үш буынды балерина: орта жиіліктер сол жақта, бас ортада, жоғары жиіліктер оң жақта, сатылы қалыптар және жазулар жанындағы монохромды спектр.']);
-const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','26-moon-drift','27-midnight-lyrics','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit','39-santa-beat','40-digital-floor','41-alien-chamber','42-film-dolls','43-neon-dance','44-thunder-letters','45-beam-title','46-violet-tree']);
+const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit','39-santa-beat','40-digital-floor','41-alien-chamber','42-film-dolls','43-neon-dance','44-thunder-letters','45-beam-title','46-violet-tree']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1158,7 +1158,7 @@ async function loadAssetsOnce(p,signal){
   if(stockWalk){status('Загрузка…');await prepareWalkActors(ctx,obj,signal);}
   if(p.scene==='cyanCrowd'){status('Подготовка концертной графики…');await prepareCyanCrowdTextures(ctx,obj,signal);}
   if(p.scene==='sunsetVinyl'||p.scene==='crimsonVinyl'){status('Подготовка графики винила…');await prepareVinylTextures(ctx,p.scene,obj,signal);}
-  if(['sunset','cassette','electric','snowForest','darkWaters','moonlitResonance','stormHaze','mysticCandle','alpineResonance','moonDrift','midnightLyrics','nightDrive','digitalFloor'].includes(p.scene)){status('Подготовка графических текстур…');await prepareEnvironmentTextures(ctx,p.scene,obj,signal);}
+  if(['sunset','cassette','electric','snowForest','darkWaters','moonlitResonance','stormHaze','mysticCandle','alpineResonance','nightDrive','digitalFloor'].includes(p.scene)){status('Подготовка графических текстур…');await prepareEnvironmentTextures(ctx,p.scene,obj,signal);}
   if(!signal.aborted&&selected?.id===p.id&&selected?._revision===p._revision&&all.some(x=>x.id===p.id&&x._revision===p._revision)){
    disposeAssets(p.id);for(const f of fonts)document.fonts.add(f);
    if(fonts.length){invalidateTextMetrics();catalogFontVersion++;}
@@ -1247,7 +1247,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
-const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonDrift','midnightLyrics','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
+const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
 categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',[]],['abstract','Абстракция и частицы',[]]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
@@ -1359,8 +1359,6 @@ const catalogStockAssets=new Map([
  ["23-chrome-dj", {scene:"chromeDj",assets:new Set(["chrome-dj-art.webp"])}],
  ["24-turbine-corridor", {scene:"turbineCorridor",assets:new Set(["turbine-atlas.webp"])}],
  ["25-night-drive", {scene:"nightDrive",assets:new Set(["night-drive-art.webp"])}],
- ["26-moon-drift", {scene:"moonDrift",assets:new Set(["moon-drift-art.webp"])}],
- ["27-midnight-lyrics", {scene:"midnightLyrics",assets:new Set(["midnight-lyrics-art.webp","midnight-streets.webp"])}],
  ["28-moonlit-resonance", {scene:"moonlitResonance",assets:new Set(["moonlit-art.webp"])}],
  ["29-alpine-resonance", {scene:"alpineResonance",assets:new Set(["alpine-art.webp"])}],
  ["30-storm-haze", {scene:"stormHaze",assets:new Set(["storm-art.webp"])}],

@@ -47,11 +47,11 @@ def test_frozen():
         env = dict(os.environ,SONOMOTION_HOME=home)
         with engine_process([str(app),'--desktop-child'],env=env,cwd=home) as url:
             with urllib.request.urlopen(url.rstrip('/')+'/api/presets',timeout=20) as r:
-                assert len(json.load(r)['presets'])==81
+                assert len(json.load(r)['presets'])==79
             for name in ('app.js','engine.js','audio-worker.js'):
                 with urllib.request.urlopen(url.rstrip('/')+'/'+name,timeout=10) as r:
                     assert r.read()==(STAGE/'web'/name).read_bytes()
-    print('Frozen native engine and 81 presets verified')
+    print('Frozen native engine and 79 presets verified')
 
 
 if __name__ == '__main__':

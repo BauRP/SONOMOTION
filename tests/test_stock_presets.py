@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.multiple(server, ROOT=home, HOME=home, LIB=library, OUT=output, EXPORT_WORK=home/'.export-work'):
         server.init()
         stock = list(library.glob('*.mvpreset'))
-        assert len(stock) == 81, 'Clean source startup did not install the stock presets'
+        assert len(stock) == 79, 'Clean source startup did not install the stock presets'
         (library / '01-stage.mvpreset').write_bytes(b'user edit')
         missing = library / '02-sunset.mvpreset'
         expected = missing.read_bytes()
@@ -97,22 +97,23 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (library / '01-stage.mvpreset').read_bytes() == b'user edit'
         assert missing.read_bytes() == expected
         assert '01-stage.mvpreset' not in json.loads((home / '.stock-presets.json').read_text())
-print('Clean source startup seeds all 81 presets and preserves existing edits: PASS')
+print('Clean source startup seeds all 79 presets and preserves existing edits: PASS')
 
 # Retire unchanged installed stock, preserve user-edited bytes, reject retired manifest.
-with tempfile.TemporaryDirectory() as tmp:
-    import zipfile
-    root=pathlib.Path(tmp); built=root/'built'; lib=root/'library'; built.mkdir(); lib.mkdir()
-    ledger=root/'stock.json'; retired=lib/'13-skull.mvpreset'
-    with zipfile.ZipFile(retired,'w') as z:
-        z.writestr('manifest.json',json.dumps({'version':1,'id':'13-skull','name':'Retired','scene':'skull'}))
-    old=retired.read_bytes(); ledger.write_text(json.dumps({retired.name:preset_digest(retired)}))
-    try: read_preset(retired)
-    except RetiredPresetError: pass
-    else: raise AssertionError('Accepted retired scene')
-    assert sync_stock_presets(built,lib,ledger)==[] and not retired.exists()
-    retired.write_bytes(old+b'custom'); ledger.write_text(json.dumps({retired.name:'0'*64}))
-    assert sync_stock_presets(built,lib,ledger)==[] and retired.read_bytes()==old+b'custom'
+for key,scene in [('13-skull','skull'),('26-moon-drift','moonDrift'),('27-midnight-lyrics','midnightLyrics')]:
+    with tempfile.TemporaryDirectory() as tmp:
+        import zipfile
+        root=pathlib.Path(tmp); built=root/'built'; lib=root/'library'; built.mkdir(); lib.mkdir()
+        ledger=root/'stock.json'; retired=lib/(key+'.mvpreset')
+        with zipfile.ZipFile(retired,'w') as z:
+            z.writestr('manifest.json',json.dumps({'version':1,'id':key,'name':'Retired','scene':scene}))
+        old=retired.read_bytes(); ledger.write_text(json.dumps({retired.name:preset_digest(retired)}))
+        try: read_preset(retired)
+        except RetiredPresetError: pass
+        else: raise AssertionError('Accepted retired scene')
+        assert sync_stock_presets(built,lib,ledger)==[] and not retired.exists()
+        retired.write_bytes(old+b'custom'); ledger.write_text(json.dumps({retired.name:'0'*64}))
+        assert sync_stock_presets(built,lib,ledger)==[] and retired.read_bytes()==old+b'custom'
 print('Retired stock cleanup and rejection preserve modified user bytes: PASS')
 
 # Stock package publication must not damage an existing generated archive.

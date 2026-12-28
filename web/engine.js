@@ -17431,18 +17431,47 @@ function filmPart(c,im,id,x,y,w,h){
 // Local y points down the sleeve. Solve the elbow from the wrist target
 // with a fixed bend direction, so it cannot flip across the chest.
 export function santaSleeve(t,side){
- const phase=t*2.39+side*1.63,pump=.5+.5*Math.sin(phase);
- const open=(.5+.5*Math.cos(t*1.37+.42))**3;
- const relax=holdGesture(t%9.7,side<0?2.12:5.77,.79,.33,.82);
- // Stagger the hands, bring both up for a short accent, then let them drop.
- const accent=holdGesture(t%9.7,3.94,.51,.38,.68);
- const x=-78+91*open+17*Math.sin(phase*.56)+18*relax-13*accent;
- const y=137-82*pump+11*Math.sin(t*1.18)+55*relax-24*accent;
- const upper=133,lower=123;
- const bend=Math.acos(clamp((x*x+y*y-upper*upper-lower*lower)/(2*upper*lower),-1,1));
- const shoulder=Math.atan2(-x,y)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
- // Counter-rotate the fist slightly after the elbow begins to flex.
- return {shoulder,bend,wrist:.14*Math.sin(phase-.31)-.16*open-.18*(bend-1.9)};
+ // The elbow leads, followed by the wrist. Rotate away from the face on lifts.
+ const pulse=(at,up,stay,down)=>holdGesture((t+(side<0?0:4.73))%13.4,at,up,stay,down);
+ const raise=pulse(.6,1.47,.38,1.52),invite=pulse(4.14,.84,.66,1.16);
+ const punch=pulse(8.1,1.14,.18,1.13)+.76*pulse(10.63,.99,.18,1.14);
+ const phase=t*2.16+side*.76;
+ const shoulder=-.33-.22*Math.sin(phase)-1.93*raise-1.02*invite-1.38*punch;
+ const bend=1.67+.42*Math.sin(phase-.74)-1.02*raise-.77*invite-.68*punch;
+ const wrist=.19*Math.sin(phase-1.2)+.19*invite-.16*raise;
+ const depth=.42+.15*Math.cos(phase-.48)+.17*invite;
+ return {shoulder,bend,wrist,depth};
+}
+// Skin one continuous fabric strip over two bones. Blend tangent and
+// position through the elbow. Foreshorten the forearm by its depth angle.
+function clothArm(c,art,width,upper,lower,bend,depth=0,part=0){
+ const L=lower*Math.cos(depth),pad=width*.42,total=pad+upper+L;
+ const radius=Math.min(upper*.46,L*.48);
+ const at=d=>{
+  const q=clamp((d-upper+radius)/(2*radius));
+  const w=q*q*(3-2*q),r=d-upper;
+  return [-w*r*Math.sin(bend),d+w*r*(Math.cos(bend)-1),bend*w];
+ };
+ const rows=32;
+ for(let i=0;i<rows;i++){
+  const f=i/rows,d=total*f-pad;
+  if((part===1&&d>upper-5)||(part===2&&d<upper-5))continue;
+  const [x,y,a]=at(d),[xx,yy,b]=at(d+total/rows);
+  const steps=Math.max(1,Math.ceil(Math.abs(b-a)*width/7));
+  for(let j=0;j<steps;j++){
+   const q=j/steps,angle=a+(b-a)*q,cs=Math.cos(angle),sn=Math.sin(angle);
+   const cols=steps===1?1:6;
+   for(let col=0;col<cols;col++){
+    const mid=width*((col+.5)/cols-.5),span=width/cols;
+    const da=(b-a)/steps;
+    c.save();c.transform(cs,sn,(xx-x)/steps-mid*sn*da,(yy-y)/steps+mid*cs*da,
+     x+(xx-x)*q+mid*cs,y+(yy-y)*q+mid*sn);
+    c.drawImage(art,3+474*col/cols,483+474*(i+q)/rows,474/cols,474/(rows*steps),-span/2,0,span+.65,1.35);
+    c.restore();
+   }
+  }
+ }
+ c.translate(-L*Math.sin(bend),upper+L*Math.cos(bend));c.rotate(bend);
 }
 function filmSleeve(c,art,id,width,height,overlap){
  c.save();c.beginPath();
@@ -17497,15 +17526,14 @@ function filmSanta(c,w,h,t,s,art,l,d,bar){
  const dip=(.5+.5*Math.sin(2.39*t-.54))**3;
  const rock=.133*swing+.045*turn;
  c.translate(26*swing+14*turn,232+23*dip+5*Math.sin(t*4.78));c.rotate(rock);c.translate(0,-232);
- filmPart(c,art,1,-194,-48,388,426);
+ filmPart(c,art,1,-190,-54,380,438);
  for(const side of [-1,1]){
   const a=santaSleeve(t,side);
   c.save();c.translate(side*146,45-7*Math.sin(t*2.39+side*1.63-.48));c.scale(side,1);
-  c.rotate(a.shoulder);filmSleeve(c,art,3,117,133,51);
-  c.translate(0,133);circle(c,0,0,43,'#380811');
-  c.rotate(a.bend);filmSleeve(c,art,4,102,123,39);
-  c.translate(0,123);c.rotate(Math.PI+a.wrist);
-  filmPart(c,art,5,-40,-74,80,96);c.restore();
+  c.rotate(a.shoulder);
+  clothArm(c,art,125,133,123,a.bend,a.depth);
+  c.rotate(a.wrist+Math.PI);
+  filmPart(c,art,5,-42,-73,84,90);c.restore();
  }
  c.save();c.translate(14*turn,-53+10*Math.cos(t*4.78)+13*dip);c.rotate(.114*turn-.65*rock+.051*Math.sin(2.39*t-.41));
  // A single portrait on a rounded head. Project the front of the
@@ -17558,7 +17586,7 @@ export function mixerRig(t,pose){
   const lift=side<0?pulse(.063,.213):0,spread=pulse(.46,.173),reach=side>0?pulse(.77,.136):0;
   const release=lift+spread+reach;
   const adjust=holdGesture(t%5.9,side>0?1.25:3.75,.55,.48,.69);
-  const target=side*(108+22*adjust);
+  const target=side*(108+22*adjust-18*holdGesture(t%8.6,side<0?1.31:4.8,.65,.52,.83));
   const handAngle=side*(.086+.079*adjust);
   const contactY=549;
   const dx=target-tx,dy=contactY-pose.nod;
@@ -17649,15 +17677,8 @@ function filmDj(c,w,h,t,s,art){
   for(const side of [-1,1]){
    const a=side<0?rig.left:rig.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
    c.rotate(-side*a.upper);
-   if(!front){
-    // The underarm is behind the torso. Overlap the sleeve cap with the shoulder.
-    circle(c,0,0,39,'#16111b');
-    filmSleeve(c,art,3,111,upper,58);
-   }
-   else{
-    c.translate(0,upper);circle(c,0,0,31,"#17131d");c.rotate(-side*a.lower);filmSleeve(c,art,4,89,lower,38);
-    c.translate(0,lower);c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);
-   }
+   clothArm(c,art,108,upper,lower,-side*a.lower,0,front?2:1);
+   if(front){c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);}
    c.restore();
   }
  }
@@ -17667,7 +17688,7 @@ function filmDj(c,w,h,t,s,art){
  const glanceDown=holdGesture(t%7.6,1.74,.42,.43,.63)+holdGesture(t%7.6,4.09,.44,.39,.54);
  c.translate(13*glance+16*turn,152+12*nod+6*Math.abs(glance)+10*glanceDown);
  c.rotate(.095*glance+.061*Math.sin(t*1.23)-.42*angle);
- c.scale(1,1-.064*glanceDown);filmPart(c,art,0,-105,-195+6*Math.cos(t*2.15),210,264);c.restore();
+ c.scale(1,1-.064*glanceDown);filmPart(c,art,0,-94,-148+6*Math.cos(t*2.15),188,232);c.restore();
  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
  // Placements are relative to the projected platters, not the moving torso.
  for(const k of [-1,1]){
@@ -17837,9 +17858,18 @@ function filmWinter(c,w,h,t,s,m,art){
  christmasText(c,w,h,l,m,s,t);
  const sw=l.santaWidth;
  const look=holdGesture(t%12,.8,1.32,1.52,1.31)-holdGesture(t%12,6.6,1.08,1.4,1.52);
- c.save();c.translate(cx+sw*.022*look,h*.951+sw*.007*Math.sin(t*1.51));
- c.rotate(.043*look+.012*Math.sin(.96*t));
- c.drawImage(art,585,544,595,596,-sw*.5,-sw*.54,sw,sw*.78);c.restore();
+ // The shoulders follow the weight shift. The head leads a glance and
+ // pivots at the collar, leaving the hem and both shoulders grounded.
+ const lean=.053*Math.sin(1.18*t)+.019*Math.sin(.49*t);
+ const nod=.5+.5*Math.sin(t*1.82-.7);
+ c.save();c.translate(cx+sw*lean,h*.951+sw*.007*Math.sin(t*1.51));
+ c.rotate(lean*.46);
+ const sprite=(start,end)=>c.drawImage(art,585,544+596*start,595,596*(end-start),
+   -sw*.5,sw*(-.54+.78*start),sw,sw*.78*(end-start));
+ sprite(.49,1);
+ c.translate(0,-sw*.142);c.rotate(.123*look+.046*Math.sin(t*1.18+.56));
+ c.translate(sw*.032*look,sw*(.142+.021*nod));
+ sprite(0,.54);c.restore();
  rect(c,0,h*.69,w,h*.31,grad(c,0,h*.69,0,h,[[0,'#05082000'],[1,'#05081b83']]));
  c.save();c.fillStyle='#f0f7ff';
  for(let j=0;j<338;j++){

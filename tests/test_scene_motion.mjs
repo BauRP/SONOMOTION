@@ -95,7 +95,9 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
 // These are the joints used by the actual image layers, before viewport scaling.
 {
  const {mixerRig,chromeDjPose,santaSleeve}=await import('../web/engine.js');
- const {balletPose}=await import('../web/expansion_scenes.js');
+ const {balletPose,balletSequence}=await import('../web/expansion_scenes.js');
+ assert.equal(balletSequence.length,10);
+ for(const k of [0,2,4,6]) assert.equal(new Set(balletSequence.map(p=>p.slice(k,k+2).join(','))).size,10,'distinct ballet targets '+k);
  const previous=new Map();
  let contacts=0,raised=0;
  for(let n=0;n<=3600;n++){

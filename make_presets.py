@@ -32,8 +32,6 @@ rows=[
 ('23-chrome-dj','23 · Ночной диджей','chromeDj',[],[],{},'Анимированная девушка-диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы и светящийся пульт.','13.mp4'),
 ('24-turbine-corridor','24 · Турбинный коридор','turbineCorridor',[A,T],[],{},'Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.','14.mp4'),
 ('25-night-drive','25 · Ночной разгон','nightDrive',[A,T],[],{},'Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.','15.mp4'),
-('26-moon-drift','26 · Лунный дрифт','moonDrift',[A,T],[],{},'Синий классический автомобиль на ночном повороте, луна, дым шин, объёмная геометрия, смена ракурсов, свет фар и тонкий музыкальный спектр.','16.mp4'),
-('27-midnight-lyrics','27 · Ночные строки','midnightLyrics',[A,T,H,field('lyrics','Строки по времени (LRC)','',type='lyrics')],[],{},'Чёрный автомобиль в ночном городе, мокрый асфальт, отражения фар и вывесок, смена ракурсов, редактируемые строки LRC, тонкая музыкальная волна.','17.mp4'),
 ('28-moonlit-resonance','28 · Лунный резонанс','moonlitResonance',[H],[],{},'Тёмное лунное море, живое отражение луны, перспективное голубое кольцо спектра, расходящиеся волны, тонкая надпись и время.','18.mp4'),
 ('29-alpine-resonance','29 · Горный резонанс','alpineResonance',[H,S],[],{},'Горный пейзаж в сине-золотых сумерках, три органических световых контура спектра, локальные музыкальные вспышки, частицы и две тонкие надписи.','19.mp4'),
  ('30-storm-haze','30 · Грозовая дымка','stormHaze',[field('title','Главный текст','SONOMOTION')],[],{},'Тёмно-синяя облачная дымка, локальные голубые вспышки под музыку, объёмный тёмный знак и редактируемая надпись с подсветкой.','20.mp4'),
@@ -155,13 +153,13 @@ def write_stock_package(destination, manifest):
 
 def build_presets(destination):
     destination.mkdir(exist_ok=True)
-    retired = destination / '13-skull.mvpreset'
-    # The generator's output directory contains generated stock packages.
-    if retired.is_file() and not retired.is_symlink():
-        with zipfile.ZipFile(retired) as archive:
-            manifest = json.loads(archive.read('manifest.json'))
-        if manifest.get('id') == '13-skull' and manifest.get('scene') == 'skull':
-            retired.unlink()
+    for key,scene in [('13-skull','skull'),('26-moon-drift','moonDrift'),('27-midnight-lyrics','midnightLyrics')]:
+        retired=destination/(key+'.mvpreset')
+        if retired.is_file() and not retired.is_symlink():
+            with zipfile.ZipFile(retired) as archive:
+                m=json.loads(archive.read('manifest.json'))
+            if m.get('id')==key and m.get('scene')==scene:
+                retired.unlink()
     for preset_id, name, scene, texts, images, bindings, description, reference in rows:
         manifest = {
             'version': 1, 'id': preset_id, 'name': name, 'scene': scene,
@@ -236,12 +234,6 @@ def build_presets(destination):
         elif scene == 'moonlitResonance':
             manifest['assets'] = ['moonlit-art.webp']
             manifest['status'] = 'original generated night sky, moon, moving sea and reflected moonlight'
-        elif scene == 'midnightLyrics':
-            manifest['assets'] = ['midnight-lyrics-art.webp','midnight-streets.webp']
-            manifest['status'] = 'original generated multi-view car, moving wheels, cabin, wet road and city layers'
-        elif scene == 'moonDrift':
-            manifest['assets'] = ['moon-drift-art.webp']
-            manifest['status'] = 'original generated coupe and separate moving wheels, optics, road, fog and lightning'
         elif scene == 'nightDrive':
             manifest['assets'] = ['night-drive-art.webp']
             manifest['status'] = 'six original generated night driving layers and directional tail-light spectrum'

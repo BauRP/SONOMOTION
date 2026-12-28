@@ -11,7 +11,7 @@ jobs:
       max-parallel: 6
       matrix:
         shape: [square, social]
-        # Keep all 81 scenes per format, but avoid 23 scenes in one timed job.
+        # Keep all 79 scenes per format, but avoid 23 scenes in one timed job.
         group: [0, 1, 2, 3, 4, 5]
         include:
           - shape: landscape
@@ -44,10 +44,6 @@ jobs:
             group: 13
           - shape: landscape
             group: 14
-          - shape: landscape
-            group: 15
-          - shape: landscape
-            group: 16
           - shape: landscape
             group: 17
           - shape: landscape

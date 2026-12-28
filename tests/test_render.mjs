@@ -25,8 +25,6 @@ import {loadMysticAssets} from './mystic_assets.mjs';
 import {STORM_ASSET,loadStormArt} from './storm_asset.mjs';
 import {ALPINE_ASSET,loadAlpineArt} from './alpine_asset.mjs';
 import {MOONLIT_ASSET,loadMoonlitArt} from './moonlit_asset.mjs';
-import {loadMidnightArt} from './midnight_asset.mjs';
-import {MOON_DRIFT_ASSET,loadMoonDriftArt} from './moon_drift_asset.mjs';
 import {NIGHT_DRIVE_ASSET,loadNightDriveArt} from './night_drive_asset.mjs';
 import {TURBINE_ATLAS_ASSET,loadTurbineAtlas} from './turbine_atlas_asset.mjs';
 import {SILVER_ORBIT_ASSET,loadSilverOrbitAsset} from './silver_orbit_asset.mjs';
@@ -567,8 +565,8 @@ try {
   child=startTestServer(home);
   const base=await child.ready;
   const response=await fetch(base+'/api/presets',{signal:AbortSignal.timeout(60000)}); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,81);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
-  const [backstageImage,darkWatersImages,cassetteImage,lakePersonImage,christmasArtImage,chromeDjArt,sunsetWaterImage,clubDriverImage,hudBackgroundImage,silverOrbitImage,turbineAtlas,nightDriveArt,moonDriftArt,midnightArt,moonlitArt,alpineArt,stormArt,mysticAssets,rockArt,hexAssets,retroAssets,cyanAssets,sunsetVinylAssets,crimsonVinylAssets]=await loadAssetGroups([
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,79);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+  const [backstageImage,darkWatersImages,cassetteImage,lakePersonImage,christmasArtImage,chromeDjArt,sunsetWaterImage,clubDriverImage,hudBackgroundImage,silverOrbitImage,turbineAtlas,nightDriveArt,moonlitArt,alpineArt,stormArt,mysticAssets,rockArt,hexAssets,retroAssets,cyanAssets,sunsetVinylAssets,crimsonVinylAssets]=await loadAssetGroups([
    ()=>loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage')),
    ()=>loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters')),
    ()=>loadCassetteAsset(base,presets.find(p=>p.id==='09-cassette')),
@@ -581,8 +579,6 @@ try {
    ()=>loadSilverOrbitAsset(base,presets.find(p=>p.id==='22-silver-orbit')),
    ()=>loadTurbineAtlas(base,presets.find(p=>p.id==='24-turbine-corridor')),
    ()=>loadNightDriveArt(base,presets.find(p=>p.id==='25-night-drive')),
-   ()=>loadMoonDriftArt(base,presets.find(p=>p.id==='26-moon-drift')),
-   ()=>loadMidnightArt(base,presets.find(p=>p.id==='27-midnight-lyrics')),
    ()=>loadMoonlitArt(base,presets.find(p=>p.id==='28-moonlit-resonance')),
    ()=>loadAlpineArt(base,presets.find(p=>p.id==='29-alpine-resonance')),
    ()=>loadStormArt(base,presets.find(p=>p.id==='30-storm-haze')),
@@ -655,7 +651,7 @@ try {
   const catalogLayouts=[[640,360],[360,640],[480,480],[480,600]],catalogReviewImages=new Map();
   for(const p of presets) for(const [w,h] of catalogLayouts) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
-    const sceneMedia=p.id==='46-violet-tree'?violetTreeMedia:p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='03-walk'?walkMedia:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='26-moon-drift'?{[MOON_DRIFT_ASSET]:moonDriftArt}:p.id==='27-midnight-lyrics'?midnightArt:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
+    const sceneMedia=p.id==='46-violet-tree'?violetTreeMedia:p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='03-walk'?walkMedia:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
     await loadMissingReviewImages(base,p,sceneMedia,loadImage,catalogReviewImages);
     // Summer Vinyl intentionally hides the spectrum during opening in narrow layouts.
     // Compare at the same fully revealed phase; retain a separate strict intro check.
@@ -726,7 +722,6 @@ try {
     if(p.id==='31-mystic-candle'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated candle layers missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet flame/cloud motion missing');for(const key of Object.keys(sceneMedia)){const partial={...sceneMedia};delete partial[key];render(ctx,p,m,loud,1,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing independent contribution');}}
     if(p.id==='29-alpine-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated alpine landscape missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Alpine atmosphere motion in silence missing');}
     if(p.id==='28-moonlit-resonance'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated moonlit sea missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Moonlit sea motion in silence missing');}
-    if(p.id==='26-moon-drift'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated moon drift art missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet drift motion missing');}
     if(p.id==='25-night-drive'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated night drive art missing');render(ctx,p,{...m,extra:'REMOVED'},loud,1,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Removed credit still rendered');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Road motion in silence missing');}
     if(p.id==='24-turbine-corridor'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated turbine textures missing');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Quiet turbine motion missing');}
     if(p.id==='22-silver-orbit'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated silver orbit cover missing');render(ctx,p,m,loud,1,w,h,{cover});const custom=captureFrame(ctx);assert(!b.equals(custom),'Custom silver orbit cover ignored');render(ctx,p,m,loud,1,w,h,{cover,[SILVER_ORBIT_ASSET]:silverOrbitImage});assert(custom.equals(captureFrame(ctx)),'User cover must take precedence');}

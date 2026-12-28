@@ -133,11 +133,12 @@ function movement(t,start,up,hold,down){
 }
 // Angles in screen space, relative to the waist. Keep the submerged
 // wrist below the surface, even at maximum outward reach.
+function paintLean(t){return .049*wind(t,5)+.024*Math.sin(t*1.05);}
 export function pigmentArm(t,side,size=1){
  const phase=((t%12.4)+12.4)%12.4,start=side<0?.75:5.5;
  const sweep=movement(phase,start,1.62,.47,2.13);
  const follow=movement(phase,start+.22,1.54,.54,2.29);
- const a=.024*wind(t,5),bodyH=size*(1+.008*wind(t,2));
+ const a=paintLean(t),bodyH=size;
  const dx=side*size*.63*.43,dy=bodyH*.635;
  const sx=dx*Math.cos(a)+dy*Math.sin(a),sy=dx*Math.sin(a)-dy*Math.cos(a);
  const upper=a+side*(-.028-.19*sweep+.036*Math.sin(t*1.47+side)+.025*wind(t,side));
@@ -151,31 +152,41 @@ export function pigmentArm(t,side,size=1){
  const contact=ex+ey*Math.tan(lower)+off/Math.cos(lower);
  return {side,sx,sy,upper,lower,ex,ey,elbowX,contact,wristY:ey+off*Math.sin(lower)+length*.518*Math.cos(lower)};
 }
+// Ten linked phrases, with independent timing for each chain. Angles
+// in radians. The planted leg drives the pelvis, then the shoulders.
+// Columns: front arm, elbow, back arm, elbow, free thigh, flexion,
+// support lean, support flexion, torso, head, duration in seconds.
+export const balletSequence=[
+ [-1.94,.21,1.26,.17,1.32,.14,-.03,.11,.19,-.14,2.25],
+ [-2.53,.35,1.65,.25,1.59,.10,.05,.06,.27,-.23,2.52],
+ [-1.63,.62,1.93,.33,1.09,.47,-.09,.29,.12,.05,2.28],
+ [-.71,.81,1.06,.45,.55,.26,-.17,.46,-.06,.18,2.64],
+ [-1.15,.53,.65,.38,.69,.51,-.08,.33,.03,.12,2.08],
+ [-2.21,.41,1.39,.26,1.23,.26,.04,.14,.18,-.11,2.45],
+ [-2.68,.26,2.37,.38,1.47,.19,.09,.07,.09,-.21,2.82],
+ [-1.79,.22,2.04,.14,1.15,.65,-.01,.21,.23,-.04,2.31],
+ [-1.03,.69,1.13,.54,.64,.34,-.14,.39,.05,.16,2.48],
+ [-1.49,.28,1.51,.23,.94,.12,-.06,.19,.11,.02,2.13]
+];
+const dancePeriod=balletSequence.reduce((sum,p)=>sum+p[10],0);
+function channel(t,k){
+ let q=((t%dancePeriod)+dancePeriod)%dancePeriod,i=0;
+ while(i<9&&q>=balletSequence[i][10])q-=balletSequence[i++][10];
+ const a=balletSequence[i],b=balletSequence[(i+1)%10],f=q/a[10];
+ return a[k]+(b[k]-a[k])*f*f*(3-2*f);
+}
 export function balletPose(t){
- const phase=(t+.98)%8.6;
- const phrase=delay=>movement(phase,.28+delay,1.39,.54,1.53)
-   +.71*movement(phase,4.26+delay,1.06,.29,1.87);
- const extension=phrase(0),prepare=phrase(-.19),follow=phrase(.17);
- const breath=Math.sin(2.03*t+.2);
- const lean=-.062+.086*prepare+.008*Math.sin(1.31*t);
- const flex=.037+.118*(1-prepare)+.033*movement(phase,3.71,.29,0,.45);
+ const lean=channel(t+.23,6),flex=channel(t+.15,7);
  const shin=lean+.46*flex,thigh=lean-.54*flex;
  const a=.235*.914,b=.262*.96;
- // Solve uphill from the planted toe, with different shank and thigh angles.
- const hipX=a*Math.sin(thigh)+b*Math.sin(shin);
- const hipY=-a*Math.cos(thigh)-b*Math.cos(shin);
- const torso=.059+.166*prepare+.018*breath;
- const lift=1.064+.334*extension+.018*breath;
- const kneeBend=.095+.164*(1-follow);
- const reach=-1.85-.385*phrase(-.11)-.04*breath;
- const back=1.23+.341*phrase(.08)+.027*Math.sin(t*1.29);
- return {hipX,hipY,thigh,shin,torso,lift,shinLift:lift-kneeBend,reach,back,
-  frontElbow:reach-.154-.215*(1-follow),backElbow:back-.142-.194*(1-prepare),
-  head:-.034-.105*phrase(-.24)+.026*Math.sin(1.48*t),
-  cloth:phrase(.31),extension};
+ const hipX=a*Math.sin(thigh)+b*Math.sin(shin),hipY=-a*Math.cos(thigh)-b*Math.cos(shin);
+ const torso=channel(t+.08,8)+.012*Math.sin(2.03*t);
+ const lift=channel(t,4),reach=channel(t+.06,0),back=channel(t-.13,2);
+ return {hipX,hipY,thigh,shin,torso,lift,shinLift:lift-channel(t-.14,5),reach,back,
+  frontElbow:channel(t-.08,0)-channel(t-.17,1),backElbow:channel(t-.23,2)-channel(t-.31,3),
+  head:channel(t+.31,9)+.023*Math.sin(1.48*t),
+  cloth:channel(t-.38,4)-.54,extension:lift-.54};
 }
-// Use the same two rigid segments for drawing the arm and for particles
-// emitted in the past. The origin remains valid after a seek.
 export function balletArm(p,side){
  const a=side>0?p.reach:p.back,b=side>0?p.frontElbow:p.backElbow;
  const x=p.hipX+.207*Math.sin(p.torso)+side*.068*Math.cos(p.torso);
@@ -314,9 +325,11 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
   const lean=wind(t*.55,1),breath=wind(t*1.48,4);
-  const width=Math.min(w*.69,u*(narrow?.64:.469)),height=(h-base)*.941+u*.009*breath;
+  const width=Math.min(w*.69,u*(narrow?.64:.469)),height=(h-base)*.941;
+  const weight=movement(t%17,2.6,1.5,2.8,2.4)-movement(t%17,10.5,2.2,1.2,1.7);
+  c.save();c.translate(width*.049*weight,-u*.008*breath);
   const neck=h-height*.85;
-  c.save();c.translate(cx,h);c.rotate(.026*lean);c.translate(-cx,-h);
+  c.save();c.translate(cx,h);c.rotate(.026*lean+.024*weight);c.translate(-cx,-h);
   const clock=t%13.6;
   const yaw=movement(clock,.47,.85,1.31,.67)-movement(clock,4.11,.73,.75,.96);
   const up=movement(clock,8.34,.93,.88,1.12);
@@ -333,7 +346,7 @@ export function createExpansionRenderers({styledCaption}={}){
   if(up>0)head(3,up);
   for(const side of [-1,1])glow(c,cx+side*width*.345,h-height*.624,width*.22,side<0?'#1465ee':'#d40fa4',.38+.21*mid);
   glow(c,cx,h-height*.644,width*.24,'#ff00c4',.19+.22*beat);
-  c.restore();break;}
+  c.restore();c.restore();break;}
  case 'sakuraNight':{
   const horizon=h*.712,waterPlate=A('floor');
   if(bg){
@@ -622,7 +635,10 @@ export function createExpansionRenderers({styledCaption}={}){
   const walker=A('walker'),offset=height*lean;
   if(walker){
    const [iw,ih]=dim(walker);
-   const shift=f=>offset*(1-smooth(.31,.84,f));
+   const balance=movement(t%13,1,1.4,1.7,1.9)-movement(t%13,6.8,1.6,2.1,1.4);
+   const shift=f=>offset*(1-smooth(.375,.84,f))
+     +height*.014*balance*(smooth(.38,.58,f)-smooth(.58,.85,f))
+     +height*.016*wind(t*.82,4)*(1-smooth(.10,.24,f));
    const drawWalker=reflection=>{
     c.save();c.translate(x,ground);
     if(reflection)c.scale(1,-.71);
@@ -646,22 +662,24 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.fillStyle='#02050bb9';c.fillRect(0,0,w,h);
   const clock=t%14.6;
   const glance=lag=>movement(clock,.62+lag,1.14,1.04,1.21)-movement(clock,5.13+lag,1.11,1.15,1.19)+.54*movement(clock,10.2+lag,1.04,.53,1.3);
-  const turn=.68*glance(.19)+.18*Math.sin(.88*t);
+  const shake=movement(clock,7.98,.34,.61,.47)*Math.sin(10.4*(clock-8));
+  const turn=.84*glance(.19)+.093*Math.sin(.88*t)+.36*shake;
+  const nod=movement(clock,3.78,.43,.14,.52)+.72*movement(clock,12.7,.51,.12,.67);
   const breath=wind(t*1.25,2),W=Math.min(w*.79,u*.914),H=W*.839;
-  const x=w*.5+W*turn*.036,y=h*(narrow?.484:.475)+W*.009*breath;
+  const x=w*.5+W*turn*.061,y=h*(narrow?.484:.475)+W*(.009*breath+.041*nod);
   const lightY=narrow?y+H*.513:h*.869;
   glow(c,w*.48,y-H*.45,W*.77,'#6195a3',.37);
   D('chest',0,w*.5,y+H*.178,W*1.24,H*1.43,breath*.012,1,.5,.08,false,true);
-  c.save();c.translate(x,y);c.rotate(.045*turn+.016*wind(t*.67,4));
-  c.scale(1-.048*Math.abs(turn),1);
+  c.save();c.translate(x,y);c.translate(0,H*.27);
+  c.rotate(.189*turn+.029*wind(t*.67,4));c.translate(0,-H*.27);
   for(const side of [-1,1]){
    const flick=movement(clock,side<0?2.6:6.37,.13,.03,.32)+movement(clock,9.4+side*.18,.16,.03,.29);
    D('atlas',side<0?4:5,side*W*.268,-H*.215,W*.372,H*.427,
-    side*(-.087+.14*flick)+wind(t,side)*.058,1,side<0?.807:.193,.84,false,true);
+    side*(-.087+.39*flick+.18*nod)+wind(t,side)*.058,1,side<0?.807:.193,.84,false,true);
   }
   D('face',0,0,0,W,H,0,1,.5,.5,false,true);
   // Lid edge traverses each iris instead of crossfading between two pairs of eyes.
-  const close=movement(clock,1.54,.106,.043,.161)+movement(clock,4.89,.088,.029,.134)
+  const close=movement(clock,1.54,.124,.104,.186)+movement(clock,8.19,.113,.077,.168)+movement(clock,13.18,.144,.19,.2)+movement(clock,4.89,.088,.029,.134)
     +movement(clock,5.24,.093,.013,.137)+movement(clock,11.93,.131,.12,.202);
   const atlas=A('atlas');
   for(const side of [-1,1]){
@@ -702,7 +720,7 @@ export function createExpansionRenderers({styledCaption}={}){
   c.restore();break;}
  case 'pigmentTide':{
   const waist=h*(narrow?.751:.829),size=Math.min(h*.748,w*.985),bodyW=size*.63;
-  const x=w*(narrow?.462:.405),sway=.024*wind(t,5),bodyH=size*(1+.008*wind(t,2));
+  const x=w*(narrow?.462:.405),sway=paintLean(t),bodyH=size;
   const colors=['#ff2287','#16dfff','#ffb619','#ffe260'];
   c.save();c.fillStyle='#0c03113b';c.fillRect(0,0,w,h);
   glow(c,x,waist-size*.56,size*.815,'#070614',.96);
@@ -725,9 +743,14 @@ export function createExpansionRenderers({styledCaption}={}){
     const [a,b,sw,sh]=srcRect(id,'atlas',p.side<0?1:2,atlas);
     const left=-armW*(p.side<0?.75:.25);
     c.save();c.translate(p.sx,p.sy);c.rotate(p.upper);
-    c.drawImage(atlas,a,b,sw,sh*.507,left,-armH*.012,armW,armH*.507);
-    c.translate(p.elbowX,armH*.47);c.rotate(p.lower-p.upper);
-    c.drawImage(atlas,a,b+sh*.46,sw,sh*.54,left-p.elbowX,-armH*.022,armW,armH*.54);
+    // Distribute elbow rotation across the fabric on either side of the crease.
+    const angle=p.lower-p.upper;
+    for(let j=0;j<15;j++){
+     const f=j/15,theta=angle*smooth(.31,.63,f+.033);
+     c.save();c.translate(p.elbowX,armH*.47);c.rotate(theta);
+     c.drawImage(atlas,a,b+sh*f,sw,sh/15,left-p.elbowX,armH*(f-.482),armW,armH*.071);
+     c.restore();
+    }
     c.restore();
    }
    D('torso',0,0,0,bodyW,bodyH,sway,1,.5,1,false,true);c.restore();
