@@ -15,7 +15,7 @@ namespace SonomotionDesktop
         [STAThread]
         private static int Main(string[] args)
         {
-#if STORE_STEAM || STORE_MICROSOFT
+#if STORE_STEAM || STORE_MICROSOFT || PORTABLE_INTEGRITY
             if (Array.IndexOf(args, "--verify-store-files") >= 0)
             {
                 try { StoreIntegrity.Read(); return 0; }
@@ -26,6 +26,9 @@ namespace SonomotionDesktop
             bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;
             try
             {
+#if PORTABLE_INTEGRITY
+                StoreIntegrity.Read();
+#endif
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (var window = new MainWindow(smoke))
@@ -199,6 +202,13 @@ namespace SonomotionDesktop
                 if (closing) return;
                 info.Arguments += " --store-child";
 #endif
+                // Scope the loopback session to this WebView profile. Never place
+                // the credential in the URL, command line or script-visible state.
+                var nonce = new byte[32];
+                using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+                    rng.GetBytes(nonce);
+                string session = BitConverter.ToString(nonce).Replace("-","");
+                info.EnvironmentVariables["SONOMOTION_WEB_SESSION"] = session;
                 info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
                 engine = new Process { StartInfo = info };
                 engine.ErrorDataReceived += (s, e) =>
@@ -243,6 +253,10 @@ namespace SonomotionDesktop
                 await view.EnsureCoreWebView2Async(environment);
                 if (closing) return;
                 var core = view.CoreWebView2;
+                var cookie = core.CookieManager.CreateCookie("SonoSession"+origin.Port,session,origin.Host,"/");
+                cookie.IsHttpOnly = true;
+                cookie.SameSite = CoreWebView2CookieSameSiteKind.Strict;
+                core.CookieManager.AddOrUpdateCookie(cookie);
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreHostObjectsAllowed = false;

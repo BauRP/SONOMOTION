@@ -29,6 +29,16 @@ class PackAccessTests
                 return System.Threading.Tasks.Task.FromResult("");
             }).GetAwaiter().GetResult();
             if (called || restored!=restart.Cached()) throw new Exception("Offline hit network");
+            string offline = restart.Resolve(true, token => {
+                called = true;
+                return System.Threading.Tasks.Task.FromResult("");
+            }).GetAwaiter().GetResult();
+            if (!called || offline!=Convert.ToBase64String(key)) throw new Exception("Offline fallback");
+            var refused = restart.Resolve(true, token => {
+                throw new UnauthorizedAccessException();
+            }).GetAwaiter().GetResult();
+            if (refused != null || restart.Cached()!=null) throw new Exception("Revoked access persisted");
+            owner.Remember(key);
             owner.Forget();
             if (restart.Cached()!=null) throw new Exception("Revocation");
         }

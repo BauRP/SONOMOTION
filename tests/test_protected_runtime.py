@@ -16,6 +16,7 @@ STAGE = ROOT/'build/protected/runtime'
 
 
 def test_stage():
+    subprocess.run([sys.executable,str(ROOT/'tests/test_artwork_release.py')],check=True,timeout=90)
     before = {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (ROOT/'web').glob('*.js')}
     assert before.keys()=={f.name for f in (STAGE/'web').glob('*.js')}
     for name in before:
@@ -30,7 +31,7 @@ def test_stage():
     shutil.copyfile(ROOT/'stores/prepare.py',STAGE/'stores/prepare.py')
     for name in ('seal.py','license_service.py'):
         shutil.copyfile(ROOT/'stores'/name,STAGE/'stores'/name)
-    for name in ('test_store_packs.py','test_content_access.py','test_stock_presets.py'):
+    for name in ('test_store_packs.py','test_content_access.py','test_stock_presets.py','test_desktop_session.py'):
         subprocess.run([sys.executable, 'tests/'+name],cwd=STAGE,check=True,timeout=90)
     if sys.platform != 'win32':
         for name in ('test_export_integrity.py','test_streaming.py'):
@@ -40,6 +41,11 @@ def test_stage():
 
 def test_frozen():
     app = ROOT/'dist/SONOMOTION/SONOMOTION.exe'
+    web = app.parent/'_internal/web'
+    assert not any(x.suffix.lower() in ('.jpg','.jpeg','.webp','.png') and x.name!='sonomotion.png'
+                   for x in web.rglob('*'))
+    for item in (STAGE.parent/'private/stock').glob('*.mvpreset'):
+        assert item.read_bytes()==(app.parent/'_internal/Визуализации'/item.name).read_bytes()
     sys.path.insert(0,str(ROOT))
     from release_guard import check_release
     check_release(app.parent)
@@ -48,6 +54,16 @@ def test_frozen():
         with engine_process([str(app),'--desktop-child'],env=env,cwd=home) as url:
             with urllib.request.urlopen(url.rstrip('/')+'/api/presets',timeout=20) as r:
                 assert len(json.load(r)['presets'])==79
+            import zipfile
+            for item in (ROOT/'Визуализации').glob('*.mvpreset'):
+                with zipfile.ZipFile(item) as original:
+                    assets=json.loads(original.read('manifest.json')).get('assets',[])
+                    if not assets: continue
+                    url_asset=url.rstrip('/')+'/asset/'+item.stem+'/'+assets[0]
+                    with urllib.request.urlopen(url_asset,timeout=10) as r:
+                        assert r.read()==original.read(assets[0])
+                    break
+            else: raise AssertionError('Missing artwork')
             for name in ('app.js','engine.js','audio-worker.js'):
                 with urllib.request.urlopen(url.rstrip('/')+'/'+name,timeout=10) as r:
                     assert r.read()==(STAGE/'web'/name).read_bytes()

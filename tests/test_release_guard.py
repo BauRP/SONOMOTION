@@ -66,6 +66,33 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             inventory(self.main,'Microsoft')
 
+    def test_portable(self):
+        from stores.seal import portable
+        from cryptography.hazmat.primitives.asymmetric import rsa, padding
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.exceptions import InvalidSignature
+        m = self.main/'_internal/Визуализации/one.mvpreset'
+        m.parent.mkdir()
+        with zipfile.ZipFile(m,'w') as archive:
+            archive.writestr('manifest.json',b'{}')
+        path = self.work/'portable.json'
+        portable(self.main,path)
+        signed = json.loads(path.read_text())
+        def field(k): return base64.b64decode(signed[k],validate=True)
+        key = rsa.RSAPublicNumbers(int.from_bytes(field('exponent'),'big'),
+                                   int.from_bytes(field('modulus'),'big')).public_key()
+        payload=field('payload')
+        key.verify(field('signature'),payload,padding.PKCS1v15(),hashes.SHA256())
+        with self.assertRaises(InvalidSignature):
+            key.verify(field('signature'),payload+b' ',padding.PKCS1v15(),hashes.SHA256())
+        catalog=json.loads(payload)
+        self.assertEqual(catalog['channel'],'Portable')
+        self.assertEqual(catalog['runtime'],inventory(self.main,'Portable'))
+        self.assertIn('_internal/Визуализации/one.mvpreset',catalog['runtime'])
+        with zipfile.ZipFile(m,'a') as archive:
+            archive.writestr('a.webp',b'changed')
+        self.assertNotEqual(catalog['runtime'],inventory(self.main,'Portable'))
+
     def test_signature(self):
         from cryptography.hazmat.primitives.asymmetric import rsa, padding
         from cryptography.hazmat.primitives import hashes

@@ -22,10 +22,15 @@ def verify(channel, stage, key):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b'fixture')
     (work/'catalog.json').write_text(json.dumps(dict(channel=channel,app='test',packs=[])))
-    seal(stage,key)
+    if channel=='Portable':
+        from stores.seal import portable
+        portable(root, work/'sealed.json')
+        props=['-p:PortableCatalog='+str(work/'sealed.json')]
+    else:
+        seal(stage,key)
+        props=['-p:StoreChannel='+channel,'-p:StoreCatalog='+str(work/'sealed.json')]
     subprocess.run(['dotnet','build','desktop/SONOMOTION.csproj','--no-incremental','-c','Release',
-                    '-o',str(work/'out'),'-p:StoreChannel='+channel,
-                    '-p:StoreCatalog='+str(work/'sealed.json')],check=True,timeout=240)
+                    '-o',str(work/'out'),*props],check=True,timeout=240)
     subprocess.run(['pwsh','-NoProfile','-File','release_checks/protect_host.ps1',
                     '-HostDirectory',str(work/'out'),'-PrivateDirectory',str(work/'host-map')],
                    check=True,timeout=180)
@@ -49,7 +54,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
         key = rsa.generate_private_key(public_exponent=65537,key_size=3072)
         failures = []
-        for channel in ['Steam','Microsoft']:
+        for channel in ['Steam','Microsoft','Portable']:
             try:
                 verify(channel,Path(tmp)/channel,key)
             except Exception as exc:

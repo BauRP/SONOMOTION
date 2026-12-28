@@ -1,12 +1,27 @@
-#if STORE_STEAM || STORE_MICROSOFT
+#if STORE_STEAM || STORE_MICROSOFT || PORTABLE_INTEGRITY
 using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web.Script.Serialization;
 
+#if PORTABLE_INTEGRITY
+using VerifiedCatalog = SonomotionDesktop.PortableCatalog;
+#else
+using VerifiedCatalog = SonomotionDesktop.StoreBridge.Catalog;
+#endif
+
 namespace SonomotionDesktop
 {
+#if PORTABLE_INTEGRITY
+    [System.Reflection.Obfuscation(Exclude = true, ApplyToMembers = true)]
+    public sealed class PortableCatalog
+    {
+        public string format { get; set; }
+        public string channel { get; set; }
+        public System.Collections.Generic.Dictionary<string,string> runtime { get; set; }
+    }
+#endif
     // The public key belongs to this release's executable, never to a downloaded DLC.
     internal static class StoreIntegrity
     {
@@ -19,7 +34,7 @@ namespace SonomotionDesktop
             public string exponent { get; set; }
         }
 
-        internal static StoreBridge.Catalog Read()
+        internal static VerifiedCatalog Read()
         {
             var json = new JavaScriptSerializer();
             Envelope envelope;
@@ -36,7 +51,10 @@ namespace SonomotionDesktop
                     HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
                     throw new InvalidDataException("Неверная подпись каталога SONOMOTION.");
             }
-            var catalog = json.Deserialize<StoreBridge.Catalog>(Encoding.UTF8.GetString(data));
+            var catalog = json.Deserialize<VerifiedCatalog>(Encoding.UTF8.GetString(data));
+#if PORTABLE_INTEGRITY
+            if (catalog.channel != "Portable") throw new InvalidDataException("Неверная версия каталога.");
+#endif
             if (catalog.format != "SonoMotion.catalog.v1" || catalog.runtime == null ||
                 !catalog.runtime.ContainsKey("SONOMOTION-engine.exe") ||
                 !catalog.runtime.ContainsKey("_internal/web/app.js") ||
@@ -57,7 +75,7 @@ namespace SonomotionDesktop
                     {
                         string digest = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
                         if (!String.Equals(item.Value, digest, StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidDataException("Восстановите файлы SONOMOTION через магазин: " + item.Key);
+                            throw new InvalidDataException("Восстановите файлы SONOMOTION: " + item.Key);
                     }
                 }
             }

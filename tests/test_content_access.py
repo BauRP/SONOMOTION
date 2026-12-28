@@ -176,6 +176,22 @@ class AccessTests(unittest.TestCase):
         items.append(dict(productId=product,status='Active'))
         self.assertEqual(service.authorize('/v1/grant',data),dict(key=self.key))
 
+    def test_bound_requests(self):
+        service=Licenses(self.rights,{},lambda *args,**kw:self.fail("unexpected network"))
+        for identity in ([],None,'wrong',self.id.upper()):
+            with self.assertRaises(PermissionError):
+                service.authorize('/v1/grant',dict(channel='Steam',keyId=identity,proof='aabb'))
+        with self.assertRaises(PermissionError):
+            service.authorize('/v1/grant',dict(channel='Steam',keyId=self.id,proof='a'*16385))
+        for _ in range(32): self.assertTrue(service.slots.acquire(False))
+        body=b'{}'
+        env={'wsgi.url_scheme':'https','CONTENT_TYPE':'application/json','CONTENT_LENGTH':'2',
+             'REQUEST_METHOD':'POST','PATH_INFO':'/v1/grant','wsgi.input':io.BytesIO(body)}
+        status=[]
+        self.assertEqual(service(env,lambda code,h:status.append(code)),[body])
+        self.assertEqual(status,['503 Service Unavailable'])
+        for _ in range(32): service.slots.release()
+
     def test_service_errors_do_not_disclose_keys(self):
         def fail(url):
             raise OSError('secret')

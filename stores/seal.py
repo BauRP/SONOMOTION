@@ -22,11 +22,13 @@ def inventory(root, channel):
              '_internal/web/engine.js', '_internal/web/style.css', '_internal/ffmpeg.exe'}
     if channel == 'Steam':
         paths.update(('SonoSteam.dll', 'steam_api64.dll'))
-    elif channel != 'Microsoft':
+    elif channel not in ('Microsoft','Portable'):
         raise ValueError('Unsupported channel')
     for path in (root/'_internal').rglob('*'):
-        if path.suffix.lower() in {'.js', '.html', '.css', '.pyd', '.dll', '.zip', '.wasm'}:
+        if path.suffix.lower() in {'.js', '.html', '.css', '.pyd', '.dll', '.zip', '.wasm', '.mvpreset', '.json', '.ttf', '.exe', '.png'}:
             paths.add(path.relative_to(root).as_posix())
+    if channel == 'Portable':
+        paths.update(p.name for p in root.glob('*.dll'))
     return {name: fingerprint(root/name) for name in sorted(paths)}
 
 
@@ -68,6 +70,14 @@ def seal(stage, key):
                         raise ValueError('Encrypted content failed validation')
     catalog['runtime'] = inventory(stage/'main', catalog['channel'])
     catalog['format'] = 'SonoMotion.catalog.v1'
+    sign_catalog(catalog, key, work/'sealed.json')
+
+
+def sign_catalog(catalog, key, destination):
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives import hashes
+    if key.key_size < 3072:
+        raise ValueError('Weak catalog key')
     payload = json.dumps(catalog, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     signature = key.sign(payload, padding.PKCS1v15(), hashes.SHA256())
     public = key.public_key()
@@ -77,11 +87,22 @@ def seal(stage, key):
         return encode(number.to_bytes((number.bit_length()+7)//8, 'big'))
     envelope = dict(payload=encode(payload), signature=encode(signature),
                     modulus=unsigned(numbers.n), exponent=unsigned(numbers.e))
-    with (work/'sealed.json').open('x', encoding='ascii') as target:
+    with destination.open('x', encoding='ascii') as target:
         json.dump(envelope, target)
 
 
+def portable(root, destination):
+    # Only the public verification material is embedded. The build key is ephemeral.
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    catalog = dict(format='SonoMotion.catalog.v1', channel='Portable',
+                   runtime=inventory(root, 'Portable'))
+    sign_catalog(catalog, rsa.generate_private_key(public_exponent=65537, key_size=3072), destination)
+
+
 if __name__ == '__main__':
+    if len(sys.argv) == 4 and sys.argv[1] == "--portable":
+        portable(Path(sys.argv[2]), Path(sys.argv[3]))
+        sys.exit(0)
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('stage', type=Path)
     cli.add_argument('key', type=Path)

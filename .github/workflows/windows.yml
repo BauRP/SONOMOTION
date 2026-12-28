@@ -72,9 +72,9 @@ jobs:
           node-version: '22'
       - run: python -m pip install Cython==3.1.6 setuptools==80.9.0 Pillow==12.3.0 pyinstaller==6.12.0 cryptography==50.0.0
       - if: runner.os == 'Linux'
-        run: npm install --no-save --package-lock=false terser@5.39.0 skia-canvas@3.0.8
+        run: npm install --no-save --package-lock=false terser@5.39.0 acorn@8.14.1 skia-canvas@3.0.8
       - if: runner.os == 'Windows'
-        run: npm install --no-save --package-lock=false --ignore-scripts terser@5.39.0
+        run: npm install --no-save --package-lock=false --ignore-scripts terser@5.39.0 acorn@8.14.1
       - if: runner.os == 'Linux'
         run: python release_checks/ensure_ci_ffmpeg.py
       - run: python prepare_branding.py
@@ -355,7 +355,7 @@ jobs:
         run: |
           python -m pip install Cython==3.1.6 setuptools==80.9.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm install --no-save --package-lock=false --ignore-scripts terser@5.39.0
+          npm install --no-save --package-lock=false --ignore-scripts terser@5.39.0 acorn@8.14.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python release_checks/stage_runtime.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -369,7 +369,6 @@ jobs:
           Move-Item dist/SONOMOTION/SONOMOTION.exe dist/SONOMOTION/SONOMOTION-engine.exe
           dotnet build desktop/SONOMOTION.csproj --configuration Release --output desktop-output
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & ./release_checks/protect_host.ps1 -HostDirectory desktop-output -PrivateDirectory "$env:RUNNER_TEMP/sono-host-map"
           Copy-Item desktop-output/* dist/SONOMOTION/ -Recurse -Force
           python tests/test_branding.py --exe dist/SONOMOTION/SONOMOTION.exe --exe dist/SONOMOTION/SONOMOTION-engine.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -413,6 +412,15 @@ jobs:
           if ($sdkNotices.Count -eq 0) { throw 'WebView2 SDK notices missing' }
           New-Item -ItemType Directory -Path dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2 -Force | Out-Null
           $sdkNotices | Copy-Item -Destination dist/SONOMOTION/THIRD-PARTY-NOTICES/WebView2
+          $catalog = "$env:RUNNER_TEMP/portable-catalog.json"
+          python stores/seal.py --portable dist/SONOMOTION $catalog
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build desktop/SONOMOTION.csproj --no-incremental -c Release -o desktop-output "-p:PortableCatalog=$catalog"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./release_checks/protect_host.ps1 -HostDirectory desktop-output -PrivateDirectory "$env:RUNNER_TEMP/sono-host-map"
+          Copy-Item desktop-output/SONOMOTION.exe dist/SONOMOTION/ -Force
+          $verified = Start-Process dist/SONOMOTION/SONOMOTION.exe -ArgumentList '--verify-store-files' -PassThru -Wait
+          if ($verified.ExitCode -ne 0) { throw 'Portable signature verification failed' }
           python tests/test_windows_payload.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python package_inventory.py write dist/SONOMOTION

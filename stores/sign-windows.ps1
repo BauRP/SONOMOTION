@@ -11,7 +11,8 @@ if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::Reparse
   throw 'Expected a regular Windows binary'
 }
 $path = $item.FullName
-if ((Split-Path -Leaf $path) -notin @('SONOMOTION.exe','SONOMOTION-engine.exe','SonoSteam.dll','SONOMOTION-Setup-x64.exe')) {
+$native = $item.Name -match '^(sono_engine|store_packs|export_frames|protected_content|disk_budget|profile_lock|audio_preview|upload_stream|candidate_bundle)\.cp\d+-win_amd64\.pyd$'
+if (!$native -and (Split-Path -Leaf $path) -notin @('SONOMOTION.exe','SONOMOTION-engine.exe','SonoSteam.dll','SONOMOTION-Setup-x64.exe')) {
   throw 'Select a SonoMotion application component or installer'
 }
 if (!$TimestampUrl.IsAbsoluteUri -or $TimestampUrl.Scheme -notin @('https','http')) { throw 'Invalid timestamp service' }
@@ -25,7 +26,8 @@ if ($toolSignature.Status -ne 'Valid' -or $toolSignature.SignerCertificate.Subje
   throw 'Use the Microsoft Windows SDK SignTool'
 }
 # Publish only the verified copy. Timestamp outages leave the input untouched.
-$temp = Join-Path $item.DirectoryName ([guid]::NewGuid().ToString('N') + $item.Extension)
+$suffix = if ($native) { '.dll' } else { $item.Extension }
+$temp = Join-Path $item.DirectoryName ([guid]::NewGuid().ToString('N') + $suffix)
 try {
   [IO.File]::Copy($path,$temp)
   & $tool sign /s My /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl.AbsoluteUri /td SHA256 $temp

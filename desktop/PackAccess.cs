@@ -49,6 +49,7 @@ namespace SonomotionDesktop
                     .Replace("-",""),StringComparison.OrdinalIgnoreCase);
         }
 
+        private bool refreshDue;
         internal string Cached()
         {
             try
@@ -56,7 +57,25 @@ namespace SonomotionDesktop
                 var info = new FileInfo(file);
                 if (!info.Exists || info.Length > 4096) return null;
                 var data = ProtectedData.Unprotect(File.ReadAllBytes(file),entropy,DataProtectionScope.CurrentUser);
-                return Matches(data) ? Convert.ToBase64String(data) : null;
+                try
+                {
+                    // Older installations stored only the key. Refresh them once online.
+                    if (data.Length == 32) {
+                        refreshDue = true;
+                        return Matches(data) ? Convert.ToBase64String(data) : null;
+                    }
+                    if (data.Length != 40) return null;
+                    long issued = BitConverter.ToInt64(data,32);
+                    long now = DateTime.UtcNow.Ticks;
+                    refreshDue = issued <= 0 || issued > now || now-issued >= TimeSpan.TicksPerDay;
+                    byte[] key = new byte[32];
+                    try {
+                        Buffer.BlockCopy(data,0,key,0,32);
+                        return Matches(key) ? Convert.ToBase64String(key) : null;
+                    }
+                    finally { Array.Clear(key,0,key.Length); }
+                }
+                finally { Array.Clear(data,0,data.Length); }
             }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
@@ -66,7 +85,12 @@ namespace SonomotionDesktop
         internal void Remember(byte[] key)
         {
             if (!Matches(key)) throw new InvalidDataException("Unexpected content key");
-            var bytes = ProtectedData.Protect(key,entropy,DataProtectionScope.CurrentUser);
+            var data = new byte[40];
+            Buffer.BlockCopy(key,0,data,0,32);
+            Buffer.BlockCopy(BitConverter.GetBytes(DateTime.UtcNow.Ticks),0,data,32,8);
+            byte[] bytes;
+            try { bytes = ProtectedData.Protect(data,entropy,DataProtectionScope.CurrentUser); }
+            finally { Array.Clear(data,0,data.Length); }
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -95,7 +119,7 @@ namespace SonomotionDesktop
         internal async Task<string> Resolve(bool refresh, Func<string,Task<string>> getProof)
         {
             string cached = Cached();
-            if (cached != null && !refresh) return cached;
+            if (cached != null && !refresh && !refreshDue) return cached;
             try
             {
                 string token = channel == "Microsoft" ? await Request("/v1/collections-token","token",null) : null;
@@ -103,11 +127,11 @@ namespace SonomotionDesktop
                 if (String.IsNullOrEmpty(proof)) return cached;
                 string result = await Request("/v1/grant","key",proof);
                 byte[] key = Convert.FromBase64String(result);
-                if (!Matches(key)) return null;
-                try { Remember(key); }
+                try { if (!Matches(key)) return null; Remember(key); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
                 catch (CryptographicException) { }
+                finally { Array.Clear(key,0,key.Length); }
                 return result;
             }
             catch (UnauthorizedAccessException) { Forget(); return null; }

@@ -14,6 +14,10 @@ PRIVATE = BUILD/'private'
 NATIVE = {'server': 'sono_engine', 'store_packs': 'store_packs', 'export_frames': 'export_frames'}
 
 
+NATIVE.update({name:name for name in ('protected_content','disk_budget','profile_lock',
+                                      'audio_preview','upload_stream','candidate_bundle')})
+
+
 def stage():
     from Cython.Build import cythonize
     from Cython.Compiler import Options
@@ -27,6 +31,9 @@ def stage():
     for source in ROOT.glob('*.py'):
         if source.stem not in NATIVE:
             shutil.copyfile(source, RUNTIME/source.name)
+    from stock_art import seal_stock
+    art_key = os.urandom(32)
+    seal_stock(ROOT/'Визуализации', PRIVATE/'stock', art_key)
     extensions = []
     deps = set()
     for name, module in NATIVE.items():
@@ -37,6 +44,9 @@ def stage():
             elif isinstance(node, ast.ImportFrom) and node.module:
                 deps.add(node.module)
         shutil.copyfile(path, PRIVATE/(module+'.py'))
+        if name == 'protected_content':
+            with (PRIVATE/(module+'.py')).open('a', encoding='utf-8') as f:
+                f.write('\n_ART_KEY = '+repr(art_key)+'\n')
         extensions.append(Extension(module, [module+'.py']))
     # Cython extension imports are opaque to PyInstaller. Keep static import
     # hints in the launcher without running build-only imports at startup.

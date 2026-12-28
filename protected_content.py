@@ -102,3 +102,17 @@ class Archive(io.RawIOBase):
         self.block = b''
         self.aes = None
         super().close()
+
+# The offline artwork key is unique to one build, unrelated to paid licenses.
+# It prevents casual copying only. The desktop signature authenticates the package.
+ART_MAGIC = b'SONOART1'
+_ART_KEY = None
+
+
+def artwork(data, pid, name):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if _ART_KEY is None or not data.startswith(ART_MAGIC):
+        raise ValueError('Invalid stock artwork')
+    start = len(ART_MAGIC)
+    context = ART_MAGIC + pid.encode('utf-8') + b'\0' + name.encode('utf-8')
+    return AESGCM(_ART_KEY).decrypt(data[start:start+12], data[start+12:], context)

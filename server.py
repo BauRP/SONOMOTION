@@ -8,6 +8,8 @@ from export_frames import validate_frames, verify_encoded_frames, verify_mp4, ff
 from disk_budget import require_space, decode_limit, analysis_size
 import candidate_bundle
 import store_packs
+import protected_content
+import io
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
 from upload_stream import receive_upload, discard_upload
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -19,6 +21,10 @@ HOME = Path(os.environ.get('SONOMOTION_HOME') or (Path(os.environ.get('LOCALAPPD
 LIB = HOME / 'Визуализации'
 OUT = HOME / 'Готовые видео'
 TOKEN = secrets.token_urlsafe(24)
+# The desktop host provides a fresh value. Never pass it on to media subprocesses.
+WEB_SESSION = os.environ.pop('SONOMOTION_WEB_SESSION', '')
+if WEB_SESSION and not re.fullmatch(r'[0-9A-F]{64}', WEB_SESSION):
+    raise ValueError('Invalid desktop session')
 MAX_UPLOAD=512*1024*1024
 MAX_ASSET=128*1024*1024
 SAFE_ID=re.compile(r'[a-zA-Z0-9_-]{1,40}')
@@ -1214,16 +1220,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.receive_body(n,EXPORT_WRITE_TIMEOUT,write,idle=True)
         except TimeoutError as exc:
             raise ValueError('Передача файла прервана. Повторите загрузку.') from exc
-    def send_asset(self,z,asset):
+    def send_asset(self,z,asset,stock_id=None):
         info=z.getinfo(asset); size=info.file_size
         if size>MAX_ASSET or info.flag_bits&1 or Path(asset).suffix.lower() not in ASSET_TYPES:
             raise ValueError('Недопустимый ресурс')
+        decoded = None
+        if stock_id and z.comment == protected_content.ART_MAGIC:
+            decoded = protected_content.artwork(z.read(info),stock_id,asset)
+            size = len(decoded)
         range_value=self.headers.get('Range')
         bounds=byte_range(range_value,size)
         if bounds is None:
             self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.send_header('Content-Length','0'); self.end_headers(); return
         start,end=bounds
-        with z.open(info) as stream:
+        with (io.BytesIO(decoded) if decoded is not None else z.open(info)) as stream:
             if start: stream.seek(start)
             self.send_response(206 if range_value else 200)
             self.send_header('Content-Type',ASSET_TYPES[Path(asset).suffix.lower()])
@@ -1246,6 +1256,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def local_request(self):
         # Browser requests must originate in this exact instance. CLI and
         # desktop health checks do not always send browser metadata.
+        if WEB_SESSION:
+            expected = f'SonoSession{self.server.server_address[1]}={WEB_SESSION}'
+            cookies = self.headers.get_all('Cookie', [])
+            if len(cookies)!=1 or not cookies[0].isascii() or not any(
+                    secrets.compare_digest(item.strip(),expected) for item in cookies[0].split(';')):
+                return False
         return (self.allowed_host() and self.headers.get('Origin') in (None,'http://'+self.headers['Host'])
                 and self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none'))
 
@@ -1320,7 +1336,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if pid.startswith('dlc-') and PRESET_CACHE.get(p) is not entry:
                             return self.send(409,{'error':'Обновите каталог'})
                         archive=store_packs.asset_source(STORE_SNAPSHOT,source,pid)
-                    with archive, zipfile.ZipFile(archive) as z: return self.send_asset(z,asset)
+                    with archive, zipfile.ZipFile(archive) as z: return self.send_asset(z,asset,pid if not pid.startswith("dlc-") else None)
             name=path.lstrip('/') or 'index.html'
             if name not in STATIC_TYPES: return self.send(404,{'error':'Не найдено'})
             # Source checkout can run without build-time Pillow; the installed

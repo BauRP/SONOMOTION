@@ -9,10 +9,14 @@ param(
   [Parameter(Mandatory)][string]$CatalogKey,
   [string]$SteamSdk,
   [string]$Thumbprint,
-  [uri]$TimestampUrl
+  [uri]$TimestampUrl,
+  [switch]$CommercialRelease
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
+if ($CommercialRelease -and (!$Thumbprint -or !$TimestampUrl)) {
+  throw 'Commercial release requires an Authenticode publisher and timestamp service. Omit -CommercialRelease for a local test.'
+}
 $Base = (Resolve-Path -LiteralPath $Base).Path
 if (Test-Path -LiteralPath $Destination) { throw 'Choose an unused destination' }
 foreach ($item in @('SONOMOTION-engine.exe','WebView2Loader.dll','_internal/Визуализации')) {
@@ -47,6 +51,12 @@ if ($Channel -eq 'Steam') {
 }
 if ($Thumbprint) {
   & "$PSScriptRoot/sign-windows.ps1" "$main/SONOMOTION-engine.exe" $Thumbprint $TimestampUrl
+  $modules = @('sono_engine','store_packs','export_frames','protected_content','disk_budget','profile_lock','audio_preview','upload_stream','candidate_bundle')
+  foreach ($module in $modules) {
+    $binary = @(Get-ChildItem -LiteralPath "$main/_internal" -File -Filter "$module.*.pyd")
+    if ($binary.Count -ne 1) { throw "Missing native module $module" }
+    & "$PSScriptRoot/sign-windows.ps1" ($binary[0].FullName) $Thumbprint $TimestampUrl
+  }
   if ($Channel -eq 'Steam') {
     & "$PSScriptRoot/sign-windows.ps1" "$main/SonoSteam.dll" $Thumbprint $TimestampUrl
   }

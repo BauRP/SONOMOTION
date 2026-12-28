@@ -34,7 +34,10 @@ def request_json(url, *, form=None, body=None, token=None):
     with build_opener(NoRedirect()).open(Request(url,data,headers),timeout=6) as result:
         if result.status != 200:
             raise OSError('Unexpected provider response')
-        return json.loads(result.read(2*1024*1024))
+        raw = result.read(2*1024*1024+1)
+        if len(raw)>2*1024*1024:
+            raise OSError('Oversized provider response')
+        return json.loads(raw)
 
 
 class Licenses:
@@ -43,6 +46,8 @@ class Licenses:
         self.tokens = {}
         self.lock = threading.Lock()
         self.attempts = {}
+        self.traffic_lock = threading.Lock()
+        self.slots = threading.BoundedSemaphore(32)
         for identity, grant in rights.items():
             key = base64.b64decode(grant['key'],validate=True)
             if (len(key)!=32 or hashlib.sha256(key).hexdigest()!=identity or
@@ -98,13 +103,16 @@ class Licenses:
         return False
 
     def authorize(self, path, data):
-        grant = self.rights.get(data.get('keyId'))
+        identity = data.get('keyId')
+        if not isinstance(identity,str) or not re.fullmatch('[a-f0-9]{64}',identity):
+            raise PermissionError()
+        grant = self.rights.get(identity)
         if not grant or grant['channel']!=data.get('channel'):
             raise PermissionError()
         if path=='/v1/collections-token' and grant['channel']=='Microsoft':
             return {'token':self.token(CLIENT_AUDIENCE)}
         proof = data.get('proof')
-        if path!='/v1/grant' or not isinstance(proof,str) or not proof:
+        if path!='/v1/grant' or not isinstance(proof,str) or not proof or len(proof)>16384:
             raise PermissionError()
         verify = self.steam if grant['channel']=='Steam' else self.microsoft
         if not verify(grant,proof):
@@ -112,7 +120,7 @@ class Licenses:
         return {'key':grant['key']}
 
     def allowed(self, address):
-        with self.lock:
+        with self.traffic_lock:
             minute = int(time.monotonic()/60)
             if self.attempts.get(None)!=minute:
                 self.attempts = {None:minute}
@@ -132,8 +140,16 @@ class Licenses:
             elif 0 < size <= 32768 and env.get('CONTENT_TYPE','').split(';')[0]=='application/json':
                 data = json.loads(env['wsgi.input'].read(size))
                 if isinstance(data,dict):
-                    result = self.authorize(env['PATH_INFO'],data)
-                    status = '200 OK'
+                    if not self.slots.acquire(blocking=False):
+                        status = '503 Service Unavailable'
+                    else:
+                        try:
+                            result = self.authorize(env['PATH_INFO'],data)
+                            status = '200 OK'
+                        finally:
+                            self.slots.release()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            status = '400 Bad Request'
         except PermissionError:
             status = '403 Forbidden'
         except Exception:

@@ -25,7 +25,7 @@ $xml = @"
   <Var name="KeepPublicApi" value="true" />
   <Var name="HidePrivateApi" value="true" />
   <Var name="RenameProperties" value="false" />
-  <Var name="HideStrings" value="false" />
+  <Var name="HideStrings" value="true" />
   <Var name="SuppressIldasm" value="false" />
   <Var name="OptimizeMethods" value="false" />
   <Module file="$path\SONOMOTION.exe" />

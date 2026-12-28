@@ -6,10 +6,15 @@ from stage_runtime import ROOT, RUNTIME, PRIVATE, NATIVE
 
 
 def package():
+    import shutil
+    public = PRIVATE/'public-web'
+    shutil.copytree(RUNTIME/'web', public, ignore=lambda root,names:[
+        name for name in names if name.lower().endswith(('.webp','.jpg','.jpeg','.png'))
+        and name != 'sonomotion.png'])
     args = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
             '--name','SONOMOTION','--icon',str(ROOT/'desktop/sonomotion.ico'),
             '--distpath',str(ROOT/'dist'),'--workpath',str(PRIVATE/'freeze'),
-            '--add-data','web;web','--add-data',str(ROOT/'Визуализации')+';Визуализации',
+            '--add-data',str(public)+';web','--add-data',str(PRIVATE/'stock')+';Визуализации',
             ]
     if '--probe' not in sys.argv:
         args.extend(['--add-binary',str(ROOT/'ffmpeg.exe')+';.',

@@ -30,6 +30,12 @@
     <Reference Include="System.Net.Http" />
     <EmbeddedResource Include="$(StoreCatalog)" LogicalName="Sono.Store.json" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(PortableCatalog)' != ''">
+    <DefineConstants>$(DefineConstants);PORTABLE_INTEGRITY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PortableCatalog)' != ''">
+    <EmbeddedResource Include="$(PortableCatalog)" LogicalName="Sono.Store.json" />
+  </ItemGroup>
   <Target Name="ValidateStore" BeforeTargets="PrepareForBuild" Condition="'$(StoreChannel)' != ''">
     <Error Condition="'$(StoreChannel)' != 'Steam' And '$(StoreChannel)' != 'Microsoft'" Text="Unknown StoreChannel" />
     <Error Condition="!Exists('$(StoreCatalog)')" Text="Run stores/build.ps1 to sign the catalog" />
