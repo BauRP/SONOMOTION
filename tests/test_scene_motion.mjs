@@ -182,11 +182,17 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
 
 // Follow contact points over complete movement cycles, including seek seams.
 {
- const {pigmentArm,balletArm,balletPose}=await import('../web/expansion_scenes.js');
+ const {pigmentArm,balletArm,balletPose,owlPose,hoodTilt}=await import('../web/expansion_scenes.js');
  const {audienceGesture,driftContact,coupeCamera,filmDriftShot}=await import('../web/engine.js');
  const previous=new Map();
  for(let n=0;n<=3600;n++){
   const t=n/60,pose=balletPose(t);
+  if(n){
+   const a=owlPose(t-1/60),b=owlPose(t);
+   assert(Math.abs(b.roll-a.roll)<.004,'owl neck jerk');
+   assert(Math.abs(b.nod-a.nod)<.055,'owl nod jerk');
+   assert(Math.abs(hoodTilt(t)-hoodTilt(t-1/60))<.004,'hood jerk');
+  }
   for(const side of [-1,1]){
    const hand=balletArm(pose,side),arm=pigmentArm(t,side);
    assert(Math.abs(Math.hypot(hand.x-hand.ex,hand.y-hand.ey)-.147*.914)<1e-10);
