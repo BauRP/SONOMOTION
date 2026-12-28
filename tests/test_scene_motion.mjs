@@ -423,3 +423,33 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('Arm lengths and hinge angles, 10800 poses PASS');
 }
+
+{
+ const {danceArm}=await import('../web/expansion_scenes.js');
+ for(const side of [-1,1])for(let j=0;j<=100;j++){
+  const beat=2.85+1.85*j/100+(side>0?6:0);
+  const root=[side*.272+.089*Math.cos(Math.PI*beat),-.413+.039*Math.sin(2*Math.PI*beat-.5)];
+  const [, ,hand]=danceArm('live',beat,side,root);
+  const target=[side*(.45+.046*Math.sin(beat*2.6)),-.125,.49];
+  assert(hand.every((v,i)=>Math.abs(v-target[i])<1e-6),'Mixer contact drift');
+ }
+ console.log('DJ mixer locked in three axes PASS');
+}
+
+{
+ const {podPose}=await import('../web/expansion_scenes.js');
+ const lengths=[['hip','knee',81],['knee','toe',99],['shoulder','elbow',45],['elbow','wrist',34],['wrist','fingers',22]];
+ const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ for(const side of [-1,1]){
+  let previous=podPose(0,side);
+  for(let i=1;i<=3600;i++){
+   const pose=podPose(i/60,side);
+   for(const [a,b,d] of lengths){
+    assert(Math.abs(distance(pose[a],pose[b])-d)<1e-7);
+    assert(distance(pose[b],previous[b])<6,'Abrupt movement of '+b);
+   }
+   previous=pose;
+  }
+ }
+ console.log('60 seconds of fixed underwater limbs PASS');
+}

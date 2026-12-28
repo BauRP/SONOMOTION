@@ -17561,23 +17561,38 @@ function santaStageLight(c,art){
  }
  santaGraded.set(art,canvas);return canvas;
 }
+// The gradient is linear in opacity. Reuse one light profile per stage
+// colour, leaving the live spectrum in charge of its size and brightness.
+const bulbProfiles=new WeakMap();
+function stageBulb(c,x,y,rx,ry,rgb,alpha){
+ if(alpha<=0||rx<=0||ry<=0)return;
+ let colors=bulbProfiles.get(c);
+ if(!colors){colors=new Map();bulbProfiles.set(c,colors);}
+ let profile=colors.get(rgb);
+ if(!profile){
+  profile=stageCanvas(c,128,128);
+  nightDriveGlow(profile.getContext('2d'),64,64,64,64,rgb,1);
+  colors.set(rgb,profile);
+ }
+ cyanCrowdStamp(c,profile,x,y,rx,ry,alpha);
+}
 function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  const {cx,cy,k}=l;
  rect(c,0,0,w,h,'#240809');
- nightDriveGlow(c,cx,cy,w*.68,h*1.06,'255,49,8',1);
- nightDriveGlow(c,cx,cy-h*.19,w*.55,h*.78,'255,40,8',1);
+ stageBulb(c,cx,cy,w*.68,h*1.06,'255,49,8',1);
+ stageBulb(c,cx,cy-h*.19,w*.55,h*.78,'255,40,8',1);
  for(let side of [-1,1])for(let j=0;j<4;j++){
   let rms=0;
   for(let i=0;i<8;i++)rms+=s.bands[8*j+i+(side>0?32:0)]**2;
   const v=Math.sqrt(rms/8),x=cx+side*(238+127*j)*k,y=cy-21*k;
   // Separate round bulbs at rest, rising columns on sustained notes.
   const r=(49+17*v)*k,span=(12+j*13+(59+j*55)*v)*k;
-  nightDriveGlow(c,x,y,r*3.2,span*1.6+2*r,'255,46,4',.84);
-  nightDriveGlow(c,x,y,r*2.65,span*1.97,'255,98,8',.98);
-  for(let n=-3;n<=3;n++)nightDriveGlow(c,x,y+n*span*.235,r*1.53,r*1.65,'255,201,40',.74);
+  stageBulb(c,x,y,r*3.2,span*1.6+2*r,'255,46,4',.84);
+  stageBulb(c,x,y,r*2.65,span*1.97,'255,98,8',.98);
+  for(let n=-3;n<=3;n++)stageBulb(c,x,y+n*span*.235,r*1.53,r*1.65,'255,201,40',.74);
   c.save();c.globalCompositeOperation='screen';
-  nightDriveGlow(c,x,y,r*1.3,span*.92+r,'255,242,58',.95);
-  nightDriveGlow(c,x,y,r*.88,span*.78+r*.83,'255,201,27',.84);
+  stageBulb(c,x,y,r*1.3,span*.92+r,'255,242,58',.95);
+  stageBulb(c,x,y,r*.88,span*.78+r*.83,'255,201,27',.84);
   c.lineCap='round';
   for(const [width,opacity] of [[1.85,.21],[1.46,.32],[1.08,.66]]){
    c.globalAlpha=opacity*(.45+.55*v);
@@ -17930,16 +17945,16 @@ export function audienceGesture(i,side,t){
 }
 function filmAudience(c,stage,people,arms,t,s,images){
  c.drawImage(stage,0,0,1280,720,0,0,1078,604);
- for(let j=0;j<3;j++)nightDriveGlow(c,240+j*300+80*Math.sin(t*.53+j),130,237,183,'255,255,255',.22+.51*s.bands[j*21]);
+ for(let j=0;j<3;j++)stageBulb(c,240+j*300+80*Math.sin(t*.53+j),130,237,183,'255,255,255',.22+.51*s.bands[j*21]);
  if(!people||!arms)return;
  for(let j=0;j<28;j++){
   const f=stageHash(j,10,229),x=f*1078+15*Math.sin(t*.84+j);
   const y=178+102*stageHash(j,27,58),v=s.bands[j*2];
-  nightDriveGlow(c,x,y,28+51*v,13+38*v,'218,252,255',.36+.41*v);
+  stageBulb(c,x,y,28+51*v,13+38*v,'218,252,255',.36+.41*v);
  }
  for(let i=0;i<7;i++){
   const p=(i+.5)/7;
-  nightDriveGlow(c,p*1078+38*Math.sin(.63*t+i),235+19*Math.cos(t*.82+i),225,246,'243,250,255',.24+.2*s.bands[i*9]);
+  stageBulb(c,p*1078+38*Math.sin(.63*t+i),235+19*Math.cos(t*.82+i),225,246,'243,250,255',.24+.2*s.bands[i*9]);
  }
  function limb(x,y,len,side,angle,bend,wrist,hand){
   c.save();c.translate(x,y);c.scale(side,1);c.rotate(angle);
@@ -18015,7 +18030,7 @@ function filmAudience(c,stage,people,arms,t,s,images){
  for(let j=0;j<6;j++){
   const px=539+387*Math.sin(t*(.33+.052*j)+j*2.14);
   const v=s.bands[5+10*j];
-  nightDriveGlow(c,px,306+37*Math.sin(t+j),64,124,'174,243,255',.085+.32*v);
+  stageBulb(c,px,306+37*Math.sin(t+j),64,124,'174,243,255',.085+.32*v);
  }
  // Reflected light from the stage separates the back rows.
  c.save();c.globalCompositeOperation='screen';
@@ -18024,8 +18039,8 @@ function filmAudience(c,stage,people,arms,t,s,images){
  // Diffuse stage light across the edges of the silhouetted crowd.
  c.save();c.globalCompositeOperation='screen';
  for(const side of [-1,1]){
-  nightDriveGlow(c,539+side*425,251,304,377,'235,250,255',.52+.23*s.mid);
-  nightDriveGlow(c,539+side*(303+71*Math.sin(t*.61)),325,116,420,'124,236,255',.29+.19*s.high);
+  stageBulb(c,539+side*425,251,304,377,'235,250,255',.52+.23*s.mid);
+  stageBulb(c,539+side*(303+71*Math.sin(t*.61)),325,116,420,'124,236,255',.29+.19*s.high);
  }
  c.restore();
 }
