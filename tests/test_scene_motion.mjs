@@ -4,23 +4,70 @@ import assert from 'node:assert/strict';
 import {Canvas,loadImage} from 'skia-canvas';
 import {fileURLToPath} from 'node:url';
 import {readdirSync} from 'node:fs';
-import {render,emptySignal,alienChamberMotion} from '../web/engine.js';
+import {render,emptySignal,alienChamberMotion,dashboardRpmAt,shapeSpectrum,spectrumHistoryFrames,signalAt} from '../web/engine.js';
+import {desertSheet} from '../web/expansion_scenes.js';
 import {NEW_SCENES} from '../web/new_scenes.js';
+
+{
+ const data={n:64,stride:71,frames:new Float32Array(64*71),wave:new Float32Array(64*64)};
+ data.frames[31*71+23]=1;
+ const prior={...data,n:32},next={...data,n:32,frameOffset:32,frames:data.frames.slice(32*71)};
+ const before=data.frames.slice();
+ for(const scene of ['clayLofi','desertResonance','lanternLake']){
+  const tail=spectrumHistoryFrames(scene);
+  const value=(d,n,p)=>shapeSpectrum(signalAt(d,n/60),scene,d,n/60,p).bands[23];
+  assert(value(data,31)>0&&value(data,31)<1);
+  for(let n=0;n<tail;n++){
+   assert.equal(value(next,n,prior),value(data,n+32));
+   if(n)assert(value(next,n,prior)<value(next,n-1,prior));
+  }
+  assert.equal(value(next,tail-1,prior),0);
+ }
+ const raw=signalAt(data,31/60);
+ assert.equal(shapeSpectrum(raw,'stage',data,31/60),raw);
+ assert.deepEqual(data.frames,before);
+ console.log('Three spectrum responses, block boundaries, read-only input PASS');
+}
+{
+ const frames=new Float32Array(100*71);
+ for(let f=30;f<50;f++)frames[f*71+65]=1;
+ const source={frames,n:100,stride:71};
+ const rpm=f=>dashboardRpmAt(source,f/60);
+ assert.equal(rpm(29),0);
+ assert(rpm(30)>0&&rpm(30)<rpm(39));
+ assert(rpm(49)>rpm(50)&&rpm(50)>rpm(57)&&rpm(57)>0);
+ assert.equal(rpm(90),0);
+ const block={...source,frames:frames.slice(50*71),n:50,frameOffset:50};
+ const prior={...source,frames:frames.slice(0,50*71),n:50};
+ for(const n of [5,0,14,23,5,40])assert.equal(dashboardRpmAt(block,n/60,prior),rpm(n+50));
+ console.log('RPM attack, release, seek and block boundary PASS');
+}
 
 const quiet=emptySignal(),hit={...emptySignal(),bass:1,beat:1,energy:1,mid:1,high:1,bands:new Float32Array(64).fill(1)};
 const subjects={
- 41:['person'],49:['hero'],50:['hero'],51:['hero','rocks','fragment','debris'],
- 54:['hero'],55:['hero','cloak'],56:['hero','hair'],61:['hero','stem'],63:['coat','looks'],
- 66:['shards','vapour'],67:['walker'],68:['face','atlas','eyes'],69:['torso'],72:['keys'],73:['neck','tail'],
+ 41:['face','body','arm','thigh','hand','hair','wrist','shin'],49:['hero'],50:['hero'],51:['hero','rocks','fragment','debris'],
+ 54:['hero'],55:['hero','cloak'],56:['hero','hair'],61:['hero','stem'],63:['figure','sleeve'],
+ 66:['shards','vapour'],67:['walker'],68:['face','atlas','eyes'],69:['figure','sleeve'],70:['fx'],72:['keys'],73:['neck','tail'],
  74:['stone','atlas'],77:['rig','skirt']
 };
 const dir=new URL('../web/',import.meta.url);
 for(const [number,watch] of Object.entries(subjects)){
- const preset=number==='41'?{scene:'alienChamber',id:'41-alien-chamber',assets:readdirSync(dir).filter(n=>n.startsWith('alien-chamber-'))}:NEW_SCENES.find(e=>e.id.startsWith(number+'-'));
+ const preset=number==='41'?{scene:'alienChamber',id:'41-alien-chamber',assets:readdirSync(dir).filter(n=>n.startsWith('alien-chamber-')||n.startsWith('pod-'))}:NEW_SCENES.find(e=>e.id.startsWith(number+'-'));
  const images={},names=new Map();
  for(const name of preset.assets){
   const art=await loadImage(fileURLToPath(new URL(name,dir)));
-  images[name]=art;names.set(art,name.slice((number==='41'?'alien-chamber':preset.id).length+1,-5));
+  images[name]=art;names.set(art,name.slice((number==='41'?'pod':preset.id).length+1,-5));
+ }
+ if(number==='74'){
+  // Track the actual matte-cleaned sprite sheet, not the source file.
+  const src=images[preset.id+'-atlas.webp'],ctx=new Canvas(2,2).getContext('2d');
+  const sheet=desertSheet(ctx,src);
+  assert.notEqual(sheet,src);
+  assert.equal(desertSheet(ctx,src),sheet);
+  assert(sheet.getContext('2d').getImageData(450,150,1,1).data[3]>160);
+  assert(sheet.getContext('2d').getImageData(302,2,1,1).data[3]<8);
+  names.set(sheet,'atlas');
+  names.delete(src);
  }
  function trace(t,signal){
   const draws=[],counts={},canvas=new Canvas(320,180),ctx=canvas.getContext('2d');
@@ -36,6 +83,7 @@ for(const [number,watch] of Object.entries(subjects)){
    const value=target[key];return typeof value==='function'?value.bind(target):value;
   }});
   render(proxy,{scene:preset.scene,id:preset.id,texts:[],images:[],bindings:{}},{},signal,t,320,180,images);
+  if(number==='74')assert.equal(counts.atlas,10,'all ten floating rocks must be rendered');
   if(number==='72')assert((counts.atlas||0)<=3);
   return draws;
  }
@@ -94,10 +142,19 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
 
 // These are the joints used by the actual image layers, before viewport scaling.
 {
- const {mixerRig,chromeDjPose,santaSleeve}=await import('../web/engine.js');
- const {balletPose,balletSequence}=await import('../web/expansion_scenes.js');
+ const {mixerRig,chromeDjPose,chromeDjLayout,santaSleeve}=await import('../web/engine.js');
+ const {balletPose,balletSequence,balletFoot}=await import('../web/expansion_scenes.js');
  assert.equal(balletSequence.length,10);
  for(const k of [0,2,4,6]) assert.equal(new Set(balletSequence.map(p=>p.slice(k,k+2).join(','))).size,10,'distinct ballet targets '+k);
+ // Verify that the wrist itself clears the shoulder during both waves.
+ // Checking only shoulder rotation misses a forearm hanging down.
+ for(const side of [-1,1]){
+  const t=9.68-(side>0?4.73:0);
+  const a=santaSleeve(t,side);
+  const wristY=133*Math.cos(a.forward)*Math.cos(a.shoulder)
+   +123*Math.cos(a.depth)*Math.cos(a.shoulder+a.bend);
+  assert(wristY < -60,'Santa wave stays below the shoulder '+side);
+ }
  const previous=new Map();
  let contacts=0,raised=0;
  for(let n=0;n<=3600;n++){
@@ -105,6 +162,9 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   const toeX=pose.hipX-.235*.914*Math.sin(pose.thigh)-.262*.96*Math.sin(pose.shin);
   const toeY=pose.hipY+.235*.914*Math.cos(pose.thigh)+.262*.96*Math.cos(pose.shin);
   assert(Math.hypot(toeX,toeY)<1e-10,'ballet toe drift');
+  const foot=balletFoot(pose);
+  assert(foot.y<0,'free toe crossed the floor at '+t);
+  assert(Math.abs(Math.hypot(foot.x-foot.kx,foot.y-foot.ky)-foot.lower*.96)<1e-9);
   assert(pose.thigh<pose.shin&&pose.shinLift<pose.lift,'knee reversed');
   if(n>0){
    const prev=previous.get('ballet');
@@ -115,6 +175,17 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   for(const side of [-1,1]){
    const arm=side<0?rig.left:rig.right,tip=rig.point(side,67);
    const sleeve=santaSleeve(t,side);
+   assert(sleeve.bend>0&&sleeve.bend<Math.PI,'Santa elbow bends backwards '+t);
+   assert(sleeve.forward>0&&sleeve.forward<1.1);
+   assert(Math.abs(arm.hand)<1.54,'DJ wrist overflexion '+t);
+   assert(tip.y<=549.000001,'hand went through mixer at '+t);
+   assert(arm.length>85&&arm.length<=rig.lower,'forearm projection out of bounds');
+   for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
+    const {floor,scale}=chromeDjLayout(w,h);
+    const span=Math.min(1.16*scale,w/1046);
+    assert(floor+(tip.y-548)*scale>scale*22,'raised glove cropped at '+t);
+    assert(Math.abs(tip.x*span)+span*22<w/2,'spread glove cropped at '+t);
+   }
    if(!arm.release){
     assert(Math.hypot(tip.x-arm.target,tip.y-549)<1e-7,'mixer contact drift at '+t);
     contacts++;
@@ -196,10 +267,13 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   for(const side of [-1,1]){
    const hand=balletArm(pose,side),arm=pigmentArm(t,side);
    assert(Math.abs(Math.hypot(hand.x-hand.ex,hand.y-hand.ey)-.147*.914)<1e-10);
-   assert(Math.abs(Math.hypot(hand.tx-hand.ex,hand.ty-hand.ey)-.193*.914)<1e-10);
+   assert(Math.abs(Math.hypot(hand.wx-hand.ex,hand.wy-hand.ey)-.193*.57)<1e-10);
+   assert(Math.abs(Math.hypot(hand.tx-hand.wx,hand.ty-hand.wy)-.193*.344)<1e-10);
+   assert(Math.abs(hand.wrist)<.38,'wrist overflexion');
    assert(arm.ey<0&&arm.wristY>0,'painted sleeve must intersect water');
    const last=previous.get(side);
    if(last){
+    assert(Math.abs(hand.wrist-last.wrist)<.012,'wrist jerk');
     assert(Math.abs(last.contact-arm.contact)<.005,'water contact jumped');
     assert(Math.hypot(last.tx-hand.tx,last.ty-hand.ty)<.012,'glitter origin jumped');
    }
@@ -226,37 +300,19 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  console.log('Dancer fingertips, submerged wrists, 20 spectator gestures and 11 drift shots PASS');
 }
 
-// A plume outlives the note that launched it. Check all ten variants,
-// a short impulse, silence, a block boundary and seek determinism.
+// All variants advance on an absolute clock, even without a song.
 {
- const {smokeHistory,SMOKE_HISTORY_FRAMES}=await import('../web/engine.js');
- const data={stride:71,n:1200,frames:new Float32Array(1200*71)};
- const block=frameOffset=>({n:600,stride:71,frameOffset,
-  frames:data.frames.subarray(frameOffset*71,(frameOffset+600)*71)});
- assert.deepEqual(smokeHistory(data,3),[]);
- for(const lane of [64,65,66,67]){
-  data.frames.fill(0);
-  data.frames[598*71+lane]=.75;
-  const pulse=smokeHistory(data,10);
-  assert.equal(pulse.length,1);
-  assert.equal(pulse[0].strength,.75);
-  assert.equal(pulse[0].k,Math.max(0,lane-65));
-  const later=smokeHistory(data,11);
-  assert(later[0].age>pulse[0].age);
-  assert.equal(later[0].strength,pulse[0].strength);
-  assert.deepEqual(smokeHistory(data,13),[]);
-  assert.deepEqual(smokeHistory(data,10),pulse);
+ const {plumePose}=await import('../web/expansion_scenes.js');
+ const phases=new Set();
+ for(let k=0;k<3;k++)for(let j=0;j<10;j++){
+  const a=plumePose(3,k,j),b=plumePose(3.6,k,j);
+  assert.deepEqual(a,plumePose(3,k,j));
+  assert(a.age>=0&&a.age<1&&a.strength>.8);
+  assert(b.age+b.cycle>a.age+a.cycle);
+  phases.add(a.age);
  }
- const variants=[new Set(),new Set(),new Set()];
- for(let i=0;i<900;i++)for(let k=65;k<=67;k++)data.frames[71*i+k]=.2+.1*Math.sin(i+k);
- for(let frame=600;frame<900;frame++){
-  const now=smokeHistory(data,frame/60);
-  assert.deepEqual(smokeHistory(block(600),(frame-600)/60,frame<600+SMOKE_HISTORY_FRAMES?block(0):null),now);
-  assert(now.length<=30);
-  for(const {k,j,age} of now){variants[k].add(j);assert(age>=0&&age<1);}
- }
- assert.deepEqual(variants.map(s=>s.size),[10,10,10]);
- console.log('Smoke: isolated frequencies, silence, 30 variants, seek and block seams PASS');
+ assert.equal(phases.size,30);
+ console.log('30 continuous plume phases, independent of audio PASS');
 }
 
 // Sample the actual silhouette, including the ends of each full-height bar.
@@ -294,9 +350,9 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   let top;
   const draw=g.drawImage.bind(g);
   g.drawImage=(im,...args)=>{
-   if(im===art&&args[0]===585){
+   if(im===art&&args[0]>=585&&args[1]===544){
     const [x,y,width]=args.slice(4),{b,d,f}=g.getTransform();
-    top=f+d*y+Math.min(b*x,b*(x+width));
+    top=Math.min(top,f+d*y+Math.min(b*x,b*(x+width)));
    }
    draw(im,...args);
   };
@@ -317,4 +373,53 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   }
  }
  console.log('Christmas lettering clears the moving hat in four layouts PASS');
+}
+
+{
+ const {stepPose,discharge}=await import('../web/expansion_scenes.js');
+ const {speakerBurstAt,thunderStrike,thunderLayout}=await import('../web/engine.js');
+ const gap=(a,b)=>Math.hypot(...a.map((x,j)=>x-b[j]));
+ for(let n=0;n<1800;n++){
+  const feet=[-1,1].map(side=>stepPose(n/60,side));
+  for(const {hip,knee,heel} of feet){
+   assert(Math.abs(gap(hip,knee)-.586)<1e-7);
+   assert(Math.abs(gap(knee,heel)-.586)<1e-7);
+  }
+  assert(feet.some(f=>f.heel[1]===-.123));
+ }
+ const data={n:120,stride:71,frames:new Float32Array(120*71)};
+ for(let i=0;i<120;i++)for(const ch of [66,67,68,69,70])data.frames[i*71+ch]=1;
+ for(let i=0;i<120;i++)assert.equal(speakerBurstAt(data,i/60),null);
+ for(let i=51;i<89;i++)data.frames[i*71+65]=.81;
+ const block={...data,n:60,frameOffset:60,frames:data.frames.slice(60*71)};
+ assert(speakerBurstAt(data,1));
+ assert.deepEqual(speakerBurstAt(block,0,{...data,n:60}),speakerBurstAt(data,1));
+ for(const i of [50,77,89,100])assert.equal(speakerBurstAt(data,i/60),null);
+ assert.equal(new Set(Array.from({length:15},(_,i)=>JSON.stringify(discharge([0,0],[1,1],i)))).size,15);
+ const strikes=Array.from({length:500},(_,id)=>thunderStrike(thunderLayout(960,540),{id,strength:.9}));
+ assert.equal(new Set(strikes.map(s=>s.variant)).size,20);
+ for(const q of strikes){
+  assert(q.letters.length===1||q.letters.length===2&&Math.abs(q.letters[0]-q.letters[1])===1);
+  q.contacts.forEach((p,i)=>assert.deepEqual(q.segments[i].at(-1),p));
+ }
+ console.log('Fixed 3D lengths, planted feet, bass gate, 20 strike routes PASS');
+}
+
+{
+ const {danceArm}=await import('../web/expansion_scenes.js');
+ const norm=a=>Math.hypot(...a);
+ for(const kind of ['santa','dance','live'])for(const side of [-1,1]){
+  let previous=null;
+  for(let i=0;i<1800;i++){
+   const [root,elbow,hand]=danceArm(kind,i/60*1.55,side,[0,0]);
+   const upper=elbow.map((v,j)=>v-root[j]),lower=hand.map((v,j)=>v-elbow[j]);
+   assert(Math.abs(norm(upper)-(kind==='dance'?.369:.342))<1e-7);
+   assert(Math.abs(norm(lower)-(kind==='dance'?.461:.456))<1e-7);
+   const bend=Math.acos(upper.reduce((s,v,j)=>s+v*lower[j],0)/(norm(upper)*norm(lower)));
+   assert(bend>0&&bend<2.35);
+   if(previous)assert(norm(hand.map((v,j)=>v-previous[j]))<.09);
+   previous=hand;
+  }
+ }
+ console.log('Arm lengths and hinge angles, 10800 poses PASS');
 }

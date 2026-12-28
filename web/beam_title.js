@@ -119,25 +119,38 @@ export function createBeamTitleRenderer({stageCanvas,fontEpoch,textStyle,appeara
   // Soft volumetric skirt around the existing optical profile, fading into the air/floor.
   const fan=c.createLinearGradient(0,0,0,-height);fan.addColorStop(0,col+'70');fan.addColorStop(.24,col+'3d');fan.addColorStop(.62,col+'15');fan.addColorStop(1,col+'00');c.fillStyle=fan;c.beginPath();c.moveTo(-width*.012,0);c.lineTo(-width*.22,-height);c.lineTo(width*.22,-height);c.lineTo(width*.012,0);c.closePath();c.fill();
   c.scale(1,height/Math.max(1,width));const g=c.createRadialGradient(0,0,0,0,0,width*.22);g.addColorStop(0,col+'c9');g.addColorStop(.16,col+'63');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(-width*.22,-width*.22,width*.44,width*.44);c.restore();}
- function floorDraw(c,l,im,atlas,p,q,light,points,shadow,back){const {w,h,ground,u}=l,depth=h-ground;c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();const gr=c.createLinearGradient(0,ground,0,h);gr.addColorStop(0,'#333438');gr.addColorStop(1,'#101112');c.fillStyle=gr;c.fillRect(0,ground,w,depth);if(im){c.globalAlpha=.92;c.drawImage(im,0,ground,w,depth);c.globalAlpha=1;}
+ function floorDraw(c,l,im,atlas,p,q,light,points,shadow,back){const {w,h,ground,u}=l,depth=h-ground;c.save();c.beginPath();c.rect(0,ground,w,depth);c.clip();const gr=c.createLinearGradient(0,ground,0,h);gr.addColorStop(0,'#333438');gr.addColorStop(1,'#101112');c.fillStyle=gr;c.fillRect(0,ground,w,depth);if(im){c.globalAlpha=.92;c.drawImage(im,0,im.height*.632,im.width,im.height*.368,0,ground,w,depth);c.globalAlpha=1;}
   const pool=(x,y,r,col,alpha)=>{c.save();c.translate(x,y);c.scale(1,.38);const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,col+'b0');g.addColorStop(.25,col+'48');g.addColorStop(1,col+'00');c.globalCompositeOperation='screen';c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();};
   pool(w*.5,ground+depth*.07,w*.31,'#b5b6b8',.58);
   if(shadow&&back&&shadow.alpha>.001){c.save();c.globalAlpha=shadow.alpha;c.shadowColor='#08090a';c.shadowBlur=u*.012;c.drawImage(back,shadow.x,shadow.y,shadow.width,shadow.height);c.restore();}
   for(const v of points){const f=beamTitleFloorProjection(l,v);rays(c,atlas,light.variant,f.x,f.y,f.width,f.length,p,v.power*(1-light.mix),f.angle,true);rays(c,atlas,light.next,f.x,f.y,f.width,f.length,q,v.power*light.mix,f.angle,true);pool(f.poolX,f.poolY,f.poolRadius,beamTitleColor(p,q,light.mix),v.power);}
   if(im){c.globalCompositeOperation='multiply';c.globalAlpha=.18;c.drawImage(im,0,ground,w,depth);}c.restore();}
  function spectrum(c,l,s,tex,span){const {u}=l;c.save();c.lineJoin='round';c.lineCap='round';
-  for(const {points,segments} of beamTitleSpectrumPaths(l,s,span)){if(!points.length)continue;c.beginPath();c.moveTo(...points[0]);for(const seg of segments)c.bezierCurveTo(...seg);
-   c.strokeStyle='#c7c9cc';c.globalAlpha=.19+.34*C(s.energy);c.lineWidth=Math.max(.8,u*.0048);c.shadowColor='#afb3b8';c.shadowBlur=u*.006;c.stroke();c.shadowBlur=0;c.lineWidth=Math.max(.55,u*.0014);c.globalAlpha=.39;c.stroke();
-   if(tex){c.globalAlpha=.095;for(let i=1;i<points.length-1;i+=3){const v=points[i];c.drawImage(tex,v[0]-u*.0035,v[1]-u*.0035,u*.007,u*.007);}}
-  }c.restore();}
-
+  const values=beamTitleSpectrum(s);
+  for(const side of [-1,1]){
+   const edge=span?(side<0?span.left:l.w-span.right):l.w*.42;
+   const pitch=edge/24;
+   for(let i=0;i<23;i++){
+    const f=(i+.5)/24,v=values[Math.floor(i*32/23)+(side>0?32:0)];
+    const x=side<0?edge*f:l.w-edge*f,y=l.ground-u*.006;
+    const height=u*(.008+.169*v*(.24+.76*Math.sin(Math.PI*f)**.71));
+    const g=c.createLinearGradient(x,y,x,y-height);
+    g.addColorStop(0,'#83bbd5');g.addColorStop(.72,'#f0fcff');g.addColorStop(1,'#fff6d7');
+    c.strokeStyle=g;c.lineWidth=pitch*.44;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-height);c.stroke();
+    c.save();c.globalAlpha=.32*v;c.translate(0,y*1.48);c.scale(1,-.48);
+    c.beginPath();c.moveTo(x,y);c.lineTo(x,y-height);c.stroke();c.restore();
+   }
+  }
+  c.restore();
+ }
  return function beamTitle(c,w,h,s,t,m,images={}){
-  const l=beamTitleLayout(w,h),b=l.title,light=beamTitleLight(s,t),p=BEAM_TITLE_COLORS[light.variant],q=BEAM_TITLE_COLORS[light.next],col=beamTitleColor(p,q,light.mix),atlas=images['beam-title-rays.png'],metal=images['beam-title-metal.png'],floor=images['beam-title-floor.png'],wave=images['beam-title-spectrum.png'];
-  const style=textStyle(m,'title')||{},opacity=C((style.opacity??100)/100),size=Math.max(.5,Math.min(2,(style.size??100)/100)),font=appearanceFont(style.font)||'"SonoFont-oswald", "Arial Narrow", "Noto Sans", sans-serif',value=String(m.title??'SONOMOTION').trim(),g=value&&opacity?glyphs(c,value,font,metal,b.w/b.h):null;
+  const l=beamTitleLayout(w,h),b=l.title,light=beamTitleLight(s,t),p=BEAM_TITLE_COLORS[light.variant],q=BEAM_TITLE_COLORS[light.next],col=beamTitleColor(p,q,light.mix),atlas=images['beam-title-rays.png'],metal=images['beam-title-metal.png'],floor=images['beam-stage.webp']||images['beam-title-floor.png'],wave=images['beam-title-spectrum.png'];
+  const style=textStyle(m,'title')||{},opacity=C((style.opacity??100)/100),size=Math.max(.5,Math.min(2,(style.size??100)/100)),font=appearanceFont(style.font)||'"Trebuchet MS", "DejaVu Sans", sans-serif',value=String(m.title??'SonoMotion').trim(),g=value&&opacity?glyphs(c,value,font,metal,b.w/b.h):null;
   const tw=Math.min(b.w,b.h*(g?.ratio||4)*1.22)*size,th=b.h*size,cx=b.x+(style.x??0)*b.w/100,base=b.y+b.h*.5+(style.y??0)*b.h/100,left=cx-tw*.5;
   const pose=x=>beamTitlePose(x,t,s.mid),project=(x,y)=>{const v=pose(x);return [left+x*tw,base-th*v.scale*(1-y)+v.rise*th];};
   const lights=g?beamTitleEmitters(g.emitters,s,t,opacity).map(v=>{const [x,y]=project(v.x,v.y);return {...v,mx:v.x,my:v.y,x,y};}):[];
   const sky=c.createLinearGradient(0,0,0,l.ground);sky.addColorStop(0,'#171719');sky.addColorStop(1,'#242426');c.fillStyle=sky;c.fillRect(0,0,w,h);const haze=c.createRadialGradient(w*.5,l.ground,1,w*.5,l.ground,Math.max(w,h)*.53);haze.addColorStop(0,'#85868a2b');haze.addColorStop(1,'#0000');c.fillStyle=haze;c.fillRect(0,0,w,h);
+  if(images['beam-stage.webp'])c.drawImage(floor,0,0,floor.width,floor.height*.632,0,0,w,l.ground);
   const span=g?{left:left+tw*.0105,right:left+tw*.9895,width:tw,base,opacity}:null;
   floorDraw(c,l,floor,atlas,p,q,light,lights,beamTitleContactShadow(l,span),g?.back);spectrum(c,l,s,wave,span);
   for(const v of lights){const f=beamTitleRayGeometry(l,v);rays(c,atlas,light.variant,v.x,v.y,f.width,f.height,p,v.power*(1-light.mix),v.angle);rays(c,atlas,light.next,v.x,v.y,f.width,f.height,q,v.power*light.mix,v.angle);}

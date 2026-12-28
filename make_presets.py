@@ -49,7 +49,7 @@ rows=[
  ('42-film-dolls','42 · Куклы киноплёнки','filmDolls',[field('track','Название песни','SONG NAME'),field('artist','Исполнитель','Artist')],[],{},'Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.','Screenshot_36.webp'),
  ('43-neon-dance','43 · Неоновый танец','neonDance',[field('artist','Исполнитель','Author Name')],[],{},'Взрослая аниме-танцовщица, 30 танцевальных связок, 10 движений головы, волосы с инерцией, ночной неоновый город, отражения и живой симметричный спектр.','Screen5000.mp4'),
  ('44-thunder-letters','44 · Грозовые буквы','thunderLetters',[field('title','Главный текст','SONOMOTION'),field('artist','Исполнитель','Artist Name')],[],{},'Грозовое небо, десять вариантов молний, локальные удары и отскоки по буквам SONOMOTION, гаснущая при разряде подпись и живая электрическая волна.','Screen6000.mp4'),
- ('45-beam-title','45 · Световой металл','beamTitle',[field('artist','Исполнитель','Artist Name'),field('title','Главный текст','SONOMOTION')],[],{},'Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.','Screen7000.mp4'),
+ ('45-beam-title','45 · Световой металл','beamTitle',[field('artist','Исполнитель','Artist Name'),field('title','Главный текст','SonoMotion')],[],{},'Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.','Screen7000.mp4'),
  ('46-violet-tree','46 · Фиолетовое дерево','violetTree',[field('artist','Исполнитель'),field('track','Название песни')],[],{},'Фиолетовое цветущее дерево над водой, световая волна от корней к веткам на бас и бит, 15 видов падающих листьев и отражённый эквалайзер.','Screenshot_6(3).webp'),
  ('47-ink-sakura','47 · Сакура тушью','inkSakura',[field('track','Название песни','Song Name'),field('artist','Исполнитель','Artist')],[],{},'Японская тушь, красное солнце, независимые ветви и цветы, летящие лепестки и каллиграфический спектр.','Screenshot_1 (owner reference, original generated art)'),
  ('48-film-projector','48 · Луч киноплёнки','filmProjector',[field('track','Название песни','Song Name'),field('artist','Исполнитель','Artist')],[],{},'Винтажный кинопроектор, вращающаяся бобина, тёплый свет, летящая пыль и золотой эквалайзер.','Screenshot_2 (owner reference, original generated art)'),
@@ -66,7 +66,7 @@ rows=[
  ('59-neon-coupe','59 · Неоновое купе','neonCoupe',[],[],{},'Оригинальное вымышленное купе, неоновый мокрый город, музыкальные огни автомобиля и окон, розовый спектр.','Screenshot_14 (owner reference, original generated art)'),
  ('60-rain-window','60 · Дождь за стеклом','rainWindow',[],[],{},'Дождливое стекло, стекающие капли, мягко мерцающие тёплые фонари и прохладный спектр.','Screenshot_16 (owner reference, original generated art)'),
  ('61-crimson-rose','61 · Алая роза','crimsonRose',[],[],{},'Алая роза с качающимися листьями, вращающееся световое кольцо, падающие лепестки и красный спектр.','Screenshot_17 (owner reference, original generated art)'),
- ('62-clay-lofi','62 · Уютный лоу-фай','clayLofi',[],[],{},'Керамические предметы, пять вариантов пара, движущееся облако и глиняный спектр.','Screenshot_19 (owner reference, original generated art)'),
+ ('62-clay-lofi','62 · Уютный лоу-фай','clayLofi',[field('title','Главный текст','Suno Motion')],[],{},'Керамические предметы, пять вариантов пара, движущееся облако и глиняный спектр.','Screenshot_19 (owner reference, original generated art)'),
  ('63-neon-wanderer','63 · Неоновый странник','neonWanderer',[],[],{},'Неоновая улица, независимые вывески, персонаж с поворотами головы, кольцевой спектр и отражения.','Screenshot_20 (owner reference, original generated art)'),
  ('64-sakura-night','64 · Лунная сакура','sakuraNight',[],[],{},'Лунное озеро, сакура и пять качающихся ветвей, падающие лепестки и волны.','Screenshot_21 (owner reference, original generated art)'),
  ('65-amber-turntable','65 · Янтарный винил','amberTurntable',[],[],{},'Янтарная пластинка, вращение, тонарм и спектр по ободу.','Screenshot_22 (owner reference, original generated art)'),
@@ -105,13 +105,13 @@ COLLECTION_ASSETS = {
     'rainWindow': ['60-rain-window-bg.webp', '60-rain-window-lantern.webp', '60-rain-window-lantern2.webp', '60-rain-window-lantern3.webp', '60-rain-window-drop.webp', '60-rain-window-floor.webp', '60-rain-window-lights.webp', '60-rain-window-beads.webp', '60-rain-window-rain-optics.webp', '60-rain-window-poster.webp'],
     'crimsonRose': ['61-crimson-rose-bg.webp', '61-crimson-rose-hero.webp', '61-crimson-rose-leaf.webp', '61-crimson-rose-leaf2.webp', '61-crimson-rose-petal.webp', '61-crimson-rose-petal2.webp', '61-crimson-rose-petal3.webp', '61-crimson-rose-floor.webp', '61-crimson-rose-petals.webp', '61-crimson-rose-leaves.webp', '61-crimson-rose-stem.webp', '61-crimson-rose-orb.webp', '61-crimson-rose-rose-optics.webp', '61-crimson-rose-poster.webp'],
     'clayLofi': ['62-clay-lofi-bg.webp', '62-clay-lofi-floor.webp', '62-clay-lofi-atlas.webp', '62-clay-lofi-fx.webp', '62-clay-lofi-sticks.webp', '62-clay-lofi-hill.webp', '62-clay-lofi-poster.webp'],
-    'neonWanderer': ['63-neon-wanderer-bg.webp', '63-neon-wanderer-facade.webp', '63-neon-wanderer-floor.webp', '63-neon-wanderer-atlas.webp', '63-neon-wanderer-gate.webp', '63-neon-wanderer-coat.webp', '63-neon-wanderer-looks.webp', '63-neon-wanderer-tubes.webp', '63-neon-wanderer-poster.webp'],
+    'neonWanderer': ['63-neon-wanderer-bg.webp', '63-neon-wanderer-facade.webp', '63-neon-wanderer-floor.webp', '63-neon-wanderer-atlas.webp', '63-neon-wanderer-gate.webp', '63-neon-wanderer-tubes.webp', '63-neon-wanderer-figure.webp', '63-neon-wanderer-sleeve.webp', '63-neon-wanderer-poster.webp'],
     'sakuraNight': ['64-sakura-night-bg.webp', '64-sakura-night-floor.webp', '64-sakura-night-atlas.webp', '64-sakura-night-fx.webp', '64-sakura-night-trunk.webp', '64-sakura-night-moon-rays.webp', '64-sakura-night-poster.webp'],
     'amberTurntable': ['65-amber-turntable-bg.webp', '65-amber-turntable-atlas.webp', '65-amber-turntable-record.webp', '65-amber-turntable-fire.webp', '65-amber-turntable-poster.webp'],
-    'blueSpeaker': ['66-blue-speaker-bg.webp', '66-blue-speaker-atlas.webp', '66-blue-speaker-fx.webp', '66-blue-speaker-vapour.webp', '66-blue-speaker-shards.webp', '66-blue-speaker-plasma.webp', '66-blue-speaker-rays.webp', '66-blue-speaker-poster.webp'],
+    'blueSpeaker': ['66-blue-speaker-bg.webp', '66-blue-speaker-atlas.webp', '66-blue-speaker-fx.webp', '66-blue-speaker-vapour.webp', '66-blue-speaker-shards.webp', '66-blue-speaker-rays.webp', '66-blue-speaker-poster.webp'],
     'monochromeRain': ['67-monochrome-rain-bg.webp', '67-monochrome-rain-facade.webp', '67-monochrome-rain-floor.webp', '67-monochrome-rain-atlas.webp', '67-monochrome-rain-walker.webp', '67-monochrome-rain-silver.webp', '67-monochrome-rain-poster.webp'],
     'amberOwl': ['68-amber-owl-bg.webp', '68-amber-owl-atlas.webp', '68-amber-owl-face.webp', '68-amber-owl-chest.webp', '68-amber-owl-embers.webp', '68-amber-owl-eyes.webp', '68-amber-owl-poster.webp'],
-    'pigmentTide': ['69-pigment-tide-bg.webp', '69-pigment-tide-floor.webp', '69-pigment-tide-atlas.webp', '69-pigment-tide-torso.webp', '69-pigment-tide-brush.webp', '69-pigment-tide-poster.webp'],
+    'pigmentTide': ['69-pigment-tide-bg.webp', '69-pigment-tide-brush.webp', '69-pigment-tide-figure.webp', '69-pigment-tide-sleeve.webp', '69-pigment-tide-poster.webp'],
     'smokeCircle': ['70-smoke-circle-bg.webp', '70-smoke-circle-fx.webp', '70-smoke-circle-atlas.webp', '70-smoke-circle-jets.webp', '70-smoke-circle-poster.webp'],
     'palmSunset': ['71-palm-sunset-bg.webp', '71-palm-sunset-floor.webp', '71-palm-sunset-atlas.webp', '71-palm-sunset-sun.webp', '71-palm-sunset-city.webp', '71-palm-sunset-beams.webp', '71-palm-sunset-poster.webp'],
     'neonPiano': ['72-neon-piano-bg.webp', '72-neon-piano-keys.webp', '72-neon-piano-atlas.webp', '72-neon-piano-logo.webp', '72-neon-piano-pipes.webp', '72-neon-piano-poster.webp'],
@@ -267,6 +267,15 @@ def build_presets(destination):
         elif scene == 'club':
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'
+        layers = {
+            'alienChamber': 'pod-face pod-hair pod-body pod-hand pod-arm pod-wrist pod-thigh pod-shin',
+            'santaBeat': 'santa-dance santa-sleeve',
+            'cyanCrowd': 'live-dj live-arm live-palm live-fist live-fans',
+            'neonDance': 'dance-star dance-arm dance-leg',
+            'beamTitle': 'beam-stage',
+        }
+        if scene in layers:
+            manifest['assets'] += [k+'.webp' for k in layers[scene].split()]
         write_stock_package(destination, manifest)
 
 

@@ -219,3 +219,10 @@ select{appearance:none;-webkit-appearance:none;background-image:var(--select-che
 .confirm-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 
 @media(max-height:480px){#exportEstimate{height:1.2em;min-height:1.2em;max-height:1.2em;-webkit-line-clamp:1}}
+
+.photo-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 6px;margin-bottom:5px;font-size:12px}
+.photo-name{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.photo-size{font-size:12px;font-variant-numeric:tabular-nums;color:#b9c6ff;white-space:normal}
+.photo-note{display:block;font-size:11.5px;color:var(--muted);line-height:1.35;margin:-1px 0 7px}
+.photo-note[hidden]{display:none}
+:root[data-theme="light"] .photo-size{color:#33459e}

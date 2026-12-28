@@ -185,11 +185,12 @@ try{
     assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='smokeCircle'){
-    const smokeOnly={...media};
-    delete smokeOnly[e.id+'-jets.webp'];
-    const streams=['bass','mid','high'].map(key=>frame({...quiet,[key]:1},1.2,smokeOnly));
-    assert.equal(new Set(streams.map(digest)).size,3,'Smoke channels must differ');
-    for(const stream of streams)assert(delta(stream,frame(quiet,1.2,smokeOnly))>.02,'Smoke channel inactive');
+    // A silent input must still emit and move clouds. Test the frequency
+    // response on the jets separately from the independent smoke system.
+    const withoutSmoke={...media};delete withoutSmoke[e.id+'-fx.webp'];
+    assert(delta(a,frame(quiet,1.2,withoutSmoke))>1,'No autonomous plume');
+    const noJets={...media};delete noJets[e.id+'-jets.webp'];
+    assert(delta(b,frame(loud,1.2,noJets))>.001,'Spectrum plume tips missing');
    }
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}
