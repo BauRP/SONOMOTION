@@ -116,3 +116,14 @@ def artwork(data, pid, name):
     start = len(ART_MAGIC)
     context = ART_MAGIC + pid.encode('utf-8') + b'\0' + name.encode('utf-8')
     return AESGCM(_ART_KEY).decrypt(data[start:start+12], data[start+12:], context)
+
+
+_WEB_DIGESTS = None
+
+
+def verified_web(path):
+    """Verify the same buffer that is returned to the WebView, including on reload."""
+    data = path.read_bytes()
+    if _WEB_DIGESTS is not None and hashlib.sha256(data).digest() != _WEB_DIGESTS.get(path.name):
+        raise ValueError('Нарушена целостность интерфейса SONOMOTION')
+    return data

@@ -13,7 +13,7 @@ import io
 from profile_lock import profile_lock, ProfileBusy, report_profile_busy
 from upload_stream import receive_upload, discard_upload
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-FONT_SPEC=json.loads((ROOT/'web'/'fonts.json').read_text(encoding='utf-8')) if (ROOT/'web'/'fonts.json').is_file() else {'fonts':[]}
+FONT_SPEC=json.loads(protected_content.verified_web(ROOT/'web'/'fonts.json')) if (ROOT/'web'/'fonts.json').is_file() else {'fonts':[]}
 FONT_FILES={f['id']:f for f in FONT_SPEC['fonts']}
 def font_catalog():
     return [{'id':'bad-script','name':'Bad Script'}]+[{'id':f['id'],'name':f['name']} for f in FONT_FILES.values() if (ROOT/'web'/'fonts'/(f['id']+'.ttf')).is_file()]
@@ -1344,7 +1344,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             asset=ROOT/'web'/name
             if name=='sonomotion.png' and not asset.is_file() and not getattr(sys,'frozen',False):
                 return self.send(200,(ROOT/'web'/'sonomotion-source.webp').read_bytes(),'image/webp')
-            return self.send(200,asset.read_bytes(),STATIC_TYPES[name])
+            return self.send(200,protected_content.verified_web(asset),STATIC_TYPES[name])
         except (ConnectionError,TimeoutError):
             self.close_connection=True
         except Exception as e: self.send(400,{'error':str(e)})
@@ -1752,6 +1752,9 @@ def shutdown_runtime(timeout=5):
 
 
 def run_application():
+    if getattr(sys,'frozen',False) and '--self-test' not in sys.argv:
+        if '--desktop-child' not in sys.argv or not WEB_SESSION:
+            raise SystemExit('Запустите SONOMOTION.exe вместо отдельного движка.')
     init(); scan(); s=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler); port=s.server_address[1]
     url=f'http://127.0.0.1:{port}/'; print(url,flush=True)
     threading.Thread(target=expire_jobs,daemon=True).start()

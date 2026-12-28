@@ -23,10 +23,14 @@ def package():
     subprocess.run(args,cwd=RUNTIME,check=True)
     from PyInstaller.archive.readers import ZlibArchiveReader
     archive = ZlibArchiveReader(str(PRIVATE/'freeze/SONOMOTION/PYZ-00.pyz'))
+    if set(archive.toc).intersection(NATIVE):
+        raise RuntimeError('Python fallback for an application module')
     for module in NATIVE.values():
         files = list((ROOT/'dist/SONOMOTION/_internal').glob(module+'*.pyd'))
         if len(files)!=1 or module in archive.toc:
             raise RuntimeError('Unexpected packaging for '+module)
+    subprocess.run([sys.executable,str(ROOT/'release_checks/audit_protection.py'),
+                    str(ROOT/'dist/SONOMOTION')],check=True)
 
 
 if __name__ == '__main__':

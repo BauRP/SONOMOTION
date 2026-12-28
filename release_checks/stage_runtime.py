@@ -1,5 +1,6 @@
 """Prepare a clean customer copy. Never rewrite source files or ship compiler inputs."""
 import ast
+import hashlib
 import importlib.machinery
 import os
 from pathlib import Path
@@ -34,6 +35,11 @@ def stage():
     from stock_art import seal_stock
     art_key = os.urandom(32)
     seal_stock(ROOT/'Визуализации', PRIVATE/'stock', art_key)
+    subprocess.run(['node', str(ROOT/'release_checks'/'stage_web.mjs')], cwd=ROOT, check=True)
+    # Pin the final optimized files, never the readable development copy.
+    web_digests = {p.name:hashlib.sha256(p.read_bytes()).digest()
+                   for p in (RUNTIME/'web').iterdir()
+                   if p.suffix.lower() in {'.js','.css','.html','.json'} or p.name=='sonomotion.png'}
     extensions = []
     deps = set()
     for name, module in NATIVE.items():
@@ -47,6 +53,7 @@ def stage():
         if name == 'protected_content':
             with (PRIVATE/(module+'.py')).open('a', encoding='utf-8') as f:
                 f.write('\n_ART_KEY = '+repr(art_key)+'\n')
+                f.write('_WEB_DIGESTS = '+repr(web_digests)+'\n')
         extensions.append(Extension(module, [module+'.py']))
     # Cython extension imports are opaque to PyInstaller. Keep static import
     # hints in the launcher without running build-only imports at startup.
@@ -66,7 +73,6 @@ def stage():
     for module in NATIVE.values():
         if not any((RUNTIME/(module+s)).is_file() for s in importlib.machinery.EXTENSION_SUFFIXES):
             raise RuntimeError('Missing native module ' + module)
-    subprocess.run(['node', str(ROOT/'release_checks'/'stage_web.mjs')], cwd=ROOT, check=True)
     subprocess.run([sys.executable, '-c',
         'import server,store_packs,export_frames; assert server.__name__=="sono_engine"'],
         cwd=RUNTIME,check=True)

@@ -16,6 +16,17 @@ AUDIENCE = 'https://onestore.microsoft.com'
 CLIENT_AUDIENCE = AUDIENCE + '/b2b/keys/create/collections'
 
 
+class InvalidRequest(ValueError):
+    pass
+
+
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result)!=len(pairs):
+        raise InvalidRequest()
+    return result
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args):
         return None
@@ -78,13 +89,18 @@ class Licenses:
             return self.send(STEAM+method+'/?'+urlencode(fields))
         auth = call('ISteamUserAuth/AuthenticateUserTicket/v1',appid=grant['app'],
                     identity='sonomotion-dlc',ticket=ticket)['response']
+        if 'params' not in auth and 'error' not in auth:
+            raise OSError('Incomplete Steam response')
         params = auth.get('params',{})
         user = params.get('steamid','')
         if params.get('result')!='OK' or not re.fullmatch('[0-9]{1,20}',user):
             return False
         for app in (grant['app'],grant['product']):
             reply = call('ISteamUser/CheckAppOwnership/v4',steamid=user,appid=app)
-            if reply['appownership']['ownsapp'] is not True:
+            owns = reply['appownership']['ownsapp']
+            if type(owns) is not bool:
+                raise OSError('Incomplete ownership response')
+            if not owns:
                 return False
         return True
 
@@ -92,15 +108,25 @@ class Licenses:
         query = dict(beneficiaries=[dict(identityType='b2b',identityValue=proof,
                     localTicketReference='sono')],validityType='Valid',
                     productTypes=['Durable'],maxPageSize=100)
+        seen = set()
         for _ in range(10):
             data = self.send(COLLECTIONS,body=query,token=self.token(AUDIENCE))
-            if any(item.get('status')=='Active' and item.get('productId')==grant['product']
-                   for item in data.get('items',[])):
+            items = data.get('items')
+            if (not isinstance(items,list) or any(not isinstance(item,dict)
+                    or not isinstance(item.get('productId'),str) or not item['productId']
+                    or not isinstance(item.get('status'),str) or not item['status'] for item in items)):
+                raise OSError('Incomplete collections response')
+            if any(item['status']=='Active' and item['productId']==grant['product'] for item in items):
                 return True
-            if not data.get('continuationToken'):
+            cursor = data.get('continuationToken')
+            if cursor is None or cursor=='':
                 return False
-            query['continuationToken'] = data['continuationToken']
-        return False
+            if not isinstance(cursor,str) or cursor in seen:
+                raise OSError('Invalid collections pagination')
+            seen.add(cursor)
+            query['continuationToken'] = cursor
+        # No definitive denial when a valid response still has another page.
+        raise OSError('Incomplete collections pagination')
 
     def authorize(self, path, data):
         identity = data.get('keyId')
@@ -138,7 +164,13 @@ class Licenses:
             elif not self.allowed(env.get('REMOTE_ADDR') or 'local'):
                 status = '429 Too Many Requests'
             elif 0 < size <= 32768 and env.get('CONTENT_TYPE','').split(';')[0]=='application/json':
-                data = json.loads(env['wsgi.input'].read(size))
+                raw = env['wsgi.input'].read(size)
+                if len(raw)!=size:
+                    raise InvalidRequest()
+                try:
+                    data = json.loads(raw,object_pairs_hook=unique_fields)
+                except (json.JSONDecodeError,UnicodeDecodeError) as exc:
+                    raise InvalidRequest() from exc
                 if isinstance(data,dict):
                     if not self.slots.acquire(blocking=False):
                         status = '503 Service Unavailable'
@@ -148,7 +180,7 @@ class Licenses:
                             status = '200 OK'
                         finally:
                             self.slots.release()
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except InvalidRequest:
             status = '400 Bad Request'
         except PermissionError:
             status = '403 Forbidden'
@@ -162,7 +194,7 @@ class Licenses:
 def create_app():
     rights = {}
     for name in os.environ['SONO_RIGHTS_FILES'].split(os.pathsep):
-        records = json.loads(Path(name).read_text(encoding='utf-8'))
+        records = json.loads(Path(name).read_text(encoding='utf-8'),object_pairs_hook=unique_fields)
         if records.keys() & rights.keys():
             raise ValueError('Duplicate key identifier')
         rights.update(records)

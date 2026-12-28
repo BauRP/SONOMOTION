@@ -1,4 +1,5 @@
 """Exercise the actual packaged application, not the Python source."""
+import secrets
 import io, json, math, os, pathlib, shutil, struct, subprocess, sys, tempfile, urllib.parse, urllib.request, wave, zipfile
 # The package inventory is the independent required stock contract.
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -47,8 +48,11 @@ def check(executable):
         env['LOCALAPPDATA']=str(local)
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
         def run(expect_saved):
+            env['SONOMOTION_WEB_SESSION']=secrets.token_hex(32).upper()
             with engine_process([str(program),'--desktop-child'], cwd=cwd, env=env,
                                 creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as base:
+                cookie = 'SonoSession'+str(urllib.parse.urlsplit(base).port)+'='+env['SONOMOTION_WEB_SESSION']
+                opener.addheaders = [('Cookie',cookie)]
                 def get(path):
                     return opener.open(base.rstrip('/')+path,timeout=20)
                 with get('/api/info') as r: info=json.load(r)

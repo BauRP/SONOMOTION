@@ -32,6 +32,8 @@ if ($Channel -eq 'Steam') {
 if ([bool]$Thumbprint -ne [bool]$TimestampUrl) { throw 'Provide both signing parameters' }
 python "$repo/package_inventory.py" verify "$Base"
 if ($LASTEXITCODE) { throw 'Invalid base inventory' }
+python "$repo/release_checks/audit_protection.py" "$Base"
+if ($LASTEXITCODE -ne 0) { throw 'Unprotected base package' }
 python "$PSScriptRoot/prepare.py" $Channel $Config $Source $Destination --base "$Base"
 if ($LASTEXITCODE) { throw 'Catalog preparation failed' }
 $stage = (Resolve-Path -LiteralPath $Destination).Path

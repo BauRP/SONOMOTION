@@ -2,6 +2,9 @@
 import hashlib
 import json
 import os
+import secrets
+import urllib.error
+import urllib.parse
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +20,7 @@ STAGE = ROOT/'build/protected/runtime'
 
 def test_stage():
     subprocess.run([sys.executable,str(ROOT/'tests/test_artwork_release.py')],check=True,timeout=90)
+    subprocess.run([sys.executable,str(ROOT/"tests/test_protection_audit.py")],check=True,timeout=90)
     before = {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (ROOT/'web').glob('*.js')}
     assert before.keys()=={f.name for f in (STAGE/'web').glob('*.js')}
     for name in before:
@@ -51,8 +55,16 @@ def test_frozen():
     check_release(app.parent)
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ,SONOMOTION_HOME=home)
+        env.pop('SONOMOTION_WEB_SESSION',None)
+        stopped = subprocess.run([str(app),'--desktop-child'],cwd=home,env=env,
+                                 capture_output=True,stdin=subprocess.DEVNULL,timeout=30)
+        assert stopped.returncode != 0 and b'http://127.0.0.1:' not in stopped.stdout
+        env['SONOMOTION_WEB_SESSION']=secrets.token_hex(32).upper()
         with engine_process([str(app),'--desktop-child'],env=env,cwd=home) as url:
-            with urllib.request.urlopen(url.rstrip('/')+'/api/presets',timeout=20) as r:
+            cookie='SonoSession'+str(urllib.parse.urlsplit(url).port)+'='+env['SONOMOTION_WEB_SESSION']
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            opener.addheaders=[('Cookie',cookie)]
+            with opener.open(url.rstrip('/')+'/api/presets',timeout=20) as r:
                 assert len(json.load(r)['presets'])==79
             import zipfile
             for item in (ROOT/'Визуализации').glob('*.mvpreset'):
@@ -60,13 +72,25 @@ def test_frozen():
                     assets=json.loads(original.read('manifest.json')).get('assets',[])
                     if not assets: continue
                     url_asset=url.rstrip('/')+'/asset/'+item.stem+'/'+assets[0]
-                    with urllib.request.urlopen(url_asset,timeout=10) as r:
+                    with opener.open(url_asset,timeout=10) as r:
                         assert r.read()==original.read(assets[0])
                     break
             else: raise AssertionError('Missing artwork')
             for name in ('app.js','engine.js','audio-worker.js'):
-                with urllib.request.urlopen(url.rstrip('/')+'/'+name,timeout=10) as r:
+                with opener.open(url.rstrip('/')+'/'+name,timeout=10) as r:
                     assert r.read()==(STAGE/'web'/name).read_bytes()
+            changed=web/'app.js'
+            original=changed.read_bytes()
+            try:
+                changed.write_bytes(original+b' ')
+                try:
+                    opener.open(url.rstrip('/')+'/app.js',timeout=10)
+                except urllib.error.HTTPError as exc:
+                    assert exc.code==400
+                else:
+                    raise AssertionError('Served modified code')
+            finally:
+                changed.write_bytes(original)
     print('Frozen native engine and 79 presets verified')
 
 

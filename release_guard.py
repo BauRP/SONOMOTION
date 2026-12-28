@@ -3,8 +3,8 @@ from pathlib import Path, PurePosixPath
 import zipfile
 
 INTERNAL = {'agents.md', 'agents2.md', 'architecture.md', 'progress.md', 'steam_appid.txt',
-            '.env', 'rights.json', 'catalog.json', 'store.key', 'id_rsa', 'id_ed25519'}
-PRIVATE = {'.pfx', '.p12', '.key', '.pdb', '.map', '.py', '.pyc', '.cs', '.cpp', '.ps1'}
+            '.env', 'rights.json', 'catalog.json', 'sealed.json', 'portable-catalog.json', 'mapping.txt', 'store.key', 'id_rsa', 'id_ed25519'}
+PRIVATE = {'.pfx', '.p12', '.key', '.pdb', '.map', '.pyx', '.pxi', '.pyi', '.obj', '.ilk', '.pyo', '.py', '.pyc', '.cs', '.cpp', '.ps1'}
 
 
 def internal_file(name):

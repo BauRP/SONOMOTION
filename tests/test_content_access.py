@@ -176,6 +176,29 @@ class AccessTests(unittest.TestCase):
         items.append(dict(productId=product,status='Active'))
         self.assertEqual(service.authorize('/v1/grant',data),dict(key=self.key))
 
+    def test_outage_is_not_revocation(self):
+        self.rights[self.id].update(channel='Microsoft',product='TEST12345678')
+        page = {}
+        service = Licenses(self.rights,{},lambda *a,**k: page)
+        service.token=lambda resource:'example'
+        def status(raw):
+            env={'wsgi.url_scheme':'https','CONTENT_TYPE':'application/json','CONTENT_LENGTH':str(len(raw)),
+                 'REQUEST_METHOD':'POST','PATH_INFO':'/v1/grant','wsgi.input':io.BytesIO(raw)}
+            result=[]
+            self.assertEqual(service(env,lambda code,h:result.append(code)),[b'{}'])
+            return result[0][:3]
+        raw=json.dumps(dict(channel='Microsoft',proof='example',keyId=self.id)).encode()
+        self.assertEqual(status(raw),'503')
+        page.update(items=[{}])
+        self.assertEqual(status(raw),'503')
+        page.update(items=[],continuationToken='loop')
+        self.assertEqual(status(raw),'503')
+        page.clear()
+        page.update(items=[dict(productId='TEST12345678',status='Revoked')])
+        self.assertEqual(status(raw),'403')
+        self.assertEqual(status(b'{"channel":"Microsoft","channel":"Steam"}'),'400')
+        self.assertEqual(status(b'not json'),'400')
+
     def test_bound_requests(self):
         service=Licenses(self.rights,{},lambda *args,**kw:self.fail("unexpected network"))
         for identity in ([],None,'wrong',self.id.upper()):

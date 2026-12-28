@@ -27,8 +27,10 @@ def inventory(root, channel):
     for path in (root/'_internal').rglob('*'):
         if path.suffix.lower() in {'.js', '.html', '.css', '.pyd', '.dll', '.zip', '.wasm', '.mvpreset', '.json', '.ttf', '.exe', '.png'}:
             paths.add(path.relative_to(root).as_posix())
-    if channel == 'Portable':
-        paths.update(p.name for p in root.glob('*.dll'))
+    for path in root.rglob('*.dll'):
+        if channel=='Microsoft' and path.name in {'SonoSteam.dll','steam_api64.dll'}:
+            continue
+        paths.add(path.relative_to(root).as_posix())
     return {name: fingerprint(root/name) for name in sorted(paths)}
 
 
