@@ -951,7 +951,8 @@ function trailingHair(c,a,x,y,maxW,maxH,t,amp,i){
 }
 function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.9,P=A('hero'),art=A('violet-optics');
- backdrop(c,A('bg'),w,h,'#080b22','#160a21',.5,.55);
+ // Keep the illuminated left skyline beside the face in narrow crops.
+ backdrop(c,A('bg'),w,h,'#080b22','#160a21',w<h*1.35?.065:.5,.55);
  // Stagger two skylines. Illuminated windows remain attached to their
  // building as the haze moves behind the nearer rooftops.
  for(let row=0;row<2;row++){
@@ -1015,9 +1016,18 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  const clock=t%12.9,b=Math.max(blink(clock-1.57),blink(clock-5.74),blink(clock-6.09),blink(clock-10.83));
  if(P&&b>.01){
   const [xu,yu,rw,rh]=VIOLET_FACE.eye,xx=tx+pw*xu,yy=ty+ph*yu,rx=ph*rw,ry=ph*rh,[iw,ih]=dims(P);
-  c.save();c.globalAlpha=b;c.beginPath();c.ellipse(xx,yy,rx,ry,0,0,TAU);c.clip();
-  c.drawImage(P,iw*(xu-.018),ih*(yu+.029),iw*.036,ih*.023,xx-rx,yy-ry,rx*2,ry*2);
-  c.strokeStyle='#342036';c.lineWidth=Math.max(.7,u*.0016);c.beginPath();c.moveTo(xx-rx*.86,yy+.18*ry);c.quadraticCurveTo(xx,yy+.87*ry,xx+rx*.85,yy+.08*ry);c.stroke();c.restore();
+  // Sweep the upper lid over the iris. Preserve the original pixels
+  // below the lash line instead of fading a second eye over the first.
+  const lid=yy+ry*(-.77+1.39*b),left=xx-rx*.85,right=xx+rx*.91;
+  const lash=()=>{c.moveTo(left,yy+.05*ry);c.quadraticCurveTo(xx,lid*2-yy+.19*ry,right,yy-.34*ry);};
+  c.save();c.globalAlpha=smooth(.01,.27,b);
+  c.beginPath();c.ellipse(xx,yy,rx,ry,-.15,0,TAU);c.clip();
+  c.save();c.beginPath();lash();c.lineTo(right,yy-ry*1.2);c.lineTo(left,yy-ry*1.2);c.closePath();c.clip();
+  c.filter='brightness(66%) contrast(124%)';
+  c.drawImage(P,iw*(xu-.018),ih*(yu+.032),iw*.036,ih*.021,xx-rx,yy-ry*1.2,rx*2,ry*2.4);
+  c.restore();
+  c.strokeStyle='#2b1436';c.lineWidth=Math.max(.8,ph*.0045);c.lineCap='round';
+  c.beginPath();lash();c.stroke();c.restore();
  }c.restore();
  // Genuine optical spire and filament textures are registered to a continuous
  // animated, locally displaced violet wave rather than a row of colored bars.

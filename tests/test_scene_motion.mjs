@@ -586,3 +586,45 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('Three submerged locks, fixed roots and arc lengths, 60 seconds PASS');
 }
+
+{
+ const {wristPose,stepPose,danceArm,mixerPose,coatArm,paintContact}=await import('../web/expansion_scenes.js');
+ const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ for(const side of [-1,1]){
+  for(const kind of ['dance','santa','live','paint','wander']){
+   let lengths,previous,deflection=0;
+   for(let n=0;n<3600;n++){
+    const t=n/60,coat=kind==='paint'||kind==='wander',beat=t*(coat?.48:1.7);
+    const [,elbow,end]=coat?coatArm(t,side,kind==='paint'):danceArm(kind,beat,side,[.27*side,-.41]);
+    const {pivot,tip}=wristPose(kind,beat,side,elbow,end);
+    const samples=[distance(elbow,pivot),distance(pivot,tip)];
+    lengths??=samples;
+    assert(distance(samples,lengths)<1e-9,'Changing wrist lengths: '+kind);
+    if(previous)assert(distance(previous,tip)<.11,'Discontinuous hand: '+kind);
+    const angle=2*Math.asin(distance(tip,end)/(2*samples[1]));
+    assert(angle<.44);
+    deflection=Math.max(deflection,angle);
+    previous=tip;
+    if(kind==='live'&&mixerPose(beat,side).hold===1)assert(distance(tip,end)<1e-9);
+    if(kind==='paint'){
+     assert(elbow[1]<-.012&&pivot[1]>-.012);
+     const f=(-.012-elbow[1])/(pivot[1]-elbow[1]);
+     assert(Math.abs(paintContact(t,side)-elbow[0]-(pivot[0]-elbow[0])*f)<1e-9);
+    }
+   }
+   assert(deflection>.12);
+  }
+  let prior;
+  for(let n=0;n<3600;n++){
+   const pose=stepPose(n/60,side);
+   assert(Math.abs(distance(pose.heel,pose.sole)-.123)<1e-10);
+   assert(pose.sole[1]<=1e-10);
+   if(!pose.lift){
+    assert(Math.abs(pose.sole[1])<1e-10);
+    if(prior&&!prior.lift)assert(distance(prior.sole,pose.sole)<1e-9);
+   }
+   prior=pose;
+  }
+ }
+ console.log('36000 articulated hands, submerged contacts and 7200 boot poses PASS');
+}

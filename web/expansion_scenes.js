@@ -160,11 +160,11 @@ function movement(t,start,up,hold,down){
 }
 export function owlPose(t){
  const clock=t%14.6;
- const glance=lag=>movement(clock,.62+lag,1.46,.72,1.38)-movement(clock,5.13+lag,1.44,.75,1.38)+.54*movement(clock,10.2+lag,1.04,.53,1.3);
+ const glance=lag=>movement(clock,.62+lag,1.88,.43,1.55)-movement(clock,5.13+lag,1.81,.43,1.51)+.54*movement(clock,10.2+lag,1.04,.53,1.3);
  const shake=movement(clock,8.54,.45,.61,.55)*Math.sin(7.1*(clock-8.54));
  const turn=.84*glance(.19)+.093*Math.sin(.88*t)+.112*shake;
  const nod=movement(clock,3.9,.61,.13,.62)+.72*movement(clock,12.7,.51,.12,.67);
- return {clock,gaze:glance(0),turn,nod,roll:.159*turn+.029*wind(t*.67,4)};
+ return {clock,gaze:glance(0),turn,nod,roll:.114*turn+.029*wind(t*.67,4)};
 }
 export function hoodTilt(t){
  const phase=t%12.4;
@@ -273,7 +273,7 @@ export function balletArm(p,side){
 export function createExpansionRenderers({styledCaption}={}){
  return Object.fromEntries(EXPANSION_SCENES.map(e=>[e.scene,(c,w,h,s,t,m,im)=>{
  const id=e.id,A=n=>image(im,id,n),D=(n,i,x,y,mw,mh,...args)=>cell(c,im,id,n,i,x,y,mw,mh,...args),u=Math.min(w,h),narrow=w<h*.90,L=spectrum(s),bass=clamp(safe(s.bass)),mid=clamp(safe(s.mid)),high=clamp(safe(s.high)),beat=clamp(safe(s.beat)),energy=clamp(safe(s.energy)),wd=Math.max(1,u*.0032);t=Math.max(0,t);
- const bg=A('bg');cover(c,bg,w,h,.5,.54);
+ const bg=A('bg');cover(c,bg,w,h,e.scene==='vinylSpectrum'?.045:.5,.54);
  switch(e.scene){
  case 'clayLofi':{
   // Keep the horizon fixed even when a landscape plate is rendered vertically.
@@ -1025,9 +1025,13 @@ export function createExpansionRenderers({styledCaption}={}){
     layer.width/reflectScale,layer.height/reflectScale);c.restore();
   }
   for(const side of [-1,1]){
+   // The same submerged forearm crosses y=-.012 in actor space.
+   // Sample one shared history for drops, wakes and expanding rings.
+   const history=new Float64Array(56);
+   for(let k=0;k<history.length;k++)history[k]=x+size*paintContact(t-k/30,side);
    const contact=time=>{
-    const [,elbow,hand]=coatArm(time,side,true);
-    return x+size*lerp(elbow[0],hand[0],clamp((-elbow[1]-.012)/(hand[1]-elbow[1])));
+    const f=clamp((t-time)*30,0,history.length-1),lo=Math.floor(f);
+    return lerp(history[lo],history[Math.min(lo+1,history.length-1)],f-lo);
    };
    glow(c,contact(t),waist,u*.073,side<0?'#50faff':'#ff498d',.52);
    // A wake retains the old contact position as the sleeve moves away.
@@ -1041,7 +1045,7 @@ export function createExpansionRenderers({styledCaption}={}){
    }
    for(let j=0;j<4;j++){
     const f=frac(t*.581+j/4+(side<0?.137:0)),then=t-f/.581,px=contact(then);
-    const speed=Math.abs(contact(then)-contact(then-.06))/bodyH*140;
+    const speed=Math.abs(px-contact(then-.06))/bodyH*140;
     c.save();c.strokeStyle=side<0?'#5defff':'#ff67ab';c.lineWidth=u*.003;
     c.globalAlpha=clamp((.05+speed)*(1-f)**1.54);
     c.beginPath();c.ellipse(px,waist+u*.009,u*(.016+.205*f),u*(.004+.045*f),0,0,TAU);c.stroke();c.restore();
@@ -2142,9 +2146,9 @@ export function createExpansionRenderers({styledCaption}={}){
  case 'vinylSpectrum':{
   const x=w*(narrow?.77:.832),y=h*.631,rx=w*.743,ry=Math.min(rx*.431,h*.344),rot=t*TAU*5/9;
   const shade=c.createLinearGradient(0,0,w*.48,0);
-  shade.addColorStop(0,'#02070bef');shade.addColorStop(.47,'#02070b84');shade.addColorStop(1,'#02070b2a');
+  shade.addColorStop(0,'#02070ba3');shade.addColorStop(.47,'#02070b84');shade.addColorStop(1,'#02070b2a');
   c.fillStyle=shade;c.fillRect(0,0,w,h);
-  c.fillStyle='#010306ad';c.fillRect(0,0,w,h);
+  c.fillStyle='#01030683';c.fillRect(0,0,w,h);
   glow(c,x-rx*.39,y-ry*.86,ry*1.31,'#ffe0be',.047+.047*mid);
   // Deck, stepped aluminium platter and strobe dots under the vinyl.
   const base=c.createLinearGradient(0,y-ry,0,h);
@@ -2322,7 +2326,12 @@ export function stepPose(t,side){
  const unit=[dx/d,dy/d,dz/d],pole=[side*.22,0,1],dot=pole[0]*unit[0]+unit[2];
  const v=pole.map((x,i)=>x-dot*unit[i]),h=Math.sqrt(.586**2-d*d/4)/Math.hypot(...v);
  const knee=hip.map((x,i)=>(x+heel[i])/2+h*v[i]);
- return {hip,knee,heel,lift,shift};
+ // The boot has its own rigid sole. Roll only during flight, settling
+ // before the next weight transfer. The ankle is the IK endpoint.
+ const pitch=lift*(.29+.15*Math.sin(phase)),bank=side*.12*lift;
+ const sole=[heel[0]+.123*Math.sin(bank)*Math.cos(pitch),
+  heel[1]+.123*Math.cos(bank)*Math.cos(pitch),heel[2]+.123*Math.sin(pitch)];
+ return {hip,knee,heel,sole,lift,shift};
 }
 // Shoulder elevation and elbow flexion, in radians. Santa alternates short
 // pumps and open sweeps. The dancer reaches overhead and releases in pairs.
@@ -2393,6 +2402,25 @@ export function danceArm(kind,beat,side,p){
   (lateral[i]*Math.cos(swivel)+forward[i]*Math.sin(swivel))*Math.sin(bend)));
  return [root,elbow,hand];
 }
+// The old arm target is the tip in neutral pose. Split its length at the
+// actual cuff in each texture. Rotate in the forearm's local frame so the
+// hand follows the stroke with a lag, without accumulating state on seek.
+export function wristPose(kind,beat,side,elbow,end){
+ const dancer=kind==='dance',dj=kind==='live';
+ const cut=dancer?.765:dj?.806:kind==='paint'?.736:kind==='wander'?.784:.793;
+ const ratio=(cut-.44)/.56,wrist=elbow.map((x,k)=>lerp(x,end[k],ratio));
+ const phase=PI*beat+side*.79;
+ const free=dj?1-mixerPose(beat,side).hold:1;
+ const flex=free*((dancer?.32:dj?.145:.195)*Math.sin(phase-.91)+.062*Math.sin(.5*PI*beat+side));
+ const curl=free*(dancer?.19:.115)*Math.cos(phase-.63);
+ const [nx,ny,zx,zy,zz]=boneBasis(elbow,end);
+ const dx=end[0]-wrist[0],dy=end[1]-wrist[1],dz=end[2]-wrist[2];
+ const length=Math.hypot(dx,dy,dz),forward=Math.cos(flex)*Math.cos(curl);
+ const across=side*length*Math.sin(flex)*Math.cos(curl),depth=length*Math.sin(curl);
+ const tip=[wrist[0]+dx*forward+nx*across+zx*depth,
+  wrist[1]+dy*forward+ny*across+zy*depth,wrist[2]+dz*forward+zz*depth];
+ return {cut,pivot:wrist,tip};
+}
 // Software skinning for the Canvas2D path, including offline video export.
 // Sample each source silhouette only once. Each horizontal section becomes
 // an elliptical ring. The camera faces +Z toward the viewer.
@@ -2441,17 +2469,29 @@ function acquireMesh(tex){
  const mesh=Array.from({length:count},(_,i)=>storage.subarray(i*6,i*6+6));
  return {tex,mesh,storage};
 }
-function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth){
+function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
  const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
  let cursor=0;
- const u=boneBasis(a,b),v=boneBasis(b,d),ext=cap/(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1);
+ const pivot=distal?.pivot??d,cut=distal?.cut??1;
+ const last=distal&&boneBasis(pivot,distal.tip);
+ const u=boneBasis(a,b),v=boneBasis(b,pivot),ext=cap/(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1);
  for(let i=0;i<=rows;i++){
   const f=i/rows,[mid,r,y]=tex.profile[i],mix=smooth(joint-.105,joint+.105,f);
-  const upper=f/joint*(1+ext)-ext,lower=(f-joint)/(1-joint);
-  const pos=k=>lerp(lerp(a[k],b[k],upper),lerp(b[k],d[k],lower),mix);
-  const x0=pos(0),y0=pos(1),z0=pos(2)+depth;
-  const nx=lerp(u[0],v[0],mix),ny=lerp(u[1],v[1],mix);
-  const zx=lerp(u[2],v[2],mix),zy=lerp(u[3],v[3],mix),zz=lerp(u[4],v[4],mix);
+  const upper=f/joint*(1+ext)-ext,lower=(f-joint)/(cut-joint);
+  const wa=(1-upper)*(1-mix),wb=upper*(1-mix)+(1-lower)*mix,wc=lower*mix;
+  let x0=a[0]*wa+b[0]*wb+pivot[0]*wc,y0=a[1]*wa+b[1]*wb+pivot[1]*wc;
+  let z0=a[2]*wa+b[2]*wb+pivot[2]*wc;
+  let nx=lerp(u[0],v[0],mix),ny=lerp(u[1],v[1],mix);
+  let zx=lerp(u[2],v[2],mix),zy=lerp(u[3],v[3],mix),zz=lerp(u[4],v[4],mix);
+  if(distal&&f>cut-.045){
+   const blend=smooth(cut-.045,cut+.045,f),q=(f-cut)/(1-cut),tip=distal.tip;
+   x0=lerp(x0,lerp(pivot[0],tip[0],q),blend);
+   y0=lerp(y0,lerp(pivot[1],tip[1],q),blend);
+   z0=lerp(z0,lerp(pivot[2],tip[2],q),blend);
+   nx=lerp(nx,last[0],blend);ny=lerp(ny,last[1],blend);
+   zx=lerp(zx,last[2],blend);zy=lerp(zy,last[3],blend);zz=lerp(zz,last[4],blend);
+  }
+  z0+=depth;
   // Taper depth at the rounded ends. A full cylinder at the tips
   // exposes a thin back-facing halo when a glove points at the viewer.
   const taper=.08+.92*smooth(0,.11,f)*(1-smooth(.85,.995,f));
@@ -2508,7 +2548,10 @@ function skinTriangle(frame,tex,a,b,d){
    const alpha=aa*pixels[p+3]+ab*pixels[p+7]+ba*pixels[q+3]+bb*pixels[q+7];
    if(alpha<18)continue;
    const light=s*a[5]+u*b[5]+v*d[5];zbuf[k]=z;
-   for(let n=0;n<3;n++)rgba[k*4+n]=(aa*pixels[p+n]+ab*pixels[p+4+n]+ba*pixels[q+n]+bb*pixels[q+4+n])*light;
+   const dest=k*4;
+   rgba[dest]=(aa*pixels[p]+ab*pixels[p+4]+ba*pixels[q]+bb*pixels[q+4])*light;
+   rgba[dest+1]=(aa*pixels[p+1]+ab*pixels[p+5]+ba*pixels[q+1]+bb*pixels[q+5])*light;
+   rgba[dest+2]=(aa*pixels[p+2]+ab*pixels[p+6]+ba*pixels[q+2]+bb*pixels[q+6])*light;
    rgba[k*4+3]=alpha;
   }
  }
@@ -2623,6 +2666,16 @@ function projectVolumes(c,parts,scale,slot,stamp){
   half=Math.max(half,Math.abs(point[0]));top=Math.max(top,-point[1]);bottom=Math.max(bottom,point[1]);
  }
  const width=2*Math.ceil(half*scale+1),oy=Math.ceil(top*scale+1);
+ // The street figure extends below the screen. Only rasterize rows
+ // visible through its upright camera. Leave room for texture filtering.
+ if(slot==='wander'&&!allowMeshGPU){
+  const m=c.getTransform();
+  if(m.d>0&&m.b===0&&Number.isFinite(c.canvas?.height)&&Number.isFinite(m.f)){
+   const limit=(c.canvas.height-m.f)/m.d+3/Math.min(scale,m.d);
+   if(limit<=-top)return;
+   bottom=Math.min(bottom,limit);
+  }
+ }
  const height=oy+Math.ceil(bottom*scale+1),ox=width*.5;
  if(renderMeshGPU(c,parts,width,height,scale,ox,oy))return;
  let pool=skinBuffers.get(c);if(!pool){pool=new Map();skinBuffers.set(c,pool);}
@@ -2666,9 +2719,9 @@ export function danceActor(c,images,t,x,y,size,kind){
  let hipX=.089*Math.cos(phase),hipY=.039*Math.sin(phase*2-.5);
  if(girl){
   for(const side of [-1,1]){
-   const {hip,knee,heel,shift}=stepPose(t,side);
+   const {hip,knee,heel,sole,shift}=stepPose(t,side);
    hipX=shift;hipY=hip[1]-.019*side*Math.cos(phase)+.092;
-   if(volume)parts.push(limbVolume(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123,heel[2]],.227,side<0,.437,0,-.07));
+   if(volume)parts.push(limbVolume(c,images['dance-leg.webp'],hip,knee,sole,.227,side<0,.437,0,-.07,{cut:.835,pivot:heel,tip:sole}));
    else skinBone(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123],.227,side<0,.437);
   }
  }
@@ -2687,7 +2740,8 @@ export function danceActor(c,images,t,x,y,size,kind){
    hipX+side*shoulderX*Math.cos(roll)+shoulderY*Math.sin(roll),
    hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)]);
   const width=girl?.17:dj?.205:.272,cap=girl?.066:dj?.084:.107;
-  if(volume)parts.push(limbVolume(c,armArt,p,elbow,end,width,side<0,.44,cap,kind==='santa'?-.025:-.085));
+  if(volume)parts.push(limbVolume(c,armArt,p,elbow,end,width,side<0,.44,cap,kind==='santa'?-.025:-.085,
+   wristPose(kind,beat,side,elbow,end)));
   else skinBone(c,armArt,p,elbow,end,width,side<0,.44,4,cap);
  };
  arm(-1);arm(1);
@@ -2804,14 +2858,24 @@ export function liveAudience(c,images,t){
   fanBack(c,fans,sprite,head);c.restore();
  }
 }
-function coatArm(t,side,paint){
+export function coatArm(t,side,paint){
  const p=t*.81+side*.47,a=.185+.125*Math.sin(p)+.04*Math.cos(2.3*p),b=.034+.17*Math.sin(p-.41);
  // Same rotation and origin as the jacket. The arm swings from the
  // shoulder socket even when the body reverses its direction.
  const turn=.034*Math.sin(t*.81),dx=side*(paint?.255:.251),dy=-.491;
  const root=[dx*Math.cos(turn)-dy*Math.sin(turn),dy*Math.cos(turn)+dx*Math.sin(turn),0];
- const elbow=chain(root,.343,side,a,.14);
- return [root,elbow,chain(elbow,.435,side,b,.21+.11*Math.cos(p))];
+ // Stagger the two scoops. The elbow starts the stroke and the wrist
+ // follows after 180 ms. The bystander instead shifts a hand backwards.
+ const clock=frac((t+(side>0?4.9:0))/10.8)*10.8;
+ const reach=movement(clock,.6,1.18,.36,1.87);
+ const follow=movement(clock,.78,1.32,.29,1.77);
+ const elbow=chain(root,.343,side,a+(paint?.20:.085)*reach,.14-.11*reach);
+ const end=chain(elbow,.435,side,b+(paint?.295:-.13)*follow,.21+.11*Math.cos(p)+(paint?-.16:.25)*follow);
+ return [root,elbow,end];
+}
+export function paintContact(t,side){
+ const [,elbow,hand]=coatArm(t,side,true);
+ return lerp(elbow[0],hand[0],clamp((-elbow[1]-.012)/(hand[1]-elbow[1])));
 }
 export function coatActor(c,A,x,y,z,t,paint){
  c.save();c.translate(x,y);c.scale(z,z);
@@ -2819,7 +2883,11 @@ export function coatActor(c,A,x,y,z,t,paint){
  const body=A('figure'),sleeve=A('sleeve'),neck=paint?.365:.329;
  if(body&&sleeve&&typeof c.getTransform==='function'){
   const parts=[torsoVolume(c,body,0,0,.792,sway,look,neck,.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77))];
-  for(const side of [-1,1])parts.push(limbVolume(c,sleeve,...coatArm(t,side,paint),.217,side<0,.44,.047,-.135));
+  for(const side of [-1,1]){
+   const [root,elbow,end]=coatArm(t,side,paint);
+   const hand=wristPose(paint?'paint':'wander',t*.48,side,elbow,end);
+   parts.push(limbVolume(c,sleeve,root,elbow,end,.217,side<0,.44,.047,-.135,hand));
+  }
   const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:490,Math.ceil(Math.hypot(m.a,m.b))));
   drawVolumes(c,parts,scale,paint?'paint':'wander',{t,body});
  }else{
