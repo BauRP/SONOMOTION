@@ -101,6 +101,32 @@ for(const [number,watch] of Object.entries(subjects)){
   console.log(preset.id,'mesh textures, motion and audio independence PASS');
   continue;
  }
+ // Profile and ballet textures are now sampled by the mesh rasterizer.
+ // Compare the projected actor pixels independently of spectrum and backdrop.
+ if(['54','55','56','67','77'].includes(number)){
+  const snapshot=(t,signal,omit)=>{
+   const ctx=new Canvas(320,180).getContext('2d'),draw=ctx.drawImage.bind(ctx),frames=[];
+   const media={...images};
+   if(omit){
+    const key=Object.keys(media).find(k=>names.get(images[k])===omit);
+    const art=media[key];media[key]=new Canvas(art.width,art.height);
+   }
+   ctx.drawImage=(im,...args)=>{
+    if(im instanceof Canvas&&args.length===4&&args[0]<0&&args[1]<0)
+     frames.push(Buffer.from(im.getContext('2d').getImageData(0,0,im.width,im.height).data));
+    return draw(im,...args);
+   };
+   render(ctx,{scene:preset.scene,id:preset.id,texts:[],images:[],bindings:{}},{},signal,t,320,180,media);
+   assert(frames.length>0,preset.id+' no projected mesh');
+   return {frames,full:Buffer.from(ctx.getImageData(0,0,320,180).data)};
+  };
+  const base=snapshot(1.64,quiet);
+  for(const part of watch)assert(!base.full.equals(snapshot(1.64,quiet,part).full),preset.id+' missing '+part);
+  assert.deepEqual(base.frames,snapshot(1.64,hit).frames);
+  assert.notDeepEqual(base.frames,snapshot(2.93,quiet).frames);
+  console.log(preset.id,'projected texture, movement, audio independence PASS');
+  continue;
+ }
  function trace(t,signal){
   const draws=[],counts={},canvas=new Canvas(320,180),ctx=canvas.getContext('2d');
   const proxy=new Proxy(ctx,{get(target,key){
@@ -263,6 +289,13 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  function capture(t,custom=false){
   const ctx=new Canvas(640,360).getContext('2d'),draw=ctx.drawImage.bind(ctx),parts=[];
   ctx.drawImage=(im,...args)=>{
+   if(im instanceof Canvas&&im!==cover&&args.length===4&&args[0]<0&&args[1]<0){
+    const {a,b,c,d,e,f}=ctx.getTransform();
+    const pixels=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
+    let filled=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>100)filled++;
+    assert(filled>350,'empty sleeve mesh');
+    parts.push(['sleeve',filled,args[0],args[1],a,b,c,d,e,f]);
+   }
    if(im===art||im===cover){
     const {a,b,c,d,e,f}=ctx.getTransform();
     parts.push([im===art,args.length,args[0],args[1],a,b,c,d,e,f]);
@@ -274,14 +307,14 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   return parts;
  }
  const a=capture(0),b=capture(1.45);
- // Two continuous sleeves, each sampled in 32 or more sections.
- const sleeves=parts=>parts.filter(p=>p[2]<480&&p[3]>=483);
+ // Each complete three-dimensional sleeve arrives in a single depth pass.
+ const sleeves=parts=>parts.filter(p=>p[0]==='sleeve');
  const hands=parts=>parts.filter(p=>p[2]===963&&p[3]===483);
  for(const frame of [a,b]){
   assert.equal(hands(frame).length,2);
-  assert(sleeves(frame).length>=64);
+  assert.equal(sleeves(frame).length,2);
   assert.equal(frame.length,sleeves(frame).length+5);
-  assert.equal(sleeves(frame).filter(p=>p[3]===483).length,2);
+
   assert(frame.every(p=>p.slice(4).every(Number.isFinite)));
  }
  assert.deepEqual(a,capture(0));
@@ -289,7 +322,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  for(const i of [0,1]){
   assert.notDeepEqual(a[i],b[i]);
   assert.notDeepEqual(hands(a)[i],hands(b)[i]);
-  assert.notDeepEqual(sleeves(a).filter(p=>p[3]===483)[i],sleeves(b).filter(p=>p[3]===483)[i]);
+  assert.notDeepEqual(sleeves(a)[i],sleeves(b)[i]);
  }
  assert.deepEqual(capture(1,true).map(p=>p.slice(0,2)),[[false,4]]);
  console.log('Neon Hex: articulated DJ, stationary mixer and custom cover PASS');
@@ -395,9 +428,14 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   let top;
   const draw=g.drawImage.bind(g);
   g.drawImage=(im,...args)=>{
-   if(im===art&&args[0]>=585&&args[1]===544){
-    const [x,y,width]=args.slice(4),{b,d,f}=g.getTransform();
-    top=Math.min(top,f+d*y+Math.min(b*x,b*(x+width)));
+   // Scan non-transparent projected pixels, including rotation of the hat.
+   if(im instanceof Canvas&&args.length===4&&args[0]<0&&args[1]<0){
+    const [x,y,width,height]=args,{b,d,f}=g.getTransform();
+    const pixels=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
+    for(let j=0;j<pixels.length;j+=4)if(pixels[j+3]>32){
+     const k=j/4;
+     top=Math.min(top,f+d*(y+height*Math.floor(k/im.width)/im.height)+b*(x+width*(k%im.width)/im.width));
+    }
    }
    draw(im,...args);
   };
@@ -707,4 +745,43 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   assert.deepEqual(avatarSpectatorPose(0,id),start);
  }
  console.log('Avatar crowd: 5760 poses, ankles and arm/leg lengths PASS');
+}
+
+// Preview40: the rig passed sub-millisecond continuity checks but the
+// hip still snapped during weight transfer at ordinary playback speed.
+{
+ const {walkRigPose}=await import('../web/walk_rig.js');
+ for(let kind=0;kind<8;kind++){
+  let previous,velocity;
+  for(let frame=0;frame<600;frame++){
+   const pose=walkRigPose(kind,frame/30);
+   const row=[pose.head.pivot[1],pose.pelvis[1],...pose.legs.map(l=>l.knee[0])];
+   if(previous){
+    const delta=row.map((v,i)=>v-previous[i]);
+    if(velocity)for(let j=0;j<row.length;j++)
+     assert(Math.abs(delta[j]-velocity[j])<(j<2?1.15:6.6),'30 fps impulse '+[kind,frame,j]);
+    velocity=delta;
+   }
+   previous=row;
+  }
+ }
+ console.log('30 fps head, pelvis and knees, eight walking cycles PASS');
+}
+// Reproduce the 0.6 s bass decay from the rejected video. Include exact
+// beat boundaries and the toe correction used by the paint pass.
+{
+ const {filmDollPose,filmDollFallback,filmDollSkeleton}=await import('../web/engine.js');
+ for(const fps of [30,60]){
+  let last;
+  for(let frame=0;frame<fps*12;frame++){
+   const t=frame/fps,bass=Math.exp(-6*(frame%(fps*.6))/fps);
+   const event=filmDollFallback({bass},t)[1];
+   const p=filmDollSkeleton(1,filmDollPose(1,event));
+   const wrists=['arm02','arm12'].map(k=>p.parts[k].at.map((x,i)=>x+(i?p.shift:p.travel)));
+   if(last)for(let i=0;i<2;i++)
+    assert(Math.hypot(...wrists[i].map((v,j)=>v-last[i][j]))<680/fps,'doll wrist reset '+[fps,frame]);
+   last=wrists;
+  }
+ }
+ console.log('Preview40 beat decay at 30 and 60 fps PASS');
 }

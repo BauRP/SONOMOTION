@@ -263,8 +263,8 @@ export function balletArm(p,side){
  const a=side>0?p.reach:p.back,b=side>0?p.frontElbow:p.backElbow;
  // Follow the scapula upward as the upper arm passes shoulder level.
  const lift=smooth(0,.95,-Math.cos(a));
- const x=p.hipX+.207*Math.sin(p.torso)+side*(.068-.006*lift)*Math.cos(p.torso);
- const y=p.hipY-.207*Math.cos(p.torso)+.028-.011*lift+side*.068*Math.sin(p.torso)*.55;
+ const x=p.hipX+.207*Math.sin(p.torso)+side*(.074-.004*lift)*Math.cos(p.torso);
+ const y=p.hipY-.207*Math.cos(p.torso)+.018-.007*lift+side*.074*Math.sin(p.torso);
  const ex=x-.147*.914*Math.sin(a),ey=y+.147*.914*Math.cos(a);
  // Counter-rotate the palm on deep elbow bends without moving the joint.
  const wrist=clamp((side>0?p.frontWrist:p.backWrist)-.085*Math.sin(b-a),-.36,.36);
@@ -854,7 +854,10 @@ export function createExpansionRenderers({styledCaption}={}){
     }
     c.restore();
    };
-   drawWalker(true);drawWalker(false);
+   drawWalker(true);
+   // Keep the glove and both feet fixed while the head responds to the wind.
+   profileActor(c,walker,x-width*.5,ground-height,width,height,0,
+    f=>[shift(f),0,height*.042*balance*(1-smooth(.1,.64,f))],'street');
   }
   c.save();c.translate(gripX+offset,gripY);c.rotate(tilt);
   c.strokeStyle='#12131a';c.lineWidth=u*.004;c.beginPath();c.moveTo(0,0);
@@ -1812,10 +1815,6 @@ export function createExpansionRenderers({styledCaption}={}){
   const pose=balletPose(t),hx=x+z*pose.hipX,hip=y+z*pose.hipY;
   const {torso,lift}=pose,sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
-  const limb=(i,x,y,len,width,a)=>{
-   D('rig',i,x,y,z*width,z*len,a,1,.5,.04,true,true);
-   return [x-z*len*.914*Math.sin(a),y+z*len*.914*Math.cos(a)];
-  };
   c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
   // Toe contact stays in place while the skirt casts a moving soft shadow.
   ellipse(c,x,y,z*.04,z*.005,'#0b0707',.89);
@@ -1823,8 +1822,7 @@ export function createExpansionRenderers({styledCaption}={}){
   const foot=balletFoot(pose);
   const proximity=Math.exp(foot.y*11);
   ellipse(c,x+foot.x*z,y,z*(.048-.021*proximity),z*.006,'#0b0707',.53*proximity);
-  const joint=limb(6,hx,hip,.235,.077,pose.thigh);
-  D('rig',7,...joint,z*.058,z*.262,pose.shin,1,.5,.04,true,true);
+  const joint=[hx-z*.235*.914*Math.sin(pose.thigh),hip+z*.235*.914*Math.cos(pose.thigh)];
   // Two silk trains, with a travelling wave that vanishes at the seam.
   const silk=A('atlas');
   // Rasterize on integer columns before placing the fabric at the
@@ -1849,39 +1847,7 @@ export function createExpansionRenderers({styledCaption}={}){
    }
    c.drawImage(silkLayer,0,-baseline);c.restore();
   }
-  limb(8,hx,hip,foot.upper,.087,lift);
-  limb(9,x+foot.kx*z,y+foot.ky*z,foot.lower,.061,pose.shinLift);
-  for(const side of [-1,1]){
-   const hand=balletArm(pose,side),i=side>0?2:4;
-   limb(i,x+z*hand.x,y+z*hand.y,.147,.043,hand.a);
-   const rig=A('rig');
-   if(rig){
-    // Split at the wrist crease. Keep the palm, fingers and glitter in
-    // one coordinate system as the wrist relaxes through the port de bras.
-    const [a,b,sw,sh]=srcRect(id,'rig',i+1,rig);
-    const width=z*.037,len=z*.193;
-    // Bridge the inner crease with the proximal forearm texture, oriented
-    // halfway between the two bone tangents. Keep the contour rounded.
-    c.save();c.translate(x+z*hand.ex,y+z*hand.ey);c.rotate((hand.a+hand.b)*.5);
-    c.beginPath();c.ellipse(0,0,width*.345,width*.51,0,0,TAU);c.clip();
-    c.drawImage(rig,a,b+sh*.062,sw,sh*.21,-width*.5,-width*.54,width,width*1.08);c.restore();
-    c.save();c.translate(x+z*hand.wx,y+z*hand.wy);c.rotate(hand.b);c.scale(-1,1);
-    // Blend the wrist tangent over the last part of the forearm. The
-    // fingers still turn around the wrist used by the particle emitter.
-    c.drawImage(rig,a,b,sw,sh*.55,-width/2,-len*.61,width,len*.55);
-    for(let j=0;j<6;j++){
-     const q=j/6;
-     c.save();c.rotate(-hand.wrist*smooth(0,1,q));
-     c.drawImage(rig,a,b+sh*(.55+.01*j),sw,sh*.011,-width/2,len*(q-1)*.06,width,len*.011+.26);
-     c.restore();
-    }
-    c.rotate(-hand.wrist);
-    c.drawImage(rig,a,b+sh*.61,sw,sh*.39,-width/2,-len*.004,width,len*.39);
-    c.restore();
-   }
-  }
-  D('rig',1,hx,hip+z*.027,z*.19,z*.249,torso,1,.5,1,true,true);
-  D('rig',0,sx,sy+.041*z,z*.119,z*.159,pose.head,1,.5,.96,true);
+  drawBalletBody(c,x,y,z,pose,foot,joint,A('rig'));
   // A soft key light follows the cheek as the chin turns.
   c.save();c.translate(sx,sy+.041*z);c.rotate(pose.head);c.globalCompositeOperation='screen';
   glow(c,z*.029,-z*.082,z*.05,'#ffcc94',.34);
@@ -2479,6 +2445,237 @@ function boneBasis(a,b){
 }
 // Every visible limb owns its vertex block until both depth passes finish.
 // Return the blocks to the source, so paired arms never share live vertices.
+// Swept, closed sections on a three-dimensional skeleton. Each section
+// is shared by adjacent spans. The hand has its own metacarpal frame.
+// Profiles are distances along each bone and radii relative to arm length.
+const balletMaterials=new Map();
+function balletMaterial(dark,count,shoe){
+ const key=count*4+2*Number(dark)+Number(shoe);
+ if(balletMaterials.has(key))return balletMaterials.get(key);
+ const w=32,h=64,pixels=new Uint8ClampedArray(w*h*4);
+ const base=dark?[52,42,38]:[215,182,151];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,lace=shoe&&y>45&&Math.abs(Math.sin(y*.55+x*.18))<.31;
+  for(let j=0;j<3;j++)pixels[i+j]=base[j]+(shoe&&y>45?(dark?8:15):0)+(lace?23:0);
+  pixels[i+3]=255;
+ }
+ const tex={w,h,pixels,profile:Array(count),free:[]};
+ balletMaterials.set(key,tex);return tex;
+}
+const armShape=[[-.16,.005],[-.14,.066],[-.10,.109],[-.05,.137],[0,.145],[.08,.142],[.19,.134],[.33,.114],[.47,.107],[.58,.103],[.72,.092],[.86,.079],[.94,.076],[1,.077],[1.07,.079],[1.15,.086],[1.25,.089],[1.37,.083],[1.53,.07],[1.7,.056],[1.87,.05],[2,.05],[2.12,.065],[2.23,.081],[2.35,.073],[2.41,.052],[2.45,.002]];
+const legShape=[[-.09,.01],[0,.126],[.16,.143],[.34,.137],[.51,.12],[.72,.098],[.87,.08],[1,.075],[1.08,.072],[1.21,.083],[1.32,.086],[1.46,.076],[1.58,.06],[1.72,.042],[1.8,.048],[1.86,.061],[1.93,.056],[1.99,.044],[2,.025]];
+const digitShape=[[0,.73],[.35,.76],[.73,.66],[1,.64],[1.25,.57],[1.72,.48],[1.94,.37],[2,.02]];
+function sweep(parts,points,shape,unit,dark){
+ const part=acquireMesh(balletMaterial(dark,shape.length,shape===legShape));
+ const axes=points.slice(1).map((b,i)=>ringRotation(boneBasis(points[i],b)));
+ const q=new Quaternion(),normal=new Vector3(),front=new Vector3();
+ let at=0;
+ for(const [s,r] of shape){
+  const i=Math.max(0,Math.min(points.length-2,Math.floor(s)));
+  const j=Math.max(0,Math.min(axes.length-2,Math.round(s)-1));
+  const k=smooth(j+.76,j+1.24,s);
+  q.slerpQuaternions(axes[j],axes[j+1],k);
+  normal.set(1,0,0).applyQuaternion(q);front.set(0,0,1).applyQuaternion(q);
+  const p=points[i].map((v,h)=>lerp(v,points[i+1][h],s-i));
+  // Round the axis itself across the joint with a quadratic fillet.
+  const d=s-j-1;
+  if(Math.abs(d)<.22)for(let h=0;h<3;h++)
+   p[h]+=(.22-Math.abs(d))**2/.88*(points[j][h]-2*points[j+1][h]+points[j+2][h]);
+  for(const [sn,cs] of ringDirections){
+   const v=part.mesh[at++],radius=r*unit,depth=cs*(s>2?.53:.91);
+   v[0]=p[0]+radius*(normal.x*sn+front.x*depth);
+   v[1]=p[1]+radius*(normal.y*sn+front.y*depth);
+   v[2]=p[2]+radius*(normal.z*sn+front.z*depth);
+   v[3]=15.5+15*sn;v[4]=clamp(s/2)*63;
+   const light=.72+.25*cs-.18*(normal.y*sn+front.y*cs)-.10*(normal.x*sn+front.x*cs);
+   v[5]=dark?.39+.38*light+1.5*Math.pow(1-Math.abs(cs),3):light+.08;
+  }
+ }
+ parts.push(part);
+}
+function portDeBras(parts,points,side,dark){
+ const [a,b,w,t]=points,unit=Math.hypot(...b.map((v,i)=>v-a[i]));
+ sweep(parts,points,armShape,unit,dark);
+ const dx=t[0]-w[0],dy=t[1]-w[1],len=Math.hypot(dx,dy)||1;
+ const joint=(along,across,depth)=>[w[0]+dx*along+dy/len*side*across*unit,
+  w[1]+dy*along-dx/len*side*across*unit,w[2]+(t[2]-w[2])*along+depth*unit];
+ for(let i=0;i<5;i++){
+  const u=(i-1.5)*.033,l=[.74,.88,1,.96,.61][i];
+  const finger=i===4?[joint(.12,.038,0),joint(.29,.091,.018),joint(l,.114,.026)]:
+   [joint(.31,u,0),joint(.46*l+.19,u*1.16+.016,.018),joint(l,u*1.39-.017,.067)];
+  sweep(parts,finger,digitShape,unit*(i===4?.039:.030),dark);
+ }
+}
+// Bind an atlas region to its own local bone frame. A section has front,
+// side and back vertices and an independent elliptical depth. The front
+// carries the supplied art; this stays a fixed-camera material.
+const regions=new WeakMap();
+function atlasSurface(c,image,rect){
+ let entries=regions.get(image);
+ if(!entries){entries=new Map();regions.set(image,entries);}
+ const key=rect.join(',');
+ if(!entries.has(key)){
+  const [,,w,h]=rect,canvas=skinSurface(c,w,h);
+  canvas.getContext('2d').drawImage(image,...rect,0,0,w,h);entries.set(key,canvas);
+ }
+ return entries.get(key);
+}
+function skinSection(c,surface,at,offset,width,height,angle,yaw,thickness,mirror=false){
+ const tex=skinSource(c,surface),part=acquireMesh(tex),ca=Math.cos(angle),sa=Math.sin(angle);
+ let pos=0;
+ for(const [mid,r,ty] of tex.profile){
+  const f=ty/(tex.h-1),dy=offset[1]+height*f;
+  const zRadius=thickness*r*width/tex.w;
+  const twist=yaw*(1-smooth(.55,1,f)),sn=Math.sin(twist),cs=Math.cos(twist);
+  for(const [u,v] of ringDirections){
+   const x=offset[0]+width*((mirror?tex.w-mid:mid)+u*r)/tex.w;
+   const dx=x*cs+zRadius*v*sn;
+   const p=part.mesh[pos++];
+   p[0]=at[0]+ca*dx-sa*dy;p[1]=at[1]+sa*dx+ca*dy;
+   p[2]=at[2]+zRadius*v*cs-x*sn;
+   p[3]=mid+(mirror?-1:1)*u*Math.max(.1,r-1);p[4]=ty;p[5]=.935+.066*v-.052*sn*u;
+  }
+ }
+ return part;
+}
+// The two DJ jackets use the same three-dimensional bend and wrist solve.
+// Keep the mixer behind the fingers. The projected endpoint is identical
+// to the analytic contact even when the elbow is in front of the chest.
+// Bind portrait and partial-body geometry to a spine in normalized camera
+// space. The optional displacement is evaluated on the rest mesh, not
+// accumulated from previous frames. Feet and prop sockets can stay fixed.
+export function profileActor(c,image,x,y,w,h,yaw,deform,slot='portrait',rect=null){
+ if(!image||!(w>0&&h>0))return;
+ const surface=rect?atlasSurface(c,image,rect):image;
+ const size=Math.max(w,h),width=w/size,height=h/size;
+ const actor=skinSection(c,surface,[0,0,0],[-width/2,-height/2],width,height,0,yaw,.46);
+ if(deform)for(let j=0;j<actor.mesh.length;j+=ringSteps){
+  const f=actor.mesh[j][4]/(actor.tex.h-1);
+  for(let i=0;i<ringSteps;i++){
+   const v=actor.mesh[j+i],u=v[3]/actor.tex.w;
+   const [dx,dy,dz]=deform(f,u);
+   v[0]+=dx/size;v[1]+=dy/size;v[2]+=dz/size;
+  }
+ }
+ c.save();c.translate(x+w*.5,y+h*.5);c.scale(size,size);
+ const m=c.getTransform(),scale=Math.max(96,Math.min(1600,Math.ceil(Math.hypot(m.a,m.b))));
+ drawVolumes(c,[actor],scale,slot);c.restore();
+}
+export function mixerSleeve(c,art,width,upper,lower,bend){
+ const length=upper+lower,ratio=upper/length,diameter=width/length;
+ const root=[0,0,0],elbow=[0,ratio,.095],cuff=[-Math.sin(bend)*(1-ratio),ratio+Math.cos(bend)*(1-ratio),.05];
+ const material=atlasSurface(c,art,[3,483,474,474]);
+ const cap=.35*diameter,part=limbVolume(c,material,root,elbow,cuff,diameter,false,(ratio+cap)/(1+cap),cap,0);
+ c.save();c.scale(length,length);
+ const m=c.getTransform();
+ drawVolumes(c,[part],Math.max(104,Math.min(780,Math.ceil(Math.hypot(m.a,m.b)*1.2))),'mixer');
+ c.restore();c.translate(cuff[0]*length,cuff[1]*length);c.rotate(bend);
+}
+export function drawDollBody(c,skeleton,rig,img){
+ // Reflection and main draw have exactly the same skeleton object.
+ const cached=skinBuffers.get(c)?.get('puppet');
+ const {parts,travel,shift,toes}=skeleton,mesh=[];
+ if(!allowMeshGPU&&cached?.stamp===skeleton){
+  c.save();c.translate(256+travel,270+shift);c.scale(512,512);
+  c.drawImage(cached.surface,...cached.bounds);c.restore();return;
+ }
+ const pt=(p,z)=>[(p[0]-256)/512,(p[1]-270)/512,z];
+ for(let i=0;i<2;i++){
+  const side=2*i-1,at=j=>parts['arm'+i+j].at;
+  const hand=parts['arm'+i+2],a=hand.angle,tip=rig.arms[i][3];
+  const dx=tip[0]-hand.src[0],dy=tip[1]-hand.src[1];
+  const end=[at(2)[0]+dx*Math.cos(a)-dy*Math.sin(a),at(2)[1]+dx*Math.sin(a)+dy*Math.cos(a)];
+  portDeBras(mesh,[pt(at(0),0),pt(at(1),side*.018),pt(at(2),.025),pt(end,.031)],side,true);
+  const hip=parts['leg'+i+0].at,knee=parts['leg'+i+1].at;
+  sweep(mesh,[pt(hip,0),pt(knee,.02),pt(toes[i],0)],legShape,.147,true);
+ }
+ for(const name of ['torso','head','skirt']){
+  const bone=parts[name],rect=rig.parts[name],layer=atlasSurface(c,img,rect.slice(0,4));
+  const [z,depth]=name==='head'?[.065,.8]:name==='skirt'?[.047,.34]:[.018,.71];
+  mesh.push(skinSection(c,layer,pt(bone.at,z),[(rect[4]-bone.src[0])/512,(rect[5]-bone.src[1])/512],
+    rect[2]/512,rect[3]/512,bone.angle,.32*bone.angle,depth));
+ }
+ c.save();c.translate(256+travel,270+shift);c.scale(512,512);
+ drawVolumes(c,mesh,Math.min(1024,Math.max(300,Math.ceil(Math.abs(c.getTransform().a)))),'puppet',skeleton);
+ c.restore();
+}
+// Low-detail spectator rig for the eight far silhouettes. Keep the head,
+// trunk, shoes and hands in the same depth pass as both support legs.
+const jacketShape=[[-.15,.01],[0,.53],[.16,.55],[.5,.46],[.8,.49],[1,.54],[1.1,.45],[1.19,.21],[1.53,.174],[1.6,.01]];
+const skullShape=[[-.1,.01],[0,.6],[.38,.91],[.85,1],[1.2,.99],[1.64,.77],[1.94,.42],[2,.01]];
+const sleeveShape=[[-.22,.01],[-.16,.16],[0,.224],[.4,.18],[.8,.167],[1,.155],[1.34,.151],[1.85,.105],[1.94,.146],[2,.045]];
+export function drawAudienceModel(c,pose,id){
+ const {head,pelvis,chest,limbs}=pose,parts=[];
+ const p=([x,y],z=0)=>[x/160,(y+80)/160,z/160];
+ const neck=lerp(head[1],chest[1],.49);
+ const row=(x,y)=>p([x,y]);
+ sweep(parts,[row(pelvis[0],pelvis[1]+4),p(chest),row(head[0],neck)],jacketShape,(32+id%4)/160,true);
+ sweep(parts,[row(head[0],head[1]-14),p(head),row(head[0],head[1]+13)],skullShape,(10+id%3)/160,true);
+ for(const {side,hip,knee,ankle,shoulder,elbow,hand} of limbs){
+  sweep(parts,[p(hip),p(knee,6),p(ankle)],sleeveShape,35/160,true);
+  sweep(parts,[p(ankle),row(ankle[0]+side*4,-4),row(ankle[0]+side*12,-4)],skullShape,4/160,true);
+  sweep(parts,[p(shoulder),p(elbow,4*side),p(hand,8*side)],sleeveShape,23/160,true);
+  const tip=f=>p(hand.map((v,i)=>v+f*(v-elbow[i])),8*side);
+  sweep(parts,[p(hand,8*side),tip(.16),tip(.34)],skullShape,3.4/160,true);
+ }
+ c.save();c.translate(0,-80);c.scale(160,160);
+ drawVolumes(c,parts,Math.max(96,Math.min(320,Math.round(c.getTransform().a))),'spectators');c.restore();
+}
+const bodices=new WeakMap();
+function balletBodice(c,rig){
+ if(!rig)return null;
+ if(bodices.has(rig))return bodices.get(rig);
+ const rect=srcRect('77-ballet-light','rig',1,rig),[,,w,h]=rect;
+ const surface=skinSurface(c,w,h),g=surface.getContext('2d');
+ g.drawImage(rig,...rect,0,0,w,h);
+ const fade=g.createLinearGradient(0,0,w,0);
+ for(const [s,a] of [[0,0],[.055,.1],[.145,1],[.855,1],[.945,.1],[1,0]])fade.addColorStop(s,'rgba(0,0,0,'+a+')');
+ g.beginPath();g.rect(0,0,w,h*.25);g.clip();
+ g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h);
+ bodices.set(rig,surface);return surface;
+}
+// The ribbons run around the ankle. Map both sides of the satin to
+// the foot section and retain the planted end of the support chain.
+function pointe(c,parts,points,unit,atlas,index){
+ sweep(parts,points,legShape,unit,false);
+ if(!atlas)return;
+ const old=parts.pop(),rect=srcRect('77-ballet-light','rig',index,atlas);
+ const src=skinSource(c,atlasSurface(c,atlas,rect));
+ const replacement=acquireMesh(src);
+ const samples=src.profile.length-1;
+ let j=1;
+ for(let i=0;i<=samples;i++){
+  const s=2.09*i/samples-.09;
+  while(j<legShape.length-1&&s>legShape[j][0])j++;
+  const f=(s-legShape[j-1][0])/(legShape[j][0]-legShape[j-1][0]);
+  const [mid,r,y]=src.profile[Math.max(1,Math.round(samples*(.06+.915*Math.max(0,s-1))))];
+  for(let k=0;k<ringSteps;k++){
+   const v=replacement.mesh[i*ringSteps+k],a=old.mesh[(j-1)*ringSteps+k],b=old.mesh[j*ringSteps+k];
+   for(let h=0;h<3;h++)v[h]=lerp(a[h],b[h],f);
+   v[3]=mid-ringDirections[k][0]*Math.max(r-2,0);v[4]=y;v[5]=.94+.064*ringDirections[k][1];
+  }
+ }
+ old.tex.free.push(old);parts.push(replacement);
+}
+function drawBalletBody(c,x,y,z,pose,foot,joint,atlas){
+ const parts=[],{hipX,hipY}=pose;
+ const point=(x,y,d)=>[x,y+.43,d];
+ pointe(c,parts,[point(hipX,hipY,0),point((joint[0]-x)/z,(joint[1]-y)/z,.018),point(0,0,0)],.218,atlas,7);
+ pointe(c,parts,[point(hipX,hipY,-.02),point(foot.kx,foot.ky,-.012),point(foot.x,foot.y,0)],.228,atlas,9);
+ for(const side of [-1,1]){
+  const h=balletArm(pose,side);
+  portDeBras(parts,[point(h.x,h.y,.030),point(h.ex,h.ey,.016*side),point(h.wx,h.wy,.027),point(h.tx,h.ty,.031)],side,false);
+ }
+ if(atlas){
+  const bodice=balletBodice(c,atlas),head=atlasSurface(c,atlas,srcRect('77-ballet-light','rig',0,atlas));
+  const chest=point(hipX,hipY,.007);
+  const neck=point(hipX+.207*Math.sin(pose.torso),hipY-.207*Math.cos(pose.torso)+.041,.064);
+  parts.push(skinSection(c,bodice,chest,[-.095,-.222],.19,.249,pose.torso,.035*pose.reach,.53,true));
+  parts.push(skinSection(c,head,neck,[-.058,-.153],.116,.159,pose.head,.32*pose.head,.83,true));
+ }
+ c.save();c.translate(x,y-.43*z);c.scale(z,z);
+ drawVolumes(c,parts,Math.min(1600,Math.ceil(z*1.33)),'ivory');c.restore();
+}
 function acquireMesh(tex){
  const cached=tex.free.pop();
  if(cached)return cached;
@@ -2503,7 +2700,11 @@ function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
  for(let i=0;i<=rows;i++){
   const f=i/rows,[mid,r,y]=tex.profile[i],mix=smooth(joint-.105,joint+.105,f);
   const upper=f/joint*(1+ext)-ext,lower=(f-joint)/(cut-joint);
-  const wa=(1-upper)*(1-mix),wb=upper*(1-mix)+(1-lower)*mix,wc=lower*mix;
+  // A quadratic fillet has matching tangent velocities at both ends.
+  // Extrapolating and mixing the two segments produced spikes at deep bends.
+  const fillet=.11,q=clamp((f-joint+fillet)/(2*fillet));
+  const wa=f<joint-fillet?1-upper:fillet*(1+ext)/joint*(1-q)**2;
+  const wc=f>joint+fillet?lower:fillet/(cut-joint)*q*q,wb=1-wa-wc;
   let x0=a[0]*wa+b[0]*wb+pivot[0]*wc,y0=a[1]*wa+b[1]*wb+pivot[1]*wc;
   let z0=a[2]*wa+b[2]*wb+pivot[2]*wc;
   let nx=lerp(u[0],v[0],mix),ny=lerp(u[1],v[1],mix);
@@ -2689,18 +2890,78 @@ function drawVolumes(c,parts,scale,slot,stamp){
  try{return projectVolumes(c,parts,scale,slot,stamp);}
  finally{for(const part of parts)part.tex.free.push(part);}
 }
+// Bake fabric once in rest pose. Reuse a single continuous sleeve over
+// shoulder, elbow, wrist and palm on both sides. Units are atlas pixels.
+const wardrobe=new WeakMap();
+function sleeveTexture(c,img,d){
+ if(wardrobe.has(img))return wardrobe.get(img);
+ const [upper,fore]=d.armLengths,cap=d.parts.upperArm[5],palm=d.parts.hand[3]/d.scale-d.parts.hand[5];
+ const length=cap+upper+fore+palm,cloth=skinSurface(c,96,Math.ceil(length*3));
+ const ctx=cloth.getContext('2d');ctx.scale(3,3);
+ for(const [part,y] of [['upperArm',cap],['forearm',cap+upper],['hand',cap+upper+fore]]){
+  const [sx,sy,w,h,px,py]=d.parts[part];
+  ctx.drawImage(img,sx,sy,w,h,16-px,y-py,w/d.scale,h/d.scale);
+ }
+ const material={cloth,cap,palm,joint:(cap+upper)/length,cut:(cap+upper+fore)/length};
+ wardrobe.set(img,material);return material;
+}
+export function walkSleeve(c,img,d,arm,far){
+ const {cloth,cap,palm,joint,cut}=sleeveTexture(c,img,d);
+ const point=(p,z)=>[(p[0]-arm.shoulder[0])/100,(p[1]-arm.shoulder[1])/100,z];
+ const elbow=point(arm.elbow,.037),wrist=point(arm.wrist,.052);
+ const tip=[wrist[0]-palm/100*Math.sin(arm.wristAngle),wrist[1]+palm/100*Math.cos(arm.wristAngle),.055];
+ const mesh=limbVolume(c,cloth,[0,0,0],elbow,tip,.32,false,joint,cap/100,0,{cut,pivot:wrist,tip});
+ c.save();c.translate(...arm.shoulder);c.scale(100,100);
+ const m=c.getTransform();
+ if(far)for(const v of mesh.mesh)v[5]*=.78;
+ drawVolumes(c,[mesh],Math.min(358,Math.max(95,Math.ceil(Math.hypot(m.a,m.b)*1.5))),'walk');
+ c.restore();
+}
+const trouserMaps=new WeakMap();
+export function walkLeg(c,img,d,leg,side){
+ let maps=trouserMaps.get(img);
+ if(!maps){maps=[];trouserMaps.set(img,maps);}
+ const [a,b]=leg.lengths,cap=9;
+ if(!maps[side]){
+  const cloth=skinSurface(c,108,Math.ceil((a+b+cap)*3)),g=cloth.getContext('2d');
+  g.scale(3,3);
+  for(const [key,y] of [['thigh',cap],['shin',cap+a]]){
+   const [x0,y0,w,h,x,yOffset]=d.parts[key+side];
+   g.drawImage(img,x0,y0,w,h,18-x,y-yOffset,w/d.scale,h/d.scale);
+  }
+  maps[side]=cloth;
+ }
+ const rel=(p,z)=>[(p[0]-leg.hip[0])/100,(p[1]-leg.hip[1])/100,z];
+ const part=limbVolume(c,maps[side],[0,0,0],rel(leg.knee,.035),rel(leg.ankle,0),
+   .36,false,(a+cap)/(a+b+cap),cap/100,0);
+ if(side)for(const v of part.mesh)v[5]*=.82;
+ c.save();c.translate(...leg.hip);c.scale(100,100);
+ const m=c.getTransform();
+ drawVolumes(c,[part],Math.min(358,Math.max(95,Math.ceil(Math.hypot(m.a,m.b)*1.5))),'walk');
+ c.restore();
+}
 const meshExtents={
+ portrait:[.53,.53,.53],seated:[.53,.53,.53],street:[.31,.53,.53],
+ spectators:[.57,.66,.55],puppet:[.56,.58,.54],ivory:[.57,.6,.44],
  santa:[1.12,1.09,.1],live:[1.2,1.27,.08],dance:[1.14,2.45,.04],
  pod:[.59,.71,.8],paint:[.57,1.02,.31],wander:[.56,1.02,.31]
 };
 function projectVolumes(c,parts,scale,slot,stamp){
  // Size to the reach of the actual skeleton. Expand if a pose exceeds
  // the nominal envelope, never clip the tips of fingers or the crown.
- let [half,top,bottom]=meshExtents[slot];
+ // Crop the buffer for individual limbs. Quantise its dimensions, not
+ // the actor or the projected joints. Camera-origin shifts are integral.
+ const tight=slot==='walk'||slot==='mixer';
+ let left=0,right=0;
+ let [half,top,bottom]=tight?[0,0,0]:meshExtents[slot];
  for(const {mesh} of parts)for(const point of mesh){
-  half=Math.max(half,Math.abs(point[0]));top=Math.max(top,-point[1]);bottom=Math.max(bottom,point[1]);
+  if(tight){left=Math.max(left,-point[0]);right=Math.max(right,point[0]);}
+  else half=Math.max(half,Math.abs(point[0]));
+  top=Math.max(top,-point[1]);bottom=Math.max(bottom,point[1]);
  }
- const width=2*Math.ceil(half*scale+1),oy=Math.ceil(top*scale+1);
+ const padded=n=>Math.ceil(n/32)*32;
+ const ox=Math.ceil((tight?left:half)*scale+1),oy=Math.ceil(top*scale+1);
+ const width=tight?padded(ox+Math.ceil(right*scale+1)):2*ox;
  // The street figure extends below the screen. Only rasterize rows
  // visible through its upright camera. Leave room for texture filtering.
  if(slot==='wander'&&!allowMeshGPU){
@@ -2711,14 +2972,16 @@ function projectVolumes(c,parts,scale,slot,stamp){
    bottom=Math.min(bottom,limit);
   }
  }
- const height=oy+Math.ceil(bottom*scale+1),ox=width*.5;
+ const rows=oy+Math.ceil(bottom*scale+1),height=tight?padded(rows):rows;
  if(renderMeshGPU(c,parts,width,height,scale,ox,oy))return;
  let pool=skinBuffers.get(c);if(!pool){pool=new Map();skinBuffers.set(c,pool);}
- let frame=pool.get(slot);
+ const key=tight?slot+'-'+width+'-'+height:slot;
+ let frame=pool.get(key);
  if(!frame||frame.width!==width||frame.height!==height){
   const surface=skinSurface(c,width,height),g=surface.getContext('2d'),image=g.createImageData(width,height);
   frame={surface,g,image,width,height,zbuf:new Float32Array(width*height),rgba:image.data};
-  pool.clear();pool.set(slot,frame);
+  if(pool.size>=10&&!pool.has(key))pool.delete(pool.keys().next().value);
+  pool.set(key,frame);
  }
  frame.zbuf.fill(-Infinity);frame.rgba.fill(0);
 
@@ -2771,20 +3034,20 @@ export function danceActor(c,images,t,x,y,size,kind,tier=0){
   hipX+=.046*Math.sin(phase*.5-.55);
   hipY+=.022*Math.cos(phase-.35);
  }
- const shoulderY=girl?.654:dj?.55:.539,shoulderX=girl?.221:dj?.255:.296;
+ const shoulderY=girl?.668:dj?.564:.558,shoulderX=girl?.202:dj?.232:.274;
  const lifts=[];
  const arm=side=>{
   const [p,elbow,end]=danceArm(kind,beat,side,[
    hipX+side*shoulderX*Math.cos(roll)+shoulderY*Math.sin(roll),
    hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)]);
   lifts.push(hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)-p[1]);
-  const width=girl?.222:dj?.276:.327,cap=girl?.071:dj?.089:.106;
+  const width=girl?.208:dj?.257:.327,cap=girl?.061:dj?.077:.101;
   if(volume)parts.push(limbVolume(c,armArt,p,elbow,end,width,side<0,.44,cap,kind==='santa'?-.025:-.085,
    wristPose(kind,beat,side,elbow,end)));
   else skinBone(c,armArt,p,elbow,end,width,side<0,.44,4,cap);
  };
  arm(-1);arm(1);
- const width=girl?.566:dj?.615:.735,nod=(girl?.074:dj?.087:.104)*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9)-roll*.36,neck=girl?.307:dj?.312:.357;
+ const width=girl?.548:dj?.609:.735,nod=(girl?.074:dj?.087:.104)*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9)-roll*.36,neck=girl?.307:dj?.312:.357;
  if(volume){
   parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,.165*Math.sin(.54*phase-.5),girl?1.125:1,lifts));
   drawVolumes(c,parts,scale,kind,stamp);
@@ -2797,10 +3060,10 @@ const fanShoulders=[.387,.358,.392,.374,.38,.357,.365,.37];
 const fanOrder=[0,3,2,5,4,1,6,7,0, 7,1,4,6,2,3,5, 3,0,5,1];
 const patrons=fanOrder.map((sprite,i)=>{
  const row=i<9?0:i<16?1:2,slot=i-[0,9,16][row];
- const count=[9,7,4][row],z=[132,176,239][row]*(.92+.16*seed(i+115));
+ const count=[9,7,4][row],z=[118,157,202][row]*(.92+.16*seed(i+115));
  return {row,sprite,z,phase:i*2.399,rate:2.36+1.43*seed(i+28),
   x:1078*(slot+.5)/count+z*.072*(seed(90+i)-.5),
-  y:[477,556,648][row]+z*.078*(seed(40+i)-.5),
+  y:[462,531,607][row]+z*.078*(seed(40+i)-.5),
   left:{length:.94+.11*seed(234+i),phase:seed(652+i)*TAU},
   right:{length:.94+.11*seed(124+i),phase:seed(92+i)*TAU}};
 });
@@ -2853,7 +3116,10 @@ function fanLimb(c,im,side,pose,palm){
  };
  c.save();c.beginPath();c.moveTo(...point(shoulder,u,.067));
  edge(1,shoulder,wrist,u,v,.067,.03);edge(-1,wrist,shoulder,v,u,.03,.067);
- c.closePath();c.fillStyle='#232931';c.fill();c.strokeStyle='#a4bdc588';c.lineWidth=.007;c.stroke();
+ c.closePath();
+ const key=c.createLinearGradient(shoulder[0],shoulder[1],wrist[0],wrist[1]);
+ key.addColorStop(0,'#181e25');key.addColorStop(.51,'#2d3640');key.addColorStop(1,'#39444e');
+ c.fillStyle=key;c.fill();c.strokeStyle='#a4bdc54d';c.lineWidth=.004;c.stroke();
  const dx=tip[0]-wrist[0],dy=tip[1]-wrist[1],cut=palm?.705:.738,width=palm?.185:.158;
  c.translate(wrist[0],wrist[1]);c.rotate(Math.atan2(-dx,dy));if(side<0)c.scale(-1,1);
  c.drawImage(im,0,im.height*cut,im.width,im.height*(1-cut),-width*.5,-.019,width,Math.hypot(dx,dy)+.019);
@@ -2972,7 +3238,8 @@ function drawJacketInk(c,streams){
 }
 export function coatActor(c,A,x,y,z,t,paint,tier=0){
  c.save();c.translate(x,y);c.scale(z,z);
- const sway=.034*Math.sin(t*.81),look=.108*Math.sin(t*.64)+.042*Math.sin(t*1.41);
+ const settle=.041*Math.sin(.64*(t-.29));
+ const sway=.031*Math.sin(t*.81)+settle*.37,look=.112*Math.sin(t*.64)+.042*Math.sin(t*1.41)-settle*.38;
  const body=A('figure'),sleeve=A('sleeve'),neck=paint?.365:.329;
  if(body&&sleeve&&typeof c.getTransform==='function'){
   const parts=[torsoVolume(c,body,0,0,.685,sway,look,neck,.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77))];
@@ -3006,12 +3273,12 @@ export function podPose(t,side){
  const shin=-.11+.046*side+.065*Math.sin(t*.9+side)-.3*leg(.16);
  const toe=chain(knee,99,-1,shin,.09*side+.12*leg(.23));
  const shoulder=[23-4*side,-31-2*side,side*7];
- const upper=1.36+.085*side+.043*Math.sin(t+.34*side)+.24*arm(0);
+ const upper=.89+.115*side+.046*Math.sin(t+.34*side)+.17*arm(0);
  const elbow=chain(shoulder,45,-1,upper,.07*side+.11*Math.sin(t*.61+side));
  // Forearms wrap over the knees. The hands stay clear of the glass.
- const fore=1.57+.13*side+.044*Math.sin(1.1*t+side)+.32*arm(.11);
+ const fore=2.04+.11*side+.044*Math.sin(1.1*t+side)+.19*arm(.11);
  const wrist=chain(elbow,34,-1,fore,-side*.49+.11*arm(.19));
- const fingers=chain(wrist,22,-1,.49+.09*side+.066*Math.sin(t*1.13)+.4*arm(.24),-.37*side);
+ const fingers=chain(wrist,22,-1,1.53+.14*side+.066*Math.sin(t*1.13)+.22*arm(.24),-.37*side);
  return {hip,knee,toe,shoulder,elbow,wrist,fingers};
 }
 // Fixed arc length, anchored roots. Propagate the head impulse down each
@@ -3023,13 +3290,22 @@ export function podHair(t,j){
   const f=(i+.5)/24,delay=f*(.68+.11*j);
   const drag=podImpulse(t-delay,6.7,2.3);
   const flow=.33*Math.sin(.93*t-3*f+j)+.24*Math.sin(1.86*t-4.6*f+.72*j);
-  const angle=(.23+.77*f)*(flow-.52*drag)+.12*Math.sin(t*.78-delay);
+  const angle=(.23+.77*f)*(flow-.52*drag-.29*f)+.12*Math.sin(t*.78-delay);
   x+=d*Math.cos(angle);y+=d*Math.sin(angle);
   points.push([x,y]);
  }
  return points;
 }
 // Preserve the separate preset channels but bind one continuous UV strip.
+const podLegs=new WeakMap();
+function podLeg(c,asset){
+ const thigh=asset('thigh'),shin=asset('shin'),cached=podLegs.get(thigh);
+ if(cached?.shin===shin)return cached.layer;
+ const layer=skinSurface(c,136,772),g=layer.getContext('2d');
+ g.drawImage(thigh,0,0,136,376);
+ g.drawImage(shin,20,332,96,440);
+ podLegs.set(thigh,{shin,layer});return layer;
+}
 const podStrips=new WeakMap();
 function podStrip(c,asset){
  const arm=asset('arm'),wrist=asset('wrist'),hand=asset('hand'),cached=podStrips.get(arm);
@@ -3071,9 +3347,9 @@ export function podActor(c,images,box,t,tier=0){
  for(const side of [1,-1]){
   const {hip,knee,toe,shoulder,elbow,wrist,fingers}=podPose(t,side);
   const legZ=-side*17,armZ=side>0?8:46;
-  segment('thigh',hip,knee,34,.086,81/94,legZ);
-  segment('shin',knee,toe,24,.058,99/107,legZ);
   const unitPoint=p=>p.map(v=>v/unitSize);
+  parts.push(limbVolume(c,podLeg(c,asset),unitPoint(hip),unitPoint(knee),unitPoint(toe),
+   34/unitSize,false,89/193,8/unitSize,legZ/unitSize));
   parts.push(limbVolume(c,podStrip(c,asset),unitPoint(shoulder),unitPoint(elbow),unitPoint(fingers),
    26/unitSize,false,.444,8/unitSize,armZ/unitSize,{cut:.762,pivot:unitPoint(wrist),tip:unitPoint(fingers)}));
  }

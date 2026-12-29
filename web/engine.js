@@ -1,4 +1,4 @@
-import {stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
+import {profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
 import {walkRigImages,walkRigSpeed,walkRigClock,walkRigScale,walkRigPose,prepareWalkRig,drawWalkRig,walkRigFaceReference} from './walk_rig.js';
 import {WALK_MOTION} from './walk-motion-data.js';
@@ -1402,16 +1402,8 @@ export function avatarSpectatorPose(t,id,accent=0){
  return {pelvis,chest,head,limbs};
 }
 function avatarSpectator(c,x,y,k,t,id,accent){
- const {pelvis,chest,head,limbs}=avatarSpectatorPose(t,id,accent),ink='#15191c';
- c.save();c.translate(x,y);c.scale(k,k);c.lineCap='round';
- for(const {side,hip,knee,ankle,shoulder,elbow,hand} of limbs){
-  line(c,[hip,knee],ink,14);line(c,[knee,ankle],ink,11);
-  line(c,[ankle,[ankle[0]+side*9,-4]],ink,8);
-  line(c,[chest,shoulder,elbow],ink,11);line(c,[elbow,hand],ink,8);
-  circle(c,...hand,4.8,ink);
- }
- line(c,[pelvis,chest],ink,31);line(c,[chest,head],ink,13);
- c.beginPath();c.ellipse(...head,11+id%3,14,.1*Math.sin(t+id),0,TAU);c.fillStyle=ink;c.fill();
+ c.save();c.translate(x,y);c.scale(k,k);
+ drawAudienceModel(c,avatarSpectatorPose(t,id,accent),id);
  c.restore();
 }
 
@@ -9125,16 +9117,12 @@ function lakePerson(c,l,t,photo){
   // Draw the rear leg first; use the same painted fabric with a cooler shadow.
   for(const i of [1,0]){const leg=p.legs[i];c.save();c.translate(...leg.knee);c.rotate(leg.rotation);c.scale(leg.scale,leg.scale);
    if(i===1)c.filter='brightness(0.76)';
-   c.drawImage(photo,105,0,52,100,-.092,-.068,.263,.507);c.restore();}
-  // The raster includes the thighs. A smooth upper-body-only deformation,
-  // tapering to zero at the seated pelvis, leaves the knees and seat anchored.
-  const sx=0,sy=0,sw=101,sh=137,x=-.43,y=-.755,dw=.794,dh=.933,n=24;
-  for(let i=0;i<n;i++){
-   const f=i/n,g=(i+1)/n,upper=Math.pow(1-(f+g)*.5,2);
-   const hood=1-gestureEase((f-.23)/.26);
-   const shift=p.lean*upper+p.nod*.48*hood,dy=p.breath*upper+.009*hood*Math.sin(t*.87);
-   c.drawImage(photo,sx,sy+f*sh,sw,(g-f)*sh,x+shift,y+f*dh+dy,dw,(g-f)*dh+.002);
-  }
+   profileActor(c,photo,-.092,-.068,.263,.507,.11*leg.rotation,null,'seated',[105,0,52,100]);c.restore();}
+  // Two independent leg pivots and a three-zone spine anchored at the seat.
+  profileActor(c,photo,-.43,-.755,.794,.933,p.nod*1.52,f=>{
+   const upper=1-gestureEase((f-.27)/.56),hood=1-gestureEase((f-.23)/.26);
+   return [p.lean*upper+p.nod*.48*hood,p.breath*.62*upper+.009*hood*Math.sin(t*.87),p.nod*hood];
+  },'seated',[0,0,101,137]);
  }finally{c.restore();}
 }
 function lakeRing(c,x,deck,u){const yy=deck+u*.013,rx=u*.026,ry=u*.034;c.beginPath();c.ellipse(x,yy,rx,ry,0,0,TAU);c.strokeStyle='#3e5667';c.lineWidth=u*.010;c.stroke();c.beginPath();c.ellipse(x,yy,rx*.82,ry*.82,0,0,TAU);c.strokeStyle='#768b96';c.lineWidth=u*.0035;c.stroke();for(let k=0;k<4;k++){const a=k*Math.PI/2;line(c,[[x+Math.cos(a)*rx*.80,yy+Math.sin(a)*ry*.80],[x+Math.cos(a)*rx*1.11,yy+Math.sin(a)*ry*1.11]],'#536e7b',u*.0045);}}
@@ -13950,7 +13938,7 @@ function hexPerformer(c,art,x,y,t){
   c.save();c.translate(sx,sy);c.rotate(-arm.upper);
   // Continuous jacket around the elbow, with the cuff aligned to the
   // same wrist target as the two-link mixer solve.
-  clothArm(c,art,24,47,43,-arm.lower);
+  mixerSleeve(c,art,25,47,43,-arm.lower);
   c.rotate(-arm.hand+.13*side*Math.sin(2.56*t+side));
   c.scale(side,1);filmPart(c,art,5,-9,-6,18,29);c.restore();
  }
@@ -16253,7 +16241,7 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const pool=c.createRadialGradient(center,b.y+b.h*.63,0,center,b.y+b.h*.63,b.h*.54);
  pool.addColorStop(0,'#ffeac1ba');pool.addColorStop(.56,'#eab56452');pool.addColorStop(1,'#efcc8b00');
  c.fillStyle=pool;c.fillRect(b.x,b.y,b.w,b.h);
- if(images['pod-face.webp'])podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
+ if(['face','hair','body','arm','wrist','hand','thigh','shin'].every(k=>images['pod-'+k+'.webp']))podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
  c.fillStyle=alienChamberGradient(c,0,b.y,0,b.y+b.h,[[0,'#fff2be40'],[.51,'#efcd8a13'],[1,'#ffdd9866']]);c.fillRect(b.x,b.y,b.w,b.h);
  // Front liquid is translucent; moving caustics and soft ripples pass over the figure without replacing it.
  if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.11+.025*clamp(s.mid||0);c.drawImage(fluid,b.x-b.w*.025,b.y-b.h*.025+Math.sin(t*.51+.8)*b.h*.017,b.w*1.05,b.h*1.05);c.restore();}
@@ -16325,9 +16313,11 @@ export function filmDollFallback(s,t){
  const slot=Math.floor(Math.max(0,t)*60/filmDollSlot);
  return ['mid','bass','high'].map((key,i)=>{
   const v=clamp(s[key]||0);
-  if(v<filmDollThreshold[i])return {index:0,from:0,age:0,strength:0};
+  // Without history, avoid snapping to rest in the tail of every beat.
+  // A continuous gain replaces the former binary gate.
+  const gain=gestureEase(v/(filmDollThreshold[i]*.4));
   return {index:dollIndex(slot,i),from:slot?dollIndex(slot-1,i):0,
-   age:Math.max(0,t)-slot*filmDollSlot/60,strength:clamp(.35+v*.65)};
+   age:Math.max(0,t)-slot*filmDollSlot/60,gain,strength:clamp(.35+v*.65)};
  });
 }
 const dollLag=[.018,0,.063,.019,.048,.086,.024,.054,.091,.006,.027,.006,.027];
@@ -16338,7 +16328,7 @@ export function filmDollPose(side,event){
   const progress=age=>gestureEase((age-dollLag[i])/(duration-dollLag[i]));
   let degrees=a[i]+(v-a[i])*progress(event.age||0);
   if(prior)degrees+=(poses[prior.from][i]-poses[prior.to][i])*(1-progress(prior.age));
-  return degrees*Math.PI/180;
+  return degrees*Math.PI/180*(event.gain??1);
  });
 }
 function filmDollTurn(p,o,angle){const x=p[0]-o[0],y=p[1]-o[1],c=Math.cos(angle),s=Math.sin(angle);return [o[0]+x*c-y*s,o[1]+x*s+y*c];}
@@ -16371,10 +16361,8 @@ export function filmDollLayout(w,h){
  const text={x:x+cw*.36,y:footY+footer*.18,w:cw*.59,h:footer*.64};
  return {x,y,cw,gap,pw,ph,rail,footer,total,panels,eq,text,footY};
 }
-const filmDollOrder=['leg00','leg01','leg10','leg11','arm00','arm01','arm02','arm10','arm11','arm12','torso','head','skirt'];
 function filmDollPaint(c,img,side,skeleton){
- const rig=filmDollRigs[filmDollKeys[side]];
- for(const key of filmDollOrder){const p=skeleton.parts[key],a=rig.parts[key];c.save();c.translate(p.at[0]+skeleton.travel,p.at[1]+skeleton.shift);c.rotate(p.angle);c.drawImage(img,a[0],a[1],a[2],a[3],a[4]-p.src[0],a[5]-p.src[1],a[2],a[3]);c.restore();}
+ drawDollBody(c,skeleton,filmDollRigs[filmDollKeys[side]],img);
 }
 function filmDollRand(i){let x=Math.imul(i|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967296;}
 export function filmDollSpectrum(s){return Array.from({length:32},(_,i)=>{const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));return clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));});}
@@ -16578,12 +16566,13 @@ function neonDance(c,w,h,s,t,m,images={}){
  // Spectrum is drawn behind the dancer; use every frequency twice, mirror the reflections.
  c.save();c.lineCap='round';withNeonDanceLevels(s,levels=>{for(let i=0;i<128;i++){const j=i<64?63-i:i-64,value=levels[j],group=i<22||i>105?0:i<47||i>80?1:2,x=(i+.5)*gap,hh=Math.max(1.4,amp*value);c.strokeStyle=colors[group];c.globalAlpha=.45+.50*value;c.lineWidth=bw;c.beginPath();c.moveTo(x,l.horizon-hh*.5);c.lineTo(x,l.horizon+hh*.5);c.stroke();const im=sprites[group];if(im&&value>.002){c.globalAlpha=.55+.40*value;c.drawImage(im,x-bw*.95,l.horizon-hh*.50,bw*1.9,hh);}}});
  c.globalAlpha=.22;c.fillStyle='#c0dfff';c.fillRect(0,l.horizon-.45,w,.9);c.restore();
+ const ready=images['dance-star.webp']&&images['dance-arm.webp']&&images['dance-leg.webp'];
  // Soft light pools stay physically attached to supporting shoes.
  for(const [i,f] of sk.feet.entries()){
   const foot=stepPose(s.choreographyTime??t,i?1:-1);
-  const x=images['dance-star.webp']?w*.5+foot.sole[0]*Math.min(h*.304,w*.49):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=images['dance-star.webp']?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
- const perform=()=>images['dance-star.webp']?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.304,w*.49),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
- if(rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
+  const x=ready?w*.5+foot.sole[0]*Math.min(h*.304,w*.49):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=ready?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
+ const perform=()=>ready?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.304,w*.49),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
+ if(ready||rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
  const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
  // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
  if(m.artist)withTextField(c,m,'artist',l.author,font=>sceneCaption(c,m.artist,l.author,[{font:font||'"Segoe UI", Arial, sans-serif',weight:'700',color:'#f5d9ff',shadowColor:'#cf39f9',shadowBlur:l.u*.011}]));
@@ -17691,8 +17680,8 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  // Cool fill from above, red spill from the light bank. Cache the grade
  // in the sprite sheet so the shading follows the articulated limbs.
  if(images['santa-dance.webp']){
-  const size=Math.min(h*.759,w*.427);
-  const base=Math.min(h*1.018,bar.y+size*.23);
+  const size=Math.min(h*.692,w*.391);
+  const base=Math.min(h*.972,bar.y+size*.115);
   danceActor(c,images,s.choreographyTime??t,cx,base,size,'santa',s.adaptiveTier);
   if(base<h)rect(c,0,bar.y,w,h-bar.y,grad(c,0,bar.y,0,base,[[0,'#09081800'],[.78,'#090818'],[1,'#090818']]));
  }else{
@@ -17801,7 +17790,7 @@ export function mixerRig(t,pose){
  const turn=.5+.34*Math.sin(t*1.12+.42)+.16*Math.cos(t*.67);
  const weight=Math.sin(t*1.23-.38);
  const angle=pose.turn*.32+.046*turn+.032*weight,lean=-.049*turn,depth=1-.094*turn;
- const shoulder=135,top=234,upper=151,lower=133;
+ const shoulder=124,top=241,upper=151,lower=133;
  const cs=Math.cos(angle),sn=Math.sin(angle),tx=pose.sway+21*turn+11*weight;
  const phase=(t/7.6)%1;
  const pulse=(center,width)=>gestureEase(1-Math.min(Math.abs(phase-center),1-Math.abs(phase-center))/width);
@@ -17935,16 +17924,21 @@ function filmDj(c,w,h,t,s,art){
   c.translate(cx,floor-548*scale);c.scale(widthScale,scale);
   c.translate(rig.tx,pose.nod);c.rotate(angle);c.transform(depth,0,lean,1,0,0);
  };
- function arms(front){
+ function arms(){
   for(const side of [-1,1]){
    const a=side<0?rig.left:rig.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
    c.rotate(-side*a.upper);
-   clothArm(c,art,122,upper,a.length,-side*a.lower,0,front?2:1);
-   if(front){c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);}
+   mixerSleeve(c,art,110,upper,a.length,-side*a.lower);
+   c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);
    c.restore();
   }
  }
- c.save();body();arms(false);filmPart(c,art,1,-159,155,318,415);
+ c.save();body();
+ // Round the jacket yoke instead of exposing the square corners of the atlas.
+ c.save();c.beginPath();c.moveTo(-159,570);c.lineTo(-138,280);
+ c.quadraticCurveTo(-158,205,-107,197);c.lineTo(-51,155);c.lineTo(51,155);
+ c.lineTo(107,197);c.quadraticCurveTo(158,205,138,280);c.lineTo(159,570);c.closePath();
+ c.clip();filmPart(c,art,1,-159,155,318,415);c.restore();
  // Short specular creases converge on the loaded shoulder.
  for(const side of [-1,1]){
   const load=(side<0?rig.left:rig.right).release;
@@ -17982,7 +17976,7 @@ function filmDj(c,w,h,t,s,art){
   c.restore();
   nightDriveGlow(c,px,py,w*.155,h*.05,'70,133,255',.12+.39*s.bass);
  }
- c.save();body();arms(true);c.restore();
+ c.save();body();arms();c.restore();
  for(let i=0;i<64;i++){
   const v=s.bands[i];rect(c,w*(.42+.0025*i),h*(.964-.03*v),w*.0017,h*.03*v,i>48?'#ff9145':'#85eaff');
  }
@@ -18198,17 +18192,14 @@ function filmWinter(c,w,h,t,s,m,art){
  const nod=.5+.5*Math.sin(t*1.82-.7);
  c.save();c.translate(cx+sw*lean,h*.951+sw*.007*Math.sin(t*1.51));
  c.rotate(lean*.46);
- c.drawImage(art,585,544+596*.49,595,596*.51,-sw*.5,sw*(-.54+.78*.49),sw,sw*.78*.51);
- c.translate(0,-sw*.142);c.rotate(.083*look-.026*follow+.029*Math.sin(t*1.18+.56));
- c.translate(sw*.021*look,sw*(.142+.021*nod));
- // The back of the hat turns around a rounded skull. Leave the collar
- // attached and allow the loose pompom to catch up after each turn.
- const yaw=.37*look,drag=.038*(follow-look)+.012*Math.sin(1.82*t-1.16);
- const project=f=>(f-.5)*Math.cos(yaw)+.183*Math.sin(yaw)*Math.sin(Math.PI*f)+drag*gestureEase((f-.61)/.3);
- for(let i=0;i<28;i++){
-  const f=i/28,x=project(f);
-  c.drawImage(art,585+595*f,544,595/28,596*.54,x*sw,-sw*.54,sw*(project(f+1/28)-x)+.48,sw*.78*.54);
- }
+ const yaw=.32*look,drag=.038*(follow-look)+.012*Math.sin(1.82*t-1.16);
+ const turn=.083*look-.026*follow+.029*Math.sin(t*1.18+.56);
+ profileActor(c,art,-sw*.5,-sw*.54,sw,sw*.78,yaw,(f,u)=>{
+  const head=1-gestureEase((f-.36)/.23),x=u-.5,y=.78*f-.398;
+  const a=turn*head,cs=Math.cos(a),sn=Math.sin(a);
+  return [sw*(x*(cs-1)-y*sn+head*(.021*look+drag*gestureEase((u-.61)/.3))),
+   sw*(y*(cs-1)+x*sn+.021*nod*head),sw*.03*head*follow];
+ },'portrait',[585,544,595,596]);
  c.restore();
  rect(c,0,h*.69,w,h*.31,grad(c,0,h*.69,0,h,[[0,'#05082000'],[1,'#05081b83']]));
  c.save();c.fillStyle='#f0f7ff';

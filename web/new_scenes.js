@@ -1,4 +1,4 @@
-import {EXPANSION_SCENES,createExpansionRenderers} from './expansion_scenes.js';
+import {profileActor,EXPANSION_SCENES,createExpansionRenderers} from './expansion_scenes.js';
 // Original illustrated collection: deterministic, shared canvas rendering for
 // previews, thumbnails and MP4. No animation state, timers or network requests.
 const PI=Math.PI,TAU=2*PI;
@@ -779,16 +779,15 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
  // rotation around the screen. Profile eyes stay serenely closed as authored.
  if(P){
   c.save();c.translate(px+dx,py+dy+ph*.36);c.rotate(angle);c.translate(-pw/2,-ph*.86);
-  // Only the loose hair side bends; the face and ear are kept geometrically
-  // intact. Shared-edge affine slices follow the same continuous curve.
-  const [iw,ih]=dims(P),N=28,off=f=>{
-   const free=1-smooth(.32,.708,f),delay=.82*free;
-   const drag=portraitLook(t-delay,11.7)-incline;
+  const lag=Array.from({length:65},(_,i)=>{
+   const f=i/64,free=1-smooth(.32,.708,f),drag=portraitLook(t-.82*free,11.7)-incline;
    return u*free*(.024*Math.sin(t*1.05+f*5.4)+.033*drag+.006*Math.sin(t*2.1+f*8));
-  };
-  for(let i=0;i<N;i++){const f=i/N,x=pw*f,dw=pw/N,y=off(f),dy=off((i+1)/N),sx=iw*f;
-   c.save();c.transform(1,(dy-y)/dw,0,1,0,y-(dy-y)/dw*x);c.drawImage(P,sx,0,Math.min(iw-sx,iw/N+.24),ih,x,0,dw+.30,ph);c.restore();
-  }c.restore();
+  });
+  profileActor(c,P,0,0,pw,ph,.039*incline,(f,s)=>{
+   const k=clamp(s)*64,j=Math.min(63,Math.floor(k)),flow=lag[j]+(lag[j+1]-lag[j])*(k-j);
+   return [0,flow,flow*.44];
+  });
+  c.restore();
  }
  // Fine warp threads turn with the head. Light travels across the weave,
  // independently of the passing peaks in the lens.
@@ -936,17 +935,12 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
   billow(c,A('cloak'),attachX-pw*.276,attachY+ph*.161,pw*.71,ph*.405,t*.71,ph*.132,0,.99);
   billow(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.105,2,.96);
   // A fixed lower leg, weight transfer through the hips and a rigid hat.
-  const [iw,ih]=dims(P),N=24;
   const shift=f=>ph*.023*(survey-.47*transfer)*(1-smooth(.13,.30,f))+
     ph*.007*portraitLook(t-.72,12.6)*(smooth(.22,.31,f)-smooth(.31,.46,f))+
     shoulder*(1-smooth(.22,.46,f))+
     ph*.009*wind(t*.81,6)*(1-smooth(.26,.46,f));
-  for(let j=0;j<N;j++){
-   const f=j/N,dx=shift(f),dy=ph/N;
-   c.save();c.transform(1,0,(shift((j+1)/N)-dx)/dy,1,px-pw/2+dx,ground-ph+ph*f);
-   c.drawImage(P,0,ih*f,iw,Math.min(ih/N+.2,ih*(1-f)),0,0,pw,dy+(j===N-1?0:.32));
-   c.restore();
-  }
+  profileActor(c,P,px-pw/2,ground-ph,pw,ph,.072*survey,
+    f=>[shift(f),0,ph*.026*transfer*(1-smooth(.3,.74,f))]);
   glow(c,attachX-pw*.33,attachY+ph*.27,ph*.26,'#b75335',.19);
   billow(c,A('cloak2'),attachX-pw*.26,attachY+ph*.30,pw*.77,ph*.378,t*.69,ph*.157,5,.97);
   billow(c,A('scarf2'),attachX-pw*.21,attachY+ph*.01,pw*.57,ph*.17,t*1.05,ph*.125,7,.93);
@@ -1039,7 +1033,12 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   trailingHair(c,A(i?'hair'+(i+1):'hair'),tx+pw*px,ty+ph*py,pw*sw,ph*sh,t+.25*i,ph*.024,i+1);
  }
  if(P){
-  c.save();c.filter='brightness(66%) contrast(124%)';c.drawImage(P,tx,ty,pw,ph);c.restore();
+  c.save();c.filter='brightness(66%) contrast(124%)';
+  profileActor(c,P,tx,ty,pw,ph,.061*balance,(f,u)=>{
+   const tip=smooth(.64,1,u)*(1-smooth(.54,.89,f));
+   const wake=ph*.013*tip*Math.sin(1.55*t-4*u+f);
+   return [wake*.45,wake,ph*.02*tip*balance];
+  });c.restore();
  }
  // Glints on the flying strands trail the root near the crown.
  c.save();c.globalCompositeOperation='screen';

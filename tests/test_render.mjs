@@ -700,13 +700,39 @@ try {
       for(const key of Object.keys(thunderMedia)){const partial={...thunderMedia};delete partial[key];render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,partial);const removed=captureFrame(ctx);render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,sceneMedia);assert(!removed.equals(captureFrame(ctx)),key+' missing independent contribution');}
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
-    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){const partial={...danceMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Unrequested text');}
+    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){
+       const partial={...danceMedia};delete partial[key];
+       render(ctx,p,m,loud,sampleTime,w,h,partial);
+       if(key==='neon-dance-rig.webp'){
+        assert(b.equals(captureFrame(ctx)),'Old figure still visible behind the new actor');
+        delete partial['dance-star.webp'];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        const empty=captureFrame(ctx);
+        partial[key]=danceMedia[key];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        assert(!empty.equals(captureFrame(ctx)),key+' missing fallback');
+       }else assert(!b.equals(captureFrame(ctx)),key+' missing contribution');
+      }
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Unrequested text');}
     if(p.id==='42-film-dolls'){for(const key of Object.keys(filmMedia)){const partial={...filmMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Film dolls preview/export mismatch');}
     if(p.id==='41-alien-chamber'){
       const l=alienChamberLayout(w,h);assert(l.edge>l.outer&&l.inner.x>0&&l.inner.x+l.inner.w<w&&l.inner.y+l.inner.h<h);
       for(let j=0;j<12;j++)for(let i=0;i<8;i++){const v=alienChamberVertex(i/7,j/11,2.4);assert(v.every(x=>x>=0&&x<=1));}
       for(const side of [0,1]){const p0=alienChamberSteam(1,side,l),p1=alienChamberSteam(1.05,side,l);for(let i=0;i<3;i++)assert(p1[i].y>p0[i].y);}
-      for(const key of Object.keys(alienMedia)){const partial={...alienMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}
+      for(const key of Object.keys(alienMedia)){
+       const partial={...alienMedia};delete partial[key];
+       render(ctx,p,m,loud,sampleTime,w,h,partial);
+       if(key==='alien-chamber-person.webp'){
+        assert(b.equals(captureFrame(ctx)),'Old figure still visible behind the new actor');
+        delete partial['pod-face.webp'];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        const empty=captureFrame(ctx);
+        partial[key]=alienMedia[key];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        assert(!empty.equals(captureFrame(ctx)),key+' missing fallback');
+       }else assert(!b.equals(captureFrame(ctx)),key+' missing contribution');
+      }
+
       render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Alien chamber frozen in silence');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Alien preview/export mismatch');
     }
     if(p.id==='37-cyan-crowd'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated crowd ignored');const oldCrowd={...sceneMedia};delete oldCrowd['cyan-crowd-people.webp'];render(ctx,p,m,loud,1,w,h,oldCrowd);assert(!b.equals(captureFrame(ctx)),'Unique generated identities ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Crowd frozen in silence');render(ctx,p,m,quiet,1,w,h,{...sceneMedia,background:cover});assert(!a.equals(captureFrame(ctx)),'Personal background ignored');const custom={...sceneMedia,background:cover},plainModel={...m};render(ctx,p,plainModel,loud,1,w,h,sceneMedia);const stock=captureFrame(ctx);plainModel[APPEARANCE]={photo:{background:{opacity:0}}};render(ctx,p,plainModel,loud,1,w,h,custom);assert(stock.equals(captureFrame(ctx)),'Transparent custom image must restore live scene');
