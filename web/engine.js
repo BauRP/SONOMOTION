@@ -1377,7 +1377,44 @@ function sunset(c,w,h,s,t,m,img){
  combinedCaption(c,m,['artist','track'],' - ',{x:cx,y:h*.905,w:w*.90,h:h*.10,size:Math.min(w*(socialShape(w,h)?.030:.024),h*.037)},[{weight:socialShape(w,h)?'600':'400',color:'#f1e4e5',glow:'#412b48',blur:2}]);
 }
 
-function person(c,x,y,k,t,col,front=false,accent=0){c.save();c.translate(x,y);c.scale(k,k);const hit=clamp(accent);if(hit>0)c.translate(0,-3*hit);let a=Math.sin(t*4.6)*(1+.12*hit),b=Math.sin(t*4.6+Math.PI)*(1+.12*hit);c.lineCap='round';circle(c,0,-137,17,front?'#b97d5b':col);c.beginPath();c.ellipse(-3,-146,17,10,-.35,0,TAU);c.fillStyle=front?'#2b2426':col;c.fill();rounded(c,-24,-117,44,70,14,col);line(c,[[-12,-55],[-13+a*24,-28],[-13+a*42,0]],front?'#202329':col,17);line(c,[[10,-55],[10+b*24,-28],[10+b*42,0]],front?'#292c34':col,17);line(c,[[-12,-1],[-4+a*42,2]],front?'#aeb1b9':col,10);line(c,[[11+b*42,-1],[20+b*42,2]],front?'#aeb1b9':col,10);line(c,[[-17,-101],[-26+a*9,-60]],col,12);c.restore()}
+// Background spectators have individual rhythms. Solve each knee between
+// the moving pelvis and a fixed ankle, even during a strong musical accent.
+export function avatarSpectatorPose(t,id,accent=0){
+ const hit=clamp(accent),phase=t*(1.65+.61*rnd(id+31))+id*2.4;
+ const sway=Math.sin(phase),pulse=.5+.5*Math.sin(phase*2-.56);
+ const pelvis=[4*sway,-76+3*pulse-1.6*hit];
+ const chest=[pelvis[0]+2.7*Math.sin(phase-.37),pelvis[1]-39];
+ const head=[chest[0]+2*Math.sin(phase-.65),chest[1]-21+1.5*Math.sin(phase*2-.7)];
+ const limbs=[-1,1].map(side=>{
+  const hip=[pelvis[0]+side*8,pelvis[1]],ankle=[side*(14+3*rnd(id+8)),-5];
+  const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],d=Math.hypot(dx,dy);
+  const along=(38**2-37**2+d*d)/(2*d),bend=Math.sqrt(Math.max(0,38**2-along**2));
+  const knee=[hip[0]+(dx*along+side*dy*bend)/d,hip[1]+(dy*along-side*dx*bend)/d];
+  const gesture=(id+(side>0?1:0))%4;
+  const wave=.5+.5*Math.sin(.72*phase+side);
+  const angle=gesture===0?1.62+.73*wave+.14*hit:.12+.25*wave+.08*hit;
+  const fore=angle+(gesture===0?.64+.22*Math.cos(phase):-.29-.17*wave);
+  const shoulder=[chest[0]+16*side,chest[1]+4-3*Math.sin(angle)-side*sway];
+  const elbow=[shoulder[0]+side*24*Math.sin(angle),shoulder[1]+24*Math.cos(angle)];
+  const hand=[elbow[0]+side*23*Math.sin(fore),elbow[1]+23*Math.cos(fore)];
+  return {side,hip,knee,ankle,shoulder,elbow,hand};
+ });
+ return {pelvis,chest,head,limbs};
+}
+function avatarSpectator(c,x,y,k,t,id,accent){
+ const {pelvis,chest,head,limbs}=avatarSpectatorPose(t,id,accent),ink='#15191c';
+ c.save();c.translate(x,y);c.scale(k,k);c.lineCap='round';
+ for(const {side,hip,knee,ankle,shoulder,elbow,hand} of limbs){
+  line(c,[hip,knee],ink,14);line(c,[knee,ankle],ink,11);
+  line(c,[ankle,[ankle[0]+side*9,-4]],ink,8);
+  line(c,[chest,shoulder,elbow],ink,11);line(c,[elbow,hand],ink,8);
+  circle(c,...hand,4.8,ink);
+ }
+ line(c,[pelvis,chest],ink,31);line(c,[chest,head],ink,13);
+ c.beginPath();c.ellipse(...head,11+id%3,14,.1*Math.sin(t+id),0,TAU);c.fillStyle=ink;c.fill();
+ c.restore();
+}
+
 // Scene 03 only. All joints and traffic are evaluated from absolute audio time.
 // Stance moves at exactly the opposite speed of the figure's root.
 const walkPeriod=1.12,walkTravel=61,walkStance=.62;
@@ -6978,7 +7015,7 @@ function avatar(c,w,h,s,t,m,img){
  if(img.background){c.save();
  c.filter='grayscale(1)'+(camera.blur>.02?' blur('+camera.blur.toFixed(2)+'px)':'');
  c.globalAlpha=.74;picture(c,img.background,0,0,w,h,'rect',1.015);c.restore();}
- else{withSpectrumLevels(s,{},8,false,crowd=>{for(const p of avatarCrowdPlan){c.save();c.globalAlpha=.24+.10*crowd[p.i];person(c,w*p.x,h*.78,u/720*p.scale,t+p.i,'#15191c',false,crowd[p.i]);c.restore();}});}
+ else{withSpectrumLevels(s,{},8,false,crowd=>{for(const p of avatarCrowdPlan){c.save();c.globalAlpha=.24+.10*crowd[p.i];avatarSpectator(c,w*p.x,h*.78,u/720*p.scale,t,p.i,crowd[p.i]);c.restore();}});}
  rect(c,0,0,w,h,'#080b1038');
  const spectrum=avatarRenderWings(w,h,r,s,peak),pcm=avatarPcmSamples(s,spectrum[0].bars.length);
  // Thin white core remains across the screen; all active bands rise above
@@ -9078,7 +9115,7 @@ export function lakePersonArtPose(t){
  const p=lakePersonPose(t);
  // Seat stays fixed at the dock. The thighs remain fixed; upper torso moves
  // above the hip, and each shin rotates independently about its own knee.
- return {hip:p.hip,lean:p.lean,breath:p.breath,legs:p.legs.map((leg,i)=>({knee:[.235-i*.075,.105+i*.018],rotation:-leg.swing,scale:i===0?1:.94}))};
+ return {hip:p.hip,lean:p.lean,nod:p.nod,breath:p.breath,legs:p.legs.map((leg,i)=>({knee:[.235-i*.075,.105+i*.018],rotation:-leg.swing,scale:i===0?1:.94}))};
 }
 function lakePerson(c,l,t,photo){
  if(!photo||photo.width!==160||photo.height!==140){lakePersonFallback(c,l,t);return;}
@@ -9094,7 +9131,8 @@ function lakePerson(c,l,t,photo){
   const sx=0,sy=0,sw=101,sh=137,x=-.43,y=-.755,dw=.794,dh=.933,n=24;
   for(let i=0;i<n;i++){
    const f=i/n,g=(i+1)/n,upper=Math.pow(1-(f+g)*.5,2);
-   const shift=p.lean*upper,dy=p.breath*upper;
+   const hood=1-gestureEase((f-.23)/.26);
+   const shift=p.lean*upper+p.nod*.48*hood,dy=p.breath*upper+.009*hood*Math.sin(t*.87);
    c.drawImage(photo,sx,sy+f*sh,sw,(g-f)*sh,x+shift,y+f*dh+dy,dw,(g-f)*dh+.002);
   }
  }finally{c.restore();}
@@ -13900,8 +13938,8 @@ function hexPerformer(c,art,x,y,t){
  const cs=Math.cos(rock),sn=Math.sin(rock);
  c.save();c.translate(0,63+chest);c.rotate(rock);
  filmPart(c,art,1,-52,-100,104,130);
- c.translate(0,-88);c.rotate(.14*look-.54*rock+.045*Math.sin(t*2.13-.3));
- filmPart(c,art,0,-34,-66,68,84);c.restore();
+ c.translate(0,-91);c.rotate(.112*look-.47*rock+.036*Math.sin(t*2.13-.3));
+ filmPart(c,art,0,-36,-69,72,80);c.restore();
  filmPart(c,art,2,-117,56,234,58);
  for(const side of [-1,1]){
   // Solve from the two independently moving controls back to the shoulder.
@@ -13910,10 +13948,10 @@ function hexPerformer(c,art,x,y,t){
   const tx=side*(24+19*slide),ty=60+2*Math.sin(2*t+side);
   const arm=chromeDjReach(side,tx-sx,ty-sy,0,0,0,47,43);
   c.save();c.translate(sx,sy);c.rotate(-arm.upper);
-  filmSleeve(c,art,3,28,47,10);
-  c.translate(0,47);c.rotate(-arm.lower);
-  filmSleeve(c,art,4,19,43,7);
-  c.translate(0,43);c.rotate(-arm.hand+.13*side*Math.sin(2.56*t+side));
+  // Continuous jacket around the elbow, with the cuff aligned to the
+  // same wrist target as the two-link mixer solve.
+  clothArm(c,art,24,47,43,-arm.lower);
+  c.rotate(-arm.hand+.13*side*Math.sin(2.56*t+side));
   c.scale(side,1);filmPart(c,art,5,-9,-6,18,29);c.restore();
  }
  c.restore();
@@ -17579,11 +17617,6 @@ function clothArm(c,art,width,upper,lower,bend,depth=0,part=0){
  }
  c.translate(-L*Math.sin(bend),upper+L*Math.cos(bend));c.rotate(bend);
 }
-function filmSleeve(c,art,id,width,height,overlap){
- c.save();c.beginPath();
- c.roundRect(-width/2,-overlap,width,height+overlap*2,width*.43);c.clip();
- filmPart(c,art,id,-width/2,-overlap,width,height+overlap*2);c.restore();
-}
 const santaGraded=new WeakMap();
 function santaStageLight(c,art){
  if(santaGraded.has(art))return santaGraded.get(art);
@@ -17811,44 +17844,18 @@ export function mixerRig(t,pose){
 function mixerPortrait(c,art,t,glance,down){
  const yaw=.35*glance+.084*Math.sin(t*1.21),sn=Math.sin(yaw),cs=Math.cos(yaw);
  const edge=f=>188*(f-.5)*cs+36*sn*Math.sin(Math.PI*f);
- const bob=5*Math.cos(t*2.15);
+ const bob=4*Math.cos(t*2.15)+6*down;
  c.save();c.translate(0,bob);
  for(let j=0;j<24;j++){
   const f=j/24,x=edge(f);
   c.drawImage(art,3+474*f,3,474/24,474,x,-148,edge(f+1/24)-x+.48,232);
  }
- const shade=grad(c,0,-113,0,47,[[0,'#0c0714df'],[.49,'#160f22a6'],[1,'#12061828']]);
- c.fillStyle=shade;c.beginPath();c.ellipse(0,-38,64,88,0,0,TAU);c.fill();
- // A narrow reflection moves across the visor as the performer turns.
- const visor=grad(c,-58,-72,52,-14,[[0,'#030309'],[.46+.18*sn,'#191622'],[.59+.18*sn,'#302930'],[1,'#08080d']]);
- c.save();c.globalAlpha=.45;c.fillStyle=visor;c.beginPath();c.moveTo(-56,-69);
- c.quadraticCurveTo(2,-94,58,-66);c.quadraticCurveTo(59,7,23*sn,33);
- c.quadraticCurveTo(-52,22,-56,-69);c.fill();c.restore();
- const drift=6*Math.sin(2.17*t-.81)+4*Math.sin(1.23*t-.6)-8*glance;
- // Stagger the roots along the crown and split the fringe off centre.
- for(let i=67;i>=0;i--){
-  const side=i%2?1:-1,f=(i>>1)/33,noise=stageHash(i,9,89);
-  const root=sn*15+side*(4+f*21)-10,top=-132+f*7+noise*9;
-  const tip=side*(7+69*f)+sn*22+drift+7*Math.sin(t*2.24-i*.35)-7;
-  const y=-14+49*f+31*noise+12*down,wide=side*(12+63*f+noise*9);
-  const light=f>.89?(side>0?'#b28275':'#65799c'):(noise>.7?'#978692':'#473f4c');
-  const lock=grad(c,root,top,tip,y,[[0,'#17101c'],[.19+.12*noise+.045*sn,light],[.42,'#14111c'],[.75,'#07050d'],[1,'#241424']]);
-  c.fillStyle=lock;c.beginPath();c.moveTo(root,top);
-  const span=side*(6+10*noise);
-  c.bezierCurveTo(wide,-118,wide+drift,-52,tip,y);
-  c.bezierCurveTo(wide+drift-span,-49,wide-span,-116,root,top);c.fill();
- }
- // Headphones rest on the collar. Their cups follow the neck only partly.
- c.save();c.translate(-10*glance,61-.65*bob);c.rotate(-.062*glance);
- c.lineCap='round';
+ // The new portrait already wears headphones. Keep the light on the
+ // outer cups and leave the unobscured face clear of the old visor.
  for(const side of [-1,1]){
-  c.save();c.translate(side*66,side*sn*14);c.rotate(side*.33);
-  const metal=grad(c,-23,0,23,0,[[0,'#040409'],[.16,'#46414a'],[.29,'#15151b'],[.61,'#050509'],[.85,'#595463'],[1,'#06050a']]);
-  c.fillStyle=metal;c.beginPath();c.ellipse(0,0,23,36,0,0,TAU);c.fill();
-  c.strokeStyle=side<0?'#95c1ecaf':'#ffc1a4a8';c.lineWidth=2.3;
-  c.beginPath();c.ellipse(0,0,19,32,0,3.35,5.65);c.stroke();c.restore();
+  nightDriveGlow(c,edge(.5+side*.436),-42+down*4,14,38,
+   side<0?'76,199,255':'250,81,154',.21+.12*side*sn);
  }
- c.restore();
  c.restore();
 }
 function filmDj(c,w,h,t,s,art){
@@ -17932,7 +17939,7 @@ function filmDj(c,w,h,t,s,art){
    c.restore();
   }
  }
- c.save();body();arms(false);filmPart(c,art,1,-183,142,366,428);
+ c.save();body();arms(false);filmPart(c,art,1,-159,155,318,415);
  // Short specular creases converge on the loaded shoulder.
  for(const side of [-1,1]){
   const load=(side<0?rig.left:rig.right).release;
@@ -17953,7 +17960,7 @@ function filmDj(c,w,h,t,s,art){
  const glance=holdGesture(t%9.4,1.48,.66,.7,.81)-holdGesture(t%9.4,5.71,.47,.37,.64);
  const nod=.5+.5*Math.sin(2.42*t-.35);
  const glanceDown=holdGesture(t%7.6,1.74,.42,.43,.63)+holdGesture(t%7.6,4.09,.44,.39,.54);
- c.translate(13*glance+16*turn,152+12*nod+6*Math.abs(glance)+10*glanceDown);
+ c.translate(10*glance+12*turn,124+9*nod+4*Math.abs(glance)+6*glanceDown);
  c.rotate(.095*glance+.061*Math.sin(t*1.23)-.42*angle);
  mixerPortrait(c,art,t,glance,glanceDown);c.restore();
  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
@@ -18187,11 +18194,11 @@ function filmWinter(c,w,h,t,s,m,art){
  c.save();c.translate(cx+sw*lean,h*.951+sw*.007*Math.sin(t*1.51));
  c.rotate(lean*.46);
  c.drawImage(art,585,544+596*.49,595,596*.51,-sw*.5,sw*(-.54+.78*.49),sw,sw*.78*.51);
- c.translate(0,-sw*.142);c.rotate(.109*look+.04*Math.sin(t*1.18+.56));
+ c.translate(0,-sw*.142);c.rotate(.083*look-.026*follow+.029*Math.sin(t*1.18+.56));
  c.translate(sw*.021*look,sw*(.142+.021*nod));
  // The back of the hat turns around a rounded skull. Leave the collar
  // attached and allow the loose pompom to catch up after each turn.
- const yaw=.37*look,drag=.034*(follow-look);
+ const yaw=.37*look,drag=.038*(follow-look)+.012*Math.sin(1.82*t-1.16);
  const project=f=>(f-.5)*Math.cos(yaw)+.183*Math.sin(yaw)*Math.sin(Math.PI*f)+drag*gestureEase((f-.61)/.3);
  for(let i=0;i<28;i++){
   const f=i/28,x=project(f);

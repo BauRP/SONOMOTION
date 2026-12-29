@@ -274,11 +274,23 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   return parts;
  }
  const a=capture(0),b=capture(1.45);
- assert.equal(a.length,9);
- assert.equal(new Set(a.map(p=>p.slice(2,4).join())).size,6);
+ // Two continuous sleeves, each sampled in 32 or more sections.
+ const sleeves=parts=>parts.filter(p=>p[2]<480&&p[3]>=483);
+ const hands=parts=>parts.filter(p=>p[2]===963&&p[3]===483);
+ for(const frame of [a,b]){
+  assert.equal(hands(frame).length,2);
+  assert(sleeves(frame).length>=64);
+  assert.equal(frame.length,sleeves(frame).length+5);
+  assert.equal(sleeves(frame).filter(p=>p[3]===483).length,2);
+  assert(frame.every(p=>p.slice(4).every(Number.isFinite)));
+ }
  assert.deepEqual(a,capture(0));
  assert.deepEqual(a[2],b[2],'mixer must stay anchored');
- for(const i of [0,1,3,4,5,6,7,8])assert.notDeepEqual(a[i],b[i]);
+ for(const i of [0,1]){
+  assert.notDeepEqual(a[i],b[i]);
+  assert.notDeepEqual(hands(a)[i],hands(b)[i]);
+  assert.notDeepEqual(sleeves(a).filter(p=>p[3]===483)[i],sleeves(b).filter(p=>p[3]===483)[i]);
+ }
  assert.deepEqual(capture(1,true).map(p=>p.slice(0,2)),[[false,4]]);
  console.log('Neon Hex: articulated DJ, stationary mixer and custom cover PASS');
 }
@@ -676,4 +688,23 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   assert(full.equals(frame(1.83,playbackRenderOptions(false,true,2))),scene+' snapshot quality changed');
  }
  console.log('Seven adaptive scenes: seek, pause and export isolation PASS');
+}
+
+{
+ const {avatarSpectatorPose}=await import('../web/engine.js');
+ const span=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ for(let id=0;id<8;id++){
+  const start=avatarSpectatorPose(0,id);
+  for(let j=0;j<720;j++){
+   const pose=avatarSpectatorPose(j/60,id,(j%60)/59);
+   assert.equal(pose.limbs.length,2);
+   for(const [i,{hip,knee,ankle,shoulder,elbow,hand}] of pose.limbs.entries()){
+    assert.deepEqual(ankle,start.limbs[i].ankle);
+    for(const [a,b,n] of [[hip,knee,38],[knee,ankle,37],[shoulder,elbow,24],[elbow,hand,23]])
+     assert(Math.abs(span(a,b)-n)<1e-8);
+   }
+  }
+  assert.deepEqual(avatarSpectatorPose(0,id),start);
+ }
+ console.log('Avatar crowd: 5760 poses, ankles and arm/leg lengths PASS');
 }

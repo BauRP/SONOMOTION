@@ -738,7 +738,7 @@ function portraitLook(t,period){
 }
 function silkOptics(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),art=A('silk-optics');
- const maxW=narrow?w*1.74:w*1.09,maxH=narrow?h*.89:h*1.34,[pw,ph]=fit(P,maxW,maxH),px=w*(narrow?.245:.527),py=h*(narrow?.505:.552);
+ const maxW=narrow?w*1.26:w*.94,maxH=narrow?h*.89:h*1.34,[pw,ph]=fit(P,maxW,maxH),px=Math.min(w*.52,w*.95-pw*.49),py=h*(narrow?.505:.552);
  const breath=Math.sin(1.43*t-.4),incline=portraitLook(t,11.7);
  const settle=portraitLook(t-.38,11.7);
  const dx=u*(wind(t*.51,2)*.012+.015*settle),dy=u*(wind(t*.48,7)*.009-.005*breath+.007*settle*settle);
@@ -773,15 +773,19 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
  fibres(false);
  // Two silk forms remain behind the portrait and billow along their lengths.
  const float=(name,x,y,ww,hh,i,alpha)=>flexible(c,A(name),x+Math.sin(t*.46+i*2.3)*u*.025,y+Math.sin(t*.61+i)*u*.022,ww,hh,t*.77,u*(.029),i,alpha);
- float('ribbon',px-pw*.30,py-ph*.22,w*(narrow?1.18:.9),u*.72,0,.96);
- float('ribbon2',px-pw*.26,py+ph*.21,w*(narrow?1.22:.72),u*.56,1,.96);
+ float('ribbon',w*.25,py-ph*.22,w*(narrow?1.18:.9),u*.72,0,.96);
+ float('ribbon2',w*.31,py+ph*.21,w*(narrow?1.22:.72),u*.56,1,.96);
  // Gentle head/neck sway is tied to the shoulder anchor, not an unrelated
  // rotation around the screen. Profile eyes stay serenely closed as authored.
  if(P){
   c.save();c.translate(px+dx,py+dy+ph*.36);c.rotate(angle);c.translate(-pw/2,-ph*.86);
   // Only the loose hair side bends; the face and ear are kept geometrically
   // intact. Shared-edge affine slices follow the same continuous curve.
-  const [iw,ih]=dims(P),N=20,off=f=>u*.022*(1-smooth(.06,.58,f))*Math.sin(t*1.05+f*5.4);
+  const [iw,ih]=dims(P),N=28,off=f=>{
+   const free=1-smooth(.32,.708,f),delay=.82*free;
+   const drag=portraitLook(t-delay,11.7)-incline;
+   return u*free*(.024*Math.sin(t*1.05+f*5.4)+.033*drag+.006*Math.sin(t*2.1+f*8));
+  };
   for(let i=0;i<N;i++){const f=i/N,x=pw*f,dw=pw/N,y=off(f),dy=off((i+1)/N),sx=iw*f;
    c.save();c.transform(1,(dy-y)/dw,0,1,0,y-(dy-y)/dw*x);c.drawImage(P,sx,0,Math.min(iw-sx,iw/N+.24),ih,x,0,dw+.30,ph);c.restore();
   }c.restore();
@@ -884,8 +888,8 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
    c.drawImage(B,iw*sx[i],ih*sy[j],iw*(sx[i+1]-sx[i]),ih*(sy[j+1]-sy[j]),
     xx[i],yy[j],xx[i+1]-xx[i]+.5,yy[j+1]-yy[j]+.5);
  }else backdrop(c,B,w,h,'#c9c8c6','#e6e1d9',narrow?.32:.09,.50);
- const ground=h*(narrow?.944:.902),px=w*(narrow?.275:.303),phLimit=narrow?u*1.31:h*.708,[pw,ph]=fit(P,w*(narrow?.66:.46),phLimit);
- const x0=w*(narrow?.43:.392),x1=w*.996,base=h*(narrow?.671:.667);
+ const ground=h*(narrow?.944:.902),px=w*(narrow?.183:.26),phLimit=narrow?u*1.31:h*.708,[pw,ph]=fit(P,w*(narrow?.66:.46),phLimit);
+ const x0=w*(narrow?.53:.475),x1=w*.996,base=h*(narrow?.671:.667);
  // Each stamp's pigment texture, bristles, local angle, and amplitude vary.
  // The mirrored strokes are asymmetric and attached to the same ink baseline.
  if(wave){
@@ -932,11 +936,11 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
   billow(c,A('cloak'),attachX-pw*.276,attachY+ph*.161,pw*.71,ph*.405,t*.71,ph*.132,0,.99);
   billow(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.105,2,.96);
   // A fixed lower leg, weight transfer through the hips and a rigid hat.
-  const [iw,ih]=dims(P),N=14;
+  const [iw,ih]=dims(P),N=24;
   const shift=f=>ph*.023*(survey-.47*transfer)*(1-smooth(.13,.30,f))+
-    ph*.012*portraitLook(t-.72,12.6)*(smooth(.27,.53,f)-smooth(.53,.84,f))+
-    shoulder*(1-smooth(.24,.82,f))+
-    ph*.009*wind(t*.81,6)*(1-smooth(.55,.87,f));
+    ph*.007*portraitLook(t-.72,12.6)*(smooth(.22,.31,f)-smooth(.31,.46,f))+
+    shoulder*(1-smooth(.22,.46,f))+
+    ph*.009*wind(t*.81,6)*(1-smooth(.26,.46,f));
   for(let j=0;j<N;j++){
    const f=j/N,dx=shift(f),dy=ph/N;
    c.save();c.transform(1,0,(shift((j+1)/N)-dx)/dy,1,px-pw/2+dx,ground-ph+ph*f);
@@ -981,7 +985,7 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
 }
 // Layered anime portrait with separately anchored horizontal hair deformation.
 export const VIOLET_OPTIC_REGIONS=Object.freeze({rays:[[115,10,143,337],[425,11,152,336],[733,7,165,341],[1044,7,161,340],[1368,6,166,341],[95,357,163,349],[436,361,122,345],[724,368,175,338],[1057,370,143,336],[1375,365,145,341]],trails:[[17,807,306,92],[340,790,302,112],[661,788,302,106],[981,791,304,103],[1310,782,297,112]]});
-export const VIOLET_FACE=Object.freeze({ear:[.504,.34,.086],eye:[.329,.268,.045,.025]});
+export const VIOLET_FACE=Object.freeze({ear:[.537,.35,.087],eye:[.363,.286,.045,.025]});
 function trailingHair(c,a,x,y,maxW,maxH,t,amp,i){
  if(!a||maxW<=0||maxH<=0)return;
  const [w,h]=fit(a,maxW,maxH),[iw,ih]=dims(a),N=16;
@@ -1023,7 +1027,7 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  }
  c.fillStyle='#02031e54';c.fillRect(0,0,w,h);
  const compact=w/h<1.35,[pw,ph]=fit(P,w*(narrow?2.0:compact?1.38:.819),h*(compact?.93:1.08)),x=w*(narrow?.56:.563),y=compact?h*1.01-ph/2:h*.527,tx=x-pw/2,ty=y-ph/2,ang=wind(t*.64,4)*.017+.036*portraitLook(t,9.7);
- const neckX=tx+pw*.48,neckY=ty+ph*.68;
+ const neckX=tx+pw*.46,neckY=ty+ph*.58;
  const balance=portraitLook(t-.33,9.7),inhale=Math.sin(t*1.57+.32*Math.sin(t*.42));
  c.save();c.translate(u*.019*balance,u*(.006*balance*balance-.008*inhale));
  c.translate(neckX,neckY);c.rotate(ang+.031*portraitLook(t+.11,9.7)-.018*balance);c.translate(-neckX,-neckY);
@@ -1062,7 +1066,7 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   // Catchlight and the warm edge of the cheek use the head transform.
   // Fade the reflection under the moving upper lid before it reaches the iris.
   const open=1-smooth(.06,.63,b),light=.32+.37*mid+.21*high;
-  const px=tx+pw*.326,py=ty+ph*.272;
+  const px=tx+pw*VIOLET_FACE.eye[0],py=ty+ph*VIOLET_FACE.eye[1];
   c.save();c.globalCompositeOperation='screen';
   glow(c,px,py,ph*.016,'#aa76ff',light*open);
   glow(c,px-ph*.004,py-ph*.005,ph*.0045,'#edddff',.89*open);

@@ -810,6 +810,9 @@ export function createExpansionRenderers({styledCaption}={}){
    return {lean:.015*wind(at,3)+.024*brace,tilt:.072*wind(at,5)+.021*wind(at*2,9)-.062*brace};
   };
   const {lean,tilt}=umbrellaAt(t);
+  // The hinge is the glove on the new walker. Use the same transform for
+  // the tip and each drop at release time, including the gust at that time.
+  const gripX=x+width*.369,gripY=ground-height*.817,shaft=.227*height;
   const canopyW=height*.79,canopyH=canopyW*.416;
   const rain=(start,end)=>{
    for(let i=start;i<end;i++){
@@ -836,7 +839,7 @@ export function createExpansionRenderers({styledCaption}={}){
    const balance=movement(t%13,1,1.4,1.7,1.9)-movement(t%13,6.8,1.6,2.1,1.4);
    const shift=f=>offset*(1-smooth(.375,.84,f))
      +height*.014*balance*(smooth(.38,.58,f)-smooth(.58,.85,f))
-     +height*.016*wind(t*.82,4)*(1-smooth(.10,.24,f));
+     +height*.012*wind(t*.82,4)*(1-smooth(.08,.16,f));
    const drawWalker=reflection=>{
     c.save();c.translate(x,ground);
     if(reflection)c.scale(1,-.54);
@@ -852,19 +855,19 @@ export function createExpansionRenderers({styledCaption}={}){
    };
    drawWalker(true);drawWalker(false);
   }
-  c.save();c.translate(x+width*.301+offset,ground-height*.628);c.rotate(tilt);
+  c.save();c.translate(gripX+offset,gripY);c.rotate(tilt);
   c.strokeStyle='#12131a';c.lineWidth=u*.004;c.beginPath();c.moveTo(0,0);
-  c.lineTo(width*.093,-height*.356);c.stroke();
-  D('atlas',1,width*.093,-height*.356,canopyW,canopyH,0,1,.65,.695,false,true);
+  c.lineTo(0,-shaft);c.stroke();
+  D('atlas',1,0,-shaft,canopyW,canopyH,0,1,.65,.695,false,true);
   // Beads separate from alternating ribs, inherit the canopy tilt at
   // release, and continue independently when the wind changes direction.
   c.restore();
   for(let j=0;j<26;j++){
    const f=frac(t*(1.81+.83*seed(j+8))+seed(j+22)),age=f/(1.81+.83*seed(j+8)),at=t-age;
    const {lean:pastLean,tilt:a}=umbrellaAt(at);
-   const dx=width*.093+canopyW*(j%2?.301:-.563),dy=-height*.356+canopyH*.093;
-   const px=x+width*.301+height*pastLean+dx*Math.cos(a)-dy*Math.sin(a);
-   const py=ground-height*.628+dx*Math.sin(a)+dy*Math.cos(a);
+   const dx=canopyW*(j%2?.301:-.563),dy=-shaft+canopyH*.093;
+   const px=gripX+height*pastLean+dx*Math.cos(a)-dy*Math.sin(a);
+   const py=gripY+dx*Math.sin(a)+dy*Math.cos(a);
    const drop=u*age*age*1.29;
    ellipse(c,px+drop*windX,py+drop,u*.0015,u*(.002+.006*f),'#dfe9fa',.74*(1-f));
   }
