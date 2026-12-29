@@ -337,6 +337,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  const {plumePose}=await import('../web/expansion_scenes.js');
  const phases=new Set();
  for(let k=0;k<3;k++)for(let j=0;j<10;j++){
+  assert.equal(plumePose(0,k,j).age,0,'Pre-aged smoke at startup');
   const a=plumePose(3,k,j),b=plumePose(3.6,k,j);
   assert.deepEqual(a,plumePose(3,k,j));
   assert(a.age>=0&&a.age<1&&a.strength>.8);
@@ -460,7 +461,9 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  const {danceArm}=await import('../web/expansion_scenes.js');
  for(const side of [-1,1])for(let j=0;j<=100;j++){
   const beat=2.85+1.85*j/100+(side>0?6:0);
-  const root=[side*.272+.089*Math.cos(Math.PI*beat),-.413+.039*Math.sin(2*Math.PI*beat-.5)];
+  const phase=Math.PI*beat,roll=.064*Math.cos(phase-.56)+.027*Math.sin(phase*.5);
+  const root=[.089*Math.cos(phase)+side*.255*Math.cos(roll)+.55*Math.sin(roll),
+   .039*Math.sin(2*phase-.5)-.55*Math.cos(roll)+side*.255*Math.sin(roll)];
   const [, ,hand]=danceArm('live',beat,side,root);
   const u=j/100;
   const target=[side*(.45+.046*(side>0?-1:1)*(2*u*u*(3-2*u)-1)),-.125,.49];
@@ -658,7 +661,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    try{
     signal.choreographyTime=2.47;frame(.33,{});
     for(const side of [-1,1]){
-     const x=640+stepPose(2.47,side).sole[0]*720*.336;
+     const x=640+stepPose(2.47,side).sole[0]*720*.304;
      assert(centres.some(v=>Math.abs(v-x)<1e-5),'Detached dance floor light');
     }
    }finally{delete signal.choreographyTime;ctx.createRadialGradient=original;}

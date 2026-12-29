@@ -9,11 +9,11 @@ export async function loadCyanCrowdArt(base,preset){
   ['cyan-crowd-art.webp','fd740661cffbd5e2403244ed17b6a6a99a686b012932325a71d1d2887822c291',1280,1140],
   ['cyan-crowd-people.webp','e6b908ee23b1afb2546eea4b4d154d3bbb8285a6b0d4ab371c53901b5c95dfad',800,640],
   ['cyan-crowd-detail.webp','b5267fc0bc9b9e1b33f74353bb473ccae094e39375928b75a1aacbd13a69ba8d',768,512],
-  ['live-dj.webp','203d7c4423fcd2c57e8c699e2b5f784836dd66906965fad70b8ef2cc84e451ed',413,520],
-  ['live-arm.webp','f10571de5e8abee4560a16102663851f530c1944c031ab6ae1c246dded1b94df',128,511],
+  ['live-dj.webp','15d5ac8b7011d3c3c555c540fe15f5c2494a3d4e0ba32c0e85bfaf43100e5efa',356,780],
+  ['live-arm.webp','308faef489cbf8547391765c53de99068328684cec966df9e8023825d339ee46',199,680],
   ['live-palm.webp','e7c297a0a875964096e307e746a093082234f4cd15f356c9c7660ac52001ae7c',158,511],
   ['live-fist.webp','51ab7ee2f3d00b4330d66d35ff75d986c56b703ba8fdef2816526a4a95e4262d',134,511],
-  ['live-fans.webp','7168901d8a80d01494446a5cc3255c9b41f046dd372f89d9373dec53ba79395c',1774,887]
+  ['live-fans.webp','1dbb572a6043ca7e70eb7599199c3869f6ba8538a730b7b02c23e290e8b79c07',1774,887]
  ]){
   const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision));
   assert(res.ok);assert.equal(res.headers.get('content-type'),'image/webp');

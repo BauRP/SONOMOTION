@@ -1,3 +1,4 @@
+import {Vector3,Quaternion,Matrix4} from './three.core.min.js';
 // Original collection 62–81. Independently addressed illustrated sprite cells,
 // pure absolute-time motion and shared deterministic preview/export rendering.
 import {TILE_BOUNDS} from './expansion_tiles.js';
@@ -450,7 +451,7 @@ export function createExpansionRenderers({styledCaption}={}){
    }
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
-  if(A('figure'))coatActor(c,A,cx,h+u*.118,Math.min(w*.59,u*.663),t,false,s.adaptiveTier);
+  if(A('figure'))coatActor(c,A,cx,h+u*.118,Math.min(w*.76,h*.663),t,false,s.adaptiveTier);
   else D('coat',0,cx,h,u*.407,h-base,0,1,.5,1);
   c.restore();break;}
  case 'sakuraNight':{
@@ -1107,13 +1108,13 @@ export function createExpansionRenderers({styledCaption}={}){
    const idx=k*10+j,lv=event.strength;
    const cycle=event.cycle,f=event.age,key=idx+71*cycle;
    const axis=[.28,4.41,2.87][k],angle=axis+(seed(key+6)-.5)*[1.25,2.05,2.38][k];
-   const alpha=smooth(0,.041,f)*(1-smooth(.72,1,f))*(.07+.93*Math.sqrt(lv));
+   const alpha=smooth(0,.15,f)*(1-smooth(.72,1,f))*(.07+.93*Math.sqrt(lv));
    const dir=angle+.29*Math.sin(f*5+key)*f;
-   const distance=r*(1-(1-f)**2.31)*(.98+.19*seed(key+8)+.14*lv);
+   const distance=r*(1-(1-f)**1.84)*(.98+.19*seed(key+8)+.14*lv);
    const px=x+distance*Math.cos(dir),py=y+distance*(k===0?.636:.86)*Math.sin(dir)-r*.17*f*f;
    // Rapid initial expansion slows as the plume mixes into the air.
    const growth=1-(1-f)**1.82;
-   const size=r*(.032+(1.09+.54*seed(idx+81))*growth)*(k===2?1.13:1);
+   const size=r*(.006+(1.09+.54*seed(idx+81))*growth)*(k===2?1.13:1);
    // Self-shadow the side facing away from the luminous rim. Let the
    // moving density cross the ring before it catches the strongest light.
    const contact=Math.exp(-(((Math.hypot(px-x,py-y)-r)/(size*.48))**2));
@@ -2368,6 +2369,13 @@ export function danceArm(kind,beat,side,p){
  let bend=dj?.39+.22*Math.cos(phase):phrase(armKeys[kind],f-.16,1);
  let yaw=.14+.18*Math.sin(phase-.34+side*.51);
  let swivel=.36+.23*Math.sin(phase*.5+side*.81);
+ // Opening the ribs leads the reach. Let the forearm follow in depth,
+ // with a compact second phrase after the high sweep.
+ if(girl){
+  const sweep=Math.sin(PI*f/4-.65);
+  yaw+=.29*sweep+.085*Math.cos(PI*f/2);
+  swivel+=.23*Math.sin(PI*(f-.18)/4)+.38*smooth(.9,1.5,bend);
+ }
  // Keep the cuffs clear of the bottom of the stage on each downbeat.
  if(kind==='santa'){
   a+=.14;bend+=.19+.52*(1-smooth(.65,1.46,bend));
@@ -2475,12 +2483,19 @@ function acquireMesh(tex){
  const mesh=Array.from({length:count},(_,i)=>storage.subarray(i*6,i*6+6));
  return {tex,mesh,storage};
 }
+// Interpolate the orientation of a whole ring. Mixing its axes separately
+// pinches bent elbows and knees as the two normals cancel each other.
+function ringRotation([nx,ny,zx,zy,zz]){
+ const x=new Vector3(nx,ny,0),z=new Vector3(zx,zy,zz);
+ return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x,z.clone().cross(x),z));
+}
 function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
  const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
  let cursor=0;
  const pivot=distal?.pivot??d,cut=distal?.cut??1;
  const last=distal&&boneBasis(pivot,distal.tip);
  const u=boneBasis(a,b),v=boneBasis(b,pivot),ext=cap/(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1);
+ const start=ringRotation(u),finish=ringRotation(v),rotation=new Quaternion(),normal=new Vector3(),front=new Vector3();
  for(let i=0;i<=rows;i++){
   const f=i/rows,[mid,r,y]=tex.profile[i],mix=smooth(joint-.105,joint+.105,f);
   const upper=f/joint*(1+ext)-ext,lower=(f-joint)/(cut-joint);
@@ -2489,6 +2504,13 @@ function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
   let z0=a[2]*wa+b[2]*wb+pivot[2]*wc;
   let nx=lerp(u[0],v[0],mix),ny=lerp(u[1],v[1],mix);
   let zx=lerp(u[2],v[2],mix),zy=lerp(u[3],v[3],mix),zz=lerp(u[4],v[4],mix);
+  let nz=0;
+  if(mix>0&&mix<1){
+   rotation.slerpQuaternions(start,finish,mix);
+   normal.set(1,0,0).applyQuaternion(rotation);
+   front.set(0,0,1).applyQuaternion(rotation);
+   nx=normal.x;ny=normal.y;nz=normal.z;zx=front.x;zy=front.y;zz=front.z;
+  }
   if(distal&&f>cut-.045){
    const blend=smooth(cut-.045,cut+.045,f),q=(f-cut)/(1-cut),tip=distal.tip;
    x0=lerp(x0,lerp(pivot[0],tip[0],q),blend);
@@ -2501,29 +2523,31 @@ function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
   // Taper depth at the rounded ends. A full cylinder at the tips
   // exposes a thin back-facing halo when a glove points at the viewer.
   const taper=.08+.92*smooth(0,.11,f)*(1-smooth(.85,.995,f));
-  const radius=r*width/tex.w,offset=(mid/tex.w-.5)*width*(flip?-1:1);
+  const radius=r*width/tex.w,offset=distal?0:(mid/tex.w-.5)*width*(flip?-1:1);
   for(const [sn,cs] of ringDirections){
    const h=offset+sn*radius,z=cs*radius*.87*taper;
    const vertex=part.mesh[cursor++];
-   vertex[0]=x0+nx*h+zx*z;vertex[1]=y0+ny*h+zy*z;vertex[2]=z0+zz*z;
+   vertex[0]=x0+nx*h+zx*z;vertex[1]=y0+ny*h+zy*z;vertex[2]=z0+nz*h+zz*z;
    vertex[3]=mid+Math.max(0,r-3.25)*sn*(flip?-1:1);vertex[4]=y;vertex[5]=.92+.085*cs-.048*sn;
   }
  }
  return part;
 }
-function torsoVolume(c,im,x,y,width,roll,nod,neck,yaw){
+function torsoVolume(c,im,x,y,width,roll,nod,neck,yaw,height=1,lifts=null){
  const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
- const px=x-(neck-1)*Math.sin(roll),py=y+(neck-1)*Math.cos(roll);
+ const px=x-height*(neck-1)*Math.sin(roll),py=y+height*(neck-1)*Math.cos(roll);
  let cursor=0;
  for(let i=0;i<=rows;i++){
   const [mid,r,ty]=tex.profile[i],f=i/rows;
   const head=1-smooth(neck-.074,neck+.074,f),angle=roll+head*nod;
   const turn=yaw*(head*1.35-.35),co=Math.cos(turn),si=Math.sin(turn);
   const ca=Math.cos(angle),sa=Math.sin(angle);
-  const radius=width*r/tex.w,center=width*(mid/tex.w-.5);
+  const radius=width*r/tex.w*(1-(lifts&&width>.7?.22*head:0)),center=width*(mid/tex.w-.5);
   for(const [sn,cs] of ringDirections){
    const ax=sn*radius,az=radius*cs*(.65+.24*head);
-   const dx=center+ax*co+az*si,dy=f-neck;
+   const dx=center+ax*co+az*si;
+   const clavicle=lifts?smooth(.28,.38,f)*(1-smooth(.41,.58,f))*Math.abs(sn)*lifts[sn<0?0:1]:0;
+   const dy=(f-neck)*height-clavicle;
    const vertex=part.mesh[cursor++];
    vertex[0]=px+dx*ca-dy*sa;vertex[1]=py+dx*sa+dy*ca;
    vertex[2]=az*co-ax*si+.045;vertex[3]=mid+r*sn;vertex[4]=ty;vertex[5]=1-.15*si*sn;
@@ -2730,7 +2754,7 @@ export function danceActor(c,images,t,x,y,size,kind,tier=0){
   for(const side of [-1,1]){
    const {hip,knee,heel,sole,shift}=stepPose(t,side);
    hipX=shift;hipY=hip[1]-.019*side*Math.cos(phase)+.092;
-   if(volume)parts.push(limbVolume(c,images['dance-leg.webp'],hip,knee,sole,.227,side<0,.437,0,-.07,{cut:.835,pivot:heel,tip:sole}));
+   if(volume)parts.push(limbVolume(c,images['dance-leg.webp'],hip,knee,sole,.315,side<0,.375,.038,-.07,{cut:.767,pivot:heel,tip:sole}));
    else skinBone(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123],.227,side<0,.437);
   }
  }
@@ -2743,20 +2767,22 @@ export function danceActor(c,images,t,x,y,size,kind,tier=0){
   hipX+=.046*Math.sin(phase*.5-.55);
   hipY+=.022*Math.cos(phase-.35);
  }
- const shoulderY=girl?.512:dj?.413:.411,shoulderX=girl?.221:dj?.272:.302;
+ const shoulderY=girl?.654:dj?.55:.539,shoulderX=girl?.221:dj?.255:.296;
+ const lifts=[];
  const arm=side=>{
   const [p,elbow,end]=danceArm(kind,beat,side,[
    hipX+side*shoulderX*Math.cos(roll)+shoulderY*Math.sin(roll),
    hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)]);
-  const width=girl?.17:dj?.205:.272,cap=girl?.066:dj?.084:.107;
+  lifts.push(hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)-p[1]);
+  const width=girl?.222:dj?.276:.327,cap=girl?.071:dj?.089:.106;
   if(volume)parts.push(limbVolume(c,armArt,p,elbow,end,width,side<0,.44,cap,kind==='santa'?-.025:-.085,
    wristPose(kind,beat,side,elbow,end)));
   else skinBone(c,armArt,p,elbow,end,width,side<0,.44,4,cap);
  };
  arm(-1);arm(1);
- const width=girl?.613:dj?.79:.86,nod=(girl?.074:dj?.087:.104)*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9)-roll*.36,neck=girl?.373:dj?.42:.417;
+ const width=girl?.566:dj?.615:.735,nod=(girl?.074:dj?.087:.104)*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9)-roll*.36,neck=girl?.307:dj?.312:.357;
  if(volume){
-  parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,.165*Math.sin(.54*phase-.5)));
+  parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,.165*Math.sin(.54*phase-.5),girl?1.125:1,lifts));
   drawVolumes(c,parts,scale,kind,stamp);
  }else chest(c,body,hipX,hipY,1,width,roll,nod,neck);
  c.restore();
@@ -2767,10 +2793,10 @@ const fanShoulders=[.387,.358,.392,.374,.38,.357,.365,.37];
 const fanOrder=[0,3,2,5,4,1,6,7,0, 7,1,4,6,2,3,5, 3,0,5,1];
 const patrons=fanOrder.map((sprite,i)=>{
  const row=i<9?0:i<16?1:2,slot=i-[0,9,16][row];
- const count=[9,7,4][row],z=[164,226,335][row]*(.92+.16*seed(i+115));
+ const count=[9,7,4][row],z=[132,176,239][row]*(.92+.16*seed(i+115));
  return {row,sprite,z,phase:i*2.399,rate:2.36+1.43*seed(i+28),
   x:1078*(slot+.5)/count+z*.072*(seed(90+i)-.5),
-  y:[486,590,710][row]+z*.078*(seed(40+i)-.5),
+  y:[477,556,648][row]+z*.078*(seed(40+i)-.5),
   left:{length:.94+.11*seed(234+i),phase:seed(652+i)*TAU},
   right:{length:.94+.11*seed(124+i),phase:seed(92+i)*TAU}};
 });
@@ -2794,7 +2820,7 @@ export function spectatorArm(i,side,t){
  // comes back toward the centre. Forward reach reduces projected length.
  const bend=.27+.69*(1-lift)+.41*beat;
  const depth=.21+.24*Math.cos(p*.31),plane=.34+.17*Math.sin(.68*p);
- const shoulder=[side*fanShoulders[sprite],-.14-.044*lift,0];
+ const shoulder=[side*fanShoulders[sprite],-.115-.032*lift,0];
  const elbow=chain(shoulder,.397*arm.length,side,up,depth);
  const fore=up+bend*Math.cos(plane);
  const wrist=chain(elbow,.333*arm.length,side,fore,depth+bend*Math.sin(plane));
@@ -2804,22 +2830,34 @@ export function spectatorArm(i,side,t){
  return {shoulder,elbow,wrist,tip};
 }
 function fanLimb(c,im,side,pose,palm){
- const {shoulder,elbow,wrist,tip}=pose,width=palm?.245:.209;
- const draw=(start,end,from,to,overlap)=>{
-  const dx=end[0]-start[0],dy=end[1]-start[1],length=Math.hypot(dx,dy);
-  c.save();c.translate(start[0],start[1]);c.rotate(Math.atan2(-dx,dy));
-  if(side<0)c.scale(-1,1);
-  c.drawImage(im,0,im.height*from,im.width,im.height*(to-from),-width*.5,-overlap,width,length+overlap+.016);
-  c.restore();
+ const {shoulder,elbow,wrist,tip}=pose;
+ // A single tapered outline around a quadratic elbow. Two overlapping
+ // rectangles produced a second rim across each bent arm.
+ const normal=(a,b)=>{
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+  return [-dy/len,dx/len];
  };
- const cut=palm?.705:.738;
- draw(shoulder,elbow,0,.445,.069);
- draw(elbow,wrist,.386,cut+.025,.044);
- draw(wrist,tip,cut-.024,1,.023);
+ const u=normal(shoulder,elbow),v=normal(elbow,wrist);
+ const point=(a,n,d)=>[a[0]+d*n[0],a[1]+d*n[1]];
+ const edge=(sign,a,b,n,m,r1,r2)=>{
+  const first=point(a,n,r1*sign),last=point(b,m,r2*sign);
+  const pre=point(elbow,n,.045*sign),post=point(elbow,m,.045*sign);
+  c.lineTo(...first);
+  c.lineTo(lerp(first[0],pre[0],.8),lerp(first[1],pre[1],.8));
+  c.quadraticCurveTo((pre[0]+post[0])/2,(pre[1]+post[1])/2,lerp(last[0],post[0],.8),lerp(last[1],post[1],.8));
+  c.lineTo(...last);
+ };
+ c.save();c.beginPath();c.moveTo(...point(shoulder,u,.067));
+ edge(1,shoulder,wrist,u,v,.067,.03);edge(-1,wrist,shoulder,v,u,.03,.067);
+ c.closePath();c.fillStyle='#232931';c.fill();c.strokeStyle='#a4bdc588';c.lineWidth=.007;c.stroke();
+ const dx=tip[0]-wrist[0],dy=tip[1]-wrist[1],cut=palm?.705:.738,width=palm?.185:.158;
+ c.translate(wrist[0],wrist[1]);c.rotate(Math.atan2(-dx,dy));if(side<0)c.scale(-1,1);
+ c.drawImage(im,0,im.height*cut,im.width,im.height*(1-cut),-width*.5,-.019,width,Math.hypot(dx,dy)+.019);
+ c.restore();
 }
 function fanBack(c,fans,j,nod){
  const sx=Math.round(j%4*443.5)+2,sy=j<4?0:447;
- const neck=j===3||j===1?.54:.574;
+ const neck=j===3||j===1?.63:.654;
  // Ease through the nape to keep long hair attached to the jacket.
  const band=(a,b,angle)=>{
   c.save();c.translate(0,neck-1);c.rotate(angle);
@@ -2871,15 +2909,15 @@ export function coatArm(t,side,paint){
  const p=t*.81+side*.47,a=.185+.125*Math.sin(p)+.04*Math.cos(2.3*p),b=.034+.17*Math.sin(p-.41);
  // Same rotation and origin as the jacket. The arm swings from the
  // shoulder socket even when the body reverses its direction.
- const turn=.034*Math.sin(t*.81),dx=side*(paint?.255:.251),dy=-.491;
+ const turn=.034*Math.sin(t*.81),dx=side*(paint?.304:.3),dy=-.558;
  const root=[dx*Math.cos(turn)-dy*Math.sin(turn),dy*Math.cos(turn)+dx*Math.sin(turn),0];
  // Stagger the two scoops. The elbow starts the stroke and the wrist
  // follows after 180 ms. The bystander instead shifts a hand backwards.
  const clock=frac((t+(side>0?4.9:0))/10.8)*10.8;
  const reach=movement(clock,.6,1.18,.36,1.87);
  const follow=movement(clock,.78,1.32,.29,1.77);
- const elbow=chain(root,.343,side,a+(paint?.20:.085)*reach,.14-.11*reach);
- const end=chain(elbow,.435,side,b+(paint?.295:-.13)*follow,.21+.11*Math.cos(p)+(paint?-.16:.25)*follow);
+ const elbow=chain(root,paint?.39:.343,side,a+(paint?.20:.085)*reach,.14-.11*reach);
+ const end=chain(elbow,paint?.49:.435,side,b+(paint?.295:-.13)*follow,.21+.11*Math.cos(p)+(paint?-.16:.25)*follow);
  return [root,elbow,end];
 }
 export function paintContact(t,side){
@@ -2933,11 +2971,11 @@ export function coatActor(c,A,x,y,z,t,paint,tier=0){
  const sway=.034*Math.sin(t*.81),look=.108*Math.sin(t*.64)+.042*Math.sin(t*1.41);
  const body=A('figure'),sleeve=A('sleeve'),neck=paint?.365:.329;
  if(body&&sleeve&&typeof c.getTransform==='function'){
-  const parts=[torsoVolume(c,body,0,0,.792,sway,look,neck,.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77))];
+  const parts=[torsoVolume(c,body,0,0,.685,sway,look,neck,.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77))];
   for(const side of [-1,1]){
    const [root,elbow,end]=coatArm(t,side,paint);
    const hand=wristPose(paint?'paint':'wander',t*.48,side,elbow,end);
-   parts.push(limbVolume(c,sleeve,root,elbow,end,.217,side<0,.44,.047,-.135,hand));
+   parts.push(limbVolume(c,sleeve,root,elbow,end,.223,side<0,.44,.094,.015,hand));
   }
   const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:tier===2?178:490,Math.ceil(Math.hypot(m.a,m.b))));
   const streams=paint?jacketStreams(parts[0],t):null;
@@ -2958,18 +2996,18 @@ function podImpulse(t,period,offset){
 export function podPose(t,side){
  const leg=dt=>podImpulse(t-dt,5.64+side*.57,2+side);
  const arm=dt=>podImpulse(t-dt,4.93+side*.69,1.32+side);
- const hip=[35+side*5,43+side*3,side*8];
- const thigh=2.31+side*.049+.051*Math.sin(t*.72+side)+.17*leg(0);
+ const hip=[35+side*5,37+side*3,side*8];
+ const thigh=2.44+side*.049+.051*Math.sin(t*.72+side)+.17*leg(0);
  const knee=chain(hip,81,-1,thigh,.09*side+.06*Math.sin(t*.68));
- const shin=-.18+.046*side+.065*Math.sin(t*.9+side)-.3*leg(.16);
+ const shin=-.11+.046*side+.065*Math.sin(t*.9+side)-.3*leg(.16);
  const toe=chain(knee,99,-1,shin,.09*side+.12*leg(.23));
  const shoulder=[23-4*side,-31-2*side,side*7];
- const upper=1.19+.085*side+.043*Math.sin(t+.34*side)+.24*arm(0);
+ const upper=1.36+.085*side+.043*Math.sin(t+.34*side)+.24*arm(0);
  const elbow=chain(shoulder,45,-1,upper,.07*side+.11*Math.sin(t*.61+side));
  // Forearms wrap over the knees. The hands stay clear of the glass.
- const fore=1.86+.13*side+.044*Math.sin(1.1*t+side)+.32*arm(.11);
+ const fore=1.57+.13*side+.044*Math.sin(1.1*t+side)+.32*arm(.11);
  const wrist=chain(elbow,34,-1,fore,-side*.49+.11*arm(.19));
- const fingers=chain(wrist,22,-1,.59+.09*side+.066*Math.sin(t*1.13)+.4*arm(.24),-.37*side);
+ const fingers=chain(wrist,22,-1,.49+.09*side+.066*Math.sin(t*1.13)+.4*arm(.24),-.37*side);
  return {hip,knee,toe,shoulder,elbow,wrist,fingers};
 }
 // Fixed arc length, anchored roots. Propagate the head impulse down each
@@ -2987,10 +3025,20 @@ export function podHair(t,j){
  }
  return points;
 }
+// Preserve the separate preset channels but bind one continuous UV strip.
+const podStrips=new WeakMap();
+function podStrip(c,asset){
+ const arm=asset('arm'),wrist=asset('wrist'),hand=asset('hand'),cached=podStrips.get(arm);
+ if(cached&&cached.wrist===wrist&&cached.hand===hand)return cached.strip;
+ const strip=skinSurface(c,194,680),ctx=strip.getContext('2d');
+ ctx.drawImage(arm,0,0,194,302);ctx.drawImage(wrist,0,302,194,216);ctx.drawImage(hand,0,518,194,162);
+ podStrips.set(arm,{wrist,hand,strip});
+ return strip;
+}
 export function podActor(c,images,box,t,tier=0){
  const unit=Math.min(box.w/148,box.h/254),asset=n=>images['pod-'+n+'.webp'];
  c.save();c.translate(box.x+box.w*.51,box.y+box.h*.504+unit*4*Math.sin(t*1.14));c.scale(unit,unit);c.rotate(.048*Math.sin(t*.78));
- const neck=[18,-35],tilt=.28+.087*Math.sin(t*.87)+.28*podImpulse(t,6.7,2.3);
+ const neck=[18,-35],tilt=.13+.087*Math.sin(t*.87)+.28*podImpulse(t,6.7,2.3);
  c.save();c.translate(...neck);c.rotate(tilt);
  for(let j=0;j<3;j++){
   c.save();c.translate(-6,-13);c.rotate(-.92+j*1.06);
@@ -3021,9 +3069,9 @@ export function podActor(c,images,box,t,tier=0){
   const legZ=-side*17,armZ=side>0?8:46;
   segment('thigh',hip,knee,34,.086,81/94,legZ);
   segment('shin',knee,toe,24,.058,99/107,legZ);
-  segment('arm',shoulder,elbow,20,.087,45/53,armZ);
-  segment('wrist',elbow,wrist,16,.08,34/39,armZ);
-  segment('hand',wrist,fingers,12,.1,22/25,armZ);
+  const unitPoint=p=>p.map(v=>v/unitSize);
+  parts.push(limbVolume(c,podStrip(c,asset),unitPoint(shoulder),unitPoint(elbow),unitPoint(fingers),
+   26/unitSize,false,.444,8/unitSize,armZ/unitSize,{cut:.762,pivot:unitPoint(wrist),tip:unitPoint(fingers)}));
  }
  c.scale(unitSize,unitSize);
  const m=c.getTransform();
@@ -3067,6 +3115,7 @@ function speakerStrike(c,x,y,r,burst){
  }
 }
 export function plumePose(t,k,j){
- const idx=k*10+j,clock=t*(.139+.056*seed(idx+41))+j*.1+k*.031;
+ // No pre-aged clouds behind the first wisp. Stagger births from zero.
+ const idx=k*10+j,clock=Math.max(0,t*(.139+.056*seed(idx+41))-j*.039-k*.026);
  return {cycle:Math.floor(clock),age:frac(clock),strength:.87+.13*seed(idx+16)};
 }

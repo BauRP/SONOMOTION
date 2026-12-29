@@ -16538,8 +16538,8 @@ function neonDance(c,w,h,s,t,m,images={}){
  // Soft light pools stay physically attached to supporting shoes.
  for(const [i,f] of sk.feet.entries()){
   const foot=stepPose(s.choreographyTime??t,i?1:-1);
-  const x=images['dance-star.webp']?w*.5+foot.sole[0]*Math.min(h*.336,w*.53):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=images['dance-star.webp']?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
- const perform=()=>images['dance-star.webp']?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.336,w*.53),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
+  const x=images['dance-star.webp']?w*.5+foot.sole[0]*Math.min(h*.304,w*.49):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=images['dance-star.webp']?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
+ const perform=()=>images['dance-star.webp']?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.304,w*.49),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
  if(rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
  const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
  // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
@@ -17653,7 +17653,10 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  // Cool fill from above, red spill from the light bank. Cache the grade
  // in the sprite sheet so the shading follows the articulated limbs.
  if(images['santa-dance.webp']){
-  danceActor(c,images,s.choreographyTime??t,cx,h*1.018,Math.min(h*.759,w*.6),'santa',s.adaptiveTier);
+  const size=Math.min(h*.759,w*.427);
+  const base=Math.min(h*1.018,bar.y+size*.23);
+  danceActor(c,images,s.choreographyTime??t,cx,base,size,'santa',s.adaptiveTier);
+  if(base<h)rect(c,0,bar.y,w,h-bar.y,grad(c,0,bar.y,0,base,[[0,'#09081800'],[.78,'#090818'],[1,'#090818']]));
  }else{
  art=santaStageLight(c,art);
  c.save();c.translate(cx,cy+40*k);c.scale(k*1.085,k*1.085);
