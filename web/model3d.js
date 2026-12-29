@@ -1,0 +1,190 @@
+// Local glTF 2.0 layer. This module is lazy: no GL context for ordinary presets.
+import {GLTFLoader} from './GLTFLoader.js';
+import {AnimationMixer, Box3, DirectionalLight, HemisphereLight, LoadingManager,
+ Matrix4, OrthographicCamera, Scene, Vector3, WebGLRenderer} from './three.module.min.js';
+import {meshGPUEnabled} from './expansion_scenes.js';
+
+function check(ok){
+ if(!ok)throw Error('Нужна автономная GLB 2.0 с треугольной сеткой и встроенными ресурсами');
+}
+function inspect(bytes){
+ check(bytes instanceof ArrayBuffer&&bytes.byteLength>=28&&bytes.byteLength<=32*1024*1024);
+ const view=new DataView(bytes),u=i=>view.getUint32(i,true),n=u(12);
+ check(u(0)===0x46546c67&&u(4)===2&&u(8)===bytes.byteLength&&u(16)===0x4e4f534a&&n<=4194304&&28+n<=bytes.byteLength);
+ check(u(n+24)===0x004e4942&&u(n+20)===bytes.byteLength-n-28);
+ const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,n)));
+ check(doc.asset?.version==='2.0'&&doc.buffers?.length===1&&doc.buffers[0].uri===undefined&&doc.buffers[0].byteLength<=u(n+20));
+ check(doc.scenes?.length===1&&doc.nodes?.length<=1024&&doc.meshes?.length<=128&&(doc.animations?.length??0)<=64);
+ check([...(doc.extensionsUsed||[]),...(doc.extensionsRequired||[])].every(x=>x==='KHR_materials_unlit'));
+ check((doc.skins||[]).every(skin=>skin.joints?.length>0&&skin.joints.length<=256));
+ check((doc.animations||[]).every(clip=>clip.channels?.length>0&&clip.channels.length<=1024));
+ check((doc.images||[]).length<=16&&(doc.images||[]).every(x=>x.uri===undefined&&Number.isInteger(x.bufferView)&&/^image\/(png|jpeg|webp)$/.test(x.mimeType)));
+ const seen=new Set();
+ function walk(i,d){
+  check(d<=64&&Number.isInteger(i)&&doc.nodes[i]&&!seen.has(i));seen.add(i);
+  for(const j of doc.nodes[i].children||[])walk(j,d+1);
+ }
+ for(const i of doc.scenes[0].nodes||[])walk(i,0);
+ let total=0;
+ for(const a of doc.accessors||[]){
+  check(Number.isInteger(a.count)&&a.count>0&&a.count<=600000);
+  total+=a.count;check(total<=4000000);
+ }
+ let verts=0,indices=0;
+ for(const i of seen){
+  const node=doc.nodes[i];
+  if(node.mesh===undefined)continue;
+  for(const p of doc.meshes[node.mesh].primitives){
+   check((p.mode??4)===4&&(p.targets?.length??0)<=32);
+   const count=doc.accessors[p.attributes.POSITION].count;
+   verts+=count;indices+=p.indices===undefined?count:doc.accessors[p.indices].count;
+  }
+ }
+ check(verts>0&&verts<=200000&&indices<=600000);
+}
+
+// Rasterize the very same posed vertices with a depth buffer on CPU-only systems.
+// Sample the base map with affine UVs under the orthographic camera.
+// CPU lighting is per face, without environment or normal maps.
+function software(canvas,meshes,camera,w,h,cache,makeCanvas){
+ const ctx=canvas.getContext('2d');
+ if(cache.image?.width!==w||cache.image.height!==h){
+  cache.image=ctx.createImageData(w,h);cache.depth=new Float32Array(w*h);
+ }
+ const pixels=cache.image.data,depth=cache.depth;
+ pixels.fill(0);depth.fill(Infinity);
+ const mvp=new Matrix4(),v=new Vector3();
+ for(const mesh of meshes){
+  const g=mesh.geometry,idx=g.index?.array,count=g.attributes.position.count;
+  if(!cache.xyz||cache.xyz.length<3*count)cache.xyz=new Float32Array(3*count);
+  const q=cache.xyz,color=mesh.material.color.clone().convertLinearToSRGB();
+  const map=mesh.material.map,uv=g.attributes.uv;
+  let tex=null;
+  if(map?.image&&uv){
+   cache.maps??=new Map();
+   tex=cache.maps.get(map);
+   if(!tex){
+    const ratio=Math.min(1,1024/Math.max(map.image.width,map.image.height));
+    const tw=Math.max(1,Math.round(map.image.width*ratio)),th=Math.max(1,Math.round(map.image.height*ratio));
+    const scratch=makeCanvas(ctx,tw,th).getContext('2d');
+    scratch.drawImage(map.image,0,0,tw,th);
+    tex=scratch.getImageData(0,0,tw,th);
+    cache.maps.set(map,tex);
+   }
+  }
+  mvp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(mesh.matrixWorld);
+  for(let i=0;i<count;i++){
+   mesh.getVertexPosition(i,v).applyMatrix4(mvp);
+   q[3*i]=(v.x+1)*w*.5;q[3*i+1]=(1-v.y)*h*.5;q[3*i+2]=v.z;
+  }
+  for(let i=0;i<(idx?.length??count);i+=3){
+   const a=3*(idx?idx[i]:i),b=3*(idx?idx[i+1]:i+1),d=3*(idx?idx[i+2]:i+2);
+   const x=q[a],y=q[a+1],z=q[a+2],bx=q[b]-x,by=q[b+1]-y,dx=q[d]-x,dy=q[d+1]-y;
+   const det=bx*dy-by*dx;if(!Number.isFinite(det)||Math.abs(det)<1e-6)continue;
+   const left=Math.max(0,Math.floor(Math.min(x,q[b],q[d]))),right=Math.min(w-1,Math.ceil(Math.max(x,q[b],q[d])));
+   const top=Math.max(0,Math.floor(Math.min(y,q[b+1],q[d+1]))),bottom=Math.min(h-1,Math.ceil(Math.max(y,q[b+1],q[d+1])));
+   const bz=q[b+2]-z,dz=q[d+2]-z;
+   const nx=(by*dz-bz*dy)*w/camera.projectionMatrix.elements[0];
+   const ny=(bz*dx-bx*dz)*h/camera.projectionMatrix.elements[5];
+   const nz=det*(camera.far-camera.near)*.5;
+   const light=(.36+.64*Math.abs(.35*nx+.5*ny+.79*nz)/Math.hypot(nx,ny,nz));
+   for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
+    const rx=col+.5-x,ry=row+.5-y,f=(rx*dy-ry*dx)/det,k=(ry*bx-rx*by)/det;
+    if(f<0||k<0||f+k>1)continue;
+    const p=row*w+col,dist=z+bz*f+dz*k;if(dist>=depth[p])continue;
+    let red=255,green=255,blue=255,alpha=255;
+    if(tex){
+     const u=(1-f-k)*uv.getX(a/3)+f*uv.getX(b/3)+k*uv.getX(d/3);
+     const v=(1-f-k)*uv.getY(a/3)+f*uv.getY(b/3)+k*uv.getY(d/3);
+     const off=4*(Math.floor((v-Math.floor(v))*tex.height)*tex.width+Math.floor((u-Math.floor(u))*tex.width));
+     red=tex.data[off];green=tex.data[off+1];blue=tex.data[off+2];
+     if(mesh.material.transparent||mesh.material.alphaTest)alpha=tex.data[off+3];
+    }
+    alpha*=mesh.material.opacity;
+    if(!alpha||alpha<255*mesh.material.alphaTest)continue;
+    depth[p]=dist;
+    pixels[4*p]=light*color.r*red;pixels[4*p+1]=light*color.g*green;pixels[4*p+2]=light*color.b*blue;pixels[4*p+3]=alpha;
+   }
+  }
+ }
+ ctx.putImageData(cache.image,0,0);
+}
+
+export async function loadModel3D(bytes,signal){
+ signal?.throwIfAborted();
+ inspect(bytes);
+ const manager=new LoadingManager();
+ manager.setURLModifier(url=>{check(url.startsWith('blob:'));return url;});
+ const {scene:root,animations}=await new GLTFLoader(manager).parseAsync(bytes,'');
+ const scene=new Scene(),camera=new OrthographicCamera(),mixer=new AnimationMixer(root);
+ const light=new DirectionalLight(0xfff6ee,2.2),meshes=[];
+ light.position.set(3,4,5);
+ scene.add(root,light,new HemisphereLight(0xffffff,0x868ba3,1.6));
+ let gpu=null,cpu=null,cache={},failed=false,disposed=false,current=-1,action=null;
+ function releaseGPU(){
+  if(!gpu)return;
+  gpu.dispose();gpu.forceContextLoss();gpu=null;
+ }
+ function disposeModel3D(){
+  if(disposed)return;
+  disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);
+  const textures=new Set();
+  root.traverse(node=>{
+   node.geometry?.dispose();node.skeleton?.dispose();
+   if(node.material){
+    for(const item of Object.values(node.material))if(item?.isTexture)textures.add(item);
+    node.material.dispose();
+   }
+  });
+  for(const map of textures){map.dispose();map.image?.close?.();}
+  releaseGPU();cpu=null;cache={};
+ }
+ try{
+  signal?.throwIfAborted();
+  root.traverse(node=>{if(node.isMesh){node.frustumCulled=false;meshes.push(node);}});
+  const bounds=new Box3().setFromObject(root,true),center=bounds.getCenter(new Vector3());
+  const size=bounds.getSize(new Vector3()),extent=Math.max(size.x,size.y,size.z);
+  check(meshes.length&&Number.isFinite(extent)&&extent>0);
+  function drawModel3D(c,ww,hh,a,time,s,makeCanvas){
+   if(disposed)throw Error('3D-модель выгружена');
+   const clip=a.clip??0;
+   if(current!==clip){
+    const anim=animations[clip];
+    if(!anim&&(animations.length||clip!==0))throw Error('Анимация отсутствует в GLB');
+    mixer.stopAllAction();current=clip;
+    action=anim?mixer.clipAction(anim).reset().play():null;
+   }
+   if(action){
+    const duration=action.getClip().duration;
+    mixer.setTime(duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
+   }
+   const angle=(a.yaw??0)*Math.PI/180;
+   const span=Math.max(size.y/hh,(Math.abs(Math.cos(angle))*size.x+Math.abs(Math.sin(angle))*size.z)/ww)*.56;
+   camera.left=-span*ww;camera.right=span*ww;camera.top=span*hh;camera.bottom=-span*hh;
+   camera.near=extent*.01;camera.far=extent*10;
+   camera.position.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(4*extent).add(center);
+   camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   scene.updateMatrixWorld(true);
+   const matrix=c.getTransform(),max=s.adaptiveTier===2?480:2048;
+   const factor=Math.min(max/Math.max(ww,hh),Math.hypot(matrix.a,matrix.b));
+   const w=Math.max(1,Math.round(ww*factor)),h=Math.max(1,Math.round(hh*factor));
+   let surface;
+   if(!meshGPUEnabled())releaseGPU();
+   else if(!failed){
+    try{
+     if(!gpu)gpu=new WebGLRenderer({canvas:makeCanvas(c,w,h),alpha:true,antialias:true});
+     if(gpu.getContext().isContextLost())throw Error('WebGL context lost');
+     if(gpu.domElement.width!==w||gpu.domElement.height!==h)gpu.setSize(w,h,false);
+     gpu.render(scene,camera);surface=gpu.domElement;
+    }catch{failed=true;releaseGPU();}
+   }
+   if(!surface){
+    if(!cpu)cpu=makeCanvas(c,w,h);
+    if(cpu.width!==w||cpu.height!==h){cpu.width=w;cpu.height=h;}
+    software(cpu,meshes,camera,w,h,cache,makeCanvas);surface=cpu;
+   }
+   c.drawImage(surface,-ww/2,-hh/2,ww,hh);
+  }
+  return {drawModel3D,disposeModel3D,clipCount:animations.length};
+ }catch(error){disposeModel3D();throw error;}
+}

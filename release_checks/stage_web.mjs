@@ -25,6 +25,8 @@ for(const name of files){
     }
   }
 }
+// This entry point is loaded only for GLB presets through dynamic import.
+imports.get('model3d.js').add('loadModel3D');
 // Keep the original line offsets in the private source maps. Once test-only
 // exports are local, Terser can remove unused code and shorten helper names.
 function productionModule(code,needed){

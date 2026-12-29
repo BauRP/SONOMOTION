@@ -33,7 +33,13 @@ def check_motion_glb(b,name):
     except (UnicodeDecodeError,ValueError) as exc:
         raise ValueError(f'Invalid motion GLB: {name}') from exc
     require(isinstance(model,dict) and isinstance(model.get('asset'),dict) and model['asset'].get('version')=='2.0')
-    require(isinstance(model.get('animations'),list) and bool(model['animations']))
+    if name in ('research/animation/hands/left.glb','research/animation/hands/right.glb'):
+        skins=model.get('skins')
+        require(isinstance(skins,list) and len(skins)==1 and isinstance(skins[0],dict))
+        require(isinstance(skins[0].get('joints'),list) and len(skins[0]['joints'])==25)
+        require(isinstance(model.get('meshes'),list) and bool(model['meshes']))
+    else:
+        require(isinstance(model.get('animations'),list) and bool(model['animations']))
     buffers=model.get('buffers',[])
     require(isinstance(buffers,list) and len(buffers)<=1)
     if buffers:
@@ -124,6 +130,13 @@ for name in files:
             for frame in range(getattr(img, 'n_frames', 1)):
                 img.seek(frame)
                 img.load()
+        kind='binary'
+    elif suffix=='.glb' and name.startswith('research/animation/'):
+        check_motion_glb(b,name)
+        sums='research/animation/SHA256SUMS'
+        relative=pathlib.PurePosixPath(name).relative_to('research/animation').as_posix()
+        if sums not in tracked_files or (hashlib.sha256(b).hexdigest()+' '+relative) not in pathlib.Path(sums).read_text().splitlines():
+            raise ValueError(f'Unverified study GLB: {name}')
         kind='binary'
     elif suffix=='.glb' and name.startswith('references/human-animation/'):
         check_motion_glb(b,name)

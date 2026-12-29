@@ -1115,7 +1115,7 @@ function requiredPresetAssets(p){
  for(const layer of p.layers||[]){
   for(const overlay of [{},layer.landscape||{},layer.portrait||{}]){
    const a={...layer,...overlay};
-   if((a.type==='image'||a.type==='video')&&a.asset)used.add(a.asset);
+   if((a.type==='image'||a.type==='video'||a.type==='model3d')&&a.asset)used.add(a.asset);
   }
  }
  return declared.filter(name=>used.has(name));
@@ -1129,6 +1129,7 @@ function releaseMedia(obj){
  releaseWalkMotionImages(obj);
  releaseWalkRig(Object.fromEntries(Object.entries(obj).filter(([,v])=>v&&!borrowedStockImages.has(v))));
  for(const v of Object.values(obj)){
+  v?.disposeModel3D?.();
   if(v instanceof HTMLVideoElement){cancelVideoRefresh(v);v.onseeked=null;v.pause();v.removeAttribute('src');v.load();}
   else if(v instanceof HTMLImageElement&&!borrowedStockImages.has(v))v.removeAttribute('src');
  }
@@ -1176,7 +1177,16 @@ async function loadAssetsOnce(p,signal){
    if(signal.aborted)throw Error('Выбор визуализации изменён');
    try{
     const src='/asset/'+encodeURIComponent(p.id)+'/'+name.split('/').map(encodeURIComponent).join('/')+'?rev='+encodeURIComponent(p._revision);
-    if(/\.(png|jpg|jpeg|webp)$/i.test(name)){
+    if(/\.glb$/i.test(name)){
+     const {loadModel3D}=await import('./model3d.js');
+     const response=await fetch(src,{signal});
+     if(!response.ok)throw Error('GLB '+response.status);
+     const actor=obj[name]=await loadModel3D(await response.arrayBuffer(),signal);
+     for(const layer of p.layers||[])for(const override of [{},layer.portrait,layer.landscape]){
+      const a={...layer,...override};
+      if(a.type==='model3d'&&a.asset===name&&(a.clip??0)>=Math.max(1,actor.clipCount))throw Error('Анимация отсутствует в GLB');
+     }
+    }else if(/\.(png|jpg|jpeg|webp)$/i.test(name)){
      const cached=stockThumbnails.get(p.id+'/'+name);
      // Reuse only the exact revision of a catalog-approved stock asset.
      // All stock scenes, not only vinyl, share the in-flight decode.

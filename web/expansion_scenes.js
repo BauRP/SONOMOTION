@@ -2565,6 +2565,7 @@ function skinTriangle(frame,tex,a,b,d){
 // One private WebGL context across the editor and exporter. CPU-only mode
 // never requests it. Dropped contexts fall back to the exact same mesh.
 let meshGPU=null,allowMeshGPU=false;
+export function meshGPUEnabled(){return allowMeshGPU;}
 export function configureMeshGPU(enabled){
  allowMeshGPU=Boolean(enabled);
  if(!enabled&&meshGPU){
