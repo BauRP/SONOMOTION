@@ -485,3 +485,48 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('60 seconds of fixed underwater limbs PASS');
 }
+
+{
+ const {stepPose,spectatorPose,spectatorArm}=await import('../web/expansion_scenes.js');
+ const gap=(a,b)=>Math.hypot(...a.map((v,j)=>v-b[j]));
+ const audience=new Set();
+ for(let i=0;i<20;i++){
+  const poses=[];
+  for(const side of [-1,1]){
+   let previous;
+   const lengths=[];
+   for(let n=0;n<720;n++){
+    const t=n/60,pose=spectatorPose(i,t);
+    if(side===1&&n%120===0)poses.push(pose.head.toFixed(3));
+    const {shoulder,elbow,wrist,tip}=spectatorArm(i,side,t);
+    const points=[shoulder,elbow,wrist,tip];
+    for(let j=0;j<3;j++){
+     const length=gap(points[j],points[j+1]);
+     if(!n)lengths.push(length);
+     assert(Math.abs(length-lengths[j])<1e-7,'Audience limb length drift');
+    }
+    if(previous)assert(gap(previous,tip)<.11,'Audience hand discontinuity');
+    previous=tip;
+   }
+  }
+  assert(new Set(poses).size>1);
+  audience.add(poses.join('/'));
+ }
+ assert.equal(audience.size,20);
+ for(const side of [-1,1]){
+  let previous;
+  const plants=new Set();
+  for(let n=0;n<=1800;n++){
+   const foot=stepPose(n/60,side);
+   if(!foot.lift){
+    plants.add(foot.heel[0].toFixed(3));
+    if(previous&&!previous.lift)assert(gap(foot.heel,previous.heel)<1e-8,'Sliding support foot');
+   }
+   if(previous)assert(gap(foot.heel,previous.heel)<.03,'Jump in foot position');
+   previous=foot;
+  }
+  assert(plants.size>=4,'Insufficient floor travel');
+  assert(gap(stepPose(0,side).heel,stepPose(16/1.55,side).heel)<1e-8);
+ }
+ console.log('20 independent spectators and 16-count planted step PASS');
+}
