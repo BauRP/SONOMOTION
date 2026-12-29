@@ -2,7 +2,7 @@ import {configureMeshGPU} from './expansion_scenes.js';
 import {NEW_SCENES} from './new_scenes.js';
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
 import {glitchBassEnvelopeAt,GLITCH_BASS_HISTORY_FRAMES} from './engine.js';
-import {photoTargets,APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,speakerBurstAt,SPEAKER_HISTORY_FRAMES,desertPulseHistory,dashboardRpmAt,RPM_HISTORY_FRAMES,shapeSpectrum,spectrumHistoryFrames,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
+import {choreographyTime,photoTargets,APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,speakerBurstAt,SPEAKER_HISTORY_FRAMES,desertPulseHistory,dashboardRpmAt,RPM_HISTORY_FRAMES,shapeSpectrum,spectrumHistoryFrames,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
@@ -878,6 +878,7 @@ function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  return scene==='stage'?stageSignal(d,t,previous):scene==='nightDrive'?nightDriveSignal(d,t,previous):shapeSpectrum(signalAt(d,t),scene,d,t,previous);
 }
 function sunsetCameraSignal(s,d,t,scene){
+ if(scene==='neonDance'||scene==='cyanCrowd'||scene==='santaBeat')s.choreographyTime=choreographyTime(d,t,scene);
  if(scene==='sunset')s.sunsetPulse=sunsetPulseAt(d,t);
  if(scene==='club')s.clubBassPulse=sunsetPulseAt(d,t);
  if(scene==='avatar')s.avatarBassPulse=sunsetPulseAt(d,t);

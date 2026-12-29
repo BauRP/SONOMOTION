@@ -462,7 +462,8 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   const beat=2.85+1.85*j/100+(side>0?6:0);
   const root=[side*.272+.089*Math.cos(Math.PI*beat),-.413+.039*Math.sin(2*Math.PI*beat-.5)];
   const [, ,hand]=danceArm('live',beat,side,root);
-  const target=[side*(.45+.046*Math.sin(beat*2.6)),-.125,.49];
+  const u=j/100;
+  const target=[side*(.45+.046*(side>0?-1:1)*(2*u*u*(3-2*u)-1)),-.125,.49];
   assert(hand.every((v,i)=>Math.abs(v-target[i])<1e-6),'Mixer contact drift');
  }
  console.log('DJ mixer locked in three axes PASS');
@@ -529,4 +530,59 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   assert(gap(stepPose(0,side).heel,stepPose(16/1.55,side).heel)<1e-8);
  }
  console.log('20 independent spectators and 16-count planted step PASS');
+}
+
+{
+ const {choreographyTime}=await import('../web/engine.js');
+ const {mixerPose,danceArm}=await import('../web/expansion_scenes.js');
+ const tempo=p=>({confidence:.93,periodFrames:p});
+ for(const [scene,base] of [['santaBeat',1.44],['cyanCrowd',1.32],['neonDance',1.55]]){
+  const song={n:3600,tempo:tempo(30),firstBeatFrame:12};
+  const clock=t=>choreographyTime(song,t,scene)*base;
+  for(const t of [10.2,1.2,22.2,10.2,.2])assert(Math.abs(clock(t)-Math.round(clock(t)))<1e-9);
+  assert(Math.abs(clock(31)-clock(1)-60)<1e-9);
+  const changes={n:3600,tempoSections:{sectionFrames:1200,sections:[tempo(36),tempo(24),null]}};
+  let last=0;
+  for(let i=1;i<3600;i++){
+   const now=choreographyTime(changes,i/60,scene);
+   assert(now>last&&now-last<.025);
+   if(i>2400)assert(Math.abs(now-last-1/60)<1e-10);
+   last=now;
+  }
+  assert.equal(choreographyTime({n:300,tempo:{confidence:.3,periodFrames:30}},3,scene),3);
+ }
+ for(const side of [-1,1]){
+  let last;
+  for(let i=0;i<4800;i++){
+   const beat=i/100,pose=mixerPose(beat,side);
+   if(last&&pose.hold<1&&last.hold<1)assert.equal(last.x,pose.x);
+   if(pose.hold===1){
+    const phase=Math.PI*beat,roll=.064*Math.cos(phase-.56)+.027*Math.sin(phase*.5);
+    const root=[.089*Math.cos(phase)+side*.272*Math.cos(roll)+.413*Math.sin(roll),
+     .039*Math.sin(phase*2-.5)-.413*Math.cos(roll)+side*.272*Math.sin(roll)];
+    const hand=danceArm('live',beat,side,root)[2];
+    assert(Math.hypot(hand[0]-pose.x,hand[1]-pose.y,hand[2]-pose.z)<1e-7);
+   }
+   last=pose;
+  }
+ }
+ console.log('Three tempo clocks, seeks, half-time, DJ slider travel and hold PASS');
+}
+
+{
+ const {podHair}=await import('../web/expansion_scenes.js');
+ for(let j=0;j<3;j++){
+  let last;
+  for(let i=0;i<3600;i++){
+   const points=podHair(i/60,j);
+   assert.deepEqual(points[0],[0,0]);
+   for(let k=1;k<=24;k++){
+    const [x,y]=points[k],[a,b]=points[k-1];
+    assert(x>a&&Math.abs(Math.hypot(x-a,y-b)-58/24)<1e-9);
+   }
+   if(last)assert(Math.hypot(points[24][0]-last[0],points[24][1]-last[1])<2);
+   last=points[24];
+  }
+ }
+ console.log('Three submerged locks, fixed roots and arc lengths, 60 seconds PASS');
 }

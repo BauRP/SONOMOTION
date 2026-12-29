@@ -68,6 +68,42 @@ export function tempoAtFrame(data,frame){
  // Uncertain sections deliberately use the observed beat envelope, not a guessed tempo.
  return measuredTempoAt(local.sections[index]??null,absolute);
 }
+// Integrate measured tempo on the track timeline, never on the render loop.
+// A seek or a 600-frame block boundary must produce exactly the same pose.
+const danceClocks=new WeakMap();
+const danceRates=new Map([['santaBeat',1.44],['neonDance',1.55],['cyanCrowd',1.32]]);
+export function choreographyTime(data,t,scene){
+ const base=danceRates.get(scene);
+ if(!base||!data||(!data.tempo&&!data.tempoSections)||!Number.isFinite(t)||t<0)return t;
+ let clocks=danceClocks.get(data);
+ if(!clocks){clocks=new Map();danceClocks.set(data,clocks);}
+ let clock=clocks.get(scene);
+ if(!clock){
+  // Sample quarter seconds. Linear interpolation of speed softens changes
+  // without resetting the count. Very fast tracks use half-time steps.
+  const n=Math.min(86400,Math.ceil(data.n/15));
+  if(!Number.isFinite(n)||n<1)return t;
+  const speed=new Float64Array(n+1),time=new Float64Array(n+1);
+  let measured=false;
+  for(let i=0;i<=n;i++){
+   const m=tempoAtFrame(data,Math.min(data.n-1,i*15)),p=m?.periodFrames;
+   const valid=Number.isFinite(m?.confidence)&&m.confidence>=.65&&Number.isFinite(p)&&p>=20&&p<=90;
+   measured||=valid;
+   speed[i]=valid?(p<27?30:60)/p/base:1;
+   if(i)time[i]=time[i-1]+(speed[i-1]+speed[i])/8;
+  }
+  const sample=x=>{
+   const i=Math.min(n,Math.floor(x*4)),u=x-i/4;
+   return time[i]+u*speed[i]+2*u*u*(speed[Math.min(i+1,n)]-speed[i]);
+  };
+  const first=data.firstBeatFrame;
+  const start=Number.isInteger(first)&&first>=0&&first<data.n?sample(first/60):0;
+  const offset=Math.ceil(start*base)/base-start;
+  clock=measured?x=>sample(x)+offset:x=>x;
+  clocks.set(scene,clock);
+ }
+ return clock(t);
+}
 // Blend two measured envelopes across a section boundary. Do not generate beats.
 export function localRhythm(beat,data,frame){
  // Silence and a full measured beat are independent of tempo.
@@ -16503,7 +16539,7 @@ function neonDance(c,w,h,s,t,m,images={}){
  for(const [i,f] of sk.feet.entries()){
   const foot=stepPose(t,i?1:-1);
   const x=images['dance-star.webp']?w*.5+foot.heel[0]*Math.min(h*.336,w*.53):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);gr.addColorStop(0,'rgba(244,95,237,'+(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
- const perform=()=>images['dance-star.webp']?danceActor(c,images,t,w*.5,l.foot,Math.min(h*.336,w*.53),'dance'):neonDanceFigure(c,rig,l,sk);
+ const perform=()=>images['dance-star.webp']?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.336,w*.53),'dance'):neonDanceFigure(c,rig,l,sk);
  if(rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
  const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
  // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
@@ -17617,7 +17653,7 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  // Cool fill from above, red spill from the light bank. Cache the grade
  // in the sprite sheet so the shading follows the articulated limbs.
  if(images['santa-dance.webp']){
-  danceActor(c,images,t,cx,h*1.018,Math.min(h*.759,w*.6),'santa');
+  danceActor(c,images,s.choreographyTime??t,cx,h*1.018,Math.min(h*.759,w*.6),'santa');
  }else{
  art=santaStageLight(c,art);
  c.save();c.translate(cx,cy+40*k);c.scale(k*1.085,k*1.085);
@@ -17992,7 +18028,7 @@ function filmAudience(c,stage,people,arms,t,s,images){
   c.drawImage(arms,sx,sy,sw,sh,-hw*pivot,-hh*.856,hw,hh);
   c.restore();
  }
- if(images['live-fans.webp'])liveAudience(c,images,t);
+ if(images['live-fans.webp'])liveAudience(c,images,s.choreographyTime??t);
  else{
  rect(c,296,334,486,150,'#191c23');
  for(let i=0;i<64;i++){

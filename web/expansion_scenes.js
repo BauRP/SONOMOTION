@@ -2337,6 +2337,15 @@ function phrase(keys,f,index){
  const a=at(-1),b=at(0),d=at(1),e=at(2);
  return b+.5*x*(d-a+x*(2*a-5*b+4*d-e+x*(3*(b-d)+e-a)));
 }
+// A horizontal slider keeps its last setting until the next reach.
+// Smooth starts and stops keep the fingers still at both ends of the rail.
+export function mixerPose(beat,side){
+ const count=beat+(side>0?6:0),bar=Math.floor(count/12),cycle=count-12*bar;
+ const hold=smooth(1,2.85,cycle)*(1-smooth(4.7,6.55,cycle));
+ const travel=smooth(2.85,4.7,cycle);
+ const x=side*(.45+.046*(bar%2?-1:1)*(2*travel-1));
+ return {hold,x,y:-.125,z:.49};
+}
 export function danceArm(kind,beat,side,p){
  const dj=kind==='live',girl=kind==='dance',phase=PI*beat;
  const f=beat+(side>0?(girl?7:4):0);
@@ -2367,9 +2376,8 @@ export function danceArm(kind,beat,side,p){
  if(dj){
   // Each hand has its own reach, hold and release. Solve the triangles
   // in depth so a hand remains on its fader while the shoulders sway.
-  const cycle=(beat+(side>0?6:0))%12;
-  const hold=smooth(1,2.85,cycle)*(1-smooth(4.7,6.55,cycle));
-  const tx=.45+.046*Math.sin(beat*2.6),dx=tx-side*root[0],dy=-.125-root[1],dz=.49;
+  const {hold,x,y,z:dz}=mixerPose(beat,side);
+  const dx=side*(x-root[0]),dy=y-root[1];
   const planar=Math.hypot(dx,dy),reach=Math.hypot(planar,dz);
   const theta=Math.acos(Math.max(-1,Math.min(1,(reach*reach-upper*upper-lower*lower)/(2*upper*lower))));
   const shoulder=Math.atan2(dz,planar)-Math.atan2(lower*Math.sin(theta),upper+lower*Math.cos(theta));
@@ -2459,18 +2467,19 @@ function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth){
 }
 function torsoVolume(c,im,x,y,width,roll,nod,neck,yaw){
  const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
+ const px=x-(neck-1)*Math.sin(roll),py=y+(neck-1)*Math.cos(roll);
  let cursor=0;
  for(let i=0;i<=rows;i++){
   const [mid,r,ty]=tex.profile[i],f=i/rows;
   const head=1-smooth(neck-.074,neck+.074,f),angle=roll+head*nod;
   const turn=yaw*(head*1.35-.35),co=Math.cos(turn),si=Math.sin(turn);
-  const px=x-(neck-1)*Math.sin(roll),py=y+(neck-1)*Math.cos(roll);
+  const ca=Math.cos(angle),sa=Math.sin(angle);
   const radius=width*r/tex.w,center=width*(mid/tex.w-.5);
   for(const [sn,cs] of ringDirections){
    const ax=sn*radius,az=radius*cs*(.65+.24*head);
    const dx=center+ax*co+az*si,dy=f-neck;
    const vertex=part.mesh[cursor++];
-   vertex[0]=px+dx*Math.cos(angle)-dy*Math.sin(angle);vertex[1]=py+dx*Math.sin(angle)+dy*Math.cos(angle);
+   vertex[0]=px+dx*ca-dy*sa;vertex[1]=py+dx*sa+dy*ca;
    vertex[2]=az*co-ax*si+.045;vertex[3]=mid+r*sn;vertex[4]=ty;vertex[5]=1-.15*si*sn;
   }
  }
@@ -2663,7 +2672,15 @@ export function danceActor(c,images,t,x,y,size,kind){
    else skinBone(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123],.227,side<0,.437);
   }
  }
- const roll=.091*Math.cos(phase-.56)+.036*Math.sin(phase*.5);
+ // Counterbalance the pelvis at the ribs. The shoulder anchors follow
+ // the very same rotation as the chest, including the slower recovery.
+ const roll=girl?-.093*Math.cos(phase-.38)+.049*Math.sin(phase*.5):
+  dj?.064*Math.cos(phase-.56)+.027*Math.sin(phase*.5):
+  .096*Math.cos(phase-.56)+.054*Math.sin(phase*.5-.32);
+ if(kind==='santa'){
+  hipX+=.046*Math.sin(phase*.5-.55);
+  hipY+=.022*Math.cos(phase-.35);
+ }
  const shoulderY=girl?.512:dj?.413:.411,shoulderX=girl?.221:dj?.272:.302;
  const arm=side=>{
   const [p,elbow,end]=danceArm(kind,beat,side,[
@@ -2674,7 +2691,7 @@ export function danceActor(c,images,t,x,y,size,kind){
   else skinBone(c,armArt,p,elbow,end,width,side<0,.44,4,cap);
  };
  arm(-1);arm(1);
- const width=girl?.613:dj?.79:.86,nod=.104*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9),neck=girl?.373:dj?.42:.417;
+ const width=girl?.613:dj?.79:.86,nod=(girl?.074:dj?.087:.104)*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9)-roll*.36,neck=girl?.373:dj?.42:.417;
  if(volume){
   parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,.165*Math.sin(.54*phase-.5)));
   drawVolumes(c,parts,scale,kind,stamp);
@@ -2718,7 +2735,9 @@ export function spectatorArm(i,side,t){
  const elbow=chain(shoulder,.397*arm.length,side,up,depth);
  const fore=up+bend*Math.cos(plane);
  const wrist=chain(elbow,.333*arm.length,side,fore,depth+bend*Math.sin(plane));
- const tip=chain(wrist,.193*arm.length,side,fore+.24*Math.sin(.93*p-.65),.13+.16*Math.cos(p*.41));
+ // Express the hand angle relative to the forearm on both axes.
+ const wristDepth=depth+bend*Math.sin(plane)+.14*Math.cos(p*.41);
+ const tip=chain(wrist,.193*arm.length,side,fore+.24*Math.sin(.93*p-.65),wristDepth);
  return {shoulder,elbow,wrist,tip};
 }
 function fanLimb(c,im,side,pose,palm){
@@ -2752,6 +2771,12 @@ export function liveAudience(c,images,t){
  danceActor(c,images,t,539,349,220,'live');
  c.fillStyle='#0e1115';c.fillRect(302,319,474,98);
  c.fillStyle='#35454c';c.fillRect(302,319,474,4);
+ for(const side of [-1,1]){
+  const {x,y,hold}=mixerPose(t*1.32,side),cy=349+220*y,cx=539+220*x;
+  c.fillStyle='#08151c';c.fillRect(539+side*99-17,cy-2,34,4);
+  c.fillStyle=hold>.05?'#88faff':'#abbec3';c.fillRect(cx-4,cy-3,8,7);
+  c.fillStyle='#1a303a';c.fillRect(cx-1,cy-2,2,5);
+ }
  for(let j=0;j<24;j++){
   const x=315+j*19;
   c.fillStyle='#63737a';c.fillRect(x,328,2,25);
@@ -2826,6 +2851,21 @@ export function podPose(t,side){
  const fingers=chain(wrist,22,-1,.59+.09*side+.066*Math.sin(t*1.13)+.4*arm(.24),-.37*side);
  return {hip,knee,toe,shoulder,elbow,wrist,fingers};
 }
+// Fixed arc length, anchored roots. Propagate the head impulse down each
+// lock with drag, so a twitch never scales the texture along its spine.
+export function podHair(t,j){
+ const points=[[0,0]],d=58/24;
+ let x=0,y=0;
+ for(let i=0;i<24;i++){
+  const f=(i+.5)/24,delay=f*(.68+.11*j);
+  const drag=podImpulse(t-delay,6.7,2.3);
+  const flow=.33*Math.sin(.93*t-3*f+j)+.24*Math.sin(1.86*t-4.6*f+.72*j);
+  const angle=(.23+.77*f)*(flow-.52*drag)+.12*Math.sin(t*.78-delay);
+  x+=d*Math.cos(angle);y+=d*Math.sin(angle);
+  points.push([x,y]);
+ }
+ return points;
+}
 export function podActor(c,images,box,t){
  const unit=Math.min(box.w/148,box.h/254),asset=n=>images['pod-'+n+'.webp'];
  c.save();c.translate(box.x+box.w*.51,box.y+box.h*.504+unit*4*Math.sin(t*1.14));c.scale(unit,unit);c.rotate(.048*Math.sin(t*.78));
@@ -2833,12 +2873,10 @@ export function podActor(c,images,box,t){
  c.save();c.translate(...neck);c.rotate(tilt);
  for(let j=0;j<3;j++){
   c.save();c.translate(-6,-13);c.rotate(-.92+j*1.06);
-  const hair=asset('hair');
+  const hair=asset('hair'),points=podHair(t,j),d=58/24;
   for(let i=0;i<24;i++){
-   const y=f=>f*(6*Math.sin(2*t-4*f+j)+10*Math.sin(.93*t-2*f+j)
-    -12*podImpulse(t-f*.64,6.7,2.3));
-   const x=i/24,d=58/24;
-   c.save();c.transform(1,(y(x+1/24)-y(x))/d,0,1,i*d,y(x));
+   const [x,y]=points[i],[nx,ny]=points[i+1];
+   c.save();c.transform((nx-x)/d,(ny-y)/d,0,1,x,y);
    c.drawImage(hair,i*hair.width/24,0,hair.width/24,hair.height,0,-21,d+.42,42);c.restore();
   }
   c.restore();
