@@ -43,13 +43,13 @@ const triArea=([a,b,c])=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 // silhouette count. Genuine skin and dark hair must remain opaque.
 const tiles=WALK_RIG.map(d=>{const c=new Canvas(d.width,d.height),g=c.getContext('2d');g.drawImage(images[d.name],0,0);return g;});
 const tilePixel=(k,t,x,y)=>{const d=WALK_RIG[k],r=d.parts[t];return tiles[k].getImageData(r[0]+x*d.scale,r[1]+y*d.scale,1,1).data;};
-for(const [x,y] of [[85,45],[86,47],[88,48],[89,51],[92,53]]){
+for(const [x,y] of [[82,40],[80,48],[80,50],[78,51],[79,51]]){
  assert.equal(tilePixel(5,'faceRef',x,y)[3],0,'opaque white in ponytail opening');
  assert(tilePixel(5,'body',x,y)[3]<32,'white opening still filled in render asset');
 }
-assert.equal(tilePixel(5,'faceRef',99,69)[3],0);
-assert.equal(tilePixel(4,'faceRef',102,50)[3],0,'white stripe on loose hair');
-for(const [x,y] of [[67,50],[58,46],[89,22],[111,52]])assert(tilePixel(5,'faceRef',x,y)[3]>245,'hair or facial skin removed');
+assert.equal(tilePixel(5,'faceRef',103,69)[3],0);
+assert.equal(tilePixel(4,'faceRef',98,50)[3],0,'white stripe on loose hair');
+for(const [x,y] of [[67,50],[58,46],[89,22],[92,52]])assert(tilePixel(5,'faceRef',x,y)[3]>245,'hair or facial skin removed');
 // Hair of both short-source male characters used to hit the top crop.
 for(let k=6;k<8;k++){const d=WALK_RIG[k],[x,y,w]=d.parts.body,p=tiles[k].getImageData(x,y,w,1).data;assert(p.filter((_,i)=>i%4===3).every(a=>a<128),'opaque flat crop on hair');}
 console.log('Walk cutout: exact white residue removed, real hair/skin retained, both top contours preserved PASS');

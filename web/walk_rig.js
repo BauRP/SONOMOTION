@@ -12,7 +12,7 @@ const frac=v=>v-Math.floor(v);
 const gaitRows=[
  // stride, period, stance, lift, strike, push, swing skew, leg phase,
  // sway, bob, lean, rock, arm swing, arm delay, elbow bias, elbow swing
- [72,1.20,.620,8.8,.18,.24,-.10,.507,1.0,1.2,-.031,.013,.28,.10,.14,.13], // hero: steady, purposeful
+ [69,1.17,.620,7.7,.135,.165,-.10,.507,1.0,1.2,-.031,.013,.28,.10,.14,.13], // hero: steady, purposeful
  [56,.91,.590,8.9,.15,.22,.17,.489,.8,.9,-.045,.013,.25,.02,.22,.17], // brisk short steps
  [52.5,1.09,.648,6.4,.13,.15,-.22,.513,1.1,.6,-.012,.011,.15,.19,.09,.09], // gentle, relaxed
  [68,1.02,.601,9.3,.17,.25,.06,.496,1.2,1.2,-.033,.018,.34,.04,.15,.16], // longer swinging steps
@@ -185,15 +185,18 @@ export function walkRigPose(kind,t,slot=-1){
    .018*Math.sin(t*(.43+kind*.023)+g.seed)+.009*Math.sin(t*.19+g.seed*1.7);
  const pelvis=[pelvisX,pelvisY],headRise=clamp(v[7]*len*.6,-.55,.55);
  const map=bodyMap(d,pelvis,torsoAngle,headStabilizer,headRise,v[15]*len*.12),head=headRig(d,map,headAngle);
- const av=periodic(ref.track,phase-g.armDelay/TAU);
+ // Let wrist and elbow settle in sequence as the upper arm reverses.
+ // Sample absolute capture time so a seek has no warm-up frame.
+ const armTime=phase-g.armDelay/TAU;
+ const av=periodic(ref.track,armTime),distal=periodic(ref.track,armTime-.032/g.period);
  const arms=[0,1].map(i=>{
   const side=i?-1:1;
   const shoulder=map.at(d.shoulder[0]+(i?1.9:-1.5)+side*v[3]*len*.65,d.shoulder[1]+(i?.7:0)+side*v[4]*len*.48);
   // Measured individual arm acceleration and elbow flexion, independently
   // retargeted to the drawing's exact bone lengths, with relaxed wrist.
   const upper=.012+g.armSwing*(1+.025*variation)*av[8+i]+(i?-.014:.014);
-  const flex=clamp(g.elbowBias+g.elbowSwing*.55+(g.elbowSwing+.045)*av[10+i],.035,.62);
-  const fore=upper+flex,wristAngle=fore+clamp(av[12+i]*.075,-.055,.055);
+  const flex=clamp(g.elbowBias+g.elbowSwing*.55+(g.elbowSwing+.045)*distal[10+i],.035,.62);
+  const fore=upper+flex,wristAngle=fore+clamp(distal[12+i]*.075+.28*(distal[8+i]-av[8+i]),-.09,.09);
   const elbow=pointAt(shoulder,d.armLengths[0],upper),wrist=pointAt(elbow,d.armLengths[1],fore);
   return {shoulder,elbow,wrist,upper,fore,wristAngle,lengths:d.armLengths};
  });

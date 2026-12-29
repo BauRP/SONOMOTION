@@ -248,7 +248,7 @@ export function balletPose(t){
  const lift=channel(t,4),reach=channel(t+.06,0),back=channel(t-.13,2);
  return {hipX,hipY,thigh,shin,torso,lift,shinLift:lift-channel(t-.14,5),reach,back,
   frontElbow:channel(t-.08,0)-channel(t-.17,1),backElbow:channel(t-.23,2)-channel(t-.31,3),
-  head:channel(t+.31,9)+.023*Math.sin(1.48*t),
+  head:channel(t+.31,9)+.023*Math.sin(1.48*t)+.16*(channel(t+.24,8)-torso),
   frontWrist:.21*Math.sin(1.63*t-.71)+.37*(channel(t-.38,1)-.4),
   backWrist:.17*Math.sin(1.39*t+.26)-.46*(channel(t-.55,3)-.27),
   cloth:channel(t-.38,4)-.54,extension:lift-.54};
@@ -266,7 +266,8 @@ export function balletArm(p,side){
  const x=p.hipX+.207*Math.sin(p.torso)+side*(.068-.006*lift)*Math.cos(p.torso);
  const y=p.hipY-.207*Math.cos(p.torso)+.028-.011*lift+side*.068*Math.sin(p.torso)*.55;
  const ex=x-.147*.914*Math.sin(a),ey=y+.147*.914*Math.cos(a);
- const wrist=side>0?p.frontWrist:p.backWrist;
+ // Counter-rotate the palm on deep elbow bends without moving the joint.
+ const wrist=clamp((side>0?p.frontWrist:p.backWrist)-.085*Math.sin(b-a),-.36,.36);
  const palm=.193*.344,forearm=.193*.57;
  const wx=ex-forearm*Math.sin(b),wy=ey+forearm*Math.cos(b);
  return {a,b,x,y,ex,ey,wx,wy,wrist,tx:wx-palm*Math.sin(b+wrist),ty:wy+palm*Math.cos(b+wrist)};

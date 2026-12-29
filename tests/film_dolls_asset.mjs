@@ -6,17 +6,17 @@ const manifest={
  "film-doll-bass.webp": [
   768,
   336,
-  "2de2eaa68f34193b41f1523c19eac939e46dec10d41f12fdfdc30cd1fd2f2f4f"
+  "c248345fa64cca7999375e68d09e698bab62b1e0540b38c5c1f8bc1f0fd531b9"
  ],
  "film-doll-high.webp": [
   768,
   335,
-  "cf5e529a8f46d84c3dcee53198750474fd967bd95a40372d0f7e7f9801cc2777"
+  "f8e34f6020c39b08f53af949859eb93a2b7de7aa8a55964d20a204fd6d0383f3"
  ],
  "film-doll-mid.webp": [
   768,
   339,
-  "a1c8da9b5662f736de34936c90add574da1250c20588d942e78f20918b540767"
+  "92de5dc560b3475c32511789c7e547869e756beccdcb3ac7679a155a248242c3"
  ],
  "film-stage-bass.webp": [
   508,

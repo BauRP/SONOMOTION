@@ -16330,7 +16330,7 @@ export function filmDollFallback(s,t){
    age:Math.max(0,t)-slot*filmDollSlot/60,strength:clamp(.35+v*.65)};
  });
 }
-const dollLag=[.018,0,.063,.019,.042,.074,.019,.042,.074,.006,.027,.006,.027];
+const dollLag=[.018,0,.063,.019,.048,.086,.024,.054,.091,.006,.027,.006,.027];
 export function filmDollPose(side,event){
  const poses=filmDollPoses[side],a=poses[event.from]||poses[0],b=poses[event.index]||poses[0];
  const duration=[.41,.378,.354][side],prior=event.overlap;
@@ -16356,7 +16356,12 @@ export function filmDollSkeleton(side,pose){
   for(let j=0;j<2;j++){ang+=pose[9+i*2+j];add('leg'+i+j,chain[j],at,ang);at=filmDollMove(chain[j+1],chain[j],at,ang);}
   toes.push(at);bottom=Math.max(bottom,at[1]);
  }
- return {parts,shift:530-bottom,toes};
+ // Compensate the planted foot in both axes. Blend the two contact
+ // corrections near double support rather than switching anchors abruptly.
+ const load=gestureEase(.5+(toes[1][1]-toes[0][1])/14);
+ const correction=toes.map((toe,i)=>r.legs[i][2][0]-toe[0]);
+ const travel=correction[0]*(1-load)+correction[1]*load;
+ return {parts,shift:530-bottom,toes,travel};
 }
 export function filmDollLayout(w,h){
  const cw=Math.min(w*.968,h*1.59),gap=cw*.013,pw=(cw-4*gap)/3,ph=Math.min(h*.60,pw*1.36),rail=Math.min(cw*.046,ph*.14),footer=Math.min(h*.19,cw*.16),total=ph+2*rail+footer;
@@ -16369,7 +16374,7 @@ export function filmDollLayout(w,h){
 const filmDollOrder=['leg00','leg01','leg10','leg11','arm00','arm01','arm02','arm10','arm11','arm12','torso','head','skirt'];
 function filmDollPaint(c,img,side,skeleton){
  const rig=filmDollRigs[filmDollKeys[side]];
- for(const key of filmDollOrder){const p=skeleton.parts[key],a=rig.parts[key];c.save();c.translate(p.at[0],p.at[1]+skeleton.shift);c.rotate(p.angle);c.drawImage(img,a[0],a[1],a[2],a[3],a[4]-p.src[0],a[5]-p.src[1],a[2],a[3]);c.restore();}
+ for(const key of filmDollOrder){const p=skeleton.parts[key],a=rig.parts[key];c.save();c.translate(p.at[0]+skeleton.travel,p.at[1]+skeleton.shift);c.rotate(p.angle);c.drawImage(img,a[0],a[1],a[2],a[3],a[4]-p.src[0],a[5]-p.src[1],a[2],a[3]);c.restore();}
 }
 function filmDollRand(i){let x=Math.imul(i|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967296;}
 export function filmDollSpectrum(s){return Array.from({length:32},(_,i)=>{const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));return clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));});}

@@ -41,3 +41,25 @@ console.log('PASS',checks,'assertions; 15 poses each; deterministic full-track/b
  }
  console.log('Interrupted doll gestures preserve joint positions PASS');
 }
+
+// The lower pointe must stay at its authored horizontal anchor in single support.
+for(let side=0;side<3;side++){
+ const neutral=filmDollSkeleton(side,Array(13).fill(0));
+ for(let index=1;index<=15;index++)for(let f=0;f<=30;f++){
+  const pose=filmDollPose(side,{from:index-1,index,age:f/60});
+  const {travel,toes}=filmDollSkeleton(side,pose);
+  assert(Number.isFinite(travel));
+  const gap=toes[1][1]-toes[0][1];
+  if(Math.abs(gap)<7)continue;
+  const foot=gap>0?1:0;
+  assert(Math.abs(toes[foot][0]+travel-neutral.toes[foot][0])<1e-7);
+ }
+ // Some authored sequences stay in double support throughout.
+ for(const leg of [0,1]){
+  const pose=Array(13).fill(0);pose[9+leg*2]=.85;
+  const {toes,travel}=filmDollSkeleton(side,pose),foot=1-leg;
+  assert(toes[foot][1]-toes[leg][1]>=7);
+  assert(Math.abs(toes[foot][0]+travel-neutral.toes[foot][0])<1e-7);
+ }
+}
+console.log('Doll pointe anchors in single support PASS');
