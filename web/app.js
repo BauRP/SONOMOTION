@@ -1,3 +1,4 @@
+import {configureMeshGPU} from './expansion_scenes.js';
 import {NEW_SCENES} from './new_scenes.js';
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
 import {glitchBassEnvelopeAt,GLITCH_BASS_HISTORY_FRAMES} from './engine.js';
@@ -967,7 +968,7 @@ let editedPreviewDirty=false,walkClock=null,walkClockKey=null;
 // Canvas2D remains the scene renderer. On sustained slow playback only,
 // lower the intermediate resolution and upscale without a GPU readback.
 // Export, snapshots, paused frames and project dimensions stay full size.
-let scaler=null,smallPreview=null,slowFrames=0,fastFrames=0,reduced=false,lastPaint=0;
+let scaler=null,smallPreview=null,slowFrames=0,fastFrames=0,reduced=false,lastPaint=0,previewTier=0;
 function hardwareStatus(){
  const restart=desktopBridge&&info?.advancedPreferences?.hardware!==advanced.hardware;
  const msg=restart?'Изменение режима CPU вступит в силу после перезапуска.':
@@ -1012,6 +1013,7 @@ function openScaler(){
 }
 function syncHardware(){
  const cpu=advanced.hardware==='cpu';
+ configureMeshGPU(advanced.webgl&&!cpu);
  $('encoderMode').disabled=cpu;$('glMode').checked=advanced.webgl;
  $('encoderMode').value=cpu?'cpu':advanced.encoder;
  const software=desktopBridge&&info?.advancedPreferences?.hardware==='cpu';
@@ -1037,21 +1039,30 @@ function presentScaled(source){
  ctx.drawImage(source,0,0,cv.width,cv.height);
 }
 function resetPreviewScale(){
- showOriginal();slowFrames=fastFrames=lastPaint=0;reduced=false;
+ showOriginal();slowFrames=fastFrames=lastPaint=previewTier=0;reduced=false;
  if(smallPreview){smallPreview.width=smallPreview.height=1;smallPreview=null;}
 }
+const heavyPreviews=new Set(['cyanCrowd','santaBeat','neonDance','alienChamber','neonWanderer','pigmentTide','smokeCircle']);
 function previewTarget(precise){
  if(precise||snapshotPending){showOriginal();lastPaint=0;return ctx;}
  const now=performance.now(),gap=now-lastPaint;lastPaint=now;
  if(gap>0&&gap<500){
-  slowFrames=gap>46?slowFrames+1:Math.max(0,slowFrames-1);
-  fastFrames=gap<36?fastFrames+1:0;
-  if(slowFrames>=10)reduced=true;
-  if(fastFrames>=150)reduced=false;
+  slowFrames=gap>(previewTier===1?37:46)?slowFrames+1:Math.max(0,slowFrames-1);
+  fastFrames=gap<(previewTier===2?26:36)?fastFrames+1:0;
+  // Step down again only after sustained stalls on the smaller canvas.
+  // A 30 Hz monitor must not oscillate between resolutions at steady 30 Hz.
+  const cap=heavyPreviews.has(selected?.scene)?2:1;
+  if(slowFrames>=10&&previewTier<cap){
+   previewTier++;slowFrames=fastFrames=0;
+  }else if(fastFrames>=150&&previewTier>0){
+   previewTier--;slowFrames=fastFrames=0;
+  }
+  reduced=previewTier>0;
  }
  if(!reduced){showOriginal();return ctx;}
  smallPreview??=document.createElement('canvas');
- const w=Math.round(cv.width*.8),h=Math.round(cv.height*.8);
+ const scale=previewTier===2?(['smokeCircle','santaBeat','pigmentTide'].includes(selected?.scene)?.5:.6):.8;
+ const w=Math.round(cv.width*scale),h=Math.round(cv.height*scale);
  if(smallPreview.width!==w||smallPreview.height!==h){smallPreview.width=w;smallPreview.height=h;}
  return smallPreview.getContext('2d',{alpha:false});
 }

@@ -1009,7 +1009,11 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.beginPath();c.rect(0,0,w,waist);c.clip();drawPose(c,x,waist);c.restore();
   const reflection=layer.getContext('2d');
   reflection.save();reflection.scale(reflectScale,reflectScale);
-  drawPose(reflection,layer.width/(2*reflectScale),layer.height/reflectScale);
+  const mainPose=skinBuffers.get(c)?.get('paint');
+  if(!allowMeshGPU&&mainPose?.stamp?.body===A('figure')&&mainPose?.stamp?.t===t){
+   reflection.save();reflection.translate(layer.width/(2*reflectScale),layer.height/reflectScale+size*.012);
+   reflection.scale(size,size);reflection.drawImage(mainPose.surface,...mainPose.bounds);reflection.restore();
+  }else drawPose(reflection,layer.width/(2*reflectScale),layer.height/reflectScale);
   reflection.restore();
   // Reflect the same pose at the surface. Refraction grows with depth.
   const depth=Math.min(h-waist,size*.36);
@@ -1090,6 +1094,9 @@ export function createExpansionRenderers({styledCaption}={}){
   c.save();c.fillStyle='#0a090d0a';c.fillRect(0,0,w,h);
   const power=[bass,mid,high];
   const tint=['#ff1707','#f4e8e4','#020205'];
+  // At thumbnail sizes the overlapping tail sprites cover the same pixels.
+  // Keep all 30 independent emitters but use two denser samples per tail.
+  const coarse=Math.max(c.canvas.width,c.canvas.height)<=480;
   const cloud=(c,k,j,event)=>{
    const D=(name,i,x,y,mw,mh,...args)=>cell(c,im,id,name,i,x,y,mw,mh,...args);
    const idx=k*10+j,lv=event.strength;
@@ -1140,13 +1147,14 @@ export function createExpansionRenderers({styledCaption}={}){
    // Lag the stem behind the head. The tail detaches and curls into
    // the cloud as the plume ages, even after the music has stopped.
    if(f>=.96)return;
-   for(let n=1;n<=5;n++){
-    const part=n/6,lag=part*(1-smooth(.26,.99,f)*.76);
+   const steps=coarse?2:5;
+   for(let n=1;n<=steps;n++){
+    const part=n/(steps+1),lag=part*(1-smooth(.26,.99,f)*.76);
     const theta=dir-lag*(.32*Math.sin(key+f*6)+.19*Math.cos(f*7+n));
     const length=distance*(1-lag),scale=size*(1-.82*part);
     const tx=x+length*Math.cos(theta),ty=y+length*(k===0?.636:.86)*Math.sin(theta)-r*.17*f*f*(1-lag);
     D('fx',k*10+(j+n)%10,tx,ty,scale*.87,scale*1.35,theta+PI/2+.25*Math.sin(n+idx+f*6),
-      alpha*(.77-.25*part)*(1-smooth(.56,.96,f)),.5,.55,false,true);
+      alpha*((coarse?1:.77)-.25*part)*(1-smooth(.56,.96,f)),.5,.55,false,true);
    }
   };
   glow(c,x+r*.81,y+r*.38,r*.96,tint[0],.17+.51*bass);
@@ -1158,7 +1166,7 @@ export function createExpansionRenderers({styledCaption}={}){
     for(const k of [1,0,2])for(let j=front?8:0;j<(front?10:8);j++)cloud(ctx,k,j,plumePose(t,k,j));
    };
    const pixels=Math.max(c.canvas.width,c.canvas.height);
-   if(front||pixels<=512){draw(c);return;}
+   if(front||pixels<=640){draw(c);return;}
    const scale=Math.max(480,pixels*.5)/Math.max(w,h),mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
    let surface=mistLayers.get(c);
    if(!surface||surface.width!==mw||surface.height!==mh){
@@ -2346,18 +2354,270 @@ export function danceArm(kind,beat,side,p){
   (lateral[i]*Math.cos(swivel)+forward[i]*Math.sin(swivel))*Math.sin(bend)));
  return [root,elbow,hand];
 }
+// Software skinning for the Canvas2D path, including offline video export.
+// Sample each source silhouette only once. Each horizontal section becomes
+// an elliptical ring. The camera faces +Z toward the viewer.
+const skinSources=new WeakMap(),skinBuffers=new WeakMap();
+function skinSurface(c,w,h){
+ if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h);
+ if(typeof document==='undefined')return new c.canvas.constructor(w,h);
+ const surface=document.createElement('canvas');surface.width=w;surface.height=h;return surface;
+}
+function skinSource(c,im){
+ if(skinSources.has(im))return skinSources.get(im);
+ const [w,h]=dim(im),g=skinSurface(c,w,h).getContext('2d',{willReadFrequently:true});
+ g.drawImage(im,0,0,w,h);
+ const pixels=g.getImageData(0,0,w,h).data;
+ const rows=Math.min(80,Math.max(36,Math.round(h/9))),profile=[];
+ for(let i=0;i<=rows;i++){
+  const y=Math.round((h-1)*i/rows);
+  let l=w,r=-1;
+  for(let j=Math.max(0,y-2);j<=Math.min(h-1,y+2);j++){
+   const off=j*w*4+3;
+   for(let x=0;x<l;x++)if(pixels[off+x*4]>32){l=x;break;}
+   for(let x=w-1;x>r;x--)if(pixels[off+x*4]>32){r=x;break;}
+  }
+  if(r<l){l=w*.5-1;r=l+2;}
+  profile.push([(l+r)*.5,(r-l)*.5+1,y]);
+ }
+ const tex={pixels,w,h,profile,free:[]};skinSources.set(im,tex);return tex;
+}
+const ringSteps=12;
+const ringDirections=Array.from({length:ringSteps},(_,i)=>[Math.sin(TAU*i/ringSteps),Math.cos(TAU*i/ringSteps)]);
+// Construct an orthogonal cross section for each bone. Blending the two
+// local frames around the joint keeps both the inside and outside connected.
+function boneBasis(a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+ const planar=Math.hypot(dx,dy)||1,len=Math.hypot(planar,dz);
+ const x=dy/planar,y=-dx/planar;
+ return [x,y,y*dz/len,-x*dz/len,planar/len];
+}
+// Every visible limb owns its vertex block until both depth passes finish.
+// Return the blocks to the source, so paired arms never share live vertices.
+function acquireMesh(tex){
+ const cached=tex.free.pop();
+ if(cached)return cached;
+ const count=tex.profile.length*ringSteps;
+ const storage=new Float32Array(count*6);
+ const mesh=Array.from({length:count},(_,i)=>storage.subarray(i*6,i*6+6));
+ return {tex,mesh,storage};
+}
+function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth){
+ const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
+ let cursor=0;
+ const u=boneBasis(a,b),v=boneBasis(b,d),ext=cap/(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1);
+ for(let i=0;i<=rows;i++){
+  const f=i/rows,[mid,r,y]=tex.profile[i],mix=smooth(joint-.105,joint+.105,f);
+  const upper=f/joint*(1+ext)-ext,lower=(f-joint)/(1-joint);
+  const pos=k=>lerp(lerp(a[k],b[k],upper),lerp(b[k],d[k],lower),mix);
+  const x0=pos(0),y0=pos(1),z0=pos(2)+depth;
+  const nx=lerp(u[0],v[0],mix),ny=lerp(u[1],v[1],mix);
+  const zx=lerp(u[2],v[2],mix),zy=lerp(u[3],v[3],mix),zz=lerp(u[4],v[4],mix);
+  const radius=r*width/tex.w,offset=(mid/tex.w-.5)*width*(flip?-1:1);
+  for(const [sn,cs] of ringDirections){
+   const h=offset+sn*radius,z=cs*radius*.87;
+   const vertex=part.mesh[cursor++];
+   vertex[0]=x0+nx*h+zx*z;vertex[1]=y0+ny*h+zy*z;vertex[2]=z0+zz*z;
+   vertex[3]=mid+r*sn*(flip?-1:1);vertex[4]=y;vertex[5]=.92+.085*cs-.048*sn;
+  }
+ }
+ return part;
+}
+function torsoVolume(c,im,x,y,width,roll,nod,neck,yaw){
+ const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
+ let cursor=0;
+ for(let i=0;i<=rows;i++){
+  const [mid,r,ty]=tex.profile[i],f=i/rows;
+  const head=1-smooth(neck-.074,neck+.074,f),angle=roll+head*nod;
+  const turn=yaw*(head*1.35-.35),co=Math.cos(turn),si=Math.sin(turn);
+  const px=x-(neck-1)*Math.sin(roll),py=y+(neck-1)*Math.cos(roll);
+  const radius=width*r/tex.w,center=width*(mid/tex.w-.5);
+  for(const [sn,cs] of ringDirections){
+   const ax=sn*radius,az=radius*cs*(.65+.24*head);
+   const dx=center+ax*co+az*si,dy=f-neck;
+   const vertex=part.mesh[cursor++];
+   vertex[0]=px+dx*Math.cos(angle)-dy*Math.sin(angle);vertex[1]=py+dx*Math.sin(angle)+dy*Math.cos(angle);
+   vertex[2]=az*co-ax*si+.045;vertex[3]=mid+r*sn;vertex[4]=ty;vertex[5]=1-.15*si*sn;
+  }
+ }
+ return part;
+}
+// Orthographic projection, interpolated depth and bilinear texture filtering.
+// A shared depth buffer sorts sleeves, face and torso at each pixel.
+function skinTriangle(frame,tex,a,b,d){
+ const {w,h,pixels}=tex,{width,height,zbuf,rgba}=frame;
+ const x=a[0],y=a[1],bx=b[0]-x,by=b[1]-y,dx=d[0]-x,dy=d[1]-y;
+ const det=bx*dy-by*dx;
+ if(det<1e-6)return;
+ const left=Math.max(0,Math.ceil(Math.min(x,b[0],d[0]))),right=Math.min(width-1,Math.floor(Math.max(x,b[0],d[0])));
+ const top=Math.max(0,Math.ceil(Math.min(y,b[1],d[1]))),bottom=Math.min(height-1,Math.floor(Math.max(y,b[1],d[1])));
+ const du=dy/det,dv=-by/det;
+ for(let j=top;j<=bottom;j++){
+  let u=(left-x)*du-(j-y)*dx/det,v=(left-x)*dv+(j-y)*bx/det;
+  for(let i=left;i<=right;i++,u+=du,v+=dv){
+   const s=1-u-v;if(u<-.00001||v<-.00001||s<-.00001)continue;
+   const k=j*width+i,z=s*a[2]+u*b[2]+v*d[2];
+   if(z<zbuf[k])continue;
+   const tx=Math.min(w-1.001,Math.max(0,s*a[3]+u*b[3]+v*d[3]));
+   const ty=Math.min(h-1.001,Math.max(0,s*a[4]+u*b[4]+v*d[4]));
+   const ix=tx|0,iy=ty|0,fx=tx-ix,fy=ty-iy,p=4*(iy*w+ix),q=p+4*w;
+   const aa=(1-fx)*(1-fy),ab=fx*(1-fy),ba=(1-fx)*fy,bb=fx*fy;
+   const alpha=aa*pixels[p+3]+ab*pixels[p+7]+ba*pixels[q+3]+bb*pixels[q+7];
+   if(alpha<18)continue;
+   const light=s*a[5]+u*b[5]+v*d[5];zbuf[k]=z;
+   for(let n=0;n<3;n++)rgba[k*4+n]=(aa*pixels[p+n]+ab*pixels[p+4+n]+ba*pixels[q+n]+bb*pixels[q+4+n])*light;
+   rgba[k*4+3]=alpha;
+  }
+ }
+}
+// One private WebGL context across the editor and exporter. CPU-only mode
+// never requests it. Dropped contexts fall back to the exact same mesh.
+let meshGPU=null,allowMeshGPU=false;
+export function configureMeshGPU(enabled){
+ allowMeshGPU=Boolean(enabled);
+ if(!enabled&&meshGPU){
+  const {gl}=meshGPU;meshGPU=null;
+  if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();
+ }
+}
+const meshVertex=`#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec2 pixel;
+layout(location=2) in float illumination;
+uniform vec4 frame;
+uniform vec2 texel;
+out vec2 uv;
+out float light;
+void main(){
+ gl_Position=vec4(position.xy*frame.xy+frame.zw,-position.z*.45,1.);
+ uv=(pixel+.5)*texel;
+ light=illumination;
+}`;
+const meshFragment=`#version 300 es
+precision highp float;
+in vec2 uv;
+in float light;
+uniform sampler2D skin;
+out vec4 color;
+void main(){
+ vec4 sampleColor=texture(skin,uv);
+ if(sampleColor.a<.07) discard;
+ color=vec4(min(sampleColor.rgb*light,vec3(1.)),sampleColor.a);
+}`;
+function initMeshGPU(c){
+ const surface=skinSurface(c,2,2),gl=surface.getContext('webgl2',{
+  alpha:true,depth:true,antialias:true,premultipliedAlpha:false,failIfMajorPerformanceCaveat:true});
+ if(!gl)return {};
+ const program=gl.createProgram();
+ for(const [type,source] of [[gl.VERTEX_SHADER,meshVertex],[gl.FRAGMENT_SHADER,meshFragment]]){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  gl.attachShader(program,shader);gl.deleteShader(shader);
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Mesh shader link failed');
+ gl.useProgram(program);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+ gl.enable(gl.CULL_FACE);gl.frontFace(gl.CW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,101*ringSteps*6*4,gl.DYNAMIC_DRAW);
+ for(const [i,n,off] of [[0,3,0],[1,2,12],[2,1,20]]){
+  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,24,off);
+ }
+ const ids=[];
+ for(let i=0;i<100*ringSteps;i++){
+  const j=(i+1)%ringSteps?i+1:i+1-ringSteps;
+  ids.push(i,j,i+ringSteps,j,j+ringSteps,i+ringSteps);
+ }
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ids),gl.STATIC_DRAW);
+ return {gl,surface,textures:new WeakMap(),frame:gl.getUniformLocation(program,'frame'),texel:gl.getUniformLocation(program,'texel')};
+}
+function renderMeshGPU(c,parts,width,height,scale,ox,oy){
+ if(!allowMeshGPU)return false;
+ try{
+  const state=meshGPU??=initMeshGPU(c);
+  const {gl,surface,textures}=state;
+  if(!gl||gl.isContextLost()){configureMeshGPU(false);return false;}
+  if(surface.width!==width)surface.width=width;
+  if(surface.height!==height)surface.height=height;
+  gl.viewport(0,0,width,height);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform4f(state.frame,2*scale/width,-2*scale/height,2*ox/width-1,1-2*oy/height);
+  for(const {tex,mesh,storage} of parts){
+   let texture=textures.get(tex);
+   if(!texture){
+    texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,tex.w,tex.h,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(tex.pixels.buffer,tex.pixels.byteOffset,tex.pixels.byteLength));
+    textures.set(tex,texture);
+   }else gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,storage);
+   gl.uniform2f(state.texel,1/tex.w,1/tex.h);
+   gl.drawElements(gl.TRIANGLES,(mesh.length-ringSteps)*6,gl.UNSIGNED_SHORT,0);
+  }
+  if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error('Mesh device unavailable');
+  c.drawImage(surface,-ox/scale,-oy/scale,width/scale,height/scale);
+  return true;
+ }catch{
+  configureMeshGPU(false);return false;
+ }
+}
+function drawVolumes(c,parts,scale,slot,stamp){
+ try{return projectVolumes(c,parts,scale,slot,stamp);}
+ finally{for(const part of parts)part.tex.free.push(part);}
+}
+function projectVolumes(c,parts,scale,slot,stamp){
+ const coat=slot==='paint'||slot==='wander',pod=slot==='pod';
+ const width=Math.ceil(scale*(pod?1.66:coat?1.48:slot==='dance'?2.24:2.55)),height=Math.ceil(scale*(pod?2.04:coat?1.48:slot==='dance'?2.78:1.77));
+ const ox=width*.5,oy=pod?height/2:height-(coat?.36:slot==='dance'?.11:.18)*scale;
+ if(renderMeshGPU(c,parts,width,height,scale,ox,oy))return;
+ let pool=skinBuffers.get(c);if(!pool){pool=new Map();skinBuffers.set(c,pool);}
+ let frame=pool.get(slot);
+ if(!frame||frame.width!==width||frame.height!==height){
+  const surface=skinSurface(c,width,height),g=surface.getContext('2d'),image=g.createImageData(width,height);
+  frame={surface,g,image,width,height,zbuf:new Float32Array(width*height),rgba:image.data};
+  pool.clear();pool.set(slot,frame);
+ }
+ frame.zbuf.fill(-Infinity);frame.rgba.fill(0);
+
+ for(const {mesh,tex} of parts){
+  for(const v of mesh){v[0]=ox+v[0]*scale-.5;v[1]=oy+v[1]*scale-.5;}
+  for(let i=0;i<mesh.length-ringSteps;i++){
+   const j=(i+1)%ringSteps?i+1:i+1-ringSteps;
+   skinTriangle(frame,tex,mesh[i],mesh[j],mesh[i+ringSteps]);
+   skinTriangle(frame,tex,mesh[j],mesh[j+ringSteps],mesh[i+ringSteps]);
+  }
+ }
+ frame.g.putImageData(frame.image,0,0);
+ frame.stamp=stamp;frame.bounds=[-ox/scale,-oy/scale,width/scale,height/scale];
+ c.drawImage(frame.surface,-ox/scale,-oy/scale,width/scale,height/scale);
+}
 export function danceActor(c,images,t,x,y,size,kind){
  const girl=kind==='dance',dj=kind==='live';
  const body=images[girl?'dance-star.webp':dj?'live-dj.webp':'santa-dance.webp'];
  if(!body)return;
  const beat=t*(girl?1.55:dj?1.32:1.44),phase=PI*beat;
  c.save();c.translate(x,y);c.scale(size,size);
+ const parts=[],armArt=images[girl?'dance-arm.webp':dj?'live-arm.webp':'santa-sleeve.webp'];
+ const volume=armArt&&(!girl||images['dance-leg.webp'])&&typeof c.getTransform==='function';
+ const transform=volume?c.getTransform():null;
+ const scale=volume?Math.max(80,Math.min(allowMeshGPU?840:kind==='santa'?390:480,Math.ceil(Math.hypot(transform.a,transform.b)))):0;
+ // The mirrored dancer has the same local geometry as the foreground.
+ // Reuse pixels only when the pose, scale and every sprite match.
+ const cached=skinBuffers.get(c)?.get(kind);
+ const stamp={t,scale,body,armArt,leg:images['dance-leg.webp']};
+ if(!allowMeshGPU&&volume&&cached?.stamp&&Object.keys(stamp).every(k=>stamp[k]===cached.stamp[k])){
+  c.drawImage(cached.surface,...cached.bounds);c.restore();return;
+ }
  let hipX=.089*Math.cos(phase),hipY=.039*Math.sin(phase*2-.5);
  if(girl){
   for(const side of [-1,1]){
    const {hip,knee,heel,shift}=stepPose(t,side);
    hipX=shift;hipY=hip[1]-.019*side*Math.cos(phase)+.092;
-   skinBone(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123],.227,side<0,.437);
+   if(volume)parts.push(limbVolume(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123,heel[2]],.227,side<0,.437,0,-.07));
+   else skinBone(c,images['dance-leg.webp'],hip,knee,[heel[0],heel[1]+.123],.227,side<0,.437);
   }
  }
  const roll=.091*Math.cos(phase-.56)+.036*Math.sin(phase*.5);
@@ -2366,10 +2626,16 @@ export function danceActor(c,images,t,x,y,size,kind){
   const [p,elbow,end]=danceArm(kind,beat,side,[
    hipX+side*shoulderX*Math.cos(roll)+shoulderY*Math.sin(roll),
    hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)]);
-  skinBone(c,images[girl?'dance-arm.webp':dj?'live-arm.webp':'santa-sleeve.webp'],p,elbow,end,girl?.17:dj?.205:.272,side<0,.44,4,girl?.066:dj?.084:.107);
+  const width=girl?.17:dj?.205:.272,cap=girl?.066:dj?.084:.107;
+  if(volume)parts.push(limbVolume(c,armArt,p,elbow,end,width,side<0,.44,cap,-.085));
+  else skinBone(c,armArt,p,elbow,end,width,side<0,.44,4,cap);
  };
  arm(-1);arm(1);
- chest(c,body,hipX,hipY,1,girl?.613:dj?.79:.86,roll,.104*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9),girl?.373:dj?.42:.417);
+ const width=girl?.613:dj?.79:.86,nod=.104*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9),neck=girl?.373:dj?.42:.417;
+ if(volume){
+  parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,.165*Math.sin(.54*phase-.5)));
+  drawVolumes(c,parts,scale,kind,stamp);
+ }else chest(c,body,hipX,hipY,1,width,roll,nod,neck);
  c.restore();
 }
 export function liveAudience(c,images,t){
@@ -2407,11 +2673,19 @@ function coatArm(t,side,paint){
  const elbow=chain(root,.343,side,a,.14);
  return [root,elbow,chain(elbow,.435,side,b,.21+.11*Math.cos(p))];
 }
-function coatActor(c,A,x,y,z,t,paint){
+export function coatActor(c,A,x,y,z,t,paint){
  c.save();c.translate(x,y);c.scale(z,z);
  const sway=.034*Math.sin(t*.81),look=.108*Math.sin(t*.64)+.042*Math.sin(t*1.41);
- for(const side of [-1,1])skinBone(c,A('sleeve'),...coatArm(t,side,paint),.217,side<0);
- chest(c,A('figure'),0,0,1,.792,sway,look,paint?.365:.329);
+ const body=A('figure'),sleeve=A('sleeve'),neck=paint?.365:.329;
+ if(body&&sleeve&&typeof c.getTransform==='function'){
+  const parts=[torsoVolume(c,body,0,0,.792,sway,look,neck,.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77))];
+  for(const side of [-1,1])parts.push(limbVolume(c,sleeve,...coatArm(t,side,paint),.217,side<0,.44,.047,-.135));
+  const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:490,Math.ceil(Math.hypot(m.a,m.b))));
+  drawVolumes(c,parts,scale,paint?'paint':'wander',{t,body});
+ }else{
+  for(const side of [-1,1])skinBone(c,sleeve,...coatArm(t,side,paint),.217,side<0);
+  chest(c,body,0,0,1,.792,sway,look,neck);
+ }
  c.restore();
 }
 // Damped impulses start at zero velocity. The distal joints trail the
@@ -2440,9 +2714,6 @@ export function podPose(t,side){
 export function podActor(c,images,box,t){
  const unit=Math.min(box.w/148,box.h/254),asset=n=>images['pod-'+n+'.webp'];
  c.save();c.translate(box.x+box.w*.51,box.y+box.h*.504+unit*4*Math.sin(t*1.14));c.scale(unit,unit);c.rotate(.048*Math.sin(t*.78));
- const part=(n,x,y,w,h,a=0,anchor=.5)=>{
-  c.save();c.translate(x,y);c.rotate(a);c.drawImage(asset(n),-w*.5,-h*anchor,w,h);c.restore();
- };
  const neck=[18,-35],tilt=.28+.087*Math.sin(t*.87)+.28*podImpulse(t,6.7,2.3);
  c.save();c.translate(...neck);c.rotate(tilt);
  for(let j=0;j<3;j++){
@@ -2457,24 +2728,32 @@ export function podActor(c,images,box,t){
   }
   c.restore();
  }
- part('face',-12,-15,53,55,-.58);c.restore();
- part('body',29,7,50,104,-.213);
- const bone=(name,from,to,width,anchor,span)=>{
-  const dx=to[0]-from[0],dy=to[1]-from[1];
-  part(name,from[0],from[1],width,Math.hypot(dx,dy)/span,Math.atan2(-dx,dy),anchor);
+ c.restore();
+ // Bind each independent piece at both attachment points. Preserve depth
+ // across the folded legs and wrap the nearer arm over the shins.
+ const parts=[],unitSize=120;
+ const segment=(name,from,to,width,anchor,span,depth)=>{
+  const point=f=>from.map((v,i)=>(v+(to[i]-v)*(f-anchor)/span)/unitSize);
+  parts.push(limbVolume(c,asset(name),point(0),point(.5),point(1),width/unitSize,false,.5,0,depth/unitSize));
  };
- const poses=[podPose(t,1),podPose(t,-1)];
- for(const {hip,knee,toe} of poses){
-  c.save();c.globalAlpha=hip[2]>0?.85:1;
-  bone('thigh',hip,knee,34,.086,81/94);
-  bone('shin',knee,toe,24,.058,99/107);
-  c.restore();
+ const rigid=(name,x,y,width,height,angle,z)=>{
+  const dx=height*.5*Math.sin(angle),dy=height*.5*Math.cos(angle);
+  segment(name,[x+dx,y-dy,0],[x-dx,y+dy,0],width,0,1,z);
+ };
+ rigid('body',29,7,50,104,-.213,-17);
+ rigid('face',18-12*Math.cos(tilt)+15*Math.sin(tilt),-35-12*Math.sin(tilt)-15*Math.cos(tilt),53,55,tilt-.58,7);
+ for(const side of [1,-1]){
+  const {hip,knee,toe,shoulder,elbow,wrist,fingers}=podPose(t,side);
+  const legZ=-side*17,armZ=side>0?8:46;
+  segment('thigh',hip,knee,34,.086,81/94,legZ);
+  segment('shin',knee,toe,24,.058,99/107,legZ);
+  segment('arm',shoulder,elbow,20,.087,45/53,armZ);
+  segment('wrist',elbow,wrist,16,.08,34/39,armZ);
+  segment('hand',wrist,fingers,12,.1,22/25,armZ);
  }
- for(const {shoulder,elbow,wrist,fingers} of poses){
-  bone('arm',shoulder,elbow,20,.087,45/53);
-  bone('wrist',elbow,wrist,16,.08,34/39);
-  bone('hand',wrist,fingers,12,.1,22/25);
- }
+ c.scale(unitSize,unitSize);
+ const m=c.getTransform();
+ drawVolumes(c,parts,Math.max(64,Math.min(420,Math.ceil(Math.hypot(m.a,m.b)))),'pod',null);
  c.restore();
 }
 // Subdivide a fixed channel in space. Time only advances the luminous front.

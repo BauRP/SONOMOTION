@@ -69,6 +69,38 @@ for(const [number,watch] of Object.entries(subjects)){
   names.set(sheet,'atlas');
   names.delete(src);
  }
+ // The skinned parts now arrive in a single depth-composited surface.
+ // Isolate the actor, then remove each texture in turn and check pixels.
+ if(['41','63','69'].includes(number)){
+  const {coatActor,podActor}=await import('../web/expansion_scenes.js');
+  const isolate=(time,omit)=>{
+   const g=new Canvas(320,300).getContext('2d'),media={...images};
+   if(omit){
+    const file=Object.keys(images).find(k=>names.get(images[k])===omit);
+    assert(file,omit);media[file]=new Canvas(20,20);
+   }
+   if(number==='41')podActor(g,media,{x:80,y:10,w:160,h:275},time);
+   else coatActor(g,key=>media[preset.id+'-'+key+'.webp'],160,255,215,time,number==='69');
+   return Buffer.from(g.getImageData(0,0,320,300).data);
+  };
+  const frame=isolate(1.64);
+  assert(frame.equals(isolate(1.64)));
+  assert(!frame.equals(isolate(2.93)));
+  for(const part of watch)assert(!frame.equals(isolate(1.64,part)),preset.id+' absent '+part);
+  const actorFrame=signal=>{
+   const g=new Canvas(320,180).getContext('2d'),draw=g.drawImage.bind(g),out=[];
+   g.drawImage=(im,...args)=>{
+    if(im instanceof Canvas&&args.length===4&&args[0]<0&&args[1]<0)
+     out.push(Buffer.from(im.getContext('2d').getImageData(0,0,im.width,im.height).data));
+    return draw(im,...args);
+   };
+   render(g,{scene:preset.scene,id:preset.id,texts:[],images:[],bindings:{}},{},signal,1.64,320,180,images);
+   assert(out.length>0,'Missing mesh surface '+number);return out;
+  };
+  assert.deepEqual(actorFrame(quiet),actorFrame(hit),preset.id+' motion follows music');
+  console.log(preset.id,'mesh textures, motion and audio independence PASS');
+  continue;
+ }
  function trace(t,signal){
   const draws=[],counts={},canvas=new Canvas(320,180),ctx=canvas.getContext('2d');
   const proxy=new Proxy(ctx,{get(target,key){

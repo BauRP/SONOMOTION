@@ -17576,8 +17576,8 @@ function stageBulb(c,x,y,rx,ry,rgb,alpha){
  }
  cyanCrowdStamp(c,profile,x,y,rx,ry,alpha);
 }
-function filmSanta(c,w,h,t,s,art,l,d,bar,images){
- const {cx,cy,k}=l;
+const santaLightBuffers=new WeakMap();
+function santaLightBank(c,w,h,s,cx,cy,k){
  rect(c,0,0,w,h,'#240809');
  stageBulb(c,cx,cy,w*.68,h*1.06,'255,49,8',1);
  stageBulb(c,cx,cy-h*.19,w*.55,h*.78,'255,40,8',1);
@@ -17600,6 +17600,20 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
   }
   c.restore();
  }
+}
+function filmSanta(c,w,h,t,s,art,l,d,bar,images){
+ const {cx,cy,k}=l;
+ // Only the out-of-focus lamp bank is subsampled. Keep every
+ // light's continuous envelope independent of the performance mode.
+ const scale=Math.min(1,320/Math.max(w,h)),bw=Math.ceil(w*scale),bh=Math.ceil(h*scale);
+ let bank=santaLightBuffers.get(c);
+ if(!bank||bank.width!==bw||bank.height!==bh){
+  bank=stageCanvas(c,bw,bh);santaLightBuffers.set(c,bank);
+ }
+ const g=bank.getContext('2d');
+ if(g.reset)g.reset();
+ g.save();g.scale(bw/w,bh/h);santaLightBank(g,w,h,s,cx,cy,k);g.restore();
+ c.drawImage(bank,0,0,w,h);
  // Cool fill from above, red spill from the light bank. Cache the grade
  // in the sprite sheet so the shading follows the articulated limbs.
  if(images['santa-dance.webp']){
