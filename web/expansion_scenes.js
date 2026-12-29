@@ -171,7 +171,7 @@ export function hoodTilt(t){
  return -.127*movement(phase,.28,1.32,1.04,1.55)+.149*movement(phase,5.04,1.67,.74,1.8)+.036*wind(t,3);
 }
 // Keep one transparent pose per output canvas. Reuse it for all water strips.
-const paintLayers=new WeakMap(),mistLayers=new WeakMap();
+const paintLayers=new WeakMap(),mistLayers=new WeakMap(),nearMistLayers=new WeakMap();
 function paintLayer(ctx,size){
  const w=Math.ceil(1.56*size),h=Math.ceil(1.08*size);
  let layer=paintLayers.get(ctx);
@@ -450,7 +450,7 @@ export function createExpansionRenderers({styledCaption}={}){
    }
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
-  if(A('figure'))coatActor(c,A,cx,h+u*.118,Math.min(w*.59,u*.663),t,false);
+  if(A('figure'))coatActor(c,A,cx,h+u*.118,Math.min(w*.59,u*.663),t,false,s.adaptiveTier);
   else D('coat',0,cx,h,u*.407,h-base,0,1,.5,1);
   c.restore();break;}
  case 'sakuraNight':{
@@ -1002,7 +1002,7 @@ export function createExpansionRenderers({styledCaption}={}){
   // Sample it at its display scale, independently of the sharp foreground.
   const reflectScale=.48,layer=paintLayer(c,size*reflectScale);
   const drawPose=(c,x,y)=>{
-   if(A('figure'))coatActor(c,A,x,y+size*.012,size,t,true);
+   if(A('figure'))coatActor(c,A,x,y+size*.012,size,t,true,s.adaptiveTier);
    else if(A('torso'))c.drawImage(A('torso'),x-bodyW/2,y-size,bodyW,size);
   };
   // Render directly at output resolution. Only the submerged copy is rasterized.
@@ -1101,7 +1101,7 @@ export function createExpansionRenderers({styledCaption}={}){
   const tint=['#ff1707','#f4e8e4','#020205'];
   // At thumbnail sizes the overlapping tail sprites cover the same pixels.
   // Keep all 30 independent emitters but use two denser samples per tail.
-  const coarse=Math.max(c.canvas.width,c.canvas.height)<=480;
+  const reduced=s.adaptiveTier===2&&Math.max(c.canvas.width,c.canvas.height)>480,coarse=reduced||Math.max(c.canvas.width,c.canvas.height)<=480;
   const cloud=(c,k,j,event)=>{
    const D=(name,i,x,y,mw,mh,...args)=>cell(c,im,id,name,i,x,y,mw,mh,...args);
    const idx=k*10+j,lv=event.strength;
@@ -1135,7 +1135,7 @@ export function createExpansionRenderers({styledCaption}={}){
    // Counter-rotating eddies peel off each plume at different ages.
    for(const side of [-1,1]){
     const phase=seed(key+side*101),age=smooth(.1+.26*phase,.96,f);
-    if(!age)continue;
+    if(!age||(reduced&&j<8&&age*alpha<.16))continue;
     const twist=dir+side*(.87+age*(2.45+phase));
     const radius=size*(.13+.26*age),span=size*(.13+.32*age);
     const ox=px+radius*Math.cos(twist),oy=py+radius*Math.sin(twist)-size*.13*age;
@@ -1169,18 +1169,20 @@ export function createExpansionRenderers({styledCaption}={}){
   glow(c,x-r*.51,y-r*.63,r*.86,tint[1],.10+.19*mid);
   const layer=front=>{
    // Bound the distant haze by the source sprite density in both paths.
-   // Foreground wisps, luminous ring, text and spectrum stay at native size.
+   // Only tier 2 also softens foreground wisps. Keep the spectrum and rim sharp.
    const draw=ctx=>{
     for(const k of [1,0,2])for(let j=front?8:0;j<(front?10:8);j++)cloud(ctx,k,j,plumePose(t,k,j));
    };
    const pixels=Math.max(c.canvas.width,c.canvas.height);
-   if(front||pixels<=480){draw(c);return;}
-   const scale=clamp(pixels*.40,344,768)/Math.max(w,h),mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
-   let surface=mistLayers.get(c);
+   const budget=reduced?(front?344:224):clamp(pixels*.40,344,768);
+   if(reduced?pixels<=budget:front||pixels<=480){draw(c);return;}
+   const scale=budget/Math.max(w,h),mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
+   const pool=front?nearMistLayers:mistLayers;
+   let surface=pool.get(c);
    if(!surface||surface.width!==mw||surface.height!==mh){
     surface=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(mw,mh):
      typeof document!=='undefined'?document.createElement('canvas'):new c.canvas.constructor(mw,mh);
-    surface.width=mw;surface.height=mh;mistLayers.set(c,surface);
+    surface.width=mw;surface.height=mh;pool.set(c,surface);
    }
    const g=surface.getContext('2d');
    if(g.reset)g.reset();else g.clearRect(0,0,mw,mh);
@@ -2703,7 +2705,9 @@ function projectVolumes(c,parts,scale,slot,stamp){
  frame.stamp=stamp;frame.bounds=[-ox/scale,-oy/scale,width/scale,height/scale];
  c.drawImage(frame.surface,-ox/scale,-oy/scale,width/scale,height/scale);
 }
-export function danceActor(c,images,t,x,y,size,kind){
+// The software path samples many pixels per triangle. At tier 2 reduce
+// only its texture raster, leaving the solved bone positions unchanged.
+export function danceActor(c,images,t,x,y,size,kind,tier=0){
  const girl=kind==='dance',dj=kind==='live';
  const body=images[girl?'dance-star.webp':dj?'live-dj.webp':'santa-dance.webp'];
  if(!body)return;
@@ -2712,7 +2716,7 @@ export function danceActor(c,images,t,x,y,size,kind){
  const parts=[],armArt=images[girl?'dance-arm.webp':dj?'live-arm.webp':'santa-sleeve.webp'];
  const volume=armArt&&(!girl||images['dance-leg.webp'])&&typeof c.getTransform==='function';
  const transform=volume?c.getTransform():null;
- const scale=volume?Math.max(80,Math.min(allowMeshGPU?840:kind==='santa'?390:480,Math.ceil(Math.hypot(transform.a,transform.b)))):0;
+ const scale=volume?Math.max(80,Math.min(allowMeshGPU?840:tier===2?(kind==='santa'?164:204):kind==='santa'?390:480,Math.ceil(Math.hypot(transform.a,transform.b)))):0;
  // The mirrored dancer has the same local geometry as the foreground.
  // Reuse pixels only when the pose, scale and every sprite match.
  const cached=skinBuffers.get(c)?.get(kind);
@@ -2825,8 +2829,8 @@ function fanBack(c,fans,j,nod){
  band(neck-.05,neck+.055,nod*.45);
  band(0,neck-.04,nod);
 }
-export function liveAudience(c,images,t){
- danceActor(c,images,t,539,349,220,'live');
+export function liveAudience(c,images,t,tier=0){
+ danceActor(c,images,t,539,349,220,'live',tier);
  c.fillStyle='#0e1115';c.fillRect(302,319,474,98);
  c.fillStyle='#35454c';c.fillRect(302,319,474,4);
  for(const side of [-1,1]){
@@ -2923,7 +2927,7 @@ function drawJacketInk(c,streams){
  }
  c.restore();
 }
-export function coatActor(c,A,x,y,z,t,paint){
+export function coatActor(c,A,x,y,z,t,paint,tier=0){
  c.save();c.translate(x,y);c.scale(z,z);
  const sway=.034*Math.sin(t*.81),look=.108*Math.sin(t*.64)+.042*Math.sin(t*1.41);
  const body=A('figure'),sleeve=A('sleeve'),neck=paint?.365:.329;
@@ -2934,7 +2938,7 @@ export function coatActor(c,A,x,y,z,t,paint){
    const hand=wristPose(paint?'paint':'wander',t*.48,side,elbow,end);
    parts.push(limbVolume(c,sleeve,root,elbow,end,.217,side<0,.44,.047,-.135,hand));
   }
-  const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:490,Math.ceil(Math.hypot(m.a,m.b))));
+  const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:tier===2?178:490,Math.ceil(Math.hypot(m.a,m.b))));
   const streams=paint?jacketStreams(parts[0],t):null;
   drawVolumes(c,parts,scale,paint?'paint':'wander',{t,body,streams});
   if(streams)drawJacketInk(c,streams);
@@ -2982,7 +2986,7 @@ export function podHair(t,j){
  }
  return points;
 }
-export function podActor(c,images,box,t){
+export function podActor(c,images,box,t,tier=0){
  const unit=Math.min(box.w/148,box.h/254),asset=n=>images['pod-'+n+'.webp'];
  c.save();c.translate(box.x+box.w*.51,box.y+box.h*.504+unit*4*Math.sin(t*1.14));c.scale(unit,unit);c.rotate(.048*Math.sin(t*.78));
  const neck=[18,-35],tilt=.28+.087*Math.sin(t*.87)+.28*podImpulse(t,6.7,2.3);
@@ -3022,7 +3026,7 @@ export function podActor(c,images,box,t){
  }
  c.scale(unitSize,unitSize);
  const m=c.getTransform();
- drawVolumes(c,parts,Math.max(64,Math.min(420,Math.ceil(Math.hypot(m.a,m.b)))),'pod',null);
+ drawVolumes(c,parts,Math.max(64,Math.min(tier===2&&!allowMeshGPU?116:420,Math.ceil(Math.hypot(m.a,m.b)))),'pod',null);
  c.restore();
 }
 // Subdivide a fixed channel in space. Time only advances the luminous front.

@@ -2,7 +2,7 @@ import {configureMeshGPU} from './expansion_scenes.js';
 import {NEW_SCENES} from './new_scenes.js';
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
 import {glitchBassEnvelopeAt,GLITCH_BASS_HISTORY_FRAMES} from './engine.js';
-import {choreographyTime,photoTargets,APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,speakerBurstAt,SPEAKER_HISTORY_FRAMES,desertPulseHistory,dashboardRpmAt,RPM_HISTORY_FRAMES,shapeSpectrum,spectrumHistoryFrames,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
+import {playbackRenderOptions,choreographyTime,photoTargets,APPEARANCE,render,signalAt,emptySignal,fmtTime,invalidateTextMetrics,layerMedia,stageEventsAt,STAGE_HISTORY_FRAMES,prepareStageTextures,prepareWalkActors,walkMotionImages,releaseWalkMotionImages,walkPreviewClock,prepareCyanCrowdTextures,prepareVinylTextures,prepareEnvironmentTextures,sunsetPulseAt,nightDriveTailLevelsAt,NIGHT_DRIVE_TAIL_HISTORY,neonHexPulseHistory,speakerBurstAt,SPEAKER_HISTORY_FRAMES,desertPulseHistory,dashboardRpmAt,RPM_HISTORY_FRAMES,shapeSpectrum,spectrumHistoryFrames,NEON_HEX_HISTORY_FRAMES,filmDollMotionAt,FILM_DOLL_HISTORY_FRAMES,neonDanceMusicAt,NEON_DANCE_HISTORY_FRAMES,thunderEventsAt,THUNDER_HISTORY_FRAMES} from './engine.js';
 import {streamExportFrames,waitForExportValue,confirmExportCancel,boundedExportRequest} from './export-pipeline.js';
 import {mixAnalysisChannels} from './audio-mix.js';
 import {WALK_SIXTH_ASSETS} from './walk_sixth.js';
@@ -681,7 +681,7 @@ $('snapshot').onclick=async()=>{
  if(snapshotPending||!info||!selected||!readyAssets||exporting||resettingProject)return;
  snapshotPending=true;updateControls();const controller=new AbortController();
  try{
-  if(reduced)draw(true);
+  draw(true);
   const blob=await waitAsset(new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error('Не удалось сохранить снимок')),'image/png')),controller.signal,15000);
   const result=await libraryRequest('/api/snapshot',blob,30000,'Не удалось сохранить снимок');
   if(!exporting&&!resettingProject)status('Снимок сохранён: '+result.file);
@@ -1049,9 +1049,9 @@ function previewTarget(precise){
  const now=performance.now(),gap=now-lastPaint;lastPaint=now;
  if(gap>0&&gap<500){
   slowFrames=gap>(previewTier===1?37:46)?slowFrames+1:Math.max(0,slowFrames-1);
-  fastFrames=gap<(previewTier===2?26:36)?fastFrames+1:0;
+  // A stable 30 Hz display should not keep bouncing between tiers.
+  fastFrames=gap<26?fastFrames+1:0;
   // Step down again only after sustained stalls on the smaller canvas.
-  // A 30 Hz monitor must not oscillate between resolutions at steady 30 Hz.
   const cap=heavyPreviews.has(selected?.scene)?2:1;
   if(slowFrames>=10&&previewTier<cap){
    previewTier++;slowFrames=fastFrames=0;
@@ -1062,13 +1062,14 @@ function previewTarget(precise){
  }
  if(!reduced){showOriginal();return ctx;}
  smallPreview??=document.createElement('canvas');
- const scale=previewTier===2?(['smokeCircle','santaBeat','pigmentTide'].includes(selected?.scene)?.5:.6):.8;
+ const scale=previewTier===2?(['smokeCircle','santaBeat','pigmentTide','cyanCrowd'].includes(selected?.scene)?.5:.6):.8;
  const w=Math.round(cv.width*scale),h=Math.round(cv.height*scale);
  if(smallPreview.width!==w||smallPreview.height!==h){smallPreview.width=w;smallPreview.height=h;}
  return smallPreview.getContext('2d',{alpha:false});
 }
 audio.addEventListener('pause',()=>{
- if(reduced){resetPreviewScale();frameTime=-1;editedPreviewDirty=true;}
+ if(reduced)resetPreviewScale();
+ frameTime=-1;editedPreviewDirty=true;
 });
 
 function draw(force=false,media=null){
@@ -1081,7 +1082,7 @@ function draw(force=false,media=null){
   const signal=previewSignal(data,audioTime);
   if(signal){
    const precise=audio.paused||audio.seeking;
-   try{if(syncPreviewVideos(videos,audioTime,precise)){const target=previewTarget(precise);render(target,selected,model(selected),(selected.scene==='club'||selected.scene==='halo'||selected.scene==='paper'||selected.scene==='prism'||selected.scene==='backstage'||selected.scene==='sunsetVinyl'||selected.scene==='crimsonVinyl'||selected.scene==='filmDolls')?{...signal,duration:data?Number($('seek').max):undefined}:signal,t,target.canvas.width,target.canvas.height,im,{preview:true});if(target!==ctx)presentScaled(target.canvas);frameTime=t;editedPreviewDirty=false;}
+   try{if(syncPreviewVideos(videos,audioTime,precise)){const target=previewTarget(precise);render(target,selected,model(selected),(selected.scene==='club'||selected.scene==='halo'||selected.scene==='paper'||selected.scene==='prism'||selected.scene==='backstage'||selected.scene==='sunsetVinyl'||selected.scene==='crimsonVinyl'||selected.scene==='filmDolls')?{...signal,duration:data?Number($('seek').max):undefined}:signal,t,target.canvas.width,target.canvas.height,im,playbackRenderOptions(precise,snapshotPending,target===ctx?0:previewTier));if(target!==ctx)presentScaled(target.canvas);frameTime=t;editedPreviewDirty=false;}
    else frameTime=-1;}catch(e){failPreview('Ошибка предпросмотра: '+e.message);return;}
   }
  }

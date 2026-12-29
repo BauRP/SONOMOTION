@@ -1305,6 +1305,35 @@ function deckLight(c,A,w,h,t,L,bass,mid,high){
 // frequency-light and wet-road textures, and perspective-correct reflections.
 export const COUPE_OPTIC_REGIONS=Object.freeze({rays:[[58,1,222,387],[376,2,177,386],[645,0,247,388],[955,1,229,387],[1258,0,233,385],[57,392,216,396],[353,392,220,391],[666,392,209,392],[952,392,236,393],[1266,392,228,394]],ripples:[[11,847,283,143],[318,849,290,136],[629,848,285,136],[932,848,285,142],[1237,846,296,145]]});
 export const COUPE_LAYOUT=Object.freeze({"shore":0.69,"sun":[0.5,0.315],"lamps":[[0.68917,0.42166,0.15815,0.13671],[0.92914,0.41398,0.1174,0.1275]],"wheels":[[0.09191,0.8776,0.04547],[0.46642,0.97731,0.08136],[0.8505,0.93199,0.07059]]});
+// One sheet per canvas, with 16 fixed strips of wet asphalt per light
+// colour. Pixel rows stay registered to the road as the lights pulse.
+const roadSheets=new WeakMap();
+function asphaltSheet(c){
+ let surface=roadSheets.get(c);
+ if(surface)return surface;
+ const width=16*64,height=3*128;
+ surface=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(width,height):
+  typeof document!=='undefined'?document.createElement('canvas'):new c.canvas.constructor(width,height);
+ surface.width=width;surface.height=height;
+ const g=surface.getContext('2d'),im=g.createImageData(width,height);
+ const colors=[[238,8,127],[255,104,196],[255,25,100]];
+ for(let n=0;n<16;n++)for(let row=0;row<128;row++){
+  const f=row/127,v=seed(n*157+row),broad=seed(n*133+Math.floor(row/3));
+  const x0=32+(v-.5)*14+(broad-.5)*11,span=5+v*12+f*9;
+  const fade=(1-f)**1.35;
+  for(let x=1;x<63;x++){
+   const d=(x-x0)/span,grain=seed(n*133+row*19+Math.floor(x/5));
+   const sheen=.22*Math.exp(-(((x-32)/16)**2));
+   const streak=Math.max(0,1-d*d)*(.14+.86*broad)*(.25+.75*grain);
+   const a=Math.min(255,Math.round(255*fade*(sheen+streak)));
+   for(let k=0;k<3;k++){
+    const p=4*((row+k*128)*width+n*64+x);
+    im.data[p]=colors[k][0];im.data[p+1]=colors[k][1];im.data[p+2]=colors[k][2];im.data[p+3]=a;
+   }
+  }
+ }
+ g.putImageData(im,0,0);roadSheets.set(c,surface);return surface;
+}
 function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
  const u=Math.min(w,h),narrow=w/h<.9,B=A('bg'),P=A('hero'),art=A('coupe-optics');
  const q=B?coverRect(B,w,h,.50,.50):[0,0,w,h],[iw,ih]=B?dims(B):[w,h],X=f=>(f*iw-q[0])*w/q[2],Y=f=>(f*ih-q[1])*h/q[3],shore=clamp(Y(COUPE_LAYOUT.shore)/h,.46,.85),base=h*shore;
@@ -1313,38 +1342,25 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
  const S=A('sun'),[sunX,sunY]=COUPE_LAYOUT.sun,sunSize=Math.min(w*(narrow?.94:.46),h*(narrow?.56:.628))*(1+.009*bass),sunCY=Math.max(sunSize*.5+h*.025,h*(narrow?.30:sunY));
  glow(c,w*sunX,sunCY,sunSize*.92,'#ff247c3b',.25+.39*bass);
  sprite(c,S,w*sunX,sunCY,sunSize,sunSize,0,.97+.03*bass);
+ // The sun artwork already contains three cutouts. Continue their
+ // spacing below the equator instead of overdrawing the upper hemisphere.
  if(S){
-  const radius=sunSize*.437;
-  for(const f of [-.42,-.28,-.13]){
-   const half=radius*Math.sqrt(1-f*f);
-   c.fillStyle='#420439cc';c.fillRect(w*sunX-half,sunCY+radius*f,2*half,u*.009);
-  }
- }
- if(S){
-  c.save();c.beginPath();c.arc(w*sunX,sunCY,sunSize*.477,0,TAU);c.clip();
-  for(let j=0;j<5;j++){
-   c.fillStyle='rgba(34,1,46,'+(.52+j*.073)+')';
-   c.fillRect(w*sunX-sunSize*.5,sunCY+sunSize*(j*.065-.066),sunSize,sunSize*(.008+j*.003));
-  }
+  c.save();c.beginPath();c.arc(w*sunX,sunCY,sunSize*.432,0,TAU);c.clip();
+  c.fillStyle='#420439cf';
+  for(const f of [.096,.223,.331])c.fillRect(w*sunX-sunSize*.5,sunCY+sunSize*f,sunSize,sunSize*.023);
   c.restore();
  }
  const road=A('floor');
  if(road)c.drawImage(road,0,base,w,h-base);
  // An asphalt microfacet stays in place as the reflected lights change.
- function roadLight(px,py,depth,width,tint,alpha){
-  c.save();c.globalCompositeOperation='screen';
-  const g=c.createLinearGradient(0,py,0,py+depth);
-  g.addColorStop(0,tint);g.addColorStop(1,tint+'00');c.fillStyle=g;
-  c.globalAlpha=alpha*.36;c.fillRect(px-width*.5,py,width,depth);
-  const n=27;
-  for(let j=0;j<n;j++){
-   const f=j/n,v=seed(j+Math.floor(px)*13),span=width*(.16+v*.58);
-   c.globalAlpha=alpha*(1-f)*(.13+.72*v);
-   c.fillRect(px-span*.5+(v-.5)*width*.23,py+depth*f,span,depth/n+.21);
-  }
-  c.restore();
+ const asphalt=asphaltSheet(c);
+ function roadLight(px,py,depth,width,band,alpha){
+  if(depth<=0||alpha<=0)return;
+  const slot=Math.floor(px*101/w)&15;
+  c.save();c.globalCompositeOperation='screen';c.globalAlpha=clamp(alpha);
+  c.drawImage(asphalt,slot*64,128*band,64,128,px-width,py,width*2,depth);c.restore();
  }
- roadLight(w*.5,base,h-base,w*.39,'#ee087f',.42);
+ roadLight(w*.5,base,h-base,w*.39,0,.42);
  // Foreground towers have exact-window masks, preserving the drawn architecture.
  for(let i=0;i<4;i++){
   const side=i<2?-1:1,xx=w*(.5+side*(i%2?.465:.36)),yy=base+u*.011*(i%2),asset=A(['building','building2','building3','building4'][i]),[bw,bh]=fit(asset,w*(narrow?.23:.21),u*(.64+.09*(i%2)));
@@ -1370,12 +1386,12 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
    const f=i/63,v=spectrumSpill(L,i,0.52),x=w*(.018+.964*f),y=base-u*(.009+(narrow?.091:.056)*smooth(.19,.41,f)*(1-smooth(.65,.87,f)))+u*.004*wind(t*.37,i),len=u*(.004+(narrow?.34:.31)*v*(.15+.85*Math.sin(PI*f)**1.05))*(.52+.61*seed(i+29)**1.3),width=Math.max(1.4,Math.min(w*.029,u*(.019+.024*v))),region=COUPE_OPTIC_REGIONS.rays[(i*7)%10];
    if(region){inkAsset(c,art,region,x,y-len*.49,width,len,.71+.29*v);if(v>.018){c.save();c.globalCompositeOperation='screen';inkAsset(c,art,[region[0]+region[2]*.41,region[1],region[2]*.18,region[3]],x,y-len*.49,u*.0037,len,.78+.22*v);c.restore();}}
    filament(c,x,y,len,u*.0096,'#ff4fbf',.53+.47*v);
-   if(v>.025)roadLight(x,base,Math.min(h-base,(base-y+len)*.91),u*.027,'#ff68c4',v*.84);
+   if(v>.025)roadLight(x,base,Math.min(h-base,(base-y+len)*.91),u*.027,1,v*.84);
   }
  }
  // Car is anchored to the tyre contact points. Subtle deterministic body
  // suspension compression leaves the lower silhouette fixed on the asphalt.
- const [pw,ph]=fit(P,w*(narrow?.95:.736),h*(narrow?.382:.378)),x=w*(narrow?.5:.553),ground=h*(narrow?.875:.925),tx=x-pw/2,ty=ground-ph;
+ const [pw,ph]=fit(P,w*(narrow?.95:.736),h*(narrow?.382:.389)),x=w*(narrow?.5:.538),ground=h*(narrow?.875:.925),tx=x-pw/2,ty=ground-ph;
  if(P&&pw>0&&ph>0){
   const [cw,ch]=dims(P),N=17,compression=u*.0021*wind(t*1.31,2),floorDepth=h-ground;
   // Mirror the actual vehicle image, widening and offsetting the reflected
@@ -1391,15 +1407,17 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
    ellipse(c,xx,yy+u*.003,pw*wr,u*.014,'#020309',.81);
   }
   const off=f=>compression*(1-smooth(.12,.86,f));
+  c.save();c.imageSmoothingQuality='high';
   for(let i=0;i<N;i++){
    const f=i/N,sy=ch*f,sh=Math.min(ch-sy,ch/N+.4),dy=ph/N,d=off(f),next=off((i+1)/N);
    c.drawImage(P,0,sy,cw,sh,tx,ty+ph*f+d,pw,dy+next-d+.35);
   }
+  c.restore();
   COUPE_LAYOUT.lamps.forEach(([lx,ly,lw,lh],i)=>{
    const lamp=A(i?'lamp2':'lamp'),xx=tx+pw*lx,yy=ty+ph*ly+off(ly),ww=pw*lw,hh=ph*lh;
    if(lamp){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.34+.66*bass;c.drawImage(lamp,xx-ww/2,yy-hh/2,ww,hh);c.restore();}
    glow(c,xx,yy,u*(.064+.029*bass),'#ff267d99',.45+.53*bass);
-   roadLight(xx,ground,h-ground,ww,'#ff1964',.41+.57*bass);
+   roadLight(xx,ground,h-ground,ww*.91,2,.32+.58*bass);
   });
  }
  // Soft independent airborne droplets drifting past the illuminated skyline.

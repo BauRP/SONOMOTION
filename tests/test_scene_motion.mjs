@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {Canvas,loadImage} from 'skia-canvas';
 import {fileURLToPath} from 'node:url';
 import {readdirSync} from 'node:fs';
-import {render,emptySignal,alienChamberMotion,dashboardRpmAt,shapeSpectrum,spectrumHistoryFrames,signalAt} from '../web/engine.js';
+import {playbackRenderOptions,render,emptySignal,alienChamberMotion,dashboardRpmAt,shapeSpectrum,spectrumHistoryFrames,signalAt} from '../web/engine.js';
 import {desertSheet} from '../web/expansion_scenes.js';
 import {NEW_SCENES} from '../web/new_scenes.js';
 
@@ -627,4 +627,50 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   }
  }
  console.log('36000 articulated hands, submerged contacts and 7200 boot poses PASS');
+}
+
+// The slow-playback surface may be smaller, but must not leak into
+// snapshots or offline frames, even after switching scenes and seeking.
+{
+ const canvas=new Canvas(960,540),ctx=canvas.getContext('2d');
+ const signal={...emptySignal(),bass:.52,high:.41,mid:.64,energy:.36,bands:new Float32Array(64).fill(.53)};
+ const assets={
+  cyanCrowd:/^(cyan-crowd-|live-)/,santaBeat:/^santa-/,alienChamber:/^(alien-chamber-|pod-)/,
+  neonDance:/^(dance-|neon-dance-)/,neonWanderer:/^63-neon-wanderer-/,
+  pigmentTide:/^69-pigment-tide-/,smokeCircle:/^70-smoke-circle-/
+ };
+ for(const [scene,pattern] of Object.entries(assets)){
+  const preset=NEW_SCENES.find(e=>e.scene===scene)??{scene,texts:[],images:[],bindings:{}};
+  const media={};
+  for(const name of readdirSync(dir).filter(n=>pattern.test(n)&&n.endsWith('.webp')))
+   media[name]=await loadImage(fileURLToPath(new URL(name,dir)));
+  const frame=(t,options)=>{
+   ctx.reset();render(ctx,preset,{},signal,t,960,540,media,options);
+   return Buffer.from(ctx.getImageData(0,0,960,540).data);
+  };
+  if(scene==='neonDance'){
+   // Pool centres must follow the tempo-adjusted soles, not wall time.
+   const {stepPose}=await import('../web/expansion_scenes.js');
+   const original=ctx.createRadialGradient,centres=[];
+   ctx.createRadialGradient=function(...args){
+    centres.push(args[0]);return original.apply(this,args);
+   };
+   try{
+    signal.choreographyTime=2.47;frame(.33,{});
+    for(const side of [-1,1]){
+     const x=640+stepPose(2.47,side).sole[0]*720*.336;
+     assert(centres.some(v=>Math.abs(v-x)<1e-5),'Detached dance floor light');
+    }
+   }finally{delete signal.choreographyTime;ctx.createRadialGradient=original;}
+  }
+  const full=frame(1.83,{}),low=playbackRenderOptions(false,false,2),small=frame(1.83,low);
+  if(['santaBeat','pigmentTide','smokeCircle','neonWanderer'].includes(scene))
+   assert(!full.equals(small),scene+' reduced path inactive');
+  assert(!small.equals(frame(3.37,low)),scene+' stalled during reduced playback');
+  assert(small.equals(frame(1.83,low)),scene+' reduced seek mismatch');
+  assert(full.equals(frame(1.83,{adaptiveTier:2})),scene+' export quality changed');
+  assert(full.equals(frame(1.83,playbackRenderOptions(true,false,2))),scene+' paused frame quality changed');
+  assert(full.equals(frame(1.83,playbackRenderOptions(false,true,2))),scene+' snapshot quality changed');
+ }
+ console.log('Seven adaptive scenes: seek, pause and export isolation PASS');
 }

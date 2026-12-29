@@ -16215,7 +16215,7 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const pool=c.createRadialGradient(center,b.y+b.h*.63,0,center,b.y+b.h*.63,b.h*.54);
  pool.addColorStop(0,'#ffeac1ba');pool.addColorStop(.56,'#eab56452');pool.addColorStop(1,'#efcc8b00');
  c.fillStyle=pool;c.fillRect(b.x,b.y,b.w,b.h);
- if(images['pod-face.webp'])podActor(c,images,b,t);else alienChamberPerson(c,art('person'),b,t);
+ if(images['pod-face.webp'])podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
  c.fillStyle=alienChamberGradient(c,0,b.y,0,b.y+b.h,[[0,'#fff2be40'],[.51,'#efcd8a13'],[1,'#ffdd9866']]);c.fillRect(b.x,b.y,b.w,b.h);
  // Front liquid is translucent; moving caustics and soft ripples pass over the figure without replacing it.
  if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.11+.025*clamp(s.mid||0);c.drawImage(fluid,b.x-b.w*.025,b.y-b.h*.025+Math.sin(t*.51+.8)*b.h*.017,b.w*1.05,b.h*1.05);c.restore();}
@@ -16537,9 +16537,9 @@ function neonDance(c,w,h,s,t,m,images={}){
  c.globalAlpha=.22;c.fillStyle='#c0dfff';c.fillRect(0,l.horizon-.45,w,.9);c.restore();
  // Soft light pools stay physically attached to supporting shoes.
  for(const [i,f] of sk.feet.entries()){
-  const foot=stepPose(t,i?1:-1);
-  const x=images['dance-star.webp']?w*.5+foot.heel[0]*Math.min(h*.336,w*.53):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);gr.addColorStop(0,'rgba(244,95,237,'+(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
- const perform=()=>images['dance-star.webp']?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.336,w*.53),'dance'):neonDanceFigure(c,rig,l,sk);
+  const foot=stepPose(s.choreographyTime??t,i?1:-1);
+  const x=images['dance-star.webp']?w*.5+foot.sole[0]*Math.min(h*.336,w*.53):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=images['dance-star.webp']?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
+ const perform=()=>images['dance-star.webp']?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.336,w*.53),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
  if(rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
  const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
  // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
@@ -17653,7 +17653,7 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  // Cool fill from above, red spill from the light bank. Cache the grade
  // in the sprite sheet so the shading follows the articulated limbs.
  if(images['santa-dance.webp']){
-  danceActor(c,images,s.choreographyTime??t,cx,h*1.018,Math.min(h*.759,w*.6),'santa');
+  danceActor(c,images,s.choreographyTime??t,cx,h*1.018,Math.min(h*.759,w*.6),'santa',s.adaptiveTier);
  }else{
  art=santaStageLight(c,art);
  c.save();c.translate(cx,cy+40*k);c.scale(k*1.085,k*1.085);
@@ -18028,7 +18028,7 @@ function filmAudience(c,stage,people,arms,t,s,images){
   c.drawImage(arms,sx,sy,sw,sh,-hw*pivot,-hh*.856,hw,hh);
   c.restore();
  }
- if(images['live-fans.webp'])liveAudience(c,images,s.choreographyTime??t);
+ if(images['live-fans.webp'])liveAudience(c,images,s.choreographyTime??t,s.adaptiveTier);
  else{
  rect(c,296,334,486,150,'#191c23');
  for(let i=0;i<64;i++){
@@ -18655,6 +18655,11 @@ export function renderWalkCandidatePreview(ctx,preset,model,signal,t,width,heigh
  if(preset?.scene!=='walk'||!Number.isFinite(review?.unitSpeed)||review.unitSpeed<=0||typeof review.place!=='function'||typeof review.draw!=='function')throw new TypeError('Invalid walk review');
  return render(ctx,preset,model,signal,t,width,height,images,{[walkReviewKey]:review});
 }
+// The concert rim and glitch field have separate live effects even
+// before the first scale reduction. Restore the export path on pause.
+export function playbackRenderOptions(precise,snapshot,tier){
+ return precise||snapshot?{preview:false,adaptiveTier:0}:{preview:true,adaptiveTier:tier};
+}
 export function render(ctx,preset,model,signal,t,width,height,images={},options={}){
  if(!Number.isFinite(t))throw new RangeError('Invalid render time');
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new RangeError('Invalid render dimensions');
@@ -18662,7 +18667,9 @@ export function render(ctx,preset,model,signal,t,width,height,images={},options=
  if(width<height){baseW=720;baseH=height/width*720;}
  const scaleX=width/baseW,scaleY=height/baseH;
  if(!Number.isFinite(baseW)||!Number.isFinite(baseH)||!Number.isFinite(scaleX)||!Number.isFinite(scaleY)||scaleX<=0||scaleY<=0)throw new RangeError('Invalid render aspect ratio');
- const adjusted={...signal,previewPerformance:options.preview===true};
+ // Only active adaptive playback may use reduced intermediate surfaces.
+ const adjusted={...signal,previewPerformance:options.preview===true,
+  adaptiveTier:options.preview===true&&options.adaptiveTier===2?2:0};
  for(const k of renderSignalChannels){
   const gain=ownField(preset.reactivity,k)??1;
   adjusted[k]=clamp(finiteSignalValue(signal?.[k])*finiteSignalValue(gain));
