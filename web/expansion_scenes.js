@@ -959,8 +959,8 @@ export function createExpansionRenderers({styledCaption}={}){
   }
   c.restore();break;}
  case 'pigmentTide':{
-  const waist=h*(narrow?.751:.829),size=Math.min(h*.748,w*.985),bodyW=size*.63;
-  const x=w*(narrow?.433:.352),sway=paintLean(t),bodyH=size;
+  const waist=h*(narrow?.751:.829),size=Math.min(h*.748,w*(narrow?.785:.985)),bodyW=size*.63;
+  const x=w*(narrow?.5:.352),sway=paintLean(t),bodyH=size;
   const colors=['#ff2287','#16dfff','#ffb619','#ffe260'];
   c.save();c.fillStyle='#0c03113b';c.fillRect(0,0,w,h);
   // A diagonal paint stroke behind the coat. Droplets inherit a slow
@@ -1012,7 +1012,8 @@ export function createExpansionRenderers({styledCaption}={}){
   const mainPose=skinBuffers.get(c)?.get('paint');
   if(!allowMeshGPU&&mainPose?.stamp?.body===A('figure')&&mainPose?.stamp?.t===t){
    reflection.save();reflection.translate(layer.width/(2*reflectScale),layer.height/reflectScale+size*.012);
-   reflection.scale(size,size);reflection.drawImage(mainPose.surface,...mainPose.bounds);reflection.restore();
+   reflection.scale(size,size);reflection.drawImage(mainPose.surface,...mainPose.bounds);
+   drawJacketInk(reflection,mainPose.stamp.streams);reflection.restore();
   }else drawPose(reflection,layer.width/(2*reflectScale),layer.height/reflectScale);
   reflection.restore();
   // Reflect the same pose at the surface. Refraction grows with depth.
@@ -1151,27 +1152,30 @@ export function createExpansionRenderers({styledCaption}={}){
    // Lag the stem behind the head. The tail detaches and curls into
    // the cloud as the plume ages, even after the music has stopped.
    if(f>=.96)return;
-   const steps=coarse?2:5;
+   // Front filaments keep all five samples. The distant layer averages
+   // overlapping tails, preserving density with wider, stronger samples.
+   const steps=coarse?2:j<8?3:5;
+   const spread=steps===3?1.08:1;
    for(let n=1;n<=steps;n++){
     const part=n/(steps+1),lag=part*(1-smooth(.26,.99,f)*.76);
     const theta=dir-lag*(.32*Math.sin(key+f*6)+.19*Math.cos(f*7+n));
-    const length=distance*(1-lag),scale=size*(1-.82*part);
+    const length=distance*(1-lag),scale=size*(1-.82*part)*spread;
     const tx=x+length*Math.cos(theta),ty=y+length*(k===0?.636:.86)*Math.sin(theta)-r*.17*f*f*(1-lag);
     D('fx',k*10+(j+n)%10,tx,ty,scale*.87,scale*1.35,theta+PI/2+.25*Math.sin(n+idx+f*6),
-      alpha*((coarse?1:.77)-.25*part)*(1-smooth(.56,.96,f)),.5,.55,false,true);
+      alpha*((coarse?1:steps===3?.94:.77)-.25*part)*(1-smooth(.56,.96,f)),.5,.55,false,true);
    }
   };
   glow(c,x+r*.81,y+r*.38,r*.96,tint[0],.17+.51*bass);
   glow(c,x-r*.51,y-r*.63,r*.86,tint[1],.10+.19*mid);
   const layer=front=>{
-   // Diffuse distant haze at half resolution in both preview and export.
+   // Bound the distant haze by the source sprite density in both paths.
    // Foreground wisps, luminous ring, text and spectrum stay at native size.
    const draw=ctx=>{
     for(const k of [1,0,2])for(let j=front?8:0;j<(front?10:8);j++)cloud(ctx,k,j,plumePose(t,k,j));
    };
    const pixels=Math.max(c.canvas.width,c.canvas.height);
-   if(front||pixels<=640){draw(c);return;}
-   const scale=Math.max(480,pixels*.5)/Math.max(w,h),mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
+   if(front||pixels<=480){draw(c);return;}
+   const scale=clamp(pixels*.40,344,768)/Math.max(w,h),mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
    let surface=mistLayers.get(c);
    if(!surface||surface.width!==mw||surface.height!==mh){
     surface=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(mw,mh):
@@ -2877,6 +2881,48 @@ export function paintContact(t,side){
  const [,elbow,hand]=coatArm(t,side,true);
  return lerp(elbow[0],hand[0],clamp((-elbow[1]-.012)/(hand[1]-elbow[1])));
 }
+// Coordinates on the painted jacket, measured in its 400×438 design.
+// Each stream starts inside an existing patch, with its own viscosity.
+const jacketInk=[
+ [122,254,77,-6,3.8,'#1cdcf2'],[108,270,94,-13,4.8,'#13c6ee'],
+ [137,247,55,3,2.9,'#70ecff'],[293,279,104,-5,4.4,'#ffbf04'],
+ [272,291,98,-14,3.5,'#ffcb28'],[305,268,51,1,2.8,'#ffdf55'],
+ [213,233,87,-7,3.9,'#f21165'],[158,365,39,-14,2.4,'#ff1764'],
+ [188,199,50,2,3.1,'#ff2277'],[327,257,70,-8,4.9,'#ff2268']
+];
+// Sample two neighbouring rings on the camera-facing half of the mesh.
+// This runs before the CPU path converts the vertices to raster coordinates.
+function jacketStreams(part,t){
+ const {mesh,tex}=part,rows=tex.profile.length-1;
+ const sample=(row,x)=>{
+  const k=row*ringSteps,[mid,r]=tex.profile[row];
+  const angle=Math.asin(clamp((x*tex.w-mid)/r,-1,1));
+  const f=angle*ringSteps/TAU,j=Math.floor(f),a=k+(j+ringSteps)%ringSteps,b=k+(j+1+ringSteps)%ringSteps;
+  return [lerp(mesh[a][0],mesh[b][0],f-j),lerp(mesh[a][1],mesh[b][1],f-j)];
+ };
+ return jacketInk.map(([x,y,len,drift,period,color],i)=>{
+  const phase=frac(t/period+seed(i+125)),path=[];
+  const tip=.08+.92*smooth(.02,.91,phase);
+  for(let j=0;j<=8;j++){
+   const f=tip*j/8,u=(x+drift*f+Math.sin(f*7+i)*1.6*f)/400;
+   const v=(y+len*f)*rows/438,lo=Math.floor(v);
+   const a=sample(lo,u),b=sample(lo+1,u);
+   path.push([lerp(a[0],b[0],v-lo),lerp(a[1],b[1],v-lo)]);
+  }
+  return {path,color,alpha:smooth(0,.09,phase)*(1-smooth(.84,1,phase)),size:(1.3+seed(i+43)*1.35)/438};
+ });
+}
+function drawJacketInk(c,streams){
+ c.save();c.lineCap='round';c.lineJoin='round';
+ for(const {path,color,alpha,size} of streams){
+  c.globalAlpha=.87*alpha;c.lineWidth=size;c.strokeStyle=color;
+  c.beginPath();c.moveTo(...path[0]);for(let j=1;j<path.length;j++)c.lineTo(...path[j]);c.stroke();
+  const [x,y]=path[8];
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,size*.95,size*1.48,0,0,TAU);c.fill();
+  c.fillStyle='#fffbe6';c.globalAlpha=.73*alpha;c.beginPath();c.arc(x-size*.34,y-size*.46,size*.34,0,TAU);c.fill();
+ }
+ c.restore();
+}
 export function coatActor(c,A,x,y,z,t,paint){
  c.save();c.translate(x,y);c.scale(z,z);
  const sway=.034*Math.sin(t*.81),look=.108*Math.sin(t*.64)+.042*Math.sin(t*1.41);
@@ -2889,7 +2935,9 @@ export function coatActor(c,A,x,y,z,t,paint){
    parts.push(limbVolume(c,sleeve,root,elbow,end,.217,side<0,.44,.047,-.135,hand));
   }
   const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:490,Math.ceil(Math.hypot(m.a,m.b))));
-  drawVolumes(c,parts,scale,paint?'paint':'wander',{t,body});
+  const streams=paint?jacketStreams(parts[0],t):null;
+  drawVolumes(c,parts,scale,paint?'paint':'wander',{t,body,streams});
+  if(streams)drawJacketInk(c,streams);
  }else{
   for(const side of [-1,1])skinBone(c,sleeve,...coatArm(t,side,paint),.217,side<0);
   chest(c,body,0,0,1,.792,sway,look,neck);

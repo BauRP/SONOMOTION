@@ -310,29 +310,45 @@ function frostNote(c,x,y,width,height,foot,dragon){
  c.fillStyle=q;c.beginPath();c.moveTo(-width*.45,-.3);c.lineTo(width*.45,-.3);
  c.lineTo(width*.12,foot);c.lineTo(-width*.18,foot*.67);c.fill();c.restore();
 }
+// Root, two tangents and tip in the 600×400 source frame. The blue
+// undercoat stays on the neck while the tips lag behind each gust.
+const maneLocks=[
+ [354,44,312,47,290,94,251,80],[321,76,268,72,261,129,200,113],
+ [299,105,237,132,213,92,148,135],[261,126,183,123,215,175,129,176],
+ [231,156,156,220,134,146,76,192],[221,184,168,224,99,192,59,234],
+ [190,221,113,206,138,290,55,278],[170,245,101,289,117,315,39,316]
+];
+function maneThreads(c,t,disp,pw,ph){
+ c.save();c.scale(pw/600,ph/400);c.lineCap='round';
+ for(let i=0;i<maneLocks.length;i++){
+  const [x,y,bx,by,cx,cy,tx,ty]=maneLocks[i];
+  const anchor=h=>disp(h/400)*600/pw;
+  const gust=wind(t*.89,i)*8,tail=wind(t*.89-.38,i)*13;
+  const sx=x+anchor(y),b=bx+anchor(by),m=cx+anchor(cy),end=tx+anchor(ty);
+  for(let j=0;j<9;j++){
+   const f=j/8-.5,k=i*11+j,spread=f*(14+8*seed(k));
+   c.beginPath();c.moveTo(sx,y+spread*.37);
+   c.bezierCurveTo(b,by+spread*.63+gust*.29,m,cy+spread+gust,end+17*seed(k+88),ty+spread+tail+3*wind(t,k));
+   c.lineWidth=.35+.64*seed(k+2);c.strokeStyle=j%4?'#80bcff':'#d9f6ff';
+   c.globalAlpha=(.1+.35*seed(k+51))*(1-.82*Math.abs(f));c.stroke();
+  }
+ }
+ c.restore();
+}
 function wolfFrost(c,A,w,h,t,L,bass,mid,high){
- const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),F=A('frost-art'),forest=A('forest'),[pw,ph]=fit(P,w*(narrow?1.30:.98),h*(narrow?.98:1.017)),x=w*(narrow?.32:.48),y=h*(narrow?.52:.554),left=x-pw*.5,top=y-ph*.5,q=wind(t,4)*u*.014;
+ const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),F=A('frost-art'),forest=A('forest'),[pw,ph]=fit(P,w*(narrow?1.075:.98),h*(narrow?.98:.968)),x=w*(narrow?.355:.48),y=h*(narrow?.52:.554),left=x-pw*.5,top=y-ph*.5,q=wind(t,4)*u*.014;
  // The whole skull tilts slowly as the lower neck stays anchored. Fine mane
  // slices bend independently, without deforming the skull into a generic zoom.
  flexible(c,A('detail'),left+pw*.30,top+ph*.43,pw*.66,ph*.75,t,u*.024,4,.67);
  const gaze=portraitLook(t,13.8);
  const angle=wind(t,2)*.036-.106*gaze+.018*Math.sin(t*1.06);
+ const disp=f=>(q+.016*u*gaze)*(1-smooth(.3,.95,f))-.026*u*Math.sin(PI*smooth(.42,.97,f));
  glow(c,w*.909,h*.154,u*.225,'#8ecaff',.27+.11*high);
  if(P){
-  const [iw,ih]=dims(P),N=32,disp=f=>(q+.016*u*gaze)*(1-smooth(.3,.95,f))-.026*u*Math.sin(PI*smooth(.42,.97,f));
+  const [iw,ih]=dims(P),N=32;
   c.save();c.translate(x,y+ph*.30);c.rotate(angle);c.translate(-x,-y-ph*.30);
-  // Fine guard hairs follow the moving nape down to the shoulder.
-  c.save();c.lineCap='round';
-  for(let j=0;j<36;j++){
-   const f=j/35,g=.203+.33*f+.034*seed(j+18);
-   const ax=left+pw*(.412-.32*f)+disp(g),ay=top+ph*g;
-   const len=pw*(.038+.066*seed(j+47));
-   c.beginPath();c.moveTo(ax,ay);
-   c.quadraticCurveTo(ax-len*.54,ay+ph*.013,ax-len,ay+ph*(.033+.014*wind(t*.63,j)));
-   c.lineWidth=u*(.0008+.002*seed(j+39));c.strokeStyle=j%3?'#95ccf23a':'#d1f6ff72';c.stroke();
-  }
-  c.restore();
   for(let i=0;i<N;i++){const f=i/N,g=(i+1)/N,py=top+ph*f,dy=ph/N,sy=ih*f,sh=Math.min(ih-sy,ih/N+.25),d0=disp(f),d1=disp(g);c.save();c.transform(1,0,(d1-d0)/dy,1,left+d0,py);c.drawImage(P,0,sy,iw,sh,0,0,pw,dy+.5);c.restore();}
+  c.save();c.translate(left,top);maneThreads(c,t,disp,pw,ph);c.restore();
   // Eye glow follows the actual original eye position under the same head transform.
   const ey=top+ph*(357/1024),ex=left+pw*(1218/1536)+disp(357/1024),blink= Math.max(0,1-Math.abs(frac((t+.8)/5.8)-.48)/.022);
   glow(c,ex,ey,u*.067,'#5fc9ffcb',(.68+.31*high)*(1-blink));
@@ -365,7 +381,17 @@ function wolfFrost(c,A,w,h,t,L,bass,mid,high){
   }
   // Independent wind-borne frost, low fog and small breath wisps at the muzzle.
   for(let i=0;i<11;i++){const p=frac(seed(i+18)+t*(.04+.035*seed(i+31))),xx=w*(-.15+1.3*p),yy=h*((narrow?.73:.80)+.08*seed(i+123))+Math.sin(t*.37+i)*u*.035,sz=u*(.31+.38*seed(i+67));inkAsset(c,F,WOLF_FROST_REGIONS.mist[i%4],xx,yy,sz,sz*.47,Math.sin(PI*p)*(.48+.07*wind(t*.41,i)),wind(t,i)*.08);}
-  for(let i=0;i<4;i++){const p=frac(seed(i+8)+t*.19),xx=left+pw*.96+u*(.02+.15*p),yy=top+ph*.53+u*.028*p,sz=u*(.045+.10*p);inkAsset(c,F,WOLF_FROST_REGIONS.mist[i],xx,yy,sz,sz*.42,Math.sin(PI*p)*.28,0);}
+  // Exhaled vapour keeps the muzzle position at emission, then drifts.
+  for(let i=0;i<4;i++){
+   const p=frac(t/4.8-i*.047);if(p>.44)continue;
+   const age=p*4.8,at=t-age,f=p/.44,look=portraitLook(at,13.8);
+   const a=wind(at,2)*.036-.106*look+.018*Math.sin(at*1.06);
+   const dx=pw*.448+u*(.014*wind(at,4)+.016*look)*(1-smooth(.3,.95,.542))-.026*u*Math.sin(PI*smooth(.42,.97,.542));
+   const dy=ph*(.542-.8),sz=u*(.049+.202*f);
+   const xx=x+dx*Math.cos(a)-dy*Math.sin(a)+u*.19*f;
+   const yy=y+ph*.30+dx*Math.sin(a)+dy*Math.cos(a)-u*.074*f*f+u*.01*f*wind(t,i);
+   inkAsset(c,F,WOLF_FROST_REGIONS.mist[i],xx,yy,sz,sz*.47,Math.sin(PI*f)*.34,-.2*f);
+  }
   c.restore();
  }
  // Two layers of distant spruce give the lower mist a ragged skyline.
@@ -395,8 +421,13 @@ function silverDrift(c,art,x,y,maxW,maxH,t,phase,amp,angle,alpha){
  const off=f=>amp*Math.sin(t*.72+f*TAU*.65+phase)*(.25+.75*Math.sin(PI*f));
  for(let j=0;j<N;j++){const f=j/N,g=(j+1)/N,dx=w/N,dy=off(g)-off(f);c.save();c.transform(1,dy/dx,0,1,-w/2+w*f,-h/2+off(f));c.drawImage(art,iw*f,0,Math.min(iw-iw*f,iw/N+.3),ih,0,0,dx+.55,h);c.restore();}c.restore();
 }
+const hornRidges=[
+ [213,55,160,47,151,1,109,9],[232,54,205,44,197,21,203,10],
+ [267,56,255,32,230,33,235,15],[320,46,290,31,270,22,278,3],
+ [361,75,332,55,324,25,306,20]
+];
 function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
- const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),C=A('crystal-art'),[pw,ph]=fit(P,w*(narrow?1.45:.98),h*(narrow?.98:1.09)),x=w*(narrow?.36:.503),y=h*(narrow?.52:.553),left=x-pw*.5,top=y-ph*.5;
+ const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),C=A('crystal-art'),[pw,ph]=fit(P,w*(narrow?1.11:.98),h*(narrow?.98:.971)),x=w*(narrow?.46:.503),y=h*(narrow?.52:.553),left=x-pw*.5,top=y-ph*.5;
  silverDrift(c,A('detail'),w*.19,h*(narrow?.46:.30),w*.78,u*.45,t,0.5,u*.035,-.53,.31);
  silverDrift(c,A('detail2'),w*.64,h*.42,w*.74,u*.36,t,2.1,u*.022,.26,.26);
  const bend=wind(t,4)*u*.019,angle=.084*Math.sin(.58*t+.27*Math.sin(t*.33))+.041*Math.sin(.861*t+.33),dx=f=>bend*smooth(.54,.98,f);
@@ -405,6 +436,19 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
   const [iw,ih]=dims(P),N=32;
   for(let j=0;j<N;j++){const f=j/N,g=(j+1)/N,py=top+ph*f,dh=ph/N,sy=ih*f,sh=Math.min(ih-sy,ih/N+.20);c.save();c.transform(1,0,(dx(g)-dx(f))/dh,1,left+dx(f),py);if(f<.34)c.filter='contrast('+(1+.43*(1-smooth(.14,.34,f)))+')';
    c.drawImage(P,0,sy,iw,sh,0,0,pw,dh+.5);c.restore();}
+  // Five ridgelines share the same projected coordinates as the skull.
+  // A narrow travelling glint follows each curved edge from root to tip.
+  c.save();c.translate(left,top);c.scale(pw/600,ph/400);c.lineCap='round';
+  for(let j=0;j<hornRidges.length;j++){
+   const [ax,ay,bx,by,cx,cy,ex,ey]=hornRidges[j];
+   const k=.5+.43*Math.sin(t*.94-j*.82);
+   const light=c.createLinearGradient(ax,ay,ex,ey);
+   light.addColorStop(0,'#7799c900');light.addColorStop(k-.065,'#88cfff24');
+   light.addColorStop(k,'#e4fcffda');light.addColorStop(k+.065,'#98dfff33');light.addColorStop(1,'#ceecff70');
+   c.beginPath();c.moveTo(ax,ay);c.bezierCurveTo(bx,by,cx,cy,ex,ey);
+   c.lineWidth=j?1.35:2.3;c.strokeStyle=light;c.stroke();
+  }
+  c.restore();
   // Raking light catches the ridges, in the same transform as the skull.
   c.save();c.globalCompositeOperation='screen';
   for(const [f,g] of [[.26,.16],[.39,.18],[.52,.22],[.63,.25]]){
@@ -416,7 +460,7 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
  }
  // Tangent-anchored, individually faceted crystal blades. The band arc follows
  // the curved neck, never crosses the eye or snout, and has no generic bars.
- const curve=f=>.532+.244*(1-smooth(-.22,.48,f))-.048*Math.sin(PI*f)+.022*f;
+ const curve=f=>.79-.28*Math.sin(PI*f)+.044*f;
  // Each crystal shares the slow displacement of the mane.
  for(let i=0;i<26;i++){
   const f=i/25,fy=.36-.17*Math.sin(PI*f)+.078*f,px=left+pw*(.14+.49*f)+dx(fy),py=top+ph*fy;
@@ -430,9 +474,9 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<=39;i++){
    const f=i/39,v=spectrumSpill(L,Math.round(f*63),.39);
-   const start=Math.max(.122,(w*.082-left)/pw),fx=lerp(start,.757,f);
-   const fy=curve((fx-.122)/.635);
-   const xx=left+pw*fx+dx(fy),yy=top+ph*fy,pitch=pw*(.757-start)/39;
+   const start=Math.max(.122,(w*.066-left)/pw),fx=lerp(start,.665,f);
+   const fy=curve(f);
+   const xx=left+pw*fx+dx(fy),yy=top+ph*fy,pitch=pw*(.665-start)/39;
    const env=.034+.966*Math.sin(PI*f)**1.3*(1-.62*f);
    const ht=u*(.006+env*(.07+.41*v)*(.55+.56*seed(86+i)));
    const foot=u*(.005+env*(.031+.192*v)*(.5+.49*seed(48+i)));
@@ -1014,6 +1058,18 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  // A locally registered brief blink shares the exact head transform.
  const blink=phase=>smooth(-.082,0,phase)*(1-smooth(.026,.161,phase));
  const clock=t%12.9,b=Math.max(blink(clock-1.57),blink(clock-5.74),blink(clock-6.09),blink(clock-10.83));
+ if(P){
+  // Catchlight and the warm edge of the cheek use the head transform.
+  // Fade the reflection under the moving upper lid before it reaches the iris.
+  const open=1-smooth(.06,.63,b),light=.32+.37*mid+.21*high;
+  const px=tx+pw*.326,py=ty+ph*.272;
+  c.save();c.globalCompositeOperation='screen';
+  glow(c,px,py,ph*.016,'#aa76ff',light*open);
+  glow(c,px-ph*.004,py-ph*.005,ph*.0045,'#edddff',.89*open);
+  glow(c,tx+pw*.31,ty+ph*.342,ph*.067,'#ff67a8',.27*light);
+  glow(c,tx+pw*.274,ty+ph*.337,ph*.016,'#f782f5',.41*light);
+  c.restore();
+ }
  if(P&&b>.01){
   const [xu,yu,rw,rh]=VIOLET_FACE.eye,xx=tx+pw*xu,yy=ty+ph*yu,rx=ph*rw,ry=ph*rh,[iw,ih]=dims(P);
   // Sweep the upper lid over the iris. Preserve the original pixels
@@ -1254,7 +1310,7 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
  const q=B?coverRect(B,w,h,.50,.50):[0,0,w,h],[iw,ih]=B?dims(B):[w,h],X=f=>(f*iw-q[0])*w/q[2],Y=f=>(f*ih-q[1])*h/q[3],shore=clamp(Y(COUPE_LAYOUT.shore)/h,.46,.85),base=h*shore;
  backdrop(c,B,w,h,'#170721','#090817',.5,.5);
  // A separate original sun fills the composition independently of the background crop.
- const S=A('sun'),[sunX,sunY]=COUPE_LAYOUT.sun,sunSize=Math.min(w*(narrow?.94:.46),h*(narrow?.56:.68))*(1+.009*bass),sunCY=h*(narrow?.30:w/h>1.4?.295:sunY);
+ const S=A('sun'),[sunX,sunY]=COUPE_LAYOUT.sun,sunSize=Math.min(w*(narrow?.94:.46),h*(narrow?.56:.628))*(1+.009*bass),sunCY=Math.max(sunSize*.5+h*.025,h*(narrow?.30:sunY));
  glow(c,w*sunX,sunCY,sunSize*.92,'#ff247c3b',.25+.39*bass);
  sprite(c,S,w*sunX,sunCY,sunSize,sunSize,0,.97+.03*bass);
  if(S){
@@ -1319,7 +1375,7 @@ function neonCoupeLight(c,A,w,h,t,L,bass,mid,high,energy){
  }
  // Car is anchored to the tyre contact points. Subtle deterministic body
  // suspension compression leaves the lower silhouette fixed on the asphalt.
- const [pw,ph]=fit(P,w*(narrow?.95:.736),h*(narrow?.382:.328)),x=w*(narrow?.5:.557),ground=h*(narrow?.875:.925),tx=x-pw/2,ty=ground-ph;
+ const [pw,ph]=fit(P,w*(narrow?.95:.736),h*(narrow?.382:.378)),x=w*(narrow?.5:.553),ground=h*(narrow?.875:.925),tx=x-pw/2,ty=ground-ph;
  if(P&&pw>0&&ph>0){
   const [cw,ch]=dims(P),N=17,compression=u*.0021*wind(t*1.31,2),floorDepth=h-ground;
   // Mirror the actual vehicle image, widening and offsetting the reflected
