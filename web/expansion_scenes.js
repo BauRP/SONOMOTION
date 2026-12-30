@@ -159,6 +159,35 @@ function movement(t,start,up,hold,down){
  const ease=x=>{const f=clamp(x);return f*f*f*(10+f*(-15+6*f));};
  return ease((t-start)/up)-ease((t-start-up-hold)/down);
 }
+export function umbrellaAt(at){
+   const brace=movement(at%9.2,1.34,.91,1.66,1.21)-movement(at%9.2,5.8,.68,.92,.99);
+   return {lean:.015*wind(at,3)+.024*brace,tilt:.072*wind(at,5)+.021*wind(at*2,9)-.062*brace};
+}
+// Shoulder carries the shaft while the opposite arm trails the torso.
+// Use a normalised half-life kernel on a fixed time grid so a paused
+// preview and a direct MP4 seek see exactly the same amount of drag.
+export function rainRig(t,lean=umbrellaAt(t).lean){
+ const balance=movement(t%13,1,1.4,1.7,1.9)-movement(t%13,6.8,1.6,2.1,1.4);
+ let sum=0,total=0;
+ for(let i=0;i<=12;i++){
+  const dt=i/15,weight=2**(-dt/.17);
+  sum+=weight*umbrellaAt(t-dt).lean;total+=weight;
+ }
+ const lag=sum/total-lean,head=.012*wind(t*.82,4),breath=.003*Math.sin(1.86*t);
+ const angle=.081*Math.sin(t*1.28-.55)+2.6*lag-.042*balance;
+ const cs=Math.cos(angle),sn=Math.sin(angle);
+ return (f,u)=>{
+  const coat=smooth(.44,.62,f)*(1-smooth(.62,.77,f));
+  const arm=(1-smooth(.145,.235,u))*smooth(.25,.37,f)*(1-smooth(.552,.60,f));
+  const x=.371*(u-.14),y=f-.334;
+  const body=lean*(1-smooth(.375,.84,f))
+    +.014*balance*(smooth(.38,.58,f)-smooth(.58,.85,f))
+    +head*(1-smooth(.08,.16,f))+1.5*lag*coat;
+  const chest=(1-smooth(.54,.8,u))*smooth(.09,.22,f)*(1-smooth(.29,.48,f));
+  return [body+arm*(x*(cs-1)-y*sn),breath*chest+arm*(x*sn+y*(cs-1)),
+   .042*balance*(1-smooth(.1,.64,f))*(1-smooth(.6,.8,u))+.02*arm*sn];
+ };
+}
 export function owlPose(t){
  const clock=t%14.6;
  const glance=lag=>movement(clock,.62+lag,1.88,.43,1.55)-movement(clock,5.13+lag,1.81,.43,1.51)+.54*movement(clock,10.2+lag,1.04,.53,1.3);
@@ -832,10 +861,6 @@ export function createExpansionRenderers({styledCaption}={}){
   pavement(w*.538,h*.71,u*.45,u*.041,.91);
   pavement(w*.88,h*.773,u*.39,u*.019,.86);
   const x=w*(narrow?.727:.708),height=Math.min(h*.43,u*.557),width=height*.371;
-  const umbrellaAt=at=>{
-   const brace=movement(at%9.2,1.34,.91,1.66,1.21)-movement(at%9.2,5.8,.68,.92,.99);
-   return {lean:.015*wind(at,3)+.024*brace,tilt:.072*wind(at,5)+.021*wind(at*2,9)-.062*brace};
-  };
   const {lean,tilt}=umbrellaAt(t);
   // The hinge is the glove on the new walker. Use the same transform for
   // the tip and each drop at release time, including the gust at that time.
@@ -863,10 +888,8 @@ export function createExpansionRenderers({styledCaption}={}){
   const walker=A('walker'),offset=height*lean;
   if(walker){
    const [iw,ih]=dim(walker);
-   const balance=movement(t%13,1,1.4,1.7,1.9)-movement(t%13,6.8,1.6,2.1,1.4);
-   const shift=f=>offset*(1-smooth(.375,.84,f))
-     +height*.014*balance*(smooth(.38,.58,f)-smooth(.58,.85,f))
-     +height*.012*wind(t*.82,4)*(1-smooth(.08,.16,f));
+   const rig=rainRig(t,lean);
+   const shift=f=>height*rig(f,.5)[0];
    const drawWalker=reflection=>{
     c.save();c.translate(x,ground);
     if(reflection)c.scale(1,-.54);
@@ -883,7 +906,7 @@ export function createExpansionRenderers({styledCaption}={}){
    drawWalker(true);
    // Keep the glove and both feet fixed while the head responds to the wind.
    profileActor(c,walker,x-width*.5,ground-height,width,height,0,
-    f=>[shift(f),0,height*.042*balance*(1-smooth(.1,.64,f))],'street');
+    (f,u)=>rig(f,u).map(d=>height*d),'street');
   }
   c.save();c.translate(gripX+offset,gripY);c.rotate(tilt);
   c.strokeStyle='#12131a';c.lineWidth=u*.004;c.beginPath();c.moveTo(0,0);
@@ -2689,12 +2712,12 @@ export function drawAudienceModel(c,pose,id){
  const row=(x,y)=>p([x,y]);
  sweep(parts,[row(pelvis[0],pelvis[1]+4),p(chest),row(head[0],neck)],jacketShape,(32+id%4)/160,true);
  sweep(parts,[row(head[0],head[1]-14),p(head),row(head[0],head[1]+13)],skullShape,(10+id%3)/160,true);
- for(const {side,hip,knee,ankle,shoulder,elbow,hand} of limbs){
+ for(const {side,hip,knee,ankle,shoulder,elbow,hand,tip} of limbs){
   sweep(parts,[p(hip),p(knee,6),p(ankle)],sleeveShape,35/160,true);
   sweep(parts,[p(ankle),row(ankle[0]+side*4,-4),row(ankle[0]+side*12,-4)],skullShape,4/160,true);
   sweep(parts,[p(shoulder),p(elbow,4*side),p(hand,8*side)],sleeveShape,23/160,true);
-  const tip=f=>p(hand.map((v,i)=>v+f*(v-elbow[i])),8*side);
-  sweep(parts,[p(hand,8*side),tip(.16),tip(.34)],skullShape,3.4/160,true);
+  const palm=hand.map((v,i)=>lerp(v,tip[i],.48));
+  sweep(parts,[p(hand,8*side),p(palm,8*side),p(tip,8*side)],skullShape,3.15/160,true);
  }
  c.save();c.translate(0,-80);c.scale(160,160);
  drawVolumes(c,parts,Math.max(96,Math.min(320,Math.round(c.getTransform().a))),'spectators');c.restore();

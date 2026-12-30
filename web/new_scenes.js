@@ -736,6 +736,26 @@ function portraitLook(t,period){
  return (cycle%2?-1:1)*(first*(smooth(.046,.143,phase)-smooth(hold,.39,phase))
   -second*(smooth(.539,.66,phase)-smooth(.766,.928,phase)));
 }
+// Direction and lag are sampled in absolute time. Renormalise each
+// span after wind and root acceleration, as in a length-limited spring
+// chain. No previous-frame state is needed for scrubbing or offline export.
+export function portraitLock(t,id,period,amplitude=1){
+ const path=[[0,0,0]],N=24,base=portraitLook(t,period);
+ for(let k=1;k<=N;k++){
+  const f=(k-.5)/N,drag=f*(.81+.072*id);
+  const response=portraitLook(t-drag,period)-base;
+  const bend=amplitude*smooth(0,.88,f)*(.24*Math.sin(1.56*t+id*1.49-3.3*f)
+   +.11*Math.sin(2.38*t+id-5.2*f)+.32*response);
+  const twist=f*(.14*Math.sin(t*1.17+id-2*f)+.17*response);
+  const [x,y,z]=path[k-1],step=Math.cos(bend)/N;
+  path.push([x+step*Math.cos(twist),y+Math.sin(bend)/N,z+step*Math.sin(twist)]);
+ }
+ return path;
+}
+function lockOffset(path,f){
+ const q=24*clamp(f),i=Math.min(23,Math.floor(q)),u=q-i;
+ return path[i].map((v,j)=>v+u*(path[i+1][j]-v)-(j===0?f:0));
+}
 function silkOptics(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),art=A('silk-optics');
  const maxW=narrow?w*1.26:w*.94,maxH=narrow?h*.89:h*1.34,[pw,ph]=fit(P,maxW,maxH),px=Math.min(w*.52,w*.95-pw*.49),py=h*(narrow?.505:.552);
@@ -779,13 +799,13 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
  // rotation around the screen. Profile eyes stay serenely closed as authored.
  if(P){
   c.save();c.translate(px+dx,py+dy+ph*.36);c.rotate(angle);c.translate(-pw/2,-ph*.86);
-  const lag=Array.from({length:65},(_,i)=>{
-   const f=i/64,free=1-smooth(.32,.708,f),drag=portraitLook(t-.82*free,11.7)-incline;
-   return u*free*(.024*Math.sin(t*1.05+f*5.4)+.033*drag+.006*Math.sin(t*2.1+f*8));
-  });
+  // Only the trailing hair can flex. Keep the profile and ear rigid.
+  const upper=portraitLock(t,1,11.7,.69),lower=portraitLock(t,3,11.7,.87);
   profileActor(c,P,0,0,pw,ph,.039*incline,(f,s)=>{
-   const k=clamp(s)*64,j=Math.min(63,Math.floor(k)),flow=lag[j]+(lag[j+1]-lag[j])*(k-j);
-   return [0,flow,flow*.44];
+   const free=clamp((.64-s)/.61),a=lockOffset(upper,free),b=lockOffset(lower,free);
+   const blend=smooth(.12,.85,f),length=.61*pw;
+   const at=i=>length*(a[i]+(b[i]-a[i])*blend);
+   return [-at(0),at(1),at(2)];
   });
   c.restore();
  }
@@ -874,6 +894,22 @@ function billow(c,im,x,y,w,h,t,amp,phase,opacity){
  }
  c.restore();
 }
+// A grounded staff, two planted feet and a hat rotating around the
+// neck. The cloth uses the exact same shoulder sample as the body.
+export function samuraiPose(t,pw,ph,survey=portraitLook(t,12.6),transfer=portraitLook(t-.46,12.6),
+ tilt=wind(t*.37,3)*.023+.037*transfer){
+ const sway=.66*Math.sin(tilt)+.005*Math.sin(t*1.62);
+ const roll=.052*survey-.025*transfer+.014*Math.sin(1.28*t);
+ const cs=Math.cos(roll),sn=Math.sin(roll),hip=.011*portraitLook(t-.72,12.6);
+ return (f,u)=>{
+  const support=(1-smooth(.63,.85,f))*(1-smooth(.68,.79,u)*smooth(.29,.45,f));
+  const hat=1-smooth(.14,.285,f),x=(u-.615)*pw,y=(f-.18)*ph;
+  const lateral=sway*(1-smooth(.28,.55,f))+hip*smooth(.24,.53,f);
+  return [support*(ph*lateral+hat*(x*(cs-1)-y*sn)),
+   support*(hat*(y*(cs-1)+x*sn)+ph*.004*Math.sin(t*1.55)*smooth(.18,.35,f)),
+   support*ph*.023*transfer];
+ };
+}
 function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.90,B=narrow&&A('portrait')?A('portrait'):A('bg'),P=A('hero'),wave=A('ink-wave'),field=A('ink-field');
  if(B&&w/h>1.38){
@@ -929,18 +965,13 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  // shoulder area. The quiet traveller subtly sways, keeping his feet planted.
  const survey=portraitLook(t,12.6),transfer=portraitLook(t-.46,12.6);
  const tilt=wind(t*.37,3)*.023+.037*transfer;
- const shoulder=ph*(.7*Math.sin(tilt)+.005*Math.sin(t*1.62));
+ const actor=samuraiPose(t,pw,ph,survey,transfer,tilt);
  if(P){
-  const attachX=px-pw*.06+shoulder,attachY=ground-ph*.70;
+  const [dx,dy]=actor(.30,.44);
+  const attachX=px-pw*.06+dx,attachY=ground-ph*.70+dy;
   billow(c,A('cloak'),attachX-pw*.276,attachY+ph*.161,pw*.71,ph*.405,t*.71,ph*.132,0,.99);
   billow(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.105,2,.96);
-  // A fixed lower leg, weight transfer through the hips and a rigid hat.
-  const shift=f=>ph*.023*(survey-.47*transfer)*(1-smooth(.13,.30,f))+
-    ph*.007*portraitLook(t-.72,12.6)*(smooth(.22,.31,f)-smooth(.31,.46,f))+
-    shoulder*(1-smooth(.22,.46,f))+
-    ph*.009*wind(t*.81,6)*(1-smooth(.26,.46,f));
-  profileActor(c,P,px-pw/2,ground-ph,pw,ph,.072*survey,
-    f=>[shift(f),0,ph*.026*transfer*(1-smooth(.3,.74,f))]);
+  profileActor(c,P,px-pw/2,ground-ph,pw,ph,0,actor);
   glow(c,attachX-pw*.33,attachY+ph*.27,ph*.26,'#b75335',.19);
   billow(c,A('cloak2'),attachX-pw*.26,attachY+ph*.30,pw*.77,ph*.378,t*.69,ph*.157,5,.97);
   billow(c,A('scarf2'),attachX-pw*.21,attachY+ph*.01,pw*.57,ph*.17,t*1.05,ph*.125,7,.93);
@@ -982,13 +1013,13 @@ export const VIOLET_OPTIC_REGIONS=Object.freeze({rays:[[115,10,143,337],[425,11,
 export const VIOLET_FACE=Object.freeze({ear:[.537,.35,.087],eye:[.363,.286,.045,.025]});
 function trailingHair(c,a,x,y,maxW,maxH,t,amp,i){
  if(!a||maxW<=0||maxH<=0)return;
- const [w,h]=fit(a,maxW,maxH),[iw,ih]=dims(a),N=16;
- const off=f=>amp*f*f*(.68*Math.sin(t*1.56+i*1.49+f*2.7)+.32*Math.sin(t*2.38+i+f*4.2));
+ const [w,h]=fit(a,maxW,maxH),[iw,ih]=dims(a),N=24;
+ const path=portraitLock(t,i,9.7,clamp(amp*16/w,.36,1));
  c.save();c.translate(x,y-h*.5);
  for(let k=0;k<N;k++){
-  const f=k/N,x0=w*f,dw=w/N,dy=off(f),next=off((k+1)/N),sx=iw*f;
-  c.save();c.transform(1,(next-dy)/dw,0,1,0,dy-x0*(next-dy)/dw);
-  c.drawImage(a,sx,0,Math.min(iw-sx,iw/N+.25),ih,x0,0,dw+.4,h);c.restore();
+  const [x0,y0]=path[k],[x1,y1]=path[k+1],sx=iw*k/N;
+  c.save();c.transform(N*(x1-x0),N*(y1-y0),0,1,w*x0,w*y0);
+  c.drawImage(a,sx,0,Math.min(iw-sx,iw/N+.25),ih,0,0,w/N+.35,h);c.restore();
  }c.restore();
 }
 function violetRhythm(c,A,w,h,t,L,bass,mid,high){
@@ -1034,10 +1065,12 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  }
  if(P){
   c.save();c.filter='brightness(66%) contrast(124%)';
-  profileActor(c,P,tx,ty,pw,ph,.061*balance,(f,u)=>{
-   const tip=smooth(.64,1,u)*(1-smooth(.54,.89,f));
-   const wake=ph*.013*tip*Math.sin(1.55*t-4*u+f);
-   return [wake*.45,wake,ph*.02*tip*balance];
+  // Eye, lid and ear cup share the rigid head projection. Restrict
+  // independent motion to the free hair beyond the headphones.
+  const path=portraitLock(t,2,9.7,.74);
+  profileActor(c,P,tx,ty,pw,ph,0,(f,u)=>{
+   const d=lockOffset(path,clamp((u-.64)/.36)),weight=.36*pw*(1-smooth(.54,.89,f));
+   return [d[0]*weight,d[1]*weight,d[2]*weight];
   });c.restore();
  }
  // Glints on the flying strands trail the root near the crown.

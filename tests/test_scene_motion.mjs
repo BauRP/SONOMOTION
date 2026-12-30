@@ -909,3 +909,62 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('Audience digits, submerged arc length, 14400 jacket socket positions PASS');
 }
+{
+ const {hexControl,lakeBoot,winterPose,avatarSpectatorPose,avatarCrowdPlan}=await import('../web/engine.js');
+ const {portraitLock,samuraiPose}=await import('../web/new_scenes.js');
+ const {rainRig,umbrellaAt}=await import('../web/expansion_scenes.js');
+ assert.equal(avatarCrowdPlan.filter(p=>p.x<.5).length,4);
+ let presses=0;
+ for(let frame=0;frame<3600;frame++){
+  const t=frame/60;
+  const rig=rainRig(t);
+  const grip=rig(.183,.869);assert(Math.hypot(grip[0]-umbrellaAt(t).lean,grip[1],grip[2])<1e-9);
+  const actor=samuraiPose(t,300,450);
+  for(const [f,u] of [[.475,.916],[.73,.943],[.96,.95],[.97,.49]]){
+   assert(Math.hypot(...actor(f,u))<1e-8);
+  }
+  for(const u of [.21,.69])assert(Math.hypot(...rig(.958,u))<1e-8);
+  assert(Math.abs(winterPose(t).pendulum)<.22);
+  for(const side of [-1,1]){
+   const {sx,sy,x,y,press,upper:a,lower:b,hand:h}=hexControl(t,side);
+   const dx=47*Math.sin(a)+43*Math.sin(a+b)+22*Math.sin(a+b+h);
+   const dy=47*Math.cos(a)+43*Math.cos(a+b)+22*Math.cos(a+b+h);
+   assert(Math.hypot(sx+dx-x,sy+dy-y)<1e-8&&side*b<0);
+   if(press===1){assert.equal(y,82);presses++;}
+   const boot=lakeBoot(t,side<0?0:1,Math.sin(t)*.4);
+   assert(Math.hypot(...boot(.81,.355))<1e-10);
+   const [x1,y1]=boot(.94,.88),[x2,y2]=boot(.94,.21);
+   assert(Math.abs(Math.hypot(x1-x2+.67*.263,y1-y2)-.67*.263)<1e-9);
+  }
+  const pose=avatarSpectatorPose(t,frame%8,.7);
+  for(const {hand,tip} of pose.limbs)assert(Math.abs(Math.hypot(hand[0]-tip[0],hand[1]-tip[1])-8)<1e-9);
+  for(const [id,period] of [[1,11.7],[2,9.7],[3,11.7],[4,9.7]]){
+   const path=portraitLock(t,id,period);
+   assert.deepEqual(path[0],[0,0,0]);
+   for(let j=1;j<path.length;j++){
+    const d=path[j].map((v,k)=>v-path[j-1][k]);
+    assert(d[0]>0&&Math.abs(Math.hypot(...d)-1/24)<1e-9);
+   }
+  }
+ }
+ assert(presses>1500);
+ console.log('Preview47: eight scenes, wrist, ankle, hair, prop anchors and '+presses+' mixer contacts PASS');
+}
+{
+ const {neonHexLayout}=await import('../web/engine.js');
+ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
+  const l=neonHexLayout(w,h);
+  assert(l.kx*1082>=w-1e-8&&Math.abs(l.ky*604-h)<1e-8);
+  assert(l.r<.26*w&&l.cy+l.r<l.track.y-l.track.h/2);
+  for(const box of [l.artist,l.track]){
+   assert(box.x-box.w/2>=0&&box.x+box.w/2<=w&&box.y+box.h/2<=h);
+  }
+  const ctx=new Canvas(w,h).getContext('2d');
+  render(ctx,{scene:'neonHex'},{artist:'',track:''},emptySignal(),1,w,h,{});
+  for(const y of [Math.round(h*.04),Math.round(h*.94)]){
+   const strip=ctx.getImageData(0,y,w,2).data;
+   assert(strip.some((v,k)=>k%4!==3&&v>54),'empty tunnel margin '+[w,h,y]);
+  }
+ }
+ console.log('Neon Hex: full frame and caption clearance in four formats PASS');
+}
