@@ -207,6 +207,7 @@ export function hoodTilt(t){
 }
 // Keep one transparent pose per output canvas. Reuse it for all water strips.
 const paintLayers=new WeakMap(),mistLayers=new WeakMap(),nearMistLayers=new WeakMap();
+const costumeLayers=new WeakMap();
 function paintLayer(ctx,size){
  const w=Math.ceil(1.56*size),h=Math.ceil(1.08*size);
  let layer=paintLayers.get(ctx);
@@ -900,42 +901,64 @@ export function createExpansionRenderers({styledCaption}={}){
   rain(0,230);
   // Plant both shoes, carry the handle with the upper body and let the
   // canopy pivot at the hand. Mirror the same pose on the wet street.
-  const walker=A('walker'),offset=height*lean;
-  if(walker){
-   const [iw,ih]=dim(walker);
-   const rig=rainRig(t,lean);
-   const shift=f=>height*rig(f,.5)[0];
-   const drawWalker=reflection=>{
-    c.save();c.translate(x,ground);
-    if(reflection)c.scale(1,-.54);
-    for(let j=0;j<12;j++){
-     const f=j/12,dx=shift(f),dy=height/12;
-     if(reflection&&dy*(11-j)*.54>h-ground)continue;
-     const row=rows[Math.min(57,Math.floor(((ground+.54*height*(1-f))/h-.70)*58/.3))];
-     c.save();c.transform(1,0,(shift(f+1/12)-dx)/dy,1,dx-width*.5+(reflection?row.dx*.58:0),height*(f-1));
-     c.globalAlpha=reflection?(.38+.51*row.power)*f:1;
-     c.drawImage(walker,0,ih*f,iw,ih/12,0,0,width,dy+.24);c.restore();
-    }
+  const commuter=im?.['rain.glb'];
+  if(commuter?.contact){
+   const unit=height/1.86,hh=unit*2.74,ww=unit*2.1;
+   const layer=paintLayer(c,hh);
+   const g=layer.getContext('2d');
+   g.save();g.translate(layer.width/2,layer.height-hh/2);
+   commuter.drawModel3D(g,ww,hh,{yaw:180,stageHeight:2.74},t,s,skinSurface);
+   g.restore();
+   c.save();
+   c.filter='grayscale(100%)';
+   const left=x-layer.width/2;
+   for(let j=0;j<16;j++){
+    const dy=j*(h-ground)/16,step=(h-ground)/16;
+    const row=rows[Math.min(57,Math.max(0,Math.floor(((ground+dy)/h-.70)*58/.3)))];
+    c.save();c.translate(left+row.dx*.58,ground+dy+step);c.scale(1,-1);
+    c.globalAlpha=(.32+.43*row.power)*(1-j/16);
+    c.drawImage(layer,0,layer.height-(dy+step)/.54,layer.width,step/.54,0,0,layer.width,step+.4);
     c.restore();
-   };
-   drawWalker(true);
-   // Keep the glove and both feet fixed while the head responds to the wind.
-   profileActor(c,walker,x-width*.5,ground-height,width,height,0,
-    (f,u)=>rig(f,u).map(d=>height*d),'street');
+   }
+   c.drawImage(layer,left,ground-layer.height);c.restore();
+  }else{
+   const walker=A('walker'),offset=height*lean;
+   if(walker){
+    const [iw,ih]=dim(walker);
+    const rig=rainRig(t,lean);
+    const shift=f=>height*rig(f,.5)[0];
+    const drawWalker=reflection=>{
+     c.save();c.translate(x,ground);
+     if(reflection)c.scale(1,-.54);
+     for(let j=0;j<12;j++){
+      const f=j/12,dx=shift(f),dy=height/12;
+      if(reflection&&dy*(11-j)*.54>h-ground)continue;
+      const row=rows[Math.min(57,Math.floor(((ground+.54*height*(1-f))/h-.70)*58/.3))];
+      c.save();c.transform(1,0,(shift(f+1/12)-dx)/dy,1,dx-width*.5+(reflection?row.dx*.58:0),height*(f-1));
+      c.globalAlpha=reflection?(.38+.51*row.power)*f:1;
+      c.drawImage(walker,0,ih*f,iw,ih/12,0,0,width,dy+.24);c.restore();
+     }
+     c.restore();
+    };
+    drawWalker(true);
+    // Keep the glove and both feet fixed while the head responds to the wind.
+    profileActor(c,walker,x-width*.5,ground-height,width,height,0,
+     (f,u)=>rig(f,u).map(d=>height*d),'street');
+   }
+   c.save();c.translate(gripX+offset,gripY);c.rotate(tilt);
+   c.strokeStyle='#12131a';c.lineWidth=u*.004;c.beginPath();c.moveTo(0,0);
+   c.lineTo(0,-shaft);c.stroke();
+   D('atlas',1,0,-shaft,canopyW,canopyH,0,1,.65,.695,false,true);
+   // Beads separate from alternating ribs, inherit the canopy tilt at
+   // release, and continue independently when the wind changes direction.
+   c.restore();
   }
-  c.save();c.translate(gripX+offset,gripY);c.rotate(tilt);
-  c.strokeStyle='#12131a';c.lineWidth=u*.004;c.beginPath();c.moveTo(0,0);
-  c.lineTo(0,-shaft);c.stroke();
-  D('atlas',1,0,-shaft,canopyW,canopyH,0,1,.65,.695,false,true);
-  // Beads separate from alternating ribs, inherit the canopy tilt at
-  // release, and continue independently when the wind changes direction.
-  c.restore();
   for(let j=0;j<26;j++){
    const f=frac(t*(1.81+.83*seed(j+8))+seed(j+22)),age=f/(1.81+.83*seed(j+8)),at=t-age;
    const {lean:pastLean,tilt:a}=umbrellaAt(at);
    const dx=canopyW*(j%2?.301:-.563),dy=-shaft+canopyH*.093;
-   const px=gripX+height*pastLean+dx*Math.cos(a)-dy*Math.sin(a);
-   const py=gripY+dx*Math.sin(a)+dy*Math.cos(a);
+   const px=commuter?.contact?x+height/1.86*commuter.contact(at,j%2?1:-1):gripX+height*pastLean+dx*Math.cos(a)-dy*Math.sin(a);
+   const py=commuter?.contact?ground-height/1.86*commuter.contact(at,j%2?1:-1,1):gripY+dx*Math.sin(a)+dy*Math.cos(a);
    const drop=u*age*age*1.29;
    ellipse(c,px+drop*windX,py+drop,u*.0015,u*(.002+.006*f),'#dfe9fa',.74*(1-f));
   }
@@ -1073,7 +1096,26 @@ export function createExpansionRenderers({styledCaption}={}){
   // The reflected figure is compressed vertically and blurred by ripples.
   // Sample it at its display scale, independently of the sharp foreground.
   const reflectScale=.48,layer=paintLayer(c,size*reflectScale);
+  const artist=im?.['paint.glb'];
+  const metres=size/.928;
+  let portrait;
+  if(artist?.contact){
+   // Draw the GLB once. The reflected strips use exactly the same pixels.
+   const mw=Math.ceil(metres*1.36),mh=Math.ceil(metres*1.96);
+   portrait=costumeLayers.get(c);
+   if(!portrait||portrait.width!==mw||portrait.height!==mh){
+    portrait=skinSurface(c,mw,mh);costumeLayers.set(c,portrait);
+   }
+   const g=portrait.getContext('2d');
+   g.clearRect(0,0,mw,mh);g.save();g.translate(mw/2,mh/2);
+   artist.drawModel3D(g,mw,mh,{yaw:180,stageHeight:mh/metres},t,s,skinSurface);
+   g.restore();
+  }
   const drawPose=(c,x,y)=>{
+   if(portrait){
+    c.drawImage(portrait,x-portrait.width/2,y+1.015*metres-portrait.height);
+    return;
+   }
    if(A('figure'))coatActor(c,A,x,y+size*.012,size,t,true,s.adaptiveTier);
    else if(A('torso'))c.drawImage(A('torso'),x-bodyW/2,y-size,bodyW,size);
   };
@@ -1082,7 +1124,7 @@ export function createExpansionRenderers({styledCaption}={}){
   const reflection=layer.getContext('2d');
   reflection.save();reflection.scale(reflectScale,reflectScale);
   const mainPose=skinBuffers.get(c)?.get('paint');
-  if(!allowMeshGPU&&mainPose?.stamp?.body===A('figure')&&mainPose?.stamp?.t===t){
+  if(!portrait&&!allowMeshGPU&&mainPose?.stamp?.body===A('figure')&&mainPose?.stamp?.t===t){
    reflection.save();reflection.translate(layer.width/(2*reflectScale),layer.height/reflectScale+size*.012);
    reflection.scale(size,size);reflection.drawImage(mainPose.surface,...mainPose.bounds);
    drawJacketInk(reflection,mainPose.stamp.streams);reflection.restore();
@@ -1101,7 +1143,7 @@ export function createExpansionRenderers({styledCaption}={}){
    // The same submerged forearm crosses y=-.012 in actor space.
    // Sample one shared history for drops, wakes and expanding rings.
    const history=new Float64Array(56);
-   for(let k=0;k<history.length;k++)history[k]=x+size*paintContact(t-k/30,side);
+   for(let k=0;k<history.length;k++)history[k]=x+(portrait?metres*artist.contact(t-k/30,side):size*paintContact(t-k/30,side));
    const contact=time=>{
     const f=clamp((t-time)*30,0,history.length-1),lo=Math.floor(f);
     return lerp(history[lo],history[Math.min(lo+1,history.length-1)],f-lo);

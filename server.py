@@ -614,8 +614,10 @@ def read_preset(p,*,check_resources=False):
         if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
         if len(set(declared))!=len(declared): raise ValueError('Повторяющийся ресурс')
         models=[a for a in declared if a.lower().endswith('.glb')]
-        wanderer = m.get('scene')=='neonWanderer' and models==['wanderer.glb']
-        if models and ((m.get('scene')!='layers' and not wanderer) or len(models)>3 or any(
+        actor = {'neonWanderer':'wanderer.glb','monochromeRain':'rain.glb',
+                 'pigmentTide':'paint.glb'}.get(m.get('scene'))
+        costume = actor and models==[actor]
+        if models and ((m.get('scene')!='layers' and not costume) or len(models)>3 or any(
                 a not in names or not 20<=z.getinfo(a).file_size<=32*1024*1024 for a in models)):
             raise ValueError('Недопустимый набор 3D-моделей')
         for a in declared:

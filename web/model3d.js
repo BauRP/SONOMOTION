@@ -195,10 +195,11 @@ export async function loadModel3D(bytes,signal){
     mixer.setTime(duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
    }
    const angle=(a.yaw??0)*Math.PI/180;
-   const span=Math.max(size.y/hh,(Math.abs(Math.cos(angle))*size.x+Math.abs(Math.sin(angle))*size.z)/ww)*.56;
+   const span=a.stageHeight?a.stageHeight/(2*hh):Math.max(size.y/hh,(Math.abs(Math.cos(angle))*size.x+Math.abs(Math.sin(angle))*size.z)/ww)*.56;
    camera.left=-span*ww;camera.right=span*ww;camera.top=span*hh;camera.bottom=-span*hh;
    camera.near=extent*.01;camera.far=extent*10;
-   camera.position.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(4*extent).add(center);
+   const target=a.stageHeight?new Vector3(0,a.stageHeight*.5,0):center;
+   camera.position.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(4*extent).add(target);
    const neon=a.neonRim===true;
    if(neon!==!!edges[0].parent){
     if(neon)scene.add(...edges);
@@ -208,7 +209,7 @@ export async function loadModel3D(bytes,signal){
     const yaw=angle+(i?1:-1)*1.96;
     edges[i].position.set(Math.sin(yaw),.28,Math.cos(yaw));
    }
-   camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
    scene.updateMatrixWorld(true);
    const matrix=c.getTransform(),max=s.adaptiveTier===2?480:2048;
    const factor=Math.min(max/Math.max(ww,hh),Math.hypot(matrix.a,matrix.b));
@@ -230,6 +231,18 @@ export async function loadModel3D(bytes,signal){
    }
    c.drawImage(surface,-ww/2,-hh/2,ww,hh);
   }
-  return {drawModel3D,disposeModel3D,clipCount:animations.length};
+  // Offline bone samples, in metres as viewed from behind. Decode only
+  // bounded tracks for the two prop anchors. Interpolate across the loop.
+  const tracks=root.userData.contacts;
+  let contact=null;
+  if(Array.isArray(tracks)&&tracks.length===2&&tracks.every(row=>Array.isArray(row)&&
+     row.length===360&&row.every(x=>Number.isFinite(x)&&Math.abs(x)<4))){
+   contact=(time,side,axis=0)=>{
+    const row=tracks[side<0?0:1],f=((time%6+6)%6)*30,i=Math.floor(f);
+    const a=row[(2*i+axis)%360],b=row[(2*i+2+axis)%360];
+    return a+(b-a)*(f-i);
+   };
+  }
+  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact};
  }catch(error){disposeModel3D();throw error;}
 }
