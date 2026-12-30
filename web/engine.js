@@ -10990,7 +10990,7 @@ function chromeDjWaveField(c,l,s,t){
  }c.restore();
 }
 function chromeDj(c,w,h,s,t,m,img={}){
- if(img['chrome-dj-art.webp']?.width===1440)return filmDj(c,w,h,t,s,img['chrome-dj-art.webp']);
+ if(img['chrome-dj-art.webp']?.width===1440)return filmDj(c,w,h,t,s,img['chrome-dj-art.webp'],img['mixer.glb']);
  const l=chromeDjLayout(w,h),pose=chromeDjPose(t,s),{u,cx,floor,scale}=l,photo=img['chrome-dj-art.webp'],asset=photo?.width===959&&photo?.height===540?photo:null;
  c.fillStyle=grad(c,0,0,0,h,[[0,'#45202b'],[.18,'#502347'],[.34,'#56205d'],[.49,'#73216a'],[.66,'#4d2395'],[.83,'#3214bd'],[1,'#1420d0']]);c.fillRect(0,0,w,h);
  const horizon=h*.49;c.fillStyle=grad(c,0,horizon-h*.11,0,horizon+h*.105,[[0,'#f5153300'],[.31,'rgba(240,0,54,'+(.08+.40*pose.light)+')'],[.49,'rgba(255,19,57,'+(.39+.50*pose.light)+')'],[.53,'rgba(255,44,65,'+(.50+.40*pose.light)+')'],[.69,'#f6175d42'],[1,'#d1154300']]);c.fillRect(0,horizon-h*.12,w,h*.215);
@@ -17998,7 +17998,7 @@ function mixerGlove(c,art,t,side,release){
  }
  c.restore();
 }
-function filmDj(c,w,h,t,s,art){
+function filmDj(c,w,h,t,s,art,model){
  const l=chromeDjLayout(w,h),{scale,cx,floor,u}=l,pose=chromeDjPose(t,s);
  const horizon=.504*h;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#26192e'],[.3,'#4a225d'],[.47,'#a81f52'],[.56,'#3d29ae'],[1,'#1509e9']]));
@@ -18050,63 +18050,90 @@ function filmDj(c,w,h,t,s,art){
   c.globalAlpha=1;
  }
  c.restore();
- const rig=mixerRig(t,pose),widthScale=Math.min(1.025*scale,w/1046);
- const {turn,angle,lean,depth}=rig;
- chromeDjHandLight(c,l,pose,s,t,side=>{
-  const p=rig.point(side);
-  return {x:cx+widthScale*p.x,y:floor+scale*(p.y-548)};
- });
- const body=()=>{
-  c.translate(cx,floor-548*scale);c.scale(widthScale,scale);
-  c.translate(rig.tx,pose.nod);c.rotate(angle);c.transform(depth,0,lean,1,0,0);
- };
- c.save();body();
- const hands=mixerJacket(c,art,rig);
- // Short specular creases converge on the loaded shoulder.
- for(const side of [-1,1]){
-  const load=(side<0?rig.left:rig.right).release;
-  nightDriveGlow(c,side*91,263-24*load,46,66,'194,202,222',.31+.14*load);
-  // Hard reflections follow tension in the jacket as each arm reaches.
-  for(let j=0;j<3;j++){
-   const start=side*(54+21*j),y=286+j*16-12*load;
-   c.beginPath();c.moveTo(start,y);
-   c.quadraticCurveTo(start+side*(8+11*load),y-29,start+side*(12-4*j),y-54);
-   c.lineWidth=3.5-j;c.strokeStyle=j?'#e6e4ec42':'#fff4ee78';c.stroke();
-  }
-  for(let j=0;j<7;j++){
-   const x=side*(130-7*j),y=205+11*j-15*load;
-   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-side*21,y+34+10*load,x-side*(45-4*j),y+37+8*j);
-   c.strokeStyle=j%2?'#06050c87':'#c2b9bb38';c.lineWidth=1.5+2*load;c.stroke();
+ function platters(){
+  // Placements are relative to the projected platters, not the moving torso.
+  for(const k of [-1,1]){
+   const px=w*(.5+.328*k),py=floor+h*.022;
+   c.save();c.translate(px,py);c.scale(w*.128,h*.034);
+   c.lineWidth=.044;
+   for(let j=0;j<28;j++){
+    const a=j*TAU/24+t*2.53;
+    c.beginPath();c.arc(0,0,.945,a,a+.17);
+    c.strokeStyle='rgba(128,205,255,'+(.13+.86*s.bands[j+(k>0?32:0)])+')';c.stroke();
+   }
+   c.restore();
+   nightDriveGlow(c,px,py,w*.155,h*.05,'70,133,255',.12+.39*s.bass);
   }
  }
- const glance=holdGesture(t%9.4,1.48,.66,.7,.81)-holdGesture(t%9.4,5.71,.47,.37,.64);
- const nod=.5+.5*Math.sin(2.42*t-.35);
- const glanceDown=holdGesture(t%7.6,1.74,.42,.43,.63)+holdGesture(t%7.6,4.09,.44,.39,.54);
- c.translate(10*glance+12*turn,124+9*nod+4*Math.abs(glance)+6*glanceDown);
- c.rotate(.095*glance+.061*Math.sin(t*1.23)-.42*angle);
- mixerPortrait(c,art,t,glance,glanceDown);c.restore();
- filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
- // Placements are relative to the projected platters, not the moving torso.
- for(const k of [-1,1]){
-  const px=w*(.5+.328*k),py=floor+h*.022;
-  c.save();c.translate(px,py);c.scale(w*.128,h*.034);
-  c.lineWidth=.044;
-  for(let j=0;j<28;j++){
-   const a=j*TAU/24+t*2.53;
-   c.beginPath();c.arc(0,0,.945,a,a+.17);
-   c.strokeStyle='rgba(128,205,255,'+(.13+.86*s.bands[j+(k>0?32:0)])+')';c.stroke();
+ if(model?.controls){
+  const unit=scale*527,time=s.choreographyTime??t;
+  const point=side=>{
+   const p=model.controls(time,side<0?0:1);
+   return {x:cx+p.x*unit,y:floor+(1.055-p.y)*unit};
+  };
+  chromeDjHandLight(c,l,pose,s,t,point);
+  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
+  for(const side of [-1,1]){
+   const p=point(side),x=cx+side*.181*unit,y=floor+.014*unit;
+   rect(c,x-.125*unit,y-.005*unit,.25*unit,.01*unit,'#191422');
+   const slider=p.y>floor-.01*unit?p.x:x;
+   rect(c,slider-.016*unit,y-.009*unit,.032*unit,.018*unit,'#a6b6cc');
+  }
+  c.save();c.translate(cx,floor+(1.055-1.5)*unit);
+  model.drawModel3D(c,unit*1.78,unit*1.24,{softLight:true,stageHeight:1.24,focusY:1.5},time,s,stageCanvas);
+  c.restore();
+  for(const side of [-1,1]){
+   const p=point(side);
+   if(p.y>floor)nightDriveGlow(c,p.x,p.y,unit*.025,unit*.008,'72,235,255',.82);
+  }
+  platters();
+ }else{
+  const rig=mixerRig(t,pose),widthScale=Math.min(1.025*scale,w/1046);
+  const {turn,angle,lean,depth}=rig;
+  chromeDjHandLight(c,l,pose,s,t,side=>{
+   const p=rig.point(side);
+   return {x:cx+widthScale*p.x,y:floor+scale*(p.y-548)};
+  });
+  const body=()=>{
+   c.translate(cx,floor-548*scale);c.scale(widthScale,scale);
+   c.translate(rig.tx,pose.nod);c.rotate(angle);c.transform(depth,0,lean,1,0,0);
+  };
+  c.save();body();
+  const hands=mixerJacket(c,art,rig);
+  // Short specular creases converge on the loaded shoulder.
+  for(const side of [-1,1]){
+   const load=(side<0?rig.left:rig.right).release;
+   nightDriveGlow(c,side*91,263-24*load,46,66,'194,202,222',.31+.14*load);
+   // Hard reflections follow tension in the jacket as each arm reaches.
+   for(let j=0;j<3;j++){
+    const start=side*(54+21*j),y=286+j*16-12*load;
+    c.beginPath();c.moveTo(start,y);
+    c.quadraticCurveTo(start+side*(8+11*load),y-29,start+side*(12-4*j),y-54);
+    c.lineWidth=3.5-j;c.strokeStyle=j?'#e6e4ec42':'#fff4ee78';c.stroke();
+   }
+   for(let j=0;j<7;j++){
+    const x=side*(130-7*j),y=205+11*j-15*load;
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-side*21,y+34+10*load,x-side*(45-4*j),y+37+8*j);
+    c.strokeStyle=j%2?'#06050c87':'#c2b9bb38';c.lineWidth=1.5+2*load;c.stroke();
+   }
+  }
+  const glance=holdGesture(t%9.4,1.48,.66,.7,.81)-holdGesture(t%9.4,5.71,.47,.37,.64);
+  const nod=.5+.5*Math.sin(2.42*t-.35);
+  const glanceDown=holdGesture(t%7.6,1.74,.42,.43,.63)+holdGesture(t%7.6,4.09,.44,.39,.54);
+  c.translate(10*glance+12*turn,124+9*nod+4*Math.abs(glance)+6*glanceDown);
+  c.rotate(.095*glance+.061*Math.sin(t*1.23)-.42*angle);
+  mixerPortrait(c,art,t,glance,glanceDown);c.restore();
+  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
+  platters();
+  // Draw each glove once at its actual 3D wrist, in front of the deck.
+  c.save();body();
+  for(const [i,{wrist,roll}] of hands.entries()){
+   const side=i?1:-1;
+   c.save();c.translate(wrist[0],wrist[1]);c.scale(side,1);c.rotate(-side*roll);
+   mixerGlove(c,art,t,side,(i?rig.right:rig.left).release);c.restore();
   }
   c.restore();
-  nightDriveGlow(c,px,py,w*.155,h*.05,'70,133,255',.12+.39*s.bass);
  }
- // Draw each glove once at its actual 3D wrist, in front of the deck.
- c.save();body();
- for(const [i,{wrist,roll}] of hands.entries()){
-  const side=i?1:-1;
-  c.save();c.translate(wrist[0],wrist[1]);c.scale(side,1);c.rotate(-side*roll);
-  mixerGlove(c,art,t,side,(i?rig.right:rig.left).release);c.restore();
- }
- c.restore();
  for(let i=0;i<64;i++){
   const v=s.bands[i];rect(c,w*(.42+.0025*i),h*(.964-.03*v),w*.0017,h*.03*v,i>48?'#ff9145':'#85eaff');
  }

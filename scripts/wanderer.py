@@ -405,7 +405,7 @@ def export(style, performance=None):
             poses=[performance.pose(i*16/steps) for i in range(steps+1)]
         else:
             poses=[pose(p,walk,style) for p in np.linspace(0,2*pi,steps+1)]
-        if style=='ballet':
+        if hasattr(performance,'anchors'):
             doc['scenes'][0]['extras']=performance.anchors(poses[:-1])
         if style in ('rain','paint'):
             # Cache attachment positions from the actual animated skeleton at

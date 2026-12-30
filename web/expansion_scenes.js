@@ -3607,10 +3607,20 @@ export function gestureFan(c,art,i,t,tier){
  drawVolumes(c,parts,clamp(Math.hypot(m.a,m.b),tier===2?.16:.19,tier===2?.255:.85),'gesture');
 }
 export function liveAudience(c,images,t,tier=0){
- danceActor(c,images,t,539,349,220,'live',tier);
+ const dj=images['concert.glb'];
+ if(dj?.controls){
+  c.save();c.translate(539,321-(1.5-1.06)*253);
+  dj.drawModel3D(c,253*1.78,253*1.24,{softLight:true,stageHeight:1.24,focusY:1.5},t,{adaptiveTier:tier},skinSurface);
+  c.restore();
+ }else danceActor(c,images,t,539,349,220,'live',tier);
  c.fillStyle='#0e1115';c.fillRect(302,319,474,98);
  c.fillStyle='#35454c';c.fillRect(302,319,474,4);
  for(const side of [-1,1]){
+  if(dj?.controls){
+   const p=dj.controls(t,side<0?0:1);
+   if(p.y<1.06){c.fillStyle='#88faff';c.fillRect(539+253*p.x-4,320,8,3);}
+   continue;
+  }
   const {x,y,hold}=mixerPose(t*1.32,side),cy=349+220*y,cx=539+220*x;
   c.fillStyle='#08151c';c.fillRect(539+side*99-17,cy-2,34,4);
   c.fillStyle=hold>.05?'#88faff':'#abbec3';c.fillRect(cx-4,cy-3,8,7);

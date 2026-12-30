@@ -46,7 +46,7 @@ class Performer:
         # Project only the front hemisphere. The back shares the same
         # positions and skin weights but has its own material.
         key = '@'+image
-        width,height = {'77-ballet-light-rig':(1200,900),'pod-face':(446,500),'santa-dance':(389,780),'dance-star':(395,780),
+        width,height = {'chrome-dj-art':(1440,960),'live-dj':(356,780),'77-ballet-light-rig':(1200,900),'pod-face':(446,500),'santa-dance':(389,780),'dance-star':(395,780),
                         'santa-sleeve':(202,680),'dance-leg':(199,680)}[image]
         uv = self.uv.setdefault(key, [])
         temp = 'unbound'

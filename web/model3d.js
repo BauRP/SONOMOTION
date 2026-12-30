@@ -219,7 +219,7 @@ export async function loadModel3D(bytes,signal){
    const span=a.stageHeight?a.stageHeight/(2*hh):Math.max(size.y/hh,(Math.abs(Math.cos(angle))*size.x+Math.abs(Math.sin(angle))*size.z)/ww)*.56;
    camera.left=-span*ww;camera.right=span*ww;camera.top=span*hh;camera.bottom=-span*hh;
    camera.near=extent*.01;camera.far=extent*10;
-   const target=a.stageHeight?new Vector3(0,a.stageHeight*.5,0):center;
+   const target=a.stageHeight?new Vector3(0,a.focusY??a.stageHeight*.5,0):center;
    camera.position.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(4*extent).add(target);
    const neon=a.neonRim===true;
    if(neon!==!!edges[0].parent){
@@ -276,18 +276,19 @@ export async function loadModel3D(bytes,signal){
   }
   // Sample the actual glove, toe, hip and head tracks in model metres.
   // Keep particle emission deterministic after a seek, including t < 0.
-  const path=root.userData.ballet;
-  let ballet=null;
-  if(animations[0]?.duration>0&&Array.isArray(path)&&path.length===576&&
-     path.every(row=>Array.isArray(row)&&row.length===10&&row.every(n=>Number.isFinite(n)&&Math.abs(n)<3))){
-   const period=animations[0].duration;
-   ballet=(time,index)=>{
-    const f=((time%period+period)%period)*path.length/period;
-    const i=Math.floor(f),a=path[i%path.length],b=path[(i+1)%path.length];
+  function track(path,count,width){
+   const period=animations[0]?.duration;
+   if(!(period>0&&Array.isArray(path)&&path.length===count&&
+     path.every(row=>Array.isArray(row)&&row.length===width&&row.every(n=>Number.isFinite(n)&&Math.abs(n)<3))))return null;
+   return (time,index)=>{
+    const f=((time%period+period)%period)*count/period;
+    const i=Math.floor(f),a=path[i%count],b=path[(i+1)%count];
     const at=k=>a[k]+(b[k]-a[k])*(f-i);
     return {x:at(index*2),y:at(index*2+1)};
    };
   }
-  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot,ballet};
+  const ballet=track(root.userData.ballet,576,10);
+  const controls=track(root.userData.controls,384,4);
+  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot,ballet,controls};
  }catch(error){disposeModel3D();throw error;}
 }
