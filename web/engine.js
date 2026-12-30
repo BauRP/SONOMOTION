@@ -16305,7 +16305,13 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const pool=c.createRadialGradient(center,b.y+b.h*.63,0,center,b.y+b.h*.63,b.h*.54);
  pool.addColorStop(0,'#ffeac1ba');pool.addColorStop(.56,'#eab56452');pool.addColorStop(1,'#efcc8b00');
  c.fillStyle=pool;c.fillRect(b.x,b.y,b.w,b.h);
- if(images['pod-dream.webp']||['face','hair','body','arm','wrist','hand','thigh','shin'].every(k=>images['pod-'+k+'.webp']))podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
+ const sleeper=images['pod.glb'];
+ if(sleeper?.drawModel3D){
+  c.save();
+  c.translate(b.x+b.w*.49,b.y+b.h*.51);
+  sleeper.drawModel3D(c,b.w,b.h*.92,{yaw:56,softLight:true},t,s,stageCanvas);
+  c.restore();
+ }else if(images['pod-dream.webp']||['face','hair','body','arm','wrist','hand','thigh','shin'].every(k=>images['pod-'+k+'.webp']))podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
  c.fillStyle=alienChamberGradient(c,0,b.y,0,b.y+b.h,[[0,'#fff2be40'],[.51,'#efcd8a13'],[1,'#ffdd9866']]);c.fillRect(b.x,b.y,b.w,b.h);
  // Front liquid is translucent; moving caustics and soft ripples pass over the figure without replacing it.
  if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.11+.025*clamp(s.mid||0);c.drawImage(fluid,b.x-b.w*.025,b.y-b.h*.025+Math.sin(t*.51+.8)*b.h*.017,b.w*1.05,b.h*1.05);c.restore();}

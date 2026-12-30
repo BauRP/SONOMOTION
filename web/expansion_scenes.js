@@ -1922,14 +1922,25 @@ export function createExpansionRenderers({styledCaption}={}){
   c.restore();break;}
  case 'balletLight':{
   const z=Math.min(h*.935,w*.98),x=w*.54,y=h*.517+z*.44;
-  const pose=balletPose(t),hx=x+z*pose.hipX,hip=y+z*pose.hipY;
+  const prima=im?.['ballet.glb'],anchor=prima?.ballet;
+  const scale3D=.431,metre=z*scale3D;
+  const place=(time,k)=>{
+   const p=anchor(time,k);
+   return {x:p.x*scale3D,y:-p.y*scale3D};
+  };
+  const pose=balletPose(t);
+  if(anchor){
+   const pelvis=place(t,0);
+   pose.hipX=pelvis.x;pose.hipY=pelvis.y;
+  }
+  const hx=x+z*pose.hipX,hip=y+z*pose.hipY;
   const {torso,lift}=pose,sx=hx+z*.207*Math.sin(torso),sy=hip-z*.207*Math.cos(torso);
   // The toe is the fixed end of the supporting chain.
   c.save();c.translate(x,y);c.scale(1,.075);glow(c,0,0,z*.19,'#000000ee');c.restore();
   // Toe contact stays in place while the skirt casts a moving soft shadow.
   ellipse(c,x,y,z*.04,z*.005,'#0b0707',.89);
   ellipse(c,hx-z*.06,y-z*.007,z*.21,z*.011,'#130f16',.23);
-  const foot=balletFoot(pose);
+  const foot=anchor?place(t,3):balletFoot(pose);
   const proximity=Math.exp(foot.y*11);
   ellipse(c,x+foot.x*z,y,z*(.048-.021*proximity),z*.006,'#0b0707',.53*proximity);
   const joint=[hx-z*.235*.914*Math.sin(pose.thigh),hip+z*.235*.914*Math.cos(pose.thigh)];
@@ -1945,6 +1956,7 @@ export function createExpansionRenderers({styledCaption}={}){
    c.save();c.translate(hx,hip);c.scale(j?1:-1,1);
    const arc=f=>{
     const lag=balletPose(t-f*.88);
+    if(anchor)lag.hipY=place(t-f*.88,0).y;
     const sag=.202-(j?.105:.061)*lag.cloth;
     return z*(lag.hipY-pose.hipY+sag*Math.sin(f*2.48)+f*(.064*Math.sin(f*7-t*1.7+j*3)-.159*j)+.016*f*Math.sin(13*f-2.3*t+j));
    };
@@ -1957,30 +1969,39 @@ export function createExpansionRenderers({styledCaption}={}){
    }
    c.drawImage(silkLayer,0,-baseline);c.restore();
   }
-  drawBalletBody(c,x,y,z,pose,foot,joint,A('rig'));
-  // A soft key light follows the cheek as the chin turns.
-  c.save();c.translate(sx,sy+.041*z);c.rotate(pose.head);c.globalCompositeOperation='screen';
-  glow(c,z*.029,-z*.082,z*.05,'#ffcc94',.34);
-  glow(c,-z*.018,-z*.126,z*.038,'#ffedcc',.29);
-  c.restore();
-  const trailing=balletPose(t-.65),swing=pose.hipX-trailing.hipX;
-  const extension=smooth(.54,1.54,lift),lagged=smooth(.54,1.54,trailing.lift);
-  const rise=.073*extension+.03*lagged;
-  c.save();c.translate(hx,hip);c.rotate(.035+.171*pose.cloth+.43*swing);
-  // A sheer underskirt catches up with the outer folds after each change of direction.
-  D('skirt',0,-z*(.067+swing*.33),z*(.098-rise*.56),z*.55,z*.31,.068*(trailing.lift-pose.lift)+rise,.27);
-  // The waist stays pinned. Gravity and the trailing hip drive the hem.
-  const skirt=A('skirt');
-  if(skirt){
-   const [a,b,sw,sh]=srcRect(id,'skirt',0,skirt);
-   const [dw,dh]=getFit(im,id,'skirt',0,z*.537,z*.299);
-   // Keep one continuous sheet. The waist is the origin for both shears.
-   const drag=z*(.016*Math.sin(t*1.86-2.6)+.33*swing+.041*(trailing.lift-lift));
-   const fall=z*(.011*Math.cos(2.47*t-1)-.013*pose.cloth-.28*rise);
-   c.transform(1,1.24*rise*z/dw,drag/dh,1+fall/dh,0,0);
-   c.drawImage(skirt,a,b,sw,sh,-dw/2-z*.067,-dh/2+z*.083,dw,dh);
+  if(anchor){
+   c.save();
+   c.translate(x,y-1.18*metre);
+   prima.drawModel3D(c,metre*2.57,metre*2.36,{softLight:true,stageHeight:2.36},t,s,skinSurface);
+   c.restore();
+   const head=place(t,4);
+   glow(c,x+z*head.x,y+z*head.y,z*.055,'#ffda99',.13);
+  }else{
+   drawBalletBody(c,x,y,z,pose,foot,joint,A('rig'));
+   // A soft key light follows the cheek as the chin turns.
+   c.save();c.translate(sx,sy+.041*z);c.rotate(pose.head);c.globalCompositeOperation='screen';
+   glow(c,z*.029,-z*.082,z*.05,'#ffcc94',.34);
+   glow(c,-z*.018,-z*.126,z*.038,'#ffedcc',.29);
+   c.restore();
+   const trailing=balletPose(t-.65),swing=pose.hipX-trailing.hipX;
+   const extension=smooth(.54,1.54,lift),lagged=smooth(.54,1.54,trailing.lift);
+   const rise=.073*extension+.03*lagged;
+   c.save();c.translate(hx,hip);c.rotate(.035+.171*pose.cloth+.43*swing);
+   // A sheer underskirt catches up with the outer folds after each change of direction.
+   D('skirt',0,-z*(.067+swing*.33),z*(.098-rise*.56),z*.55,z*.31,.068*(trailing.lift-pose.lift)+rise,.27);
+   // The waist stays pinned. Gravity and the trailing hip drive the hem.
+   const skirt=A('skirt');
+   if(skirt){
+    const [a,b,sw,sh]=srcRect(id,'skirt',0,skirt);
+    const [dw,dh]=getFit(im,id,'skirt',0,z*.537,z*.299);
+    // Keep one continuous sheet. The waist is the origin for both shears.
+    const drag=z*(.016*Math.sin(t*1.86-2.6)+.33*swing+.041*(trailing.lift-lift));
+    const fall=z*(.011*Math.cos(2.47*t-1)-.013*pose.cloth-.28*rise);
+    c.transform(1,1.24*rise*z/dw,drag/dh,1+fall/dh,0,0);
+    c.drawImage(skirt,a,b,sw,sh,-dw/2-z*.067,-dh/2+z*.083,dw,dh);
+   }
+   c.restore();
   }
-  c.restore();
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<48;i++){
    const f=frac(t*(.31+.13*seed(i+2))+seed(i+19)),side=i%2?1:-1;
@@ -1990,9 +2011,14 @@ export function createExpansionRenderers({styledCaption}={}){
   // Glitter leaves the fingertips tangentially and settles under gravity.
   for(let j=0;j<26;j++){
    const f=frac(t*.94+j/26),age=f/.94;
-   const past=balletPose(t-age),before=balletPose(t-age-.04);
+   const past=!anchor&&balletPose(t-age),before=!anchor&&balletPose(t-age-.04);
    for(const side of [-1,1]){
-    const hand=balletArm(past,side),prev=balletArm(before,side);
+    const sample=(time,legacy)=>{
+     if(!anchor)return balletArm(legacy,side);
+     const p=place(time,side<0?1:2);
+     return {tx:p.x,ty:p.y};
+    };
+    const hand=sample(t-age,past),prev=sample(t-age-.04,before);
     const vx=(hand.tx-prev.tx)*11,vy=(hand.ty-prev.ty)*11;
     for(let q=0;q<3;q++){
      const k=j*6+q*2+(side+1)/2;

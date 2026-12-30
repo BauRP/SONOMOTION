@@ -615,6 +615,7 @@ def read_preset(p,*,check_resources=False):
         if len(set(declared))!=len(declared): raise ValueError('Повторяющийся ресурс')
         models=[a for a in declared if a.lower().endswith('.glb')]
         actor = {'neonWanderer':'wanderer.glb','monochromeRain':'rain.glb',
+                 'alienChamber':'pod.glb','balletLight':'ballet.glb',
                  'santaBeat':'santa.glb','neonDance':'dancer.glb',
                  'pigmentTide':'paint.glb'}.get(m.get('scene'))
         costume = actor and models==[actor]

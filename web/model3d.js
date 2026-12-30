@@ -274,6 +274,20 @@ export async function loadModel3D(bytes,signal){
      lift:.108*(steps[2*a+i]+(f-Math.floor(f))*(steps[2*b+i]-steps[2*a+i]))};
    };
   }
-  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot};
+  // Sample the actual glove, toe, hip and head tracks in model metres.
+  // Keep particle emission deterministic after a seek, including t < 0.
+  const path=root.userData.ballet;
+  let ballet=null;
+  if(animations[0]?.duration>0&&Array.isArray(path)&&path.length===576&&
+     path.every(row=>Array.isArray(row)&&row.length===10&&row.every(n=>Number.isFinite(n)&&Math.abs(n)<3))){
+   const period=animations[0].duration;
+   ballet=(time,index)=>{
+    const f=((time%period+period)%period)*path.length/period;
+    const i=Math.floor(f),a=path[i%path.length],b=path[(i+1)%path.length];
+    const at=k=>a[k]+(b[k]-a[k])*(f-i);
+    return {x:at(index*2),y:at(index*2+1)};
+   };
+  }
+  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot,ballet};
  }catch(error){disposeModel3D();throw error;}
 }

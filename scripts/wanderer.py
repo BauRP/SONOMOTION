@@ -395,16 +395,18 @@ def export(style, performance=None):
     doc['meshes']=[dict(primitives=parts)]
     clips=[(False,6,180)] if style!='wanderer' else [(False,6,72),(True,129/120,108)]
     if performance:
-        clips=[(False,16/performance.rate,320)]
+        clips=[(False,16/performance.rate,getattr(performance,"samples",320))]
     for walk,duration,steps in clips:
         time=put(np.linspace(0,duration,steps+1),'SCALAR',bounds=True)
         if performance:
-            if not performance.santa:
+            if style=='dancer':
                 doc['scenes'][0]['extras']={'steps':[performance.lift(i*16/steps,s)
                     for i in range(steps) for s in (-1,1)]}
             poses=[performance.pose(i*16/steps) for i in range(steps+1)]
         else:
             poses=[pose(p,walk,style) for p in np.linspace(0,2*pi,steps+1)]
+        if style=='ballet':
+            doc['scenes'][0]['extras']=performance.anchors(poses[:-1])
         if style in ('rain','paint'):
             # Cache attachment positions from the actual animated skeleton at
             # 30 Hz. A seek must reproduce old splashes without playing forward.
@@ -435,6 +437,9 @@ def export(style, performance=None):
         for name in ['Pelvis',*poses[0][1]]:
             root=name=='Pelvis'
             values=[pos if root else q[name] for pos,q in poses]
+            if style=='pod' and all(np.allclose(v,values[0]) for v in values[1:]):
+                nodes[bones[name]]['translation' if root else 'rotation']=list(values[0])
+                continue
             path='translation' if root else 'rotation'
             assert np.allclose(values[0],values[-1])
             channels.append(dict(sampler=len(samplers),target=dict(node=bones[name],path=path)))
