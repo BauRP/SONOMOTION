@@ -56,6 +56,12 @@ function periodic(track,p){
  const n=track.length,x=frac(p)*n,i=Math.floor(x),u=x-i,a=track[(i+n-1)%n],b=track[i],c=track[(i+1)%n],d=track[(i+2)%n];
  return b.map((v,j)=>cubic(a[j],v,c[j],d[j],u));
 }
+// Zero-phase low pass on the cyclic capture only. Do not filter a planted
+// foot or its ground transform, which must travel at exactly the lane speed.
+const armTracks=WALK_CAPTURE_GAITS.map(({track})=>track.map((row,i)=>row.map((v,k)=>{
+ const at=j=>track[(i+j+track.length)%track.length][k];
+ return (at(-2)+4*at(-1)+6*v+4*at(1)+at(2))/16;
+})));
 function swingSample(track,q){
  const x=clamp(q)*(track.length-1),i=Math.min(track.length-2,Math.floor(x)),u=x-i,a=track[Math.max(0,i-1)],b=track[i],c=track[i+1],d=track[Math.min(track.length-1,i+2)];
  return b.map((v,j)=>clamp(cubic(a[j],v,c[j],d[j],u),0,1));
@@ -86,7 +92,8 @@ export function walkRigFoot(phase,g,sole,guide,variation=0,side=0,rolling=null){
  // Minimum-jerk swing preserves stance velocity at both contacts.
  const ease=smooth(u)+.26*envelope*(measured-smooth(u));
  const x=stance?g.stride*(q-.5):g.stride/2+v*q-(g.stride+v)*ease;
- const lift=stance?0:g.lift*(1+variation*.045)*(.20*sample[1]*Math.sin(Math.PI*u)+.80*Math.sin(Math.PI*u)**2);
+ // Leave flexion for the softer pelvic drop at toe-off.
+ const lift=stance?0:g.lift*.91*(1+variation*.045)*(.20*sample[1]*Math.sin(Math.PI*u)+.80*Math.sin(Math.PI*u)**2);
  // Heel rocker, flat weight-bearing, then forefoot rocker starting at
  // terminal stance (rather than waiting until the very last frame).
  const angle=stance?g.strike*(1-smooth(q/.19))-g.push*smooth((q-.54)/.46):u<.58?mix(-g.push,.012,smooth(u/.58)):mix(.012,g.strike,smooth((u-.58)/.42));
@@ -181,16 +188,16 @@ function pelvisCycle(kind,d,g){
  // Dilate the reach constraints before filtering so a support knee
  // never has to flip or stretch to meet the ground.
  const envelope=raw.map((v,i)=>{
-  for(let j=-9;j<=9;j++)v=Math.max(v,raw[(i+j+n)%n]-.052*j*j);
+  for(let j=-14;j<=14;j++)v=Math.max(v,raw[(i+j+n)%n]-.012*j*j);
   return v;
  });
  const curve=envelope.map((_,i)=>{
   let sum=0,total=0;
-  for(let j=-10;j<=10;j++){
-   const w=Math.exp(-j*j/26);
+  for(let j=-14;j<=14;j++){
+   const w=Math.exp(-j*j/40);
    sum+=w*envelope[(i+j+n)%n];total+=w;
   }
-  return [sum/total+.18];
+  return [sum/total+.65];
  });
  pelvisCycles.set(g,curve);
  return curve;
@@ -219,8 +226,8 @@ export function walkRigPose(kind,t,slot=-1){
  const map=bodyMap(d,pelvis,torsoAngle,headStabilizer,headRise,v[15]*len*.12),head=headRig(d,map,headAngle);
  // Let wrist and elbow settle in sequence as the upper arm reverses.
  // Sample absolute capture time so a seek has no warm-up frame.
- const ref=WALK_CAPTURE_GAITS[g.capture],armTime=phase-g.armDelay/TAU;
- const av=periodic(ref.track,armTime),distal=periodic(ref.track,armTime-.032/g.period);
+ const track=armTracks[g.capture],armTime=phase-g.armDelay/TAU;
+ const av=periodic(track,armTime),distal=periodic(track,armTime-.032/g.period);
  const arms=[0,1].map(i=>{
   const side=i?-1:1;
   const shoulder=map.at(d.shoulder[0]+(i?1.9:-1.5)+side*v[3]*len*.65,d.shoulder[1]+(i?.7:0)+side*v[4]*len*.48);

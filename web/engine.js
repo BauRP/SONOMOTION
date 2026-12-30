@@ -17856,7 +17856,11 @@ function mixerPortrait(c,art,t,glance,down){
 // contacting the deck. The other fingers follow with a delayed curl.
 export function mixerFingers(t,side,release){
  const phase=TAU*(t*1.47+.17*side);
- return [0,1,2,3].map(i=>{
+ return [0,1,2,3,4].map(i=>{
+  if(i===4){
+   const opposition=.5+.5*Math.cos(phase-.55);
+   return {base:.11+.28*opposition+.08*release,tip:.13+.31*opposition,press:0};
+  }
   const tap=(.5+.5*Math.cos(phase+(3-i)*2.87))**2;
   const curl=lerpFinger([.72,.57,.50,.46][i]*(1-tap*[.23,.44,1,1][i]),.12+.08*Math.cos(phase*.4+i),release);
   return {base:curl,tip:curl*.84,press:tap*(1-release)};
@@ -17868,7 +17872,13 @@ function mixerGlove(c,art,t,side,release){
  // Mirror the photographed glove so the thumb points inwards.
  c.save();c.scale(-1,1);c.translate(-36,-29);c.scale(72/300,96/300);
  const tile=(x,y,w,h)=>c.drawImage(art,960+x*1.6,480+y*1.6,w*1.6,h*1.6,x,y,w,h);
- tile(0,0,300,176);tile(210,175,90,50);
+ // Keep the thumb web on the palm. Both phalanges turn around
+ // their own joint, using overlapping leather at the seam.
+ tile(0,0,300,116);tile(0,115,213,61);
+ c.save();c.translate(222,117);c.rotate(pose[4].base-.26);c.translate(-222,-117);
+ tile(211,109,89,62);
+ c.translate(252,167);c.rotate(pose[4].tip-.18);c.translate(-252,-167);
+ tile(211,159,89,66);c.restore();
  const cuts=[0,49,97,153,210];
  for(let i=0;i<4;i++){
   const {base,tip}=pose[i],x=cuts[i],w=cuts[i+1]-x,mid=x+w/2;

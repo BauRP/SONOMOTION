@@ -759,7 +759,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    if(previous){
     const delta=row.map((v,i)=>v-previous[i]);
     if(velocity)for(let j=0;j<row.length;j++)
-     assert(Math.abs(delta[j]-velocity[j])<(j<2?1.15:6.6),'30 fps impulse '+[kind,frame,j]);
+     assert(Math.abs(delta[j]-velocity[j])<(j<2?.55:6.6),'30 fps impulse '+[kind,frame,j]);
     velocity=delta;
    }
    previous=row;
@@ -791,7 +791,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  const {mixerFingers}=await import('../web/engine.js');
  const {balletArm,balletPose,podActor}=await import('../web/expansion_scenes.js');
  for(const side of [-1,1]){
-  const spread=[0,0,0,0];
+  const spread=[0,0,0,0,0];
   let previous;
   for(let n=0;n<=3600;n++){
    const t=n/60,p=balletArm(balletPose(t),side);
@@ -803,7 +803,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    }
    previous=fingers;
   }
-  assert(spread.every(d=>d>1));
+  assert(spread.every(d=>d>1),'all five fingers must move');
  }
  const media={'pod-dream.webp':await loadImage(fileURLToPath(new URL('pod-dream.webp',dir)))};
  const snapshot=t=>{
@@ -815,4 +815,26 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  assert(!hair.equals(nextHair),'tips frozen');
  assert(body.equals(nextBody),'motion leaked into knees or hands');
  console.log('Mirrored elbow limits, glove flexion, hair-only motion PASS');
+}
+
+// Preview43: rotating the palm or curling a finger must preserve the three
+// phalanx lengths. Include the view-axis singularity and both hands.
+{
+ const {handJoints}=await import('../web/expansion_scenes.js');
+ const w=[.03,-.08,.07];
+ for(const side of [-1,1]){
+  let previous;
+  for(let i=0;i<=180;i++){
+   const a=i*Math.PI/180;
+   const tip=[w[0]+.18*Math.cos(a),w[1],w[2]+.18*Math.sin(a)];
+   const fingers=handJoints(w,tip,side,.32+.24*Math.cos(2*a),.4);
+   assert.equal(fingers.length,5);
+   const lengths=fingers.flatMap(chain=>chain.slice(1).map((pt,j)=>
+    Math.hypot(...pt.map((x,k)=>x-chain[j][k]))));
+   assert(lengths.length===15&&lengths.every(v=>v>0));
+   if(previous)assert(lengths.every((v,j)=>Math.abs(v-previous[j])<1e-8));
+   previous=lengths;
+  }
+ }
+ console.log('Five articulated digits per hand, invariant segment lengths PASS');
 }
