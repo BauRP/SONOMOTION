@@ -2672,6 +2672,58 @@ export function profileActor(c,image,x,y,w,h,yaw,deform,slot='portrait',rect=nul
  const m=c.getTransform(),scale=Math.max(96,Math.min(1600,Math.ceil(Math.hypot(m.a,m.b))));
  drawVolumes(c,[actor],scale,slot);c.restore();
 }
+// Both sleeves and the jacket share one camera, depth buffer and skeleton.
+// World positions use design pixels. The forearm recedes in projection
+// without shortening its bone. Gloves inherit the resulting wrist frame.
+export function mixerSkeleton(rig,side){
+ const a=side<0?rig.left:rig.right;
+ const shoulder=[a.socketX,a.socketY,7];
+ const elbow=[shoulder[0]+rig.upper*Math.sin(a.upper),
+  shoulder[1]+rig.upper*Math.cos(a.upper),shoulder[2]];
+ const angle=a.upper+a.lower;
+ const wrist=[elbow[0]+a.length*Math.sin(angle),elbow[1]+a.length*Math.cos(angle),
+  elbow[2]+Math.sqrt(Math.max(0,rig.lower*rig.lower-a.length*a.length))];
+ return {shoulder,elbow,wrist,roll:angle+a.hand};
+}
+export function mixerJacket(c,art,rig){
+ const unit=415,normal=p=>p.map(x=>x/unit);
+ const body=atlasSurface(c,art,[483,3,474,474]);
+ const panel=skinSection(c,body,[0,0,0],[-159/unit,155/unit],318/unit,1,0,0,.46);
+ const parts=[panel],hands=[];
+ for(const side of [-1,1]){
+  const hand=mixerSkeleton(rig,side);
+  hands.push(hand);
+  const [sx,sy]=hand.shoulder;
+  // Bind the outside of each shoulder to the clavicle. Blend into the
+  // ribs below the armpit, keeping the zipper and collar spine-bound.
+  for(const v of panel.mesh){
+   const x=v[0]*unit*side,y=v[1]*unit;
+   if(x<=36||y>=359)continue;
+   const w=smooth(36,120,x)*smooth(160,214,y)*(1-smooth(249,359,y));
+   v[0]+=w*(sx-side*rig.shoulder)/unit;
+   v[1]+=w*(sy-rig.top)/unit;
+   v[2]-=w*smooth(94,140,x)*19/unit;
+  }
+  const cloth=atlasSurface(c,art,[3,483,474,474]);
+  const cap=39;
+  const sleeve=limbVolume(c,cloth,normal(hand.shoulder),normal(hand.elbow),normal(hand.wrist),
+   101/unit,side<0,(rig.upper+cap)/(rig.upper+rig.lower+cap),cap/unit,0);
+  // Round the cap into the outside edge of the yoke. The inner rim
+  // tucks under the chest and the free cuff comes forward to the deck.
+  for(const v of sleeve.mesh){
+   const f=v[4]/(sleeve.tex.h-1);
+   const weight=1-smooth(.13,.38,f);
+   v[2]-=weight*23/unit*(1-smooth(81,144,side*v[0]*unit));
+   v[2]+=smooth(.25,.54,f)*(1-smooth(.66,1,f))*18/unit;
+  }
+  parts.push(sleeve);
+ }
+ c.save();c.scale(unit,unit);
+ const m=c.getTransform();
+ drawVolumes(c,parts,clamp(Math.ceil(Math.hypot(m.a,m.b)*1.15),110,1180),'mixer');
+ c.restore();
+ return hands;
+}
 export function mixerSleeve(c,art,width,upper,lower,bend){
  const length=upper+lower,ratio=upper/length,diameter=width/length;
  const root=[0,0,0],elbow=[0,ratio,.095],cuff=[-Math.sin(bend)*(1-ratio),ratio+Math.cos(bend)*(1-ratio),.05];

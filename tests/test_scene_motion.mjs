@@ -1001,7 +1001,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
 }
 
 {
- const {sleeveDrag,podCurrent,submergedLock}=await import('../web/expansion_scenes.js');
+ const {sleeveDrag,podCurrent,submergedLock,mixerSkeleton}=await import('../web/expansion_scenes.js');
  const {mixerRig,chromeDjPose}=await import('../web/engine.js');
  let raised=0,dragged=0;
  for(let n=0;n<=1200;n++){
@@ -1011,6 +1011,19 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   assert.deepEqual(lock[5],[625,0,0]);
   for(const side of [-1,1]){
    const a=side<0?rig.left:rig.right;
+   const {shoulder,elbow,wrist,roll}=mixerSkeleton(rig,side);
+   const distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+   assert(Math.abs(distance(shoulder,elbow)-rig.upper)<1e-8);
+   assert(Math.abs(distance(elbow,wrist)-rig.lower)<1e-8);
+   assert(wrist[2]>=elbow[2]);
+   // Verify both ends of the glove against the independent deck solver.
+   for(const offset of [0,67]){
+    const y=wrist[1]+offset*Math.cos(roll);
+    const x=rig.depth*(wrist[0]+offset*Math.sin(roll))+rig.lean*y;
+    const point=rig.point(side,offset),c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+    assert(Math.abs(rig.tx+x*c-y*s-point.x)<1e-8);
+    assert(Math.abs(chromeDjPose(t,quiet).nod+x*s+y*c-point.y)<1e-8);
+   }
    assert(a.socketY<=rig.top&&a.socketY>=rig.top-12);
    if(a.socketY<rig.top-8)raised++;
    if(!a.release){

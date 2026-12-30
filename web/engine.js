@@ -1,4 +1,4 @@
-import {podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
+import {mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
 import {walkRigImages,walkRigSpeed,walkRigClock,walkRigScale,walkRigPose,prepareWalkRig,drawWalkRig,walkRigFaceReference} from './walk_rig.js';
 import {WALK_MOTION} from './walk-motion-data.js';
@@ -17965,24 +17965,6 @@ function mixerGlove(c,art,t,side,release){
  }
  c.restore();
 }
-const mixerYokes=new WeakMap();
-function mixerYoke(c,art){
- let panel=mixerYokes.get(art);
- if(panel)return panel;
- panel=stageCanvas(c,474,474);
- const g=panel.getContext('2d');
- filmPart(g,art,1,0,0,474,474);
- // Remove the dark armhole baked into the torso. Feather only the
- // overlap with the sleeve, leaving the collar and waist opaque.
- g.globalCompositeOperation='destination-out';
- for(const x of [0,474]){
-  const mask=g.createRadialGradient(x,92,29,x,92,77);
-  mask.addColorStop(0,'#000');mask.addColorStop(.5,'#000b');mask.addColorStop(1,'#0000');
-  g.fillStyle=mask;g.fillRect(0,0,474,474);
- }
- mixerYokes.set(art,panel);
- return panel;
-}
 function filmDj(c,w,h,t,s,art){
  const l=chromeDjLayout(w,h),{scale,cx,floor,u}=l,pose=chromeDjPose(t,s);
  const horizon=.504*h;
@@ -18036,7 +18018,7 @@ function filmDj(c,w,h,t,s,art){
  }
  c.restore();
  const rig=mixerRig(t,pose),widthScale=Math.min(1.025*scale,w/1046);
- const {turn,angle,lean,depth,shoulder,top,upper}=rig;
+ const {turn,angle,lean,depth}=rig;
  chromeDjHandLight(c,l,pose,s,t,side=>{
   const p=rig.point(side);
   return {x:cx+widthScale*p.x,y:floor+scale*(p.y-548)};
@@ -18045,27 +18027,8 @@ function filmDj(c,w,h,t,s,art){
   c.translate(cx,floor-548*scale);c.scale(widthScale,scale);
   c.translate(rig.tx,pose.nod);c.rotate(angle);c.transform(depth,0,lean,1,0,0);
  };
- function arms(){
-  for(const side of [-1,1]){
-   const a=side<0?rig.left:rig.right;c.save();c.translate(a.socketX,a.socketY);c.scale(side,1);
-   c.rotate(-side*a.upper);
-   mixerSleeve(c,art,101,upper,a.length,-side*a.lower);
-   c.rotate(-side*a.hand);mixerGlove(c,art,t,side,a.release);
-   c.restore();
-  }
- }
- // Lay the shoulder seam over the sleeve cap. The arm from elbow to
- // wrist is composited again in front of the lower jacket and controls.
- c.save();body();arms();c.restore();
  c.save();body();
- // Bind the leather panel and sleeve roots to the same moving clavicles.
- // The zipper and collar stay on the spine as the shoulders lift.
- profileActor(c,mixerYoke(c,art),-159,155,318,415,0,(f,u)=>{
-  const side=u<.5?-1:1,a=side<0?rig.left:rig.right;
-  const load=gestureEase(clamp((Math.abs(u-.5)-.098)/.23))*
-   gestureEase(clamp((f-.026)/.11))*(1-gestureEase(clamp((f-.22)/.25)));
-  return [(a.socketX-side*shoulder)*load,(a.socketY-top)*load,0];
- },'portrait');
+ const hands=mixerJacket(c,art,rig);
  // Short specular creases converge on the loaded shoulder.
  for(const side of [-1,1]){
   const load=(side<0?rig.left:rig.right).release;
@@ -18103,7 +18066,14 @@ function filmDj(c,w,h,t,s,art){
   c.restore();
   nightDriveGlow(c,px,py,w*.155,h*.05,'70,133,255',.12+.39*s.bass);
  }
- c.save();body();c.beginPath();c.rect(-600,306,1200,370);c.clip();arms();c.restore();
+ // Draw each glove once at its actual 3D wrist, in front of the deck.
+ c.save();body();
+ for(const [i,{wrist,roll}] of hands.entries()){
+  const side=i?1:-1;
+  c.save();c.translate(wrist[0],wrist[1]);c.scale(side,1);c.rotate(-side*roll);
+  mixerGlove(c,art,t,side,(i?rig.right:rig.left).release);c.restore();
+ }
+ c.restore();
  for(let i=0;i<64;i++){
   const v=s.bands[i];rect(c,w*(.42+.0025*i),h*(.964-.03*v),w*.0017,h*.03*v,i>48?'#ff9145':'#85eaff');
  }

@@ -142,8 +142,33 @@ export async function loadModel3D(bytes,signal){
  try{
   signal?.throwIfAborted();
   root.traverse(node=>{if(node.isMesh){node.frustumCulled=false;meshes.push(node);}});
+  // Bind pose alone misses outstretched hands and travelling steps.
+  // Frame a clip once, independently of initial seek, aspect and camera yaw.
+  root.updateMatrixWorld(true);
   const bounds=new Box3().setFromObject(root,true),center=bounds.getCenter(new Vector3());
-  const size=bounds.getSize(new Vector3()),extent=Math.max(size.x,size.y,size.z);
+  const size=bounds.getSize(new Vector3()),clipBounds=new Map();
+  let extent=Math.max(size.x,size.y,size.z);
+  const count=meshes.reduce((n,m)=>n+m.geometry.attributes.position.count,0);
+  function fitClip(clip,duration){
+   let box=clipBounds.get(clip);
+   if(!box){
+    box=new Box3();
+    const pose=new Box3();
+    // Limit first-use skinning cost for dense models. Sample both ends,
+    // stopping just before the loop wraps back to frame zero.
+    const steps=Math.min(48,Math.max(3,Math.floor(720000/count)-1),Math.max(1,Math.ceil(duration*24)));
+    for(let i=0;i<=steps;i++){
+     mixer.setTime(duration*Math.min(i/steps,1-1e-7));
+     root.updateMatrixWorld(true);
+     box.union(pose.setFromObject(root,true));
+    }
+    clipBounds.set(clip,box);
+   }
+   box.getSize(size);
+   extent=Math.max(size.x,size.y,size.z);
+   check(Number.isFinite(extent)&&extent>0);
+   box.getCenter(center);
+  }
   check(meshes.length&&Number.isFinite(extent)&&extent>0);
   function drawModel3D(c,ww,hh,a,time,s,makeCanvas){
    if(disposed)throw Error('3D-модель выгружена');
@@ -151,8 +176,10 @@ export async function loadModel3D(bytes,signal){
    if(current!==clip){
     const anim=animations[clip];
     if(!anim&&(animations.length||clip!==0))throw Error('Анимация отсутствует в GLB');
-    mixer.stopAllAction();current=clip;
+    mixer.stopAllAction();
     action=anim?mixer.clipAction(anim).reset().play():null;
+    if(anim)fitClip(clip,anim.duration);
+    current=clip;
    }
    if(action){
     const duration=action.getClip().duration;
