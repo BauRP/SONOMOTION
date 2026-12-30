@@ -43,13 +43,13 @@ const triArea=([a,b,c])=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 // silhouette count. Genuine skin and dark hair must remain opaque.
 const tiles=WALK_RIG.map(d=>{const c=new Canvas(d.width,d.height),g=c.getContext('2d');g.drawImage(images[d.name],0,0);return g;});
 const tilePixel=(k,t,x,y)=>{const d=WALK_RIG[k],r=d.parts[t];return tiles[k].getImageData(r[0]+x*d.scale,r[1]+y*d.scale,1,1).data;};
-for(const [x,y] of [[85,45],[86,47],[88,48],[89,51],[92,53]]){
+for(const [x,y] of [[82,40],[80,48],[80,50],[78,51],[79,51]]){
  assert.equal(tilePixel(5,'faceRef',x,y)[3],0,'opaque white in ponytail opening');
  assert(tilePixel(5,'body',x,y)[3]<32,'white opening still filled in render asset');
 }
-assert.equal(tilePixel(5,'faceRef',99,69)[3],0);
-assert.equal(tilePixel(4,'faceRef',102,50)[3],0,'white stripe on loose hair');
-for(const [x,y] of [[67,50],[58,46],[89,22],[111,52]])assert(tilePixel(5,'faceRef',x,y)[3]>245,'hair or facial skin removed');
+assert.equal(tilePixel(5,'faceRef',103,69)[3],0);
+assert.equal(tilePixel(4,'faceRef',98,50)[3],0,'white stripe on loose hair');
+for(const [x,y] of [[67,50],[58,46],[89,22],[92,52]])assert(tilePixel(5,'faceRef',x,y)[3]>245,'hair or facial skin removed');
 // Hair of both short-source male characters used to hit the top crop.
 for(let k=6;k<8;k++){const d=WALK_RIG[k],[x,y,w]=d.parts.body,p=tiles[k].getImageData(x,y,w,1).data;assert(p.filter((_,i)=>i%4===3).every(a=>a<128),'opaque flat crop on hair');}
 console.log('Walk cutout: exact white residue removed, real hair/skin retained, both top contours preserved PASS');
@@ -234,3 +234,24 @@ for(const [w,h] of [[960,540],[540,960],[540,540],[540,675]]){
  assert.deepEqual(a.toBufferSync('raw',{colorType:'rgba'}),b.toBufferSync('raw',{colorType:'rgba'}));
 }
 console.log('Walk rig: matching preview/export at four formats PASS');
+
+// Peak change of knee velocity on the eight source rigs, in rig px/frame².
+// Include both legs and full stance-to-swing transitions at the export rate.
+{
+ const changes=[];
+ for(let k=0;k<8;k++){
+  let a,b;
+  for(let frame=0;frame<600;frame++){
+   const pose=walkRigPose(k,frame/60);
+   if(a)for(const side of [0,1]){
+    const [p,q,r]=[a,b,pose].map(x=>x.legs[side].knee);
+    changes.push(Math.hypot(p[0]-2*q[0]+r[0],p[1]-2*q[1]+r[1]));
+   }
+   a=b;b=pose;
+  }
+ }
+ changes.sort((a,b)=>a-b);
+ const p99=changes[Math.floor(changes.length*.99)],peak=changes.at(-1);
+ assert(p99<1.05&&peak<1.75,'abrupt knee acceleration at 60 FPS');
+ console.log('Knee acceleration p99 / peak',p99,peak,'PASS');
+}

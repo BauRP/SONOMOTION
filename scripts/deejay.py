@@ -1,0 +1,175 @@
+"""Build two offline DJ rigs. Coordinates in metres, positive Z toward camera."""
+import argparse
+import json
+from math import cos, sin, pi
+from pathlib import Path
+import zipfile
+import numpy as np
+from scipy.spatial.transform import Rotation as R
+import wanderer as rig
+from wanderer import band, bone, loft, origins, surfaces
+from performers import Performer
+from silk import angles, points
+
+
+def unit(v):
+    return v/np.linalg.norm(v)
+
+
+def swing(a,b):
+    a,b=unit(a),unit(b)
+    return R.from_quat([*np.cross(a,b),1+np.dot(a,b)])
+
+
+def ease(t):
+    t=max(0,min(1,t))
+    return t*t*t*(10+t*(6*t-15))
+
+
+class DJ(Performer):
+    def __init__(self,concert):
+        super().__init__(False)
+        self.concert=concert
+        self.source='live-dj' if concert else 'chrome-dj-art'
+        self.skin='995f49' if concert else '1c1924'
+        self.glove=self.skin if concert else '493d50'
+        self.samples=384
+        self.rate=16/12
+
+    def build(self):
+        rig.build()
+        surfaces.clear()
+        trunk=['Chest',('Spine',1.29,.115),('Pelvis',1.07,.08)]
+        def body(chain,rows,col):
+            self.wrap(self.source,chain,[(y,0,z,r,d,v,c,w) for y,r,d,z,v,c,w in rows],col,48)
+        if self.concert:
+            body(trunk,[(1.56,.084,.069,0,245,177,59),(1.53,.15,.093,0,261,177,99),
+              (1.49,.209,.122,0,285,177,120),(1.41,.213,.143,0,361,177,128),
+              (1.33,.191,.132,0,430,177,124),(1.19,.153,.119,0,560,177,109),
+              (1.075,.16,.117,0,694,177,109)],'171623')
+            body('Head',[(1.838,.009,.018,0,5,178,14),(1.825,.071,.088,0,21,178,58),
+              (1.784,.105,.119,0,49,178,78),(1.729,.102,.124,.009,91,178,79),
+              (1.688,.097,.122,.012,131,178,76),(1.632,.082,.104,.022,175,178,65),
+              (1.598,.055,.074,.048,201,178,46),(1.59,.026,.039,.061,210,178,27)],'21191c')
+        else:
+            body(trunk,[(1.567,.071,.076,0,17,720,60),(1.54,.094,.084,0,39,720,77),
+              (1.52,.178,.101,0,67,720,166),(1.475,.205,.113,0,93,720,188),
+              (1.392,.183,.144,.015,165,720,176),(1.344,.177,.146,.016,208,720,166),
+              (1.26,.145,.107,0,277,720,141),(1.19,.139,.103,0,326,720,138),
+              (1.075,.176,.123,0,432,720,188)],'211e29')
+            body('Head',[(1.817,.015,.019,0,9,260,32),(1.808,.068,.079,0,20,260,104),
+              (1.777,.1,.11,0,56,260,155),(1.734,.108,.122,0,126,260,165),
+              (1.699,.106,.12,.014,186,260,158),(1.675,.097,.111,.019,229,260,145),
+              (1.639,.089,.101,.022,277,260,136),(1.603,.071,.083,.031,327,260,113),
+              (1.588,.038,.049,.055,344,260,68)],'241727')
+            for s in [-1,1]:
+                for x,r,col in [(.104,.056,'121525'),(.121,.046,'305485' if s<0 else '843251'),(.129,.04,'201c29')]:
+                    band(col,'Head',s*x,1.702,.004,.015,r,2*r,24)
+        band('8e5340' if self.concert else 'c4876a','Neck',0,1.56,.005,.061,.069,.157,28)
+        for s,p in [(-1,'R'),(1,'L')]:
+            self.arm(s,p)
+            for key in ['792b8d','f2acef']:
+                surfaces.pop(key,None)
+            if not self.concert:
+                chain=[p+'Arm',(p+'Forearm',1.165,.074),(p+'Hand',.912,.024)]
+                rows=[(1.535,.173,.017,500),(1.518,.179,.058,524),(1.483,.186,.073,570),
+                      (1.421,.196,.071,642),(1.31,.23,.063,751),(1.21,.25,.051,856),
+                      (1.166,.26,.049,903),(1.131,.263,.055,873),(1.07,.265,.054,770),
+                      (.988,.272,.043,657),(.933,.273,.035,529)]
+                self.wrap(self.source,chain,[(y,s*x,-.02 if 1.04<y<1.25 else .005,
+                          r,r*1.1,v,259 if y>1.16 else 712,96) for y,x,r,v in rows],'221f29')
+            band('22202b',p+'Forearm',s*.273,.942,.007,.042,.042,.038)
+            band('51c7ee' if s<0 else 'df9271',p+'Forearm',s*.273,.949,.007,.043,.043,.006)
+            bone(p+'Tip',p+'Digit1_2',s*.274,.732,.023)
+
+    def pose(self,beat):
+        t=beat*.75
+        # Offset the concert entrance, point at the audience and pump a fist.
+        if self.concert:
+            t=(t+1.125)%12
+        a=2*pi*t/12
+        root=np.array([.046*sin(2*a),.955+.007*cos(16*a),0])
+        spine=angles(-.074,.091*sin(2*a),-.041*sin(2*a))
+        chest=angles(-.052,.061*sin(2*a),.035*sin(4*a))
+        rot={'Spine':spine,'Chest':chest,'Neck':angles(.032,0,.03*cos(4*a)),
+             'Head':angles(.08+.083*sin(16*a),.26*sin(2*a-.6),.061*cos(3*a))}
+        def offset(n,parent):
+            return origins[n]-origins[parent]
+        upper=spine*chest
+        base=root+offset('Spine','Pelvis')+spine.apply(offset('Chest','Spine'))
+        for s,p in [(-1,'R'),(1,'L')]:
+            u=(t+(6 if s>0 else 0))%12
+            up=ease((u-1.4)/1.4)*(1-ease((u-4)/1.5))
+            salute=up*ease((u-2.7)/.45)*(1-ease((u-3.7)/.4)) if self.concert else 0
+            lift=up*(.89+.055*sin(16*a))
+            clav=angles(0,-s*.08,s*(.041+.34*lift))
+            rot[p+'Clavicle']=clav
+            shoulder=base+upper.apply(offset(p+'Clavicle','Chest')+clav.apply(offset(p+'Arm',p+'Clavicle')))
+            # Target the index tip in deck space. Move the wrist to compensate
+            # for the changing finger curl, including at either end of the loop.
+            tap=(.5+.5*cos(16*a))**3
+            hand=angles(0,s*1.42,0)
+            aim=unit(np.array([-s*.37+s*.53*up,-.72+1.66*up,.82-.57*up]))
+            hand=R.from_rotvec(aim*s*1.34*up)*swing([0,-1,0],aim)*hand
+            for j in range(5):
+                for k in range(3):
+                    curl=(.14+.09*j+.024*sin(8*a+j))*(1-up)+.048*up
+                    if j==1:curl=.065+.14*(1-tap)*(1-up)
+                    if self.concert:
+                        curl+=salute*(.51 if j==4 else .95 if j!=1 or s<0 else 0)
+                    rot[f'{p}Digit{j}_{k}']=angles((.34 if j==4 else (.5-j)*.072*up) if k==0 else 0,0,-s*curl)
+            tip=hand.apply(offset(p+'Digit1_0',p+'Hand'))
+            local=hand
+            for k in range(3):
+                name=p+'Digit1_'+str(k)
+                local=local*rot[name]
+                tip+=local.apply(offset(p+'Tip' if k==2 else p+'Digit1_'+str(k+1),name))
+            finger=np.array([s*(.181+.066*sin(4*a)+.047*cos(2*a)),1.042+.019*(1-tap),.48])
+            wrist=(finger-tip)*(1-up)+up*np.array([s*(.504+.064*sin(4*a)-.085*salute),1.85+.048*cos(8*a)-.099*salute,.17])
+            # Analytic two-link IK. The pole stays outside the rib cage.
+            v=offset(p+'Forearm',p+'Arm')
+            w=offset(p+'Hand',p+'Forearm')
+            b,c=np.linalg.norm(v),np.linalg.norm(w)
+            axis=unit(wrist-shoulder)
+            d=min(b+c-.009,np.linalg.norm(wrist-shoulder))
+            pole=np.array([s*.58,-.68,-.94])
+            across=unit(pole-axis*np.dot(pole,axis))
+            h=(b*b-c*c+d*d)/(2*d)
+            elbow=axis*h+across*np.sqrt(max(0,b*b-h*h))
+            arm=swing(v,elbow)
+            fore=swing(arm.apply(w),axis*d-elbow)*arm
+            rot[p+'Arm']=(upper*clav).inv()*arm
+            rot[p+'Forearm']=arm.inv()*fore
+            rot[p+'Hand']=fore.inv()*hand
+        return root.tolist(),{n:r.as_quat() for n,r in rot.items()}
+
+    def anchors(self,poses):
+        return {'controls':[[round(float(x),6) for n in ['RTip','LTip'] for x in pts[n][:2]]
+                            for pts in (points(root,q) for root,q in poses)]}
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('style',choices=['mixer','concert'])
+    parser.add_argument('source',type=Path)
+    parser.add_argument('output',type=Path)
+    args=parser.parse_args()
+    performer=DJ(args.style=='concert')
+    performer.build()
+    model=rig.export(args.style,performer)
+    asset=args.style+'.glb'
+    args.output.mkdir(parents=True,exist_ok=True)
+    (args.output/asset).write_bytes(model)
+    with zipfile.ZipFile(args.source) as src:
+        manifest=json.loads(src.read('manifest.json'))
+        assert manifest['id']==('37-cyan-crowd' if performer.concert else '23-chrome-dj')
+        manifest['id']+='-3d'
+        manifest['name']+=' 3D'
+        manifest['assets'].append(asset)
+        with zipfile.ZipFile(args.output/(manifest['id']+'.mvpreset'),'w',zipfile.ZIP_DEFLATED) as dst:
+            for name in src.namelist():
+                if name!='manifest.json':
+                    dst.writestr(name,src.read(name))
+            dst.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False))
+            dst.writestr(asset,model)
+    print(args.style,len(rig.bones),'bones',sum(len(g[0]) for g in surfaces.values()),'vertices')

@@ -41,8 +41,8 @@ OUTPUT_FOLDER_LOCK=threading.Lock()
 EXPORT_WORK=HOME/'.export-work'
 # Stable browser MIME types independent of Windows registry associations.
 STATIC_TYPES={'index.html':'text/html; charset=utf-8','style.css':'text/css; charset=utf-8','sonomotion.png':'image/png',
-              **dict.fromkeys(('app.js','engine.js','beam_title.js','violet_tree.js','new_scenes.js','expansion_scenes.js','expansion_tiles.js','walk_sixth.js','walk_men.js','walk_rig.js','walk-rig-data.js','walk-motion-data.js','walk-gait-data.js','audio-worker.js','stage-atlas-worker.js','export-pipeline.js','audio-mix.js'),'text/javascript; charset=utf-8')}
-ASSET_TYPES={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
+              **dict.fromkeys(('app.js','engine.js','beam_title.js','violet_tree.js','new_scenes.js','expansion_scenes.js','expansion_tiles.js','walk_sixth.js','walk_men.js','walk_rig.js','walk-rig-data.js','walk-motion-data.js','walk-gait-data.js','audio-worker.js','stage-atlas-worker.js','export-pipeline.js','audio-mix.js','three.core.min.js','three.module.min.js','GLTFLoader.js','BufferGeometryUtils.js','model3d.js'),'text/javascript; charset=utf-8')}
+ASSET_TYPES={'.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
              '.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'}
 
 
@@ -446,7 +446,7 @@ def validate_binding(rule, channels):
         raise ValueError('Неверная кривая привязки')
 
 def validate_layer(l, fields, declared, channels, *, text_fields=None, image_fields=None):
-    kinds={'background','image','video','text','bars','wave','ring','light','particles'}
+    kinds={'background','image','video','text','bars','wave','ring','light','particles','model3d'}
     if l.get('type') not in kinds: raise ValueError('Неизвестный тип слоя')
     ranges={'x':(-2,3),'y':(-2,3),'w':(.001,4),'h':(.001,4),'opacity':(0,1),'scaleGain':(-.8,2),'opacityGain':(-2,2),'moveX':(-2,2),'moveY':(-2,2),'rotation':(-100,100),'rotationGain':(-20,20),'spin':(-20,20),'size':(.005,.5),'count':(1,180)}
     for overlay in (l,l.get('portrait',{}),l.get('landscape',{})):
@@ -455,6 +455,14 @@ def validate_layer(l, fields, declared, channels, *, text_fields=None, image_fie
         if a.get('type') not in kinds: raise ValueError('Неизвестный тип слоя')
         if 'signal' in a and a['signal'] not in channels: raise ValueError('Неизвестный аудиоканал')
         if 'field' in a and a['field'] not in fields: raise ValueError('Неизвестное поле слоя')
+        if a['type']=='model3d':
+            if not isinstance(a.get('asset'),str) or not a['asset'].lower().endswith('.glb'):
+                raise ValueError('Ожидается 3D-модель GLB')
+            for key,lo,hi in [('speed',0,4),('yaw',-360,360),('start',0,86400)]:
+                val=a.get(key,0)
+                if type(val) not in (int,float) or not lo<=val<=hi: raise ValueError('Неверный параметр 3D-модели')
+            if type(a.get('clip',0)) is not int or not 0<=a.get('clip',0)<64:
+                raise ValueError('Неверная анимация модели')
         if 'asset' in a and a['asset'] not in declared: raise ValueError('Неизвестный ресурс слоя')
         if 'field' in a and text_fields is not None and a['type']=='text' and a['field'] not in text_fields:
             raise ValueError('Текстовый слой ссылается не на текст')
@@ -605,11 +613,21 @@ def read_preset(p,*,check_resources=False):
         declared=m.get('assets',[])
         if not isinstance(declared,list) or len(declared)>190 or any(not isinstance(a,str) for a in declared): raise ValueError('Неверный список ресурсов')
         if len(set(declared))!=len(declared): raise ValueError('Повторяющийся ресурс')
+        models=[a for a in declared if a.lower().endswith('.glb')]
+        actor = {'neonWanderer':'wanderer.glb','monochromeRain':'rain.glb',
+                 'alienChamber':'pod.glb','balletLight':'ballet.glb',
+                 'chromeDj':'mixer.glb','cyanCrowd':'concert.glb',
+                 'santaBeat':'santa.glb','neonDance':'dancer.glb',
+                 'pigmentTide':'paint.glb'}.get(m.get('scene'))
+        costume = actor and models==[actor]
+        if models and ((m.get('scene')!='layers' and not costume) or len(models)>3 or any(
+                a not in names or not 20<=z.getinfo(a).file_size<=32*1024*1024 for a in models)):
+            raise ValueError('Недопустимый набор 3D-моделей')
         for a in declared:
-            if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.woff2','.ttf','.otf'): raise ValueError('Недопустимый ресурс')
+            if not valid_path(a) or a not in names or Path(a).suffix.lower() not in ASSET_TYPES: raise ValueError('Недопустимый ресурс')
         if m.get('scene')=='layers' or 'layers' in m:
             layers=m.get('layers')
-            if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles') for l in layers): raise ValueError('Неверные слои')
+            if not isinstance(layers,list) or len(layers)>100 or any(not isinstance(l,dict) or l.get('type') not in ('background','image','video','text','bars','wave','ring','light','particles','model3d') for l in layers): raise ValueError('Неверные слои')
         channels={'sub','bass','mid','high','energy','onset','beat','rhythm'}
         fields={f['id'] for key in ('texts','images') for f in m.get(key,[])}
         if len(fields)!=sum(len(m.get(key,[])) for key in ('texts','images')): raise ValueError('Повторяющиеся идентификаторы текста и фото')

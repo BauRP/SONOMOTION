@@ -700,13 +700,39 @@ try {
       for(const key of Object.keys(thunderMedia)){const partial={...thunderMedia};delete partial[key];render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,partial);const removed=captureFrame(ctx);render(ctx,p,m,{...loud,thunderEvents:key==='thunder-artist.webp'?[]:[{id:4,age:.19,strength:.9}]},1,w,h,sceneMedia);assert(!removed.equals(captureFrame(ctx)),key+' missing independent contribution');}
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);
     }
-    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){const partial={...danceMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Unrequested text');}
+    if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){
+       const partial={...danceMedia};delete partial[key];
+       render(ctx,p,m,loud,sampleTime,w,h,partial);
+       if(key==='neon-dance-rig.webp'){
+        assert(b.equals(captureFrame(ctx)),'Old figure still visible behind the new actor');
+        delete partial['dance-star.webp'];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        const empty=captureFrame(ctx);
+        partial[key]=danceMedia[key];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        assert(!empty.equals(captureFrame(ctx)),key+' missing fallback');
+       }else assert(!b.equals(captureFrame(ctx)),key+' missing contribution');
+      }
+      render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Unrequested text');}
     if(p.id==='42-film-dolls'){for(const key of Object.keys(filmMedia)){const partial={...filmMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Film dolls preview/export mismatch');}
     if(p.id==='41-alien-chamber'){
       const l=alienChamberLayout(w,h);assert(l.edge>l.outer&&l.inner.x>0&&l.inner.x+l.inner.w<w&&l.inner.y+l.inner.h<h);
       for(let j=0;j<12;j++)for(let i=0;i<8;i++){const v=alienChamberVertex(i/7,j/11,2.4);assert(v.every(x=>x>=0&&x<=1));}
       for(const side of [0,1]){const p0=alienChamberSteam(1,side,l),p1=alienChamberSteam(1.05,side,l);for(let i=0;i<3;i++)assert(p1[i].y>p0[i].y);}
-      for(const key of Object.keys(alienMedia)){const partial={...alienMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}
+      for(const key of Object.keys(alienMedia)){
+       const partial={...alienMedia};delete partial[key];
+       render(ctx,p,m,loud,sampleTime,w,h,partial);
+       if(key==='alien-chamber-person.webp'){
+        assert(b.equals(captureFrame(ctx)),'Old figure still visible behind the new actor');
+        delete partial['pod-dream.webp'];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        const empty=captureFrame(ctx);
+        partial[key]=alienMedia[key];
+        render(ctx,p,m,loud,sampleTime,w,h,partial);
+        assert(!empty.equals(captureFrame(ctx)),key+' missing fallback');
+       }else assert(!b.equals(captureFrame(ctx)),key+' missing contribution');
+      }
+
       render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Alien chamber frozen in silence');render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Alien preview/export mismatch');
     }
     if(p.id==='37-cyan-crowd'){render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated crowd ignored');const oldCrowd={...sceneMedia};delete oldCrowd['cyan-crowd-people.webp'];render(ctx,p,m,loud,1,w,h,oldCrowd);assert(!b.equals(captureFrame(ctx)),'Unique generated identities ignored');render(ctx,p,m,quiet,1.4,w,h,sceneMedia);assert(!a.equals(captureFrame(ctx)),'Crowd frozen in silence');render(ctx,p,m,quiet,1,w,h,{...sceneMedia,background:cover});assert(!a.equals(captureFrame(ctx)),'Personal background ignored');const custom={...sceneMedia,background:cover},plainModel={...m};render(ctx,p,plainModel,loud,1,w,h,sceneMedia);const stock=captureFrame(ctx);plainModel[APPEARANCE]={photo:{background:{opacity:0}}};render(ctx,p,plainModel,loud,1,w,h,custom);assert(stock.equals(captureFrame(ctx)),'Transparent custom image must restore live scene');
@@ -4435,8 +4461,8 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
 // Letter impacts, ten variants, two origins and seek-safe measured events.
 {
  const M=await import('../web/engine.js'),variants=new Set(),letters=new Set(),sides=new Set();
- for(let id=0;id<1000;id++){const q=M.thunderStrike(M.thunderLayout(1280,720),{id,age:.2,strength:.8});variants.add(q.variant);sides.add(q.side);assert(q.contacts.length>=4&&q.contacts.length<=6);assert.equal(new Set(q.letters).size,q.letters.length);assert(q.segments[0][0][0]<0||q.segments[0][0][0]>1280);for(let j=0;j<q.contacts.length;j++){letters.add(q.letters[j]);assert.deepEqual(q.segments[j].at(-1),q.contacts[j]);if(j)assert.deepEqual(q.segments[j][0],q.contacts[j-1]);}}
- assert.equal(variants.size,10);assert.equal(letters.size,10);assert.equal(sides.size,2);
+ for(let id=0;id<1000;id++){const q=M.thunderStrike(M.thunderLayout(1280,720),{id,age:.2,strength:.8});variants.add(q.variant);sides.add(q.side);assert([1,2].includes(q.contacts.length));if(q.contacts.length===2)assert.equal(Math.abs(q.letters[0]-q.letters[1]),1);assert.equal(new Set(q.letters).size,q.letters.length);assert(q.segments[0][0][0]<0||q.segments[0][0][0]>1280||q.segments[0][0][1]===0);for(let j=0;j<q.contacts.length;j++){letters.add(q.letters[j]);assert.deepEqual(q.segments[j].at(-1),q.contacts[j]);if(j)assert.deepEqual(q.segments[j][0],q.contacts[j-1]);}}
+ assert.equal(variants.size,20);assert.equal(letters.size,10);assert.equal(sides.size,2);
  const data={n:1200,stride:71,frames:new Float32Array(1200*71)};
  for(let f=0;f<data.n;f++){const i=f*71;data.frames[i+68]=.4;if(f%45===0){data.frames[i+65]=.85;data.frames[i+69]=.9;data.frames[i+70]=.9;}}
  const prev={n:600,stride:71,frameOffset:0,frames:data.frames.subarray(0,600*71)},block={n:600,stride:71,frameOffset:600,frames:data.frames.subarray(600*71)};
@@ -4446,7 +4472,7 @@ console.log('Remaining two scenes source and optical contracts: '+n+' assertions
  for(let f=0;f<100;f++){rapid.frames[f*71+68]=.4;if([60,68,76,84,92].includes(f)){rapid.frames[f*71+69]=.95;rapid.frames[f*71+65]=.85;}}
  assert.deepEqual(M.thunderEventsAt(rapid,92/60).map(e=>e.id),[60,68,76,84,92]);
  const cg=new Canvas(640,360).getContext('2d'),layout=M.thunderLayout(640,360);
- for(const value of ['A','AB','Қазақ ӘҒҚҢӨҰҮҺІ','Русский текст','Artist Әнші','']){const head=M.thunderTitle(cg,{title:value},layout,null);assert.equal(head.anchors.length,[...M.textClusters(value)].filter(x=>!/\s/u.test(x)).length);const local={...layout,title:head.box,anchors:head.anchors};const q=M.thunderStrike(local,{id:8,age:.2,strength:.95});assert.equal(q.contacts.length,Math.min(head.anchors.length,6));for(const [j,pt] of q.contacts.entries()){assert(pt.every(Number.isFinite));assert.deepEqual(q.segments[j].at(-1),pt);}}
+ for(const value of ['A','AB','Қазақ ӘҒҚҢӨҰҮҺІ','Русский текст','Artist Әнші','']){const head=M.thunderTitle(cg,{title:value},layout,null);assert.equal(head.anchors.length,[...M.textClusters(value)].filter(x=>!/\s/u.test(x)).length);const local={...layout,title:head.box,anchors:head.anchors};const q=M.thunderStrike(local,{id:8,age:.2,strength:.95});assert(q.contacts.length>=Math.min(1,head.anchors.length)&&q.contacts.length<=Math.min(2,head.anchors.length));for(const [j,pt] of q.contacts.entries()){assert(pt.every(Number.isFinite));assert.deepEqual(q.segments[j].at(-1),pt);}}
 
  console.log('Thunder letters: contacts, branching variants, silence, analysis block parity PASS');
 }

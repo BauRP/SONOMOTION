@@ -337,25 +337,35 @@ export function createVioletTreeRenderer({stageCanvas}){
   const a=violetTreeBands(s),bw=w/128,maxH=Math.min(treeH*.40,h*.28),barGround=ground-treeH*18/H;
   const core=images?.['violet-tree-core.webp'],arms=images?.['violet-tree-arms.webp'],neural=core&&arms;
   if(neural){
-   const horizon=ground-treeH*.076,ink=q.createLinearGradient(0,0,w,0);
+   const horizon=ground-treeH*.063,ink=q.createLinearGradient(0,0,w,0);
    for(const [x,color] of [[0,'#357aff'],[.2,'#00eaff'],[.51,'#a45aff'],[.75,'#ff47f5'],[1,'#ab48ff']])ink.addColorStop(x,color);
    q.save();q.globalCompositeOperation='lighter';q.fillStyle=ink;q.fillRect(0,horizon,w,1);
-   for(let i=0;i<128;i++){
-    const f=(i+.5)/128,x=f*w,v=a[i],shape=.14+.78*Math.sin(2*Math.PI*f)**2;
-    const len=treeH*(.004+.187*v*shape*(.43+.57*Math.sin(i*37)**2));
+   // Group the harmonics into two banks on each side of the roots.
+   // Narrow peaks share energy with their immediate neighbours.
+   for(let i=0;i<96;i++){
+    const f=(i+.5)/96,x=f*w,k=Math.floor(f*128),b=w/96;
+    const v=.68*a[k]+.16*(a[Math.max(0,k-1)]+a[Math.min(127,k+1)]);
+    const d=Math.min(f,1-f),peak=(center,width)=>Math.exp(-(((d-center)/width)**2));
+    const shape=.098+.79*peak(.142,.027)+.76*peak(.322,.021)+.21*peak(.221,.117);
+    const len=treeH*(.004+.205*v*shape*(.31+.69*Math.sin(i*37)**2));
     // Split a lit stem into two fine rootlets at the waterline.
     if(v>.05){
-     q.strokeStyle=ink;q.lineWidth=Math.max(.55,bw*.12);q.globalAlpha=.68*v;
+     q.strokeStyle=ink;q.lineWidth=Math.max(.55,b*.12);q.globalAlpha=.68*v;
      q.beginPath();
      for(const side of [-1,1]){
-      q.moveTo(x,horizon);q.quadraticCurveTo(x,horizon+len*.16,x+side*bw*(.37+.51*v),horizon+len*.28);
+      q.moveTo(x,horizon);q.quadraticCurveTo(x,horizon+len*.16,x+side*b*(.37+.51*v),horizon+len*.28);
      }
      q.stroke();
     }
-    q.globalAlpha=.045+.115*v;q.fillStyle=ink;q.fillRect(x-bw,horizon-len,bw*2,1.32*len);
-    q.globalAlpha=.91;q.fillRect(x-bw*.24,horizon-len,bw*.48,len*1.33);
-    q.fillStyle='#f0ffff';q.globalAlpha=.85;q.fillRect(x-bw*.1,horizon-len,bw*.2,len*1.23);
-    q.beginPath();q.arc(x,horizon-len,bw*(.11+.21*v),0,TAU);q.fill();
+    q.globalAlpha=.045+.115*v;q.fillStyle=ink;q.fillRect(x-b,horizon-len,b*2,1.32*len);
+    q.globalAlpha=.91;q.fillRect(x-b*.27,horizon-len,b*.54,len*1.33);
+    q.fillStyle='#f0ffff';q.globalAlpha=.59;q.fillRect(x-b*.1,horizon-len,b*.2,len*1.23);
+    q.beginPath();q.arc(x,horizon-len,b*(.11+.21*v),0,TAU);q.fill();
+    if(v>.36){
+     const age=(t*(.38+.034*(i%9))+i*.618)%1;
+     q.globalAlpha=(v-.36)*Math.sin(Math.PI*age);
+     q.beginPath();q.arc(x+b*.41*Math.sin(i+age*5),horizon-len-treeH*.106*age,b*.27,0,TAU);q.fill();
+    }
    }
    q.restore();
   }else{
@@ -392,11 +402,11 @@ export function createVioletTreeRenderer({stageCanvas}){
    q.save();q.translate(left,top);q.scale(treeW/W,treeH/H);
    q.globalCompositeOperation='lighter';
    const light=(x,y,r,color,a)=>{q.globalAlpha=a;q.fillStyle=rad(q,x,y,r,color,'#00000000');q.fillRect(x-r,y-r,2*r,2*r);};
-   light(290,290,300,'#006aff',.2+.14*C(s.mid));light(623,273,300,'#c014fc',.17+.14*C(s.high));
+   light(290,290,300,'#006aff',.27+.15*C(s.mid));light(623,273,300,'#c014fc',.17+.14*C(s.high));
    for(let i=0;i<6;i++){
     const side=i%2?1:-1,row=i>>1,angle=[.27,-.19,-.36][row]+.045*Math.sin(t*(.7+.11*i)+i*3)+.017*Math.sin(t*1.7+i);
-    const len=[290,266,260][row],ht=[148,174,196][row],v=C(s.bands?.[5+i*10]);
-    q.save();q.translate(450+side*[124,118,0][row],[260,266,222][row]);
+    const len=[314,288,271][row],ht=[174,203,218][row],v=C(s.bands?.[5+i*10]);
+    q.save();q.translate(450+side*[124,118,0][row],[259,256,213][row]);
     q.scale(side,1);q.rotate(angle);
     const draw=()=>q.drawImage(arms,(i%2)*720,row*400,720,400,-16,-ht*.78,len,ht);
     q.globalAlpha=.98;draw();
@@ -409,6 +419,31 @@ export function createVioletTreeRenderer({stageCanvas}){
      q.globalAlpha=.34+.63*flick;q.fillStyle='#dbffff';q.beginPath();q.arc(px,py,1.65+flick*2.33,0,TAU);q.fill();
     }
     q.restore();
+   }
+   // Two inner boughs fork from the trunk and carry a travelling
+   // highlight along the same curved path as the outer branch layers.
+   for(const side of [-1,1]){
+    q.save();q.translate(450,302);q.scale(side,1);
+    const sway=5*Math.sin(t*(.65+.12*side)+side)+1.7*Math.sin(t*1.21+side);
+    const hue=side<0?'#25bcff':'#f949ee';
+    q.lineCap='round';
+    for(let i=0;i<5;i++){
+     const x=49+21*i+sway,y=-162-i*14;
+     q.beginPath();q.moveTo(0,0);
+     q.bezierCurveTo(8+2*i,-75,67-7*i,-81,x,y);
+     q.strokeStyle=hue;q.lineWidth=9-i;q.globalAlpha=.13;q.stroke();
+     q.strokeStyle='#d6efff';q.lineWidth=1.7;q.globalAlpha=.66;q.stroke();
+     const f=(t*.27+i*.21)%1,g=1-f;
+     light(3*g*g*f*(8+2*i)+3*g*f*f*(67-7*i)+x*f**3,-225*g*g*f-243*g*f*f+y*f**3,
+      18,hue,Math.sin(Math.PI*f)*.58);
+    }
+    q.restore();
+   }
+   // Silhouetted branches echo the colour of the opposite bank.
+   for(const side of [-1,1]){
+    q.save();q.translate(450+side*22,234);q.scale(side,1);
+    q.rotate(-.89+.042*Math.sin(t*.64+side));q.globalAlpha=.64;
+    q.drawImage(arms,side<0?720:0,400,720,400,-4,-85,194,112);q.restore();
    }
    q.globalCompositeOperation='source-over';q.globalAlpha=1;q.drawImage(core,214,218,472,345);
    if(gen?.root){

@@ -606,7 +606,7 @@ mags[N/2]=Math.abs(re[N/2])/N*Math.SQRT1_2;}let local=disk?f%600:f,off=local*(B+
 if(center>=400&&center+400<length&&waveStart>=400&&waveStart+400<source.length){for(let j=0;j<64;j++)wave[waveOut+j]=source[waveStart+waveOffsets[j]]||0;}
 else{for(let j=0;j<64;j++){const p=center+waveOffsets[j];wave[waveOut+j]=p<0||p>=length?0:(source[waveStart+waveOffsets[j]]||0);}}if(disk){if(f===nextNormFrame){normSamples.set(raw.subarray(off,off+B+6),normIndex*(B+6));normIndex++;nextNormFrame=normIndex<Math.ceil(n/stride)?normalizationSampleFrame(n,stride,normIndex):-1;}if(local===capacity-1||f===n-1){const count=local+1,body=rawPacket.subarray(0,count*135);body.set(raw.subarray(0,count*71));body.set(wave.subarray(0,count*64),count*71);yield {action:'write',phase:'raw',start:f-local,count,body};}}if(f%300===0)self.postMessage({progress:f/n*.85});}
 let norms=normalizationLevels(raw,n,stride,normSamples);const visualNorms=visualNormalizationLevels(raw,n,stride,normSamples,norms);const tempo=tempoTracker(),localTempo=sectionTempoTracker(n);let smooth=new Float32Array(B+5),lastBeat=-100,beat=0,fluxAvg=0,fluxVar=0,prevBass=0,prevRms=0,quiet=0,localPeak=1,localAvg=0,localVar=0;
-let normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
+let firstBeatFrame=null,normalizationBlock=null,priorGroups=new Float32Array(4),priorEnergy=0;
 // One byte per 60 Hz frame (at most 1,296,000 bytes for a six-hour song).
 const sunsetAttacks=new Uint8Array(n),sunsetAttack=sunsetAttackTracker(Math.hypot(visualNorms[B],visualNorms[B+1]));
 // Keep the established gate on normal recordings; scale it down for
@@ -638,7 +638,7 @@ for(let f=0;f<n;f++){
   localPeak=Math.max(flux,localPeak*.94);
   let kick=bassRaw-prevBass>.18&&bassRaw>.25&&rms-prevRms>-.04;
   let accent=flux>threshold&&flux-fluxAvg>.12&&(f*H+N/2<length||rms>prevRms+.025);
-  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if(!release&&(accent||kick||localAccent)&&f-lastBeat>=9&&r>beatFloor){beat=1;lastBeat=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
+  if(r<.0001){quiet++;beat=0;if(quiet===90){tempo.pause();localTempo.pause(f);}}else{quiet=0;if(!release&&(accent||kick||localAccent)&&f-lastBeat>=9&&r>beatFloor){beat=1;lastBeat=f;if(firstBeatFrame===null)firstBeatFrame=f;tempo.push(f);localTempo.push(f);}else beat*=.80;}
   let delta=Math.min(2,flux)-fluxAvg;fluxAvg+=.045*delta;fluxVar=.955*fluxVar+.045*delta*delta;
   prevBass=bassRaw;prevRms=rms;
   if(quiet>=12){if(quiet===12)smooth.fill(0);raw.fill(0,off,off+B+5);}
@@ -661,7 +661,7 @@ for(let f=0;f<n;f++){
   else if(!disk&&(f%600===599||f===n-1))self.postMessage({progress:.85+.15*(f+1)/n});
 }
 
-const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,tempo:estimatedTempo,tempoSections,sunsetAttacks},[sunsetAttacks.buffer]);else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,tempo:estimatedTempo,tempoSections,sunsetAttacks},[raw.buffer,wave.buffer,sunsetAttacks.buffer]);}
+const estimatedTempo=tempo.result(),tempoSections=localTempo.result();if(disk)self.postMessage({done:true,disk:true,n,stride:B+7,firstBeatFrame,tempo:estimatedTempo,tempoSections,sunsetAttacks},[sunsetAttacks.buffer]);else self.postMessage({done:true,frames:raw,wave,n,stride:B+7,firstBeatFrame,tempo:estimatedTempo,tempoSections,sunsetAttacks},[raw.buffer,wave.buffer,sunsetAttacks.buffer]);}
 async function requestAnalysisBlock(remote,{action,phase,start,count,body}){
  const q=new URLSearchParams({id:remote.id,start,count});if(phase)q.set('phase',phase);
  const path=action?'/api/audio/analysis/'+action:'/api/audio/chunk';

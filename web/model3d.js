@@ -1,0 +1,294 @@
+// Local glTF 2.0 layer. This module is lazy: no GL context for ordinary presets.
+import {GLTFLoader} from './GLTFLoader.js';
+import {AnimationMixer, Box3, DirectionalLight, HemisphereLight, LoadingManager,
+ Matrix4, OrthographicCamera, Scene, Vector3, WebGLRenderer} from './three.module.min.js';
+import {meshGPUEnabled} from './expansion_scenes.js';
+
+function check(ok){
+ if(!ok)throw Error('Нужна автономная GLB 2.0 с треугольной сеткой и встроенными ресурсами');
+}
+function inspect(bytes){
+ check(bytes instanceof ArrayBuffer&&bytes.byteLength>=28&&bytes.byteLength<=32*1024*1024);
+ const view=new DataView(bytes),u=i=>view.getUint32(i,true),n=u(12);
+ check(u(0)===0x46546c67&&u(4)===2&&u(8)===bytes.byteLength&&u(16)===0x4e4f534a&&n<=4194304&&28+n<=bytes.byteLength);
+ check(u(n+24)===0x004e4942&&u(n+20)===bytes.byteLength-n-28);
+ const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,n)));
+ check(doc.asset?.version==='2.0'&&doc.buffers?.length===1&&doc.buffers[0].uri===undefined&&doc.buffers[0].byteLength<=u(n+20));
+ check(doc.scenes?.length===1&&doc.nodes?.length<=1024&&doc.meshes?.length<=128&&(doc.animations?.length??0)<=64);
+ check([...(doc.extensionsUsed||[]),...(doc.extensionsRequired||[])].every(x=>x==='KHR_materials_unlit'));
+ check((doc.skins||[]).every(skin=>skin.joints?.length>0&&skin.joints.length<=256));
+ check((doc.animations||[]).every(clip=>clip.channels?.length>0&&clip.channels.length<=1024));
+ check((doc.images||[]).length<=16&&(doc.images||[]).every(x=>x.uri===undefined&&Number.isInteger(x.bufferView)&&/^image\/(png|jpeg|webp)$/.test(x.mimeType)));
+ const seen=new Set();
+ function walk(i,d){
+  check(d<=64&&Number.isInteger(i)&&doc.nodes[i]&&!seen.has(i));seen.add(i);
+  for(const j of doc.nodes[i].children||[])walk(j,d+1);
+ }
+ for(const i of doc.scenes[0].nodes||[])walk(i,0);
+ let total=0;
+ for(const a of doc.accessors||[]){
+  check(Number.isInteger(a.count)&&a.count>0&&a.count<=600000);
+  total+=a.count;check(total<=4000000);
+ }
+ let verts=0,indices=0;
+ for(const i of seen){
+  const node=doc.nodes[i];
+  if(node.mesh===undefined)continue;
+  for(const p of doc.meshes[node.mesh].primitives){
+   check((p.mode??4)===4&&(p.targets?.length??0)<=32);
+   const count=doc.accessors[p.attributes.POSITION].count;
+   verts+=count;indices+=p.indices===undefined?count:doc.accessors[p.indices].count;
+  }
+ }
+ check(verts>0&&verts<=200000&&indices<=600000);
+}
+
+// Rasterize the very same posed vertices with a depth buffer on CPU-only systems.
+// Sample the base map with affine UVs under the orthographic camera.
+// Average posed triangle normals at shared vertices for stage costumes.
+function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon,smooth){
+ const ctx=canvas.getContext('2d');
+ if(cache.image?.width!==w||cache.image.height!==h){
+  cache.image=ctx.createImageData(w,h);cache.depth=new Float32Array(w*h);
+ }
+ const pixels=cache.image.data,depth=cache.depth;
+ pixels.fill(0);depth.fill(Infinity);
+ const mvp=new Matrix4(),v=new Vector3();
+ // A normal computed in screen space transforms back with the transpose
+ // of the orthographic projection, including both axis flips.
+ const sx=w*camera.projectionMatrix.elements[0]*.5;
+ const sy=-h*camera.projectionMatrix.elements[5]*.5;
+ const sz=camera.projectionMatrix.elements[10];
+ for(const mesh of meshes){
+  const g=mesh.geometry,idx=g.index?.array,count=g.attributes.position.count;
+  if(!cache.xyz||cache.xyz.length<3*count)cache.xyz=new Float32Array(3*count);
+  const q=cache.xyz,color=mesh.material.color.clone().convertLinearToSRGB();
+  const luminous=mesh.material.emissive?.getHex()>0;
+  const map=mesh.material.map,uv=g.attributes.uv;
+  let tex=null;
+  if(map?.image&&uv){
+   cache.maps??=new Map();
+   tex=cache.maps.get(map);
+   if(!tex){
+    const ratio=Math.min(1,1024/Math.max(map.image.width,map.image.height));
+    const tw=Math.max(1,Math.round(map.image.width*ratio)),th=Math.max(1,Math.round(map.image.height*ratio));
+    const scratch=makeCanvas(ctx,tw,th).getContext('2d');
+    scratch.drawImage(map.image,0,0,tw,th);
+    tex=scratch.getImageData(0,0,tw,th);
+    cache.maps.set(map,tex);
+   }
+  }
+  mvp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(mesh.matrixWorld);
+  for(let i=0;i<count;i++){
+   mesh.getVertexPosition(i,v).applyMatrix4(mvp);
+   q[3*i]=(v.x+1)*w*.5;q[3*i+1]=(1-v.y)*h*.5;q[3*i+2]=v.z;
+  }
+  // Reuse the scratch buffer across materials and frames. Derive normals
+  // after skinning, so the lighting follows the elbow and forearm twist.
+  let normals=null;
+  if(smooth&&idx){
+   if(!cache.normals||cache.normals.length<3*count)cache.normals=new Float32Array(3*count);
+   normals=cache.normals;normals.fill(0,0,count*3);
+   for(let i=0;i<idx.length;i+=3){
+    const a=3*idx[i],b=3*idx[i+1],d=3*idx[i+2];
+    const x=q[b]-q[a],y=q[b+1]-q[a+1],z=q[b+2]-q[a+2];
+    const u=q[d]-q[a],v=q[d+1]-q[a+1],w=q[d+2]-q[a+2];
+    const nx=(y*w-z*v)*sx,ny=(z*u-x*w)*sy,nz=(x*v-y*u)*sz;
+    for(let j=i;j<i+3;j++){
+     const k=3*idx[j];normals[k]+=nx;normals[k+1]+=ny;normals[k+2]+=nz;
+    }
+   }
+   for(let k=0;k<count*3;k+=3){
+    const x=normals[k],y=normals[k+1],z=normals[k+2],len=Math.hypot(x,y,z)||1;
+    normals[k]=luminous?1:.68+.39*Math.max(0,(.27*x+.38*y+.89*z)/len)+.14*(1-Math.abs(z)/len)**3;
+   }
+  }
+  for(let i=0;i<(idx?.length??count);i+=3){
+   const a=3*(idx?idx[i]:i),b=3*(idx?idx[i+1]:i+1),d=3*(idx?idx[i+2]:i+2);
+   const x=q[a],y=q[a+1],z=q[a+2],bx=q[b]-x,by=q[b+1]-y,dx=q[d]-x,dy=q[d+1]-y;
+   const det=bx*dy-by*dx;if(!Number.isFinite(det)||Math.abs(det)<1e-6)continue;
+   const left=Math.max(0,Math.floor(Math.min(x,q[b],q[d]))),right=Math.min(w-1,Math.ceil(Math.max(x,q[b],q[d])));
+   const top=Math.max(0,Math.floor(Math.min(y,q[b+1],q[d+1]))),bottom=Math.min(h-1,Math.ceil(Math.max(y,q[b+1],q[d+1])));
+   const bz=q[b+2]-z,dz=q[d+2]-z;
+   const nx=(by*dz-bz*dy)*sx,ny=(bz*dx-bx*dz)*sy,nz=det*sz;
+   const inv=1/Math.hypot(nx,ny,nz);
+   const rim=(1-Math.abs(nz)*inv)**2;
+   const light=luminous?1:.39+.65*Math.abs(.35*nx+.5*ny+.79*nz)*inv+.5*rim;
+   const side=neon&&!luminous?nx*inv*Math.sign(nz):0;
+   const cyan=93*Math.max(0,-side)**3,magenta=97*Math.max(0,side)**3;
+   for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
+    const rx=col+.5-x,ry=row+.5-y,f=(rx*dy-ry*dx)/det,k=(ry*bx-rx*by)/det;
+    if(f<0||k<0||f+k>1)continue;
+    const p=row*w+col,dist=z+bz*f+dz*k;if(dist>=depth[p])continue;
+    let red=255,green=255,blue=255,alpha=255;
+    if(tex){
+     const u=(1-f-k)*uv.getX(a/3)+f*uv.getX(b/3)+k*uv.getX(d/3);
+     const v=(1-f-k)*uv.getY(a/3)+f*uv.getY(b/3)+k*uv.getY(d/3);
+     const off=4*(Math.floor((v-Math.floor(v))*tex.height)*tex.width+Math.floor((u-Math.floor(u))*tex.width));
+     red=tex.data[off];green=tex.data[off+1];blue=tex.data[off+2];
+     if(mesh.material.transparent||mesh.material.alphaTest)alpha=tex.data[off+3];
+    }
+    alpha*=mesh.material.opacity;
+    if(!alpha||alpha<255*mesh.material.alphaTest)continue;
+    depth[p]=dist;
+    const lit=normals?(1-f-k)*normals[a]+f*normals[b]+k*normals[d]:light;
+    pixels[4*p]=lit*color.r*red+magenta;pixels[4*p+1]=lit*color.g*green+cyan*.78;pixels[4*p+2]=lit*color.b*blue+cyan+magenta*.64;pixels[4*p+3]=alpha;
+   }
+  }
+ }
+ ctx.putImageData(cache.image,0,0);
+}
+
+export async function loadModel3D(bytes,signal){
+ signal?.throwIfAborted();
+ inspect(bytes);
+ const manager=new LoadingManager();
+ manager.setURLModifier(url=>{check(url.startsWith('blob:'));return url;});
+ const {scene:root,animations}=await new GLTFLoader(manager).parseAsync(bytes,'');
+ const scene=new Scene(),camera=new OrthographicCamera(),mixer=new AnimationMixer(root);
+ const light=new DirectionalLight(0xfff6ee,2.2),meshes=[];
+ light.position.set(3,4,5);
+ scene.add(root,light,new HemisphereLight(0xffffff,0x868ba3,1.6));
+ const edges=[new DirectionalLight(0x19ccff,6),new DirectionalLight(0xff2399,6)];
+ let gpu=null,cpu=null,cache={},failed=false,disposed=false,current=-1,action=null;
+ function releaseGPU(){
+  if(!gpu)return;
+  gpu.dispose();gpu.forceContextLoss();gpu=null;
+ }
+ function disposeModel3D(){
+  if(disposed)return;
+  disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);
+  const textures=new Set();
+  root.traverse(node=>{
+   node.geometry?.dispose();node.skeleton?.dispose();
+   if(node.material){
+    for(const item of Object.values(node.material))if(item?.isTexture)textures.add(item);
+    node.material.dispose();
+   }
+  });
+  for(const map of textures){map.dispose();map.image?.close?.();}
+  releaseGPU();cpu=null;cache={};
+ }
+ try{
+  signal?.throwIfAborted();
+  root.traverse(node=>{if(node.isMesh){node.frustumCulled=false;meshes.push(node);}});
+  // Bind pose alone misses outstretched hands and travelling steps.
+  // Frame a clip once, independently of initial seek, aspect and camera yaw.
+  root.updateMatrixWorld(true);
+  const bounds=new Box3().setFromObject(root,true),center=bounds.getCenter(new Vector3());
+  const size=bounds.getSize(new Vector3()),clipBounds=new Map();
+  let extent=Math.max(size.x,size.y,size.z);
+  const count=meshes.reduce((n,m)=>n+m.geometry.attributes.position.count,0);
+  function fitClip(clip,duration){
+   let box=clipBounds.get(clip);
+   if(!box){
+    box=new Box3();
+    const pose=new Box3();
+    // Limit first-use skinning cost for dense models. Sample both ends,
+    // stopping just before the loop wraps back to frame zero.
+    const steps=Math.min(48,Math.max(3,Math.floor(720000/count)-1),Math.max(1,Math.ceil(duration*24)));
+    for(let i=0;i<=steps;i++){
+     mixer.setTime(duration*Math.min(i/steps,1-1e-7));
+     root.updateMatrixWorld(true);
+     box.union(pose.setFromObject(root,true));
+    }
+    clipBounds.set(clip,box);
+   }
+   box.getSize(size);
+   extent=Math.max(size.x,size.y,size.z);
+   check(Number.isFinite(extent)&&extent>0);
+   box.getCenter(center);
+  }
+  check(meshes.length&&Number.isFinite(extent)&&extent>0);
+  function drawModel3D(c,ww,hh,a,time,s,makeCanvas){
+   if(disposed)throw Error('3D-модель выгружена');
+   const clip=a.clip??0;
+   if(current!==clip){
+    const anim=animations[clip];
+    if(!anim&&(animations.length||clip!==0))throw Error('Анимация отсутствует в GLB');
+    mixer.stopAllAction();
+    action=anim?mixer.clipAction(anim).reset().play():null;
+    if(anim)fitClip(clip,anim.duration);
+    current=clip;
+   }
+   if(action){
+    const duration=action.getClip().duration;
+    mixer.setTime(duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
+   }
+   const angle=(a.yaw??0)*Math.PI/180;
+   const span=a.stageHeight?a.stageHeight/(2*hh):Math.max(size.y/hh,(Math.abs(Math.cos(angle))*size.x+Math.abs(Math.sin(angle))*size.z)/ww)*.56;
+   camera.left=-span*ww;camera.right=span*ww;camera.top=span*hh;camera.bottom=-span*hh;
+   camera.near=extent*.01;camera.far=extent*10;
+   const target=a.stageHeight?new Vector3(0,a.focusY??a.stageHeight*.5,0):center;
+   camera.position.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(4*extent).add(target);
+   const neon=a.neonRim===true;
+   if(neon!==!!edges[0].parent){
+    if(neon)scene.add(...edges);
+    else scene.remove(...edges);
+   }
+   if(neon)for(let i=0;i<2;i++){
+    const yaw=angle+(i?1:-1)*1.96;
+    edges[i].position.set(Math.sin(yaw),.28,Math.cos(yaw));
+   }
+   camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   scene.updateMatrixWorld(true);
+   const matrix=c.getTransform(),max=s.adaptiveTier===2?480:2048;
+   const factor=Math.min(max/Math.max(ww,hh),Math.hypot(matrix.a,matrix.b));
+   const w=Math.max(1,Math.round(ww*factor)),h=Math.max(1,Math.round(hh*factor));
+   let surface;
+   if(!meshGPUEnabled())releaseGPU();
+   else if(!failed){
+    try{
+     if(!gpu)gpu=new WebGLRenderer({canvas:makeCanvas(c,w,h),alpha:true,antialias:true});
+     if(gpu.getContext().isContextLost())throw Error('WebGL context lost');
+     if(gpu.domElement.width!==w||gpu.domElement.height!==h)gpu.setSize(w,h,false);
+     gpu.render(scene,camera);surface=gpu.domElement;
+    }catch{failed=true;releaseGPU();}
+   }
+   if(!surface){
+    if(!cpu)cpu=makeCanvas(c,w,h);
+    if(cpu.width!==w||cpu.height!==h){cpu.width=w;cpu.height=h;}
+    software(cpu,meshes,camera,w,h,cache,makeCanvas,neon,a.softLight===true);surface=cpu;
+   }
+   c.drawImage(surface,-ww/2,-hh/2,ww,hh);
+  }
+  // Offline bone samples, in metres as viewed from behind. Decode only
+  // bounded tracks for the two prop anchors. Interpolate across the loop.
+  const tracks=root.userData.contacts;
+  let contact=null;
+  if(Array.isArray(tracks)&&tracks.length===2&&tracks.every(row=>Array.isArray(row)&&
+     row.length===360&&row.every(x=>Number.isFinite(x)&&Math.abs(x)<4))){
+   contact=(time,side,axis=0)=>{
+    const row=tracks[side<0?0:1],f=((time%6+6)%6)*30,i=Math.floor(f);
+    const a=row[(2*i+axis)%360],b=row[(2*i+2+axis)%360];
+    return a+(b-a)*(f-i);
+   };
+  }
+  const steps=root.userData.steps;
+  let foot=null;
+  if(Array.isArray(steps)&&steps.length===640&&steps.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)){
+   foot=(time,i)=>{
+    const f=((time*1.55%16+16)%16)*20;
+    const a=Math.floor(f)%320,b=(a+1)%320;
+    return {x:(i?1:-1)*(.219-.108*steps[2*a+i]-.108*(f-Math.floor(f))*(steps[2*b+i]-steps[2*a+i])),
+     lift:.108*(steps[2*a+i]+(f-Math.floor(f))*(steps[2*b+i]-steps[2*a+i]))};
+   };
+  }
+  // Sample the actual glove, toe, hip and head tracks in model metres.
+  // Keep particle emission deterministic after a seek, including t < 0.
+  function track(path,count,width){
+   const period=animations[0]?.duration;
+   if(!(period>0&&Array.isArray(path)&&path.length===count&&
+     path.every(row=>Array.isArray(row)&&row.length===width&&row.every(n=>Number.isFinite(n)&&Math.abs(n)<3))))return null;
+   return (time,index)=>{
+    const f=((time%period+period)%period)*count/period;
+    const i=Math.floor(f),a=path[i%count],b=path[(i+1)%count];
+    const at=k=>a[k]+(b[k]-a[k])*(f-i);
+    return {x:at(index*2),y:at(index*2+1)};
+   };
+  }
+  const ballet=track(root.userData.ballet,576,10);
+  const controls=track(root.userData.controls,384,4);
+  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot,ballet,controls};
+ }catch(error){disposeModel3D();throw error;}
+}

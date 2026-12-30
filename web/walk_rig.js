@@ -1,3 +1,4 @@
+import {walkLeg,walkSleeve} from './expansion_scenes.js';
 import {WALK_RIG,WALK_RIG_ASSETS} from './walk-rig-data.js';
 import {WALK_CAPTURE_GAITS} from './walk-gait-data.js';
 export {WALK_RIG_ASSETS};
@@ -12,7 +13,7 @@ const frac=v=>v-Math.floor(v);
 const gaitRows=[
  // stride, period, stance, lift, strike, push, swing skew, leg phase,
  // sway, bob, lean, rock, arm swing, arm delay, elbow bias, elbow swing
- [72,1.20,.620,8.8,.18,.24,-.10,.507,1.0,1.2,-.031,.013,.28,.10,.14,.13], // hero: steady, purposeful
+ [69,1.17,.620,7.7,.135,.165,-.10,.507,1.0,1.2,-.031,.013,.28,.10,.14,.13], // hero: steady, purposeful
  [56,.91,.590,8.9,.15,.22,.17,.489,.8,.9,-.045,.013,.25,.02,.22,.17], // brisk short steps
  [52.5,1.09,.648,6.4,.13,.15,-.22,.513,1.1,.6,-.012,.011,.15,.19,.09,.09], // gentle, relaxed
  [68,1.02,.601,9.3,.17,.25,.06,.496,1.2,1.2,-.033,.018,.34,.04,.15,.16], // longer swinging steps
@@ -23,7 +24,7 @@ const gaitRows=[
 ];
 const gaitKeys=['stride','period','stance','lift','strike','push','skew','legPhase','sway','bob','lean','rock','armSwing','armDelay','elbowBias','elbowSwing'];
 const captureByKind=[0,2,1,0,1,3,2,1];
-const baseGaits=gaitRows.map((row,kind)=>({...Object.fromEntries(gaitKeys.map((key,i)=>[key,row[i]])),capture:captureByKind[kind]}));
+const baseGaits=gaitRows.map((row,kind)=>({...Object.fromEntries(gaitKeys.map((key,i)=>[key,row[i]])),stride:row[0]*.836,stance:row[2]-.043,capture:captureByKind[kind]}));
 // Twelve crowd lanes include several repeated art identities. Give every
 // instance a separate stable, deterministic gait; never sample random per frame.
 const laneVariation=[
@@ -55,6 +56,12 @@ function periodic(track,p){
  const n=track.length,x=frac(p)*n,i=Math.floor(x),u=x-i,a=track[(i+n-1)%n],b=track[i],c=track[(i+1)%n],d=track[(i+2)%n];
  return b.map((v,j)=>cubic(a[j],v,c[j],d[j],u));
 }
+// Zero-phase low pass on the cyclic capture only. Do not filter a planted
+// foot or its ground transform, which must travel at exactly the lane speed.
+const filteredTracks=WALK_CAPTURE_GAITS.map(({track})=>track.map((row,i)=>row.map((v,k)=>{
+ const at=j=>track[(i+j+track.length)%track.length][k];
+ return (at(-2)+4*at(-1)+6*v+4*at(1)+at(2))/16;
+})));
 function swingSample(track,q){
  const x=clamp(q)*(track.length-1),i=Math.min(track.length-2,Math.floor(x)),u=x-i,a=track[Math.max(0,i-1)],b=track[i],c=track[i+1],d=track[Math.min(track.length-1,i+2)];
  return b.map((v,j)=>clamp(cubic(a[j],v,c[j],d[j],u),0,1));
@@ -82,12 +89,17 @@ export function walkRigFoot(phase,g,sole,guide,variation=0,side=0,rolling=null){
  // acceleration through swing, without jumps at the planted transitions.
  const envelope=Math.sin(Math.PI*u)**2;
  const measured=(v*u+g.stride*sample[0])/(g.stride+v);
- const ease=smooth(u)+.75*envelope*(measured-smooth(u));
+ // Minimum-jerk swing preserves stance velocity at both contacts.
+ const ease=smooth(u)+.08*envelope*(measured-smooth(u));
  const x=stance?g.stride*(q-.5):g.stride/2+v*q-(g.stride+v)*ease;
- const lift=stance?0:g.lift*(1+variation*.045)*(.68*sample[1]+.32*Math.sin(Math.PI*u))*smooth(u/.09)*smooth((1-u)/.10);
+ // Leave flexion for the softer pelvic drop at toe-off.
+ const lift=stance?0:g.lift*.91*(1+variation*.045)*(.12*sample[1]*Math.sin(Math.PI*u)+.88*Math.sin(Math.PI*u)**2);
  // Heel rocker, flat weight-bearing, then forefoot rocker starting at
- // terminal stance (rather than waiting until the very last frame).
- const angle=stance?g.strike*(1-smooth(q/.19))-g.push*smooth((q-.54)/.46):u<.58?mix(-g.push,.012,smooth(u/.58)):mix(.012,g.strike,smooth((u-.58)/.42));
+ // terminal stance. Peak plantar flexion follows toe-off so the ankle
+ // continues the push instead of reversing on the release frame.
+ const rise=g.stance*.62,peak=g.stance+.052,flat=g.stance+(1-g.stance)*.62;
+ const angle=g.strike*(1-smooth(p/.15))-g.push*smooth((p-rise)/(peak-rise))
+  +g.push*smooth((p-peak)/(flat-peak))+g.strike*smooth((p-flat)/(1-flat));
  const ca=Math.cos(angle),sa=Math.sin(angle);let bottom=-Infinity;for(const [sx,sy] of sole)bottom=Math.max(bottom,sx*sa+sy*ca);
  const centerX=guide.center*ca-guide.bottom*sa;
  return {phase:p,stance,lift,angle,x,ankle:[x+(rolling?rolling.offset(angle):guide.center-centerX),-lift-bottom],bottom};
@@ -146,15 +158,17 @@ function headRig(d,map,angle){
   frontBase:map.at(...fit.frontBase),midBase:map.at(67,59),napeBase:map.at(...fit.napeBase)}:null;
  return {matrix,top,bottom,triangles,pivot:[base[0],base[1]+sink],angle,collar,neckLine:fit?line:null,contour};
 }
-export function walkRigPose(kind,t,slot=-1){
- const d=WALK_RIG[kind],g=walkRigGait(kind,slot);if(!d||!g||!Number.isFinite(t))return null;
- const p=frac(walkRigClock(kind,t,slot)/g.period),variation=Math.sin(t*.83+g.seed);
- const ref=WALK_CAPTURE_GAITS[g.capture],phase=capturePhase(p,g),v=periodic(ref.track,phase);
+// Precompute the lowest feasible pelvis trajectory from both leg chains.
+// Anticipate weight transfer on either side of heel contact. This is a
+// periodic filter, so seeking directly to a frame gives the same pose.
+const pelvisCycles=new WeakMap();
+function support(kind,d,g,p,t){
+ const phase=capturePhase(p,g),v=periodic(filteredTracks[g.capture],phase);
  const [L,M]=d.legs[0].lengths,len=L+M;
  // Actual forward acceleration relative to mean travel and a small
  // projected component of the measured lateral weight shift.
  const pelvisX=clamp(v[16]*len*.45,-2.0,2.0)+v[14]*g.sway*13*.25;
- const feet=d.legs.map((l,i)=>walkRigFoot(p+i*g.legPhase,g,l.sole,soleGuides[kind][i],Math.sin(t*.83+g.seed+i*1.8),i,rollingSoles[kind][i]));
+ const feet=d.legs.map((l,i)=>walkRigFoot(p+i*g.legPhase,g,l.sole,soleGuides[kind][i],t===null?0:Math.sin(t*.83+g.seed+i*1.8),i,rollingSoles[kind][i]));
  // Front/rear capture supplies pelvic drop, and side view supplies the
  // alternating forward hip position. Both leg roots remain on one pelvis.
  const hipF=v[1]*len*.80,hipD=v[2]*len*.57;
@@ -165,10 +179,48 @@ export function walkRigPose(kind,t,slot=-1){
   const [a,b]=d.legs[i].lengths,reach=(a+b)*.998,dx=f.ankle[0]-hipX[i];
   return f.ankle[1]-Math.sqrt(Math.max(1,reach*reach-dx*dx))-hipDrop[i];
  });
- // Smooth envelope avoids a sharp pelvis reversal when weight changes
- // feet; measured COM height drives the body wherever anatomically feasible.
- const maxSoft=(a,b)=>.5*(a+b+Math.hypot(a-b,1.1));
- const pelvisY=maxSoft(maxSoft(desired,bounds[0]),bounds[1]);
+ return {phase,v,len,pelvisX,feet,hipX,hipDrop,desired,limit:Math.max(...bounds)};
+}
+function pelvisCycle(kind,d,g){
+ if(pelvisCycles.has(g))return pelvisCycles.get(g);
+ const n=96;
+ const samples=Array.from({length:n},(_,i)=>support(kind,d,g,i/n,null));
+ const raw=samples.map(({limit,desired})=>{
+  return Math.max(limit,desired);
+ });
+ // Dilate the reach constraints before filtering so a support knee
+ // never has to flip or stretch to meet the ground.
+ const envelope=raw.map((v,i)=>{
+  for(let j=-14;j<=14;j++)v=Math.max(v,raw[(i+j+n)%n]-.012*j*j);
+  return v;
+ });
+ const curve=envelope.map((_,i)=>{
+  let sum=0,total=0;
+  for(let j=-14;j<=14;j++){
+   const w=Math.exp(-j*j/40);
+   sum+=w*envelope[(i+j+n)%n];total+=w;
+  }
+  return [sum/total+.61];
+ });
+ // Keep a constant knee reserve for this entire stride. Limit it from
+ // the most flexed stance and swing of either leg to avoid adding a bob at contact.
+ let reserve=.48;
+ for(const [j,{feet,hipX,hipDrop}] of samples.entries())for(const [i,foot] of feet.entries()){
+  const [a,b]=d.legs[i].lengths,[x,y]=foot.ankle;
+  const minReach2=a*a+b*b+2*a*b*Math.cos((foot.stance?35:57.5)*Math.PI/180);
+  const clearance=y-hipDrop[i]-Math.sqrt(Math.max(0,minReach2-(x-hipX[i])**2));
+  reserve=Math.min(reserve,clearance-curve[j][0]-(foot.stance?.12:g.lift*.05));
+ }
+ for(const row of curve)row[0]+=Math.max(0,reserve);
+ pelvisCycles.set(g,curve);
+ return curve;
+}
+export function walkRigPose(kind,t,slot=-1){
+ const d=WALK_RIG[kind],g=walkRigGait(kind,slot);if(!d||!g||!Number.isFinite(t))return null;
+ const p=frac(walkRigClock(kind,t,slot)/g.period),variation=Math.sin(t*.83+g.seed);
+ const {phase,v,len,pelvisX,feet,hipX,hipDrop,limit}=support(kind,d,g,p,t);
+ const target=periodic(pelvisCycle(kind,d,g),p)[0];
+ const pelvisY=.5*(target+limit+Math.hypot(target-limit,.38));
  const legs=feet.map((f,i)=>{
   const hip=[hipX[i],pelvisY+hipDrop[i]],ankle=f.ankle,[a,b]=d.legs[i].lengths,knee=kneeAt(hip,ankle,a,b);
   return {...f,hip,knee,ankle,lengths:[a,b]};
@@ -185,15 +237,18 @@ export function walkRigPose(kind,t,slot=-1){
    .018*Math.sin(t*(.43+kind*.023)+g.seed)+.009*Math.sin(t*.19+g.seed*1.7);
  const pelvis=[pelvisX,pelvisY],headRise=clamp(v[7]*len*.6,-.55,.55);
  const map=bodyMap(d,pelvis,torsoAngle,headStabilizer,headRise,v[15]*len*.12),head=headRig(d,map,headAngle);
- const av=periodic(ref.track,phase-g.armDelay/TAU);
+ // Let wrist and elbow settle in sequence as the upper arm reverses.
+ // Sample absolute capture time so a seek has no warm-up frame.
+ const track=filteredTracks[g.capture],armTime=phase-g.armDelay/TAU;
+ const av=periodic(track,armTime),distal=periodic(track,armTime-.032/g.period);
  const arms=[0,1].map(i=>{
   const side=i?-1:1;
   const shoulder=map.at(d.shoulder[0]+(i?1.9:-1.5)+side*v[3]*len*.65,d.shoulder[1]+(i?.7:0)+side*v[4]*len*.48);
   // Measured individual arm acceleration and elbow flexion, independently
   // retargeted to the drawing's exact bone lengths, with relaxed wrist.
   const upper=.012+g.armSwing*(1+.025*variation)*av[8+i]+(i?-.014:.014);
-  const flex=clamp(g.elbowBias+g.elbowSwing*.55+(g.elbowSwing+.045)*av[10+i],.035,.62);
-  const fore=upper+flex,wristAngle=fore+clamp(av[12+i]*.075,-.055,.055);
+  const flex=clamp(g.elbowBias+g.elbowSwing*.55+(g.elbowSwing+.045)*distal[10+i],.035,.62);
+  const fore=upper+flex,wristAngle=fore+clamp(distal[12+i]*.075+.28*(distal[8+i]-av[8+i]),-.09,.09);
   const elbow=pointAt(shoulder,d.armLengths[0],upper),wrist=pointAt(elbow,d.armLengths[1],fore);
   return {shoulder,elbow,wrist,upper,fore,wristAngle,lengths:d.armLengths};
  });
@@ -252,7 +307,6 @@ function part(c,im,d,name,x,y,angle=0){
   else c.drawImage(cache?.atlas??im,sx,sy,w,h,-px,-py,w/sc,h/sc);
  }finally{c.restore();}
 }
-function bone(c,im,d,name,a,b){part(c,im,d,name,a[0],a[1],Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2);}
 function legOutline(c,a,dimensions){
  const [w0,w1,w2]=dimensions.widths,A=a.hip,B=a.knee,C=a.ankle;
  const norm=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);return [dy/L,-dx/L];};
@@ -325,16 +379,14 @@ function drawBody(c,im,d,pose){
 }
 export function drawWalkRig(c,im,kind,t,faceTime=t,offset=0,face=null,pose=null,paintFace=null){
  const d=WALK_RIG[kind],p=pose??walkRigPose(kind,t);if(!d||!im||!p||p.legs.some(l=>!l.knee))return false;
- const arm=i=>{
-  const a=p.arms[i];bone(c,im,d,'upperArm',a.shoulder,a.elbow);bone(c,im,d,'forearm',a.elbow,a.wrist);part(c,im,d,'hand',...a.wrist,a.wristAngle);
- };
+ const arm=i=>walkSleeve(c,im,d,p.arms[i],i===1);
  // Far arm and both legs behind the coat. Identity/depth order never flips
  // when a foot passes the other foot, so no hidden new limb can pop in.
  arm(1);
  for(const i of [1,0]){
   const a=p.legs[i],dim=d.legs[i];
   c.save();try{legOutline(c,a,dim);c.fillStyle='rgb('+dim.base.join(',')+')';c.fill();c.clip();
-   bone(c,im,d,'thigh'+i,a.hip,a.knee);bone(c,im,d,'shin'+i,a.knee,a.ankle);
+   walkLeg(c,im,d,a,i);
   }finally{c.restore();}
   part(c,im,d,'shoe'+i,...a.ankle,a.angle);
  }

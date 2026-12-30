@@ -116,6 +116,31 @@ try{
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
+   // Inspect the actual source-to-canvas transform while the head turns.
+   // Probe only the slice containing the tip, not the transparent image border.
+   if(e.scene==='moonWolf'||e.scene==='iceDragon'){
+    const hero=media[e.id+'-hero.webp'],draw=g.drawImage;
+    const markers=e.scene==='moonWolf'?[[420,4],[579,197]]:[[110,9],[278,4],[525,166]];
+    let seen=0;
+    g.drawImage=function(image,...args){
+     if(image===hero&&args.length===8){
+      const [sx,sy,sw,sh,x,y,dw,dh]=args,m=this.getTransform();
+      for(const [px,py] of markers){
+       const v=py/400*hero.height;
+       if(v<sy||v>=sy+sh)continue;
+       const dx=x+(px/600*hero.width-sx)*dw/sw,dy=y+(v-sy)*dh/sh;
+       const xx=m.a*dx+m.c*dy+m.e,yy=m.b*dx+m.d*dy+m.f;
+       assert(xx>0&&xx<w&&yy>0&&yy<h,e.id+' clipped feature '+px+','+py+' at '+w+'x'+h+' '+xx+','+yy);
+       seen++;
+      }
+     }
+     return draw.call(this,image,...args);
+    };
+    try{
+     for(const time of [0,2.1,5.4,8.9,12.6,15.9,21.1])frame(quiet,time);
+     assert(seen>=markers.length*7);
+    }finally{g.drawImage=draw;}
+   }
    if(e.scene==='moonWolf'||e.scene==='iceDragon'){
     for(const part of (e.scene==='moonWolf'?['hero','detail','frost-art','forest']:['hero','detail','detail2','detail3','detail4','crystal-art'])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
@@ -185,11 +210,12 @@ try{
     assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='smokeCircle'){
-    const smokeOnly={...media};
-    delete smokeOnly[e.id+'-jets.webp'];
-    const streams=['bass','mid','high'].map(key=>frame({...quiet,[key]:1},1.2,smokeOnly));
-    assert.equal(new Set(streams.map(digest)).size,3,'Smoke channels must differ');
-    for(const stream of streams)assert(delta(stream,frame(quiet,1.2,smokeOnly))>.02,'Smoke channel inactive');
+    // A silent input must still emit and move clouds. Test the frequency
+    // response on the jets separately from the independent smoke system.
+    const withoutSmoke={...media};delete withoutSmoke[e.id+'-fx.webp'];
+    assert(delta(a,frame(quiet,1.2,withoutSmoke))>1,'No autonomous plume');
+    const noJets={...media};delete noJets[e.id+'-jets.webp'];
+    assert(delta(b,frame(loud,1.2,noJets))>.001,'Spectrum plume tips missing');
    }
    // Abrupt motion check at actual 60 Hz timestamps, without musical transients.
    let prev=frame(quiet,1),max=0;for(let j=1;j<=12;j++){const k=frame(quiet,1+j/60);max=Math.max(max,delta(prev,k));prev=k;}

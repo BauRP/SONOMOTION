@@ -8,7 +8,8 @@ const manifest={
  'alien-chamber-room.webp':[1576,355,'ae9c581b905457b7b22dd956f27395d270fe2e0b2c0b1a3f9f344930b1afbab1'],
  'alien-chamber-shell.webp':[361,547,'56354a3d6db218bf7fe4c650613961968a30ec19b0e9191fd9c60776a7885cdf'],
  'alien-chamber-steam-left.webp':[262,547,'14e468310bfba151aa71b2f0c5c339cf8511db3dba2660f086257699077dca2b'],
- 'alien-chamber-steam-right.webp':[265,547,'5798a1a0cc1574ac88433c504f4c518193c4235f0a9e7a3bc7211a5347d09b7e']
+ 'alien-chamber-steam-right.webp':[265,547,'5798a1a0cc1574ac88433c504f4c518193c4235f0a9e7a3bc7211a5347d09b7e'],
+ 'pod-dream.webp':[1225,1284,'6bf0bea8c98a863040a985cc63273e77bdd6280150067919dc7f7b277152d0c0']
 };
 export async function loadAlienChamberAssets(base,preset){
  assert.equal(preset?.id,'41-alien-chamber');assert.deepEqual(preset.assets,Object.keys(manifest));

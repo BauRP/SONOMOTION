@@ -17,6 +17,6 @@ function registerBeamFonts(){
 export async function loadBeamTitleAssets(base,preset){
  registerBeamFonts();
  assert.equal(preset?.id,'45-beam-title');assert.deepEqual(preset.texts.map(f=>f.id),['artist','title']);
- const expected=["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png"];assert.deepEqual(preset.assets,expected);
- return Object.fromEntries(await Promise.all(expected.map(async name=>{const r=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision));assert(r.ok,name);const im=await loadImage(Buffer.from(await r.arrayBuffer()));const size={'beam-title-floor.png':[512,256],'beam-title-metal.png':[256,128],'beam-title-rays.png':[384,288],'beam-title-spectrum.png':[64,32]}[name];assert.deepEqual([im.width,im.height],size,name);return [name,im];})));
+ const expected=["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png","beam-stage.webp"];assert.deepEqual(preset.assets,expected);
+ return Object.fromEntries(await Promise.all(expected.map(async name=>{const r=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision));assert(r.ok,name);const im=await loadImage(Buffer.from(await r.arrayBuffer()));const size={'beam-title-floor.png':[512,256],'beam-title-metal.png':[256,128],'beam-title-rays.png':[384,288],'beam-title-spectrum.png':[64,32],'beam-stage.webp':[1672,941]}[name];assert.deepEqual([im.width,im.height],size,name);return [name,im];})));
 }
