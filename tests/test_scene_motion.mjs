@@ -45,14 +45,14 @@ import {NEW_SCENES} from '../web/new_scenes.js';
 
 const quiet=emptySignal(),hit={...emptySignal(),bass:1,beat:1,energy:1,mid:1,high:1,bands:new Float32Array(64).fill(1)};
 const subjects={
- 41:['face','body','arm','thigh','hand','hair','wrist','shin'],49:['hero'],50:['hero'],51:['hero','rocks','fragment','debris'],
+ 41:['dream'],49:['hero'],50:['hero'],51:['hero','rocks','fragment','debris'],
  54:['hero'],55:['hero','cloak'],56:['hero','hair'],61:['hero','stem'],63:['figure','sleeve'],
  66:['shards','vapour'],67:['walker'],68:['face','atlas','eyes'],69:['figure','sleeve'],70:['fx'],72:['keys'],73:['neck','tail'],
  74:['stone','atlas'],77:['rig','skirt']
 };
 const dir=new URL('../web/',import.meta.url);
 for(const [number,watch] of Object.entries(subjects)){
- const preset=number==='41'?{scene:'alienChamber',id:'41-alien-chamber',assets:readdirSync(dir).filter(n=>n.startsWith('alien-chamber-')||n.startsWith('pod-'))}:NEW_SCENES.find(e=>e.id.startsWith(number+'-'));
+ const preset=number==='41'?{scene:'alienChamber',id:'41-alien-chamber',assets:readdirSync(dir).filter(n=>n.startsWith('alien-chamber-')||n==='pod-dream.webp')}:NEW_SCENES.find(e=>e.id.startsWith(number+'-'));
  const images={},names=new Map();
  for(const name of preset.assets){
   const art=await loadImage(fileURLToPath(new URL(name,dir)));
@@ -90,7 +90,7 @@ for(const [number,watch] of Object.entries(subjects)){
   const actorFrame=signal=>{
    const g=new Canvas(320,180).getContext('2d'),draw=g.drawImage.bind(g),out=[];
    g.drawImage=(im,...args)=>{
-    if(im instanceof Canvas&&args.length===4&&args[0]<0&&args[1]<0)
+    if(im instanceof Canvas&&args.length===4&&((args[0]<0&&args[1]<0)||(number==="41"&&im.width===1225)))
      out.push(Buffer.from(im.getContext('2d').getImageData(0,0,im.width,im.height).data));
     return draw(im,...args);
    };
@@ -465,8 +465,8 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  for(let n=0;n<1800;n++){
   const feet=[-1,1].map(side=>stepPose(n/60,side));
   for(const {hip,knee,heel} of feet){
-   assert(Math.abs(gap(hip,knee)-.586)<1e-7);
-   assert(Math.abs(gap(knee,heel)-.586)<1e-7);
+   assert(Math.abs(gap(hip,knee)-.548)<1e-7);
+   assert(Math.abs(gap(knee,heel)-.497)<1e-7);
   }
   assert(feet.some(f=>f.heel[1]===-.123));
  }
@@ -784,4 +784,35 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   }
  }
  console.log('Preview40 beat decay at 30 and 60 fps PASS');
+}
+
+// Preview42, screenshots 45, 47 and 48. Check motion between keyframes.
+{
+ const {mixerFingers}=await import('../web/engine.js');
+ const {balletArm,balletPose,podActor}=await import('../web/expansion_scenes.js');
+ for(const side of [-1,1]){
+  const spread=[0,0,0,0];
+  let previous;
+  for(let n=0;n<=3600;n++){
+   const t=n/60,p=balletArm(balletPose(t),side);
+   assert(side*(p.a-p.b)>.07&&side*(p.a-p.b)<.95,'inverted elbow at '+t);
+   const fingers=mixerFingers(t,side,0);
+   for(const [i,f] of fingers.entries()){
+    assert(f.base>=0&&f.base+f.tip<Math.PI/2);
+    if(previous)spread[i]+=Math.abs(f.tip-previous[i].tip);
+   }
+   previous=fingers;
+  }
+  assert(spread.every(d=>d>1));
+ }
+ const media={'pod-dream.webp':await loadImage(fileURLToPath(new URL('pod-dream.webp',dir)))};
+ const snapshot=t=>{
+  const g=new Canvas(400,500).getContext('2d');
+  podActor(g,media,{x:0,y:0,w:400,h:500},t);
+  return [g.getImageData(0,0,400,186),g.getImageData(0,192,400,308)].map(x=>Buffer.from(x.data));
+ };
+ const [hair,body]=snapshot(0),[nextHair,nextBody]=snapshot(1.25);
+ assert(!hair.equals(nextHair),'tips frozen');
+ assert(body.equals(nextBody),'motion leaked into knees or hands');
+ console.log('Mirrored elbow limits, glove flexion, hair-only motion PASS');
 }

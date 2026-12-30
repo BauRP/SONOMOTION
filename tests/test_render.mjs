@@ -724,7 +724,7 @@ try {
        render(ctx,p,m,loud,sampleTime,w,h,partial);
        if(key==='alien-chamber-person.webp'){
         assert(b.equals(captureFrame(ctx)),'Old figure still visible behind the new actor');
-        delete partial['pod-face.webp'];
+        delete partial['pod-dream.webp'];
         render(ctx,p,m,loud,sampleTime,w,h,partial);
         const empty=captureFrame(ctx);
         partial[key]=alienMedia[key];

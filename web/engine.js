@@ -16241,7 +16241,7 @@ function alienChamber(c,w,h,s,t,m,images={}){
  const pool=c.createRadialGradient(center,b.y+b.h*.63,0,center,b.y+b.h*.63,b.h*.54);
  pool.addColorStop(0,'#ffeac1ba');pool.addColorStop(.56,'#eab56452');pool.addColorStop(1,'#efcc8b00');
  c.fillStyle=pool;c.fillRect(b.x,b.y,b.w,b.h);
- if(['face','hair','body','arm','wrist','hand','thigh','shin'].every(k=>images['pod-'+k+'.webp']))podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
+ if(images['pod-dream.webp']||['face','hair','body','arm','wrist','hand','thigh','shin'].every(k=>images['pod-'+k+'.webp']))podActor(c,images,b,t,s.adaptiveTier);else alienChamberPerson(c,art('person'),b,t);
  c.fillStyle=alienChamberGradient(c,0,b.y,0,b.y+b.h,[[0,'#fff2be40'],[.51,'#efcd8a13'],[1,'#ffdd9866']]);c.fillRect(b.x,b.y,b.w,b.h);
  // Front liquid is translucent; moving caustics and soft ripples pass over the figure without replacing it.
  if(fluid){c.save();c.globalCompositeOperation='screen';c.globalAlpha=.11+.025*clamp(s.mid||0);c.drawImage(fluid,b.x-b.w*.025,b.y-b.h*.025+Math.sin(t*.51+.8)*b.h*.017,b.w*1.05,b.h*1.05);c.restore();}
@@ -17852,6 +17852,34 @@ function mixerPortrait(c,art,t,glance,down){
  }
  c.restore();
 }
+// Local joint angles (radians). The index and middle fingers take turns
+// contacting the deck. The other fingers follow with a delayed curl.
+export function mixerFingers(t,side,release){
+ const phase=TAU*(t*1.47+.17*side);
+ return [0,1,2,3].map(i=>{
+  const tap=(.5+.5*Math.cos(phase+(3-i)*2.87))**2;
+  const curl=lerpFinger([.72,.57,.50,.46][i]*(1-tap*[.23,.44,1,1][i]),.12+.08*Math.cos(phase*.4+i),release);
+  return {base:curl,tip:curl*.84,press:tap*(1-release)};
+ });
+}
+function lerpFinger(a,b,f){return a+(b-a)*f;}
+function mixerGlove(c,art,t,side,release){
+ const pose=mixerFingers(t,side,release);
+ // Mirror the photographed glove so the thumb points inwards.
+ c.save();c.scale(-1,1);c.translate(-36,-29);c.scale(72/300,96/300);
+ const tile=(x,y,w,h)=>c.drawImage(art,960+x*1.6,480+y*1.6,w*1.6,h*1.6,x,y,w,h);
+ tile(0,0,300,176);tile(210,175,90,50);
+ const cuts=[0,49,97,153,210];
+ for(let i=0;i<4;i++){
+  const {base,tip}=pose[i],x=cuts[i],w=cuts[i+1]-x,mid=x+w/2;
+  c.save();c.translate(mid,174);c.rotate((1.5-i)*base*.106);
+  c.scale(1,Math.cos(base));c.translate(-mid,-174);
+  tile(x,174,w,63);
+  c.translate(0,235);c.scale(1,Math.cos(base+tip)/Math.cos(base));c.translate(0,-235);
+  tile(x,235,w,65);c.restore();
+ }
+ c.restore();
+}
 function filmDj(c,w,h,t,s,art){
  const l=chromeDjLayout(w,h),{scale,cx,floor,u}=l,pose=chromeDjPose(t,s);
  const horizon=.504*h;
@@ -17904,16 +17932,6 @@ function filmDj(c,w,h,t,s,art){
   c.globalAlpha=1;
  }
  c.restore();
- // Independent sleeve artwork for the square cover, clear of the mixer.
- const coverSize=Math.min(w*.156,h*.25);
- if(w>h*1.12){
-  c.save();c.translate(.09*w,h*.571);
-  c.beginPath();c.rect(0,0,coverSize,coverSize);c.clip();
-  rect(c,0,0,coverSize,coverSize,'#cb6a95');
-  filmPart(c,art,1,0,coverSize*.45,coverSize,coverSize*1.12);
-  filmPart(c,art,0,coverSize*.21,-coverSize*.09,coverSize*.56,coverSize*.72);
-  rect(c,0,0,coverSize,coverSize,'#294b8138');c.restore();
- }
  const rig=mixerRig(t,pose),widthScale=Math.min(1.025*scale,w/1046);
  const {turn,angle,lean,depth,shoulder,top,upper}=rig;
  chromeDjHandLight(c,l,pose,s,t,side=>{
@@ -17928,16 +17946,19 @@ function filmDj(c,w,h,t,s,art){
   for(const side of [-1,1]){
    const a=side<0?rig.left:rig.right;c.save();c.translate(shoulder*side,top);c.scale(side,1);
    c.rotate(-side*a.upper);
-   mixerSleeve(c,art,110,upper,a.length,-side*a.lower);
-   c.rotate(-side*a.hand);filmPart(c,art,5,-27,-18,54,85);
+   mixerSleeve(c,art,101,upper,a.length,-side*a.lower);
+   c.rotate(-side*a.hand);mixerGlove(c,art,t,side,a.release);
    c.restore();
   }
  }
+ // Lay the shoulder seam over the sleeve cap. The arm from elbow to
+ // wrist is composited again in front of the lower jacket and controls.
+ c.save();body();arms();c.restore();
  c.save();body();
  // Round the jacket yoke instead of exposing the square corners of the atlas.
  c.save();c.beginPath();c.moveTo(-159,570);c.lineTo(-138,280);
- c.quadraticCurveTo(-158,205,-107,197);c.lineTo(-51,155);c.lineTo(51,155);
- c.lineTo(107,197);c.quadraticCurveTo(158,205,138,280);c.lineTo(159,570);c.closePath();
+ c.bezierCurveTo(-116,249,-145,216,-99,194);c.lineTo(-51,155);c.lineTo(51,155);
+ c.lineTo(99,194);c.bezierCurveTo(145,216,116,249,138,280);c.lineTo(159,570);c.closePath();
  c.clip();filmPart(c,art,1,-159,155,318,415);c.restore();
  // Short specular creases converge on the loaded shoulder.
  for(const side of [-1,1]){
@@ -17976,7 +17997,7 @@ function filmDj(c,w,h,t,s,art){
   c.restore();
   nightDriveGlow(c,px,py,w*.155,h*.05,'70,133,255',.12+.39*s.bass);
  }
- c.save();body();arms();c.restore();
+ c.save();body();c.beginPath();c.rect(-600,306,1200,370);c.clip();arms();c.restore();
  for(let i=0;i<64;i++){
   const v=s.bands[i];rect(c,w*(.42+.0025*i),h*(.964-.03*v),w*.0017,h*.03*v,i>48?'#ff9145':'#85eaff');
  }

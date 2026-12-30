@@ -268,9 +268,9 @@ def build_presets(destination):
             manifest['assets'] = ['club-driver.jpg']
             manifest['status'] = 'original generated speaker surface with independently animated cones and stage lighting'
         layers = {
-            'alienChamber': 'pod-face pod-hair pod-body pod-hand pod-arm pod-wrist pod-thigh pod-shin',
+            'alienChamber': 'pod-dream',
             'santaBeat': 'santa-dance santa-sleeve',
-            'cyanCrowd': 'live-dj live-arm live-palm live-fist live-fans',
+            'cyanCrowd': 'live-dj live-arm live-fans live-gestures',
             'neonDance': 'dance-star dance-arm dance-leg',
             'beamTitle': 'beam-stage',
         }
