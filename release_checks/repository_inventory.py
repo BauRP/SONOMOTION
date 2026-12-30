@@ -1,3 +1,4 @@
+import zipfile
 import argparse, ast, hashlib, json, pathlib, re, struct, subprocess, xml.etree.ElementTree as ET, yaml
 from io import BytesIO
 from PIL import Image
@@ -9,6 +10,32 @@ def check_windows_component(part):
     if (not part or part[-1] in ' .' or any(ord(c)<32 or c in '<>:"\\|?*' for c in part)
             or WINDOWS_DEVICE.fullmatch(stem)):
         raise ValueError(f'Windows-incompatible path component: {part}')
+
+def check_preset(b,path):
+    with zipfile.ZipFile(BytesIO(b)) as z:
+        names=z.namelist()
+        if (len(names)>191 or len(set(names))!=len(names) or 'manifest.json' not in names
+                or sum(i.file_size for i in z.infolist())>128*1024*1024):
+            raise ValueError(f'Invalid preset archive: {path}')
+        m=json.loads(z.read('manifest.json').decode('utf-8'))
+        assets=m.get('assets')
+        if (m.get('id')!=path.stem or not isinstance(assets,list) or len(assets)!=len(names)-1
+                or set(assets)!=set(names)-{'manifest.json'}):
+            raise ValueError(f'Invalid preset manifest: {path}')
+        for asset in assets:
+            for part in asset.split('/'):
+                check_windows_component(part)
+            data=z.read(asset)
+            if asset.endswith('.glb'):
+                check_motion_glb(data,asset)
+            elif asset.endswith('.webp'):
+                with Image.open(BytesIO(data)) as image:
+                    if image.format!='WEBP':
+                        raise ValueError(f'Invalid preset image: {asset}')
+                    image.load()
+            else:
+                raise ValueError(f'Unsupported preset asset: {asset}')
+
 
 def check_motion_glb(b,name):
     # GLB 2.0: binary container, one JSON chunk and optional BIN chunk.
@@ -130,6 +157,9 @@ for name in files:
             for frame in range(getattr(img, 'n_frames', 1)):
                 img.seek(frame)
                 img.load()
+        kind='binary'
+    elif suffix=='.mvpreset' and p.parent==pathlib.Path('experimental'):
+        check_preset(b,p)
         kind='binary'
     elif suffix=='.glb' and name.startswith('research/animation/'):
         check_motion_glb(b,name)

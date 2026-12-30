@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 SCRIPT=Path(__file__).with_name('repository_inventory.py').resolve()
 
@@ -59,6 +60,19 @@ class InventoryTests(unittest.TestCase):
         payload+=b' '*(-len(payload)%4)
         body=struct.pack('<I4s',len(payload),b'JSON')+payload+struct.pack('<I4s',4,b'BIN\x00')+b'\x84\x00\x01\x02'
         return struct.pack('<4sII',b'glTF',2,12+len(body)+(0 if valid else 1))+body
+
+    def test_experimental_preset(self):
+        p=self.track('experimental/pilot.mvpreset')
+        def pack(data):
+            with zipfile.ZipFile(p,'w',zipfile.ZIP_DEFLATED) as z:
+                z.writestr('manifest.json',json.dumps(dict(id='pilot',assets=['actor.glb'])))
+                z.writestr('actor.glb',data)
+        pack(self.motion_glb(False))
+        self.rejected('Invalid motion GLB:')
+        pack(self.motion_glb())
+        result=self.inventory()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(self.output.read_text())[0]['kind'],'binary')
 
     def test_motion_glb_binary(self):
         p=self.track('references/human-animation/walk.glb')
