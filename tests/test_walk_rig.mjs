@@ -234,3 +234,24 @@ for(const [w,h] of [[960,540],[540,960],[540,540],[540,675]]){
  assert.deepEqual(a.toBufferSync('raw',{colorType:'rgba'}),b.toBufferSync('raw',{colorType:'rgba'}));
 }
 console.log('Walk rig: matching preview/export at four formats PASS');
+
+// Peak change of knee velocity on the eight source rigs, in rig px/frame².
+// Include both legs and full stance-to-swing transitions at the export rate.
+{
+ const changes=[];
+ for(let k=0;k<8;k++){
+  let a,b;
+  for(let frame=0;frame<600;frame++){
+   const pose=walkRigPose(k,frame/60);
+   if(a)for(const side of [0,1]){
+    const [p,q,r]=[a,b,pose].map(x=>x.legs[side].knee);
+    changes.push(Math.hypot(p[0]-2*q[0]+r[0],p[1]-2*q[1]+r[1]));
+   }
+   a=b;b=pose;
+  }
+ }
+ changes.sort((a,b)=>a-b);
+ const p99=changes[Math.floor(changes.length*.99)],peak=changes.at(-1);
+ assert(p99<1.05&&peak<1.75,'abrupt knee acceleration at 60 FPS');
+ console.log('Knee acceleration p99 / peak',p99,peak,'PASS');
+}

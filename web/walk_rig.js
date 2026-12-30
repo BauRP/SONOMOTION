@@ -97,7 +97,7 @@ export function walkRigFoot(phase,g,sole,guide,variation=0,side=0,rolling=null){
  // Heel rocker, flat weight-bearing, then forefoot rocker starting at
  // terminal stance. Peak plantar flexion follows toe-off so the ankle
  // continues the push instead of reversing on the release frame.
- const rise=g.stance*.62,peak=g.stance+.052,flat=g.stance+(1-g.stance)*.64;
+ const rise=g.stance*.62,peak=g.stance+.052,flat=g.stance+(1-g.stance)*.62;
  const angle=g.strike*(1-smooth(p/.15))-g.push*smooth((p-rise)/(peak-rise))
   +g.push*smooth((p-peak)/(flat-peak))+g.strike*smooth((p-flat)/(1-flat));
  const ca=Math.cos(angle),sa=Math.sin(angle);let bottom=-Infinity;for(const [sx,sy] of sole)bottom=Math.max(bottom,sx*sa+sy*ca);
@@ -184,8 +184,8 @@ function support(kind,d,g,p,t){
 function pelvisCycle(kind,d,g){
  if(pelvisCycles.has(g))return pelvisCycles.get(g);
  const n=96;
- const raw=Array.from({length:n},(_,i)=>{
-  const {limit,desired}=support(kind,d,g,i/n,null);
+ const samples=Array.from({length:n},(_,i)=>support(kind,d,g,i/n,null));
+ const raw=samples.map(({limit,desired})=>{
   return Math.max(limit,desired);
  });
  // Dilate the reach constraints before filtering so a support knee
@@ -202,6 +202,16 @@ function pelvisCycle(kind,d,g){
   }
   return [sum/total+.61];
  });
+ // Keep a constant knee reserve for this entire stride. Limit it from
+ // the most flexed stance and swing of either leg to avoid adding a bob at contact.
+ let reserve=.48;
+ for(const [j,{feet,hipX,hipDrop}] of samples.entries())for(const [i,foot] of feet.entries()){
+  const [a,b]=d.legs[i].lengths,[x,y]=foot.ankle;
+  const minReach2=a*a+b*b+2*a*b*Math.cos((foot.stance?35:57.5)*Math.PI/180);
+  const clearance=y-hipDrop[i]-Math.sqrt(Math.max(0,minReach2-(x-hipX[i])**2));
+  reserve=Math.min(reserve,clearance-curve[j][0]-(foot.stance?.12:g.lift*.05));
+ }
+ for(const row of curve)row[0]+=Math.max(0,reserve);
  pelvisCycles.set(g,curve);
  return curve;
 }

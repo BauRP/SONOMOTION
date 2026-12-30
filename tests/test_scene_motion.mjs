@@ -467,8 +467,8 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  for(let n=0;n<1800;n++){
   const feet=[-1,1].map(side=>stepPose(n/60,side));
   for(const {hip,knee,heel} of feet){
-   assert(Math.abs(gap(hip,knee)-.548)<1e-7);
-   assert(Math.abs(gap(knee,heel)-.497)<1e-7);
+   assert(Math.abs(gap(hip,knee)-.565)<1e-7);
+   assert(Math.abs(gap(knee,heel)-.480)<1e-7);
   }
   assert(feet.some(f=>f.heel[1]===-.123));
  }
@@ -719,7 +719,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    }finally{delete signal.choreographyTime;ctx.createRadialGradient=original;}
   }
   const full=frame(1.83,{}),low=playbackRenderOptions(false,false,2),small=frame(1.83,low);
-  if(['santaBeat','pigmentTide','smokeCircle','neonWanderer'].includes(scene))
+  if(['cyanCrowd','alienChamber','santaBeat','pigmentTide','smokeCircle','neonWanderer'].includes(scene))
    assert(!full.equals(small),scene+' reduced path inactive');
   assert(!small.equals(frame(3.37,low)),scene+' stalled during reduced playback');
   assert(small.equals(frame(1.83,low)),scene+' reduced seek mismatch');
@@ -972,4 +972,30 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   }
  }
  console.log('Neon Hex: full frame and caption clearance in four formats PASS');
+}
+
+{
+ const {submergedLock,hairSpans}=await import('../web/expansion_scenes.js');
+ let strips=0,merged=0;
+ for(let n=0;n<600;n++){
+  const path=submergedLock(n/60);
+  for(const scale of [.18,.35,.75,1.5]){
+   const spans=hairSpans(path,scale);
+   let at=0;
+   for(const [i,j] of spans){
+    assert.equal(i,at);
+    assert(j>i&&j<=i+6);
+    for(let k=i+1;k<j;k++){
+     const u=(k-i)/(j-i);
+     const error=path[k].slice(0,2).map((v,d)=>v-(1-u)*path[i][d]-u*path[j][d]);
+     assert(Math.hypot(...error)*scale<=.250001,'preview drift');
+    }
+    at=j;
+   }
+   assert.equal(at,path.length-1);
+   strips+=at;merged+=spans.length;
+  }
+ }
+ assert(merged<strips*.75);
+ console.log('Hair preview strips',strips,merged,'root, tip and quarter pixel tolerance PASS');
 }
