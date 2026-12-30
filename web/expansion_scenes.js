@@ -3059,7 +3059,7 @@ function projectVolumes(c,parts,scale,slot,stamp){
  // the nominal envelope, never clip the tips of fingers or the crown.
  // Crop the buffer for individual limbs. Quantise its dimensions, not
  // the actor or the projected joints. Camera-origin shifts are integral.
- const tight=slot==='walk'||slot==='mixer';
+ const tight=slot==='walk'||slot==='mixer'||slot==='gesture';
  let left=0,right=0;
  let [half,top,bottom]=tight?[0,0,0]:meshExtents[slot];
  for(const {mesh} of parts)for(const point of mesh){
@@ -3228,6 +3228,111 @@ function fanBack(c,fans,j,nod){
  c.drawImage(fans,sx+6,sy+420,428,18,-.486,.225,.972,.96);
  c.restore();
 }
+// Bind the raised arms in the actual audience atlas. Coordinates are local
+// to each photograph. The lower sleeve stays attached to the shoulder.
+// The paired gesture shares a beat and opens on opposite sides.
+const gestureCells=[-1,3,-1,1,-1,2,-1,0,-1,1,-1,-1,3,-1,2,-1,0,-1,-1,1];
+const gestureCuts=[5,440,893,1331,1760];
+const gestureBones=[
+ [[364,356],[374,232],[364,94]],
+ [[353,356],[367,238],[377,161]],
+ [[375,356],[338,267],[252,152]],
+ [[356,356],[367,242],[370,170]]
+];
+const gestureSkins=new WeakMap();
+function gestureMask(g,cell,side,width,bottom=350){
+ // Follow the negative space between the forearm and hair. Use the
+ // same contour for the stationary shirt so no second elbow remains.
+ g.beginPath();
+ if(cell===2){
+  g.moveTo(side>0?width:0,0);
+  for(const [x,y] of [[225,0],[231,120],[220,165],[215,210],[185,250],[167,273],[145,306],[127,bottom]])
+   g.lineTo(y<250||side<0?x:445-x,y);
+  g.lineTo(side>0?width:0,bottom);
+ }else if(cell===0){
+  // The outer knuckles extend left of the hair line at the top.
+  g.moveTo(280,0);g.lineTo(314,183);g.lineTo(314,bottom);
+  g.lineTo(width,bottom);g.lineTo(width,0);
+ }else g.rect(cell===3?303:314,0,width,bottom);
+ g.closePath();g.fill();
+}
+function gestureSkin(c,art,cell,side){
+ let cache=gestureSkins.get(art);
+ if(!cache){cache=new Map();gestureSkins.set(art,cache);}
+ const key=cell*3+side;
+ if(cache.has(key))return cache.get(key);
+ const offset=gestureCuts[cell],width=gestureCuts[cell+1]-offset;
+ const height=side?364:887,surface=skinSurface(c,width,height),g=surface.getContext('2d');
+ g.drawImage(art,offset,0,width,height,0,0,width,height);
+ g.globalCompositeOperation='destination-out';g.fillStyle='#000';
+ if(!side){
+  gestureMask(g,cell,1,width);
+  if(cell===2)gestureMask(g,cell,-1,width);
+  cache.set(key,surface);return surface;
+ }
+ // Keep an overlap below the seam for subpixel coverage.
+
+ g.globalCompositeOperation='destination-in';
+ gestureMask(g,cell,side,width,height);
+ const tex=skinSource(c,surface);
+ cache.set(key,tex);return tex;
+}
+export function audienceGesture(i,side,t){
+ const cell=gestureCells[i];
+ if(cell<0||cell===undefined||side<0&&cell!==2)return null;
+ const {rate,phase}=patrons[i],p=rate*t+phase;
+ const [root,elbow,wrist]=gestureBones[cell].map(([x,y])=>new Vector3(side<0?445-x:x,y,0));
+ const paired=cell===2;
+ const open=paired?smooth(.08,.94,.5-.5*Math.cos(p*1.8)):0;
+ const reach=paired?.09*open:.045+.082*Math.sin(p*.68);
+ const bend=paired?.38*open-.035:.117+.145*Math.sin(p-.44);
+ const wave=paired?.08*open:.23*Math.sin(p*1.18-.95);
+ const orient=(angle,depth)=>new Quaternion().setFromAxisAngle(new Vector3(0,0,1),side*angle)
+  .multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),depth));
+ const upper=orient(reach,.12*Math.sin(.71*p)),lower=orient(bend,.19*Math.sin(.71*p-.48));
+ const palm=orient(bend+wave,.21*Math.sin(.71*p-.72));
+ const hinge=elbow.clone().sub(root).applyQuaternion(upper).add(root);
+ const cuff=wrist.clone().sub(elbow).applyQuaternion(lower).add(hinge);
+ return {root,elbow,wrist,upper,lower,palm,hinge,cuff};
+}
+function raisedSleeve(c,tex,pose,origin){
+ const {root,elbow,wrist,upper,lower,palm,hinge,cuff}=pose;
+ const part=acquireMesh(tex),v=new Vector3(),q=new Quaternion();
+ let n=0;
+ for(const [mid,r,y] of tex.profile){
+  const base=y>elbow.y?root:y>wrist.y?elbow:wrist;
+  const joint=y>elbow.y?root:y>wrist.y?hinge:cuff;
+  const rotation=y>elbow.y?upper:y>wrist.y?lower:palm;
+  const centre=new Vector3(mid,y,0).sub(base).applyQuaternion(rotation).add(joint);
+  // Blend ring orientations, preserving the cylindrical section at
+  // the hinge. Feather the last rows into the unmodified sleeve.
+  q.slerpQuaternions(upper,lower,1-smooth(elbow.y-25,elbow.y+25,y));
+  q.slerp(palm,1-smooth(wrist.y-16,wrist.y+16,y));
+  const weight=1-smooth(310,351,y);
+  for(const [sn,cs] of ringDirections){
+   const vertex=part.mesh[n++],x=mid+r*sn;
+   v.set(r*sn,0,r*.66*cs).applyQuaternion(q).add(centre);
+   vertex[0]=lerp(x,v.x,weight)-origin;vertex[1]=lerp(y,v.y,weight)-356;
+   vertex[2]=v.z;vertex[3]=x;vertex[4]=y;vertex[5]=.95+.05*cs;
+  }
+ }
+ return part;
+}
+export function gestureFan(c,art,i,t,tier){
+ const cell=gestureCells[i],sx=gestureCuts[cell],sw=gestureCuts[cell+1]-sx;
+ const h=1.85+.075*seed(i+86),s=h/887;
+ c.translate(-sw*s/2,-1.39);c.scale(s,s);
+ // One intact lower body and head. Render only the moving arm regions
+ // into a compact depth buffer around the shoulder pivot.
+ c.drawImage(gestureSkin(c,art,cell,0),0,0);
+ const origin=cell===2?222:356,parts=[];
+ for(const side of cell===2?[-1,1]:[1]){
+  parts.push(raisedSleeve(c,gestureSkin(c,art,cell,side),audienceGesture(i,side,t),origin));
+ }
+ c.translate(origin,356);
+ const m=c.getTransform();
+ drawVolumes(c,parts,clamp(Math.hypot(m.a,m.b),.19,tier===2?.32:.85),'gesture');
+}
 export function liveAudience(c,images,t,tier=0){
  danceActor(c,images,t,539,349,220,'live',tier);
  c.fillStyle='#0e1115';c.fillRect(302,319,474,98);
@@ -3254,12 +3359,9 @@ export function liveAudience(c,images,t,tier=0){
   // Keep each photographed shoulder, upper arm and hand on one
   // silhouette. Stagger full gestures with resting audience members.
   const gestures=images['live-gestures.webp'];
-  if(gestures&&[1,3,5,7,9,12,14,16,19].includes(i)){
-   const cell=[0,3,0,1,0,2,0,0,0,1,0,0,3,0,2,0,0,0,0,1][i];
-   const cuts=[5,440,893,1331,1760],sx=cuts[cell],sw=cuts[cell+1]-sx;
-   const h=1.85+.075*seed(i+86),w=h*sw/887;
+  if(gestures&&gestureCells[i]>=0){
    c.rotate(.54*head);if(i%3===1)c.scale(-1,1);
-   c.drawImage(gestures,sx,0,sw,887,-w/2,-1.39,w,h);
+   gestureFan(c,gestures,i,t,tier);
    c.restore();continue;
   }
   fanBack(c,fans,sprite,head);c.restore();

@@ -48,3 +48,39 @@ try{
  assert.equal(requests,1,'retrying a failed context per frame');
 }finally{configureMeshGPU(false);Canvas.prototype.getContext=original;}
 console.log('Texture replacement and unavailable WebGL fallback PASS');
+// Freeze crowd placement and verify the raised arms themselves. The
+// previous whole-person sway could pass an overall frame-difference test.
+{
+ const {gestureFan,audienceGesture}=await import('../web/expansion_scenes.js');
+ const art=await loadImage(fileURLToPath(new URL('../web/live-gestures.webp',import.meta.url)));
+ const image=(i,t)=>{
+  ctx.reset();ctx.save();ctx.translate(190,258);ctx.scale(180,180);
+  gestureFan(ctx,art,i,t,0);ctx.restore();
+  return Buffer.from(ctx.getImageData(0,0,380,360).data);
+ };
+ let actors=0,limbs=0;
+ for(let i=0;i<20;i++){
+  if(!audienceGesture(i,1,0))continue;
+  actors++;
+  const a=image(i,.12),b=image(i,1.37),row=380*4;
+  assert(a.equals(image(i,.12)),'seek changed the gesture');
+  assert(a.subarray(row*173).equals(b.subarray(row*173)),'motion leaked into shirt');
+  assert(!a.subarray(0,row*128).equals(b.subarray(0,row*128)),'static hands '+i);
+  for(const side of [-1,1]){
+   if(!audienceGesture(i,side,0))continue;
+   limbs++;
+   for(let j=0;j<480;j++){
+    const {root,elbow,wrist,hinge,cuff}=audienceGesture(i,side,j/60);
+    assert(Math.abs(root.distanceTo(elbow)-root.distanceTo(hinge))<1e-6);
+    assert(Math.abs(elbow.distanceTo(wrist)-hinge.distanceTo(cuff))<1e-6);
+   }
+  }
+ }
+ // When the fist sweeps wide, no knuckle should stay baked into
+ // the background. The entire top band must travel with the wrist.
+ const fist=Array.from({length:32},(_,k)=>image(7,k*.31).subarray(0,380*39*4));
+ for(let k=3;k<fist[0].length;k+=4)
+  assert(fist.some(frame=>frame[k]<48),'stationary fist fragment '+k);
+ assert.equal(actors,9);assert.equal(limbs,11);
+ console.log('Nine audience gestures, eleven bound arms, stable shirts and seeking PASS');
+}

@@ -759,7 +759,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    if(previous){
     const delta=row.map((v,i)=>v-previous[i]);
     if(velocity)for(let j=0;j<row.length;j++)
-     assert(Math.abs(delta[j]-velocity[j])<(j<2?.55:6.6),'30 fps impulse '+[kind,frame,j]);
+     assert(Math.abs(delta[j]-velocity[j])<(j<2?.55:5.2),'30 fps impulse '+[kind,frame,j]);
     velocity=delta;
    }
    previous=row;

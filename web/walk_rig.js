@@ -24,7 +24,7 @@ const gaitRows=[
 ];
 const gaitKeys=['stride','period','stance','lift','strike','push','skew','legPhase','sway','bob','lean','rock','armSwing','armDelay','elbowBias','elbowSwing'];
 const captureByKind=[0,2,1,0,1,3,2,1];
-const baseGaits=gaitRows.map((row,kind)=>({...Object.fromEntries(gaitKeys.map((key,i)=>[key,row[i]])),stride:row[0]*.89,stance:row[2]-.021,capture:captureByKind[kind]}));
+const baseGaits=gaitRows.map((row,kind)=>({...Object.fromEntries(gaitKeys.map((key,i)=>[key,row[i]])),stride:row[0]*.836,stance:row[2]-.043,capture:captureByKind[kind]}));
 // Twelve crowd lanes include several repeated art identities. Give every
 // instance a separate stable, deterministic gait; never sample random per frame.
 const laneVariation=[
@@ -58,7 +58,7 @@ function periodic(track,p){
 }
 // Zero-phase low pass on the cyclic capture only. Do not filter a planted
 // foot or its ground transform, which must travel at exactly the lane speed.
-const armTracks=WALK_CAPTURE_GAITS.map(({track})=>track.map((row,i)=>row.map((v,k)=>{
+const filteredTracks=WALK_CAPTURE_GAITS.map(({track})=>track.map((row,i)=>row.map((v,k)=>{
  const at=j=>track[(i+j+track.length)%track.length][k];
  return (at(-2)+4*at(-1)+6*v+4*at(1)+at(2))/16;
 })));
@@ -90,13 +90,16 @@ export function walkRigFoot(phase,g,sole,guide,variation=0,side=0,rolling=null){
  const envelope=Math.sin(Math.PI*u)**2;
  const measured=(v*u+g.stride*sample[0])/(g.stride+v);
  // Minimum-jerk swing preserves stance velocity at both contacts.
- const ease=smooth(u)+.26*envelope*(measured-smooth(u));
+ const ease=smooth(u)+.08*envelope*(measured-smooth(u));
  const x=stance?g.stride*(q-.5):g.stride/2+v*q-(g.stride+v)*ease;
  // Leave flexion for the softer pelvic drop at toe-off.
- const lift=stance?0:g.lift*.91*(1+variation*.045)*(.20*sample[1]*Math.sin(Math.PI*u)+.80*Math.sin(Math.PI*u)**2);
+ const lift=stance?0:g.lift*.91*(1+variation*.045)*(.12*sample[1]*Math.sin(Math.PI*u)+.88*Math.sin(Math.PI*u)**2);
  // Heel rocker, flat weight-bearing, then forefoot rocker starting at
- // terminal stance (rather than waiting until the very last frame).
- const angle=stance?g.strike*(1-smooth(q/.19))-g.push*smooth((q-.54)/.46):u<.58?mix(-g.push,.012,smooth(u/.58)):mix(.012,g.strike,smooth((u-.58)/.42));
+ // terminal stance. Peak plantar flexion follows toe-off so the ankle
+ // continues the push instead of reversing on the release frame.
+ const rise=g.stance*.62,peak=g.stance+.052,flat=g.stance+(1-g.stance)*.64;
+ const angle=g.strike*(1-smooth(p/.15))-g.push*smooth((p-rise)/(peak-rise))
+  +g.push*smooth((p-peak)/(flat-peak))+g.strike*smooth((p-flat)/(1-flat));
  const ca=Math.cos(angle),sa=Math.sin(angle);let bottom=-Infinity;for(const [sx,sy] of sole)bottom=Math.max(bottom,sx*sa+sy*ca);
  const centerX=guide.center*ca-guide.bottom*sa;
  return {phase:p,stance,lift,angle,x,ankle:[x+(rolling?rolling.offset(angle):guide.center-centerX),-lift-bottom],bottom};
@@ -160,7 +163,7 @@ function headRig(d,map,angle){
 // periodic filter, so seeking directly to a frame gives the same pose.
 const pelvisCycles=new WeakMap();
 function support(kind,d,g,p,t){
- const ref=WALK_CAPTURE_GAITS[g.capture],phase=capturePhase(p,g),v=periodic(ref.track,phase);
+ const phase=capturePhase(p,g),v=periodic(filteredTracks[g.capture],phase);
  const [L,M]=d.legs[0].lengths,len=L+M;
  // Actual forward acceleration relative to mean travel and a small
  // projected component of the measured lateral weight shift.
@@ -197,7 +200,7 @@ function pelvisCycle(kind,d,g){
    const w=Math.exp(-j*j/40);
    sum+=w*envelope[(i+j+n)%n];total+=w;
   }
-  return [sum/total+.65];
+  return [sum/total+.61];
  });
  pelvisCycles.set(g,curve);
  return curve;
@@ -226,7 +229,7 @@ export function walkRigPose(kind,t,slot=-1){
  const map=bodyMap(d,pelvis,torsoAngle,headStabilizer,headRise,v[15]*len*.12),head=headRig(d,map,headAngle);
  // Let wrist and elbow settle in sequence as the upper arm reverses.
  // Sample absolute capture time so a seek has no warm-up frame.
- const track=armTracks[g.capture],armTime=phase-g.armDelay/TAU;
+ const track=filteredTracks[g.capture],armTime=phase-g.armDelay/TAU;
  const av=periodic(track,armTime),distal=periodic(track,armTime-.032/g.period);
  const arms=[0,1].map(i=>{
   const side=i?-1:1;
