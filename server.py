@@ -620,6 +620,8 @@ def read_preset(p,*,check_resources=False):
                  'santaBeat':'santa.glb','neonDance':'dancer.glb',
                  'pigmentTide':'paint.glb'}.get(m.get('scene'))
         costume = actor and models==[actor]
+        if m.get('scene')=='filmDolls':
+            costume = models==['doll-mid.glb','doll-bass.glb','doll-high.glb']
         if models and ((m.get('scene')!='layers' and not costume) or len(models)>3 or any(
                 a not in names or not 20<=z.getinfo(a).file_size<=32*1024*1024 for a in models)):
             raise ValueError('Недопустимый набор 3D-моделей')

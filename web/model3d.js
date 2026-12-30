@@ -139,12 +139,50 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon,smooth){
  ctx.putImageData(cache.image,0,0);
 }
 
+// The three music channels share the same skeleton, with different resting
+// arm positions. Rebuild a complete pose from a seekable audio event.
+export function poseFigurine(b,side,p){
+ const lean=-p[0],flow=-p[2];
+ const set=(name,x,y,z)=>b[name].rotation.set(x,y,z,'ZYX');
+ b.Pelvis.position.set(0,1.032,0);
+ set('Spine',-.035,.3*lean,.43*lean);
+ set('Chest',.025,.37*lean,.57*lean);
+ set('Head',-.04,-.22+.22*side-p[1],-.36*lean-.54*p[1]);
+ set('Silk',.015,flow*1.4,.79*flow);
+ for(const [j,key] of ['R','L'].entries()){
+  const s=2*j-1,k=3+3*j;
+  const reach=[[1.30,1.86],[1.97,1.97],[1.88,1.18]][side][j]-s*p[k];
+  const lift=.14*Math.max(0,reach-.94);
+  set(key+'Clavicle',0,-s*.05,s*lift);
+  set(key+'Arm',-.09,.06*s,s*(reach-lift-.223));
+  set(key+'Forearm',-.19,0,s*Math.max(.12,.38-s*p[k+1]*.64));
+  set(key+'Hand',-.07,.68*s,-p[k+2]-.14*s);
+  for(let d=0;d<5;d++)for(let q=0;q<3;q++){
+   set(key+'Digit'+d+'_'+q,q?0:(d===4?.23:(1.5-d)*.055),0,-s*(.07+.029*d+p[k+2]*.21));
+  }
+  const open=(side===2?j===1:j===0);
+  const swing=open?.35+.16*side+.94*Math.abs(p[9+j*2])+.48*s*flow:0;
+  const bend=open?.16+Math.abs(p[10+j*2]):0;
+  set(key+'Thigh',open?-.15:0,0,s*swing);
+  set(key+'Shin',bend,0,-s*bend*.45);
+  set(key+'Boot',open?.15-bend:0,0,open?-p[10+j*2]:0);
+ }
+ // Solve after rotating the leg to avoid cumulative drift on repeated seeks.
+ const foot=side===2?b.RToe:b.LToe;
+ foot.updateWorldMatrix(true,false);
+ const m=foot.matrixWorld.elements;
+ b.Pelvis.position.x=(side===2?-.111:.111)-m[12];
+ b.Pelvis.position.y-=m[13];
+}
+
 export async function loadModel3D(bytes,signal){
  signal?.throwIfAborted();
  inspect(bytes);
  const manager=new LoadingManager();
  manager.setURLModifier(url=>{check(url.startsWith('blob:'));return url;});
  const {scene:root,animations}=await new GLTFLoader(manager).parseAsync(bytes,'');
+ const joints=Object.create(null);
+ root.traverse(o=>{if(o.isBone)joints[o.name]=o;});
  const scene=new Scene(),camera=new OrthographicCamera(),mixer=new AnimationMixer(root);
  const light=new DirectionalLight(0xfff6ee,2.2),meshes=[];
  light.position.set(3,4,5);
@@ -214,6 +252,9 @@ export async function loadModel3D(bytes,signal){
    if(action){
     const duration=action.getClip().duration;
     mixer.setTime(duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
+   }
+   if(a.pose&&root.userData.filmFigurine===['mid','bass','high'][a.figurine]){
+    poseFigurine(joints,a.figurine,a.pose);
    }
    const angle=(a.yaw??0)*Math.PI/180;
    const span=a.stageHeight?a.stageHeight/(2*hh):Math.max(size.y/hh,(Math.abs(Math.cos(angle))*size.x+Math.abs(Math.sin(angle))*size.z)/ww)*.56;

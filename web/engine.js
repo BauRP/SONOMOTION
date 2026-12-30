@@ -1,4 +1,4 @@
-import {mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
+import {meshGPUEnabled,mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
 import {walkRigImages,walkRigSpeed,walkRigClock,walkRigScale,walkRigPose,prepareWalkRig,drawWalkRig,walkRigFaceReference} from './walk_rig.js';
 import {WALK_MOTION} from './walk-motion-data.js';
@@ -16438,18 +16438,45 @@ function filmDollRand(i){let x=Math.imul(i|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0
 export function filmDollSpectrum(s){return Array.from({length:32},(_,i)=>{const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));return clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));});}
 const filmDollScratch=[];
 export function withFilmDollLevels(s,visit){const levels=filmDollScratch.pop()||new Float64Array(32);try{for(let i=0;i<32;i++){const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));levels[i]=clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));}return visit(levels);}finally{if(filmDollScratch.length<2)filmDollScratch.push(levels);}}
+const dollBuffers=new WeakMap();
 function filmDolls(c,w,h,s,t,m,images={}){
  const l=filmDollLayout(w,h),events=s.filmDollMotion||filmDollFallback(s,t),time=Math.floor(Math.max(0,t)*18),u=l.cw/1280;
  c.fillStyle='#0b0a09';c.fillRect(0,0,w,h);
  c.fillStyle='#171411';c.fillRect(l.x,l.y,l.cw,l.total-l.footer);
  for(let side=0;side<3;side++){
-  const p=l.panels[side],key=filmDollKeys[side],bg=images['film-stage-'+key+'.webp'],img=images['film-doll-'+key+'.webp'],skeleton=filmDollSkeleton(side,filmDollPose(side,events[side]));
+  const p=l.panels[side],key=filmDollKeys[side],bg=images['film-stage-'+key+'.webp'],img=images['film-doll-'+key+'.webp'],pose=filmDollPose(side,events[side]);
   c.save();c.beginPath();c.rect(p.x,p.y,p.w,p.h);c.clip();
   c.fillStyle=side===1?'#6e4821':'#4a4a4a';c.fillRect(p.x,p.y,p.w,p.h);
   if(bg)c.drawImage(bg,p.x,p.y,p.w,p.h);
   const scale=Math.min(p.w/565,p.h*.86/540),ox=p.x+(p.w-scale*512)/2,ground=p.y+p.h*.89;
   const shadow=c.createRadialGradient(p.x+p.w*.5,ground,0,p.x+p.w*.5,ground,p.w*.34);shadow.addColorStop(0,'#0009');shadow.addColorStop(1,'#0000');c.save();c.translate(0,ground);c.scale(1,.16);c.translate(0,-ground);c.fillStyle=shadow;c.fillRect(p.x,ground-p.w*.35,p.w,p.w*.7);c.restore();
-  if(img){
+  const figure=images['doll-'+key+'.glb'];
+  if(figure?.drawModel3D){
+   const unit=Math.min(p.w/1.94,p.h*.86/2.37),size=2.37*unit;
+   const px=Math.max(1,Math.round(size*Math.hypot(c.getTransform().a,c.getTransform().b)));
+   let entry=dollBuffers.get(figure);
+   if(!entry||entry.surface.width!==px){
+    entry={surface:stageCanvas(c,px,px),pose:null};
+    dollBuffers.set(figure,entry);
+   }
+   const {surface}=entry,x=p.x+(p.w-size)*.5,gpu=meshGPUEnabled(),tier=s.adaptiveTier;
+   // Only the isolated figure is invariant during a held pose. Keep film
+   // grain, spectrum and frame numbers running on the main timeline.
+   if(entry.gpu!==gpu||entry.tier!==tier||!entry.pose||pose.some((v,i)=>v!==entry.pose[i])){
+    const g=surface.getContext('2d');
+    entry.pose=null;
+    g.clearRect(0,0,px,px);
+    g.save();g.translate(px/2,px/2);
+    try{
+     figure.drawModel3D(g,px,px,{stageHeight:2.37,softLight:true,figurine:side,pose},0,s,stageCanvas);
+    }finally{g.restore();}
+    entry.pose=pose;entry.gpu=gpu;entry.tier=tier;
+   }
+   c.save();c.translate(x,ground);c.scale(1,-.24);c.globalAlpha=.24;
+   c.drawImage(surface,0,-size,size,size);c.restore();
+   c.drawImage(surface,x,ground-size,size,size);
+  }else if(img){
+   const skeleton=filmDollSkeleton(side,pose);
    c.save();c.beginPath();c.rect(p.x,ground,p.w,p.y+p.h-ground);c.clip();c.globalAlpha=.24;c.translate(ox,ground+530*scale*.24);c.scale(scale,-scale*.24);filmDollPaint(c,img,side,skeleton);c.restore();
    c.save();c.translate(ox,ground-530*scale);c.scale(scale,scale);filmDollPaint(c,img,side,skeleton);c.restore();
   }
