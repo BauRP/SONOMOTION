@@ -999,3 +999,50 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  assert(merged<strips*.75);
  console.log('Hair preview strips',strips,merged,'root, tip and quarter pixel tolerance PASS');
 }
+
+{
+ const {sleeveDrag,podCurrent,submergedLock}=await import('../web/expansion_scenes.js');
+ const {mixerRig,chromeDjPose}=await import('../web/engine.js');
+ let raised=0,dragged=0;
+ for(let n=0;n<=1200;n++){
+  const t=n/60,rig=mixerRig(t,chromeDjPose(t,quiet));
+  assert(Math.abs(podCurrent(t))<=1);
+  const lock=submergedLock(t);
+  assert.deepEqual(lock[5],[625,0,0]);
+  for(const side of [-1,1]){
+   const a=side<0?rig.left:rig.right;
+   assert(a.socketY<=rig.top&&a.socketY>=rig.top-12);
+   if(a.socketY<rig.top-8)raised++;
+   if(!a.release){
+    assert.equal(a.socketX,side*rig.shoulder);
+    assert.equal(a.socketY,rig.top);
+   }
+   const drag=sleeveDrag(t,side,true);
+   assert.equal(Math.abs(drag(.60,-.012)),0);
+   for(const f of [.12,.44,.78])assert(Math.abs(drag(f,-.12))<1e-10);
+   const offset=drag(.60,-.08);
+   assert(Math.abs(offset)<=.018);
+   if(Math.abs(offset)>.001)dragged++;
+  }
+ }
+ assert(raised>30&&dragged>120);
+ console.log('Moving shoulder sockets, anchored cloth, fluid current PASS',raised,dragged);
+}
+
+{
+ const {hoodLock,portraitLock,hoodClearance}=await import('../web/new_scenes.js');
+ let contacts=0;
+ for(let n=0;n<3600;n++){
+  const t=n/60,ratio=640/428/4;
+  const free=portraitLock(t,3,9.7,1),bound=hoodLock(t,1,ratio);
+  assert.deepEqual(bound[0],[0,0,0]);
+  for(let i=1;i<=24;i++){
+   const [x,y]=bound[i];
+   assert(y<=hoodClearance(x,t,ratio)+1e-9);
+   assert(Math.abs(Math.hypot(...bound[i].map((v,j)=>v-bound[i-1][j]))-1/24)<1e-10);
+  }
+  if(Math.abs(bound[24][1]-free[24][1])>.00001)contacts++;
+ }
+ assert(contacts>120&&contacts<2400);
+ console.log('Hood clearance and 24 rigid hair spans PASS',contacts);
+}

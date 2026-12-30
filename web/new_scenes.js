@@ -1011,10 +1011,33 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
 // Layered anime portrait with separately anchored horizontal hair deformation.
 export const VIOLET_OPTIC_REGIONS=Object.freeze({rays:[[115,10,143,337],[425,11,152,336],[733,7,165,341],[1044,7,161,340],[1368,6,166,341],[95,357,163,349],[436,361,122,345],[724,368,175,338],[1057,370,143,336],[1375,365,145,341]],trails:[[17,807,306,92],[340,790,302,112],[661,788,302,106],[981,791,304,103],[1310,782,297,112]]});
 export const VIOLET_FACE=Object.freeze({ear:[.537,.35,.087],eye:[.363,.286,.045,.025]});
+// Local coordinates in the 1536×1024 portrait. The lower lock starts
+// at (.62,.465). Project it above the shoulder while keeping each 3D
+// span rigid. Preserve the outward direction and the depth component.
+export function hoodLock(t,amplitude=1,aspect=1){
+ const desired=portraitLock(t,3,9.7,amplitude),path=[[0,0,0]];
+ for(let k=1;k<desired.length;k++){
+  const [x,y,z]=path[k-1],dz=desired[k][2]-desired[k-1][2];
+  const step=Math.sqrt(1/576-dz*dz);
+  const limit=Math.min(hoodClearance(x,t,aspect),hoodClearance(x+step,t,aspect));
+  const dy=clamp(Math.min(desired[k][1]-desired[k-1][1],limit-y),-.9*step,.9*step);
+  path.push([x+Math.sqrt(step*step-dy*dy),y+dy,z+dz]);
+ }
+ return path;
+}
+export function hoodClearance(x,t,aspect=1){
+ // Shoulder slopes away below the loose ends. Breathing and neck
+ // rotation use the same clock as the hood displacement below.
+ return (.011-.005*smooth(0,.34,x)+.16*smooth(.43,.82,x)-.29*hoodLift(t))/aspect;
+}
+function hoodLift(t){
+ return .013*portraitLook(t-.33,9.7)+.007*Math.sin(t*1.57+.32*Math.sin(t*.42));
+}
 function trailingHair(c,a,x,y,maxW,maxH,t,amp,i){
  if(!a||maxW<=0||maxH<=0)return;
  const [w,h]=fit(a,maxW,maxH),[iw,ih]=dims(a),N=24;
- const path=portraitLock(t,i,9.7,clamp(amp*16/w,.36,1));
+ const strength=clamp(amp*16/w,.36,1);
+ const path=i===3?hoodLock(t,strength,w/(maxH*4)):portraitLock(t,i,9.7,strength);
  c.save();c.translate(x,y-h*.5);
  for(let k=0;k<N;k++){
   const [x0,y0]=path[k],[x1,y1]=path[k+1],sx=iw*k/N;
@@ -1058,10 +1081,10 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  c.translate(neckX,neckY);c.rotate(ang+.031*portraitLook(t+.11,9.7)-.018*balance);c.translate(-neckX,-neckY);
  // Real independently generated strands are partly occluded by their root
  // behind the original head. The free ends deform, never the face.
- const locks=[[.57,.36,.46,.24],[.64,.28,.44,.19],[.62,.49,.43,.25],[.60,.18,.43,.18]];
+ const locks=[[.57,.36,.46,.24],[.64,.28,.44,.19],[.62,.465,.43,.25],[.60,.18,.43,.18]];
  for(let i=0;i<4;i++){
   const [px,py,sw,sh]=locks[i];
-  trailingHair(c,A(i?'hair'+(i+1):'hair'),tx+pw*px,ty+ph*py,pw*sw,ph*sh,t+.25*i,ph*.024,i+1);
+  trailingHair(c,A(i?'hair'+(i+1):'hair'),tx+pw*px,ty+ph*py,pw*sw,ph*sh,i===2?t:t+.25*i,ph*.024,i+1);
  }
  if(P){
   c.save();c.filter='brightness(66%) contrast(124%)';
@@ -1070,7 +1093,8 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   const path=portraitLock(t,2,9.7,.74);
   profileActor(c,P,tx,ty,pw,ph,0,(f,u)=>{
    const d=lockOffset(path,clamp((u-.64)/.36)),weight=.36*pw*(1-smooth(.54,.89,f));
-   return [d[0]*weight,d[1]*weight,d[2]*weight];
+   const hood=smooth(.535,.615,f)*(1-smooth(.66,.87,f))*smooth(.46,.61,u);
+   return [d[0]*weight,d[1]*weight-ph*hoodLift(t)*hood,d[2]*weight];
   });c.restore();
  }
  // Glints on the flying strands trail the root near the crown.

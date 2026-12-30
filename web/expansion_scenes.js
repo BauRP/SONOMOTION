@@ -3093,7 +3093,9 @@ function projectVolumes(c,parts,scale,slot,stamp){
  // the nominal envelope, never clip the tips of fingers or the crown.
  // Crop the buffer for individual limbs. Quantise its dimensions, not
  // the actor or the projected joints. Camera-origin shifts are integral.
- const tight=slot==='walk'||slot==='mixer'||slot==='gesture';
+ // The concert actor reaches out on one side at a time. Reserve only
+ // the actual projected span, not the maximum reach of both arms.
+ const tight=slot==='walk'||slot==='mixer'||slot==='gesture'||slot==='live';
  let left=0,right=0;
  let [half,top,bottom]=tight?[0,0,0]:meshExtents[slot];
  for(const {mesh} of parts)for(const point of mesh){
@@ -3161,7 +3163,7 @@ export function danceActor(c,images,t,x,y,size,kind,tier=0){
  const parts=[],armArt=images[girl?'dance-arm.webp':dj?'live-arm.webp':'santa-sleeve.webp'];
  const volume=armArt&&(!girl||images['dance-leg.webp'])&&typeof c.getTransform==='function';
  const transform=volume?c.getTransform():null;
- const scale=volume?Math.max(80,Math.min(allowMeshGPU?840:tier===2?(kind==='santa'?164:204):kind==='santa'?390:480,Math.ceil(Math.hypot(transform.a,transform.b)))):0;
+ const scale=volume?Math.max(80,Math.min(allowMeshGPU?840:tier===2?(kind==='santa'?164:dj?148:204):kind==='santa'?390:480,Math.ceil(Math.hypot(transform.a,transform.b)))):0;
  // The mirrored dancer has the same local geometry as the foreground.
  // Reuse pixels only when the pose, scale and every sprite match.
  const cached=skinBuffers.get(c)?.get(kind);
@@ -3472,7 +3474,7 @@ export function gestureFan(c,art,i,t,tier){
  }
  c.translate(origin,356);
  const m=c.getTransform();
- drawVolumes(c,parts,clamp(Math.hypot(m.a,m.b),.19,tier===2?.32:.85),'gesture');
+ drawVolumes(c,parts,clamp(Math.hypot(m.a,m.b),tier===2?.16:.19,tier===2?.255:.85),'gesture');
 }
 export function liveAudience(c,images,t,tier=0){
  danceActor(c,images,t,539,349,220,'live',tier);
@@ -3579,6 +3581,20 @@ function drawJacketInk(c,streams){
  }
  c.restore();
 }
+// Approximate cloth inertia from two earlier poses. Keep all bone
+// attachments and the waterline fixed. Stronger drag below the surface.
+export function sleeveDrag(t,side,paint){
+ const now=coatArm(t,side,paint),near=coatArm(t-.09,side,paint),far=coatArm(t-.24,side,paint);
+ const lag=now.map((joint,i)=>.65*near[i][0]+.35*far[i][0]-joint[0]);
+ return (f,y)=>{
+  if(f<=.12||f>=.78)return 0;
+  const upper=f<.44,i=upper?0:1,u=upper?(f-.12)/.32:(f-.44)/.34;
+  const wet=paint?smooth(-.19,.045,y):0;
+  const contact=paint?smooth(0,.043,Math.abs(y+.012)):1;
+  const motion=lerp(lag[i],lag[i+1],u)*(.54+.72*wet);
+  return Math.sin(PI*u)**2*contact*clamp(motion,-.018,.018);
+ };
+}
 export function coatActor(c,A,x,y,z,t,paint,tier=0){
  c.save();c.translate(x,y);c.scale(z,z);
  const pose=jacketPose(t),{sway,look,yaw}=pose;
@@ -3588,7 +3604,15 @@ export function coatActor(c,A,x,y,z,t,paint,tier=0){
   for(const side of [-1,1]){
    const [root,elbow,end]=coatArm(t,side,paint,pose);
    const hand=wristPose(paint?'paint':'wander',t*.48,side,elbow,end);
-   parts.push(limbVolume(c,sleeve,root,elbow,end,.223,side<0,.44,.105,.045,hand));
+   const part=limbVolume(c,sleeve,root,elbow,end,.223,side<0,.44,.105,.045,hand);
+   const drag=sleeveDrag(t,side,paint);
+   for(let j=0;j<part.mesh.length;j+=ringSteps){
+    const f=j/(part.mesh.length-ringSteps);
+    const y=(part.mesh[j][1]+part.mesh[j+ringSteps/2][1])*.5;
+    const offset=drag(f,y);
+    for(let k=0;k<ringSteps;k++)part.mesh[j+k][0]+=offset;
+   }
+   parts.push(part);
   }
   const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:tier===2?178:490,Math.ceil(Math.hypot(m.a,m.b))));
   const streams=paint?jacketStreams(parts[0],t):null;
@@ -3673,12 +3697,18 @@ function dreamLayer(c,im){
 // A submerged lock is a chain of rigid spans. Bend in depth to fit
 // the glass rather than shortening a strand as it rises. Absolute time
 // keeps seek, export and preview identical even at different frame rates.
+// Shared slow current. Phase delay varies with depth; t is always
+// absolute playback time, even just after a seek.
+export function podCurrent(t,depth=.5){
+ return .71*Math.sin(.86*t-depth*2.1)+.29*Math.sin(1.71*t-depth*3.7+.38);
+}
 export function submergedLock(t){
  const path=[[550,0,0]];
  for(let i=0;i<45;i++){
   const [x,y,z]=path[i],u=clamp((i+.5-5)/40);
   const drag=smooth(0,.86,u),phase=1.26*t-3.4*u;
-  const pitch=drag*(-.28+.38*Math.sin(phase)+.19*Math.sin(1.89*t-6.2*u+.7));
+  const flow=podCurrent(t-u*.74,.24+u*.16);
+  const pitch=drag*(-.31+.32*Math.sin(phase)+.16*Math.sin(1.89*t-6.2*u+.7)+.25*flow);
   const yaw=Math.acos(1-.61*u)+.065*drag*Math.sin(phase-.92);
   const span=15*Math.cos(pitch);
   path.push([x+span*Math.cos(yaw),y+15*Math.sin(pitch),z+span*Math.sin(yaw)]);
