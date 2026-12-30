@@ -102,8 +102,16 @@ try{
    assert.notEqual(digest(lows),digest(mids));assert.notEqual(digest(mids),digest(highs));
    // Independently authored source image must materially contribute to the frame.
    const missing={...media};delete missing[e.id+'-bg.webp'];if(w<h*.90){delete missing[e.id+'-portrait.webp'];delete missing[e.id+'-medium-portrait.webp'];}assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
-   const without={...media};const primary=e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
-   for(const part of e.parts.filter(x=>COLLECTION_TILES[x]||EXPANSION_COUNTS[e.id]?.[x])){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(a,frame(quiet,1.2,omitted))>.001,e.id+' '+part+' not actually drawn');}
+   const without={...media};
+   const primary=e.scene==='pigmentTide'?'figure':e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');
+   delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
+   for(const part of e.parts.filter(x=>COLLECTION_TILES[x]||EXPANSION_COUNTS[e.id]?.[x])){
+    const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];
+    // At rest the brush sits behind the white cap. Check the extended strokes on an active spectrum.
+    const brush=e.scene==='pigmentTide'&&part==='brush';
+    const contribution=delta(brush?b:a,frame(brush?loud:quiet,1.2,omitted));
+    assert(contribution>(brush ? .008 : .001),e.id+' '+part+' not actually drawn '+w+'x'+h+' '+contribution);
+   }
    if(w<h*.90&&e.parts.includes('portrait')){const omitted={...media};delete omitted[e.id+(e.scene==='moonMountains'&&w/h>=.72?'-medium-portrait.webp':'-portrait.webp')];assert(delta(a,frame(quiet,1.2,omitted))>.7,e.id+' portrait art not actually used');}
    if(e.scene==='inkSakura'||e.scene==='filmProjector'){
     for(const part of (e.scene==='inkSakura'?['ink-art','hero','branch','flower','sprigs','petals']:['light-art','hero','reel'])){
