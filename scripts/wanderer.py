@@ -351,7 +351,7 @@ def pose(phase, walk, style):
                   for name,r in angles.items()}
 
 
-def export(style):
+def export(style, performance=None):
     doc=dict(asset=dict(version='2.0',generator='SonoMotion Wanderer'),scenes=[dict(nodes=[0,len(nodes)])],
              scene=0,nodes=nodes,accessors=[],bufferViews=[],animations=[],materials=[])
     data=bytearray()
@@ -374,10 +374,10 @@ def export(style):
         m[:3,3]=-origin
         inverse.append(m.T)
     doc['skins']=[dict(joints=list(bones.values()),skeleton=0,inverseBindMatrices=put(inverse,'MAT4'))]
-    nodes.append(dict(mesh=0,skin=0,name='Wanderer'))
+    nodes.append(dict(mesh=0,skin=0,name=style.title()))
     parts=[]
     for i,(color,(xyz,norm,j,w,idx)) in enumerate(surfaces.items()):
-        mapped=color in ("hood","sleeve","figure")
+        mapped=color in ("hood","sleeve","figure") or color.startswith("@")
         rgb=[1,1,1] if mapped else [(v/255)**2.2 for v in bytes.fromhex(color)]
         mat=dict(pbrMetallicRoughness=dict(baseColorFactor=rgb+[1],roughnessFactor=.59,metallicFactor=.15))
         if color in (blue,pink,purple,ice):
@@ -387,15 +387,25 @@ def export(style):
         assert max(idx)<len(xyz)<=65535
         attrs=dict(POSITION=put(xyz,'VEC3',bounds=True),NORMAL=put(norm,'VEC3'),
                    JOINTS_0=put(j,'VEC4','H'),WEIGHTS_0=put(w,'VEC4'))
-        if mapped:
+        if color.startswith("@"):
+            attrs['TEXCOORD_0']=put(performance.material(color,doc,data,mat),'VEC2')
+        elif mapped:
             attrs['TEXCOORD_0']=put(texture(doc,data,xyz,mat,color),'VEC2')
         parts.append(dict(attributes=attrs,material=i,indices=put(idx,'SCALAR','H')))
     doc['meshes']=[dict(primitives=parts)]
     clips=[(False,6,180)] if style!='wanderer' else [(False,6,72),(True,129/120,108)]
+    if performance:
+        clips=[(False,16/performance.rate,320)]
     for walk,duration,steps in clips:
         time=put(np.linspace(0,duration,steps+1),'SCALAR',bounds=True)
-        poses=[pose(p,walk,style) for p in np.linspace(0,2*pi,steps+1)]
-        if style!='wanderer':
+        if performance:
+            if not performance.santa:
+                doc['scenes'][0]['extras']={'steps':[performance.lift(i*16/steps,s)
+                    for i in range(steps) for s in (-1,1)]}
+            poses=[performance.pose(i*16/steps) for i in range(steps+1)]
+        else:
+            poses=[pose(p,walk,style) for p in np.linspace(0,2*pi,steps+1)]
+        if style in ('rain','paint'):
             # Cache attachment positions from the actual animated skeleton at
             # 30 Hz. A seek must reproduce old splashes without playing forward.
             tracks=[[],[]]
@@ -429,7 +439,7 @@ def export(style):
             assert np.allclose(values[0],values[-1])
             channels.append(dict(sampler=len(samplers),target=dict(node=bones[name],path=path)))
             samplers.append(dict(input=time,output=put(values,'VEC3' if root else 'VEC4')))
-        doc['animations'].append(dict(name='Walk' if walk else 'Look',channels=channels,samplers=samplers))
+        doc['animations'].append(dict(name='Dance' if performance else ('Walk' if walk else 'Look'),channels=channels,samplers=samplers))
     doc['buffers']=[dict(byteLength=len(data))]
     raw=json.dumps(doc,separators=(',',':')).encode()
     raw+=b' '*(-len(raw)%4)

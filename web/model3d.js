@@ -45,8 +45,8 @@ function inspect(bytes){
 
 // Rasterize the very same posed vertices with a depth buffer on CPU-only systems.
 // Sample the base map with affine UVs under the orthographic camera.
-// CPU lighting is per face, without environment or normal maps.
-function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon){
+// Average posed triangle normals at shared vertices for stage costumes.
+function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon,smooth){
  const ctx=canvas.getContext('2d');
  if(cache.image?.width!==w||cache.image.height!==h){
   cache.image=ctx.createImageData(w,h);cache.depth=new Float32Array(w*h);
@@ -83,6 +83,26 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon){
    mesh.getVertexPosition(i,v).applyMatrix4(mvp);
    q[3*i]=(v.x+1)*w*.5;q[3*i+1]=(1-v.y)*h*.5;q[3*i+2]=v.z;
   }
+  // Reuse the scratch buffer across materials and frames. Derive normals
+  // after skinning, so the lighting follows the elbow and forearm twist.
+  let normals=null;
+  if(smooth&&idx){
+   if(!cache.normals||cache.normals.length<3*count)cache.normals=new Float32Array(3*count);
+   normals=cache.normals;normals.fill(0,0,count*3);
+   for(let i=0;i<idx.length;i+=3){
+    const a=3*idx[i],b=3*idx[i+1],d=3*idx[i+2];
+    const x=q[b]-q[a],y=q[b+1]-q[a+1],z=q[b+2]-q[a+2];
+    const u=q[d]-q[a],v=q[d+1]-q[a+1],w=q[d+2]-q[a+2];
+    const nx=(y*w-z*v)*sx,ny=(z*u-x*w)*sy,nz=(x*v-y*u)*sz;
+    for(let j=i;j<i+3;j++){
+     const k=3*idx[j];normals[k]+=nx;normals[k+1]+=ny;normals[k+2]+=nz;
+    }
+   }
+   for(let k=0;k<count*3;k+=3){
+    const x=normals[k],y=normals[k+1],z=normals[k+2],len=Math.hypot(x,y,z)||1;
+    normals[k]=luminous?1:.68+.39*Math.max(0,(.27*x+.38*y+.89*z)/len)+.14*(1-Math.abs(z)/len)**3;
+   }
+  }
   for(let i=0;i<(idx?.length??count);i+=3){
    const a=3*(idx?idx[i]:i),b=3*(idx?idx[i+1]:i+1),d=3*(idx?idx[i+2]:i+2);
    const x=q[a],y=q[a+1],z=q[a+2],bx=q[b]-x,by=q[b+1]-y,dx=q[d]-x,dy=q[d+1]-y;
@@ -111,7 +131,8 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon){
     alpha*=mesh.material.opacity;
     if(!alpha||alpha<255*mesh.material.alphaTest)continue;
     depth[p]=dist;
-    pixels[4*p]=light*color.r*red+magenta;pixels[4*p+1]=light*color.g*green+cyan*.78;pixels[4*p+2]=light*color.b*blue+cyan+magenta*.64;pixels[4*p+3]=alpha;
+    const lit=normals?(1-f-k)*normals[a]+f*normals[b]+k*normals[d]:light;
+    pixels[4*p]=lit*color.r*red+magenta;pixels[4*p+1]=lit*color.g*green+cyan*.78;pixels[4*p+2]=lit*color.b*blue+cyan+magenta*.64;pixels[4*p+3]=alpha;
    }
   }
  }
@@ -227,7 +248,7 @@ export async function loadModel3D(bytes,signal){
    if(!surface){
     if(!cpu)cpu=makeCanvas(c,w,h);
     if(cpu.width!==w||cpu.height!==h){cpu.width=w;cpu.height=h;}
-    software(cpu,meshes,camera,w,h,cache,makeCanvas,neon);surface=cpu;
+    software(cpu,meshes,camera,w,h,cache,makeCanvas,neon,a.softLight===true);surface=cpu;
    }
    c.drawImage(surface,-ww/2,-hh/2,ww,hh);
   }
@@ -243,6 +264,16 @@ export async function loadModel3D(bytes,signal){
     return a+(b-a)*(f-i);
    };
   }
-  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact};
+  const steps=root.userData.steps;
+  let foot=null;
+  if(Array.isArray(steps)&&steps.length===640&&steps.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)){
+   foot=(time,i)=>{
+    const f=((time*1.55%16+16)%16)*20;
+    const a=Math.floor(f)%320,b=(a+1)%320;
+    return {x:(i?1:-1)*(.219-.108*steps[2*a+i]-.108*(f-Math.floor(f))*(steps[2*b+i]-steps[2*a+i])),
+     lift:.108*(steps[2*a+i]+(f-Math.floor(f))*(steps[2*b+i]-steps[2*a+i]))};
+   };
+  }
+  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot};
  }catch(error){disposeModel3D();throw error;}
 }

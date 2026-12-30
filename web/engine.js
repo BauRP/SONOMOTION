@@ -16619,6 +16619,7 @@ export function neonDanceSpectrum(s){return Array.from({length:128},(_,i)=>{cons
 const neonDanceSpectrumScratch=[];
 export function withNeonDanceLevels(s,visit){const levels=neonDanceSpectrumScratch.pop()||new Float64Array(64);try{for(let j=0;j<64;j++){const v=ndClamp(Number(s.bands?.[j])||0),boost=j<12?1:j<38?1.28:1.52;levels[j]=ndClamp(Math.pow(v,.76)*boost);}return visit(levels);}finally{if(neonDanceSpectrumScratch.length<2)neonDanceSpectrumScratch.push(levels);}}
 
+const danceFrames=new WeakMap();
 function neonDance(c,w,h,s,t,m,images={}){
  const l=neonDanceLayout(w,h),pose=neonDancePose(s,t),sk=neonDanceSkeleton(pose),city=images['neon-dance-city.webp'],floor=images['neon-dance-floor.webp'],rig=images['neon-dance-rig.webp'],spectrum=images['neon-dance-spectrum.webp'];
  c.fillStyle='#080b21';c.fillRect(0,0,w,h);
@@ -16630,13 +16631,33 @@ function neonDance(c,w,h,s,t,m,images={}){
  // Spectrum is drawn behind the dancer; use every frequency twice, mirror the reflections.
  c.save();c.lineCap='round';withNeonDanceLevels(s,levels=>{for(let i=0;i<128;i++){const j=i<64?63-i:i-64,value=levels[j],group=i<22||i>105?0:i<47||i>80?1:2,x=(i+.5)*gap,hh=Math.max(1.4,amp*value);c.strokeStyle=colors[group];c.globalAlpha=.45+.50*value;c.lineWidth=bw;c.beginPath();c.moveTo(x,l.horizon-hh*.5);c.lineTo(x,l.horizon+hh*.5);c.stroke();const im=sprites[group];if(im&&value>.002){c.globalAlpha=.55+.40*value;c.drawImage(im,x-bw*.95,l.horizon-hh*.50,bw*1.9,hh);}}});
  c.globalAlpha=.22;c.fillStyle='#c0dfff';c.fillRect(0,l.horizon-.45,w,.9);c.restore();
+ const performer=images['dancer.glb'];
+ const danceTime=s.choreographyTime??t;
+ const metres=Math.min(h*.372,w*.524);
  const ready=images['dance-star.webp']&&images['dance-arm.webp']&&images['dance-leg.webp'];
  // Soft light pools stay physically attached to supporting shoes.
  for(const [i,f] of sk.feet.entries()){
   const foot=stepPose(s.choreographyTime??t,i?1:-1);
-  const x=ready?w*.5+foot.sole[0]*Math.min(h*.304,w*.49):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=ready?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
+  const anchor=performer?.foot?.(danceTime,i);
+  const x=anchor?w*.5+anchor.x*metres:ready?w*.5+foot.sole[0]*Math.min(h*.304,w*.49):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=anchor?clamp(1-7*anchor.lift):ready?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
+ if(performer?.drawModel3D){
+  // Render once and reflect the same pose. Keep the floor fixed on seeks.
+  const width=Math.ceil(1.96*metres),height=Math.ceil(2.34*metres);
+  let frame=danceFrames.get(c);
+  if(!frame||frame.width!==width||frame.height!==height){
+   frame=stageCanvas(c,width,height);danceFrames.set(c,frame);
+  }
+  const g=frame.getContext('2d');
+  g.clearRect(0,0,width,height);g.save();g.translate(width/2,height/2);
+  performer.drawModel3D(g,width,height,{softLight:true,stageHeight:height/metres},danceTime,s,stageCanvas);
+  g.restore();
+  c.save();c.translate(w/2,l.foot);c.scale(1,-.36);c.globalAlpha=.23;
+  c.drawImage(frame,-width/2,-height);c.restore();
+  c.drawImage(frame,(w-width)/2,l.foot-height);
+ }else{
  const perform=()=>ready?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.304,w*.49),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
  if(ready||rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
+ }
  const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
  // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
  if(m.artist)withTextField(c,m,'artist',l.author,font=>sceneCaption(c,m.artist,l.author,[{font:font||'"Segoe UI", Arial, sans-serif',weight:'700',color:'#f5d9ff',shadowColor:'#cf39f9',shadowBlur:l.u*.011}]));
@@ -17746,7 +17767,13 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  if(images['santa-dance.webp']){
   const size=Math.min(h*.692,w*.391);
   const base=Math.min(h*.972,bar.y+size*.115);
-  danceActor(c,images,s.choreographyTime??t,cx,base,size,'santa',s.adaptiveTier);
+  const santa=images['santa.glb'];
+  if(santa?.drawModel3D){
+   const unit=Math.min(h*.689,w*.534);
+   c.save();c.translate(cx,base-.043*unit);
+   santa.drawModel3D(c,unit*1.84,unit*2.16,{softLight:true,stageHeight:2.16},s.choreographyTime??t,s,stageCanvas);
+   c.restore();
+  }else danceActor(c,images,s.choreographyTime??t,cx,base,size,'santa',s.adaptiveTier);
   if(base<h)rect(c,0,bar.y,w,h-bar.y,grad(c,0,bar.y,0,base,[[0,'#09081800'],[.78,'#090818'],[1,'#090818']]));
  }else{
  art=santaStageLight(c,art);
