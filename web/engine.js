@@ -13953,6 +13953,30 @@ export function hexControl(t,side){
  const arm=chromeDjReach(side,x-22*Math.sin(twist)-sx,y-22*Math.cos(twist)-sy,twist,0,0,47,43);
  return {sx,sy,x,y,press,...arm};
 }
+// Two visible fingers share a rigid palm. Project the two distal links
+// separately. The middle finger straightens exactly at the fader stop.
+export function hexDigits(t,side,press){
+ const lift=(1-press)*(.81+.13*Math.sin(4*t+side));
+ const index=.46+.32*press+.16*Math.sin(5*t+side);
+ return [[Math.cos(lift),Math.cos(lift*1.43)],
+         [Math.cos(index),Math.cos(index*1.31)]];
+}
+function hexHand(c,art,t,side,press){
+ const digits=hexDigits(t,side,press);
+ const dx=18/474,dy=28/465,base=380;
+ // Centre the contact nail (x=280, y=465 in the inset cell) on the target.
+ c.drawImage(art,963,483,474,base,-280*dx,-6,18,base*dy);
+ for(let i=0;i<2;i++){
+  const left=i?316:210,width=i?125:106;
+  let top=-6+base*dy;
+  for(let link=0;link<2;link++){
+   const row=link?418:base,height=link?56:38;
+   const projected=height*dy*digits[i][link];
+   c.drawImage(art,963+left,483+row,width,height,(left-280)*dx,top-.12,width*dx,projected+.12);
+   top+=projected;
+  }
+ }
+}
 function hexPerformer(c,art,x,y,t){
  c.save();c.translate(x,y);
  rect(c,-150,-150,300,300,grad(c,0,-117,0,110,[[0,'#581238'],[.52,'#da5737'],[1,'#2b0d21']]));
@@ -13976,7 +14000,7 @@ function hexPerformer(c,art,x,y,t){
   // same wrist target as the two-link mixer solve.
   mixerSleeve(c,art,25,47,43,-arm.lower);
   c.rotate(-arm.hand);
-  c.scale(side,1);filmPart(c,art,5,-9,-6,18,29);c.restore();
+  c.scale(side,1);hexHand(c,art,t,side,arm.press);c.restore();
  }
  c.restore();
 }

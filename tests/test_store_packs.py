@@ -56,6 +56,32 @@ class StoreTests(unittest.TestCase):
             packs=[dict(id='winter', name='Winter', product='23456' if steam else 'TEST12345678',
                         family='Test.Extra_1234567890123')])
 
+    def test_pair(self):
+        from stores.prepare_pair import prepare_pair
+        configs = [dict(self.config(c), licenseService='https://licenses.example.invalid')
+                   for c in ('Steam', 'Microsoft')]
+        def run():
+            prepare_pair(*configs, self.folder.parent, self.dst)
+        configs[1]['packs'][0]['name'] = 'Summer'
+        with self.assertRaisesRegex(ValueError, 'pack lists'):
+            run()
+        configs[1]['packs'][0]['name'] = 'Winter'
+        configs[1]['licenseService'] = ''
+        with self.assertRaisesRegex(ValueError, 'licenseService'):
+            run()
+        self.assertFalse(self.dst.exists())
+        configs[1]['licenseService'] = configs[0]['licenseService']
+        run()
+        a, b = [json.loads((self.dst / c / 'catalog.json').read_text())
+                for c in ('Steam', 'Microsoft')]
+        self.assertEqual(a['releaseNumber'], b['releaseNumber'])
+        first, second = a['packs'][0], b['packs'][0]
+        self.assertEqual(set(first['files']), set(second['files']))
+        self.assertNotEqual(first['keyId'], second['keyId'])
+        self.assertTrue(first['preview'] and second['preview'])
+        with self.assertRaises(FileExistsError):
+            run()
+
     def check_channel(self, channel):
         self.assertEqual(['free'], [p['id'] for p in server.scan()['presets']])
         catalog = prepare(channel, self.config(channel), self.folder.parent, self.dst)

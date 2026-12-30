@@ -313,7 +313,9 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  for(const frame of [a,b]){
   assert.equal(hands(frame).length,2);
   assert.equal(sleeves(frame).length,2);
-  assert.equal(frame.length,sleeves(frame).length+5);
+  const links=frame.filter(p=>[1173,1279].includes(p[2])&&[863,901].includes(p[3]));
+  assert.equal(links.length,8);
+  assert.equal(frame.length,sleeves(frame).length+5+links.length);
 
   assert(frame.every(p=>p.slice(4).every(Number.isFinite)));
  }
@@ -910,7 +912,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  console.log('Audience digits, submerged arc length, 14400 jacket socket positions PASS');
 }
 {
- const {hexControl,lakeBoot,winterPose,avatarSpectatorPose,avatarCrowdPlan}=await import('../web/engine.js');
+ const {hexControl,hexDigits,lakeBoot,winterPose,avatarSpectatorPose,avatarCrowdPlan}=await import('../web/engine.js');
  const {portraitLock,samuraiPose}=await import('../web/new_scenes.js');
  const {rainRig,umbrellaAt}=await import('../web/expansion_scenes.js');
  assert.equal(avatarCrowdPlan.filter(p=>p.x<.5).length,4);
@@ -930,7 +932,10 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    const dx=47*Math.sin(a)+43*Math.sin(a+b)+22*Math.sin(a+b+h);
    const dy=47*Math.cos(a)+43*Math.cos(a+b)+22*Math.cos(a+b+h);
    assert(Math.hypot(sx+dx-x,sy+dy-y)<1e-8&&side*b<0);
-   if(press===1){assert.equal(y,82);presses++;}
+   const [touch,free]=hexDigits(t,side,press);
+   assert([...touch,...free].every(x=>x>0&&x<=1));
+   if(press===1){assert.equal(y,82);assert.deepEqual(touch,[1,1]);assert(free[1]<.8);presses++;}
+   if(!press)assert(touch[1]<.6);
    const boot=lakeBoot(t,side<0?0:1,Math.sin(t)*.4);
    assert(Math.hypot(...boot(.81,.355))<1e-10);
    const [x1,y1]=boot(.94,.88),[x2,y2]=boot(.94,.21);

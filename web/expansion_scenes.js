@@ -1165,11 +1165,13 @@ export function createExpansionRenderers({styledCaption}={}){
    const cycle=event.cycle,f=event.age,key=idx+71*cycle;
    const axis=[.28,4.41,2.87][k],angle=axis+(seed(key+6)-.5)*[1.25,2.05,2.38][k];
    const alpha=smooth(0,.15,f)*(1-smooth(.72,1,f))*(.07+.93*Math.sqrt(lv));
+   if(alpha<.001)return;
    const dir=angle+.29*Math.sin(f*5+key)*f;
-   const distance=r*(1-(1-f)**1.84)*(.98+.19*seed(key+8)+.14*lv);
+   const reach=r*(.98+.19*seed(key+8)+.14*lv);
+   const distance=reach*(1-(1-f)**1.84);
    const px=x+distance*Math.cos(dir),py=y+distance*(k===0?.636:.86)*Math.sin(dir)-r*.17*f*f;
    // Rapid initial expansion slows as the plume mixes into the air.
-   const growth=1-(1-f)**1.82;
+   const growth=(1-(1-f)**1.82)*(.43+.57*smooth(0,.38,f));
    const size=r*(.006+(1.09+.54*seed(idx+81))*growth)*(k===2?1.13:1);
    // Self-shadow the side facing away from the luminous rim. Let the
    // moving density cross the ring before it catches the strongest light.
@@ -1192,7 +1194,7 @@ export function createExpansionRenderers({styledCaption}={}){
    // Counter-rotating eddies peel off each plume at different ages.
    for(const side of [-1,1]){
     const phase=seed(key+side*101),age=smooth(.1+.26*phase,.96,f);
-    if(!age||(reduced&&j<8&&age*alpha<.16))continue;
+    if(!age||(reduced&&j<8&&(age*alpha<.16||side!==(j%2?1:-1))))continue;
     const twist=dir+side*(.87+age*(2.45+phase));
     const radius=size*(.13+.26*age),span=size*(.13+.32*age);
     const ox=px+radius*Math.cos(twist),oy=py+radius*Math.sin(twist)-size*.13*age;
@@ -1215,9 +1217,11 @@ export function createExpansionRenderers({styledCaption}={}){
    const spread=steps===3?1.08:1;
    for(let n=1;n<=steps;n++){
     const part=n/(steps+1),lag=part*(1-smooth(.26,.99,f)*.76);
-    const theta=dir-lag*(.32*Math.sin(key+f*6)+.19*Math.cos(f*7+n));
-    const length=distance*(1-lag),scale=size*(1-.82*part)*spread;
-    const tx=x+length*Math.cos(theta),ty=y+length*(k===0?.636:.86)*Math.sin(theta)-r*.17*f*f*(1-lag);
+    // Reconstruct earlier positions of this same plume on seek and export.
+    const past=f*(1-lag);
+    const theta=angle+.29*Math.sin(past*5+key)*past;
+    const length=reach*(1-(1-past)**1.84),scale=size*(1-.82*part)*spread;
+    const tx=x+length*Math.cos(theta),ty=y+length*(k===0?.636:.86)*Math.sin(theta)-r*.17*past*past;
     D('fx',k*10+(j+n)%10,tx,ty,scale*.87,scale*1.35,theta+PI/2+.25*Math.sin(n+idx+f*6),
       alpha*((coarse?1:steps===3?.94:.77)-.25*part)*(1-smooth(.56,.96,f)),.5,.55,false,true);
    }
@@ -1231,7 +1235,7 @@ export function createExpansionRenderers({styledCaption}={}){
     for(const k of [1,0,2])for(let j=front?8:0;j<(front?10:8);j++)cloud(ctx,k,j,plumePose(t,k,j));
    };
    const pixels=Math.max(c.canvas.width,c.canvas.height);
-   const budget=reduced?(front?344:224):clamp(pixels*.40,344,768);
+   const budget=reduced?(front?320:192):clamp(pixels*.40,344,768);
    if(reduced?pixels<=budget:front||pixels<=480){draw(c);return;}
    const scale=budget/Math.max(w,h),mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
    const pool=front?nearMistLayers:mistLayers;
