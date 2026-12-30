@@ -512,7 +512,17 @@ export function createExpansionRenderers({styledCaption}={}){
    }
   }
   ripples(c,w,h,t,shore,'#ebbaff',.15);
-  if(A('figure'))coatActor(c,A,cx,h+u*.118,Math.min(w*.76,h*.663),t,false,s.adaptiveTier);
+  const traveller=im?.['wanderer.glb'];
+  if(traveller?.drawModel3D){
+   const height=Math.min(h*.69,w*1.12),width=height*.59;
+   const floor=h*.978;
+   ellipse(c,cx,floor,width*.43,height*.027,'#01021a',.75);
+   c.save();
+   try{
+    c.translate(cx,floor-height*.446);
+    traveller.drawModel3D(c,width,height,{neonRim:true,yaw:180+12*Math.sin(t*Math.PI/6)},t,s,skinSurface);
+   }finally{c.restore();}
+  }else if(A('figure'))coatActor(c,A,cx,h+u*.118,Math.min(w*.76,h*.663),t,false,s.adaptiveTier);
   else D('coat',0,cx,h,u*.407,h-base,0,1,.5,1);
   c.restore();break;}
  case 'sakuraNight':{

@@ -46,7 +46,7 @@ function inspect(bytes){
 // Rasterize the very same posed vertices with a depth buffer on CPU-only systems.
 // Sample the base map with affine UVs under the orthographic camera.
 // CPU lighting is per face, without environment or normal maps.
-function software(canvas,meshes,camera,w,h,cache,makeCanvas){
+function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon){
  const ctx=canvas.getContext('2d');
  if(cache.image?.width!==w||cache.image.height!==h){
   cache.image=ctx.createImageData(w,h);cache.depth=new Float32Array(w*h);
@@ -54,10 +54,16 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas){
  const pixels=cache.image.data,depth=cache.depth;
  pixels.fill(0);depth.fill(Infinity);
  const mvp=new Matrix4(),v=new Vector3();
+ // A normal computed in screen space transforms back with the transpose
+ // of the orthographic projection, including both axis flips.
+ const sx=w*camera.projectionMatrix.elements[0]*.5;
+ const sy=-h*camera.projectionMatrix.elements[5]*.5;
+ const sz=camera.projectionMatrix.elements[10];
  for(const mesh of meshes){
   const g=mesh.geometry,idx=g.index?.array,count=g.attributes.position.count;
   if(!cache.xyz||cache.xyz.length<3*count)cache.xyz=new Float32Array(3*count);
   const q=cache.xyz,color=mesh.material.color.clone().convertLinearToSRGB();
+  const luminous=mesh.material.emissive?.getHex()>0;
   const map=mesh.material.map,uv=g.attributes.uv;
   let tex=null;
   if(map?.image&&uv){
@@ -84,10 +90,12 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas){
    const left=Math.max(0,Math.floor(Math.min(x,q[b],q[d]))),right=Math.min(w-1,Math.ceil(Math.max(x,q[b],q[d])));
    const top=Math.max(0,Math.floor(Math.min(y,q[b+1],q[d+1]))),bottom=Math.min(h-1,Math.ceil(Math.max(y,q[b+1],q[d+1])));
    const bz=q[b+2]-z,dz=q[d+2]-z;
-   const nx=(by*dz-bz*dy)*w/camera.projectionMatrix.elements[0];
-   const ny=(bz*dx-bx*dz)*h/camera.projectionMatrix.elements[5];
-   const nz=det*(camera.far-camera.near)*.5;
-   const light=(.36+.64*Math.abs(.35*nx+.5*ny+.79*nz)/Math.hypot(nx,ny,nz));
+   const nx=(by*dz-bz*dy)*sx,ny=(bz*dx-bx*dz)*sy,nz=det*sz;
+   const inv=1/Math.hypot(nx,ny,nz);
+   const rim=(1-Math.abs(nz)*inv)**2;
+   const light=luminous?1:.39+.65*Math.abs(.35*nx+.5*ny+.79*nz)*inv+.5*rim;
+   const side=neon&&!luminous?nx*inv*Math.sign(nz):0;
+   const cyan=93*Math.max(0,-side)**3,magenta=97*Math.max(0,side)**3;
    for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
     const rx=col+.5-x,ry=row+.5-y,f=(rx*dy-ry*dx)/det,k=(ry*bx-rx*by)/det;
     if(f<0||k<0||f+k>1)continue;
@@ -103,7 +111,7 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas){
     alpha*=mesh.material.opacity;
     if(!alpha||alpha<255*mesh.material.alphaTest)continue;
     depth[p]=dist;
-    pixels[4*p]=light*color.r*red;pixels[4*p+1]=light*color.g*green;pixels[4*p+2]=light*color.b*blue;pixels[4*p+3]=alpha;
+    pixels[4*p]=light*color.r*red+magenta;pixels[4*p+1]=light*color.g*green+cyan*.78;pixels[4*p+2]=light*color.b*blue+cyan+magenta*.64;pixels[4*p+3]=alpha;
    }
   }
  }
@@ -120,6 +128,7 @@ export async function loadModel3D(bytes,signal){
  const light=new DirectionalLight(0xfff6ee,2.2),meshes=[];
  light.position.set(3,4,5);
  scene.add(root,light,new HemisphereLight(0xffffff,0x868ba3,1.6));
+ const edges=[new DirectionalLight(0x19ccff,6),new DirectionalLight(0xff2399,6)];
  let gpu=null,cpu=null,cache={},failed=false,disposed=false,current=-1,action=null;
  function releaseGPU(){
   if(!gpu)return;
@@ -190,6 +199,15 @@ export async function loadModel3D(bytes,signal){
    camera.left=-span*ww;camera.right=span*ww;camera.top=span*hh;camera.bottom=-span*hh;
    camera.near=extent*.01;camera.far=extent*10;
    camera.position.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(4*extent).add(center);
+   const neon=a.neonRim===true;
+   if(neon!==!!edges[0].parent){
+    if(neon)scene.add(...edges);
+    else scene.remove(...edges);
+   }
+   if(neon)for(let i=0;i<2;i++){
+    const yaw=angle+(i?1:-1)*1.96;
+    edges[i].position.set(Math.sin(yaw),.28,Math.cos(yaw));
+   }
    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld();
    scene.updateMatrixWorld(true);
    const matrix=c.getTransform(),max=s.adaptiveTier===2?480:2048;
@@ -208,7 +226,7 @@ export async function loadModel3D(bytes,signal){
    if(!surface){
     if(!cpu)cpu=makeCanvas(c,w,h);
     if(cpu.width!==w||cpu.height!==h){cpu.width=w;cpu.height=h;}
-    software(cpu,meshes,camera,w,h,cache,makeCanvas);surface=cpu;
+    software(cpu,meshes,camera,w,h,cache,makeCanvas,neon);surface=cpu;
    }
    c.drawImage(surface,-ww/2,-hh/2,ww,hh);
   }
