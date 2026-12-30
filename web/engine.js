@@ -17867,10 +17867,17 @@ export function mixerFingers(t,side,release){
  });
 }
 function lerpFinger(a,b,f){return a+(b-a)*f;}
+// A free wrist turns with the upbeat. Project around the centre of the
+// cuff, returning to the exact unrotated contact on the console.
+export function mixerPalm(t,side,release){
+ const roll=release*(.54*Math.sin(TAU*t*.47+side*.72)+.25*Math.sin(TAU*t*.91-.34));
+ return {width:Math.cos(roll),shear:.13*Math.sin(roll)};
+}
 function mixerGlove(c,art,t,side,release){
  const pose=mixerFingers(t,side,release);
  // Mirror the photographed glove so the thumb points inwards.
- c.save();c.scale(-1,1);c.translate(-36,-29);c.scale(72/300,96/300);
+ const {width,shear}=mixerPalm(t,side,release);
+ c.save();c.transform(-width,0,shear,1,0,0);c.translate(-36,-29);c.scale(72/300,96/300);
  const tile=(x,y,w,h)=>c.drawImage(art,960+x*1.6,480+y*1.6,w*1.6,h*1.6,x,y,w,h);
  // Keep the thumb web on the palm. Both phalanges turn around
  // their own joint, using overlapping leather at the seam.

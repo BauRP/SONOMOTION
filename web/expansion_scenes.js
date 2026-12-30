@@ -2405,11 +2405,11 @@ export function danceArm(kind,beat,side,p){
  const upper=girl?.369:.342,lower=girl?.461:.456;
  const rise=smooth(.72,2.53,a);
  const root=[p[0]-side*(girl?.014:.009*weight)*rise,
-  p[1]-(girl?.049*rise:.025*smooth(.8,1.55,a)+.014*rise*weight),0];
+  p[1]-(girl?.049*rise:.025*smooth(.8,1.55,a)+.014*rise*weight),p[2]??0];
  if(dj){
   // Each hand has its own reach, hold and release. Solve the triangles
   // in depth so a hand remains on its fader while the shoulders sway.
-  const {hold,x,y,z:dz}=mixerPose(beat,side);
+  const {hold,x,y,z}=mixerPose(beat,side),dz=z-root[2];
   const dx=side*(x-root[0]),dy=y-root[1];
   const planar=Math.hypot(dx,dy),reach=Math.hypot(planar,dz);
   const theta=Math.acos(Math.max(-1,Math.min(1,(reach*reach-upper*upper-lower*lower)/(2*upper*lower))));
@@ -2504,7 +2504,7 @@ function balletMaterial(dark,count,shoe){
 }
 const armShape=[[-.16,.005],[-.14,.066],[-.10,.109],[-.05,.137],[0,.145],[.08,.142],[.19,.134],[.33,.114],[.47,.107],[.58,.103],[.72,.092],[.86,.079],[.94,.076],[1,.077],[1.07,.079],[1.15,.086],[1.25,.089],[1.37,.083],[1.53,.07],[1.7,.056],[1.87,.05],[2,.05],[2.12,.065],[2.23,.081],[2.35,.073],[2.41,.052],[2.45,.002]];
 const legShape=[[-.09,.01],[0,.126],[.16,.143],[.34,.137],[.51,.12],[.72,.098],[.87,.08],[1,.075],[1.08,.072],[1.21,.083],[1.32,.086],[1.46,.076],[1.58,.06],[1.72,.042],[1.8,.048],[1.86,.061],[1.93,.056],[1.99,.044],[2,.025]];
-function sweep(parts,points,shape,unit,dark){
+function sweep(parts,points,shape,unit,dark,palm=null){
  const part=acquireMesh(balletMaterial(dark,shape.length,shape===legShape));
  const axes=points.slice(1).map((b,i)=>ringRotation(boneBasis(points[i],b)));
  const q=new Quaternion(),normal=new Vector3(),front=new Vector3();
@@ -2514,6 +2514,10 @@ function sweep(parts,points,shape,unit,dark){
   const j=Math.max(0,Math.min(axes.length-2,Math.round(s)-1));
   const k=smooth(j+.76,j+1.24,s);
   q.slerpQuaternions(axes[j],axes[j+1],k);
+  if(palm){
+   if(shape===palmShape)q.copy(palm.rotation);
+   else if(s>1.45)q.copy(axes[1]).slerp(palm.rotation,smooth(1.45,2.15,s));
+  }
   normal.set(1,0,0).applyQuaternion(q);front.set(0,0,1).applyQuaternion(q);
   const p=points[i].map((v,h)=>lerp(v,points[i+1][h],s-i));
   // Round the axis itself across the joint with a quadratic fillet.
@@ -2521,7 +2525,7 @@ function sweep(parts,points,shape,unit,dark){
   if(Math.abs(d)<.22)for(let h=0;h<3;h++)
    p[h]+=(.22-Math.abs(d))**2/.88*(points[j][h]-2*points[j+1][h]+points[j+2][h]);
   for(const [sn,cs] of ringDirections){
-   const v=part.mesh[at++],radius=r*unit,depth=cs*(s>2?.53:.91);
+   const v=part.mesh[at++],radius=r*unit,depth=cs*(shape===palmShape?.51:shape===armShape?.91-.38*smooth(1.9,2.2,s):.91);
    v[0]=p[0]+radius*(normal.x*sn+front.x*depth);
    v[1]=p[1]+radius*(normal.y*sn+front.y*depth);
    v[2]=p[2]+radius*(normal.z*sn+front.z*depth);
@@ -2534,24 +2538,37 @@ function sweep(parts,points,shape,unit,dark){
 }
 function portDeBras(parts,points,side,dark){
  const [a,b,w,t]=points,unit=Math.hypot(...b.map((v,i)=>v-a[i]));
- sweep(parts,points,armShape,unit,dark);
+
  // The change in wrist direction opens the palm and fans the fingers.
  const angle=Math.atan2(t[1]-w[1],t[0]-w[0])-Math.atan2(w[1]-b[1],w[0]-b[0]);
- const fingers=handJoints(w,t,side,.31+.24*Math.sin(angle*side*3),unit);
+ const frame=palmFrame(w,t,b,side*(.26+.52*Math.sin(angle*2)));
+ sweep(parts,points,armShape,unit,dark,frame);
+ const fingers=handJoints(w,t,side,.31+.24*Math.sin(angle*side*3),unit,frame);
  for(const [i,finger] of fingers.entries())sweep(parts,finger,phalanxShape,unit*(i===4?.032:.025),dark);
 }
 const palmShape=[[-.53,.29],[-.26,.66],[0,.76],[.5,.87],[1,.99],[1.57,1.02],[1.85,.78],[2,.12]];
 const phalanxShape=[[0,.84],[.47,.79],[.91,.71],[1,.73],[1.46,.65],[1.92,.57],[2,.60],[2.58,.52],[2.87,.41],[3,.018]];
 // Local palm basis, three rigid segments per finger. The thumb has an
 // opposable metacarpal, and the little finger folds before the index.
-export function handJoints(w,t,side,curl,unit){
+// Carry the forearm cross-section through wrist flexion. Projecting the
+// palm onto the screen alone reverses the thumb as the tips pass the lens.
+export function palmFrame(w,t,elbow,roll=0){
+ const direction=(a,b)=>new Vector3().fromArray(b).sub(new Vector3().fromArray(a)).normalize();
+ const axis=direction(w,t),arm=direction(elbow,w);
+ const transverse=new Vector3(arm.y,-arm.x,0);
+ if(transverse.lengthSq()<1e-12)transverse.set(1,0,0).addScaledVector(arm,-arm.x);
+ transverse.normalize().applyQuaternion(new Quaternion().setFromUnitVectors(arm,axis))
+  .applyAxisAngle(axis,roll);
+ const front=transverse.clone().cross(axis);
+ const rotation=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(transverse,axis,front));
+ return {rotation,lateral:transverse.toArray(),normal:front.toArray()};
+}
+export function handJoints(w,t,side,curl,unit,frame=palmFrame(w,t,[w[0]-1,w[1],w[2]])){
  const d=t.map((v,i)=>v-w[i]),len=Math.hypot(...d),axis=d.map(v=>v/len);
- const r=Math.hypot(axis[0],axis[1]);
- const lateral=r>1e-9?[axis[1]*side/r,-axis[0]*side/r,0]:[side,0,0];
- const normal=r>1e-9?[-axis[0]*axis[2]/r,-axis[1]*axis[2]/r,r]:[0,-axis[2],0];
+ const lateral=frame.lateral.map(x=>side*x),normal=frame.normal;
  const advance=(p,x,y,z)=>p.map((v,k)=>v+x*axis[k]+y*lateral[k]+z*normal[k]);
  return [.78,.94,1,.95,.67].map((extent,i)=>{
-  const thumb=i===4,spread=thumb?.84-.39*curl:(i-1.5)*(.145-.081*curl);
+  const thumb=i===4,spread=thumb?.74-.43*curl:(i-1.5)*(.106-.078*curl);
   const base=thumb?.12:.34,root=advance(w,base*len,(thumb?.038:(i-1.5)*.032)*unit,0);
   const chain=[root],flex=curl*(thumb?.77:1.13-i*.19);
   for(const [j,ratio] of (thumb?[.46,.3,.24]:[.46,.32,.22]).entries()){
@@ -2577,7 +2594,7 @@ function atlasSurface(c,image,rect){
  }
  return entries.get(key);
 }
-function skinSection(c,surface,at,offset,width,height,angle,yaw,thickness,mirror=false){
+function skinSection(c,surface,at,offset,width,height,angle,yaw,thickness,mirror=false,shoulders=null){
  const tex=skinSource(c,surface),part=acquireMesh(tex),ca=Math.cos(angle),sa=Math.sin(angle);
  let pos=0;
  for(const [mid,r,ty] of tex.profile){
@@ -2590,6 +2607,10 @@ function skinSection(c,surface,at,offset,width,height,angle,yaw,thickness,mirror
    const p=part.mesh[pos++];
    p[0]=at[0]+ca*dx-sa*dy;p[1]=at[1]+sa*dx+ca*dy;
    p[2]=at[2]+zRadius*v*cs-x*sn;
+   if(shoulders&&f<.37){
+    const delta=shoulders[x<0?0:1],weight=smooth(.021,.061,Math.abs(x))*(1-smooth(.13,.37,f));
+    p[0]+=weight*delta[0];p[1]+=weight*delta[1];
+   }
    p[3]=mid+(mirror?-1:1)*u*Math.max(.1,r-1);p[4]=ty;p[5]=.935+.066*v-.052*sn*u;
   }
  }
@@ -2719,15 +2740,18 @@ function drawBalletBody(c,x,y,z,pose,foot,joint,atlas){
  const point=(x,y,d)=>[x,y+.43,d];
  pointe(c,parts,[point(hipX,hipY,0),point((joint[0]-x)/z,(joint[1]-y)/z,.018),point(0,0,0)],.218,atlas,7);
  pointe(c,parts,[point(hipX,hipY,-.02),point(foot.kx,foot.ky,-.012),point(foot.x,foot.y,0)],.228,atlas,9);
+ const shoulders=[];
  for(const side of [-1,1]){
   const h=balletArm(pose,side);
+  shoulders.push([h.x-hipX-.207*Math.sin(pose.torso)-side*.061*Math.cos(pose.torso),
+   h.y-hipY+.207*Math.cos(pose.torso)-.015-side*.061*Math.sin(pose.torso)]);
   portDeBras(parts,[point(h.x,h.y,.006),point(h.ex,h.ey,.016*side),point(h.wx,h.wy,.027),point(h.tx,h.ty,.031)],side,false);
  }
  if(atlas){
   const bodice=balletBodice(c,atlas),head=atlasSurface(c,atlas,srcRect('77-ballet-light','rig',0,atlas));
   const chest=point(hipX,hipY,.007);
   const neck=point(hipX+.207*Math.sin(pose.torso),hipY-.207*Math.cos(pose.torso)+.041,.064);
-  parts.push(skinSection(c,bodice,chest,[-.086,-.222],.172,.249,pose.torso,.035*pose.reach,.53,true));
+  parts.push(skinSection(c,bodice,chest,[-.086,-.222],.172,.249,pose.torso,.035*pose.reach,.53,true,shoulders));
   parts.push(skinSection(c,head,neck,[-.058,-.153],.116,.159,pose.head,.32*pose.head,.83,true));
  }
  c.save();c.translate(x,y-.43*z);c.scale(z,z);
@@ -2746,6 +2770,17 @@ function acquireMesh(tex){
 function ringRotation([nx,ny,zx,zy,zz]){
  const x=new Vector3(nx,ny,0),z=new Vector3(zx,zy,zz);
  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x,z.clone().cross(x),z));
+}
+const matchedArms=new WeakMap();
+function dancerArmSurface(c,im){
+ if(matchedArms.has(im))return matchedArms.get(im);
+ const [w,h]=dim(im),surface=skinSurface(c,w,h),g=surface.getContext('2d');
+ g.drawImage(im,0,0,w,h);
+ // Fade out the baked deltoid highlight. Keep the cuff and hand intact.
+ const tint=g.createLinearGradient(0,0,0,h*.63);
+ for(const [s,a] of [[0,.87],[.30,.72],[.55,.42],[1,0]])tint.addColorStop(s,'rgba(225,157,137,'+a+')');
+ g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(0,0,w,h*.63);
+ matchedArms.set(im,surface);return surface;
 }
 function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
  const tex=skinSource(c,im),rows=tex.profile.length-1,part=acquireMesh(tex);
@@ -2796,7 +2831,7 @@ function limbVolume(c,im,a,b,d,width,flip,joint,cap,depth,distal=null){
    const vertex=part.mesh[cursor++];
    vertex[0]=x0+nx*h+zx*z;vertex[1]=y0+ny*h+zy*z;vertex[2]=z0+nz*h+zz*z;
    vertex[3]=mid+Math.max(0,r-3.25)*sn*(flip?-1:1);vertex[4]=y;vertex[5]=.92+.085*cs-.048*sn;
-   if(distal?.shoulder)vertex[5]+=.14*(1-smooth(.14,.43,f));
+   if(distal?.shoulder)vertex[5]+=.06*(1-smooth(.14,.43,f));
   }
  }
  return part;
@@ -2810,18 +2845,25 @@ function torsoVolume(c,im,x,y,width,roll,nod,neck,yaw,height=1,lifts=null){
   const head=1-smooth(neck-.074,neck+.074,f),angle=roll+head*nod;
   const turn=yaw*(head*1.35-.35),co=Math.cos(turn),si=Math.sin(turn);
   const ca=Math.cos(angle),sa=Math.sin(angle);
-  const radius=width*r/tex.w*(1-(lifts&&width>.7?.22*head:0)),center=width*(mid/tex.w-.5);
+  // Trim the stationary shoulder caps painted on the dancer's torso.
+  // The moving deltoid now owns the outside contour, below the collar.
+  const cap=lifts&&height>1?smooth(.31,.356,f)*(1-smooth(.41,.51,f)):0;
+  const radius=width*r/tex.w*(1-(lifts&&width>.7?.22*head:0)-.135*cap),center=width*(mid/tex.w-.5);
   for(const [sn,cs] of ringDirections){
    const ax=sn*radius,az=radius*cs*(.65+.24*head);
    const dx=center+ax*co+az*si;
    // Shoulder travel fades through the upper rib cage and is zero at
    // the sternum. Keep the neck independent of the two sleeve anchors.
-   const clavicle=lifts?smooth(.28,.365,f)*(1-smooth(.42,.59,f))*smooth(.18,.93,Math.abs(sn))*lifts[sn<0?0:1]:0;
-   const dy=(f-neck)*height-clavicle;
+   const weight=lifts?smooth(.28,.365,f)*(1-smooth(.45,.59,f))*smooth(.18,.93,Math.abs(sn)):0;
+   const clavicle=lifts?.[sn<0?0:1];
+   const dy=(f-neck)*height;
    const vertex=part.mesh[cursor++];
    vertex[0]=px+dx*ca-dy*sa;vertex[1]=py+dx*sa+dy*ca;
-   vertex[2]=az*co-ax*si+.045;const shoulder=lifts&&height>1?smooth(.3,.37,f)*(1-smooth(.42,.5,f)):0;
-   vertex[3]=mid+Math.max(0,r-5*shoulder)*sn;vertex[4]=ty;vertex[5]=1-.15*si*sn;
+   if(weight){
+    vertex[0]+=weight*clavicle[0];vertex[1]+=weight*clavicle[1];
+   }
+   vertex[2]=az*co-ax*si+.045-.11*cap*smooth(.57,1,Math.abs(sn));const shoulder=lifts&&height>1?smooth(.3,.37,f)*(1-smooth(.42,.5,f)):0;
+   vertex[3]=mid+Math.max(0,r-12*shoulder)*sn;vertex[4]=ty;vertex[5]=1-.15*si*sn;
   }
  }
  return part;
@@ -3101,26 +3143,29 @@ export function danceActor(c,images,t,x,y,size,kind,tier=0){
   hipY+=.022*Math.cos(phase-.35);
  }
  const shoulderY=girl?.674:dj?.564:.558,shoulderX=girl?.169:dj?.232:.274;
- const lifts=[];
+ const lifts=[],yaw=.165*Math.sin(.54*phase-.5),turn=-.35*yaw;
  const arm=side=>{
-  const [p,elbow,end]=danceArm(kind,beat,side,[
-   hipX+side*shoulderX*Math.cos(roll)+shoulderY*Math.sin(roll),
-   hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)]);
-  lifts.push(hipY-shoulderY*Math.cos(roll)+side*shoulderX*Math.sin(roll)-p[1]);
+  const lateral=side*shoulderX*Math.cos(turn);
+  const anchor=[hipX+lateral*Math.cos(roll)+shoulderY*Math.sin(roll),
+   hipY-shoulderY*Math.cos(roll)+lateral*Math.sin(roll),-side*shoulderX*Math.sin(turn)];
+  const [p,elbow,end]=danceArm(kind,beat,side,anchor);
+  lifts.push([p[0]-anchor[0],p[1]-anchor[1]]);
   const width=girl?.222:dj?.257:.327,cap=girl?.076:dj?.077:.101;
   if(volume){
    const hand=wristPose(kind,beat,side,elbow,end);
    const depth=girl?-.015:kind==='santa'?-.025:-.085;
-   parts.push(limbVolume(c,armArt,p,elbow,end,width,side<0,.44,cap,depth,
+   parts.push(limbVolume(c,girl?dancerArmSurface(c,armArt):armArt,p,elbow,end,width,side<0,.44,cap,depth,
     {...hand,shoulder:girl,articulate:girl}));
    if(girl){
     const w=hand.pivot.slice(),tip=hand.tip.slice();
     w[2]+=depth;tip[2]+=depth;
     const middle=w.map((v,k)=>lerp(v,tip[k],.235));
     const knuckles=w.map((v,k)=>lerp(v,tip[k],.47));
-    sweep(parts,[w,middle,knuckles],palmShape,.036,'neon');
+    const twist=side*(.48*Math.sin(phase*.5-.62+side*.8)+.23*Math.cos(phase-.52));
+    const frame=palmFrame(w,tip,[elbow[0],elbow[1],elbow[2]+depth],twist);
+    sweep(parts,[w,middle,knuckles],palmShape,.036,'neon',frame);
     const curl=.33+.22*Math.cos(phase*.73+side*.55)+.08*Math.sin(phase-.7);
-    const fingers=handJoints(w,tip,side,curl,.427);
+    const fingers=handJoints(w,tip,side,curl,.427,frame);
     for(const [i,chain] of fingers.entries())sweep(parts,chain,phalanxShape,i===4?.013:.010,'neon');
    }
   }else skinBone(c,armArt,p,elbow,end,width,side<0,.44,4,cap);
@@ -3128,7 +3173,7 @@ export function danceActor(c,images,t,x,y,size,kind,tier=0){
  arm(-1);arm(1);
  const width=girl?.548:dj?.609:.735,nod=(girl?.074:dj?.087:.104)*Math.sin(phase-.81)+.038*Math.cos(phase*2-.9)-roll*.36,neck=girl?.307:dj?.312:.357;
  if(volume){
-  parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,.165*Math.sin(.54*phase-.5),girl?1.125:1,lifts));
+  parts.push(torsoVolume(c,body,hipX,hipY,width,roll,nod,neck,yaw,girl?1.125:1,lifts));
   drawVolumes(c,parts,scale,kind,stamp);
  }else chest(c,body,hipX,hipY,1,width,roll,nod,neck);
  c.restore();

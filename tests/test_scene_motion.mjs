@@ -838,3 +838,37 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('Five articulated digits per hand, invariant segment lengths PASS');
 }
+{
+ const {palmFrame,handJoints,danceArm,mixerPose}=await import('../web/expansion_scenes.js');
+ const {mixerPalm}=await import('../web/engine.js');
+ const w=[0,0,0],elbow=[-.28,0,-.65],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+ for(const side of [-1,1]){
+  let last;
+  for(let i=-90;i<=90;i++){
+   const a=i*Math.PI/900,t=[Math.sin(a),0,Math.cos(a)];
+   const frame=palmFrame(w,t,elbow,side*.5*Math.sin(a));
+   const {normal,lateral}=frame;
+   for(const axis of [normal,lateral]){
+    assert(Math.abs(dot(axis,axis)-1)<1e-9);
+    assert(Math.abs(dot(axis,t))<1e-9);
+   }
+   assert(Math.abs(dot(normal,lateral))<1e-9);
+   const hand=handJoints(w,t,side,.25,2,frame).flat();
+   if(last)hand.forEach((p,j)=>assert(Math.hypot(...p.map((x,k)=>x-last[j][k]))<.006));
+   last=hand;
+  }
+  for(let i=0;i<960;i++){
+   const t=i/60;
+   const {width,shear}=mixerPalm(t,side,0);
+   assert(width===1&&shear===0);
+   const free=mixerPalm(t,side,1);
+   assert(free.width>.7&&free.width<=1&&Math.abs(free.shear)<.1);
+   const {hold,x,y,z}=mixerPose(t,side);
+   if(hold===1){
+    const tip=danceArm('live',t,side,[side*.232,-.564,side*.013*Math.cos(t)])[2];
+    assert(Math.hypot(tip[0]-x,tip[1]-y,tip[2]-z)<1e-8);
+   }
+  }
+ }
+ console.log('Palm continuity across camera axis, glove release and mixer contact under torso turn PASS');
+}
