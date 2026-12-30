@@ -872,3 +872,40 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  console.log('Palm continuity across camera axis, glove release and mixer contact under torso turn PASS');
 }
+{
+ const {audienceFinger,submergedLock,coatArm,jacketPose}=await import('../web/expansion_scenes.js');
+ for(const cell of [1,3])for(let digit=0;digit<(cell===1?5:1);digit++){
+  const lengths=[],base=audienceFinger(cell,digit,0).chain;
+  let travel=0;
+  for(let n=0;n<480;n++){
+   const {chain}=audienceFinger(cell,digit,n/60);
+   assert.equal(chain.length,cell===1&&digit===0?3:4);
+   assert(chain[0].equals(base[0]));
+   for(let j=1;j<chain.length;j++){
+    const len=chain[j].distanceTo(chain[j-1]);
+    lengths[j]??=len;
+    assert(Math.abs(lengths[j]-len)<1e-8&&len>0);
+   }
+   travel=Math.max(travel,chain.at(-1).distanceTo(base.at(-1)));
+  }
+  assert(travel>3,'finger frozen');
+ }
+ for(let i=0;i<3600;i++){
+  const t=i/60,lock=submergedLock(t);
+  assert.deepEqual(lock[5],[625,0,0]);
+  assert(lock.at(-1)[0]<1060);
+  for(let j=1;j<lock.length;j++){
+   const d=lock[j].map((v,k)=>v-lock[j-1][k]);
+   assert(d[0]>0&&Math.abs(Math.hypot(...d)-15)<1e-8);
+  }
+  const {yaw,sway}=jacketPose(t);
+  for(const paint of [false,true])for(const side of [-1,1]){
+   const [x,y,z]=coatArm(t,side,paint)[0];
+   const lateral=x*Math.cos(sway)+y*Math.sin(sway);
+   assert(Math.abs(-x*Math.sin(sway)+y*Math.cos(sway)+.565)<1e-9);
+   assert(Math.abs(lateral*Math.cos(.35*yaw)+z*Math.sin(.35*yaw)-side*(paint?.276:.275))<1e-9);
+   assert(Math.abs(z*Math.cos(.35*yaw)-lateral*Math.sin(.35*yaw))<1e-9);
+  }
+ }
+ console.log('Audience digits, submerged arc length, 14400 jacket socket positions PASS');
+}

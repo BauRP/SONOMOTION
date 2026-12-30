@@ -3239,6 +3239,73 @@ const gestureBones=[
  [[375,356],[338,267],[252,152]],
  [[356,356],[367,242],[370,170]]
 ];
+// Centre lines measured on the original atlas, from knuckle to tip.
+// Only independently visible fingers are split out. Folded fingers stay
+// inside the fist, and paired hands keep their contact silhouette.
+const openDigits=[
+ [346,116,330,87,12],[362,91,359,38,10],[380,90,390,34,10],
+ [395,91,409,44,9],[408,101,429,71,9]
+];
+const pointerDigits=[[362,82,370,24,11]];
+function separateDigits(c,g,cell){
+ const digits=cell===1?openDigits:cell===3?pointerDigits:[];
+ return digits.map(([x,y,tx,ty,r])=>{
+  const left=Math.min(x,tx)-r-3,top=ty-3,w=Math.abs(x-tx)+2*r+6,h=y-top+4;
+  const image=skinSurface(c,w,h),ctx=image.getContext('2d');
+  ctx.drawImage(g.canvas,left,top,w,h,0,0,w,h);
+  const mask=(target,overlap)=>{
+   const slope=(tx-x)/(ty-y),a=x+slope*(top-y);
+   target.beginPath();target.moveTo(a-r,top);target.lineTo(a+r,top);
+   target.lineTo(x+r,y+overlap);target.lineTo(x-r,y+overlap);
+   target.closePath();target.fill();
+  };
+  ctx.translate(-left,-top);ctx.globalCompositeOperation='destination-in';mask(ctx,3);
+  g.globalCompositeOperation='destination-out';mask(g,-2);
+  const tex=skinSource(c,image);
+  // Straight generator lines avoid folding the mesh across transparent
+  // spaces between adjacent digits.
+  tex.profile=Array.from({length:13},(_,j)=>{
+   const v=j*(h-1)/12;
+   return [x+(v+top-y)*(tx-x)/(ty-y)-left,r+1,v];
+  });
+  return {tex,left,top,x,y,tx,ty};
+ });
+}
+export function audienceFinger(cell,index,p){
+ const [x,y,tx,ty]=cell===1?openDigits[index]:pointerDigits[index];
+ const thumb=cell===1&&index===0;
+ const wave=.5+.5*Math.cos(1.18*p-.35*index);
+ const curl=cell===3?.08+.44*wave:thumb?.14+.34*wave:.075+(.39+.055*index)*wave;
+ const spread=cell===3?.085*Math.sin(.63*p):thumb?.14*wave:(index-2.4)*(.038-.103*wave);
+ const direction=Math.atan2(tx-x,y-ty),length=Math.hypot(tx-x,ty-y);
+ const chain=[new Vector3(x,y,0)];
+ const ratios=thumb?[.56,.44]:[.45,.32,.23];
+ for(const [j,ratio] of ratios.entries()){
+  const flex=curl*(thumb?[.6,1.42]:[.42,1.18,1.69])[j];
+  const d=ratio*length,angle=direction+spread;
+  chain.push(chain[j].clone().add(new Vector3(Math.sin(angle)*Math.cos(flex)*d,
+   -Math.cos(angle)*Math.cos(flex)*d,-Math.sin(flex)*d)));
+ }
+ return {chain,ratios};
+}
+function raisedDigit(digit,index,pose,origin){
+ const {tex,top,y,ty}=digit;
+ const {chain,ratios}=audienceFinger(pose.cell,index,pose.phase);
+ const part=acquireMesh(tex),v=new Vector3(),centre=new Vector3();
+ let n=0;
+ for(const [mid,r,row] of tex.profile){
+  let u=(y-row-top)/(y-ty),j=0;
+  while(j<ratios.length-1&&u>ratios[j])u-=ratios[j++];
+  centre.lerpVectors(chain[j],chain[j+1],u/ratios[j]);
+  for(const [sn,cs] of ringDirections){
+   const vertex=part.mesh[n++];
+   v.set(sn*r,0,cs*r*.7).add(centre).sub(pose.wrist).applyQuaternion(pose.palm).add(pose.cuff);
+   vertex[0]=v.x-origin;vertex[1]=v.y-356;vertex[2]=v.z;
+   vertex[3]=mid+r*sn;vertex[4]=row;vertex[5]=.94+.06*cs;
+  }
+ }
+ return part;
+}
 const gestureSkins=new WeakMap();
 function gestureMask(g,cell,side,width,bottom=350){
  // Follow the negative space between the forearm and hair. Use the
@@ -3274,7 +3341,9 @@ function gestureSkin(c,art,cell,side){
 
  g.globalCompositeOperation='destination-in';
  gestureMask(g,cell,side,width,height);
+ const fingers=separateDigits(c,g,cell);
  const tex=skinSource(c,surface);
+ tex.fingers=fingers;
  cache.set(key,tex);return tex;
 }
 export function audienceGesture(i,side,t){
@@ -3286,14 +3355,17 @@ export function audienceGesture(i,side,t){
  const open=paired?smooth(.08,.94,.5-.5*Math.cos(p*1.8)):0;
  const reach=paired?.09*open:.045+.082*Math.sin(p*.68);
  const bend=paired?.38*open-.035:.117+.145*Math.sin(p-.44);
- const wave=paired?.08*open:.23*Math.sin(p*1.18-.95);
+ const wave=paired?.08*open:(cell===0?.29:.23)*Math.sin(p*1.18-.95);
  const orient=(angle,depth)=>new Quaternion().setFromAxisAngle(new Vector3(0,0,1),side*angle)
   .multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),depth));
  const upper=orient(reach,.12*Math.sin(.71*p)),lower=orient(bend,.19*Math.sin(.71*p-.48));
  const palm=orient(bend+wave,.21*Math.sin(.71*p-.72));
+ // Rotate the closed hand about the forearm rather than opening
+ // fingers that the source photograph does not show.
+ if(cell===0)palm.multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.54*Math.sin(.91*p)));
  const hinge=elbow.clone().sub(root).applyQuaternion(upper).add(root);
  const cuff=wrist.clone().sub(elbow).applyQuaternion(lower).add(hinge);
- return {root,elbow,wrist,upper,lower,palm,hinge,cuff};
+ return {root,elbow,wrist,upper,lower,palm,hinge,cuff,cell,phase:p};
 }
 function raisedSleeve(c,tex,pose,origin){
  const {root,elbow,wrist,upper,lower,palm,hinge,cuff}=pose;
@@ -3327,7 +3399,9 @@ export function gestureFan(c,art,i,t,tier){
  c.drawImage(gestureSkin(c,art,cell,0),0,0);
  const origin=cell===2?222:356,parts=[];
  for(const side of cell===2?[-1,1]:[1]){
-  parts.push(raisedSleeve(c,gestureSkin(c,art,cell,side),audienceGesture(i,side,t),origin));
+  const tex=gestureSkin(c,art,cell,side),pose=audienceGesture(i,side,t);
+  parts.push(raisedSleeve(c,tex,pose,origin));
+  for(const [index,digit] of tex.fingers.entries())parts.push(raisedDigit(digit,index,pose,origin));
  }
  c.translate(origin,356);
  const m=c.getTransform();
@@ -3367,19 +3441,29 @@ export function liveAudience(c,images,t,tier=0){
   fanBack(c,fans,sprite,head);c.restore();
  }
 }
-export function coatArm(t,side,paint){
+// One chest transform for the jacket, sleeve sockets and water contacts.
+// The shoulder line lies below the neck where torsoVolume uses -0.35 yaw.
+export function jacketPose(t){
+ const settle=.041*Math.sin(.64*(t-.29));
+ const sway=.031*Math.sin(t*.81)+settle*.37;
+ const look=.112*Math.sin(t*.64)+.042*Math.sin(t*1.41)-settle*.38;
+ const yaw=.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77);
+ return {sway,look,yaw};
+}
+export function coatArm(t,side,paint,pose=jacketPose(t)){
  const p=t*.81+side*.47,a=.185+.125*Math.sin(p)+.04*Math.cos(2.3*p),b=.034+.17*Math.sin(p-.41);
- // Same rotation and origin as the jacket. The arm swings from the
- // shoulder socket even when the body reverses its direction.
- const turn=.034*Math.sin(t*.81),dx=side*(paint?.304:.3),dy=-.558;
- const root=[dx*Math.cos(turn)-dy*Math.sin(turn),dy*Math.cos(turn)+dx*Math.sin(turn),0];
+ const {sway,yaw}=pose,lateral=side*(paint?.276:.275),turn=-.35*yaw;
+ const dx=lateral*Math.cos(turn),dy=-.565;
+ const root=[dx*Math.cos(sway)-dy*Math.sin(sway),dy*Math.cos(sway)+dx*Math.sin(sway),-lateral*Math.sin(turn)];
  // Stagger the two scoops. The elbow starts the stroke and the wrist
  // follows after 180 ms. The bystander instead shifts a hand backwards.
  const clock=frac((t+(side>0?4.9:0))/10.8)*10.8;
  const reach=movement(clock,.6,1.18,.36,1.87);
  const follow=movement(clock,.78,1.32,.29,1.77);
- const elbow=chain(root,paint?.39:.343,side,a+(paint?.20:.085)*reach,.14-.11*reach);
- const end=chain(elbow,paint?.49:.435,side,b+(paint?.295:-.13)*follow,.21+.11*Math.cos(p)+(paint?-.16:.25)*follow);
+ // Counter-swing follows the rib cage with a small delay.
+ const lag=.031*Math.sin(.81*(t-.18))+.015*Math.sin(.64*(t-.47));
+ const elbow=chain(root,paint?.39:.343,side,a+(paint?.132:.085)*reach-side*lag,.14-.11*reach+side*.24*yaw);
+ const end=chain(elbow,paint?.49:.435,side,b+(paint?.255:-.13)*follow-side*.028*Math.sin(.81*(t-.36)),.21+.11*Math.cos(p)+(paint?-.16:.25)*follow);
  return [root,elbow,end];
 }
 export function paintContact(t,side){
@@ -3430,15 +3514,14 @@ function drawJacketInk(c,streams){
 }
 export function coatActor(c,A,x,y,z,t,paint,tier=0){
  c.save();c.translate(x,y);c.scale(z,z);
- const settle=.041*Math.sin(.64*(t-.29));
- const sway=.031*Math.sin(t*.81)+settle*.37,look=.112*Math.sin(t*.64)+.042*Math.sin(t*1.41)-settle*.38;
+ const pose=jacketPose(t),{sway,look,yaw}=pose;
  const body=A('figure'),sleeve=A('sleeve'),neck=paint?.365:.329;
  if(body&&sleeve&&typeof c.getTransform==='function'){
-  const parts=[torsoVolume(c,body,0,0,.685,sway,look,neck,.23*Math.sin(.84*t-.8)+.062*Math.sin(t*1.77))];
+  const parts=[torsoVolume(c,body,0,0,.685,sway,look,neck,yaw)];
   for(const side of [-1,1]){
-   const [root,elbow,end]=coatArm(t,side,paint);
+   const [root,elbow,end]=coatArm(t,side,paint,pose);
    const hand=wristPose(paint?'paint':'wander',t*.48,side,elbow,end);
-   parts.push(limbVolume(c,sleeve,root,elbow,end,.223,side<0,.44,.094,.015,hand));
+   parts.push(limbVolume(c,sleeve,root,elbow,end,.223,side<0,.44,.105,.045,hand));
   }
   const m=c.getTransform(),scale=Math.max(72,Math.min(allowMeshGPU?860:tier===2?178:490,Math.ceil(Math.hypot(m.a,m.b))));
   const streams=paint?jacketStreams(parts[0],t):null;
@@ -3520,21 +3603,31 @@ function dreamLayer(c,im){
  b.drawImage(im,0,0);b.globalCompositeOperation='destination-out';b.drawImage(layer,0,0);
  const pair={body,layer};dreamLayers.set(im,pair);return pair;
 }
+// A submerged lock is a chain of rigid spans. Bend in depth to fit
+// the glass rather than shortening a strand as it rises. Absolute time
+// keeps seek, export and preview identical even at different frame rates.
+export function submergedLock(t){
+ const path=[[550,0,0]];
+ for(let i=0;i<45;i++){
+  const [x,y,z]=path[i],u=clamp((i+.5-5)/40);
+  const drag=smooth(0,.86,u),phase=1.26*t-3.4*u;
+  const pitch=drag*(-.28+.38*Math.sin(phase)+.19*Math.sin(1.89*t-6.2*u+.7));
+  const yaw=Math.acos(1-.61*u)+.065*drag*Math.sin(phase-.92);
+  const span=15*Math.cos(pitch);
+  path.push([x+span*Math.cos(yaw),y+15*Math.sin(pitch),z+span*Math.sin(yaw)]);
+ }
+ return path;
+}
 function sleepingPod(c,im,box,t){
  const {body,layer}=dreamLayer(c,im);
  const scale=Math.min(box.w/1160,box.h/1480);
  c.save();c.translate(box.x+box.w*.485,box.y+box.h*.51);
  c.scale(scale,scale);c.translate(-504,-644);
- const shift=x=>{
-  const u=clamp((x-615)/600);
-  return u*u*(64*Math.sin(1.35*t-3*u)+28*Math.sin(2.07*t-5*u)-60);
- };
- // Compress the horizontal reach progressively to stay behind the glass.
- const edge=x=>x-.00052*Math.max(0,x-615)**2;
- for(let x=550;x<1225;x+=15){
-  const y=shift(x),dx=edge(x+15)-edge(x);
-  c.save();c.transform(dx/15,(shift(x+15)-y)/15,0,1,edge(x),y);
-  c.drawImage(layer,x,0,15,402,0,0,15+.28,402);c.restore();
+ const lock=submergedLock(t);
+ for(let i=0;i<lock.length-1;i++){
+  const [x,y]=lock[i],[nx,ny]=lock[i+1];
+  c.save();c.transform((nx-x)/15,(ny-y)/15,0,1,x,y);
+  c.drawImage(layer,550+15*i,0,15,402,0,0,15+.28,402);c.restore();
  }
  c.drawImage(body,0,0,body.width,body.height);c.restore();
 }
