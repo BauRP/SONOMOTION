@@ -91,17 +91,31 @@ class Performer:
                   (1.334,.169,.125,418,192,126),(1.242,.137,.098,476,192,94),
                   (1.169,.124,.093,531,194,84),(1.088,.151,.111,584,193,97),
                   (1.04,.176,.121,623,194,117)]
-            band(self.skin,torso,0,1.167,0,.128,.093,.16,32)
+            # Keep the waist below the textured front instead of drawing
+            # two nearly coincident surfaces across the abdomen.
+            for s in (-1,1):
+                loft('edb3f8',torso,[(y,s*x,z,.009,.007) for y,x,z in [
+                    (1.526,.089,-.063),(1.48,.104,-.085),(1.4,.05,-.119),
+                    (1.34,0,-.128),(1.289,-.048,-.11),(1.244,-.09,-.075)]],10)
+            band('512674',torso,0,1.265,0,.149,.111,.035,32)
             bone('Skirt','Pelvis',0,1.07)
             self.wrap(self.source,['Pelvis',('Skirt',1.018,.05)],[
                 (1.085,0,0,.163,.118,586,192,98),(1.037,0,0,.182,.128,621,192,113),
                 (.967,0,0,.22,.151,666,192,135),(.841,0,0,.268,.184,730,193,141)],
                 '5f267b',40)
             band('cb81ef','Skirt',0,.844,0,.269,.186,.009,40)
-        self.wrap(self.source,torso,[(y,0,0,x,z,v,c,r) for y,x,z,v,c,r in rows],self.fabric,40)
+        jacket=[(y,0,0,x,z,v,c,r) for y,x,z,v,c,r in rows]
+        if santa:
+            self.wrap(self.source,torso,jacket,self.fabric,40)
+        else:
+            self.wrap(self.source,torso,jacket[:6],self.fabric,40)
+            self.wrap(self.source,torso,jacket[5:],self.skin,40)
         self.head()
         for sign,prefix in [(-1,'R'),(1,'L')]:
-            self.arm(sign,prefix)
+            if self.santa:
+                self.arm(sign,prefix)
+            else:
+                self.sculpt_arm(sign,prefix)
             self.leg(sign,prefix)
 
     def head(self):
@@ -129,6 +143,13 @@ class Performer:
             loft('61396d',hair,[(1.848,0,-.023,.046,.05),(1.816,0,-.047,.099,.081),
                 (1.751,0,-.064,.111,.087),(1.608,0,-.066,.137,.071),
                 (1.574,0,-.075,.122,.057)],32)
+            for i in range(-7,8):
+                x=.014*i
+                loft(['ab75ae','80508b','71407e'][i%3],hair,[
+                    (1.837,x*.41,-.05,.016,.017),(1.78,x,-.119+.061*(i/7)**2,.022,.029),
+                    (1.708,x*1.15,-.139+.055*(i/7)**2,.022,.023),
+                    (1.615,x*1.22,-.141+.055*(i/7)**2,.02,.02),
+                    (1.563+.014*sin(i*2),x*1.25,-.135+.05*(i/7)**2,.009,.01)],9)
             for s in [-1,1]:
                 for k in range(6):
                     z=.056-.021*k
@@ -138,6 +159,90 @@ class Performer:
                         (1.66,x*1.09,z,.018,.025),(1.587+.005*k,x*1.22,z-.008,.009,.015)],10)
         self.wrap(self.source,'Head',[(y,0,.025,x,z,v,c,r) for y,x,z,v,c,r in rows],
                   'f4e3d0' if self.santa else '643762',40)
+
+    def hand_mesh(self,s,p):
+        # One continuously weighted surface per finger. The palm flares from
+        # the wrist into the knuckles, with a separate opposable thumb base.
+        hand=p+'Hand'
+        chain=[p+'Forearm',(hand,.911,.028)]
+        loft(self.glove,chain,[(y,s*x,z,r,d) for y,x,z,r,d in [
+            (.939,.273,.007,.027,.032),(.91,.273,.009,.025,.031),
+            (.891,.272,.014,.024,.038),(.862,.27,.013,.024,.046),
+            (.835,.272,.013,.021,.047),(.814,.274,.013,.016,.043),
+            (.807,.274,.013,.011,.034)]],18)
+        for j,length in enumerate([.077,.085,.079,.065,.068]):
+            base=p+'Digit'+str(j)+'_'
+            x,y,z=origins[base+'0']
+            finger=[hand,(base+'0',y,.012),(base+'1',y-.45*length,.011),
+                    (base+'2',y-.77*length,.008)]
+            radius=[.0101,.0103,.0097,.0087,.013][j]
+            loft(self.glove,finger,[(y-t*length,x+s*dx,z,radius*r,radius*r*.94)
+                for t,r,dx in [(-.24,1.12,.009 if j==4 else 0),(0,1.08,0),
+                    (.29,.93,0),(.44,1,0),(.55,.91,0),(.77,.86,0),
+                    (.9,.8,0),(.97,.59,0),(1,.23,0)]],10)
+            if j<4 and getattr(self,'source','')=='chrome-dj-art':
+                # Short reflective seam on the back of the leather glove.
+                band('716176',base+'0',x+s*.009,y-.013,z,.0016,.004,.019,8)
+
+    def sculpt_arm(self,s,p):
+        # Shared bind skeleton. Place the humeral pivot under the deltoid
+        # without moving the elbow or changing either hand's rest position.
+        arm,fore,hand=p+'Arm',p+'Forearm',p+'Hand'
+        origins[arm][0]=s*.172
+        rig.nodes[rig.bones[arm]]['translation'][0]-=s*.043
+        rig.nodes[rig.bones[fore]]['translation'][0]+=s*.043
+        bone(p+'Shoulder',p+'Clavicle',*origins[arm])
+        bone(p+'Elbow',arm,*origins[fore])
+        # The first rings run across the shoulder from the neckline. They
+        # turn down the arm without any cap or seam at the joint.
+        rings=[
+            ('Chest',.052,1.49,0,.047,.056,1.57),
+            (p+'Clavicle',.1,1.484,0,.059,.071,1.57),
+            (p+'Clavicle',.123,1.478,0,.064,.074,pi/2),
+            (p+'Shoulder',.172,1.478,0,.064,.073,.9),
+            (arm,.193,1.412,0,.057,.061,.26),
+            (arm,.211,1.37,-.004,.052,.057,.21),
+            (arm,.228,1.31,-.011,.047,.052,.18),
+            (arm,.244,1.247,-.017,.041,.044,.15),
+            (arm,.254,1.199,-.02,.036,.038,.1),
+            (p+'Elbow',.258,1.178,-.021,.036,.038,.07),
+            (p+'Elbow',.26,1.163,-.021,.036,.037,.05),
+            (p+'Elbow',.261,1.15,-.02,.036,.038,.04),
+            (fore,.263,1.128,-.018,.04,.043,.04),
+            (fore,.265,1.088,-.014,.041,.044,.03),
+            (fore,.269,1.03,-.006,.035,.038,.03),
+            (fore,.272,.97,.002,.027,.03,.03),
+            (fore,.273,.92,.008,.024,.027,0)]
+        pos,norm,joints,weights,idx=surfaces[self.skin]
+        n=20
+        for i,(joint,x,y,z,w,d,tilt) in enumerate(rings):
+            start=len(pos)
+            for k in range(n):
+                q=2*pi*k/n
+                axis=np.array([cos(q)*cos(tilt),s*cos(q)*sin(tilt),sin(q)])
+                pos.append(np.array([s*x,y,z])+axis*[w,w,d])
+                norm.append(axis)
+                joints.append([rig.bones[joint],0,0,0])
+                weights.append([1,0,0,0])
+                if i:
+                    u,v=start+k,start+(k+1)%n
+                    idx.extend([u-n,v-n,u,u,v-n,v])
+        self.hand_mesh(s,p)
+        if not hasattr(self,'pod'):
+            band('792b8d',fore,s*.273,.94,.005,.034,.034,.042)
+            band('f2acef',fore,s*.273,.952,.005,.035,.035,.007)
+
+    @staticmethod
+    def correctives(rot):
+        # Half rotations preserve the bend volume instead of pinching the
+        # inside of the elbow with a linear average of opposing matrices.
+        for p in ['R','L']:
+            sign=1 if p=='L' else -1
+            collar=R.from_euler('z',sign*pi/2)
+            sleeve=rot[p+'Arm']*R.from_euler('z',sign*.26)
+            delta=(collar.inv()*sleeve).as_rotvec()
+            rot[p+'Shoulder']=collar*R.from_rotvec(.5*delta)*R.from_euler('z',-sign*.9)
+            rot[p+'Elbow']=R.from_rotvec(.5*rot[p+'Forearm'].as_rotvec())
 
     def arm(self,s,p,*,covered=False,custom_hand=False):
         santa=self.santa
@@ -183,13 +288,21 @@ class Performer:
                 band(self.glove,digit,x,y-d/2,z,r,r,d+.006,8)
 
     def leg(self,s,p):
-        chain=['Pelvis',(p+'Thigh',.943,.055),(p+'Shin',.509,.07),(p+'Boot',.105,.044)]
+        # The dancer's knee was almost halfway from the hip to the ankle.
+        # Shift the joint and the mesh together, keeping hip and foot fixed.
+        if not self.santa:
+            origins[p+'Shin'][1]-=.026
+            rig.nodes[rig.bones[p+'Shin']]['translation'][1]-=.026
+            rig.nodes[rig.bones[p+'Boot']]['translation'][1]+=.026
+        chain=['Pelvis',(p+'Thigh',.943,.055),(p+'Shin',origins[p+'Shin'][1],.07),(p+'Boot',.105,.044)]
         rows=[(.981,.091,0,.087,33),(.839,.094,0,.087,88),(.671,.103,.01,.067,177),
               (.542,.108,.019,.049,254),(.501,.108,.02,.05,286),
               (.398,.109,.004,.056,354),(.277,.11,-.008,.041,448),(.149,.111,0,.029,539)]
         if self.santa:
             loft('771225',chain,[(y,s*x,z,r+.019,r+.027) for y,x,z,r,v in rows])
         else:
+            rows=[(y-.026*max(0,1-abs(y-.509)/(.431 if y>.509 else .424)),x,z,r,v)
+                  for y,x,z,r,v in rows]
             self.wrap('dance-leg',chain,[(y,s*x,z,r,r*1.12,v,89,28) for y,x,z,r,v in rows],
                       '53205a',24)
         color='231c25' if self.santa else 'b4aacd'
@@ -199,7 +312,12 @@ class Performer:
             band('8b51ae',p+'Boot',s*.111,.15,0,.05,.06,.013)
             for i in range(3):
                 band('fee2ff',p+'Boot',s*.111,.115-i*.01,.059+.014*i,.034,.008,.007,10)
-        band(color,p+'Boot',s*.111,.055,.046,.062,.124,.087,24)
+        if self.santa:
+            band(color,p+'Boot',s*.111,.055,.046,.062,.124,.087,24)
+        else:
+            loft(color,p+'Boot',[(y,s*.111,z,r,d) for y,z,r,d in [
+                (.12,.003,.045,.064),(.093,.017,.049,.088),(.066,.041,.057,.121),
+                (.042,.046,.061,.128),(.022,.046,.061,.127)]],20)
         band('261c28' if self.santa else 'ed9ee6',p+'Boot',s*.111,.013,.046,.064,.129,.026,24)
 
     @staticmethod
@@ -228,7 +346,9 @@ class Performer:
             dx=s*.009-shift+s*(.046 if santa else .108)*(1-lift)
             dy=.855-drop-(.058 if santa else .108)*lift
             dz=lift*(.086+.062*cos(b/4))
-            a,d=hypot(.431,.02,.006),hypot(.424,.02,.003)
+            femur=origins[p+'Shin']-origins[p+'Thigh']
+            tibia=origins[p+'Boot']-origins[p+'Shin']
+            a,d=np.linalg.norm(femur),np.linalg.norm(tibia)
             dist=hypot(dx,dy,dz)
             assert abs(a-d)<dist<a+d
             bend=acos((dist*dist-a*a-d*d)/(2*a*d))
@@ -237,8 +357,8 @@ class Performer:
             lower=upper*R.from_euler('x',bend)
             def bind(x,y,z):
                 return R.from_euler('ZX',[atan2(x,-y),-atan2(z,hypot(x,y))])
-            thigh=upper*bind(s*.006,-.431,.02).inv()
-            shin=lower*bind(s*.003,-.424,-.02).inv()
+            thigh=upper*bind(*femur).inv()
+            shin=lower*bind(*tibia).inv()
             rot[p+'Thigh']=thigh
             rot[p+'Shin']=thigh.inv()*shin
             rot[p+'Boot']=shin.inv()*R.from_euler('x',.21*lift)
@@ -261,8 +381,10 @@ class Performer:
                 curl=(.5+.5*cos(b/4+.4))**2
                 fan=(.5+.5*sin(q+.4))**2
                 flex=.31+.8*curl+.52*fan
-                twist=(.81+.26*cos(q-.6))*cos(b/4-.38)
+                twist=(.64+.21*cos(q-.6))*cos(b/4-.38)
                 raise_arm-=.48*curl+.22*fan
+                raise_arm+=.12*sin(b/8+s*.74)
+                forward+=.1*sin(b/4+s*.92)
             rot[p+'Clavicle']=[0,.045*sin(q),s*.155*raise_arm]
             # Rotate about the actual humerus axis, preserving elbow position.
             axis=origins[p+'Arm']-origins[p+'Forearm']
@@ -273,7 +395,10 @@ class Performer:
             for j in range(5):
                 for k in range(3):
                     curl=(.52 if santa else .18)+.106*sin(q-.19*j-.1*k)
-                    rot[p+'Digit'+str(j)+'_'+str(k)]=[.34 if j==4 else 0,0,-s*curl]
+                    spread=(1.45-j)*(.08+.046*sin(q-.5)) if k==0 and not santa else 0
+                    rot[p+'Digit'+str(j)+'_'+str(k)]=[.34 if j==4 else spread,0,-s*curl]
+        if not santa:
+            self.correctives(rot)
         return root,{n:(v if isinstance(v,R) else R.from_euler('xyz',v)).as_quat() for n,v in rot.items()}
 
 
