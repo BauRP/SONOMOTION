@@ -616,6 +616,7 @@ def read_preset(p,*,check_resources=False):
         models=[a for a in declared if a.lower().endswith('.glb')]
         actor = {'neonWanderer':'wanderer.glb','monochromeRain':'rain.glb',
                  'alienChamber':'pod.glb','balletLight':'ballet.glb',
+                 'inkSamurai':'ronin.glb',
                  'chromeDj':'mixer.glb','cyanCrowd':'concert.glb',
                  'santaBeat':'santa.glb','neonDance':'dancer.glb',
                  'pigmentTide':'paint.glb'}.get(m.get('scene'))

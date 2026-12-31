@@ -910,7 +910,7 @@ export function samuraiPose(t,pw,ph,survey=portraitLook(t,12.6),transfer=portrai
    support*ph*.023*transfer];
  };
 }
-function samuraiInk(c,A,w,h,t,L,bass,mid,high){
+function samuraiInk(c,A,w,h,t,L,bass,mid,high,model,signal){
  const u=Math.min(w,h),narrow=w<h*.90,B=narrow&&A('portrait')?A('portrait'):A('bg'),P=A('hero'),wave=A('ink-wave'),field=A('ink-field');
  if(B&&w/h>1.38){
   // Retain the painted solar disk at its original aspect. Extend only the
@@ -966,7 +966,16 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  const survey=portraitLook(t,12.6),transfer=portraitLook(t-.46,12.6);
  const tilt=wind(t*.37,3)*.023+.037*transfer;
  const actor=samuraiPose(t,pw,ph,survey,transfer,tilt);
- if(P){
+ if(model?.drawModel3D){
+  const unit=ph/1.95;
+  c.save();c.translate(px+pw*.069,ground-unit*1.08);
+  model.drawModel3D(c,unit*2.86,unit*2.16,{softLight:true,yaw:-106,stageHeight:2.16},t,signal,(ctx,width,height)=>{
+   if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(width,height);
+   if(typeof document==='undefined')return new ctx.canvas.constructor(width,height);
+   const surface=document.createElement('canvas');surface.width=width;surface.height=height;return surface;
+  });
+  c.restore();
+ }else if(P){
   const [dx,dy]=actor(.30,.44);
   const attachX=px-pw*.06+dx,attachY=ground-ph*.70+dy;
   billow(c,A('cloak'),attachX-pw*.276,attachY+ph*.161,pw*.71,ph*.405,t*.71,ph*.132,0,.99);
@@ -1721,7 +1730,7 @@ export function createCollectionRenderers({styledCaption}){
  case 'silkEcho':{
   backdrop(c,B,w,h,'#03070d','#070b15');silkOptics(c,A,w,h,t,L,bass,mid,high);break;}
  case 'inkSamurai':{
-  samuraiInk(c,A,w,h,t,L,bass,mid,high);break;}
+  samuraiInk(c,A,w,h,t,L,bass,mid,high,im?.['ronin.glb'],s);break;}
  case 'violetHeadphones':{
   violetRhythm(c,A,w,h,t,L,bass,mid,high);break;}
  case 'lanternLake':{
