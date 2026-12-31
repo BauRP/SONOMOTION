@@ -78,6 +78,12 @@ class Silk(Performer):
                 (1.733,.104,.116,217,167,103),(1.683,.094,.119,288,162,90),
                 (1.64,.082,.106,342,151,86),(1.603,.047,.075,393,161,49)]],'b1aca0')
             self.hair()
+            for side in [-1,1]:
+                for zsign in [-1,1]:
+                    loft('8ac4b2',trunk,[(y,side*x,zsign*z,.006,.006) for y,x,z in [
+                        (1.515,.09,.07),(1.46,.112,.081),(1.39,.095,.101),
+                        (1.329,.069,.105),(1.24,.046,.083),(1.176,.063,.083),
+                        (1.086,.082,.091)]],9)
         else:
             self.wrap('77-ballet-light-rig',trunk,[(y,0,0,x,d,v,450,r) for y,x,d,v,r in body],fabric,40)
             self.wrap('77-ballet-light-rig','Head',[(y,0,.027,x,d,v,c,r) for y,x,d,v,c,r in [
@@ -91,9 +97,21 @@ class Silk(Performer):
             for i in range(14):
                 a=i*pi/7
                 band('ffedc4','Head',.08*cos(a),1.73+.067*sin(a),-.115,.011,.012,.021,8)
+            # Pearls and tucked hair around the bun, visible in profile.
+            from ensemble import oval
+            for i in range(17):
+                a=i*2*pi/17
+                oval(['774a31','532f20','603d2b'][i%3],'Head',.075*cos(a),
+                     1.741+.07*sin(a),-.069,.027,.028,.029,9)
+            for side in [-1,1]:
+                oval(self.skin,'Head',.092*side,1.69,.034,.014,.025,.014)
+                oval('fff1ca','Head',.101*side,1.666,.036,.009,.011,.009)
+                loft('ca985e',trunk,[(y,side*x,z,.003,.004) for y,x,z in [
+                    (1.5,.108,-.066),(1.41,.094,-.1),(1.33,.075,-.102),
+                    (1.24,.06,-.079),(1.174,.066,-.081),(1.109,.081,-.084)]],9)
             self.skirt()
         for s,p in [(-1,'R'),(1,'L')]:
-            self.arm(s,p)
+            self.sculpt_arm(s,p)
             if self.pod:
                 for h,r in [(1.43,.063),(1.407,.06),(1.075,.045)]:
                     band('c49c55',p+('Arm' if h>1.2 else 'Forearm'),
@@ -115,6 +133,11 @@ class Silk(Performer):
                 (.117,s*.111,0,.03,.033),(.067,s*.111,.008,.035,.044),
                 (.006,s*.111,.021,.041,.038),(-.059,s*.111,.028,.034,.025),
                 (-.077,s*.111,.028,.027,.022)],20)
+            if not self.pod:
+                for side in [-1,1]:
+                    loft('fff2d7',chain,[(y,s*.111+side*x,z,.007,.006) for y,x,z in [
+                        (.249,.026,.029),(.212,.003,.038),(.179,-.024,.028),
+                        (.145,-.033,.004),(.121,-.026,-.018)]],8)
             for y in [.115,.14,.177]:
                 band('c29b56' if self.pod else 'fff0ce',chain,s*.111,y,0,.032,.034,.01)
             bone(p+'Toe',p+'Boot',s*.111,-.077,.028)
@@ -139,6 +162,16 @@ class Silk(Performer):
             (1.819,0,-.015,.094,.111),(1.783,0,-.021,.111,.128),
             (1.748,0,-.042,.113,.093),(1.689,0,-.063,.093,.067),
             (1.65,0,-.073,.057,.038)],32)
+        # Hairline at both temples, wrapping into the moving locks.
+        for side in (-1,1):
+            for i in range(6):
+                x=side*(.089+.003*i)
+                loft(['baaf9a','ede1cb','d6cab5'][i%3],'Head',[
+                    (1.837,side*.047,-.02,.014,.029),
+                    (1.789,x,.055-.017*i,.022,.025),
+                    (1.725,x,.034-.019*i,.017,.022),
+                    (1.663+.009*i,x*.94,-.025-.015*i,.011,.019),
+                    (1.64+.009*i,x*.9,-.086-.01*i,.003,.006)],10)
         # Rest curves run backwards. Each section inherits its parent's
         # rotation and bends with a delay increasing towards the tip.
         for j in range(12):
@@ -146,7 +179,7 @@ class Silk(Performer):
             for k in range(7):
                 name=f'Lock{j}_{k}'
                 bone(name,parent,.082*cos(j*2.4)+.012*sin(.7*k+j),
-                     1.75+.071*sin(j*2.4)-.016*k+.021*sin(k+j),-.024-(.064+.009*cos(j))*k)
+                     1.75+.071*sin(j*2.4)-.029*k+.03*sin(.86*k+j),-.024-(.075+.013*cos(j))*k)
                 parent=name
             for strand in [-1,0,1]:
                 color=['f7edd7','bbae98','ddd4bd'][(j+strand)%3]
@@ -213,9 +246,9 @@ class Silk(Performer):
             rot.update(Spine=angles(.23),Chest=angles(.21),Neck=angles(-.08),Head=angles(.04,-.16))
             for j in range(12):
                 for k in range(7):
-                    phase=a-.56*k+.45*sin(j*2.4)
-                    rot[f'Lock{j}_{k}']=angles(.068*sin(phase)+.062*cos(2*phase+j),
-                                             .048*cos(phase+j*.9),.041*sin(phase+j))
+                    phase=a-.49*k+.73*sin(j*2.4)
+                    rot[f'Lock{j}_{k}']=angles(.108*sin(phase)+.075*cos(2*phase+j),
+                                             .075*cos(phase+j*.9),.041*sin(phase+j))
         else:
             m=self.sequence[round(beat*self.samples/16)]
             rot.update(Spine=angles(z=-.48*m['torso']),Chest=angles(z=-.52*m['torso']),
@@ -241,13 +274,19 @@ class Silk(Performer):
                 wrist=m['backWrist'] if s<0 else m['frontWrist']
                 shoulder=.134*elev
                 rot[p+'Clavicle']=angles(0,.065*s,s*shoulder)
-                rot[p+'Arm']=angles(-.127,0,s*(elev-shoulder-.237)+m['torso'])
-                rot[p+'Forearm']=angles(-.17,0,s*(bend+.094))
-                rot[p+'Hand']=angles(-.035,s*.47,-wrist)
+                # Rotate the upper arm around its own axis before elbow flexion.
+                # This keeps the elbow crease oriented toward the open palm.
+                axis=origins[p+'Arm']-origins[p+'Forearm']
+                roll=1.14+.11*sin(2*a+s)
+                rot[p+'Arm']=angles(-.12,0,s*(elev-shoulder-.237)+m['torso'])*R.from_rotvec(
+                    s*roll*axis/np.linalg.norm(axis))
+                rot[p+'Forearm']=angles(-bend-.087,0,s*.045)
+                rot[p+'Hand']=angles(-.083,s*.13,-.73*wrist)
             for j in range(5):
                 for k in range(3):
-                    curl=.21 if self.pod else .094+.043*sin(a*3+j*.66)
-                    rot[p+'Digit'+str(j)+'_'+str(k)]=angles(.28 if j==4 else 0,0,-s*curl)
+                    curl=.14+.045*j if self.pod else .078+.023*j+.06*sin(a*3+j*.66-.18*k)
+                    rot[p+'Digit'+str(j)+'_'+str(k)]=angles(.34 if j==4 else (1.5-j)*(.04 if self.pod else .109) if k==0 else 0,0,-s*curl)
+        self.correctives(rot)
         rotations={name:r.as_quat() for name,r in rot.items()}
         if not self.pod:
             root=-points([0,0,0],rotations)['LToe']

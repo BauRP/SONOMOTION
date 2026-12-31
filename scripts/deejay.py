@@ -42,28 +42,8 @@ class DJ(Performer):
         self.rate=16/12
 
     def hand_mesh(self,s,p):
-        # One continuously weighted surface per finger. The palm flares from
-        # the wrist into the knuckles, with a separate opposable thumb base.
+        super().hand_mesh(s,p)
         hand=p+'Hand'
-        chain=[p+'Forearm',(hand,.911,.028)]
-        loft(self.glove,chain,[(y,s*x,z,r,d) for y,x,z,r,d in [
-            (.939,.273,.007,.027,.032),(.91,.273,.009,.025,.031),
-            (.891,.272,.014,.024,.038),(.862,.27,.013,.024,.046),
-            (.835,.272,.013,.021,.047),(.814,.274,.013,.016,.043),
-            (.807,.274,.013,.011,.034)]],18)
-        for j,length in enumerate([.077,.085,.079,.065,.068]):
-            base=p+'Digit'+str(j)+'_'
-            x,y,z=origins[base+'0']
-            finger=[hand,(base+'0',y,.012),(base+'1',y-.45*length,.011),
-                    (base+'2',y-.77*length,.008)]
-            radius=[.0101,.0103,.0097,.0087,.013][j]
-            loft(self.glove,finger,[(y-t*length,x+s*dx,z,radius*r,radius*r*.94)
-                for t,r,dx in [(-.24,1.12,.009 if j==4 else 0),(0,1.08,0),
-                    (.29,.93,0),(.44,1,0),(.55,.91,0),(.77,.86,0),
-                    (.9,.8,0),(.97,.59,0),(1,.23,0)]],10)
-            if j<4 and not self.concert and not self.hexagon:
-                # Short reflective seam on the back of the leather glove.
-                band('716176',base+'0',x+s*.009,y-.013,z,.0016,.004,.019,8)
         if not self.concert and not self.hexagon:
             for j in range(3):
                 band('64586a',hand,s*.293,.85,.033-.02*j,.003,.003,.042,8)

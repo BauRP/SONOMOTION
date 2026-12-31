@@ -1,3 +1,4 @@
+import {armContinuity} from './arm_continuity.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {Canvas,loadImage} from 'skia-canvas';
@@ -25,6 +26,7 @@ for(const [file,name] of [['41-alien-chamber','pod'],['77-ballet-light','ballet'
  scene.traverse(o=>{if(o.isBone&&o.parent.isBone)bones.push([o,o.position.length()]);});
  assert.equal(bones.filter(([o])=>o.name.includes('Digit')).length,30);
  const pod=name==='pod';
+ const checkArm=armContinuity(scene);
  if(pod)assert(clip.tracks.every(t=>t.name.startsWith('Lock')));
  let error=0,drift=0;
  const startPose=new Map();
@@ -32,6 +34,7 @@ for(const [file,name] of [['41-alien-chamber','pod'],['77-ballet-light','ballet'
   const time=i/1152*clip.duration;
   mixer.setTime(time);
   scene.updateMatrixWorld(true);
+  checkArm?.();
   for(const [o,length] of bones){
    const a=new Vector3().setFromMatrixPosition(o.matrixWorld);
    const b=new Vector3().setFromMatrixPosition(o.parent.matrixWorld);
