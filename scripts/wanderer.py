@@ -306,11 +306,13 @@ def texture(doc,data,xyz,material,part):
     return uv
 
 
-def pose(phase, walk, style):
+def pose(phase, walk, style, stride=None):
     # Root offsets and two-link leg solve. Both feet lock in the idle.
     swing = sin(phase)
     sway = (.022 if walk else .035)*swing
     drop = .024+.018*cos(phase*2) if walk else .018+.007*cos(phase*2)
+    if stride is not None:
+        drop = .026+.019*cos(phase*2)
     root = [sway,.955-drop,0]
     angles = {'Spine':[-.05,.12*swing,.55*sway],
               'Chest':[.04+.022*cos(2*phase),.09*swing,1.3*sway],
@@ -320,6 +322,12 @@ def pose(phase, walk, style):
         p = phase + (pi if s<0 else 0)
         z = .23*cos(p) if walk else 0
         lift = .135*max(0,-sin(p))**2 if walk else 0
+        if stride is not None:
+            # Linear stance. Match its velocity at both ends of the return.
+            f = (p/pi)%2
+            q = f%1
+            z = stride*(.5-q if f<1 else -.5-q+2*q*q*(3-2*q))
+            lift = 0 if f<1 else .095*sin(pi*q)**2
         dy = .855-drop-lift
         dx = .009*s-sway
         a,b = hypot(.431,.02,.006),hypot(.424,.02,.003)

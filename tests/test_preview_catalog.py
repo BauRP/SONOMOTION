@@ -14,7 +14,7 @@ with TemporaryDirectory() as tmp:
     folder.mkdir()
     source=ROOT/'experimental'
     names=sorted(p.name for p in source.glob('*-3d.mvpreset'))
-    assert len(names)>=16
+    assert len(names)>=18
     for name in names:
         shutil.copyfile(source/name,folder/name)
     index=folder/'catalog.txt'

@@ -205,6 +205,7 @@ jobs:
           python server.py --self-test
           python tests/test_preview_catalog.py
           node tests/test_winter.mjs
+          node tests/test_ensemble.mjs
       - name: Audio and preset integration
         run: |
           node tests/test_rhythm.mjs
