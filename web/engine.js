@@ -5810,16 +5810,28 @@ function walkBackground(c,w,h){
 }
 function walk(c,w,h,s,t,m,img,p,review=null){
  const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
+ const ensemble=!review&&['solo.glb','coat.glb','commuter.glb'].every(n=>img?.[n]?.drawModel3D);
+ function pedestrian(model,x,y,scale,dir,time,alpha){
+  const unit=100*scale;
+  c.save();c.globalAlpha=alpha;c.translate(x,y-unit*1.04);
+  model.drawModel3D(c,unit*1.4,unit*2.08,{stageHeight:2.08,softLight:true,yaw:-90*dir},time,s,stageCanvas);
+  c.restore();
+ }
  const rig=!review&&p?.id==='03-walk'?walkRigImages(img):null;
  const atlas=!rig&&!review&&p?.id==='03-walk'?walkMotionImages(img):null,men=!rig&&!review&&p?.id==='03-walk'?walkMenImages(img):null;
- if(rig||atlas){
+ if(ensemble||rig||atlas){
   let b=walkStaticBackgrounds.get(c);
   if(!b||b.w!==w||b.h!==h){const surface=stageCanvas(c,w,h);walkBackground(surface.getContext('2d'),w,h);b={w,h,surface};walkStaticBackgrounds.set(c,b);}
   c.drawImage(b.surface,0,0,w,h);
  }else walkBackground(c,w,h);
  const bands=spectrumLevels(s,{},11),frontBands=foregroundWalkerLevels(s),hit=clamp(Math.max(fx(s,'walk',s.beat),(s.rhythm||0)*.65));
  const shadow=rig||atlas?(r,color)=>walkMotionGlow(c,r,color):(r,color)=>glow(c,0,0,r,color);
- const people=walkLanes.slice(0,(rig||atlas||men)?12:11).map((lane,i)=>{
+ const people=walkLanes.slice(0,(ensemble||rig||atlas||men)?12:11).map((lane,i)=>{
+  if(ensemble){
+   // Two stance intervals per cycle, 100 scene units per metre.
+   const coat=(i+lane.kind)%3===0;
+   return {...walkTraffic(w,h,t,i,lane.depth===2?leadScale*.85:leadScale,200*(coat ? .395 : .45)/1.16),model:img[coat?'coat.glb':'commuter.glb']};
+  }
   const manIndex=(rig||atlas||men)?(lane.kind===3?0:lane.kind===6?1:-1):-1;
   if(manIndex>=0)return {...walkTraffic(w,h,t,i,leadScale,rig?walkRigSpeed(6+manIndex,i):walkMenSpeed(manIndex),rig?6+manIndex:-1),manIndex};
   const selected=review&&lane.kind===3;
@@ -5830,6 +5842,7 @@ function walk(c,w,h,s,t,m,img,p,review=null){
   return {...placed,reviewActor:true};
  }).filter(a=>a.alpha>0);
  const drawActor=(a,accent,alpha,shadowAlpha)=>{
+  if(ensemble)return pedestrian(a.model,a.x,a.ground,a.scale,a.dir,a.phaseTime,alpha);
   if(a.reviewActor)review.draw(c,a,alpha,shadowAlpha);
   else if(rig){
    // A complete stock rig is the sole renderer for this scene. Never drop
@@ -5840,7 +5853,7 @@ function walk(c,w,h,s,t,m,img,p,review=null){
   else if(a.manIndex===undefined||!drawWalkMan(c,men[a.manIndex],a.manIndex,a.phaseTime,a.x,a.ground,a.scale,a.dir,alpha,a.blur,(w,h)=>stageCanvas(c,w,h),t,a.index*.61))walkGeneratedActor(c,img,a.x,a.ground,a.scale,a.phaseTime,false,a.dir,a.kind===6?1:a.kind,accent,alpha,a.blur,shadowAlpha,t,a.index*.61);
  };
  // Occlusion is determined by ground/depth, never by direction or list order.
- const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,social?.18:.64,.23):1;
+ const social=socialShape(w,h),focusFade=a=>a.ground>ground?walkFocusOpacity(a.x,cx,u,ensemble?.16:social?.18:.64,.23):1;
  const draw=(a,i)=>{const level=bands[i%bands.length]||0,alpha=a.alpha*(.95+.05*level)*focusFade(a);
   c.save();c.globalAlpha=alpha*.42;c.translate(a.x,a.ground+2);c.scale(1,.13);shadow(a.scale*29*walkContactShadow(level),'#193d6675');c.restore();
   if(rig||atlas){const q=walkDepthLight(a.depth,level);c.save();c.globalAlpha=walkShadowOpacity(a,level,alpha);c.translate(a.x,a.ground-a.scale*4);c.scale(1,.19);shadow(a.scale*25*q.spread,'#14365a');c.restore();}
@@ -5852,11 +5865,12 @@ function walk(c,w,h,s,t,m,img,p,review=null){
  c.save();c.translate(cx,ground+u*.007);c.scale(1,.13);shadow(leadScale*(35+2*hit),'#193b657f');c.restore();
  // Lead faces left and walks in place in the image; the imaginary moving
  // ground preserves the same stance as translating passers-by.
- if(rig)drawWalkRigActor(c,rig,0,t,cx,ground,leadScale,-1,1,0,1,t);
+ if(ensemble)pedestrian(img['solo.glb'],cx,ground,leadScale,-1,t,1);
+ else if(rig)drawWalkRigActor(c,rig,0,t,cx,ground,leadScale,-1,1,0,1,t);
  else if(!(atlas&&drawWalkMotionActor(c,img,atlas,0,leadTime,cx,ground,leadScale,-1,1,0,1,t)))walkGeneratedActor(c,img,cx,ground,leadScale,leadTime,true,-1,0,hit,1,0,1,t);
  for(const a of ahead)draw(a,a.index);
  for(const a of foreground){
-  const alpha=a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,social?.12:.52,.25);
+  const alpha=a.alpha*(.94+.06*frontBands[a.dir===1?0:1])*walkFocusOpacity(a.x,cx,u,ensemble?.09:social?.12:.52,.25);
   c.save();c.globalAlpha=alpha*.29;c.translate(a.x,a.ground+u*.002);c.scale(1,.12);shadow(a.scale*33*walkContactShadow(frontBands[a.dir===1?0:1]),'#193d6660');c.restore();
   drawActor(a,0,alpha,alpha*.6);
  }
@@ -7017,7 +7031,20 @@ function avatar(c,w,h,s,t,m,img){
  if(img.background){c.save();
  c.filter='grayscale(1)'+(camera.blur>.02?' blur('+camera.blur.toFixed(2)+'px)':'');
  c.globalAlpha=.74;picture(c,img.background,0,0,w,h,'rect',1.015);c.restore();}
- else{withSpectrumLevels(s,{},8,false,crowd=>{for(const p of avatarCrowdPlan){c.save();c.globalAlpha=.35+.09*crowd[p.i];avatarSpectator(c,w*p.x,h*.749,u/720*p.scale*(portrait?.78:1),t,p.i,crowd[p.i]);c.restore();}});}
+ else{withSpectrumLevels(s,{},8,false,crowd=>{
+  const fan=img['fan.glb'];
+  for(const p of avatarCrowdPlan){
+   c.save();c.globalAlpha=.35+.09*crowd[p.i];
+   const scale=u/720*p.scale*(portrait?.78:1);
+   if(fan?.drawModel3D){
+    const unit=scale*176;
+    c.translate(w*p.x,h-unit*.64);
+    fan.drawModel3D(c,unit*1.95,unit*1.56,{stageHeight:1.56,focusY:1.59,
+     yaw:180+32*(.5-p.x),softLight:true},t*(.84+.041*p.i)+p.i*1.731,s,stageCanvas);
+   }else avatarSpectator(c,w*p.x,h*.749,scale,t,p.i,crowd[p.i]);
+   c.restore();
+  }
+ });}
  rect(c,0,0,w,h,'#080b1038');
  const spectrum=avatarRenderWings(w,h,r,s,peak),pcm=avatarPcmSamples(s,spectrum[0].bars.length);
  // Thin white core remains across the screen; all active bands rise above
