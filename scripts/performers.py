@@ -46,7 +46,7 @@ class Performer:
         # Project only the front hemisphere. The back shares the same
         # positions and skin weights but has its own material.
         key = '@'+image
-        width,height = {'chrome-dj-art':(1440,960),'live-dj':(356,780),'77-ballet-light-rig':(1200,900),'pod-face':(446,500),'santa-dance':(389,780),'dance-star':(395,780),
+        width,height = {'film-doll-mid':(768,339),'film-doll-bass':(768,336),'film-doll-high':(768,335),'neon-hex-dj':(1440,960),'chrome-dj-art':(1440,960),'live-dj':(356,780),'77-ballet-light-rig':(1200,900),'pod-face':(446,500),'santa-dance':(389,780),'dance-star':(395,780),
                         'santa-sleeve':(202,680),'dance-leg':(199,680)}[image]
         uv = self.uv.setdefault(key, [])
         temp = 'unbound'
@@ -139,7 +139,7 @@ class Performer:
         self.wrap(self.source,'Head',[(y,0,.025,x,z,v,c,r) for y,x,z,v,c,r in rows],
                   'f4e3d0' if self.santa else '643762',40)
 
-    def arm(self,s,p):
+    def arm(self,s,p,*,covered=False):
         santa=self.santa
         chain=[p+'Clavicle',(p+'Arm',1.483,.056),(p+'Forearm',1.165,.067),(p+'Hand',.912,.026)]
         # Round the deltoid in the rotating arm frame. The clavicle moves
@@ -166,7 +166,8 @@ class Performer:
                        for y,x,z,r,v in rows],self.fabric,24)
             band('ffedd5',chain,s*.273,.929,.007,.073,.075,.093)
         else:
-            loft(self.skin,chain,[(y,s*x,z,r,r*1.08) for y,x,z,r,_ in rows],24)
+            if not covered:
+                loft(self.skin,chain,[(y,s*x,z,r,r*1.08) for y,x,z,r,_ in rows],24)
             band('792b8d',chain,s*.273,.94,.005,.034,.034,.042)
             band('f2acef',chain,s*.273,.952,.005,.035,.035,.007)
         hand=p+'Hand'

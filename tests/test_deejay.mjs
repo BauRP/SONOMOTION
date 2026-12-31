@@ -5,9 +5,10 @@ import {GLTFLoader} from '../web/GLTFLoader.js';
 import {AnimationMixer,Vector3} from '../web/three.module.min.js';
 import {loadModel3D} from '../web/model3d.js';
 
+import {render,choreographyTime,emptySignal} from '../web/engine.js';
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
-for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert']]){
+for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert'],['33-neon-hex','hexdesk']]){
  const data=execFileSync(process.env.PYTHON||'python',['-c',
   "import zipfile,sys;from pathlib import Path;from server import read_preset;"+
   "p=Path(sys.argv[1]);read_preset(p,check_resources=True);"+
@@ -57,7 +58,7 @@ for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert']])
   }
  }
  console.log(name,{peak,press,wrist,elbow,error,jump});
- assert(press.every(n=>n>50)&&peak.every(y=>y>1.95&&y<2.12));
+ assert(press.every(n=>n>50)&&peak.every(y=>name==='hexdesk'?y>1.10&&y<1.12:y>1.95&&y<2.12));
  assert(wrist<52&&elbow<130&&jump<4);
  assert(error<.002);
  function frame(t,yaw){
@@ -76,6 +77,33 @@ for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert']])
  const start=frame(0,0);
  for(let i=0;i<24;i++)frame(i*clip.duration/24,i*15);
  assert(start.equals(frame(clip.duration,0)));
+ if(name==='hexdesk'){
+  const song={n:1200,tempo:{confidence:1,periodFrames:36},firstBeatFrame:0};
+  for(let i=0;i<32;i++){
+   const t=choreographyTime(song,i*.3,'neonHex');
+   assert(Math.abs(t-i*.375)<1e-6);
+   assert(Math.abs(model.controls(t,i%2).y-1.042)<.001);
+   assert(model.controls(t,1-i%2).y>1.06);
+  }
+  const art=await loadImage('web/neon-hex-dj.webp');
+  const cover=new Canvas(1440,960);
+  cover.getContext('2d').fillRect(0,0,1440,960);
+  const scene={scene:'neonHex',texts:[],images:[]};
+  for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
+   const g=new Canvas(w,h).getContext('2d');
+   const capture=(actor,photo,t)=>{
+    g.reset();
+    render(g,scene,{},emptySignal(),t,w,h,{'neon-hex-dj.webp':art,'hexdesk.glb':actor,cover:photo});
+    return Buffer.from(g.getImageData(0,0,w,h).data);
+   };
+   const first=capture(model,null,0);
+   assert(!first.equals(capture(null,null,0)));
+   assert(!first.equals(capture(model,null,3.25)));
+   assert(first.equals(capture(model,null,0)));
+   assert(capture(model,cover,0).equals(capture(null,cover,0)));
+  }
+  console.log('Alternating contact, four formats, seek and custom cover PASS');
+ }
  model.disposeModel3D();
  console.log(name,'24 angles, loop PASS');
 }

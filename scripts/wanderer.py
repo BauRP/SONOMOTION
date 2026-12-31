@@ -380,6 +380,8 @@ def export(style, performance=None):
         mapped=color in ("hood","sleeve","figure") or color.startswith("@")
         rgb=[1,1,1] if mapped else [(v/255)**2.2 for v in bytes.fromhex(color)]
         mat=dict(pbrMetallicRoughness=dict(baseColorFactor=rgb+[1],roughnessFactor=.59,metallicFactor=.15))
+        if style=='ronin' and color in ('29272d','3a383c','474448','1b1b20'):
+            mat['doubleSided']=True
         if color in (blue,pink,purple,ice):
             mat['emissiveFactor']=rgb
         doc['materials'].append(mat)

@@ -616,10 +616,14 @@ def read_preset(p,*,check_resources=False):
         models=[a for a in declared if a.lower().endswith('.glb')]
         actor = {'neonWanderer':'wanderer.glb','monochromeRain':'rain.glb',
                  'alienChamber':'pod.glb','balletLight':'ballet.glb',
+                 'christmas':'winter.glb','lake':'lakeside.glb','silkEcho':'silkprofile.glb','violetHeadphones':'violetprofile.glb',
+                 'inkSamurai':'ronin.glb','neonHex':'hexdesk.glb',
                  'chromeDj':'mixer.glb','cyanCrowd':'concert.glb',
                  'santaBeat':'santa.glb','neonDance':'dancer.glb',
                  'pigmentTide':'paint.glb'}.get(m.get('scene'))
         costume = actor and models==[actor]
+        if m.get('scene')=='filmDolls':
+            costume = models==['doll-mid.glb','doll-bass.glb','doll-high.glb']
         if models and ((m.get('scene')!='layers' and not costume) or len(models)>3 or any(
                 a not in names or not 20<=z.getinfo(a).file_size<=32*1024*1024 for a in models)):
             raise ValueError('Недопустимый набор 3D-моделей')
@@ -848,6 +852,18 @@ def sync_store(line):
         scan()
 
 
+def preview_presets(folder):
+    # Only the opt-in personal installer owns this index. Never scan user
+    # directories recursively or load test models from the store channel.
+    index=folder/'catalog.txt'
+    if not index.is_file() or index.stat().st_size>16384:
+        return []
+    names=index.read_text(encoding='ascii').splitlines()
+    if len(set(names))!=len(names) or any(not re.fullmatch(r'[a-z0-9_-]{1,55}-3d\.mvpreset',n) for n in names):
+        raise ValueError('Неверный список пробных 3D-сцен')
+    return [folder/n for n in names]
+
+
 def scan():
     global STORE_PUBLIC
     with PRESET_LOCK:
@@ -857,7 +873,13 @@ def scan():
         preferences=load_preset_preferences(preference_path)
         with LOCK: previous=dict(PRESETS)
         result=[]; errors=list(STOCK_SYNC_ERRORS); found={}; fresh={}; failures={}; candidates=[]
-        for p in sorted(LIB.glob('*.mvpreset')):
+        packages=sorted(LIB.glob('*.mvpreset'))
+        if getattr(sys,'frozen',False) and '--store-child' not in sys.argv:
+            try:
+                packages.extend(preview_presets(Path(sys.executable).parent/'Preview3D'))
+            except (OSError,ValueError) as exc:
+                errors.append({'file':'Preview3D','error':str(exc)})
+        for p in packages:
             identity=None
             try:
                 identity=preset_identity(p.stat())
@@ -875,6 +897,11 @@ def scan():
                         if handle_identity!=preset_identity(os.fstat(source.fileno())) or identity!=preset_identity(p.stat()):
                             raise ValueError('Пакет изменился во время чтения')
                     m['_revision']=':'.join(map(str,identity))
+                if p.parent!=LIB:
+                    if m['id']!=p.stem or not any(a.endswith('.glb') for a in m.get('assets',[])):
+                        raise ValueError('Неверный пакет пробной 3D-сцены')
+                    if any(other.parent==LIB and preset['id']==m['id'] for other,preset in candidates):
+                        continue
                 if m['id'].startswith('dlc-'):
                     raise ValueError('Установите дополнение через магазин')
                 fresh[p]=(identity,m,handle_identity)

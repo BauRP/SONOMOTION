@@ -878,7 +878,7 @@ function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  return scene==='stage'?stageSignal(d,t,previous):scene==='nightDrive'?nightDriveSignal(d,t,previous):shapeSpectrum(signalAt(d,t),scene,d,t,previous);
 }
 function sunsetCameraSignal(s,d,t,scene){
- if(scene==='neonDance'||scene==='cyanCrowd'||scene==='santaBeat')s.choreographyTime=choreographyTime(d,t,scene);
+ if(scene==='neonDance'||scene==='cyanCrowd'||scene==='santaBeat'||scene==='neonHex')s.choreographyTime=choreographyTime(d,t,scene);
  if(scene==='sunset')s.sunsetPulse=sunsetPulseAt(d,t);
  if(scene==='club')s.clubBassPulse=sunsetPulseAt(d,t);
  if(scene==='avatar')s.avatarBassPulse=sunsetPulseAt(d,t);

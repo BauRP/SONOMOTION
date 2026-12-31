@@ -756,15 +756,30 @@ function lockOffset(path,f){
  const q=24*clamp(f),i=Math.min(23,Math.floor(q)),u=q-i;
  return path[i].map((v,j)=>v+u*(path[i+1][j]-v)-(j===0?f:0));
 }
-function silkOptics(c,A,w,h,t,L,bass,mid,high){
+const figureCanvas=(ctx,width,height)=>{
+   if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(width,height);
+   if(typeof document==='undefined')return new ctx.canvas.constructor(width,height);
+   const surface=document.createElement('canvas');surface.width=width;surface.height=height;return surface;
+  };
+function drawProfile(c,model,x,y,ph,t,signal){
+ c.save();c.translate(x,y);
+ model.drawModel3D(c,ph*1.52,ph*1.2,{softLight:true,stageHeight:1.2,focusY:.5},t,signal,figureCanvas);
+ c.restore();
+}
+function silkOptics(c,A,w,h,t,L,bass,mid,high,model,signal){
  const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),art=A('silk-optics');
- const maxW=narrow?w*1.26:w*.94,maxH=narrow?h*.89:h*1.34,[pw,ph]=fit(P,maxW,maxH),px=Math.min(w*.52,w*.95-pw*.49),py=h*(narrow?.505:.552);
+ const maxW=narrow?w*1.26:w*.94,maxH=narrow?h*.89:h*1.34;
+ const [pw,ph]=model?.drawModel3D&&w/h<1.5?[1.44*h,.96*h]:fit(P,maxW,maxH);
+ const px=model?.drawModel3D?w*.916-ph*.717:Math.min(w*.52,w*.95-pw*.49);
+ const py=model?.drawModel3D?Math.max(.55*h,h-.47*ph):h*(narrow?.505:.552);
  const breath=Math.sin(1.43*t-.4),incline=portraitLook(t,11.7);
  const settle=portraitLook(t-.38,11.7);
  const dx=u*(wind(t*.51,2)*.012+.015*settle),dy=u*(wind(t*.48,7)*.009-.005*breath+.007*settle*settle);
  const angle=wind(t*.43,5)*.025+.061*incline-.021*settle+.007*breath;
  // Rotate the optical centre around the same shoulder as the face.
- const earX=pw*(narrow?.072:-.055),earY=-ph*.34;
+ const anchor=model?.profilePoint?.(t,0);
+ const earX=anchor?(.433*w-px)+ph*(anchor.x+32/1024):pw*(narrow?.072:-.055);
+ const earY=-ph*.34+(anchor?ph*(622/1024-anchor.y):0);
  const cx=px+dx+earX*Math.cos(angle)-earY*Math.sin(angle);
  const cy=py+dy+ph*.36+earY*Math.cos(angle)+earX*Math.sin(angle);
  const r=u*(narrow?.205:.214)*(1+.013*bass);
@@ -797,7 +812,11 @@ function silkOptics(c,A,w,h,t,L,bass,mid,high){
  float('ribbon2',w*.31,py+ph*.21,w*(narrow?1.22:.72),u*.56,1,.96);
  // Gentle head/neck sway is tied to the shoulder anchor, not an unrelated
  // rotation around the screen. Profile eyes stay serenely closed as authored.
- if(P){
+ if(model?.drawModel3D){
+  c.save();c.translate(px+dx,py+dy+ph*.36);c.rotate(angle);
+  drawProfile(c,model,ph*(1170-768)/1024,-ph*.36,ph,t,signal);
+  c.restore();
+ }else if(P){
   c.save();c.translate(px+dx,py+dy+ph*.36);c.rotate(angle);c.translate(-pw/2,-ph*.86);
   // Only the trailing hair can flex. Keep the profile and ear rigid.
   const upper=portraitLock(t,1,11.7,.69),lower=portraitLock(t,3,11.7,.87);
@@ -910,7 +929,7 @@ export function samuraiPose(t,pw,ph,survey=portraitLook(t,12.6),transfer=portrai
    support*ph*.023*transfer];
  };
 }
-function samuraiInk(c,A,w,h,t,L,bass,mid,high){
+function samuraiInk(c,A,w,h,t,L,bass,mid,high,model,signal){
  const u=Math.min(w,h),narrow=w<h*.90,B=narrow&&A('portrait')?A('portrait'):A('bg'),P=A('hero'),wave=A('ink-wave'),field=A('ink-field');
  if(B&&w/h>1.38){
   // Retain the painted solar disk at its original aspect. Extend only the
@@ -966,7 +985,12 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high){
  const survey=portraitLook(t,12.6),transfer=portraitLook(t-.46,12.6);
  const tilt=wind(t*.37,3)*.023+.037*transfer;
  const actor=samuraiPose(t,pw,ph,survey,transfer,tilt);
- if(P){
+ if(model?.drawModel3D){
+  const unit=ph/1.95;
+  c.save();c.translate(px+pw*.069,ground-unit*1.08);
+  model.drawModel3D(c,unit*2.86,unit*2.16,{softLight:true,yaw:-106,stageHeight:2.16},t,signal,figureCanvas);
+  c.restore();
+ }else if(P){
   const [dx,dy]=actor(.30,.44);
   const attachX=px-pw*.06+dx,attachY=ground-ph*.70+dy;
   billow(c,A('cloak'),attachX-pw*.276,attachY+ph*.161,pw*.71,ph*.405,t*.71,ph*.132,0,.99);
@@ -1045,7 +1069,7 @@ function trailingHair(c,a,x,y,maxW,maxH,t,amp,i){
   c.drawImage(a,sx,0,Math.min(iw-sx,iw/N+.25),ih,0,0,w/N+.35,h);c.restore();
  }c.restore();
 }
-function violetRhythm(c,A,w,h,t,L,bass,mid,high){
+function violetRhythm(c,A,w,h,t,L,bass,mid,high,model,signal){
  const u=Math.min(w,h),narrow=w<h*.9,P=A('hero'),art=A('violet-optics');
  // Keep the illuminated left skyline beside the face in narrow crops.
  backdrop(c,A('bg'),w,h,'#080b22','#160a21',w<h*1.35?.065:.5,.55);
@@ -1086,7 +1110,10 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   const [px,py,sw,sh]=locks[i];
   trailingHair(c,A(i?'hair'+(i+1):'hair'),tx+pw*px,ty+ph*py,pw*sw,ph*sh,i===2?t:t+.25*i,ph*.024,i+1);
  }
- if(P){
+ const centre=tx+ph*750/1024;
+ if(model?.drawModel3D){
+  drawProfile(c,model,centre,ty+ph*.5,ph,t,signal);
+ }else if(P){
   c.save();c.filter='brightness(66%) contrast(124%)';
   // Eye, lid and ear cup share the rigid head projection. Restrict
   // independent motion to the free hair beyond the headphones.
@@ -1110,7 +1137,9 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
  c.restore();
  // Reflected rim light stays fixed relative to the cheek and fringe.
  glow(c,tx+pw*.275,ty+ph*.30,ph*.134,'#ff85dd',.24);
- const [eu,ev,er]=VIOLET_FACE.ear,ex=tx+pw*eu,ey=ty+ph*ev,r=ph*er;
+ const ear=model?.profilePoint?.(t,0),eye=model?.profilePoint?.(t,1);
+ const [eu,ev,er]=VIOLET_FACE.ear,ex=ear?centre+ph*ear.x:tx+pw*eu,ey=ear?ty+ph*(1-ear.y):ty+ph*ev,r=ph*er;
+ const eyeX=eye?centre+ph*eye.x:tx+pw*VIOLET_FACE.eye[0],eyeY=eye?ty+ph*(1-eye.y):ty+ph*VIOLET_FACE.eye[1];
  glow(c,ex,ey,r*1.8,'#f09aff60',.5+.45*bass);
  c.save();c.beginPath();c.arc(ex,ey,r*.68,0,TAU);c.clip();
  if(A('logo'))c.drawImage(A('logo'),ex-r*.68,ey-r*.68,r*1.36,r*1.36);c.restore();
@@ -1122,7 +1151,7 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   // Catchlight and the warm edge of the cheek use the head transform.
   // Fade the reflection under the moving upper lid before it reaches the iris.
   const open=1-smooth(.06,.63,b),light=.32+.37*mid+.21*high;
-  const px=tx+pw*VIOLET_FACE.eye[0],py=ty+ph*VIOLET_FACE.eye[1];
+  const px=eyeX,py=eyeY;
   c.save();c.globalCompositeOperation='screen';
   glow(c,px,py,ph*.016,'#aa76ff',light*open);
   glow(c,px-ph*.004,py-ph*.005,ph*.0045,'#edddff',.89*open);
@@ -1131,7 +1160,7 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high){
   c.restore();
  }
  if(P&&b>.01){
-  const [xu,yu,rw,rh]=VIOLET_FACE.eye,xx=tx+pw*xu,yy=ty+ph*yu,rx=ph*rw,ry=ph*rh,[iw,ih]=dims(P);
+  const [xu,yu,rw,rh]=VIOLET_FACE.eye,xx=eyeX,yy=eyeY,rx=ph*rw,ry=ph*rh,[iw,ih]=dims(P);
   // Sweep the upper lid over the iris. Preserve the original pixels
   // below the lash line instead of fading a second eye over the first.
   const lid=yy+ry*(-.77+1.39*b),left=xx-rx*.85,right=xx+rx*.91;
@@ -1719,11 +1748,11 @@ export function createCollectionRenderers({styledCaption}){
  case 'moonMountains':{
   lunarMountains(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'silkEcho':{
-  backdrop(c,B,w,h,'#03070d','#070b15');silkOptics(c,A,w,h,t,L,bass,mid,high);break;}
+  backdrop(c,B,w,h,'#03070d','#070b15');silkOptics(c,A,w,h,t,L,bass,mid,high,im?.['silkprofile.glb'],s);break;}
  case 'inkSamurai':{
-  samuraiInk(c,A,w,h,t,L,bass,mid,high);break;}
+  samuraiInk(c,A,w,h,t,L,bass,mid,high,im?.['ronin.glb'],s);break;}
  case 'violetHeadphones':{
-  violetRhythm(c,A,w,h,t,L,bass,mid,high);break;}
+  violetRhythm(c,A,w,h,t,L,bass,mid,high,im?.['violetprofile.glb'],s);break;}
  case 'lanternLake':{
   lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy);break;}
  case 'djDeck':{

@@ -1,4 +1,4 @@
-import {mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
+import {meshGPUEnabled,mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
 import {walkRigImages,walkRigSpeed,walkRigClock,walkRigScale,walkRigPose,prepareWalkRig,drawWalkRig,walkRigFaceReference} from './walk_rig.js';
 import {WALK_MOTION} from './walk-motion-data.js';
@@ -71,7 +71,7 @@ export function tempoAtFrame(data,frame){
 // Integrate measured tempo on the track timeline, never on the render loop.
 // A seek or a 600-frame block boundary must produce exactly the same pose.
 const danceClocks=new WeakMap();
-const danceRates=new Map([['santaBeat',1.44],['neonDance',1.55],['cyanCrowd',1.32]]);
+const danceRates=new Map([['santaBeat',1.44],['neonDance',1.55],['cyanCrowd',1.32],['neonHex',4/3]]);
 export function choreographyTime(data,t,scene){
  const base=danceRates.get(scene);
  if(!base||!data||(!data.tempo&&!data.tempoSections)||!Number.isFinite(t)||t<0)return t;
@@ -9147,7 +9147,8 @@ function lakePerson(c,l,t,photo){
  }finally{c.restore();}
 }
 function lakeRing(c,x,deck,u){const yy=deck+u*.013,rx=u*.026,ry=u*.034;c.beginPath();c.ellipse(x,yy,rx,ry,0,0,TAU);c.strokeStyle='#3e5667';c.lineWidth=u*.010;c.stroke();c.beginPath();c.ellipse(x,yy,rx*.82,ry*.82,0,0,TAU);c.strokeStyle='#768b96';c.lineWidth=u*.0035;c.stroke();for(let k=0;k<4;k++){const a=k*Math.PI/2;line(c,[[x+Math.cos(a)*rx*.80,yy+Math.sin(a)*ry*.80],[x+Math.cos(a)*rx*1.11,yy+Math.sin(a)*ry*1.11]],'#536e7b',u*.0045);}}
-function lakeDock(c,w,h,l,t,photo){
+let seatedSurface=null;
+function lakeDock(c,w,h,l,t,photo,actor,signal){
  const u=Math.min(w,h),deck=l.deck,end=l.personX+u*.045;
  c.save();
  const surface=[[-w*.02,deck-u*.022],[end-u*.012,deck-u*.019],[end,deck+u*.001],[-w*.02,deck+u*.011]];
@@ -9168,9 +9169,24 @@ function lakeDock(c,w,h,l,t,photo){
  for(const post of posts){const {x,contact,height,width,seed,ring}=post;lakePost(c,x,contact,height,width,seed);
   if(ring)lakeRing(c,x,deck,u);
  }
+ // Rasterize once so the reflection always uses the same pose and camera.
+ const scale=l.personScale,seat=deck-u*.012;
+ let draw=()=>lakePerson(c,l,t,photo);
+ if(actor?.drawModel3D){
+  const side=Math.ceil(scale*1.64);
+  seatedSurface=glitchSurface(c,seatedSurface,side,side);
+  const ctx=seatedSurface.getContext('2d');
+  ctx.save();
+  try{
+   ctx.clearRect(0,0,side,side);
+   ctx.translate(side/2,side/2);
+   actor.drawModel3D(ctx,side,side,{softLight:true,yaw:-62,stageHeight:1.64,focusY:.21},t,signal,stageCanvas);
+  }finally{ctx.restore();}
+  draw=()=>c.drawImage(seatedSurface,l.personX-scale*.78,seat-scale*1.03,scale*1.64,scale*1.64);
+ }
  const contact=Math.min(h,l.personY+l.personScale*.58);
- c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);lakePerson(c,l,t,photo);c.restore();
- lakePerson(c,l,t,photo);c.restore();
+ c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);draw();c.restore();
+ draw();c.restore();
 }
 export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16,lead=1.30-.093*phase;return [[0,0],[.007,.012],[.022,.057],[.025,.070],[.039,.119]].map(([dx,dy],i)=>({x:w*(lead+dx),y:h*(.420+dy+.006*Math.sin(t*1.8+i)),size:u*(.0065-.0005*i),flap:.32+.55*Math.sin(t*6.4+i*.82)}));}
 // Fixed particle identities; no per-frame random seed calculations.
@@ -9222,7 +9238,7 @@ function lake(c,w,h,s,t,m,images){
  for(let i=0;i<2;i++){const shift=w*.022*Math.sin(t*(.16+i*.065)+i*2.3);c.globalAlpha=i===0?.36:.23;c.drawImage(fogs[i],-w*.055+shift,0,w*1.11,h);}
  c.restore();
  const pw=Math.ceil(w),ph=Math.ceil(h);lakeDockSurface=glitchSurface(c,lakeDockSurface,pw,ph);
- const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t,images?.[LAKE_PERSON_ASSET]);}finally{dg.restore();}
+ const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t,images?.[LAKE_PERSON_ASSET],images?.['lakeside.glb'],s);}finally{dg.restore();}
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.
@@ -9442,7 +9458,7 @@ function christmasFlake(c,soft){
  christmasFlakeCache.set(soft,im);return im;
 }
 let christmasPersonSurface=null,christmasPersonLight=null,christmasPersonKey=null;
-function christmas(c,w,h,s,t,m,images){if(images?.[CHRISTMAS_ART_ASSET]?.width===1280)return filmWinter(c,w,h,t,s,m,images[CHRISTMAS_ART_ASSET]);const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
+function christmas(c,w,h,s,t,m,images){if(images?.[CHRISTMAS_ART_ASSET]?.width===1280)return filmWinter(c,w,h,t,s,m,images[CHRISTMAS_ART_ASSET],images['winter.glb']);const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
  withChristmasSnow(w,h,t,snow=>{const pad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;for(const p of snow)if(p.depth<.65&&christmasSnowVisible(p,w,h,pad)){c.globalAlpha=p.alpha*p.twinkle;circle(c,p.x,p.y,p.r,'#e2efff');}c.globalAlpha=1;
  c.save();
  const snowLine=l.ground+l.u*.012;
@@ -13977,13 +13993,29 @@ function hexHand(c,art,t,side,press){
   }
  }
 }
-function hexPerformer(c,art,x,y,t){
+function hexPerformer(c,art,x,y,t,model,signal){
  c.save();c.translate(x,y);
  rect(c,-150,-150,300,300,grad(c,0,-117,0,110,[[0,'#581238'],[.52,'#da5737'],[1,'#2b0d21']]));
  for(const side of [-1,1]){
   const px=side*(72+18*Math.sin(.75*t+side));
   nightDriveGlow(c,px,-67,99,88,side<0?'255,152,48':'255,52,131',.98);
   nightDriveGlow(c,px,-67,19,16,'255,228,161',.94);
+ }
+ if(model?.drawModel3D){
+  const time=signal.choreographyTime??t,unit=192,deck=55;
+  c.save();c.translate(0,deck+(1.042-1.44)*unit);
+  model.drawModel3D(c,270,222,{softLight:true,stageHeight:222/unit,focusY:1.44},time,signal,stageCanvas);
+  c.restore();
+  filmPart(c,art,2,-117,deck,234,58);
+  for(let j=0;j<2;j++){
+   const tip=model.controls?.(time,j);
+   if(!tip)continue;
+   const px=unit*tip.x,press=clamp(1-(tip.y-1.042)/.017);
+   rect(c,j?14:-60,deck+1,46,3,'#2a1321');
+   rect(c,px-3,deck,6,5,'#ffd296');
+   if(press>0)nightDriveGlow(c,px,deck+2,13,6,'255,165,49',press);
+  }
+  c.restore();return;
  }
  const rock=.082*Math.sin(1.72*t)+.042*Math.sin(t*.69);
  const chest=2*Math.sin(t*2.23),look=holdGesture(t%9.2,.7,.8,1.4,.87)-holdGesture(t%9.2,4.56,.86,.62,1.07);
@@ -14016,7 +14048,7 @@ function neonHex(c,w,h,s,t,m,images){
  const r=145*(1+.035*d.pulse),x=541,y=253;
  c.save();neonHexPolygon(c,x,y,r*.875);c.clip();
  const portrait=neonHexCover(images)||neonHexDj(c),iw=portrait.naturalWidth||portrait.width,ih=portrait.naturalHeight||portrait.height;
- if(!images?.cover&&iw===1440&&ih===960)hexPerformer(c,portrait,x,y,t);
+ if(!images?.cover&&iw===1440&&ih===960)hexPerformer(c,portrait,x,y,t,images?.['hexdesk.glb'],s);
  else if(iw>0&&ih>0){
   const scale=Math.max(r*2/iw,r*1.8/ih)*(images?.cover?1:1.035)*(1+.012*d.pulse);
   c.save();c.globalAlpha*=photoOpacity(portrait);c.drawImage(portrait,x-iw*scale/2,y-ih*scale/2,iw*scale,ih*scale);c.restore();
@@ -16438,18 +16470,45 @@ function filmDollRand(i){let x=Math.imul(i|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0
 export function filmDollSpectrum(s){return Array.from({length:32},(_,i)=>{const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));return clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));});}
 const filmDollScratch=[];
 export function withFilmDollLevels(s,visit){const levels=filmDollScratch.pop()||new Float64Array(32);try{for(let i=0;i<32;i++){const v=Math.max(clamp(Number(s.bands?.[2*i])||0),clamp(Number(s.bands?.[2*i+1])||0));levels[i]=clamp(Math.pow(v,.68)*(i<8?1.05:i<20?1.26:1.48));}return visit(levels);}finally{if(filmDollScratch.length<2)filmDollScratch.push(levels);}}
+const dollBuffers=new WeakMap();
 function filmDolls(c,w,h,s,t,m,images={}){
  const l=filmDollLayout(w,h),events=s.filmDollMotion||filmDollFallback(s,t),time=Math.floor(Math.max(0,t)*18),u=l.cw/1280;
  c.fillStyle='#0b0a09';c.fillRect(0,0,w,h);
  c.fillStyle='#171411';c.fillRect(l.x,l.y,l.cw,l.total-l.footer);
  for(let side=0;side<3;side++){
-  const p=l.panels[side],key=filmDollKeys[side],bg=images['film-stage-'+key+'.webp'],img=images['film-doll-'+key+'.webp'],skeleton=filmDollSkeleton(side,filmDollPose(side,events[side]));
+  const p=l.panels[side],key=filmDollKeys[side],bg=images['film-stage-'+key+'.webp'],img=images['film-doll-'+key+'.webp'],pose=filmDollPose(side,events[side]);
   c.save();c.beginPath();c.rect(p.x,p.y,p.w,p.h);c.clip();
   c.fillStyle=side===1?'#6e4821':'#4a4a4a';c.fillRect(p.x,p.y,p.w,p.h);
   if(bg)c.drawImage(bg,p.x,p.y,p.w,p.h);
   const scale=Math.min(p.w/565,p.h*.86/540),ox=p.x+(p.w-scale*512)/2,ground=p.y+p.h*.89;
   const shadow=c.createRadialGradient(p.x+p.w*.5,ground,0,p.x+p.w*.5,ground,p.w*.34);shadow.addColorStop(0,'#0009');shadow.addColorStop(1,'#0000');c.save();c.translate(0,ground);c.scale(1,.16);c.translate(0,-ground);c.fillStyle=shadow;c.fillRect(p.x,ground-p.w*.35,p.w,p.w*.7);c.restore();
-  if(img){
+  const figure=images['doll-'+key+'.glb'];
+  if(figure?.drawModel3D){
+   const unit=Math.min(p.w/1.94,p.h*.86/2.37),size=2.37*unit;
+   const px=Math.max(1,Math.round(size*Math.hypot(c.getTransform().a,c.getTransform().b)));
+   let entry=dollBuffers.get(figure);
+   if(!entry||entry.surface.width!==px){
+    entry={surface:stageCanvas(c,px,px),pose:null};
+    dollBuffers.set(figure,entry);
+   }
+   const {surface}=entry,x=p.x+(p.w-size)*.5,gpu=meshGPUEnabled(),tier=s.adaptiveTier;
+   // Only the isolated figure is invariant during a held pose. Keep film
+   // grain, spectrum and frame numbers running on the main timeline.
+   if(entry.gpu!==gpu||entry.tier!==tier||!entry.pose||pose.some((v,i)=>v!==entry.pose[i])){
+    const g=surface.getContext('2d');
+    entry.pose=null;
+    g.clearRect(0,0,px,px);
+    g.save();g.translate(px/2,px/2);
+    try{
+     figure.drawModel3D(g,px,px,{stageHeight:2.37,softLight:true,figurine:side,pose},0,s,stageCanvas);
+    }finally{g.restore();}
+    entry.pose=pose;entry.gpu=gpu;entry.tier=tier;
+   }
+   c.save();c.translate(x,ground);c.scale(1,-.24);c.globalAlpha=.24;
+   c.drawImage(surface,0,-size,size,size);c.restore();
+   c.drawImage(surface,x,ground-size,size,size);
+  }else if(img){
+   const skeleton=filmDollSkeleton(side,pose);
    c.save();c.beginPath();c.rect(p.x,ground,p.w,p.y+p.h-ground);c.clip();c.globalAlpha=.24;c.translate(ox,ground+530*scale*.24);c.scale(scale,-scale*.24);filmDollPaint(c,img,side,skeleton);c.restore();
    c.save();c.translate(ox,ground-530*scale);c.scale(scale,scale);filmDollPaint(c,img,side,skeleton);c.restore();
   }
@@ -18268,7 +18327,7 @@ export function winterBarLevel(bands,j,side){
  for(let i=Math.floor(slot*64/24);i<end;i++)peak=Math.max(peak,bands[i]);
  return peak;
 }
-function filmWinter(c,w,h,t,s,m,art){
+function filmWinter(c,w,h,t,s,m,art,model){
  const l=christmasLayout(w,h),{u}=l,tw=Math.min(w*.414,h*.612),cx=w*.5;
  c.drawImage(art,0,0,1280,540,0,0,w,h);
  nightDriveGlow(c,cx,h*.47,tw*.85,h*.56,'248,137,44',.36+.25*s.bass);
@@ -18343,7 +18402,12 @@ function filmWinter(c,w,h,t,s,m,art){
  nightDriveGlow(c,cx,h*.834,sw*.78,sw*.36,'255,133,45',.47+.16*s.mid);
  const {lean,nod,yaw,turn,look,follow,pendulum}=winterPose(t);
  c.save();c.translate(cx,h*.951);
- profileActor(c,art,-sw*.5,-sw*.54,sw,sw*.78,yaw,(f,u)=>{
+ if(model?.drawModel3D){
+  const unit=sw*.79;
+  c.save();c.translate(0,unit*(.45-.68));
+  model.drawModel3D(c,unit*1.38,unit*1.34,{stageHeight:1.34,focusY:.45,softLight:true},t,s,stageCanvas);
+  c.restore();
+ }else profileActor(c,art,-sw*.5,-sw*.54,sw,sw*.78,yaw,(f,u)=>{
   const head=1-gestureEase((f-.36)/.23),x=u-.5,y=.78*f-.398;
   const torso=1-gestureEase((f-.42)/.56);
   const a=turn*head+.38*lean*torso,cs=Math.cos(a),sn=Math.sin(a);
