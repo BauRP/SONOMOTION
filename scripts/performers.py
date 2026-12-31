@@ -113,7 +113,8 @@ class Performer:
         self.head()
         for sign,prefix in [(-1,'R'),(1,'L')]:
             if self.santa:
-                self.arm(sign,prefix)
+                self.arm(sign,prefix,custom_hand=True)
+                self.hand_mesh(sign,prefix)
             else:
                 self.sculpt_arm(sign,prefix)
             self.leg(sign,prefix)
@@ -176,6 +177,8 @@ class Performer:
             finger=[hand,(base+'0',y,.012),(base+'1',y-.45*length,.011),
                     (base+'2',y-.77*length,.008)]
             radius=[.0101,.0103,.0097,.0087,.013][j]
+            if getattr(self, "santa", False):
+                radius *= 1.14
             loft(self.glove,finger,[(y-t*length,x+s*dx,z,radius*r,radius*r*.94)
                 for t,r,dx in [(-.24,1.12,.009 if j==4 else 0),(0,1.08,0),
                     (.29,.93,0),(.44,1,0),(.55,.91,0),(.77,.86,0),
@@ -267,9 +270,21 @@ class Performer:
                   (1.468,.184,0,.065,0),(1.427,.198,0,.058,0),
                   (1.377,.211,0,.051,0),(1.31,.229,-.011,.046,0)]+rows[5:]
         if santa:
+            # Carry the folds over intermediate shoulder and elbow frames.
+            bone(p+'Shoulder',p+'Clavicle',*origins[p+'Arm'])
+            bone(p+'Elbow',p+'Arm',*origins[p+'Forearm'])
+            chain=[p+'Clavicle',(p+'Shoulder',1.525,.022),(p+'Arm',1.448,.05),
+                   (p+'Elbow',1.212,.04),(p+'Forearm',1.12,.042)]
+            rows=[(1.549,.183,0,.009,14),(1.537,.199,0,.034,22),
+                  (1.512,.213,0,.051,44),*rows[2:4],
+                  (1.366,.239,-.008,.048,152),(1.351,.24,-.01,.052,164),
+                  *rows[4:6],(1.177,.258,-.021,.04,282),*rows[6:9],
+                  (1.038,.268,-.006,.037,384),(1.023,.269,-.004,.041,396),*rows[9:]]
             self.wrap('santa-sleeve',chain,[(y,s*x,z,r*1.65+.009,r*1.73+.01,v,98,50)
                        for y,x,z,r,v in rows],self.fabric,24)
-            band('ffedd5',chain,s*.273,.929,.007,.073,.075,.093)
+            loft('ffedd5',p+'Forearm',[(y,s*.273,.007,r,r+.003) for y,r in [
+                (.988,.055),(.977,.071),(.953,.077),(.907,.076),
+                (.886,.066),(.88,.047),(.885,.029)]],24)
         else:
             if not covered:
                 loft(self.skin,chain,[(y,s*x,z,r,r*1.08) for y,x,z,r,_ in rows],24)
@@ -313,7 +328,10 @@ class Performer:
             for i in range(3):
                 band('fee2ff',p+'Boot',s*.111,.115-i*.01,.059+.014*i,.034,.008,.007,10)
         if self.santa:
-            band(color,p+'Boot',s*.111,.055,.046,.062,.124,.087,24)
+            loft(color,p+'Boot',[(y,s*.111,z,r,d) for y,z,r,d in [
+                (.151,0,.053,.066),(.113,.011,.058,.077),(.085,.029,.061,.096),
+                (.068,.044,.062,.119),(.049,.046,.063,.126),(.024,.046,.063,.127)]],24)
+            band('a67237',p+'Boot',s*.111,.116,.012,.059,.078,.009,24)
         else:
             loft(color,p+'Boot',[(y,s*.111,z,r,d) for y,z,r,d in [
                 (.12,.003,.045,.064),(.093,.017,.049,.088),(.066,.041,.057,.121),
@@ -373,6 +391,12 @@ class Performer:
                 accent=(.5+.5*cos(b/4-s*.77))**3
                 raise_arm+=.52*accent
                 twist+=.4*accent
+                # Open the palm late in the salute, then curl from the knuckles.
+                salute=(.5+.5*cos(b/4-s*.77-.22))**4
+                raise_arm+=.31*salute
+                flex-=.25*salute
+                twist-=.19*salute
+                forward+=.09*sin(b/8+s*.6)
             else:
                 reach=(.5+.5*sin(q-.52))*(.74+.26*cos(b/8))
                 raise_arm=.28+2.09*reach+.33*(1-cos(b/4))
@@ -397,6 +421,16 @@ class Performer:
                     curl=(.52 if santa else .18)+.106*sin(q-.19*j-.1*k)
                     spread=(1.45-j)*(.08+.046*sin(q-.5)) if k==0 and not santa else 0
                     rot[p+'Digit'+str(j)+'_'+str(k)]=[.34 if j==4 else spread,0,-s*curl]
+                    if santa:
+                        lag=.18*j+.095*k
+                        opening=(.5+.5*cos(b/4-s*.77-.22-lag*.35))**4
+                        curl=(.58+.11*sin(q-lag))*(1-.87*opening)*[.85,1.24,.76][k]
+                        spread=(1.5-j)*.10*opening if k==0 else 0
+                        rot[p+'Digit'+str(j)+'_'+str(k)]=[
+                            .28+.15*opening if j==4 else spread,0,-s*curl]
+            if santa:
+                for joint,source in [('Shoulder','Arm'),('Elbow','Forearm')]:
+                    rot[p+joint]=R.from_rotvec(.5*rot[p+source].as_rotvec())
         if not santa:
             self.correctives(rot)
         return root,{n:(v if isinstance(v,R) else R.from_euler('xyz',v)).as_quat() for n,v in rot.items()}
