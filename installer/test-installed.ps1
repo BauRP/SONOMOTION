@@ -171,7 +171,7 @@ python tests/test_branding.py --exe $exe
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
 # Also test the real installed engine's audio/video pipeline and pipe shutdown.
-python tests/test_portable_startup.py (Join-Path $target 'SONOMOTION-engine.exe')
+python tests/test_portable_startup.py (Join-Path $target 'SONOMOTION-engine.exe') --with-preview3d
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
 $uninstaller = @(Get-ChildItem -LiteralPath $target -Filter 'unins*.exe')

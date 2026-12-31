@@ -7,6 +7,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import server
+from test_portable_startup import expected_catalog
 
 with TemporaryDirectory() as tmp:
     root=Path(tmp)
@@ -26,11 +27,13 @@ with TemporaryDirectory() as tmp:
             return {m['id'] for m in r['presets']}
         stock=catalog()
         assert len(stock)==79,len(stock)
+        assert stock==expected_catalog()
+        assert stock|{'user-fixture'}==expected_catalog(False,True)
         index.write_text('\n'.join(names)+'\n',encoding='ascii')
         previews={Path(n).stem for n in names}
         assert not stock.intersection(previews)
-        assert catalog()==stock|previews
-        assert catalog()==stock|previews
+        assert catalog()==stock|previews==expected_catalog(True)
+        assert catalog()|{'user-fixture'}==expected_catalog(True,True)
         with patch.object(sys,'argv',['engine.exe','--store-child']):
             assert catalog()==stock
         index.write_text('../escape-3d.mvpreset',encoding='ascii')
