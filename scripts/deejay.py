@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation as R
 import wanderer as rig
 from wanderer import band, bone, loft, origins, surfaces
 from performers import Performer
+from ensemble import oval
 from silk import angles, points
 
 
@@ -40,6 +41,80 @@ class DJ(Performer):
         self.samples=384
         self.rate=16/12
 
+    def hand_mesh(self,s,p):
+        # One continuously weighted surface per finger. The palm flares from
+        # the wrist into the knuckles, with a separate opposable thumb base.
+        hand=p+'Hand'
+        chain=[p+'Forearm',(hand,.911,.028)]
+        loft(self.glove,chain,[(y,s*x,z,r,d) for y,x,z,r,d in [
+            (.939,.273,.007,.027,.032),(.91,.273,.009,.025,.031),
+            (.891,.272,.014,.024,.038),(.862,.27,.013,.024,.046),
+            (.835,.272,.013,.021,.047),(.814,.274,.013,.016,.043),
+            (.807,.274,.013,.011,.034)]],18)
+        for j,length in enumerate([.077,.085,.079,.065,.068]):
+            base=p+'Digit'+str(j)+'_'
+            x,y,z=origins[base+'0']
+            finger=[hand,(base+'0',y,.012),(base+'1',y-.45*length,.011),
+                    (base+'2',y-.77*length,.008)]
+            radius=[.0101,.0103,.0097,.0087,.013][j]
+            loft(self.glove,finger,[(y-t*length,x+s*dx,z,radius*r,radius*r*.94)
+                for t,r,dx in [(-.24,1.12,.009 if j==4 else 0),(0,1.08,0),
+                    (.29,.93,0),(.44,1,0),(.55,.91,0),(.77,.86,0),
+                    (.9,.8,0),(.97,.59,0),(1,.23,0)]],10)
+            if j<4 and not self.concert and not self.hexagon:
+                # Short reflective seam on the back of the leather glove.
+                band('716176',base+'0',x+s*.009,y-.013,z,.0016,.004,.019,8)
+        if not self.concert and not self.hexagon:
+            for j in range(3):
+                band('64586a',hand,s*.293,.85,.033-.02*j,.003,.003,.042,8)
+
+    def details(self):
+        # Fill the former flat rear material with dimensional hair, ears and
+        # clothing. Keep the original face projection clear in front.
+        dark='141421'
+        if self.concert:
+            for i in range(34):
+                a=2*pi*i/34
+                x=.088*cos(a)
+                z=-.034+.081*sin(a)
+                y=1.785+.024*sin(a)+.009*sin(7*a)
+                oval(['20171c','291d20','17151b'][i%3],'Head',x,y,z,.028,.038,.033,8)
+            oval('21171b','Head',0,1.796,-.014,.099,.057,.105,16)
+            for s in [-1,1]:
+                oval('714332','Head',s*.096,1.69,.006,.015,.031,.022)
+                oval('452a27','Head',s*.107,1.69,.006,.006,.017,.01)
+                band('17171c','Head',s*.092,1.714,.031,.006,.043,.009)
+            band(dark,'Neck',0,1.538,-.028,.117,.087,.038,24)
+        elif self.hexagon:
+            # The rear curls lag the head, with a shorter lag near the roots.
+            for i in range(17):
+                a=pi*i/16
+                x=.122*cos(a)
+                z=-.041-.092*sin(a)
+                y=1.764+.041*cos(3*a)
+                oval(['46202b','542527','37171e'][i%3],'Hair',x,y,z,.042,.061,.043,9)
+        else:
+            for s in [-1,1]:
+                oval(dark,'Head',s*.113,1.703,.004,.029,.064,.058,14)
+                oval('396187' if s<0 else 'ae4160','Head',s*.139,1.703,.004,.009,.05,.045,14)
+                oval(dark,'Head',s*.145,1.703,.004,.007,.042,.038,14)
+                loft(dark,'Head',[(1.823,0,-.01,.012,.02),(1.804,s*.074,-.01,.012,.02),
+                     (1.764,s*.116,0,.012,.019),(1.715,s*.121,0,.012,.016)],12)
+            for i in range(-7,8):
+                x=.014*i
+                loft(['241823','361c2b','271c2f'][i%3],['Head',('Hair',1.718,.077)],[
+                    (1.804,x*.54,-.043,.019,.036),(1.73,x,-.097+.056*(i/7)**2,.024,.044),
+                    (1.623,x*1.06,-.091+.049*(i/7)**2,.024,.043),
+                    (1.571+.012*cos(i*2),x*1.04,-.099+.044*(i/7)**2,.015,.03)],10)
+            band('211e29','Neck',0,1.558,0,.077,.082,.061,24)
+        # Back seams follow the individual garment contours.
+        trunk=['Chest',('Spine',1.29,.115),('Pelvis',1.07,.08)]
+        for s in (-1,1):
+            line='2b646d' if self.concert else '6b3835' if self.hexagon else '484154'
+            loft(line,trunk,[(y,s*x,z,.003,.004) for y,x,z in [
+                (1.507,.113,-.09),(1.409,.134,-.104),(1.334,.119,-.105),
+                (1.226,.097,-.097),(1.09,.102,-.094)]],8)
+
     def build(self):
         rig.build()
         surfaces.clear()
@@ -59,12 +134,11 @@ class DJ(Performer):
             # The curls are attached to the cranium, clear of the cheek.
             for k in range(23):
                 a=k*2*pi/23
-                y=1.735+.07*cos(3*a)
-                r=.043+.018*cos(5*a)
+                y=1.73+.047*cos(3*a)
+                r=.038+.012*cos(5*a)
                 x=.115*cos(a)
                 z=-.084+.062*sin(a)
-                loft(['351622','542124','6a2823'][k%3],'Head',
-                     [(y+r*f,x,z,r*m,r*m) for f,m in [(1.5,.1),(.9,.8),(0,1),(-1,.73),(-1.4,.12)]],12)
+                oval(['351622','542124','6a2823'][k%3],'Head',x,y,z,r,1.18*r,r,10)
             for side in [-1,1]:
                 band('d29443','Head',side*.115,1.635,.048,.009,.014,.067,16)
         elif self.concert:
@@ -87,12 +161,13 @@ class DJ(Performer):
               (1.699,.106,.12,.014,186,260,158),(1.675,.097,.111,.019,229,260,145),
               (1.639,.089,.101,.022,277,260,136),(1.603,.071,.083,.031,327,260,113),
               (1.588,.038,.049,.055,344,260,68)],'241727')
-            for s in [-1,1]:
-                for x,r,col in [(.104,.056,'121525'),(.121,.046,'305485' if s<0 else '843251'),(.129,.04,'201c29')]:
-                    band(col,'Head',s*x,1.702,.004,.015,r,2*r,24)
+        if not self.concert:
+            bone('Hair','Head',0,1.735,-.06)
+        self.details()
         band('8e5340' if self.concert or self.hexagon else 'c4876a','Neck',0,1.56,.005,.061,.069,.157,28)
         for s,p in [(-1,'R'),(1,'L')]:
-            self.arm(s,p,covered=self.hexagon)
+            self.arm(s,p,covered=not self.concert,custom_hand=True)
+            self.hand_mesh(s,p)
             for key in ['792b8d','f2acef']:
                 surfaces.pop(key,None)
             if not self.concert:
@@ -108,7 +183,7 @@ class DJ(Performer):
                           r,r*1.1,v,237 if self.hexagon or y>1.16 else 712,116 if self.hexagon else 96) for y,x,r,v in rows],'221f29')
             band('22202b',p+'Forearm',s*.273,.942,.007,.042,.042,.038)
             band('51c7ee' if s<0 else 'df9271',p+'Forearm',s*.273,.949,.007,.043,.043,.006)
-            bone(p+'Tip',p+'Digit1_2',s*.274,.732,.023)
+            bone(p+'Tip',p+'Digit0_2',s*.274,.740,.044)
 
     def pose(self,beat):
         t=beat*.75
@@ -121,6 +196,8 @@ class DJ(Performer):
         chest=angles(-.052,.061*sin(2*a),.035*sin(4*a))
         rot={'Spine':spine,'Chest':chest,'Neck':angles(.032,0,.03*cos(4*a)),
              'Head':angles(.08+.083*sin(16*a),.26*sin(2*a-.6),.061*cos(3*a))}
+        if not self.concert:
+            rot['Hair']=angles(.048*sin(16*a-.81),-.093*cos(2*a-.86),.053*sin(4*a-.52))
         def offset(n,parent):
             return origins[n]-origins[parent]
         upper=spine*chest
@@ -144,17 +221,17 @@ class DJ(Performer):
             hand=R.from_rotvec(aim*s*1.34*up)*swing([0,-1,0],aim)*hand
             for j in range(5):
                 for k in range(3):
-                    curl=(.14+.09*j+.024*sin(8*a+j))*(1-up)+.048*up
-                    if j==1:curl=.065+.14*(1-tap)*(1-up)
+                    curl=(.14+.09*j+.024*sin(8*a+j))*(1-up)+(.075+.067*sin(8*a+j*.43))*up
+                    if j==0:curl=.065+.14*(1-tap)*(1-up)
                     if self.concert:
-                        curl+=salute*(.51 if j==4 else .95 if j!=1 or s<0 else 0)
-                    rot[f'{p}Digit{j}_{k}']=angles((.34 if j==4 else (.5-j)*.072*up) if k==0 else 0,0,-s*curl)
-            tip=hand.apply(offset(p+'Digit1_0',p+'Hand'))
+                        curl+=salute*(.51 if j==4 else .95 if j!=0 or s<0 else 0)
+                    rot[f'{p}Digit{j}_{k}']=angles((.34 if j==4 else (1.5-j)*.165*up) if k==0 else 0,0,-s*curl)
+            tip=hand.apply(offset(p+'Digit0_0',p+'Hand'))
             local=hand
             for k in range(3):
-                name=p+'Digit1_'+str(k)
+                name=p+'Digit0_'+str(k)
                 local=local*rot[name]
-                tip+=local.apply(offset(p+'Tip' if k==2 else p+'Digit1_'+str(k+1),name))
+                tip+=local.apply(offset(p+'Tip' if k==2 else p+'Digit0_'+str(k+1),name))
             finger=np.array([s*(.181+.066*sin(4*a)+.047*cos(2*a)),1.042+.019*(1-tap),.48])
             if self.hexagon:
                 finger[0]=s*(.185+.055*sin(4*a+s)+.037*cos(2*a))
