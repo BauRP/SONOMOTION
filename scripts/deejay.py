@@ -92,12 +92,15 @@ class DJ(Performer):
                     band(col,'Head',s*x,1.702,.004,.015,r,2*r,24)
         band('8e5340' if self.concert or self.hexagon else 'c4876a','Neck',0,1.56,.005,.061,.069,.157,28)
         for s,p in [(-1,'R'),(1,'L')]:
-            self.arm(s,p)
+            self.arm(s,p,covered=self.hexagon)
             for key in ['792b8d','f2acef']:
                 surfaces.pop(key,None)
             if not self.concert:
                 chain=[p+'Arm',(p+'Forearm',1.165,.074),(p+'Hand',.912,.024)]
-                rows=[(1.535,.173,.017,500),(1.518,.179,.058,524),(1.483,.186,.073,570),
+                # The leather sleeve owns the upper arm surface, including the cap.
+                cap=[(1.545,.173,.03,500),(1.518,.179,.065,524)] if self.hexagon else [
+                    (1.535,.173,.017,500),(1.518,.179,.058,524)]
+                rows=cap+[(1.483,.186,.073,570),
                       (1.421,.196,.071,642),(1.31,.23,.063,751),(1.21,.25,.051,856),
                       (1.166,.26,.049,903),(1.131,.263,.055,873),(1.07,.265,.054,770),
                       (.988,.272,.043,657),(.933,.273,.035,529)]
