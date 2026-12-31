@@ -172,7 +172,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [catalog, captions]
+        suite: [catalog, water, tree, captions]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -188,7 +188,9 @@ jobs:
       - run: npm install --no-save --package-lock=false skia-canvas@3.0.8
       - if: matrix.suite == 'captions'
         run: node tests/test_violet_caption.mjs
-      - if: matrix.suite == 'catalog'
+      - if: matrix.suite != 'captions'
+        env:
+          SONO_RENDER_PART: ${{ matrix.suite }}
         run: node tests/test_render.mjs --captions-separate
   checks:
     runs-on: ubuntu-24.04

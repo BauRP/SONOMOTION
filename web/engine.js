@@ -71,7 +71,7 @@ export function tempoAtFrame(data,frame){
 // Integrate measured tempo on the track timeline, never on the render loop.
 // A seek or a 600-frame block boundary must produce exactly the same pose.
 const danceClocks=new WeakMap();
-const danceRates=new Map([['santaBeat',1.44],['neonDance',1.55],['cyanCrowd',1.32]]);
+const danceRates=new Map([['santaBeat',1.44],['neonDance',1.55],['cyanCrowd',1.32],['neonHex',4/3]]);
 export function choreographyTime(data,t,scene){
  const base=danceRates.get(scene);
  if(!base||!data||(!data.tempo&&!data.tempoSections)||!Number.isFinite(t)||t<0)return t;
@@ -13977,13 +13977,29 @@ function hexHand(c,art,t,side,press){
   }
  }
 }
-function hexPerformer(c,art,x,y,t){
+function hexPerformer(c,art,x,y,t,model,signal){
  c.save();c.translate(x,y);
  rect(c,-150,-150,300,300,grad(c,0,-117,0,110,[[0,'#581238'],[.52,'#da5737'],[1,'#2b0d21']]));
  for(const side of [-1,1]){
   const px=side*(72+18*Math.sin(.75*t+side));
   nightDriveGlow(c,px,-67,99,88,side<0?'255,152,48':'255,52,131',.98);
   nightDriveGlow(c,px,-67,19,16,'255,228,161',.94);
+ }
+ if(model?.drawModel3D){
+  const time=signal.choreographyTime??t,unit=192,deck=55;
+  c.save();c.translate(0,deck+(1.042-1.44)*unit);
+  model.drawModel3D(c,270,222,{softLight:true,stageHeight:222/unit,focusY:1.44},time,signal,stageCanvas);
+  c.restore();
+  filmPart(c,art,2,-117,deck,234,58);
+  for(let j=0;j<2;j++){
+   const tip=model.controls?.(time,j);
+   if(!tip)continue;
+   const px=unit*tip.x,press=clamp(1-(tip.y-1.042)/.017);
+   rect(c,j?14:-60,deck+1,46,3,'#2a1321');
+   rect(c,px-3,deck,6,5,'#ffd296');
+   if(press>0)nightDriveGlow(c,px,deck+2,13,6,'255,165,49',press);
+  }
+  c.restore();return;
  }
  const rock=.082*Math.sin(1.72*t)+.042*Math.sin(t*.69);
  const chest=2*Math.sin(t*2.23),look=holdGesture(t%9.2,.7,.8,1.4,.87)-holdGesture(t%9.2,4.56,.86,.62,1.07);
@@ -14016,7 +14032,7 @@ function neonHex(c,w,h,s,t,m,images){
  const r=145*(1+.035*d.pulse),x=541,y=253;
  c.save();neonHexPolygon(c,x,y,r*.875);c.clip();
  const portrait=neonHexCover(images)||neonHexDj(c),iw=portrait.naturalWidth||portrait.width,ih=portrait.naturalHeight||portrait.height;
- if(!images?.cover&&iw===1440&&ih===960)hexPerformer(c,portrait,x,y,t);
+ if(!images?.cover&&iw===1440&&ih===960)hexPerformer(c,portrait,x,y,t,images?.['hexdesk.glb'],s);
  else if(iw>0&&ih>0){
   const scale=Math.max(r*2/iw,r*1.8/ih)*(images?.cover?1:1.035)*(1+.012*d.pulse);
   c.save();c.globalAlpha*=photoOpacity(portrait);c.drawImage(portrait,x-iw*scale/2,y-ih*scale/2,iw*scale,ih*scale);c.restore();

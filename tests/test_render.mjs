@@ -649,7 +649,12 @@ try {
   const cover=new Canvas(128,128); const cc=cover.getContext('2d'); cc.fillStyle='#a42e76'; cc.fillRect(0,0,128,128);
   let total=0;
   const catalogLayouts=[[640,360],[360,640],[480,480],[480,600]],catalogReviewImages=new Map();
-  for(const p of presets) for(const [w,h] of catalogLayouts) {
+  // Heavy rasters run in separate required jobs. With no selector, run everything.
+  const partition=process.env.SONO_RENDER_PART||'all';
+  const group=p=>p.id==='19-dark-waters'?'water':p.id==='46-violet-tree'?'tree':'catalog';
+  const selected=presets.filter(p=>partition==='all'||partition===group(p));
+  assert.equal(selected.length,({all:79,water:1,tree:1,catalog:77})[partition]);
+  for(const p of selected) for(const [w,h] of catalogLayouts) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
     const sceneMedia=p.id==='46-violet-tree'?violetTreeMedia:p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='03-walk'?walkMedia:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
     await loadMissingReviewImages(base,p,sceneMedia,loadImage,catalogReviewImages);
@@ -758,10 +763,13 @@ try {
     if(p.id==='23-chrome-dj'){render(ctx,p,{artist:'IGNORED',track:'IGNORED'},loud,1,w,h,{...sceneMedia,cover});assert(b.equals(captureFrame(ctx)),'Removed DJ fields rendered');render(ctx,p,m,loud,1,w,h,{});assert(!b.equals(captureFrame(ctx)),'Generated DJ not drawn');}
     if((p.texts.length||p.images.length)&&(w===h||w*5===h*4)){m[APPEARANCE]={text:Object.fromEntries(p.texts.map(f=>[f.id,{opacity:0}])),photo:{cover:{opacity:0}}};render(ctx,p,m,loud,sampleTime,w,h,sceneMedia);assert(!b.equals(captureFrame(ctx)),context+' no field style reaction');delete m[APPEARANCE];}
     total++;
-    if(total%catalogLayouts.length===0)console.log('Catalog raster '+total+'/'+(presets.length*catalogLayouts.length)+': '+p.id+' PASS');
+    if(total%catalogLayouts.length===0)console.log('Catalog raster '+total+'/'+(selected.length*catalogLayouts.length)+': '+p.id+' PASS');
   }
-  assert.equal(total,presets.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
+  assert.equal(total,selected.length*catalogLayouts.length); console.log(total+' layouts: audio response and deterministic frame PASS');
 } finally {try{if(child)await child.stop();}finally{rmSync(home,{recursive:true,force:true});}}
+
+// The catalog job owns all post-raster regressions. Server cleanup above must finish first.
+if(['water','tree'].includes(process.env.SONO_RENDER_PART))process.exit();
 
 for(const [w,h] of [[1280,720],[720,1280],[1920,1080],[1080,1920]]){
  const {pw,sw,cabinets}=clubCabinetLayout(w,h);

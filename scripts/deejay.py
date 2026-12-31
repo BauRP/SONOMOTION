@@ -1,4 +1,4 @@
-"""Build two offline DJ rigs. Coordinates in metres, positive Z toward camera."""
+"""Build three offline DJ rigs. Coordinates in metres, positive Z toward camera."""
 import argparse
 import json
 from math import cos, sin, pi
@@ -27,12 +27,16 @@ def ease(t):
 
 
 class DJ(Performer):
-    def __init__(self,concert):
+    def __init__(self,concert,hexagon=False):
         super().__init__(False)
         self.concert=concert
         self.source='live-dj' if concert else 'chrome-dj-art'
         self.skin='995f49' if concert else '1c1924'
         self.glove=self.skin if concert else '493d50'
+        self.hexagon=hexagon
+        if hexagon:
+            self.source='neon-hex-dj'
+            self.skin=self.glove='ae6643'
         self.samples=384
         self.rate=16/12
 
@@ -42,7 +46,28 @@ class DJ(Performer):
         trunk=['Chest',('Spine',1.29,.115),('Pelvis',1.07,.08)]
         def body(chain,rows,col):
             self.wrap(self.source,chain,[(y,0,z,r,d,v,c,w) for y,r,d,z,v,c,w in rows],col,48)
-        if self.concert:
+        if self.hexagon:
+            body(trunk,[(1.56,.084,.074,0,27,719,65),(1.535,.163,.096,0,50,719,160),
+              (1.493,.204,.118,0,87,719,202),(1.41,.194,.144,.008,156,719,191),
+              (1.34,.177,.145,.01,224,719,172),(1.232,.151,.118,0,321,719,145),
+              (1.075,.178,.12,0,430,719,175),(.955,.184,.121,0,450,719,171)],'24121e')
+            body('Head',[(1.875,.032,.04,0,33,217,55),(1.84,.12,.12,0,64,225,128),
+              (1.798,.142,.146,0,102,244,142),(1.756,.141,.148,0,134,258,140),
+              (1.723,.135,.143,.01,163,269,138),(1.697,.126,.14,.018,187,277,136),
+              (1.664,.114,.128,.027,220,282,131),(1.624,.092,.101,.04,262,296,117),
+              (1.603,.063,.072,.056,293,313,83)],'37121c')
+            # The curls are attached to the cranium, clear of the cheek.
+            for k in range(23):
+                a=k*2*pi/23
+                y=1.735+.07*cos(3*a)
+                r=.043+.018*cos(5*a)
+                x=.115*cos(a)
+                z=-.084+.062*sin(a)
+                loft(['351622','542124','6a2823'][k%3],'Head',
+                     [(y+r*f,x,z,r*m,r*m) for f,m in [(1.5,.1),(.9,.8),(0,1),(-1,.73),(-1.4,.12)]],12)
+            for side in [-1,1]:
+                band('d29443','Head',side*.115,1.635,.048,.009,.014,.067,16)
+        elif self.concert:
             body(trunk,[(1.56,.084,.069,0,245,177,59),(1.53,.15,.093,0,261,177,99),
               (1.49,.209,.122,0,285,177,120),(1.41,.213,.143,0,361,177,128),
               (1.33,.191,.132,0,430,177,124),(1.19,.153,.119,0,560,177,109),
@@ -65,7 +90,7 @@ class DJ(Performer):
             for s in [-1,1]:
                 for x,r,col in [(.104,.056,'121525'),(.121,.046,'305485' if s<0 else '843251'),(.129,.04,'201c29')]:
                     band(col,'Head',s*x,1.702,.004,.015,r,2*r,24)
-        band('8e5340' if self.concert else 'c4876a','Neck',0,1.56,.005,.061,.069,.157,28)
+        band('8e5340' if self.concert or self.hexagon else 'c4876a','Neck',0,1.56,.005,.061,.069,.157,28)
         for s,p in [(-1,'R'),(1,'L')]:
             self.arm(s,p)
             for key in ['792b8d','f2acef']:
@@ -77,7 +102,7 @@ class DJ(Performer):
                       (1.166,.26,.049,903),(1.131,.263,.055,873),(1.07,.265,.054,770),
                       (.988,.272,.043,657),(.933,.273,.035,529)]
                 self.wrap(self.source,chain,[(y,s*x,-.02 if 1.04<y<1.25 else .005,
-                          r,r*1.1,v,259 if y>1.16 else 712,96) for y,x,r,v in rows],'221f29')
+                          r,r*1.1,v,237 if self.hexagon or y>1.16 else 712,116 if self.hexagon else 96) for y,x,r,v in rows],'221f29')
             band('22202b',p+'Forearm',s*.273,.942,.007,.042,.042,.038)
             band('51c7ee' if s<0 else 'df9271',p+'Forearm',s*.273,.949,.007,.043,.043,.006)
             bone(p+'Tip',p+'Digit1_2',s*.274,.732,.023)
@@ -100,6 +125,9 @@ class DJ(Performer):
         for s,p in [(-1,'R'),(1,'L')]:
             u=(t+(6 if s>0 else 0))%12
             up=ease((u-1.4)/1.4)*(1-ease((u-4)/1.5))
+            if self.hexagon:
+                # Both hands stay near the desk, with alternating reaches.
+                up=0
             salute=up*ease((u-2.7)/.45)*(1-ease((u-3.7)/.4)) if self.concert else 0
             lift=up*(.89+.055*sin(16*a))
             clav=angles(0,-s*.08,s*(.041+.34*lift))
@@ -107,7 +135,7 @@ class DJ(Performer):
             shoulder=base+upper.apply(offset(p+'Clavicle','Chest')+clav.apply(offset(p+'Arm',p+'Clavicle')))
             # Target the index tip in deck space. Move the wrist to compensate
             # for the changing finger curl, including at either end of the loop.
-            tap=(.5+.5*cos(16*a))**3
+            tap=(.5+.5*cos(16*a+(pi if self.hexagon and s>0 else 0)))**3
             hand=angles(0,s*1.42,0)
             aim=unit(np.array([-s*.37+s*.53*up,-.72+1.66*up,.82-.57*up]))
             hand=R.from_rotvec(aim*s*1.34*up)*swing([0,-1,0],aim)*hand
@@ -125,6 +153,9 @@ class DJ(Performer):
                 local=local*rot[name]
                 tip+=local.apply(offset(p+'Tip' if k==2 else p+'Digit1_'+str(k+1),name))
             finger=np.array([s*(.181+.066*sin(4*a)+.047*cos(2*a)),1.042+.019*(1-tap),.48])
+            if self.hexagon:
+                finger[0]=s*(.185+.055*sin(4*a+s)+.037*cos(2*a))
+                finger[1]+=.046*(1-tap)*(.5+.5*s*sin(2*a))
             wrist=(finger-tip)*(1-up)+up*np.array([s*(.504+.064*sin(4*a)-.085*salute),1.85+.048*cos(8*a)-.099*salute,.17])
             # Analytic two-link IK. The pole stays outside the rib cage.
             v=offset(p+'Forearm',p+'Arm')
@@ -150,11 +181,11 @@ class DJ(Performer):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('style',choices=['mixer','concert'])
+    parser.add_argument('style',choices=['mixer','concert','hexdesk'])
     parser.add_argument('source',type=Path)
     parser.add_argument('output',type=Path)
     args=parser.parse_args()
-    performer=DJ(args.style=='concert')
+    performer=DJ(args.style=='concert',args.style=='hexdesk')
     performer.build()
     model=rig.export(args.style,performer)
     asset=args.style+'.glb'
@@ -162,7 +193,7 @@ if __name__=='__main__':
     (args.output/asset).write_bytes(model)
     with zipfile.ZipFile(args.source) as src:
         manifest=json.loads(src.read('manifest.json'))
-        assert manifest['id']==('37-cyan-crowd' if performer.concert else '23-chrome-dj')
+        assert manifest['id']==('33-neon-hex' if performer.hexagon else '37-cyan-crowd' if performer.concert else '23-chrome-dj')
         manifest['id']+='-3d'
         manifest['name']+=' 3D'
         manifest['assets'].append(asset)
