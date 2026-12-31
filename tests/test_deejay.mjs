@@ -26,12 +26,19 @@ for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert'],[
  scene.traverse(o=>{if(o.isBone&&o.parent.isBone)bones.push([o,o.position.length()]);});
  assert.equal(bones.filter(([o])=>o.name.includes('Digit')).length,30);
  assert.equal(clip.duration,12);
+ const tips=['R','L'].map(p=>[.077,.085,.079,.065,.068].map((length,k)=>({
+  joint:scene.getObjectByName(p+'Digit'+k+'_2'),length:length*.23
+ })));
+ const hair=scene.getObjectByName('Hair');
+ const hairStart=hair?.quaternion.clone();
+ let hairArc=0;
  const peak=[0,0],press=[0,0],last=new Map();
  let error=0,wrist=0,elbow=0,jump=0;
  for(let i=0;i<=1536;i++){
   const time=i/1536*clip.duration;
   mixer.setTime(time);
   scene.updateMatrixWorld(true);
+  if(hair)hairArc=Math.max(hairArc,hairStart.angleTo(hair.quaternion));
   for(const [o,length] of bones){
    const a=new Vector3().setFromMatrixPosition(o.matrixWorld);
    const b=new Vector3().setFromMatrixPosition(o.parent.matrixWorld);
@@ -39,6 +46,13 @@ for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert'],[
   }
   for(const [j,p] of ['R','L'].entries()){
    const [a,b,c,d]=['Arm','Forearm','Hand','Tip'].map(n=>world(p+n));
+   // Evaluate actual distal phalanges independently of the animated marker.
+   for(const [k,{joint,length}] of tips[j].entries()){
+    const end=new Vector3(0,-length,0).applyMatrix4(joint.matrixWorld);
+    if(k===0)assert(end.distanceTo(d)<1e-5,name+' index target');
+    assert(end.y>=1.0419,name+' below deck');
+    if(k&&d.y<1.044)assert(end.y>d.y+.008,name+' stray finger press');
+   }
    const fore=c.clone().sub(b);
    wrist=Math.max(wrist,fore.angleTo(d.clone().sub(c))*180/Math.PI);
    elbow=Math.max(elbow,fore.angleTo(b.clone().sub(a))*180/Math.PI);
@@ -61,6 +75,7 @@ for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert'],[
  assert(press.every(n=>n>50)&&peak.every(y=>name==='hexdesk'?y>1.10&&y<1.12:y>1.95&&y<2.12));
  assert(wrist<52&&elbow<130&&jump<4);
  assert(error<.002);
+ if(name!=='concert')assert(hair&&hairArc>.08&&hairArc<.4);
  function frame(t,yaw){
   const canvas=new Canvas(300,360),g=canvas.getContext('2d');
   g.translate(150,180);

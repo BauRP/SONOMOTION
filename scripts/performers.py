@@ -139,7 +139,7 @@ class Performer:
         self.wrap(self.source,'Head',[(y,0,.025,x,z,v,c,r) for y,x,z,v,c,r in rows],
                   'f4e3d0' if self.santa else '643762',40)
 
-    def arm(self,s,p,*,covered=False):
+    def arm(self,s,p,*,covered=False,custom_hand=False):
         santa=self.santa
         chain=[p+'Clavicle',(p+'Arm',1.483,.056),(p+'Forearm',1.165,.067),(p+'Hand',.912,.026)]
         # Round the deltoid in the rotating arm frame. The clavicle moves
@@ -170,6 +170,8 @@ class Performer:
                 loft(self.skin,chain,[(y,s*x,z,r,r*1.08) for y,x,z,r,_ in rows],24)
             band('792b8d',chain,s*.273,.94,.005,.034,.034,.042)
             band('f2acef',chain,s*.273,.952,.005,.035,.035,.007)
+        if custom_hand:
+            return
         hand=p+'Hand'
         band(self.glove,hand,s*.273,.86,.013,.029 if santa else .021,.05,.109)
         for j in range(5):
