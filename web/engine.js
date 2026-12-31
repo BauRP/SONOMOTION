@@ -9458,7 +9458,7 @@ function christmasFlake(c,soft){
  christmasFlakeCache.set(soft,im);return im;
 }
 let christmasPersonSurface=null,christmasPersonLight=null,christmasPersonKey=null;
-function christmas(c,w,h,s,t,m,images){if(images?.[CHRISTMAS_ART_ASSET]?.width===1280)return filmWinter(c,w,h,t,s,m,images[CHRISTMAS_ART_ASSET]);const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
+function christmas(c,w,h,s,t,m,images){if(images?.[CHRISTMAS_ART_ASSET]?.width===1280)return filmWinter(c,w,h,t,s,m,images[CHRISTMAS_ART_ASSET],images['winter.glb']);const l=christmasLayout(w,h),art=images?.[CHRISTMAS_ART_ASSET],valid=art?.width===480&&art?.height===560?art:null,bg=christmasBackground(c,w,h,valid);c.drawImage(bg.im,0,0,w,h);christmasLights(c,l,s,t);
  withChristmasSnow(w,h,t,snow=>{const pad=c.globalCompositeOperation==='source-over'?sceneViewportPadding(c,w,h):null;for(const p of snow)if(p.depth<.65&&christmasSnowVisible(p,w,h,pad)){c.globalAlpha=p.alpha*p.twinkle;circle(c,p.x,p.y,p.r,'#e2efff');}c.globalAlpha=1;
  c.save();
  const snowLine=l.ground+l.u*.012;
@@ -18327,7 +18327,7 @@ export function winterBarLevel(bands,j,side){
  for(let i=Math.floor(slot*64/24);i<end;i++)peak=Math.max(peak,bands[i]);
  return peak;
 }
-function filmWinter(c,w,h,t,s,m,art){
+function filmWinter(c,w,h,t,s,m,art,model){
  const l=christmasLayout(w,h),{u}=l,tw=Math.min(w*.414,h*.612),cx=w*.5;
  c.drawImage(art,0,0,1280,540,0,0,w,h);
  nightDriveGlow(c,cx,h*.47,tw*.85,h*.56,'248,137,44',.36+.25*s.bass);
@@ -18402,7 +18402,12 @@ function filmWinter(c,w,h,t,s,m,art){
  nightDriveGlow(c,cx,h*.834,sw*.78,sw*.36,'255,133,45',.47+.16*s.mid);
  const {lean,nod,yaw,turn,look,follow,pendulum}=winterPose(t);
  c.save();c.translate(cx,h*.951);
- profileActor(c,art,-sw*.5,-sw*.54,sw,sw*.78,yaw,(f,u)=>{
+ if(model?.drawModel3D){
+  const unit=sw*.79;
+  c.save();c.translate(0,unit*(.45-.68));
+  model.drawModel3D(c,unit*1.38,unit*1.34,{stageHeight:1.34,focusY:.45,softLight:true},t,s,stageCanvas);
+  c.restore();
+ }else profileActor(c,art,-sw*.5,-sw*.54,sw,sw*.78,yaw,(f,u)=>{
   const head=1-gestureEase((f-.36)/.23),x=u-.5,y=.78*f-.398;
   const torso=1-gestureEase((f-.42)/.56);
   const a=turn*head+.38*lean*torso,cs=Math.cos(a),sn=Math.sin(a);

@@ -13,38 +13,6 @@ on:
         required: false
   push:
     branches: [main]
-    paths:
-      - 'server.py'
-      - 'release_guard.py'
-      - 'store_packs.py'
-      - 'protected_content.py'
-      - 'stores/**'
-      - 'audio_preview.py'
-      - 'upload_stream.py'
-      - 'profile_lock.py'
-      - 'disk_budget.py'
-      - 'export_frames.py'
-      - 'make_presets.py'
-      - 'prepare_branding.py'
-      - 'prepare_fonts.py'
-      - 'vendor/fonts/**'
-      - 'collect_notices.py'
-      - 'package_inventory.py'
-      - 'windows_payload.py'
-      - 'candidate_bundle.py'
-      - 'requirements-windows-ffmpeg.txt'
-      - 'licenses/FFmpeg-LICENSE.txt'
-      - 'licenses/ffmpeg-source-delivery/**'
-      - 'web/**'
-      - 'desktop/**'
-      - 'installer/**'
-      - 'tests/**'
-      - 'references/technical-library/project-examples/**'
-      - 'release_checks/**'
-      - '.github/workflows/windows.yml'
-      - '.github/workflows/social-art.yml'
-      - '.github/workflows/social-motion.yml'
-      - 'START_WINDOWS.bat'
 # A long review for an older commit must not occupy the only workflow slot.
 # GitHub cancels an older *pending* run in a shared group even when
 # cancel-in-progress is false. Use a distinct group per source revision.
@@ -235,6 +203,8 @@ jobs:
           node tests/test_export_pipeline.mjs
           node tests/test_export_test_deadline.mjs
           python server.py --self-test
+          python tests/test_preview_catalog.py
+          node tests/test_winter.mjs
       - name: Audio and preset integration
         run: |
           node tests/test_rhythm.mjs
@@ -445,7 +415,8 @@ jobs:
             $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           }
           if (!(Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
-          & $iscc installer/SONOMOTION.iss
+          Get-ChildItem experimental -Filter '*-3d.mvpreset' -File | Sort-Object Name | ForEach-Object { $_.Name } | Set-Content installer/catalog.txt -Encoding ascii
+          & $iscc /DPersonal3D installer/SONOMOTION.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_branding.py --exe dist/installer/SONOMOTION-Setup-x64.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

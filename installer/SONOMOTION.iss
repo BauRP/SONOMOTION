@@ -26,7 +26,16 @@ RestartApplications=no
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные задачи:"
+#ifdef Personal3D
+Name: "preview3d"; Description: "Добавить пробные 3D-сцены рядом с оригиналами"; GroupDescription: "Дополнительные задачи:"; Flags: unchecked
+[InstallDelete]
+Type: files; Name: "{app}\Preview3D\catalog.txt"; Tasks: not preview3d
+#endif
 [Files]
+#ifdef Personal3D
+Source: "..\experimental\*-3d.mvpreset"; DestDir: "{app}\Preview3D"; Tasks: preview3d; Flags: ignoreversion
+Source: "catalog.txt"; DestDir: "{app}\Preview3D"; Tasks: preview3d; Flags: ignoreversion
+#endif
 Source: "..\dist\SONOMOTION\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
 [Icons]
