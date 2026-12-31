@@ -330,6 +330,7 @@ export async function loadModel3D(bytes,signal){
   }
   const ballet=track(root.userData.ballet,576,10);
   const controls=track(root.userData.controls,384,4);
-  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot,ballet,controls};
+  const profilePoint=track(root.userData.profilePoints,384,4);
+  return {drawModel3D,disposeModel3D,clipCount:animations.length,contact,foot,ballet,controls,profilePoint};
  }catch(error){disposeModel3D();throw error;}
 }

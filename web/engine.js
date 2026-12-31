@@ -9147,7 +9147,8 @@ function lakePerson(c,l,t,photo){
  }finally{c.restore();}
 }
 function lakeRing(c,x,deck,u){const yy=deck+u*.013,rx=u*.026,ry=u*.034;c.beginPath();c.ellipse(x,yy,rx,ry,0,0,TAU);c.strokeStyle='#3e5667';c.lineWidth=u*.010;c.stroke();c.beginPath();c.ellipse(x,yy,rx*.82,ry*.82,0,0,TAU);c.strokeStyle='#768b96';c.lineWidth=u*.0035;c.stroke();for(let k=0;k<4;k++){const a=k*Math.PI/2;line(c,[[x+Math.cos(a)*rx*.80,yy+Math.sin(a)*ry*.80],[x+Math.cos(a)*rx*1.11,yy+Math.sin(a)*ry*1.11]],'#536e7b',u*.0045);}}
-function lakeDock(c,w,h,l,t,photo){
+let seatedSurface=null;
+function lakeDock(c,w,h,l,t,photo,actor,signal){
  const u=Math.min(w,h),deck=l.deck,end=l.personX+u*.045;
  c.save();
  const surface=[[-w*.02,deck-u*.022],[end-u*.012,deck-u*.019],[end,deck+u*.001],[-w*.02,deck+u*.011]];
@@ -9168,9 +9169,24 @@ function lakeDock(c,w,h,l,t,photo){
  for(const post of posts){const {x,contact,height,width,seed,ring}=post;lakePost(c,x,contact,height,width,seed);
   if(ring)lakeRing(c,x,deck,u);
  }
+ // Rasterize once so the reflection always uses the same pose and camera.
+ const scale=l.personScale,seat=deck-u*.012;
+ let draw=()=>lakePerson(c,l,t,photo);
+ if(actor?.drawModel3D){
+  const side=Math.ceil(scale*1.64);
+  seatedSurface=glitchSurface(c,seatedSurface,side,side);
+  const ctx=seatedSurface.getContext('2d');
+  ctx.save();
+  try{
+   ctx.clearRect(0,0,side,side);
+   ctx.translate(side/2,side/2);
+   actor.drawModel3D(ctx,side,side,{softLight:true,yaw:-62,stageHeight:1.64,focusY:.21},t,signal,stageCanvas);
+  }finally{ctx.restore();}
+  draw=()=>c.drawImage(seatedSurface,l.personX-scale*.78,seat-scale*1.03,scale*1.64,scale*1.64);
+ }
  const contact=Math.min(h,l.personY+l.personScale*.58);
- c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);lakePerson(c,l,t,photo);c.restore();
- lakePerson(c,l,t,photo);c.restore();
+ c.save();c.beginPath();c.rect(l.personX-u*.065,contact,u*.15,h-contact);c.clip();c.globalAlpha=.36;c.translate(u*.001*Math.sin(t*1.6),contact*2);c.scale(1,-1);draw();c.restore();
+ draw();c.restore();
 }
 export function lakeBirdLayout(w,h,t){const u=Math.min(w,h),phase=((t%16)+16)%16,lead=1.30-.093*phase;return [[0,0],[.007,.012],[.022,.057],[.025,.070],[.039,.119]].map(([dx,dy],i)=>({x:w*(lead+dx),y:h*(.420+dy+.006*Math.sin(t*1.8+i)),size:u*(.0065-.0005*i),flap:.32+.55*Math.sin(t*6.4+i*.82)}));}
 // Fixed particle identities; no per-frame random seed calculations.
@@ -9222,7 +9238,7 @@ function lake(c,w,h,s,t,m,images){
  for(let i=0;i<2;i++){const shift=w*.022*Math.sin(t*(.16+i*.065)+i*2.3);c.globalAlpha=i===0?.36:.23;c.drawImage(fogs[i],-w*.055+shift,0,w*1.11,h);}
  c.restore();
  const pw=Math.ceil(w),ph=Math.ceil(h);lakeDockSurface=glitchSurface(c,lakeDockSurface,pw,ph);
- const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t,images?.[LAKE_PERSON_ASSET]);}finally{dg.restore();}
+ const dg=lakeDockSurface.getContext('2d');dg.save();try{dg.setTransform(pw/w,0,0,ph/h,0,0);dg.clearRect(0,0,w,h);lakeDock(dg,w,h,l,t,images?.[LAKE_PERSON_ASSET],images?.['lakeside.glb'],s);}finally{dg.restore();}
  // Local post and figure reflections were already painted onto this layer.
  c.drawImage(lakeDockSurface,0,0,w,h);
  // Near and distant rain streaks; positions depend on absolute time.
