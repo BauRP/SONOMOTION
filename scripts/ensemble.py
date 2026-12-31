@@ -7,56 +7,145 @@ import wanderer as rig
 from wanderer import loft, band, ROOT
 
 
+def oval(col, joint, x, y, z, w, h, d, n=10):
+    loft(col,joint,[(y+h*cos(a*pi/6),x,z,w*sin(a*pi/6),d*sin(a*pi/6))
+                    for a in (.12,1,2,3,4,5,5.88)],n)
+
+
+def portrait(style, v, hair, face, trim, jacket, trunk):
+    lead=style=='solo'
+    fan=style=='fan'
+    cut=0 if lead else (v+3 if style=='coat' else v)%8
+    dark='26171c' if lead else '171717'
+    shade='b8584a' if lead else '705047' if fan else '656565'
+    width=[1,.91,1.08,.96,1.04,.92,1.05,1][cut]
+    # Cheek, jaw and chin have independent sections for a readable profile.
+    loft(face,'Head',[(y,0,z,x*width,d) for y,z,x,d in [
+        (1.807,0,.043,.055),(1.78,.006,.085,.102),(1.732,.014,.097,.116),
+        (1.699,.015,.095,.109),(1.677,.019,.097,.11),(1.648,.024,.089,.102),
+        (1.621,.039,.07,.087),(1.601,.068,.044,.052),(1.596,.083,.029,.027)]],20)
+    loft(face,'Head',[(1.713,0,.12,.007,.008),(1.672,0,.133,.011,.016),
+                      (1.663,0,.128,.016,.013),(1.659,0,.123,.009,.009)],10)
+    oval(shade,'Head',0,1.641,.125,.026,.004,.004)
+    oval(face,'Head',0,1.635,.124,.021,.004,.005)
+    for s in [-1,1]:
+        x=s*.042*width
+        oval('f5f2eb','Head',x,1.693,.114,.018,.009,.009)
+        oval(dark,'Head',x,1.693,.122,.007,.009,.004)
+        oval('ffffff','Head',x-.002,1.697,.126,.002,.002,.001,6)
+        oval(dark,'Head',x,1.711,.117,.023,.004,.006)
+        oval(face,'Head',s*.094*width,1.674,.007,.015,.027,.018)
+        oval(shade,'Head',s*.106*width,1.675,.007,.004,.014,.008,7)
+    loft(hair,'Head',[(y,0,z,x*width,d) for y,z,x,d in [
+        (1.844,-.02,.026,.037),(1.833,-.019,.066,.083),(1.801,-.01,.104,.12),
+        (1.751,-.003,.113,.139),(1.728,.002,.111,.132),
+        (1.701,-.032,.107,.093),(1.63,-.059,.086,.066),(1.604,-.072,.062,.039)]],16)
+    if cut==0:
+        loft(trim,'Head',[(1.859,0,-.015,.03,.038),(1.842,0,-.01,.079,.096),
+                          (1.802,0,0,.112,.131),(1.752,0,-.001,.124,.154)],16)
+        oval(trim,'Head',0,1.751,.119,.103,.009,.088,14)
+        oval(jacket,'Head',0,1.796,.128,.022,.023,.008)
+    if cut in (1,4,6):
+        # Layered locks bend towards the back, clear of the neck and collar.
+        loft(hair,'Head',[(1.735,0,-.064,.118,.084),
+                         (1.609,0,-.104,.123,.055),
+                         ([1.53,1.62,1.425][(1,4,6).index(cut)],0,-.132,.108,.041)],14)
+        for i in range(-4,5):
+            x=i*.024
+            y=1.49+.04*cos(i*1.7) if cut==1 else 1.589+.009*i if cut==4 else 1.38+.027*cos(i)
+            loft(hair,'Head',[(1.797,x*.58,-.051,.035,.056),
+                (1.705,x,-.079+.044*(i/4)**2,.038,.066),
+                (1.624,x*1.09,-.107+.055*(i/4)**2,.034,.046),
+                (y,x*1.13,-.15+.06*(i/4)**2,.016,.023)],8)
+    if cut in (2,5):
+        oval(hair,'Head',0,1.806,-.12,.075,.072,.078)
+        if cut==5:
+            for s in (-1,1):
+                oval(hair,'Head',s*.113,1.725,-.087,.057,.065,.059)
+        else:
+            band(trim,'Head',0,1.776,-.122,.073,.069,.015,12)
+    if cut==3:
+        oval(trim,'Head',0,1.78,-.013,.128,.105,.159,16)
+        band(trim,'Head',0,1.738,-.009,.13,.154,.051,16)
+        oval(jacket,'Head',0,1.886,-.024,.039,.038,.039)
+    if cut==7:
+        for i in range(12):
+            q=i*pi/6
+            oval(hair,'Head',.091*cos(q),1.771+.018*sin(3*q),.101*sin(q),.059,.073,.058,8)
+    if cut in (0,6,7) or lead:
+        for s in [-1,1]:
+            oval(dark,'Head',s*.112,1.68,.003,.028,.057,.049)
+            oval(trim,'Head',s*.137,1.68,.003,.012,.043,.036)
+            loft(dark,'Head',[(1.862,0,-.012,.013,.017),(1.841,s*.082,-.01,.013,.017),
+                (1.781,s*.125,0,.012,.016),(1.696,s*.122,0,.011,.015)],8)
+    if lead or (not fan and v in (2,4)):
+        # Back panel, pocket and shoulder straps.
+        oval(jacket,'Chest',0,1.297,-.154,.164,.227,.099,14)
+        band(trim,'Chest',0,1.22,-.212,.134,.06,.131,12)
+        for s in (-1,1):
+            loft(trim,trunk,[(1.524,s*.124,0,.023,.082),(1.478,s*.139,.09,.023,.026),
+                 (1.35,s*.141,.103,.02,.014),(1.205,s*.143,.061,.017,.019),
+                 (1.12,s*.152,-.05,.016,.023)],8)
+    loft(trim,trunk,[(y,0,z,.005,.005) for y,z in [
+        (1.524,.111),(1.47,.125),(1.34,.131),(1.16,.11),(1.05,.128),(.95,.132)]],6)
+
+
 def costume(style):
     for table in (rig.bones, rig.origins, rig.nodes, rig.surfaces):
         table.clear()
     rig.build()
     rig.surfaces.clear()
+    collection={}
+    for v in range({'solo':1,'fan':8}.get(style,6)):
+        outfit(style,v)
+        collection.update({(v,c):data for c,data in rig.surfaces.items()})
+    rig.surfaces.clear()
+    rig.surfaces.update(collection)
+
+
+def outfit(style,v):
     lead = style == 'solo'
-    long = style in ('coat','fan')
-    hair,face,jacket,trim,pants = (
-        ('291c27','ffcc99','d53a23','ffad21','232844') if lead else
-        ('292929','bcbcbc','545454','999999','373737') if long else
-        ('484848','dddddd','999999','393939','242424'))
-    if style == 'fan':
-        hair,face,jacket,trim = '484450','ffddc4','889aaa','b3dada'
+    long = style == 'coat'
+    if lead:
+        colors=('291c27','ffcc99','d53a23','ffad21','232844')
+    elif style=='fan':
+        colors=(['423d40','dcb88a','382529','8d6147','bc8666','39374a','744732','24252a'][v],
+                ['ffddc4','d89871','fac6ad','b77e61'][v%4],
+                ['62acbb','b2a4b5','7988ad','bc796a','afd8ce','69828f','ac7960','80849d'][v],
+                ['afe3e7','5b596d','f7ceaa','d5b8c6'][v%4],'323345')
+    else:
+        def grey(value):
+            return f'{value:02x}'*3
+        colors=tuple(map(grey,([36,96,51,29,139,66][v],[198,165,220,135,212,178][v],
+                               [92,149,66,125,80,174][v]+(-19 if long else 12),
+                               [178,67,145,56,170,72][v],47+9*v)))
+    hair,face,jacket,trim,pants=colors
+    rig.surfaces.clear()
+    # Assemble each wardrobe separately, then merge by variant and material.
     trunk = ['Chest', ('Spine',1.29,.115), ('Pelvis',1.07,.08)]
-    loft(jacket,trunk,[(y,0,0,x,z) for y,x,z in [
-        (1.55,.095,.08),(1.52,.19,.107),(1.47,.221,.123),(1.34,.195,.129),
+    torso=[(y,0,0,x,z) for y,x,z in [
+        (1.552,.1,.083),(1.538,.18,.106),(1.509,.222,.117),(1.46,.235,.125),(1.34,.195,.129),
         (1.16,.157,.108),(1.05,.175,.126),(.94,.19,.13),
-        (.815 if long else .923,.21 if long else .18,.15 if long else .122)]],12)
+        (.815 if long else .923,.21 if long else .18,.15 if long else .122)]]
+    if style=='fan' and v in (0,2,3,5,7):
+        # Shared rings prevent flicker from overlapping trim on a bent spine.
+        rings=[(h,0,0,.195+.211*(h-1.34),.129+.117*(h-1.34))
+               for h in (1.336,1.317,1.3,1.281)]
+        loft(jacket,trunk,torso[:5]+rings[:1],12)
+        for i in range(3):
+            loft(jacket if i==1 else trim,trunk,rings[i:i+2],12)
+        loft(jacket,trunk,rings[-1:]+torso[5:],12)
+    else:
+        loft(jacket,trunk,torso,12)
     band(face,'Neck',0,1.58,0,.063,.065,.18,10)
     band(trim,'Chest',0,1.54,-.018,.132,.128,.086,12)
-    if not long:
-        loft(trim,'Head',[(1.866,0,-.024,.026,.029),(1.849,0,-.02,.069,.084),
-                           (1.798,0,.005,.111,.125),(1.753,0,.008,.119,.144)],14)
-        band(trim,'Head',0,1.751,.118,.096,.085,.014,12)
-    if lead:
-        band(jacket,'Chest',0,1.45,-.121,.139,.088,.14,12)
-        band(trim,'Chest',0,1.442,-.125,.14,.089,.024,12)
-    loft(face,'Head',[(y,0,z,x,d) for y,z,x,d in [
-        (1.806,0,.054,.07),(1.77,.01,.096,.104),(1.68,.02,.098,.113),
-        (1.625,.038,.079,.083),(1.594,.073,.043,.034)]],14)
-    loft(hair,'Head',[(y,0,z,x,d) for y,z,x,d in [
-        (1.851,-.018,.033,.045),(1.83,-.015,.08,.094),(1.78,.003,.112,.132),
-        (1.734,.006,.114,.139),(1.69,-.044,.102,.079),
-        (1.526 if long else 1.619,-.064,.11 if long else .073,.061)]],14)
-    loft(face,'Head',[(1.703,0,.123,.009,.009),(1.661,0,.133,.014,.018),
-                      (1.653,0,.121,.01,.009)],8)
-    if style == 'fan':
-        band(hair,'Head',0,1.804,-.12,.074,.07,.127,10)
+    portrait(style,v,hair,face,trim,jacket,trunk)
     for s,side in [(-1,'R'),(1,'L')]:
-        band(hair,'Head',s*.052,1.691,.117,.017,.009,.018,8)
-        band(face,'Head',s*.096,1.678,0,.014,.021,.049,8)
-        if lead:
-            for i in range(3):
-                loft(hair,'Head',[(1.795,s*.069,.045,.04,.061),
-                    (1.747,s*(.064+i*.019),.097-i*.021,.026,.038),
-                    (1.69-i*.018,s*(.066+i*.018),.119-i*.035,.002,.002)],7)
-        arm=[side+'Clavicle',(side+'Arm',1.502,.052),(side+'Forearm',1.165,.076),
+        arm=[side+'Clavicle',(side+'Arm',1.56,.052),(side+'Forearm',1.165,.076),
              (side+'Hand',.91,.025)]
         loft(jacket,arm,[(y,s*x,z,r,r*1.13) for y,x,z,r in [
-            (1.528,.182,0,.038),(1.495,.205,0,.073),(1.442,.223,0,.079),
+            (1.557,.206,0,.019),(1.544,.209,0,.046),(1.518,.211,0,.069),
+            (1.48,.215,0,.081),(1.442,.22,0,.08),
             (1.31,.246,-.01,.063),(1.204,.258,-.021,.056),(1.165,.26,-.021,.054),
             (1.13,.262,-.018,.055),(1.05,.266,-.009,.054),(.917,.273,.009,.039)]],10)
         band(trim,arm,s*.273,.93,.008,.043,.046,.041,10)
@@ -67,6 +156,8 @@ def costume(style):
                 bone=side+'Digit'+str(i)+'_'+str(k)
                 x,y,z=rig.origins[bone]
                 band(face,bone,x,y-length*f/2,z,.01,.01,length*f+.004,5)
+        if style == 'fan':
+            continue
         leg=['Pelvis',(side+'Thigh',.94,.074),(side+'Shin',.51,.08),(side+'Boot',.1,.04)]
         loft(pants,leg,[(y,s*x,z,r,r*1.13) for y,x,z,r in [
             (.974,.09,0,.087),(.86,.094,0,.093),(.72,.101,.01,.082),
@@ -100,6 +191,10 @@ class Motion:
             turn(side+'Arm',-.44-.22*cos(4*q),0,s*(.34+1.98*up))
             turn(side+'Forearm',-.84+.45*up,0,s*(.65+.26*sin(8*q)))
             turn(side+'Hand',.23*sin(8*q-.3),s*.38,.17*sin(6*q))
+            for i in range(5):
+                for k in range(3):
+                    curl=(.31+.25*sin(4*q-.14*i-.17*k))*(.72 if k==0 else 1)
+                    turn(side+'Digit'+str(i)+'_'+str(k),.39 if i==4 else 0,0,-s*curl)
         return root,r
 
 

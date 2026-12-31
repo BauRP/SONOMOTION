@@ -25,6 +25,24 @@ for(const [file,name,stride] of [['03-walk','solo',.47],['03-walk','coat',.395],
  scene.traverse(o=>{if(o.isBone&&o.parent.isBone)joints.push([o,o.position.length()]);});
  assert.equal(joints.length,48);
  assert.equal(typeof model.drawModel3D,'function');
+ const count=name==='fan'?8:name==='solo'?1:6;
+ const sample=(look,time)=>{
+  const c=new Canvas(150,160),ctx=c.getContext('2d');
+  ctx.translate(75,80);
+  model.drawModel3D(ctx,150,160,{stageHeight:1.25,focusY:1.38,look,
+   ensemble:stride?'walk':'fan',yaw:stride?64:178,softLight:true},time,{},(_,w,h)=>new Canvas(w,h));
+  return Buffer.from(ctx.getImageData(0,0,150,160).data);
+ };
+ const shots=[];
+ for(let i=0;i<count;i++){
+  const pixels=sample(i,.31);
+  assert(pixels.some(v=>v!==0));
+  assert(shots.every(other=>!other.equals(pixels)));
+  shots.push(pixels);
+ }
+ sample(0,3.87);
+ for(let i=count-1;i>=0;i--)assert(shots[i].equals(sample(i,.31)),name+' seek '+i);
+ model.disposeModel3D();
  const bounds={L:[],R:[]};
  let error=0;
  for(let k=0;k<480;k++){
@@ -53,7 +71,7 @@ for(const [w,h] of [[384,216],[216,384],[240,240],[240,300]]){
  const ctx=new Canvas(w,h).getContext('2d');
  const calls=[];
  const stub=name=>({drawModel3D(c,width,height,options,time){
-  calls.push({name,time,yaw:options.yaw});
+  calls.push({name,time,yaw:options.yaw,look:options.look});
  }});
  const images=Object.fromEntries(['solo','coat','commuter','fan'].map(n=>[n+'.glb',stub(n)]));
  function frame(scene,background){
@@ -65,6 +83,7 @@ for(const [w,h] of [[384,216],[216,384],[240,240],[240,300]]){
  assert(calls.some(x=>x.name==='coat')&&calls.some(x=>x.name==='commuter'));
  frame('avatar');
  assert.equal(new Set(calls.map(x=>x.time)).size,8);
+ assert.equal(new Set(calls.map(x=>x.look)).size,8);
  frame('avatar',new Canvas(32,32));
  assert.equal(calls.length,0);
 }

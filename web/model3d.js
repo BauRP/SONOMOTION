@@ -60,6 +60,7 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon,smooth){
  const sy=-h*camera.projectionMatrix.elements[5]*.5;
  const sz=camera.projectionMatrix.elements[10];
  for(const mesh of meshes){
+  if(!mesh.visible)continue;
   const g=mesh.geometry,idx=g.index?.array,count=g.attributes.position.count;
   if(!cache.xyz||cache.xyz.length<3*count)cache.xyz=new Float32Array(3*count);
   const q=cache.xyz,color=mesh.material.color.clone().convertLinearToSRGB();
@@ -210,6 +211,44 @@ export async function loadModel3D(bytes,signal){
  try{
   signal?.throwIfAborted();
   root.traverse(node=>{if(node.isMesh){node.frustumCulled=false;meshes.push(node);}});
+  // Multiple outfits use one skeleton and mixer. Re-select on every draw,
+  // including when seeking backwards or sharing the actor between lanes.
+  const wardrobe=meshes.filter(m=>Number.isInteger(m.material.userData.ensembleLook));
+  const looks=new Set(wardrobe.map(m=>m.material.userData.ensembleLook));
+  let previousLook=-1;
+  const offsets=[];
+  function offset(bone,x,y,z){
+   if(!bone)return;
+   offsets.push([bone,bone.quaternion.clone()]);
+   bone.rotateX(x);bone.rotateY(y);bone.rotateZ(z);
+  }
+  function gesture(time,fan,look){
+   const phase=time*(fan?Math.PI/3.2:Math.PI*2/1.16);
+   const turn=Math.sin(time*.91+look*2.3);
+   offset(joints.Head,.045*Math.sin(phase*2+look),.22*turn,.035*Math.cos(phase+look));
+   for(const side of ['L','R']){
+    const sign=side==='L'?1:-1;
+    const swing=sign*Math.cos(phase);
+    if(fan){
+     const wave=Math.sin(phase*4+look+sign);
+     const low=(look%3===1&&sign<0)||(look%3===2&&sign>0);
+     if(low&&joints[side+'Arm']&&joints[side+'Forearm']){
+      // Rest one arm while the other waves. Keep an independent wrist arc.
+      for(const [part,x,z] of [['Clavicle',0,.045],['Arm',-.26+.1*wave,.19],
+                                ['Forearm',-.73+.28*wave,.13]]){
+       const b=joints[side+part];
+       if(!b)continue;
+       offsets.push([b,b.quaternion.clone()]);
+       b.rotation.set(x,0,sign*z);
+      }
+     }
+     offset(joints[side+'Hand'],.16*wave,sign*.19*turn,.13*Math.sin(phase*6+look));
+    }else{
+     offset(joints[side+'Arm'],(.036*look-.09)*swing,0,sign*.025*turn);
+     offset(joints[side+'Forearm'],-.046*look+.055*turn,0,0);
+    }
+   }
+  }
   // Bind pose alone misses outstretched hands and travelling steps.
   // Frame a clip once, independently of initial seek, aspect and camera yaw.
   root.updateMatrixWorld(true);
@@ -240,6 +279,17 @@ export async function loadModel3D(bytes,signal){
   check(meshes.length&&Number.isFinite(extent)&&extent>0);
   function drawModel3D(c,ww,hh,a,time,s,makeCanvas){
    if(disposed)throw Error('3D-модель выгружена');
+   // Mixer caches unchanged samples. Undo procedural changes before seeking
+   // even when drawing two people at the exact same clip time.
+   for(const [bone,q] of offsets)bone.quaternion.copy(q);
+   offsets.length=0;
+   if(wardrobe.length){
+    const look=looks.has(a.look)?a.look:0;
+    if(look!==previousLook){
+     for(const m of wardrobe)m.visible=m.material.userData.ensembleLook===look;
+     previousLook=look;
+    }
+   }
    const clip=a.clip??0;
    if(current!==clip){
     const anim=animations[clip];
@@ -253,6 +303,7 @@ export async function loadModel3D(bytes,signal){
     const duration=action.getClip().duration;
     mixer.setTime(duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
    }
+   if(wardrobe.length&&a.ensemble)gesture(time,a.ensemble==='fan',previousLook);
    if(a.pose&&root.userData.filmFigurine===['mid','bass','high'][a.figurine]){
     poseFigurine(joints,a.figurine,a.pose);
    }

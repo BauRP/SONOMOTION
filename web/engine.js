@@ -5811,10 +5811,10 @@ function walkBackground(c,w,h){
 function walk(c,w,h,s,t,m,img,p,review=null){
  const {ground,k,leadScale}=walkLayout(w,h),u=Math.min(w,h),cx=w/2,leadTime=t*.48;
  const ensemble=!review&&['solo.glb','coat.glb','commuter.glb'].every(n=>img?.[n]?.drawModel3D);
- function pedestrian(model,x,y,scale,dir,time,alpha){
+ function pedestrian(model,x,y,scale,dir,time,alpha,look=0){
   const unit=100*scale;
   c.save();c.globalAlpha=alpha;c.translate(x,y-unit*1.04);
-  model.drawModel3D(c,unit*1.4,unit*2.08,{stageHeight:2.08,softLight:true,yaw:-90*dir},time,s,stageCanvas);
+  model.drawModel3D(c,unit*1.4,unit*2.08,{stageHeight:2.08,softLight:true,yaw:-90*dir,look,ensemble:'walk'},time,s,stageCanvas);
   c.restore();
  }
  const rig=!review&&p?.id==='03-walk'?walkRigImages(img):null;
@@ -5829,8 +5829,8 @@ function walk(c,w,h,s,t,m,img,p,review=null){
  const people=walkLanes.slice(0,(ensemble||rig||atlas||men)?12:11).map((lane,i)=>{
   if(ensemble){
    // Two stance intervals per cycle, 100 scene units per metre.
-   const coat=(i+lane.kind)%3===0;
-   return {...walkTraffic(w,h,t,i,lane.depth===2?leadScale*.85:leadScale,200*(coat ? .395 : .45)/1.16),model:img[coat?'coat.glb':'commuter.glb']};
+   const coat=i%2===1,look=Math.floor(i/2);
+   return {...walkTraffic(w,h,t,i,lane.depth===2?leadScale*.85:leadScale,200*(coat ? .395 : .45)/1.16),look,model:img[coat?'coat.glb':'commuter.glb']};
   }
   const manIndex=(rig||atlas||men)?(lane.kind===3?0:lane.kind===6?1:-1):-1;
   if(manIndex>=0)return {...walkTraffic(w,h,t,i,leadScale,rig?walkRigSpeed(6+manIndex,i):walkMenSpeed(manIndex),rig?6+manIndex:-1),manIndex};
@@ -5842,7 +5842,7 @@ function walk(c,w,h,s,t,m,img,p,review=null){
   return {...placed,reviewActor:true};
  }).filter(a=>a.alpha>0);
  const drawActor=(a,accent,alpha,shadowAlpha)=>{
-  if(ensemble)return pedestrian(a.model,a.x,a.ground,a.scale,a.dir,a.phaseTime,alpha);
+  if(ensemble)return pedestrian(a.model,a.x,a.ground,a.scale,a.dir,a.phaseTime,alpha,a.look);
   if(a.reviewActor)review.draw(c,a,alpha,shadowAlpha);
   else if(rig){
    // A complete stock rig is the sole renderer for this scene. Never drop
@@ -7040,7 +7040,7 @@ function avatar(c,w,h,s,t,m,img){
     const unit=scale*176;
     c.translate(w*p.x,h-unit*.64);
     fan.drawModel3D(c,unit*1.95,unit*1.56,{stageHeight:1.56,focusY:1.59,
-     yaw:180+32*(.5-p.x),softLight:true},t*(.84+.041*p.i)+p.i*1.731,s,stageCanvas);
+     yaw:180+32*(.5-p.x),softLight:true,look:p.i,ensemble:'fan'},t*(.84+.041*p.i)+p.i*1.731,s,stageCanvas);
    }else avatarSpectator(c,w*p.x,h*.749,scale,t,p.i,crowd[p.i]);
    c.restore();
   }
