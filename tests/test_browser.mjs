@@ -29,7 +29,7 @@ try{
  const walkStock=stockMedia.filter(([id])=>id==='03-walk').map(([,name])=>name).sort();
  assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-male-1.webp','walk-male-2.webp','walk-ponytail-girl.webp','walk-sixth-0.png','walk-sixth-1.png','walk-sixth-2.png','walk-sixth-3.png','walk-sixth-expression.png','walk-sweater-male.webp',...WALK_RIG_ASSETS,'walk-motion-poster.webp'].sort(),'Expected original assets plus complete fast motion bundle');
  const otherStock=stockMedia.filter(([id])=>id!=='03-walk'&&!NEW_SCENES.some(e=>e.id===id));
- assert.equal(otherStock.length,68,'Expected non-Walk stock image inventory');
+ assert.equal(otherStock.length,79,'Expected non-Walk stock image inventory');
  assert.equal(stockMedia.length,walkStock.length+otherStock.length+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
  for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.assets);
  for(const name of ['violet-tree-core.webp','violet-tree-arms.webp'])assert(stockMedia.some(([id,n])=>id==='46-violet-tree'&&n===name),name);
