@@ -22,8 +22,8 @@ for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','
  assert(Math.abs(clip.duration*rate-16)<1e-5);
  mixer.clipAction(clip).play();
  const world=n=>scene.getObjectByName(n).getWorldPosition(new Vector3());
- const checkArm=name==='dancer'?armContinuity(scene):null;
- if(checkArm)assert(world('LShin').distanceTo(world('LBoot'))<.405);
+ const checkArm=armContinuity(scene);
+ if(name==='dancer')assert(world('LShin').distanceTo(world('LBoot'))<.405);
  const bones=[];
  scene.traverse(o=>{if(o.isBone&&o.parent.isBone)bones.push([o,o.position.length()]);});
  assert.equal(bones.filter(([o])=>o.name.includes('Digit')).length,30);
@@ -32,7 +32,7 @@ for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','
   const time=i/640*clip.duration;
   mixer.setTime(time);
   scene.updateMatrixWorld(true);
-  checkArm?.();
+  checkArm();
   for(const [o,length] of bones){
    const a=new Vector3().setFromMatrixPosition(o.matrixWorld);
    const b=new Vector3().setFromMatrixPosition(o.parent.matrixWorld);
