@@ -10,6 +10,14 @@ import {render,signalAt,emptySignal} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
 const variant=[
+ ['--snow-hamlet','105-snow-hamlet','snowHamlet','WINTER NIGHT'],
+ ['--prism-bauble','104-prism-bauble','prismBauble','PRISM'],
+ ['--spectrum-fir','103-spectrum-fir','spectrumFir','SPECTRUM FIR'],
+ ['--ginger-cottage','102-ginger-cottage','gingerCottage','GINGERBREAD'],
+ ['--winter-woofer','101-winter-woofer','winterWoofer','WINTER BASS'],
+ ['--frost-pines','100-frost-pines','frostPines','FROST PINES'],
+ ['--snow-globe','99-snow-globe','snowGlobe','SNOW GLOBE'],
+ ['--neon-noel','98-neon-noel','neonNoel','NEON NOEL'],
  ['--neon-summit','97-neon-summit','neonSummit','TERRA GRID'],
  ['--hot-spring','96-hot-spring','hotSpring','VOLCANIC ECHO'],
  ['--glow-meadow','95-glow-meadow','glowMeadow','GLOW MEADOW'],

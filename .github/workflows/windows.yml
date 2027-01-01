@@ -254,6 +254,7 @@ jobs:
           node references/technical-library/project-examples/test-reference-laboratory-acceptance.mjs
           node tests/test_reference_native.mjs
       - name: Real MP4 and browser workflow
+        shell: bash
         run: |
           node tests/test_export.mjs
           node tests/test_storm_export.mjs
@@ -264,52 +265,45 @@ jobs:
           node tests/test_ronin.mjs
           node tests/test_lava_sound.mjs
           node tests/test_terra_gold.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --terra-gold
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_neon_woods.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --neon-woods
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_neon_canyon.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --neon-canyon
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_aurora_beats.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --aurora-beats
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_jungle_glow.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --jungle-glow
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_neon_cove.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --neon-cove
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_bamboo_zen.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --bamboo-zen
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_sakura_lake.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --sakura-lake
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_glow_meadow.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --glow-meadow
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_hot_spring.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --hot-spring
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_neon_summit.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --neon-summit
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_neon_noel.mjs
+          node tests/test_storm_export.mjs --neon-noel
+          node tests/test_snow_globe.mjs
+          node tests/test_storm_export.mjs --snow-globe
+          node tests/test_frost_pines.mjs
+          node tests/test_storm_export.mjs --frost-pines
+          node tests/test_winter_woofer.mjs
+          node tests/test_storm_export.mjs --winter-woofer
+          node tests/test_ginger_cottage.mjs
+          node tests/test_storm_export.mjs --ginger-cottage
+          node tests/test_spectrum_fir.mjs
+          node tests/test_storm_export.mjs --spectrum-fir
+          node tests/test_prism_bauble.mjs
+          node tests/test_storm_export.mjs --prism-bauble
+          node tests/test_snow_hamlet.mjs
+          node tests/test_storm_export.mjs --snow-hamlet
           node tests/test_flora_beat.mjs
           node tests/test_storm_export.mjs --dj
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --flora
           node tests/test_storm_export.mjs --lava
           node tests/test_misty_valley.mjs

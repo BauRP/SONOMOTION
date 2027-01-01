@@ -113,6 +113,30 @@ translations.set('Пар над светящейся водой и огненн�
 stockNames.add('97-neon-summit');
 translations.set('97 · Неоновая гора',['97 · Neon Summit','97 · Неонды тау']);
 translations.set('Световые линии на склонах пульсируют в такт музыке.',['Light trails on the slopes pulse to the beat.','Тау баурайындағы жарық жолақтар музыкамен бірге соғады.']);
+stockNames.add('98-neon-noel');
+translations.set('98 · Новогодний город',['98 · Neon Noel','98 · Жаңа жылдық қала']);
+translations.set('Неоновые вывески и ёлка в ритме музыки.',['Neon signs and a tree lit to the beat.','Неонды маңдайшалар мен музыка ырғағымен жанатын шырша.']);
+stockNames.add('99-snow-globe');
+translations.set('99 · Снежный шар',['99 · Snow Globe','99 · Қарлы шар']);
+translations.set('Заснеженная деревня и спектр по дуге стеклянного шара.',['A snowy village and spectrum following the glass globe.','Қарлы ауыл және шыны шардың доғасындағы спектр.']);
+stockNames.add('100-frost-pines');
+translations.set('100 · Ледяной лес',['100 · Frost Pines','100 · Мұзды орман']);
+translations.set('Лунный лес и отражение спектра на льду.',['Moonlit forest and a spectrum reflected on ice.','Айлы орман мен мұздағы спектр шағылысы.']);
+stockNames.add('101-winter-woofer');
+translations.set('101 · Зимняя колонка',['101 · Winter Bass','101 · Қысқы динамик']);
+translations.set('Динамик на басах, боковые спектры и снег.',['Bass-driven speaker with side spectra and snow.','Бас ырғағындағы динамик, екі жақтағы спектр мен қар.']);
+stockNames.add('102-ginger-cottage');
+translations.set('102 · Пряничный домик',['102 · Gingerbread Cottage','102 · Зімбір үйшігі']);
+translations.set('Пар над чашкой, дым из трубы и пастельный спектр.',['Hot cocoa, chimney smoke and a pastel spectrum.','Кеседен шыққан бу, мұржа түтіні мен пастель спектрі.']);
+stockNames.add('103-spectrum-fir');
+translations.set('103 · Ёлка-эквалайзер',['103 · Spectrum Fir','103 · Спектрлі шырша']);
+translations.set('Музыкальные ветви, неподвижная звезда и основание.',['Frequency branches with a steady star and base.','Музыкалық бұтақтар мен тұрақты жұлдыз және тұғыр.']);
+stockNames.add('104-prism-bauble');
+translations.set('104 · Ёлочная игрушка',['104 · Prism Bauble','104 · Шырша ойыншығы']);
+translations.set('Радужный спектр внутри стеклянной игрушки.',['A rainbow spectrum inside a glass ornament.','Шыны ойыншық ішіндегі кемпірқосақ спектрі.']);
+stockNames.add('105-snow-hamlet');
+translations.set('105 · Зимняя деревня',['105 · Winter Village','105 · Қысқы ауыл']);
+translations.set('Снег, тёплые окна и огни праздничной ёлки.',['Snow, warm windows and festive tree lights.','Қар, жылы терезелер мен шырша шамдары.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1383,7 +1407,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['neonSummit','terraGold']]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['snowHamlet','prismBauble','spectrumFir','gingerCottage','winterWoofer','frostPines','snowGlobe','neonNoel','hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['neonSummit','terraGold']]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1480,6 +1504,14 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["105-snow-hamlet",{scene:"snowHamlet",assets:new Set(['hamlet.webp'])}],
+ ["104-prism-bauble",{scene:"prismBauble",assets:new Set(['bauble.webp'])}],
+ ["103-spectrum-fir",{scene:"spectrumFir",assets:new Set([])}],
+ ["102-ginger-cottage",{scene:"gingerCottage",assets:new Set(['cookie-house.webp'])}],
+ ["101-winter-woofer",{scene:"winterWoofer",assets:new Set(['holiday-snow.webp'])}],
+ ["100-frost-pines",{scene:"frostPines",assets:new Set(['frozen-pond.webp'])}],
+ ["99-snow-globe",{scene:"snowGlobe",assets:new Set(['globe-village.webp'])}],
+ ["98-neon-noel",{scene:"neonNoel",assets:new Set(['avenue.webp'])}],
  ["97-neon-summit",{scene:"neonSummit",assets:new Set([])}],
  ["96-hot-spring",{scene:"hotSpring",assets:new Set(['thermal.webp'])}],
  ["95-glow-meadow",{scene:"glowMeadow",assets:new Set(['glade.webp'])}],
