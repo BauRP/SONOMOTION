@@ -257,6 +257,9 @@ jobs:
         run: |
           node tests/test_export.mjs
           node tests/test_storm_export.mjs
+          node tests/test_echo_woods.mjs
+          node tests/test_storm_export.mjs --woods
+          node tests/test_lakeside.mjs
           node tests/test_browser.mjs
   windows:
     needs: [checks, render_checks, review_scope, social_art, social_motion, protected_runtime, store_integrity]
