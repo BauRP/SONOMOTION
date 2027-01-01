@@ -13,7 +13,7 @@ export function wave(z,t){
  return .52*Math.sin(phase-2.4*t)+.32*Math.sin(phase*2.4+3.1*t)+.16*Math.sin(phase*4.7-4.2*t);
 }
 const cache=new WeakMap();
-function lights(c,w,h,bars,canvas){
+export function lights(c,w,h,bars,canvas){
  let l=cache.get(c);
  const height=Math.ceil(h*.29);
  if(!l||l.width!==w||l.height!==height){

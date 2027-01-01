@@ -102,6 +102,14 @@ rows=[
  ('95-glow-meadow','95 · Светящаяся поляна','glowMeadow',[field('title','Заголовок','GLOW MEADOW')],[],{},'Светлячки и цветы вдоль изогнутого спектра.','Owner photo 15, Glow Meadow'),
  ('96-hot-spring','96 · Горячий источник','hotSpring',[field('title','Заголовок','VOLCANIC ECHO')],[],{},'Пар над светящейся водой и огненный спектр.','Owner photo 16, Hot Spring'),
  ('97-neon-summit','97 · Неоновая гора','neonSummit',[field('title','Заголовок','TERRA GRID')],[],{},'Световые линии на склонах пульсируют в такт музыке.','Owner photo 17, Neon Summit'),
+ ('98-neon-noel','98 · Новогодний город','neonNoel',[field('title','Заголовок','NEON NOEL')],[],{},'Неоновые вывески и ёлка в ритме музыки.','Owner photo 18, Neon Noel'),
+ ('99-snow-globe','99 · Снежный шар','snowGlobe',[field('title','Заголовок','SNOW GLOBE')],[],{},'Заснеженная деревня и спектр по дуге стеклянного шара.','Owner photo 19, Snow Globe'),
+ ('100-frost-pines','100 · Ледяной лес','frostPines',[field('title','Заголовок','FROST PINES')],[],{},'Лунный лес и отражение спектра на льду.','Owner photo 20, Frost Pines'),
+ ('101-winter-woofer','101 · Зимняя колонка','winterWoofer',[field('title','Заголовок','WINTER BASS')],[],{},'Динамик на басах, боковые спектры и снег.','Owner photo 21, Winter Bass'),
+ ('102-ginger-cottage','102 · Пряничный домик','gingerCottage',[field('title','Заголовок','GINGERBREAD')],[],{},'Пар над чашкой, дым из трубы и пастельный спектр.','Owner photo 22, Gingerbread Cottage'),
+ ('103-spectrum-fir','103 · Ёлка-эквалайзер','spectrumFir',[field('title','Заголовок','SPECTRUM FIR')],[],{},'Музыкальные ветви, неподвижная звезда и основание.','Owner photo 23, Spectrum Fir'),
+ ('104-prism-bauble','104 · Ёлочная игрушка','prismBauble',[field('title','Заголовок','PRISM')],[],{},'Радужный спектр внутри стеклянной игрушки.','Owner photo 24, Prism Bauble'),
+ ('105-snow-hamlet','105 · Зимняя деревня','snowHamlet',[field('title','Заголовок','WINTER NIGHT')],[],{},'Снег, тёплые окна и огни праздничной ёлки.','Owner photo 25, Winter Village'),
 ]
 
 COLLECTION_ASSETS = {
@@ -230,6 +238,30 @@ def build_presets(destination):
         elif scene == 'neonSummit':
             manifest['assets'] = []
             manifest['status'] = 'Light trails on the slopes pulse to the beat.'
+        elif scene == 'neonNoel':
+            manifest['assets'] = ['avenue.webp']
+            manifest['status'] = 'Neon signs and a tree lit to the beat.'
+        elif scene == 'snowGlobe':
+            manifest['assets'] = ['globe-village.webp']
+            manifest['status'] = 'A snowy village and spectrum following the glass globe.'
+        elif scene == 'frostPines':
+            manifest['assets'] = ['frozen-pond.webp']
+            manifest['status'] = 'Moonlit forest and a spectrum reflected on ice.'
+        elif scene == 'winterWoofer':
+            manifest['assets'] = ['holiday-snow.webp']
+            manifest['status'] = 'Bass-driven speaker with side spectra and snow.'
+        elif scene == 'gingerCottage':
+            manifest['assets'] = ['cookie-house.webp']
+            manifest['status'] = 'Hot cocoa, chimney smoke and a pastel spectrum.'
+        elif scene == 'spectrumFir':
+            manifest['assets'] = []
+            manifest['status'] = 'Frequency branches with a steady star and base.'
+        elif scene == 'prismBauble':
+            manifest['assets'] = ['bauble.webp']
+            manifest['status'] = 'A rainbow spectrum inside a glass ornament.'
+        elif scene == 'snowHamlet':
+            manifest['assets'] = ['hamlet.webp']
+            manifest['status'] = 'Snow, warm windows and festive tree lights.'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'

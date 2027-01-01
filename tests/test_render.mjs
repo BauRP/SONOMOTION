@@ -565,7 +565,7 @@ try {
   child=startTestServer(home);
   const base=await child.ready;
   const response=await fetch(base+'/api/presets',{signal:AbortSignal.timeout(60000)}); assert(response.ok);
-  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,95);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+  const {presets,errors}=await response.json(); assert.equal(errors.length,0); assert.equal(presets.length,103);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
   const [backstageImage,darkWatersImages,cassetteImage,lakePersonImage,christmasArtImage,chromeDjArt,sunsetWaterImage,clubDriverImage,hudBackgroundImage,silverOrbitImage,turbineAtlas,nightDriveArt,moonlitArt,alpineArt,stormArt,mysticAssets,rockArt,hexAssets,retroAssets,cyanAssets,sunsetVinylAssets,crimsonVinylAssets]=await loadAssetGroups([
    ()=>loadBackstageAsset(base,presets.find(p=>p.id==='17-backstage')),
    ()=>loadDarkWatersAssets(base,presets.find(p=>p.id==='19-dark-waters')),
@@ -653,7 +653,7 @@ try {
   const partition=process.env.SONO_RENDER_PART||'all';
   const group=p=>p.id==='19-dark-waters'?'water':p.id==='46-violet-tree'?'tree':'catalog';
   const selected=presets.filter(p=>partition==='all'||partition===group(p));
-  assert.equal(selected.length,({all:95,water:1,tree:1,catalog:93})[partition]);
+  assert.equal(selected.length,({all:103,water:1,tree:1,catalog:101})[partition]);
   for(const p of selected) for(const [w,h] of catalogLayouts) {
     const canvas=new Canvas(w,h),ctx=canvas.getContext('2d'),m=Object.fromEntries(p.texts.map(f=>[f.id,'Әнші Ғажап Құнды әуен']));
     const sceneMedia=p.id==='46-violet-tree'?violetTreeMedia:p.id==='45-beam-title'?beamMedia:p.id==='44-thunder-letters'?thunderMedia:p.id==='43-neon-dance'?danceMedia:p.id==='42-film-dolls'?filmMedia:p.id==='41-alien-chamber'?alienMedia:p.id==='38-violet-orbit'?violetMedia:p.id==='17-backstage'?{cover,[BACKSTAGE_ASSET]:backstageImage}:p.id==='19-dark-waters'?{cover,...darkWatersImages}:p.id==='09-cassette'?{cover,[CASSETTE_ASSET]:cassetteImage}:p.id==='14-lake'?{cover,[LAKE_PERSON_ASSET]:lakePersonImage}:p.id==='15-christmas'?{cover,[CHRISTMAS_ART_ASSET]:christmasArtImage}:p.id==='23-chrome-dj'?{[CHROME_DJ_ASSET]:chromeDjArt}:p.id==='02-sunset'?{cover,[SUNSET_WATER_ASSET]:sunsetWaterImage}:p.id==='03-walk'?walkMedia:p.id==='04-club'?{cover,[CLUB_DRIVER_ASSET]:clubDriverImage}:p.id==='06-hud'?{cover,[HUD_BACKGROUND_ASSET]:hudBackgroundImage}:p.id==='22-silver-orbit'?{[SILVER_ORBIT_ASSET]:silverOrbitImage}:p.id==='24-turbine-corridor'?{[TURBINE_ATLAS_ASSET]:turbineAtlas}:p.id==='25-night-drive'?{[NIGHT_DRIVE_ASSET]:nightDriveArt}:p.id==='28-moonlit-resonance'?{[MOONLIT_ASSET]:moonlitArt}:p.id==='29-alpine-resonance'?{[ALPINE_ASSET]:alpineArt}:p.id==='30-storm-haze'?{[STORM_ASSET]:stormArt}:p.id==='31-mystic-candle'?mysticAssets:p.id==='32-blue-rock'?{[BLUE_ROCK_ASSET]:rockArt}:p.id==='33-neon-hex'?hexAssets:p.id==='34-retro-lights'?retroAssets:p.id==='37-cyan-crowd'?cyanAssets:p.id==='35-sunset-vinyl'?{...sunsetVinylAssets,cover}:p.id==='36-crimson-vinyl'?crimsonVinylAssets:{cover};
