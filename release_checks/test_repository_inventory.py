@@ -74,6 +74,34 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(json.loads(self.output.read_text())[0]['kind'],'binary')
 
+    def test_offline_animal_manifest_checks_both_models(self):
+        root='references/technical-library/animals/'
+        data=self.motion_glb()
+        names=['quaternius/Sheep.glb','quaternius/Stag.glb']
+        for name in names:
+            p=self.track(root+name)
+            p.write_bytes(data)
+            self.git('add','--',root+name)
+        def entry(name):
+            return dict(path=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),license='CC0-1.0')
+        def register(*rows):
+            self.track(root+'manifest.json',json.dumps(dict(files=list(rows))))
+        # Same filenames elsewhere in the collection do not cover these two files.
+        register(entry('archive/Stag.glb'),entry('archive/Sheep.glb'))
+        self.rejected(', '.join(root+n for n in names))
+        sheep,stag=map(entry,names)
+        register(sheep,stag,stag)
+        self.rejected('duplicate manifest entry')
+        for field,value,error in [('bytes',0,'size mismatch'),('sha256','0'*64,'SHA-256 mismatch'),
+                                  ('license','  ','missing license')]:
+            register(sheep,{**stag,field:value})
+            self.rejected(error)
+        register(sheep,stag)
+        result=self.inventory()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(sorted(e['path'] for e in json.loads(self.output.read_text())
+                                if e['kind']=='binary'),[root+n for n in names])
+
     def test_motion_glb_binary(self):
         p=self.track('references/human-animation/walk.glb')
         p.write_bytes(self.motion_glb())
