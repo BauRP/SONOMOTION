@@ -5,6 +5,10 @@ import {flora} from './flora_beat.js';
 import {terraGold} from './terra_gold.js';
 import {neonWoods} from './neon_woods.js';
 import {neonCanyon} from './neon_canyon.js';
+import {auroraBeats} from './aurora_beats.js';
+import {jungleGlow} from './jungle_glow.js';
+import {neonCove} from './neon_cove.js';
+import {bambooZen} from './bamboo_zen.js';
 import {storm} from './storm_wave.js';
 import {meshGPUEnabled,mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
@@ -18917,7 +18921,7 @@ function lavaSound(c,w,h,s,t,m,images){
 function floraBeat(c,w,h,s,t,m){
  flora(c,w,h,s,t,m,styledCaption);
 }
-const scenes={neonCanyon:(c,w,h,s,t,m,img)=>neonCanyon(c,w,h,s,t,m,img,styledCaption),neonWoods:(c,w,h,s,t,m,img)=>neonWoods(c,w,h,s,t,m,img,styledCaption),terraGold:(c,w,h,s,t,m,img)=>terraGold(c,w,h,s,t,m,img,styledCaption),floraBeat,lavaSound,mistyValley,echoWoods,stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
+const scenes={bambooZen:(c,w,h,s,t,m,img)=>bambooZen(c,w,h,s,t,m,img,styledCaption),neonCove:(c,w,h,s,t,m,img)=>neonCove(c,w,h,s,t,m,img,styledCaption,stageCanvas),jungleGlow:(c,w,h,s,t,m,img)=>jungleGlow(c,w,h,s,t,m,img,styledCaption),auroraBeats:(c,w,h,s,t,m,img)=>auroraBeats(c,w,h,s,t,m,img,styledCaption,stageCanvas),neonCanyon:(c,w,h,s,t,m,img)=>neonCanyon(c,w,h,s,t,m,img,styledCaption),neonWoods:(c,w,h,s,t,m,img)=>neonWoods(c,w,h,s,t,m,img,styledCaption),terraGold:(c,w,h,s,t,m,img)=>terraGold(c,w,h,s,t,m,img,styledCaption),floraBeat,lavaSound,mistyValley,echoWoods,stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
 const renderSignalChannels=['sub','bass','mid','high','energy','onset','beat','rhythm'];
 // Default photos need no per-frame opacity map. Preserve last-field-wins
 // semantics when multiple fields refer to the same decoded image.

@@ -10,6 +10,10 @@ import {render,signalAt,emptySignal} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
 const variant=[
+ ['--bamboo-zen','93-bamboo-zen','bambooZen','BAMBOO ZEN'],
+ ['--neon-cove','92-neon-cove','neonCove','NEON COVE'],
+ ['--jungle-glow','91-jungle-glow','jungleGlow','JUNGLE GLOW'],
+ ['--aurora-beats','90-aurora-beats','auroraBeats','AURORA BEATS'],
  ['--neon-canyon','89-neon-canyon','neonCanyon','NEON CANYON'],
  ['--neon-woods','88-neon-woods','neonWoods','NEON WOODS'],
  ['--terra-gold','87-terra-gold','terraGold','TERRA GOLD'],
