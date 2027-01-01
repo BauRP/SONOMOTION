@@ -12,7 +12,21 @@ jobs:
         with:
           ref: main
       - name: Download reference motions
-        run: python3 scripts/upload_reference_3d_motions.py
+        run: |
+          set +e
+          python3 scripts/upload_reference_3d_motions.py > /tmp/upload.log 2>&1
+          rc=$?
+          cat /tmp/upload.log
+          if [ $rc -ne 0 ]; then
+            cp /tmp/upload.log upload-error.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add upload-error.txt
+            git commit -m "Record reference upload error"
+            git pull --rebase origin main || true
+            git push origin HEAD:main || true
+            exit $rc
+          fi
       - name: Commit reference files
         run: |
           git config user.name "github-actions[bot]"
