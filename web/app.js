@@ -1,3 +1,4 @@
+import {fireworkAt} from './ice_fireworks.js';
 import {strike as stormStrike} from './storm_wave.js';
 import {configureMeshGPU} from './expansion_scenes.js';
 import {NEW_SCENES} from './new_scenes.js';
@@ -137,6 +138,24 @@ translations.set('Радужный спектр внутри стеклянно�
 stockNames.add('105-snow-hamlet');
 translations.set('105 · Зимняя деревня',['105 · Winter Village','105 · Қысқы ауыл']);
 translations.set('Снег, тёплые окна и огни праздничной ёлки.',['Snow, warm windows and festive tree lights.','Қар, жылы терезелер мен шырша шамдары.']);
+stockNames.add('106-luminous-stag');
+translations.set('106 · Светящийся олень',['106 · Luminous Stag','106 · Жарқыраған бұғы']);
+translations.set('Олень в заснеженном лесу и двухцветный спектр.',['A glowing stag in a snowy forest with a two-tone spectrum.','Қарлы ормандағы бұғы мен қос түсті спектр.']);
+stockNames.add('107-ice-fireworks');
+translations.set('107 · Фейерверки на льду',['107 · Fireworks on Ice','107 · Мұздағы отшашу']);
+translations.set('Редкие залпы на музыкальных акцентах и спектр на льду.',['Occasional fireworks on musical accents and a spectrum on ice.','Музыка ырғағындағы отшашу мен мұздағы спектр.']);
+stockNames.add('108-midnight-castle');
+translations.set('108 · Полночный замок',['108 · Midnight Castle','108 · Түнгі қамал']);
+translations.set('Силуэт в центральном окне и спектр на каменной ограде.',['A silhouette in the central window and spectrum on the stone railing.','Ортаңғы терезедегі сұлба мен тас қоршаудағы спектр.']);
+stockNames.add('109-starlit-fir');
+translations.set('109 · Звёздная ёлка',['109 · Starlit Fir','109 · Жұлдызды шырша']);
+translations.set('Световые ленты и звёзды в ритме музыки.',['Luminous ribbons and stars in time with music.','Музыка ырғағындағы жарық таспалар мен жұлдыздар.']);
+stockNames.add('110-paper-winter');
+translations.set('110 · Бумажная зима',['110 · Paper Winter','110 · Қағаз қыс']);
+translations.set('Два бумажных оленя и спектр на снежном склоне.',['Two paper deer and a spectrum on the snow.','Қос қағаз бұғы мен қарлы беткейдегі спектр.']);
+stockNames.add('111-rainbow-pasture');
+translations.set('111 · Радужная долина',['111 · Rainbow Valley','111 · Кемпірқосақ аңғары']);
+translations.set('Овцы на лугу и радужный спектр вдоль долины.',['Sheep in a meadow and a rainbow spectrum across the valley.','Жайылымдағы қойлар мен аңғар бойындағы түрлі түсті спектр.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -934,6 +953,7 @@ function nightDriveSignal(d,t,previous=null){
  const s=signalAt(d,t);s.nightDriveTailLevels=nightDriveTailLevelsAt(d,t,previous);return s;
 }
 function sceneHistoryFrames(scene){
+ if(scene==='iceFireworks')return 240;
  if(scene==='stormWave')return 60;
  if(scene==='dashboardPulse')return RPM_HISTORY_FRAMES;
  const tail=spectrumHistoryFrames(scene);
@@ -943,6 +963,7 @@ function sceneHistoryFrames(scene){
 function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  if(scene==='glitch'){const s=signalAt(d,t);s.glitchBassEnvelope=glitchBassEnvelopeAt(d,t,previous,reactivity);return s;}
  if(scene==='violetTree'){const s=signalAt(d,t);s.violetTreeEvents=violetTreeEvents(d,t,previous);return s;}
+ if(scene==='iceFireworks'){const s=signalAt(d,t);s.firework=fireworkAt(d,t+(d?.frameOffset||0)/60,previous);return s;}
  if(scene==='stormWave'){
   const s=signalAt(d,t);
   s.stormStrike=stormStrike(d,t+(d.frameOffset||0)/60,previous);
@@ -1407,7 +1428,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['snowHamlet','prismBauble','spectrumFir','gingerCottage','winterWoofer','frostPines','snowGlobe','neonNoel','hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['neonSummit','terraGold']]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['rainbowPasture','paperWinter','starlitFir','midnightCastle','iceFireworks','luminousStag','snowHamlet','prismBauble','spectrumFir','gingerCottage','winterWoofer','frostPines','snowGlobe','neonNoel','hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['neonSummit','terraGold']]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1504,6 +1525,12 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["111-rainbow-pasture",{scene:"rainbowPasture",assets:new Set(['pasture.webp'])}],
+ ["110-paper-winter",{scene:"paperWinter",assets:new Set(['paper-hills.webp'])}],
+ ["109-starlit-fir",{scene:"starlitFir",assets:new Set([])}],
+ ["108-midnight-castle",{scene:"midnightCastle",assets:new Set(['keep-night.webp'])}],
+ ["107-ice-fireworks",{scene:"iceFireworks",assets:new Set(['frozen-dusk.webp'])}],
+ ["106-luminous-stag",{scene:"luminousStag",assets:new Set(['stag-woods.webp'])}],
  ["105-snow-hamlet",{scene:"snowHamlet",assets:new Set(['hamlet.webp'])}],
  ["104-prism-bauble",{scene:"prismBauble",assets:new Set(['bauble.webp'])}],
  ["103-spectrum-fir",{scene:"spectrumFir",assets:new Set([])}],

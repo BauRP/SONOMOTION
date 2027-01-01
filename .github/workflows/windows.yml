@@ -302,6 +302,18 @@ jobs:
           node tests/test_storm_export.mjs --prism-bauble
           node tests/test_snow_hamlet.mjs
           node tests/test_storm_export.mjs --snow-hamlet
+          node tests/test_luminous_stag.mjs
+          node tests/test_storm_export.mjs --luminous-stag
+          node tests/test_ice_fireworks.mjs
+          node tests/test_storm_export.mjs --ice-fireworks
+          node tests/test_midnight_castle.mjs
+          node tests/test_storm_export.mjs --midnight-castle
+          node tests/test_starlit_fir.mjs
+          node tests/test_storm_export.mjs --starlit-fir
+          node tests/test_paper_winter.mjs
+          node tests/test_storm_export.mjs --paper-winter
+          node tests/test_rainbow_pasture.mjs
+          node tests/test_storm_export.mjs --rainbow-pasture
           node tests/test_flora_beat.mjs
           node tests/test_storm_export.mjs --dj
           node tests/test_storm_export.mjs --flora

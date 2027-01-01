@@ -1,3 +1,4 @@
+import {fireworkAt} from '../web/ice_fireworks.js';
 import {startTestServer} from './test_server_process.mjs';
 import assert from 'node:assert/strict';
 import {Canvas,loadImage} from 'skia-canvas';
@@ -10,6 +11,12 @@ import {render,signalAt,emptySignal} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
 const variant=[
+ ['--rainbow-pasture','111-rainbow-pasture','rainbowPasture','RAINBOW VALLEY'],
+ ['--paper-winter','110-paper-winter','paperWinter','PAPER NATURE'],
+ ['--starlit-fir','109-starlit-fir','starlitFir','STARLIGHT'],
+ ['--midnight-castle','108-midnight-castle','midnightCastle','MIDNIGHT'],
+ ['--ice-fireworks','107-ice-fireworks','iceFireworks','FIREWORKS'],
+ ['--luminous-stag','106-luminous-stag','luminousStag','LUMINOUS STAG'],
  ['--snow-hamlet','105-snow-hamlet','snowHamlet','WINTER NIGHT'],
  ['--prism-bauble','104-prism-bauble','prismBauble','PRISM'],
  ['--spectrum-fir','103-spectrum-fir','spectrumFir','SPECTRUM FIR'],
@@ -93,6 +100,7 @@ try {
   const batch=[];
   for(let i=start;i<start+6;i++){
    const t=i/30,s=signalAt(analysis,t);
+   if(scene==='iceFireworks')s.firework=fireworkAt(analysis,t);
    if(variant)maxBand=Math.max(maxBand,...s.bands);
    else s.stormStrike=strike(analysis,t);
    if(s.stormStrike)strikes.add(s.stormStrike.id);

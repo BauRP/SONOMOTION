@@ -110,6 +110,12 @@ rows=[
  ('103-spectrum-fir','103 · Ёлка-эквалайзер','spectrumFir',[field('title','Заголовок','SPECTRUM FIR')],[],{},'Музыкальные ветви, неподвижная звезда и основание.','Owner photo 23, Spectrum Fir'),
  ('104-prism-bauble','104 · Ёлочная игрушка','prismBauble',[field('title','Заголовок','PRISM')],[],{},'Радужный спектр внутри стеклянной игрушки.','Owner photo 24, Prism Bauble'),
  ('105-snow-hamlet','105 · Зимняя деревня','snowHamlet',[field('title','Заголовок','WINTER NIGHT')],[],{},'Снег, тёплые окна и огни праздничной ёлки.','Owner photo 25, Winter Village'),
+ ('106-luminous-stag','106 · Светящийся олень','luminousStag',[field('title','Заголовок','LUMINOUS STAG')],[],{},'Олень в заснеженном лесу и двухцветный спектр.','Owner photo 26, Luminous Stag'),
+ ('107-ice-fireworks','107 · Фейерверки на льду','iceFireworks',[field('title','Заголовок','FIREWORKS')],[],{},'Редкие залпы на музыкальных акцентах и спектр на льду.','Owner photo 27, Fireworks on Ice'),
+ ('108-midnight-castle','108 · Полночный замок','midnightCastle',[field('title','Заголовок','MIDNIGHT')],[],{},'Силуэт в центральном окне и спектр на каменной ограде.','Owner photo 28, Midnight Castle'),
+ ('109-starlit-fir','109 · Звёздная ёлка','starlitFir',[field('title','Заголовок','STARLIGHT')],[],{},'Световые ленты и звёзды в ритме музыки.','Owner photo 29, Starlit Fir'),
+ ('110-paper-winter','110 · Бумажная зима','paperWinter',[field('title','Заголовок','PAPER NATURE')],[],{},'Два бумажных оленя и спектр на снежном склоне.','Owner photo 30, Paper Winter'),
+ ('111-rainbow-pasture','111 · Радужная долина','rainbowPasture',[field('title','Заголовок','RAINBOW VALLEY')],[],{},'Овцы на лугу и радужный спектр вдоль долины.','Owner photo 31, Rainbow Valley'),
 ]
 
 COLLECTION_ASSETS = {
@@ -262,6 +268,24 @@ def build_presets(destination):
         elif scene == 'snowHamlet':
             manifest['assets'] = ['hamlet.webp']
             manifest['status'] = 'Snow, warm windows and festive tree lights.'
+        elif scene == 'luminousStag':
+            manifest['assets'] = ['stag-woods.webp']
+            manifest['status'] = 'A glowing stag in a snowy forest with a two-tone spectrum.'
+        elif scene == 'iceFireworks':
+            manifest['assets'] = ['frozen-dusk.webp']
+            manifest['status'] = 'Occasional fireworks on musical accents and a spectrum on ice.'
+        elif scene == 'midnightCastle':
+            manifest['assets'] = ['keep-night.webp']
+            manifest['status'] = 'A silhouette in the central window and spectrum on the stone railing.'
+        elif scene == 'starlitFir':
+            manifest['assets'] = []
+            manifest['status'] = 'Luminous ribbons and stars in time with music.'
+        elif scene == 'paperWinter':
+            manifest['assets'] = ['paper-hills.webp']
+            manifest['status'] = 'Two paper deer and a spectrum on the snow.'
+        elif scene == 'rainbowPasture':
+            manifest['assets'] = ['pasture.webp']
+            manifest['status'] = 'Sheep in a meadow and a rainbow spectrum across the valley.'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'

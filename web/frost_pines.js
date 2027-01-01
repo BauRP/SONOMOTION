@@ -8,7 +8,7 @@ export function frostBars(bands){
  });
 }
 // Ice has fixed imperfections: only the reflected signal changes over time.
-function ice(c,w,h,strip,base){
+export function ice(c,w,h,strip,base){
  const rows=72,dy=(h-base)/rows,src=strip.height/rows;
  c.save();c.globalCompositeOperation='screen';
  for(let i=0;i<rows;i++){
