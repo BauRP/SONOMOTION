@@ -1,0 +1,28 @@
+name: Reference animals
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download animal reference library
+        run: python3 scripts/upload_reference_animals.py
+      - name: Commit animal reference files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A references/technical-library/animals
+          git commit -m "Add offline animal animation reference library for scenes 26, 30, 31, 35"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 10
+          done
