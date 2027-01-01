@@ -30,6 +30,11 @@ for(const [file,name] of [['54-silk-echo','silkprofile'],['56-violet-headphones'
  let error=0,turn=0;
  const head=scene.getObjectByName('Head');
  const first=head.quaternion.clone();
+ const upper=name==='silkprofile'?['NearClavicle','FarClavicle','Drape'].map(key=>{
+  const b=scene.getObjectByName(key);
+  assert(b?.isBone);
+  return {b,base:b.quaternion.clone(),delta:0};
+ }):[];
  for(let i=0;i<=480;i++){
   const t=i/60;
   mixer.setTime(t);
@@ -39,6 +44,7 @@ for(const [file,name] of [['54-silk-echo','silkprofile'],['56-violet-headphones'
    const pos=world(key),p=model.profilePoint(t,j);
    error=Math.max(error,Math.hypot(p.x-pos.x,p.y-pos.y));
   }
+  for(const item of upper)item.delta=Math.max(item.delta,item.b.quaternion.angleTo(item.base));
   turn=Math.max(turn,head.quaternion.angleTo(first));
   ends.forEach((bone,j)=>{
    // Measure free motion relative to the skull, excluding its own tilt.
@@ -48,6 +54,7 @@ for(const [file,name] of [['54-silk-echo','silkprofile'],['56-violet-headphones'
    if(i===480)assert(local.distanceTo(start[j])<1e-5);
   });
  }
+ for(const item of upper)assert(item.delta>.02,item.b.name);
  console.log(name,{turn,error,minTravel:Math.min(...travel)});
  assert(error<.0002&&turn>.06&&Math.min(...travel)>.015);
  function raster(t){
