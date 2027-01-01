@@ -11038,7 +11038,7 @@ function chromeDjWaveField(c,l,s,t){
  }c.restore();
 }
 function chromeDj(c,w,h,s,t,m,img={}){
- if(img['chrome-dj-art.webp']?.width===1440)return filmDj(c,w,h,t,s,img['chrome-dj-art.webp'],img['mixer.glb']);
+ if(img['chrome-dj-art.webp']?.width===1440)return filmDj(c,w,h,t,s,img['chrome-dj-art.webp'],img['mixer.glb'],img);
  const l=chromeDjLayout(w,h),pose=chromeDjPose(t,s),{u,cx,floor,scale}=l,photo=img['chrome-dj-art.webp'],asset=photo?.width===959&&photo?.height===540?photo:null;
  c.fillStyle=grad(c,0,0,0,h,[[0,'#45202b'],[.18,'#502347'],[.34,'#56205d'],[.49,'#73216a'],[.66,'#4d2395'],[.83,'#3214bd'],[1,'#1420d0']]);c.fillRect(0,0,w,h);
  const horizon=h*.49;c.fillStyle=grad(c,0,horizon-h*.11,0,horizon+h*.105,[[0,'#f5153300'],[.31,'rgba(240,0,54,'+(.08+.40*pose.light)+')'],[.49,'rgba(255,19,57,'+(.39+.50*pose.light)+')'],[.53,'rgba(255,44,65,'+(.50+.40*pose.light)+')'],[.69,'#f6175d42'],[1,'#d1154300']]);c.fillRect(0,horizon-h*.12,w,h*.215);
@@ -18089,7 +18089,7 @@ function mixerGlove(c,art,t,side,release){
  }
  c.restore();
 }
-function filmDj(c,w,h,t,s,art,model){
+function filmDj(c,w,h,t,s,art,model,images){
  const l=chromeDjLayout(w,h),{scale,cx,floor,u}=l,pose=chromeDjPose(t,s);
  const horizon=.504*h;
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#26192e'],[.3,'#4a225d'],[.47,'#a81f52'],[.56,'#3d29ae'],[1,'#1509e9']]));
@@ -18156,7 +18156,15 @@ function filmDj(c,w,h,t,s,art,model){
    nightDriveGlow(c,px,py,w*.155,h*.05,'70,133,255',.12+.39*s.bass);
   }
  }
- if(model?.controls){
+ // Frame selection is independent of render history, including export and seeks.
+ const frame=((Math.floor(t*30+1e-7)%120)+120)%120;
+ const sheet=images['dj-dance-'+Math.floor(frame/60)+'.webp'];
+ if(sheet){
+  const i=frame%60,dh=Math.min(floor*.99,w*352/512),dw=dh*512/352;
+  c.drawImage(sheet,i%6*512,Math.floor(i/6)*384,512,352,cx-dw/2,floor-dh,dw,dh);
+  filmPart(c,art,2,-.035*w,floor-h*.029,1.07*w,h*.173);
+  platters();
+ }else if(model?.controls){
   const unit=scale*527,time=s.choreographyTime??t;
   const point=side=>{
    const p=model.controls(time,side<0?0:1);

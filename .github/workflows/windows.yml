@@ -264,6 +264,8 @@ jobs:
           node tests/test_ronin.mjs
           node tests/test_lava_sound.mjs
           node tests/test_flora_beat.mjs
+          node tests/test_storm_export.mjs --dj
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --flora
           node tests/test_storm_export.mjs --lava
           node tests/test_misty_valley.mjs
@@ -433,8 +435,7 @@ jobs:
             $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           }
           if (!(Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
-          Get-ChildItem experimental -Filter '*-3d.mvpreset' -File | Sort-Object Name | ForEach-Object { $_.Name } | Set-Content installer/catalog.txt -Encoding ascii
-          & $iscc /DPersonal3D installer/SONOMOTION.iss
+          & $iscc installer/SONOMOTION.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_branding.py --exe dist/installer/SONOMOTION-Setup-x64.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

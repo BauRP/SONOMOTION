@@ -6,10 +6,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runMedia} from './test_media_process.mjs';
 import vm from 'node:vm';
-import {render,signalAt} from '../web/engine.js';
+import {render,signalAt,emptySignal} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
 const variant=[
+ ['--dj','23-chrome-dj','chromeDj',''],
  ['--flora','86-flora-beat','floraBeat','FLORA'],
  ['--lava','85-lava-sound','lavaSound','LAVA SOUND'],
  ['--valley','84-misty-valley','mistyValley','MISTY VALLEY'],
@@ -29,6 +30,23 @@ try {
   const response=await fetch(base+'/asset/'+p.id+'/'+name+'?rev='+p._revision);
   assert(response.ok);
   images[name]=await loadImage(Buffer.from(await response.arrayBuffer()));
+ }
+ if(scene==='chromeDj'){
+  const sheets=[images['dj-dance-0.webp'],images['dj-dance-1.webp']];
+  assert(sheets.every(im=>im.width===3072&&im.height===3840));
+  for(const [w,h] of [[960,540],[540,960],[540,540],[540,675]]){
+   const c=new Canvas(w,h).getContext('2d'),draw=c.drawImage.bind(c);
+   let calls=[];
+   c.drawImage=(im,...params)=>{if(sheets.includes(im))calls.push([sheets.indexOf(im),...params,c.getTransform()]);draw(im,...params);};
+   for(const n of [59,60,119,120,0,59]){
+    calls=[];
+    render(c,p,{},emptySignal(),n/30,w,h,images);
+    assert.equal(calls.length,1);
+    const [page,sx,sy,sw,sh,x,y,dw,dh,m]=calls[0];
+    assert.deepEqual([page,sx,sy],[Math.floor(n/60)%2,n%6*512,Math.floor(n%60/6)*384]);
+    assert(Math.abs(dw/dh-sw/sh)<1e-6 && x*m.a+m.e>=-.01 && (x+dw)*m.a+m.e<=w+.01 && y*m.d+m.f>=-.01 && (y+dh)*m.d+m.f<=h+.01);
+   }
+  }
  }
  const post=async(path,body=Buffer.alloc(0))=>{
   const r=await fetch(base+path,{method:'POST',headers:{'X-MVS-Token':info.token},body});
