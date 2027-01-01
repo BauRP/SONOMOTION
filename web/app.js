@@ -47,6 +47,7 @@ translations.set('21 · Янтарный туннель',['21 · Amber tunnel','
 translations.set('Янтарный перспективный спектр, размытый диджейский пульт, пульсирующий знак, золотое свечение и две подписи.',['Amber perspective spectrum, defocused DJ desk, pulsing emblem, golden glow and two captions.','Кәріптас перспективалы спектр, бұлдыр диджей пульті, ырғақты белгі, алтын жарқыл және екі жазу.']);
 translations.set('22 · Серебряная орбита',['22 · Silver orbit','22 · Күміс орбита']);
 translations.set('Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.',['Silver circular spectrum, square cover, dark reflective floor, luminous haze and timer.','Күміс шеңберлі спектр, шаршы мұқаба, қараңғы шағылысатын еден, жарық тұман және таймер.']);
+translations.set('Девушка танцует за пультом. Вспышки света и волны частиц реагируют на музыку.',['The DJ dances behind the deck. Lights and particle waves respond to music.','Диджей пульттің артында билейді. Жарық пен бөлшек толқындары музыкаға жауап береді.']);
 translations.set('23 · Ночной диджей',['23 · Night DJ','23 · Түнгі диджей']);
 translations.set('Анимированный диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы, пульт и обложка.',['Animated DJ in black leather, musical red flashes, blue spatial particles, mixing deck and cover.','Қара былғары киімді анимациялық диджей, музыкалық қызыл жарқылдар, көк кеңістіктік бөлшектер, пульт және мұқаба.']);
 translations.set('24 · Турбинный коридор',['24 · Turbine corridor','24 · Турбина дәлізі']);
@@ -1462,7 +1463,7 @@ const catalogStockAssets=new Map([
  ["17-backstage", {scene:"backstage",assets:new Set(["backstage-generated.jpg"])}],
  ["19-dark-waters", {scene:"darkWaters",assets:new Set(["dark-sky.jpg","dark-boat.webp"])}],
  ["22-silver-orbit", {scene:"silverOrbit",assets:new Set(["silver-orbit-cover.webp"])}],
- ["23-chrome-dj", {scene:"chromeDj",assets:new Set(["chrome-dj-art.webp"])}],
+ ["23-chrome-dj", {scene:"chromeDj",assets:new Set(["chrome-dj-art.webp","dj-dance-0.webp","dj-dance-1.webp"])}],
  ["24-turbine-corridor", {scene:"turbineCorridor",assets:new Set(["turbine-atlas.webp"])}],
  ["25-night-drive", {scene:"nightDrive",assets:new Set(["night-drive-art.webp"])}],
  ["28-moonlit-resonance", {scene:"moonlitResonance",assets:new Set(["moonlit-art.webp"])}],

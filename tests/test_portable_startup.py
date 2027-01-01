@@ -33,19 +33,15 @@ def check_export(post, ffmpeg, output):
     return movie
 
 
-def expected_catalog(with_preview3d=False, expect_saved=False):
+def expected_catalog(expect_saved=False):
     # Keep the expectation independent of the installed files and HTTP reply.
     ids = STOCK.copy()
-    if with_preview3d:
-        previews = {p.stem for p in (ROOT/'experimental').glob('*-3d.mvpreset')}
-        assert previews and ids.isdisjoint(previews)
-        ids.update(previews)
     if expect_saved:
         ids.add('user-fixture')
     return ids
 
 
-def check(executable, with_preview3d=False):
+def check(executable):
     staged = ROOT/'build/protected/runtime/web'
     assert staged.is_dir(), 'Missing protected web copy'
     with tempfile.TemporaryDirectory(prefix='sono-portable-') as temp:
@@ -98,7 +94,7 @@ def check(executable, with_preview3d=False):
                     catalog=json.load(r)
                 assert not catalog.get('errors'),catalog.get('errors')
                 ids={p['id'] for p in catalog['presets']}
-                expected=expected_catalog(with_preview3d,expect_saved)
+                expected=expected_catalog(expect_saved)
                 assert len(ids)==len(catalog['presets']), 'Duplicate preset ID'
                 assert ids==expected,dict(missing=sorted(expected-ids),unexpected=sorted(ids-expected))
                 if expect_saved:
@@ -125,6 +121,5 @@ def check(executable, with_preview3d=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('executable',type=pathlib.Path)
-    parser.add_argument('--with-preview3d',action='store_true')
     args=parser.parse_args()
-    check(args.executable.resolve(),args.with_preview3d)
+    check(args.executable.resolve())

@@ -26,16 +26,27 @@ RestartApplications=no
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные задачи:"
-#ifdef Personal3D
-Name: "preview3d"; Description: "Добавить пробные 3D-сцены рядом с оригиналами"; GroupDescription: "Дополнительные задачи:"; Flags: unchecked
 [InstallDelete]
-Type: files; Name: "{app}\Preview3D\catalog.txt"; Tasks: not preview3d
-#endif
+Type: files; Name: "{app}\Preview3D\catalog.txt"
+Type: files; Name: "{app}\Preview3D\03-walk-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\08-avatar-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\14-lake-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\15-christmas-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\23-chrome-dj-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\33-neon-hex-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\37-cyan-crowd-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\39-santa-beat-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\41-alien-chamber-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\42-film-dolls-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\43-neon-dance-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\54-silk-echo-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\55-ink-samurai-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\56-violet-headphones-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\63-neon-wanderer-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\67-monochrome-rain-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\69-pigment-tide-3d.mvpreset"
+Type: files; Name: "{app}\Preview3D\77-ballet-light-3d.mvpreset"
 [Files]
-#ifdef Personal3D
-Source: "..\experimental\*-3d.mvpreset"; DestDir: "{app}\Preview3D"; Tasks: preview3d; Flags: ignoreversion
-Source: "catalog.txt"; DestDir: "{app}\Preview3D"; Tasks: preview3d; Flags: ignoreversion
-#endif
 Source: "..\dist\SONOMOTION\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
 [Icons]

@@ -856,16 +856,26 @@ def sync_store(line):
         scan()
 
 
-def preview_presets(folder):
-    # Only the opt-in personal installer owns this index. Never scan user
-    # directories recursively or load test models from the store channel.
-    index=folder/'catalog.txt'
-    if not index.is_file() or index.stat().st_size>16384:
-        return []
-    names=index.read_text(encoding='ascii').splitlines()
-    if len(set(names))!=len(names) or any(not re.fullmatch(r'[a-z0-9_-]{1,55}-3d\.mvpreset',n) for n in names):
-        raise ValueError('Неверный список пробных 3D-сцен')
-    return [folder/n for n in names]
+RETIRED_PREVIEWS=frozenset({
+    '03-walk-3d',
+    '08-avatar-3d',
+    '14-lake-3d',
+    '15-christmas-3d',
+    '23-chrome-dj-3d',
+    '33-neon-hex-3d',
+    '37-cyan-crowd-3d',
+    '39-santa-beat-3d',
+    '41-alien-chamber-3d',
+    '42-film-dolls-3d',
+    '43-neon-dance-3d',
+    '54-silk-echo-3d',
+    '55-ink-samurai-3d',
+    '56-violet-headphones-3d',
+    '63-neon-wanderer-3d',
+    '67-monochrome-rain-3d',
+    '69-pigment-tide-3d',
+    '77-ballet-light-3d',
+})
 
 
 def scan():
@@ -878,11 +888,6 @@ def scan():
         with LOCK: previous=dict(PRESETS)
         result=[]; errors=list(STOCK_SYNC_ERRORS); found={}; fresh={}; failures={}; candidates=[]
         packages=sorted(LIB.glob('*.mvpreset'))
-        if getattr(sys,'frozen',False) and '--store-child' not in sys.argv:
-            try:
-                packages.extend(preview_presets(Path(sys.executable).parent/'Preview3D'))
-            except (OSError,ValueError) as exc:
-                errors.append({'file':'Preview3D','error':str(exc)})
         for p in packages:
             identity=None
             try:
@@ -901,11 +906,10 @@ def scan():
                         if handle_identity!=preset_identity(os.fstat(source.fileno())) or identity!=preset_identity(p.stat()):
                             raise ValueError('Пакет изменился во время чтения')
                     m['_revision']=':'.join(map(str,identity))
-                if p.parent!=LIB:
-                    if m['id']!=p.stem or not any(a.endswith('.glb') for a in m.get('assets',[])):
-                        raise ValueError('Неверный пакет пробной 3D-сцены')
-                    if any(other.parent==LIB and preset['id']==m['id'] for other,preset in candidates):
-                        continue
+                # A renamed copy may still exist in an upgraded user's library.
+                if m['id'] in RETIRED_PREVIEWS:
+                    fresh[p]=(identity,m,handle_identity)
+                    continue
                 if m['id'].startswith('dlc-'):
                     raise ValueError('Установите дополнение через магазин')
                 fresh[p]=(identity,m,handle_identity)

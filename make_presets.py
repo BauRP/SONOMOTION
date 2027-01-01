@@ -29,7 +29,7 @@ rows=[
 ('20-white-relief','20 · Белый рельеф','whiteRelief',[field('title','Название песни','SONG NAME'),field('artist','Исполнитель','ARTIST NAME')],[],{},'Белый рельефный спектр, мягкий направленный свет, длинные тени, две надписи и таймер.','10(7).mp4'),
 ('21-amber-tunnel','21 · Янтарный туннель','amberTunnel',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[],{},'Янтарный перспективный спектр, размытый диджейский пульт, пульсирующий знак, золотое свечение и две подписи.','11.mp4'),
 ('22-silver-orbit','22 · Серебряная орбита','silverOrbit',[A,T],[C,BG],{},'Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.','12.mp4'),
-('23-chrome-dj','23 · Ночной диджей','chromeDj',[],[],{},'Анимированная девушка-диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы и светящийся пульт.','13.mp4'),
+('23-chrome-dj','23 · Ночной диджей','chromeDj',[],[],{},'Девушка танцует за пультом. Вспышки света и волны частиц реагируют на музыку.','13.mp4'),
 ('24-turbine-corridor','24 · Турбинный коридор','turbineCorridor',[A,T],[],{},'Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.','14.mp4'),
 ('25-night-drive','25 · Ночной разгон','nightDrive',[A,T],[],{},'Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.','15.mp4'),
 ('28-moonlit-resonance','28 · Лунный резонанс','moonlitResonance',[H],[],{},'Тёмное лунное море, живое отражение луны, перспективное голубое кольцо спектра, расходящиеся волны, тонкая надпись и время.','18.mp4'),
@@ -208,8 +208,8 @@ def build_presets(destination):
             manifest['assets'] = ['santa-art.webp']
             manifest['status'] = 'original articulated Santa, animated stage lights and optical particles'
         elif scene == 'chromeDj':
-            manifest['assets'] = ['chrome-dj-art.webp']
-            manifest['status'] = 'original generated articulated DJ and controller with procedural audio effects'
+            manifest['assets'] = ['chrome-dj-art.webp','dj-dance-0.webp','dj-dance-1.webp']
+            manifest['status'] = 'waist-up dance loop with separate controller and audio-reactive lights'
         elif scene == 'sunset':
             manifest['assets'] = ['sunset-water.jpg']
             manifest['status'] = 'three separate animated water pools with original generated diffuse texture'

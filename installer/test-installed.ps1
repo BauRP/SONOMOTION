@@ -15,16 +15,11 @@ function Run-Checked([string]$File, [string]$Arguments, [int]$Timeout) {
         throw "Process failed: $File ($($p.ExitCode))"
     }
 }
-Run-Checked $Setup ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon,preview3d" /DIR="' + $target + '"') 180
+Run-Checked $Setup ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon" /DIR="' + $target + '"') 180
 $preview = Join-Path $target 'Preview3D'
-$names = @(Get-Content -LiteralPath (Join-Path $preview 'catalog.txt') -Encoding ascii)
-$expected = @(Get-ChildItem experimental -Filter '*-3d.mvpreset' -File)
-if (!$expected.Count -or $names.Count -ne $expected.Count) { throw 'Incomplete 3D preview catalog' }
-foreach ($source in $expected) {
-    $file = Join-Path $preview $source.Name
-    if ($names -cnotcontains $source.Name -or (Get-FileHash -LiteralPath $file).Hash -ne (Get-FileHash -LiteralPath $source.FullName).Hash) {
-        throw "3D package mismatch: $file"
-    }
+if (Test-Path (Join-Path $preview 'catalog.txt')) { throw 'Legacy preview catalog installed' }
+foreach ($source in Get-ChildItem experimental -Filter '*-3d.mvpreset' -File) {
+    if (Test-Path (Join-Path $preview $source.Name)) { throw "Legacy preview installed: $($source.Name)" }
 }
 $forbidden = @('AGENTS.md','AGENTS2.md','ARCHITECTURE.md','PROGRESS.md')
 Get-ChildItem -LiteralPath $target -Recurse -File -Force | ForEach-Object {
@@ -171,7 +166,7 @@ python tests/test_branding.py --exe $exe
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
 # Also test the real installed engine's audio/video pipeline and pipe shutdown.
-python tests/test_portable_startup.py (Join-Path $target 'SONOMOTION-engine.exe') --with-preview3d
+python tests/test_portable_startup.py (Join-Path $target 'SONOMOTION-engine.exe')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Run-Checked (Join-Path $target 'SONOMOTION.exe') '--smoke-test' 120
 $uninstaller = @(Get-ChildItem -LiteralPath $target -Filter 'unins*.exe')

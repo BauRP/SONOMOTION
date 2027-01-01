@@ -1,4 +1,4 @@
-"""Exercise the Windows personal build's optional catalog against real presets."""
+"""Exercise the retirement of the optional catalog against real presets."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -19,7 +19,9 @@ with TemporaryDirectory() as tmp:
     for name in names:
         shutil.copyfile(source/name,folder/name)
     index=folder/'catalog.txt'
-    with patch.object(server,'HOME',root),patch.object(server,'LIB',ROOT/'Визуализации'), \
+    library=root/'stock'
+    shutil.copytree(ROOT/'Визуализации',library)
+    with patch.object(server,'HOME',root),patch.object(server,'LIB',library), \
          patch.object(sys,'frozen',True,create=True),patch.object(sys,'executable',str(root/'engine.exe')):
         def catalog():
             r=server.scan()
@@ -28,16 +30,12 @@ with TemporaryDirectory() as tmp:
         stock=catalog()
         assert len(stock)==84,len(stock)
         assert stock==expected_catalog()
-        assert stock|{'user-fixture'}==expected_catalog(False,True)
+        assert stock|{'user-fixture'}==expected_catalog(True)
         index.write_text('\n'.join(names)+'\n',encoding='ascii')
-        previews={Path(n).stem for n in names}
-        assert not stock.intersection(previews)
-        assert catalog()==stock|previews==expected_catalog(True)
-        assert catalog()|{'user-fixture'}==expected_catalog(True,True)
+        assert {Path(n).stem for n in names}==server.RETIRED_PREVIEWS
+        for i,name in enumerate(names):
+            shutil.copyfile(folder/name,library/f'copy-{i}.mvpreset')
+        assert catalog()==stock
         with patch.object(sys,'argv',['engine.exe','--store-child']):
             assert catalog()==stock
-        index.write_text('../escape-3d.mvpreset',encoding='ascii')
-        assert server.scan()['errors'][0]['file']=='Preview3D'
-        index.unlink()
-        assert catalog()==stock
-        print('Personal catalog:',len(stock),'stock +',len(previews),'3D, rescan, store isolation, invalid index and opt-out PASS')
+        print('Original presets',len(stock),'retired copies hidden',len(names))
