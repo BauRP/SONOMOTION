@@ -70,6 +70,15 @@ function bank(c,image,i){
     for(const stop of [0,.26,.74,1])ramp.addColorStop(stop,stop===0||stop===1?'#0000':'#000');
     g.fillStyle=ramp;g.fillRect(0,0,w,h);
   }
+  // Carve a distinct wind-sheared silhouette into each cloud, once.
+  const layer=g.getImageData(0,0,w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=x/w,v=y/h;
+    const edge=.35*chop(4*u+i*9,5*v)+.16*chop(14*u,11*v+i*7)+.06*chop(37*u,34*v-i);
+    const contour=1-((u-.5)*1.86)**2-((v-.48+.16*(u-.5))*2.15)**2;
+    layer.data[4*(y*w+x)+3]*=clamp((contour+edge)*2.7);
+  }
+  g.putImageData(layer,0,0);
   tiles[i]=tile;
   return tile;
 }
@@ -91,7 +100,7 @@ function surface(c,w,h){
   return tile;
 }
 function ocean(c,w,h,t,hit,event,preview){
-  const scale=Math.min(preview?720:1920,Math.round(w*c.getTransform().a))/w;
+  const scale=Math.min(preview?720:1920,Math.round(w*c.getTransform().a),Math.ceil((preview?1000:1920)*w/h))/w;
   const W=Math.max(2,Math.round(w*scale)),H=Math.max(2,Math.round(h*.26*scale));
   let buf=buffers.get(c);
   if(!buf||buf.W!==W||buf.H!==H){
@@ -105,10 +114,10 @@ function ocean(c,w,h,t,hit,event,preview){
   const rows=Math.ceil(H*1.55);
   for(let j=0;j<=rows;j++){
     const u=j/rows*1.58,z=1.32/(u+.056);
-    const base=u*H,amp=u*u*H*.112;
+    const base=u*H,amp=u*u*H*.158;
     for(let i=0;i<W;i++){
-      const fx=i/W,x=(fx-.5)*aspect*z*1.82;
-      const a=Math.sin(4.7*z+.94*x+2.55*t+.54*Math.sin(2*x-z+t*.73));
+      const fx=i/W,x=(fx-.5)*aspect*z*1.53;
+      const a=Math.sin(3.7*z+.94*x+2.55*t+.54*Math.sin(2*x-z+t*.73));
       const b=Math.sin(7.6*z-2.12*x+t*3.4);
       const rip=Math.sin(17*z+5*x+t*4.4)+.52*Math.sin(31*z-13*x+6*t);
       const fine=chop(x*28+t*1.2,z*62+t*6)+.6*chop(x*72-t,z*109+t*7);
@@ -117,8 +126,10 @@ function ocean(c,w,h,t,hit,event,preview){
       const y=j===rows?H:Math.min(H,Math.max(0,Math.round(base-amp*wave)));
       const prev=last[i];last[i]=y;
       if(y<=prev)continue;
-      const slope=.55+.39*Math.cos(4.7*z+.94*x+2.55*t)+.21*Math.cos(7.6*z-2.12*x+t*3.4);
-      const white=clamp((wave+.34*fine+.07*rip-.66)*2.4)*clamp(u*2-.16);
+      const slope=.55+.39*Math.cos(3.7*z+.94*x+2.55*t)+.21*Math.cos(7.6*z-2.12*x+t*3.4);
+      const breaker=clamp((wave+.29*fine+.09*rip-.62)*2.35);
+      const wash=clamp(chop(x*7,z*18+t*3)+.28*fine)*clamp(wave+.12);
+      const white=clamp(breaker+.36*wash)*clamp(u*2-.16);
       const glint=clamp(.89-slope*.88+.23*fine+.15*rip);
       const dx=(fx-hit/w+.045*u*rip)*aspect;
       const spec=light*glint*185/(1+dx*dx*145);
@@ -152,7 +163,11 @@ export function storm(c,w,h,t,signal,images,event){
   const fog=c.createLinearGradient(0,.36*h,0,horizon);
   fog.addColorStop(0,'#5975a000');fog.addColorStop(1,'#54738b80');
   c.fillStyle=fog;c.fillRect(0,.36*h,w,horizon-.36*h);
-  const hit=event?flash(c,w,h,event):0;
+  let hit=0;
+  if(event){
+    c.save();c.beginPath();c.rect(0,0,w,horizon);c.clip();
+    hit=flash(c,w,h,event);c.restore();
+  }
 
   ocean(c,w,h,t,hit,event,signal.previewPerformance);
   const bands=signal.bands||[],n=Math.min(64,bands.length),step=w*.82/Math.max(1,n);

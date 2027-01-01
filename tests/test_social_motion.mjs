@@ -1,3 +1,4 @@
+import {strike as stormStrike} from '../web/storm_wave.js';
 import {NEW_SCENES} from '../web/new_scenes.js';
 import {startTestServer} from './test_server_process.mjs';
 import {violetTreeEvents} from '../web/violet_tree.js';
@@ -51,8 +52,9 @@ const shape=process.argv[2],group=Number(process.argv[3]),groupCount=Number(proc
 // Collection landscape jobs start after the 36 existing dedicated reviews.
 const collectionStart=36,collectionShardSize=3;
 const collectionShards=Array.from({length:Math.ceil(NEW_SCENES.length/collectionShardSize)},(_,i)=>NEW_SCENES.slice(i*collectionShardSize,(i+1)*collectionShardSize).map(e=>e.id));
+collectionShards[collectionShards.length-1].push('82-storm-wave');
 const collectionIds=collectionShards.flat();
-assert.deepEqual(collectionIds,NEW_SCENES.map(e=>e.id),'Landscape collection coverage');
+assert.deepEqual(collectionIds,[...NEW_SCENES.map(e=>e.id),'82-storm-wave'],'Landscape collection coverage');
 assert.equal(new Set(collectionIds).size,collectionIds.length,'Each collection preset has exactly one landscape job');
 assert(['square','social','landscape'].includes(shape)&&[2,6].includes(groupCount)&&Number.isInteger(group)&&group>=0&&group<(shape==='landscape'?collectionStart+collectionShards.length:groupCount));
 const expectedCollection=shape==='landscape'&&group>=collectionStart?collectionShards[group-collectionStart]:null;
@@ -129,6 +131,7 @@ function sceneSignal(p,t){
  if(p.scene==='desertResonance')s.desertRings=desertPulseHistory(data,t);
  if(p.scene==='neonHex')s.neonHexHistory=neonHexPulseHistory(data,t);
  if(p.scene==='filmDolls')s.filmDollMotion=filmDollMotionAt(data,t);
+ if(p.scene==='stormWave')s.stormStrike=stormStrike(data,t);
  if(p.scene==='thunderLetters')s.thunderEvents=thunderEventsAt(data,t);
  if(p.scene==='neonDance')s.neonDanceMusic=neonDanceMusicAt(data,t);
  return s;
@@ -140,7 +143,7 @@ function difference(a,b){let sum=0,n=0;for(let i=0;i<a.length;i+=4*11){sum+=Math
 try{
  const base=await child.ready;
  const response=await fetch(base+'/api/presets');assert(response.ok);
- const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,79);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
+ const {presets,errors}=await response.json();assert.equal(errors.length,0);assert.equal(presets.length,80);assert(!presets.some(p=>p.id==='13-skull'||p.scene==='skull'));
  const cover=new Canvas(256,256),g=cover.getContext('2d'),grad=g.createLinearGradient(0,0,256,256);
  grad.addColorStop(0,'#0b4368');grad.addColorStop(1,'#ec9067');g.fillStyle=grad;g.fillRect(0,0,256,256);
  g.fillStyle='#f5d09f';g.beginPath();g.arc(128,96,54,0,Math.PI*2);g.fill();g.fillStyle='#162638';g.fillRect(45,175,166,60);

@@ -64,6 +64,9 @@ translations.set('44 · Грозовые буквы',['44 · Thunder letters','4
 translations.set('43 · Неоновый танец',['43 · Neon dance','43 · Неонды би']);
 translations.set('Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.',['Three jointed ballerinas in old film: mids on the left, bass in the center, highs on the right, stepped poses and monochrome spectrum next to the credits.','Ескі кинотаспаға түскен үш буынды балерина: орта жиіліктер сол жақта, бас ортада, жоғары жиіліктер оң жақта, сатылы қалыптар және жазулар жанындағы монохромды спектр.']);
 const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','23-chrome-dj','24-turbine-corridor','25-night-drive','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit','39-santa-beat','40-digital-floor','41-alien-chamber','42-film-dolls','43-neon-dance','44-thunder-letters','45-beam-title','46-violet-tree']);
+stockNames.add('82-storm-wave');
+translations.set('82 · Штормовая волна',['82 · Storm Wave','82 · Дауылды толқын']);
+translations.set('Грозовой фронт, ветер, волны и молнии на ударах баса.',['Storm front, wind, waves and lightning on bass hits.','Дауылды аспан, жел, толқындар және бас ырғағымен жарқылдайтын найзағай.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1334,7 +1337,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',[]],['abstract','Абстракция и частицы',[]]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['stormWave']],['abstract','Абстракция и частицы',[]]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1431,6 +1434,7 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["82-storm-wave",{scene:"stormWave",assets:new Set(["squall.webp","thunder-cloud.webp"])}],
  ...NEW_SCENES.map(e=>[e.id,{scene:e.scene,assets:new Set([e.id+'-poster.webp'])}]),
  ["02-sunset", {scene:"sunset",assets:new Set(["sunset-water.jpg"])}],
  ["03-walk", {scene:"walk",assets:new Set([...["walk-hero.webp","walk-collared-male.webp","walk-bob-girl.webp","walk-sweater-male.webp","walk-bag-girl.webp","walk-ponytail-girl.webp"],...WALK_SIXTH_ASSETS,...WALK_MEN_ASSETS])}],

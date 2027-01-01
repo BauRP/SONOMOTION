@@ -86,6 +86,7 @@ rows=[
  ('79-retro-mountains','79 · Закат над горами','retroMountains',[],[],{},'Ретро-закат над горами, солнце, вода и отражение спектра.','Screenshot_336 (owner reference, original generated art)'),
  ('80-dashboard-pulse','80 · Пульс приборной панели','dashboardPulse',[],[],{},'Спектр в форме шкалы спидометра, руль, без кнопки play.','Screenshot_347 (owner reference, original generated art)'),
  ('81-vinyl-spectrum','81 · Виниловый спектр','vinylSpectrum',[],[],{},'Вращающийся винил с дугой спектра и оригинальным логотипом.','Screenshot_358 (owner reference, original generated art)'),
+ ('82-storm-wave','82 · Штормовая волна','stormWave',[field('artist','Исполнитель','STORM'),field('track','Название песни','WAVE')],[],{},'Грозовой фронт, ветер, волны и молнии на ударах баса.','Owner photo 1, original storm plate and procedural sea'),
 ]
 
 COLLECTION_ASSETS = {
@@ -171,6 +172,9 @@ def build_presets(destination):
         if scene in COLLECTION_ASSETS:
             manifest['assets'] = COLLECTION_ASSETS[scene]
             manifest['status'] = 'original generated independent artwork layers, deterministic audio-reactive motion and offline catalog poster'
+        elif scene == 'stormWave':
+            manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
+            manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'
         elif scene == 'backstage':
             manifest['assets'] = ['backstage-generated.jpg']
             manifest['status'] = 'original generated background with procedural animation'

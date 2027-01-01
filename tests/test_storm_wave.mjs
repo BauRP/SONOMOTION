@@ -38,7 +38,7 @@ import {execFileSync} from 'node:child_process';
 import {emptySignal,render} from '../web/engine.js';
 const unpack=name=>execFileSync(process.env.PYTHON||'python',['-c',
  "import zipfile,sys;from pathlib import Path;from server import read_preset;"+
- "p=Path('experimental/82-storm-wave.mvpreset');read_preset(p,check_resources=True);"+
+ "p=Path('Визуализации/82-storm-wave.mvpreset');read_preset(p,check_resources=True);"+
  "sys.stdout.buffer.write(zipfile.ZipFile(p).read(sys.argv[1]))",name]);
 const preset=JSON.parse(unpack('manifest.json'));
 const resources={};
