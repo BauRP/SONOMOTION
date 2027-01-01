@@ -51,33 +51,63 @@ class Ronin:
               (1.791,0,0,.342,.342),(1.767,0,0,.366,.366),(1.759,0,0,.31,.31)],36)
         band(INK,'Head',0,1.767,0,.374,.374,.014,80)
         band('645654','Head',0,1.802,0,.327,.327,.009,80)
+        for i in range(4):
+            r=.112+i*.057
+            band('584b43','Head',0,1.947-r*.484,0,r,r,.004,64)
+        # Chin cords, half mask and recessed eyes under the brim.
+        for s,p in [(-1,'R'),(1,'L')]:
+            loft('282328','Head',[(1.766,s*.156,0,.006,.006),
+                 (1.644,s*.091,.074,.005,.005),(1.565,s*.038,.146,.004,.004)],8)
+            band('211e21','Head',s*.044,1.702,.127,.036,.009,.009)
+        loft('594842','Head',[(1.732,0,.122,.006,.007),(1.674,0,.151,.017,.024),
+             (1.656,0,.148,.018,.015)],12)
         for s,p in [(-1,'R'),(1,'L')]:
             for i in range(7):
                 x=s*(.084+.014*sin(i))
-                loft(INK,'Head',[(1.77,x,.045-.025*i,.023,.027),
-                   (1.61,x,.013-.028*i,.018,.02),(1.498+.031*cos(i),x,-.14-.021*i,.004,.004)],8)
-            arm=[p+'Arm',(p+'Forearm',1.165,.057),(p+'Hand',.91,.028)]
+                key=f'{p}Strand{i}'
+                bone(key,'Head',x,1.697,.045-.025*i)
+                bone(key+'End',key,x,1.591,-.046-.026*i)
+                loft(INK if i%3 else '2c262a',['Head',(key,1.69,.05),(key+'End',1.59,.048)],
+                     [(1.77,x,.045-.025*i,.021,.026),
+                      (1.65,x,.032-.026*i,.018,.02),
+                      (1.588,x,-.048-.026*i,.015,.017),
+                      (1.548+.021*cos(i),x,-.122-.031*i,.009,.011),
+                      (1.503+.044*cos(i),x,-.21-.038*i,.001,.001)],8)
+            # Follow the clavicle into a rounded shoulder cap.
+            arm=[p+'Clavicle',(p+'Arm',1.506,.073),(p+'Forearm',1.165,.076),(p+'Hand',.91,.028)]
             folds(CLOTH,arm,[(y,s*x,z,r,r*1.16) for y,x,z,r in [
-                (1.567,.193,0,.027),(1.529,.201,0,.082),(1.466,.22,0,.106),
-                (1.34,.236,0,.093),(1.19,.256,-.02,.088),(1.151,.26,-.019,.083),
+                (1.561,.185,0,.033),(1.547,.197,0,.066),(1.519,.209,0,.091),(1.466,.22,0,.106),
+                (1.34,.236,0,.093),(1.235,.251,-.016,.09),(1.2,.256,-.02,.093),(1.17,.26,-.021,.092),(1.142,.261,-.019,.089),
                 (1.096,.265,-.016,.091),(.99,.269,0,.067),(.939,.272,.009,.048)]],12)
+            for y,r in [(1.301,.106),(1.275,.103),(1.047,.095),(1.03,.092)]:
+                band('252328',arm,s*(.244 if y>1.2 else .267),y,-.011,r,r*1.13,.012,24)
             for y in [.933,.969,1.008]:
                 band(INK,arm,s*.272,y,.009,.069,.081,.021,24)
             hand=p+'Hand'
-            band('504543',hand,s*.273,.868,.019,.041,.059,.09)
+            loft('504543',hand,[(y,s*.273,z,r,d) for y,z,r,d in [
+                (.932,.009,.031,.036),(.902,.01,.034,.041),(.867,.013,.03,.053),
+                (.839,.014,.024,.05),(.817,.013,.017,.04),(.81,.013,.006,.026)]])
+            band('201f24',hand,s*.273,.903,.011,.039,.048,.032)
+            band('705643',hand,s*.273,.89,.011,.04,.048,.006)
             for j in range(5):
                 for k,ratio in enumerate([.45,.32,.23]):
                     n=f'{p}Digit{j}_{k}'
                     x,y,z=origins[n]
                     h=[.077,.085,.079,.065,.068][j]*ratio
-                    band('75615a',n,x,y-h/2,z,.01,.01,h+.006,8)
+                    r=(.0108 if j==4 else .0096)*(1-.066*k)
+                    loft('806758',n,[(y+h*f,x,z,r*u,r*u) for f,u in
+                         [(.1,.64),(0,1),(-.74,.91),(-.96,.86),(-1.07,.53)]],10)
             leg=[p+'Thigh',(p+'Shin',.51,.071),(p+'Boot',.093,.04)]
             folds('2d2b31',leg,[(y,s*.109,z,r,r*1.25) for y,z,r in [
                 (1.052,0,.122),(.851,0,.14),(.57,.019,.146),(.48,.013,.144),
                 (.327,0,.13),(.294,0,.105),(.22,0,.049),(.069,0,.047)]],14)
             for y in [.155,.192,.229]:
                 band(INK,leg,s*.11,y,0,.061,.068,.018)
-            band(INK,p+'Boot',s*.111,.055,.055,.065,.138,.094,28)
+            loft(INK,p+'Boot',[(y,s*.111,z,r,d) for y,z,r,d in [
+                (.129,.005,.049,.053),(.101,.014,.052,.064),(.077,.038,.059,.096),
+                (.059,.061,.066,.128),(.041,.062,.066,.133),(.016,.055,.065,.137)]],28)
+            for y,z,d in [(.085,.031,.09),(.065,.046,.117)]:
+                band('433c39',p+'Boot',s*.111,y,z,.061,d,.008,24)
             band('494341',p+'Boot',s*.111,.01,.055,.069,.144,.02,28)
         bone('Scabbard','Pelvis',-.254,.99,.42)
         for h,r,length,col in [(.49,.022,.98,'282229'),(.982,.068,.016,BRASS),
@@ -94,22 +124,28 @@ class Ronin:
                 n=f'Fabric{j}_{k}'
                 bone(n,'Chest' if not k else f'Fabric{j}_{k-1}',*(start+k*step))
             xyz,norm,joints,weights,idx=surfaces[['29272d','3a383c','474448','1b1b20'][j%4]]
-            for i in range(25):
-                f=i/24
-                a=min(7,i//3)
-                mix=i/3-a
-                for edge in range(3):
-                    v=start+i/3*step
-                    v[0]+=f*(.11*sin(j*2.9)+.047*sin(8*f+j)+.028*(edge-1))
-                    v[1]+=f*.054*sin(7*f+j)+(edge-1)*(.032 if scarf else .114)*(.84+.16*cos(19*f+j))
-                    v[2]+=.08*f*f*sin(4*j+edge)
+            # Vary the hem length across the width so the ends separate in wind.
+            cols=11
+            for i in range(41):
+                for edge in range(cols):
+                    across=edge/(cols-1)
+                    v=2*across-1
+                    fray=.064+.04*sin(j*5+edge*2.4)+.021*cos(7*edge+j)
+                    f=i/40*(1-fray*(i/40)**4)
+                    a=min(7,int(f*8))
+                    mix=f*8-a
+                    pos=start+8*f*step
+                    fold=sin(8*across+5*f+j)
+                    pos[0]+=f*(.11*sin(j*2.9)+.047*sin(8*f+j)+.033*v+.018*fold)
+                    pos[1]+=f*.054*sin(7*f+j)+v*(.033 if scarf else .117)*(.84+.16*cos(19*f+j))
+                    pos[2]+=.04*f*f*sin(4*j+v)
                     u=len(xyz)
-                    xyz.append(v)
-                    norm.append([-1,.32*(edge-1),.12])
+                    xyz.append(pos)
+                    norm.append(unit(np.array([-1,.48*cos(8*across+5*f+j),.18*fold])))
                     joints.append([rig.bones[f'Fabric{j}_{a}'],rig.bones[f'Fabric{j}_{a+1}'],0,0])
                     weights.append([1-mix,mix,0,0])
                     if i and edge:
-                        idx.extend([u-4,u-3,u,u-4,u,u-1])
+                        idx.extend([u-cols-1,u-cols,u,u-cols-1,u,u-1])
 
     def pose(self,beat):
         t=beat*pi/8
@@ -121,20 +157,31 @@ class Ronin:
                 f=3*t-.65*k+.6*j
                 rot[f'Fabric{j}_{k}']=angles(.102*sin(f)+.043*cos(2*f+j),.029*cos(f),.034*sin(f+j))
         for s,p in [(-1,'R'),(1,'L')]:
+            rot[p+'Clavicle']=angles(0,s*.028*sin(t),s*.031*sin(2*t-.28))
+            for i in range(7):
+                phase=3*t+i*.53+s*.56
+                rot[f'{p}Strand{i}']=angles(.087*sin(phase),.042*cos(phase))
+                rot[f'{p}Strand{i}End']=angles(.144*sin(phase-.69),.07*cos(phase-.49))
             rot[p+'Thigh']=angles(.19*s)
             rot[p+'Boot']=angles(-.19*s)
             for j in range(5):
                 for k in range(3):
-                    rot[f'{p}Digit{j}_{k}']=angles(.47 if j==4 else 0,0,-s*(.91 if s<0 else .43))
+                    if s<0:
+                        curl=(.61,1.18,.94)[k] if j<4 else (.63,.54,.48)[k]
+                    else:
+                        curl=(.31,.54,.35)[k]+.1*sin(2*t-.32*j-.16*k)
+                    rot[f'{p}Digit{j}_{k}']=angles(.47 if j==4 else 0,0,-s*curl)
         rot['LArm']=angles(-.14,0,.17)
         rot['LForearm']=angles(-.73+.063*sin(2*t),0,-.26)
         rot['LHand']=angles(0,.54,0)
         # Lock grip to the grounded scabbard using a two-link arm, pole out.
         upper=rot['Spine']*rot['Chest']
-        shoulder=origins['Spine']+rot['Spine'].apply(origins['Chest']-origins['Spine'])+upper.apply(origins['RArm']-origins['Chest'])
+        pivot=origins['RClavicle']
+        shoulder=origins['Spine']+rot['Spine'].apply(origins['Chest']-origins['Spine'])
+        shoulder+=upper.apply(pivot-origins['Chest']+rot['RClavicle'].apply(origins['RArm']-pivot))
         v=origins['RForearm']-origins['RArm']
         w=origins['RHand']-origins['RForearm']
-        wrist=np.array([-.257,1.123,.35])
+        wrist=np.array([-.287,1.126,.328])
         axis=unit(wrist-shoulder)
         d=np.linalg.norm(wrist-shoulder)
         pole=np.array([-.66,-.65,-.57])
@@ -142,9 +189,9 @@ class Ronin:
         elbow=axis*h+unit(pole-axis*np.dot(axis,pole))*sqrt(np.dot(v,v)-h*h)
         arm=swing(v,elbow)
         fore=swing(arm.apply(w),axis*d-elbow)*arm
-        rot['RArm']=upper.inv()*arm
+        rot['RArm']=(upper*rot['RClavicle']).inv()*arm
         rot['RForearm']=arm.inv()*fore
-        rot['RHand']=fore.inv()*angles(-1.06,.05,0)
+        rot['RHand']=fore.inv()*angles(-1.53,.025,0)
 
         return [0,.955-DROP,0],{n:r.as_quat() for n,r in rot.items()}
 
