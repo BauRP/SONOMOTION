@@ -63,18 +63,43 @@ class Portrait(Performer):
         bone('Head','Neck',0,.562)
         bone('Ear','Head',*self.pos(825,358,267) if violet else self.pos(1138,402,205))
         bone('Eye','Head',*self.pos(558,293,172) if violet else self.pos(1290,246,201))
-        self.surface('Head',VIOLET if violet else SILK)
+        if violet:
+            self.surface('Head',VIOLET)
+        else:
+            # Preserve the lips and nose profile while smoothing the jaw.
+            from scipy.interpolate import PchipInterpolator
+            def refine(rows):
+                yy=np.array([r[0] for r in rows])
+                curve=PchipInterpolator(yy,np.array(rows)[:,1:])
+                return [(y,*curve(y)) for y in np.unique(np.r_[yy,(yy[1:]+yy[:-1])/2])]
+            self.surface('Head',refine(SILK))
+            for side,key in [(-1,'Near'),(1,'Far')]:
+                bone(key+'Clavicle','Chest',*self.pos(1170,735,side*72))
+            bone('Drape','Chest',*self.pos(1290,757,104))
         self.surface(['Head',('Neck',.51,.07),('Chest',.349,.08)],[
           (398,632,846,100),(486,596,845,135),(544,617,855,128),
           (596,647,857,130),(661,656,879,133),(711,651,877,125)] if violet else [
           (378,1045,1325,104),(446,1031,1370,135),(506,1053,1367,140),
           (612,1061,1345,133),(703,1071,1336,134),(770,1060,1347,139)])
+        torso=len(surfaces['@'+self.source][0])
         self.surface(['Chest',('Pelvis',.12,.12)],[
           (559,728,850,67),(582,657,875,141),(607,609,901,178),
           (650,628,1023,208),(704,511,1120,250),(760,502,1101,301),
           (835,495,1140,352),(905,464,1100,378),(1052,460,1063,380)] if violet else [
           (654,1097,1283,109),(686,1055,1358,161),(735,975,1374,181),
           (783,884,1370,228),(842,789,1460,293),(905,747,1496,359),(1072,752,1464,371)])
+        if not violet:
+            xyz,_,indices,weights,_=surfaces['@'+self.source]
+            for i in range(torso,len(xyz)):
+                x,y,z=xyz[i]
+                side='Near' if z<0 else 'Far'
+                # Blend the shoulders into the stationary lower edge of the fabric.
+                lift=min(1,abs(z)/.23)*max(0,1-abs(y-.20)/.19)
+                fold=max(0,1-abs(y-.258)/.16)*min(1,max(0,(x+.12)/.25))
+                w=.68*lift
+                f=.66*fold*(1-w)
+                indices[i][2:]=[bones[side+'Clavicle'],bones['Drape']]
+                weights[i]=[v*(1-w-f) for v in weights[i][:2]]+[w,f]
         for j in range(16):
             self.lock(j)
 
@@ -86,28 +111,39 @@ class Portrait(Performer):
             x=(817 if v else 1112)+sign*f*(409+85*sin(j*2.4) if v else 545+102*sin(j*2.4))
             y=(117+20*j if v else 140+18*j)+f*(58+9*j if v else 155+21*j)
             y+=f*(43*sin(7*f+j*.89)+21*cos(f*12+j))
+            if not v:
+                # Fill the nape with shorter underlayers and feather the ends.
+                x+=f*(32+33*sin(j*1.87))
+                y+=f*(18*sin(10*f+j*.81)+29*cos(j*.82))
             z=f*(144*cos(j*2.1)+52*sin(f*6+j))
+            if not v:
+                # Guide the near locks out over the temple rather than through it.
+                z+=184*sin(pi*f)**2*(.5+.5*cos(j*1.92))
+                y+=38*sin(pi*f)*sin(1.36*j)
             return self.pos(x,y,z)
         for k in range(7):
             bone(f'Lock{j}_{k}','Head' if k==0 else f'Lock{j}_{k-1}',*path(k/6))
         key='@'+self.source
         xyz,norm,idx,w,tri=surfaces[key]
         uv=self.uv[key]
-        for i in range(19):
-            f=i/18
+        steps=18 if v else 36
+        for i in range(steps+1):
+            f=i/steps
             tangent=path(f+.001)-path(f-.001)
             tangent/=np.linalg.norm(tangent)
             a=np.cross(tangent,[0,0,1])
             a/=np.linalg.norm(a)
             b=np.cross(tangent,a)
             radius=(.042+.014*cos(j))*(1-f**1.55)+.0006
-            k=min(i//3,5)
-            t=i/3-k
+            if not v:
+                radius=(.042+.009*cos(j*1.74))*(1-f**1.63)+.00035
+            k=min(int(f*6),5)
+            t=f*6-k
             base=len(xyz)
             for m in range(8):
                 theta=m*pi/4
                 n=a*cos(theta)+b*sin(theta)
-                xyz.append(path(f)+radius*n)
+                xyz.append(path(f)+radius*(n if v else a*cos(theta)+.73*b*sin(theta)))
                 norm.append(n)
                 # Reuse different streaks from the source hair, following each
                 # curve from its buried root to its tapered tip.
@@ -117,6 +153,12 @@ class Portrait(Performer):
                 else:
                     tx=1081-259*f
                     ty=201+160*f+46*sin(j*2.7)+48*cos(theta)
+                    ty+=24*sin(j+f*8)
+                    blend=max(0,min(1,(f-.23)/.4))
+                    blend=blend*blend*(3-2*blend)
+                    x,y,_=xyz[-1]
+                    tx=(1-blend)*(1024*x+self.cx)+blend*tx
+                    ty=(1-blend)*1024*(1-y)+blend*ty
                 uv.append([tx/1536,ty/1024])
                 idx.append([bones[f'Lock{j}_{k}'],bones[f'Lock{j}_{k+1}'],0,0])
                 w.append([1-t,t,0,0])
@@ -124,10 +166,34 @@ class Portrait(Performer):
                     u=base+m
                     q=base+(m+1)%8
                     tri.extend([u-8,q-8,u,q-8,q,u])
-            if i in (0,18):
+            if i in (0,steps):
                 for m in range(1,7):
                     cap=[base,base+m,base+m+1]
                     tri.extend(cap if i else cap[::-1])
+
+        if not v:
+            # Fine flyaways are attached to the same two adjacent guide bones.
+            for strand in (-1,1):
+                for i in range(25):
+                    f=i/24
+                    center=path(f)
+                    center[1]+=strand*(.013+.018*sin(f*8+j+strand))*(.65+.35*f)
+                    center[2]+=.019*sin(j+strand+f*3)
+                    k=min(int(f*6),5)
+                    t=f*6-k
+                    base=len(xyz)
+                    for m in range(4):
+                        theta=m*pi/2
+                        n=np.array([0,cos(theta),sin(theta)])
+                        xyz.append(center+n*(.0023*(1-f)+.00032))
+                        norm.append(n)
+                        uv.append([(1070-240*f)/1536,(176+141*f+32*sin(j))/1024])
+                        idx.append([bones[f'Lock{j}_{k}'],bones[f'Lock{j}_{k+1}'],0,0])
+                        w.append([1-t,t,0,0])
+                        if i:
+                            u=base+m
+                            q=base+(m+1)%4
+                            tri.extend([u-4,q-4,u,q-4,q,u])
 
     def pose(self,beat):
         a=beat*pi/8
@@ -135,10 +201,22 @@ class Portrait(Performer):
         rot={'Chest':angles(.008*cos(2*a),.025*sin(a),.013*sin(2*a)),
              'Neck':angles(0,.029*sin(a-.28),.021*cos(2*a-.2)),
              'Head':angles(.017*sin(3*a),.075*sin(a-.56),s*.052*cos(2*a-.53))}
+        if not self.violet:
+            breath=.034*sin(2*a-.24)+.007*sin(4*a)
+            rot['NearClavicle']=angles(breath,0,-.012*cos(2*a))
+            rot['FarClavicle']=angles(-breath,0,-.014*cos(2*a-.19))
+            rot['Drape']=angles(.018*sin(2*a-.5),.028*sin(3*a),.022*sin(2*a-.6))
         for j in range(16):
             for k in range(7):
                 phase=a*3-k*.69+j*.32
-                rot[f'Lock{j}_{k}']=angles(.022*cos(phase),.036*sin(phase),s*(.057*sin(phase)+.019*cos(phase*2)))
+                q=angles(.022*cos(phase),.036*sin(phase),s*(.057*sin(phase)+.019*cos(phase*2)))
+                if not self.violet:
+                    # Little movement at the scalp, delayed response at the tips.
+                    delay=.54*k+.11*j
+                    wind=(.29+.16*k)*(.77+.23*cos(a-j*.08))
+                    q=angles(.016*sin(phase),.032*wind*cos(3*a-delay),
+                             wind*(.071*sin(3*a-delay)+.027*sin(5*a-1.36*delay)))
+                rot[f'Lock{j}_{k}']=q
         return [0,0,0],{n:r.as_quat() for n,r in rot.items()}
 
     def anchors(self,poses):

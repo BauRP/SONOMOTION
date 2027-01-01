@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import {render,signalAt} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
+const valley=process.argv.includes('--valley');
 const woods=process.argv.includes('--woods');
 const home=mkdtempSync(join(tmpdir(),'sono-storm-'));
 const server=startTestServer(home);
@@ -16,8 +17,8 @@ try {
  const base=await server.ready;
  const info=await (await fetch(base+'/api/info')).json();
  const catalog=await (await fetch(base+'/api/presets')).json();
- const p=catalog.presets.find(p=>p.id===(woods?'83-echo-woods':'82-storm-wave'));
- assert.equal(p.scene,woods?'echoWoods':'stormWave');
+ const p=catalog.presets.find(p=>p.id===(valley?'84-misty-valley':woods?'83-echo-woods':'82-storm-wave'));
+ assert.equal(p.scene,valley?'mistyValley':woods?'echoWoods':'stormWave');
  const images={};
  for(const name of p.assets){
   const response=await fetch(base+'/asset/'+p.id+'/'+name+'?rev='+p._revision);
@@ -50,11 +51,11 @@ try {
   const batch=[];
   for(let i=start;i<start+6;i++){
    const t=i/30,s=signalAt(analysis,t);
-   if(woods)maxBand=Math.max(maxBand,...s.bands);
+   if(woods||valley)maxBand=Math.max(maxBand,...s.bands);
    else s.stormStrike=strike(analysis,t);
    if(s.stormStrike)strikes.add(s.stormStrike.id);
    const c=new Canvas(1280,720);
-   render(c.getContext('2d'),p,woods?{title:'ECHO WOODS'}:{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
+   render(c.getContext('2d'),p,woods||valley?{title:valley?'MISTY VALLEY':'ECHO WOODS'}:{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
    batch.push(c.toBufferSync('jpg',{quality:.96}));
   }
   await post('/api/export/frames?id='+job.id+'&start='+start+'&count=6',Buffer.concat(batch));
@@ -65,9 +66,9 @@ try {
  const streams=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-of','json',video])).streams;
  assert(streams.some(s=>s.codec_name==='aac'));
  assert(streams.some(s=>s.codec_name==='h264'&&+s.nb_frames===frames&&s.width===1280&&s.height===720));
- if(woods){
+ if(woods||valley){
   assert(maxBand>0);
-  console.log('Echo Woods export PASS',frames);
+  console.log(p.scene,'export PASS',frames);
  }else{
  console.log('Storm strikes',Array.from(strikes),'MP4 frames',frames);
  assert.equal(strikes.size,pulses.length);

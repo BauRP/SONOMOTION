@@ -88,6 +88,7 @@ rows=[
  ('81-vinyl-spectrum','81 · Виниловый спектр','vinylSpectrum',[],[],{},'Вращающийся винил с дугой спектра и оригинальным логотипом.','Screenshot_358 (owner reference, original generated art)'),
  ('82-storm-wave','82 · Штормовая волна','stormWave',[field('artist','Исполнитель','STORM'),field('track','Название песни','WAVE')],[],{},'Грозовой фронт, ветер, волны и молнии на ударах баса.','Owner photo 1, original storm plate and procedural sea'),
  ('83-echo-woods','83 · Эхо леса','echoWoods',[field('title','Заголовок','ECHO WOODS')],[],{},'Гранёные горы, хвойный лес и золотисто-голубой спектр по изгибу долины.','Owner photo 2, original procedural landscape'),
+ ('84-misty-valley','84 · Туманная долина','mistyValley',[field('title','Заголовок','MISTY VALLEY')],[],{},'Туман над хвойным лесом, мягкий ветер и светлый спектр в долине.','Owner photo 3, original forest plate and independent foreground pines'),
 ]
 
 COLLECTION_ASSETS = {
@@ -175,6 +176,9 @@ def build_presets(destination):
             manifest['status'] = 'original generated independent artwork layers, deterministic audio-reactive motion and offline catalog poster'
         elif scene == 'echoWoods':
             manifest['status'] = 'Layered fir valley with a terrain-following frequency spectrum'
+        elif scene == 'mistyValley':
+            manifest['assets'] = ['valley.webp', 'valley-firs.webp']
+            manifest['status'] = 'Layered fog, six independent firs and valley spectrum'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'
