@@ -126,7 +126,7 @@ def main():
 
     def fetch(item):
         cid, root = item
-        url = f'{BASE}/data/{int(cid[:2]):03d}/{cid}.bvh'
+        url = f'{BASE}/data/{int(cid.split("_")[0]):03d}/{cid}.bvh'
         dest = root / 'CMU' / f'{cid}.bvh'
         err = ''
         for _ in range(4):
