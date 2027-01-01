@@ -89,6 +89,18 @@ translations.set('Светящиеся грибы, спектр вдоль тр�
 stockNames.add('89-neon-canyon');
 translations.set('89 · Неоновый каньон',['89 · Neon Canyon','89 · Неонды шатқал']);
 translations.set('Бирюзовый и розовый спектр на склонах ночного каньона.',['Turquoise and rose spectrum along the canyon slopes.','Түнгі шатқалдың беткейлеріндегі көгілдір және қызғылт спектр.']);
+stockNames.add('90-aurora-beats');
+translations.set('90 · Северное сияние',['90 · Aurora Beats','90 · Солтүстік шұғыласы']);
+translations.set('Двенадцать переливов сияния и отражение спектра на льду.',['Twelve auroral forms and a spectrum reflected on ice.','Шұғыланың он екі түрі мен мұздағы спектр шағылысы.']);
+stockNames.add('91-jungle-glow');
+translations.set('91 · Сияние джунглей',['91 · Jungle Glow','91 · Джунгли шуағы']);
+translations.set('Листья на ветру, водопад и спектр вдоль ручья.',['Leaves in the breeze, a waterfall and a spectrum along the stream.','Желмен тербелген жапырақтар, сарқырама және бұлақ бойындағы спектр.']);
+stockNames.add('92-neon-cove');
+translations.set('92 · Неоновая заводь',['92 · Neon Cove','92 · Неонды шығанақ']);
+translations.set('Световой спектр и его отражение на воде.',['A luminous spectrum reflected on the water.','Жарық спектрі және оның судағы шағылысы.']);
+stockNames.add('93-bamboo-zen');
+translations.set('93 · Бамбуковая тропа',['93 · Bamboo Zen','93 · Бамбук соқпағы']);
+translations.set('Бамбук на ветру, солнечные лучи и золотой спектр.',['Swaying bamboo, sunlight and a golden spectrum.','Желмен тербелген бамбук, күн сәулесі және алтын спектр.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1359,7 +1371,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['terraGold']]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['terraGold']]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1456,6 +1468,10 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["93-bamboo-zen",{scene:"bambooZen",assets:new Set(['grove-path.webp'])}],
+ ["92-neon-cove",{scene:"neonCove",assets:new Set(['inlet.webp'])}],
+ ["91-jungle-glow",{scene:"jungleGlow",assets:new Set(['jungle.webp'])}],
+ ["90-aurora-beats",{scene:"auroraBeats",assets:new Set(['arctic.webp'])}],
  ["89-neon-canyon",{scene:"neonCanyon",assets:new Set(['canyon.webp'])}],
  ["88-neon-woods",{scene:"neonWoods",assets:new Set(['grove.webp'])}],
  ["87-terra-gold",{scene:"terraGold",assets:new Set([])}],
