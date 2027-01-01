@@ -11,7 +11,7 @@ export function meadowBars(bands){
   return {x,y:slope(x),height:.003+.192*Math.min(1,Math.max(0,bands[i]||0))};
  });
 }
-export function spectrum(c,w,h,bars,palette){
+export function spectrum(c,w,h,bars,palette,extend=true){
  c.save();c.lineCap='round';c.lineJoin='round';
  const g=c.createLinearGradient(0,0,w,0);
  palette.forEach(([f,color])=>g.addColorStop(f,color));
@@ -20,9 +20,9 @@ export function spectrum(c,w,h,bars,palette){
  for(const line of [true,false]){
   c.beginPath();
   if(line){
-   c.moveTo(0,bars[0].y*h);
+   c.moveTo(extend?0:w*bars[0].x,bars[0].y*h);
    for(const b of bars)c.lineTo(b.x*w,b.y*h);
-   c.lineTo(w,bars.at(-1).y*h);
+   if(extend)c.lineTo(w,bars.at(-1).y*h);
   }else for(const b of bars){
    c.moveTo(w*b.x,h*b.y);c.lineTo(w*b.x,h*(b.y-b.height));
   }

@@ -156,6 +156,27 @@ translations.set('Два бумажных оленя и спектр на сне
 stockNames.add('111-rainbow-pasture');
 translations.set('111 · Радужная долина',['111 · Rainbow Valley','111 · Кемпірқосақ аңғары']);
 translations.set('Овцы на лугу и радужный спектр вдоль долины.',['Sheep in a meadow and a rainbow spectrum across the valley.','Жайылымдағы қойлар мен аңғар бойындағы түрлі түсті спектр.']);
+stockNames.add('112-vector-canyon');
+translations.set('112 · Векторный каньон',['112 · Vector Canyon','112 · Векторлық шатқал']);
+translations.set('Тёплый спектр на склонах каньона.',['Warm spectrum on canyon slopes.','Шатқал беткейлеріндегі жылы спектр.']);
+stockNames.add('113-firefly-grove');
+translations.set('113 · Роща светлячков',['113 · Firefly Grove','113 · Жарқырауық қоңыздар тоғайы']);
+translations.set('Светлячки и золотой спектр вдоль лесной тропы.',['Fireflies and a golden spectrum on the woodland trail.','Орман жолындағы жарқырауық қоңыздар мен алтын спектр.']);
+stockNames.add('114-neon-oasis');
+translations.set('114 · Неоновый оазис',['114 · Neon Oasis','114 · Неонды шұрат']);
+translations.set('Сияющая вода и неоновые пальмы.',['Glowing water and neon palms.','Жарқыраған су мен неонды пальмалар.']);
+stockNames.add('115-paper-autumn');
+translations.set('115 · Бумажная осень',['115 · Paper Autumn','115 · Қағаз күз']);
+translations.set('Листопад и олень на бумажных холмах.',['Falling leaves and a deer among paper hills.','Қағаз төбелердегі бұғы мен жапырақтар.']);
+stockNames.add('116-terra-sound');
+translations.set('116 · Волны рельефа',['116 · Terra Sound','116 · Жер бедерінің толқындары']);
+translations.set('Музыкальные волны на светящихся хребтах.',['Music waves on luminous ridges.','Жарқыраған жоталардағы музыка толқындары.']);
+stockNames.add('117-poly-peak');
+translations.set('117 · Многогранный пик',['117 · Poly Peak','117 · Көпқырлы шың']);
+translations.set('Гранёные горы и зеркальное озеро.',['Faceted mountains and a mirror lake.','Көпқырлы таулар мен айнадай көл.']);
+stockNames.add('118-storm-beacon');
+translations.set('118 · Штормовой маяк',['118 · Storm Beacon','118 · Дауылдағы маяк']);
+translations.set('Вращающийся луч и прибой у скал.',['Rotating beam and breaking surf.','Айналмалы сәуле мен жартастағы толқындар.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1428,7 +1449,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['rainbowPasture','paperWinter','starlitFir','midnightCastle','iceFireworks','luminousStag','snowHamlet','prismBauble','spectrumFir','gingerCottage','winterWoofer','frostPines','snowGlobe','neonNoel','hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['neonSummit','terraGold']]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['stormBeacon','polyPeak','paperAutumn','neonOasis','fireflyGrove','vectorCanyon','rainbowPasture','paperWinter','starlitFir','midnightCastle','iceFireworks','luminousStag','snowHamlet','prismBauble','spectrumFir','gingerCottage','winterWoofer','frostPines','snowGlobe','neonNoel','hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['terraSound','neonSummit','terraGold']]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1525,6 +1546,13 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["118-storm-beacon",{scene:"stormBeacon",assets:new Set(['beacon.webp'])}],
+ ["117-poly-peak",{scene:"polyPeak",assets:new Set(['poly.webp'])}],
+ ["116-terra-sound",{scene:"terraSound",assets:new Set([])}],
+ ["115-paper-autumn",{scene:"paperAutumn",assets:new Set(['autumn.webp'])}],
+ ["114-neon-oasis",{scene:"neonOasis",assets:new Set(['oasis.webp'])}],
+ ["113-firefly-grove",{scene:"fireflyGrove",assets:new Set(['firefly-canopy.webp'])}],
+ ["112-vector-canyon",{scene:"vectorCanyon",assets:new Set(['mesa.webp'])}],
  ["111-rainbow-pasture",{scene:"rainbowPasture",assets:new Set(['pasture.webp'])}],
  ["110-paper-winter",{scene:"paperWinter",assets:new Set(['paper-hills.webp'])}],
  ["109-starlit-fir",{scene:"starlitFir",assets:new Set([])}],
