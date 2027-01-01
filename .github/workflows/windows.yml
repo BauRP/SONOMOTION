@@ -209,6 +209,8 @@ jobs:
           node tests/test_deejay.mjs
           node tests/test_silk.mjs
           node tests/test_performers.mjs
+          node tests/test_figures.mjs
+          node tests/test_storm_wave.mjs
       - name: Audio and preset integration
         run: |
           node tests/test_rhythm.mjs

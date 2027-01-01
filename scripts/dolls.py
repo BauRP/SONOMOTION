@@ -7,7 +7,9 @@ import subprocess
 import sys
 import zipfile
 
+import numpy as np
 import wanderer as rig
+from ensemble import oval
 from silk import Silk, angles
 from performers import Performer
 
@@ -38,10 +40,31 @@ class Figurine(Silk):
                 w=max(0,min(1,(1.05-pt[1])/.25))
                 pt[1]-=w*(.096+.026*order+.014*cos((8+order*2)*a))
                 pt[::2]*=1+w*(.08+.035*order)
-        for s,p in [(-1,'R'),(1,'L')]:
-            rig.band(palette[2],p+'Hand',s*.273,.909,.01,.029,.031,.014,20)
+            # Recompute normals after changing the hem and scallops. The
+            # untouched loft normals would shade every fold like a cone.
+            vertices,normals,_,_,_=rig.surfaces[color]
+            grid=np.asarray(vertices).reshape(-1,112,3)
+            around=np.roll(grid,-1,axis=1)-np.roll(grid,1,axis=1)
+            vectors=np.cross(around,np.gradient(grid,axis=0))
+            vectors/=np.maximum(np.linalg.norm(vectors,axis=2,keepdims=True),1e-9)
+            normals[:]=list(vectors.reshape(-1,3))
         for old,new in zip(['d1b599','f6e3c6','fff0ce','e9c59e','f4dfc6'],palette):
             rig.surfaces[new]=rig.surfaces.pop(old)
+
+        # A different comb silhouette, gems and neckline for each panel.
+        for i in range(-3-order,4+order):
+            a=i*.19
+            height=(.013+.009*order)*(.65+.35*cos(i*pi))+.022*cos(a)
+            oval(palette[2],'Head',.091*sin(a),1.797+.037*cos(a),.02+.072*cos(a),
+                 .009,height,.007,8)
+            oval(palette[0],'Head',.091*sin(a),1.797+.037*cos(a)+height,.02+.072*cos(a),
+                 .007,.009,.007,8)
+        for i in range(-6,7):
+            a=i*.19
+            oval(palette[2],'Chest',.101*sin(a),1.485+.054*(1-cos(a)),.121*cos(a),
+                 .009,.009,.009,8)
+        for s,p in [(-1,'R'),(1,'L')]:
+            rig.band(palette[2],p+'Hand',s*.273,.909,.01,.029,.031,.014,20)
 
     def wrap(self,image,chain,rows,back,n=32):
         if chain=='Head':
@@ -63,6 +86,7 @@ class Figurine(Silk):
         for s,p in [(-1,'R'),(1,'L')]:
             q[p+'Arm']=angles(z=s*1.24+.33*f)
             q[p+'Forearm']=angles(-.2,0,s*.31)
+        self.correctives(q)
         return [0,1.032,0],{n:r.as_quat() for n,r in q.items()}
 
 
