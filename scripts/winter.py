@@ -44,18 +44,18 @@ class Winter(Performer):
             (395,296,0,229,145,401,296,208),(487,296,0,218,159,475,296,207),
             (603,296,0,193,161,564,296,182),(712,296,0,187,150,574,296,168)])
         for s,p in [(-1,'R'),(1,'L')]:
-            bone(p+'Shoulder','Chest',s*.302,.336)
+            bone(p+'Collar','Chest',s*.12,.384)
+            bone(p+'Shoulder',p+'Collar',s*.302,.336)
             bone(p+'Arm',p+'Shoulder',s*.34,.255)
-            self.surface([p+'Shoulder',(p+'Arm',.235,.065)],[
-                (350,296+s*169,1,15,32,360,296+s*158,13),
+            self.surface([p+'Collar',(p+'Shoulder',.374,.039),(p+'Arm',.245,.074)],[
+                (337,296+s*148,0,12,34,353,296+s*147,10),
+                (350,296+s*169,1,32,51,360,296+s*158,13),
                 (370,296+s*189,1,52,75,387,296+s*187,40),
+                (390,296+s*201,1,60,85,406,296+s*192,44),
                 (421,296+s*210,1,64,90,425,296+s*205,48),
                 (503,296+s*223,0,67,99,503,296+s*218,49),
                 (610,296+s*231,-10,66,93,570,296+s*229,52),
                 (712,296+s*237,-19,61,88,576,296+s*229,49)])
-        self.surface('Head',[(128,298,0,90,105,176,284,74),(187,297,0,106,115,190,283,79),
-            (239,295,0,127,130,225,281,87),(287,295,0,139,126,247,282,93),
-            (326,296,0,111,112,256,284,81)])
         self.surface(['Neck',('Chest',.454,.061)],[
             (260,296,0,91,107,278,296,85),(279,296,0,144,134,293,293,115),
             (316,296,0,176,159,317,295,151),(344,296,0,171,151,328,294,144)])
@@ -71,6 +71,36 @@ class Winter(Performer):
             (261,449,99,47,47,259,444,39),(289,449,99,34,34,285,444,26),
             (306,449,99,4,4,300,444,4)])
 
+        # The roots follow the skull. Tips lag behind it and curve out
+        # above the collar instead of being painted flat across the neck.
+        for j in range(13):
+            a=(j-6)*.202
+            x,z=.192*sin(a),.193*cos(a)
+            base='Lock'+str(j)
+            bone(base,'Head',x,.673,z)
+            bone(base+'End',base,x*1.11,.565,z*1.14)
+        # One continuous textured surface. Blend adjacent guides around
+        # each ring and across the length to avoid visible seams.
+        _,_,joints,weights,_=surfaces['@christmas-art']
+        start=len(joints)
+        rows=[(128,298,0,90,105,157,284,74),(178,297,0,106,115,181,283,79),
+              (193,297,0,111,118,192,283,83),(207,297,0,118,125,204,281,89),
+              (221,295,0,121,128,215,281,92),(234,295,0,129,129,225,281,93),
+              (247,295,0,131,133,236,282,95),(263,295,0,136,134,245,282,96),
+              (287,295,0,139,126,254,282,93),(326,296,0,111,112,256,284,81)]
+        self.surface('Head',rows)
+        for i in range(start,len(joints)):
+            row,k=divmod(i-start,40)
+            phi=k*pi/20
+            guide=max(0,min(11.999,6+cos(phi)*6.0))
+            left=int(guide)
+            blend=guide-left
+            y=(590-rows[row][0])/600
+            a,wa=rig.skin(['Head',('Lock'+str(left),.674,.03),('Lock'+str(left)+'End',.563,.041)],y)
+            b,wb=rig.skin(['Head',('Lock'+str(left+1),.674,.03),('Lock'+str(left+1)+'End',.563,.041)],y)
+            joints[i]=a[:2]+b[:2]
+            weights[i]=[w*(1-blend) for w in wa[:2]]+[w*blend for w in wb[:2]]
+
     def pose(self,beat):
         a=beat*pi/8
         rot={'Chest':angles(.026*sin(2*a),.046*sin(a),.028*cos(a)),
@@ -81,8 +111,14 @@ class Winter(Performer):
              'Tassel':angles(.081*cos(3*a-.61),0,.165*sin(3*a-1.54)),
              'Pom':angles(0,.17*sin(3*a),.21*sin(3*a-2.14))}
         for s,p in [(-1,'R'),(1,'L')]:
+            rot[p+'Collar']=angles(.012*cos(2*a),s*.014*sin(a),s*.023*sin(2*a-.4))
             rot[p+'Shoulder']=angles(.042*sin(2*a+s*.33),0,s*.022*sin(2*a))
             rot[p+'Arm']=angles(.04*cos(2*a+s*.23),0,-s*.014*sin(2*a))
+        for j in range(13):
+            phase=.29*cos(j*.77)
+            base='Lock'+str(j)
+            rot[base]=angles(.033*sin(2*a-.87+phase),0,.058*cos(a-.89+phase))
+            rot[base+'End']=angles(.046*sin(2*a-1.35+phase),0,.094*cos(a-1.34+phase)+.027*sin(4*a+j))
         return [0,0,0],{k:v.as_quat() for k,v in rot.items()}
 
 

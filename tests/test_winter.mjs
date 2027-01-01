@@ -25,11 +25,23 @@ for(const [file,name] of [['15-christmas','winter']]){
  scene.traverse(o=>{if(o.isBone&&o.parent.isBone)bones.push([o,o.position.length()]);});
  assert.equal(clip.duration,8);
  const head=scene.getObjectByName('Head');
- let first,travel=0,turn=0;
+ const locks=Array.from({length:13},(_,i)=>scene.getObjectByName('Lock'+i+'End'));
+ assert(locks.every(o=>o?.isBone&&o.parent.parent===head));
+ const collar=scene.getObjectByName('LCollar');
+ assert.equal(scene.getObjectByName('LShoulder').parent,collar);
+ const initialLocks=locks.map(()=>new Vector3());
+ let first,travel=0,turn=0,hairTravel=0;
  for(let i=0;i<=480;i++){
   mixer.setTime(i/60);
   scene.updateMatrixWorld(true);
   for(const [o,d] of bones)assert(Math.abs(o.position.length()-d)<1e-6,o.name);
+  locks.forEach((o,k)=>{
+   const v=head.worldToLocal(o.getWorldPosition(new Vector3()));
+   if(!i)initialLocks[k].copy(v);
+   const displacement=v.distanceTo(initialLocks[k]);
+   hairTravel=Math.max(hairTravel,displacement);
+   if(i===480)assert(displacement<1e-5);
+  });
   const local=head.worldToLocal(world('Pom'));
   if(!i)first=local.clone();
   travel=Math.max(travel,local.distanceTo(first));
@@ -37,6 +49,7 @@ for(const [file,name] of [['15-christmas','winter']]){
   assert(world('Pelvis').length()<1e-6);
   if(i===480)assert(local.distanceTo(first)<1e-5);
  }
+ assert(hairTravel>.008&&hairTravel<.04);
  assert(travel>.035&&turn>.16);
  console.log(name,'481 poses, anchored coat, head and hat PASS');
  function frame(t,yaw){

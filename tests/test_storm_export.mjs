@@ -1,0 +1,71 @@
+import {startTestServer} from './test_server_process.mjs';
+import assert from 'node:assert/strict';
+import {Canvas,loadImage} from 'skia-canvas';
+import {mkdtempSync,rmSync,readFileSync,copyFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {runMedia} from './test_media_process.mjs';
+import vm from 'node:vm';
+import {render,signalAt} from '../web/engine.js';
+import {strike} from '../web/storm_wave.js';
+
+const home=mkdtempSync(join(tmpdir(),'sono-storm-'));
+const server=startTestServer(home);
+try {
+ const base=await server.ready;
+ const info=await (await fetch(base+'/api/info')).json();
+ const catalog=await (await fetch(base+'/api/presets')).json();
+ const p=catalog.presets.find(p=>p.id==='82-storm-wave');
+ assert.equal(p.scene,'stormWave');
+ const images={};
+ for(const name of p.assets){
+  const response=await fetch(base+'/asset/'+p.id+'/'+name+'?rev='+p._revision);
+  assert(response.ok);
+  images[name]=await loadImage(Buffer.from(await response.arrayBuffer()));
+ }
+ const post=async(path,body=Buffer.alloc(0))=>{
+  const r=await fetch(base+path,{method:'POST',headers:{'X-MVS-Token':info.token},body});
+  const result=await r.json();assert(r.ok,JSON.stringify(result));return result;
+ };
+ const sr=24000,duration=process.env.STORM_REVIEW?4:1,n=sr*duration;
+ const pcm=new Float32Array(n),wav=Buffer.alloc(44+n*2);
+ wav.write('RIFF');wav.writeUInt32LE(36+n*2,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
+ wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sr,24);wav.writeUInt32LE(sr*2,28);
+ wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(n*2,40);
+ const pulses=[.32,1.62,2.95].filter(t=>t<duration);
+ for(const t of pulses)for(let i=0;i<sr*.27;i++){
+  const at=Math.round(sr*t)+i;
+  pcm[at]=.82*Math.sin(i*2*Math.PI*69/sr)*Math.exp(-14*i/sr);
+  wav.writeInt16LE(Math.round(32767*pcm[at]),44+2*at);
+ }
+ let analysis;
+ const self={postMessage(r){if(r.error)throw Error(r.error);if(r.done)analysis=r;}};
+ vm.runInNewContext(readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8'),{self,Float32Array,Float64Array,Uint16Array});
+ self.onmessage({data:{samples:pcm,rate:sr,duration}});
+ const strikes=new Set(),frames=duration*30;
+ const job=await post('/api/export/start?w=1280&h=720&fps=30&frames='+frames+'&title=storm',wav);
+ for(let start=0;start<frames;start+=6){
+  const batch=[];
+  for(let i=start;i<start+6;i++){
+   const t=i/30,s=signalAt(analysis,t);
+   s.stormStrike=strike(analysis,t);
+   if(s.stormStrike)strikes.add(s.stormStrike.id);
+   const c=new Canvas(1280,720);
+   render(c.getContext('2d'),p,{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
+   batch.push(c.toBufferSync('jpg',{quality:.96}));
+  }
+  await post('/api/export/frames?id='+job.id+'&start='+start+'&count=6',Buffer.concat(batch));
+ }
+ const result=await post('/api/export/finish?id='+job.id);
+ const video=join(info.output,result.file);
+ if(process.env.STORM_REVIEW)copyFileSync(video,process.env.STORM_REVIEW);
+ const streams=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-of','json',video])).streams;
+ assert(streams.some(s=>s.codec_name==='aac'));
+ assert(streams.some(s=>s.codec_name==='h264'&&+s.nb_frames===frames&&s.width===1280&&s.height===720));
+ console.log('Storm strikes',Array.from(strikes),'MP4 frames',frames);
+ assert.equal(strikes.size,pulses.length);
+ for(const t of pulses)assert([...strikes].some(f=>Math.abs(f/60-t)<.085));
+} finally {
+ await server.stop();
+ rmSync(home,{recursive:true,force:true});
+}

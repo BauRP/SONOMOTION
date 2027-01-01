@@ -256,6 +256,7 @@ jobs:
       - name: Real MP4 and browser workflow
         run: |
           node tests/test_export.mjs
+          node tests/test_storm_export.mjs
           node tests/test_browser.mjs
   windows:
     needs: [checks, render_checks, review_scope, social_art, social_motion, protected_runtime, store_integrity]
