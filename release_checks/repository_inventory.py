@@ -138,6 +138,14 @@ def load_offline_animal_manifest(tracked):
     files=data.get('files') if isinstance(data,dict) else None
     if not isinstance(files,list):
         raise ValueError('Invalid offline animal manifest: missing file list')
+    # Report all missing paths at once, including formats with matching basenames.
+    listed={e['path'] for e in files if isinstance(e,dict) and isinstance(e.get('path'),str)}
+    prefix=OFFLINE_ANIMALS_ROOT.as_posix()+'/'
+    missing=sorted(name for name in tracked if name.startswith(prefix)
+                   and name.lower().endswith(OFFLINE_ANIMALS_SUFFIXES)
+                   and name[len(prefix):] not in listed)
+    if missing:
+        raise ValueError('Invalid offline animal references (not listed in manifest): '+', '.join(missing))
     return files
 def check_offline_animal_binary(b,name,manifest):
     path=pathlib.PurePosixPath(name)
@@ -148,7 +156,7 @@ def check_offline_animal_binary(b,name,manifest):
     if manifest is not None:
         relative=path.relative_to(OFFLINE_ANIMALS_ROOT).as_posix()
         matches=[entry for entry in manifest if isinstance(entry,dict) and entry.get('path')==relative]
-        require(len(matches)==1,'not listed in manifest')
+        require(len(matches)==1,'duplicate manifest entry')
         entry=matches[0]
         require(entry.get('bytes')==len(b),'size mismatch')
         require(entry.get('sha256')==hashlib.sha256(b).hexdigest(),'SHA-256 mismatch')

@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "updated": "2026-12-31",
+ "updated": "2027-01-02",
  "purpose": "Offline authoring reference only: animal skeletons, rigs, animation clips, anatomy and motion references for scenes 26, 30, 31, 35 of references/temp-visuals-37. Not runtime, not installer; no audio files.",
  "sceneMap": {
   "26": "deer (Stag) extra-small idle motion",
@@ -710,6 +710,30 @@
    "sourcePath": "rigify/metarigs/Animals/wolf.py",
    "url": "https://github.com/blender/blender-addons",
    "note": "Rigify canine metarig"
+  },
+  {
+   "path": "quaternius/Sheep.glb",
+   "source": "Quaternius",
+   "license": "CC0-1.0",
+   "kind": "rigged-animated-model-gltf",
+   "bytes": 223324,
+   "sha256": "0b259e1a5dbf4463901667e11529f229193a6f3869cecf30508f8cb5bbe3131f",
+   "ref": "rgJXF570ZK",
+   "sourcePath": "Sheep.glb",
+   "url": "https://poly.pizza/m/rgJXF570ZK",
+   "note": "Source rig for offline generation of web/animal_data.js."
+  },
+  {
+   "path": "quaternius/Stag.glb",
+   "source": "Quaternius",
+   "license": "CC0-1.0",
+   "kind": "rigged-animated-model-gltf",
+   "bytes": 1044172,
+   "sha256": "3c2df7c13a3d37c8660684e46aa1e5a2bf7e91a9b279983921d48bd93d0b67ed",
+   "ref": "tQdzbZ1Cmw",
+   "sourcePath": "Stag.glb",
+   "url": "https://poly.pizza/m/tQdzbZ1Cmw",
+   "note": "Source rig for offline generation of web/animal_data.js."
   }
  ],
  "notDownloaded": [],
