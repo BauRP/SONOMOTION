@@ -30,11 +30,11 @@ for(const [file,name] of [['54-silk-echo','silkprofile'],['56-violet-headphones'
  let error=0,turn=0;
  const head=scene.getObjectByName('Head');
  const first=head.quaternion.clone();
- const upper=name==='silkprofile'?['NearClavicle','FarClavicle','Drape'].map(key=>{
+ const upper=['NearClavicle','FarClavicle','Drape'].map(key=>{
   const b=scene.getObjectByName(key);
   assert(b?.isBone);
   return {b,base:b.quaternion.clone(),delta:0};
- }):[];
+ });
  for(let i=0;i<=480;i++){
   const t=i/60;
   mixer.setTime(t);

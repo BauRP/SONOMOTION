@@ -263,6 +263,8 @@ jobs:
           node tests/test_portraits.mjs
           node tests/test_ronin.mjs
           node tests/test_lava_sound.mjs
+          node tests/test_flora_beat.mjs
+          node tests/test_storm_export.mjs --flora
           node tests/test_storm_export.mjs --lava
           node tests/test_misty_valley.mjs
           node tests/test_storm_export.mjs --valley

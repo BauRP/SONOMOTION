@@ -10,6 +10,7 @@ import {render,signalAt} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
 const variant=[
+ ['--flora','86-flora-beat','floraBeat','FLORA'],
  ['--lava','85-lava-sound','lavaSound','LAVA SOUND'],
  ['--valley','84-misty-valley','mistyValley','MISTY VALLEY'],
  ['--woods','83-echo-woods','echoWoods','ECHO WOODS']
@@ -59,7 +60,7 @@ try {
    else s.stormStrike=strike(analysis,t);
    if(s.stormStrike)strikes.add(s.stormStrike.id);
    const c=new Canvas(1280,720);
-   render(c.getContext('2d'),p,variant?{title}:{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
+   render(c.getContext('2d'),p,scene==='floraBeat'?{artist:title,track:'BEAT'}:variant?{title}:{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
    batch.push(c.toBufferSync('jpg',{quality:.96}));
   }
   await post('/api/export/frames?id='+job.id+'&start='+start+'&count=6',Buffer.concat(batch));

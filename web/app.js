@@ -76,6 +76,9 @@ translations.set('Туман над хвойным лесом, мягкий ве
 stockNames.add('85-lava-sound');
 translations.set('85 · Звук лавы',['85 · Lava Sound','85 · Лава үні']);
 translations.set('Поток лавы, клубы вулканического дыма и огненный спектр.',['Molten lava, volcanic smoke and a fiery spectrum.','Лава ағыны, жанартау түтіні және отты спектр.']);
+stockNames.add('86-flora-beat');
+translations.set('86 · Цветочный ритм',['86 · Flora Beat','86 · Гүл ырғағы']);
+translations.set('Лепестки на ветру и розовый спектр по обе стороны стебля.',['Petals in the breeze and a rose spectrum on both sides of the stem.','Самалмен тербелетін күлтелер мен сабақтың екі жағындағы қызғылт спектр.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1346,7 +1349,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['stormWave','echoWoods','mistyValley','lavaSound']],['abstract','Абстракция и частицы',[]]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',[]]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1443,6 +1446,7 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["86-flora-beat",{scene:"floraBeat",assets:new Set()}],
  ["85-lava-sound",{scene:"lavaSound",assets:new Set(["caldera.webp"])}],
  ["84-misty-valley",{scene:"mistyValley",assets:new Set(["valley.webp","valley-firs.webp"])}],
  ["83-echo-woods",{scene:"echoWoods",assets:new Set()}],

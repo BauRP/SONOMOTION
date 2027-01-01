@@ -65,7 +65,7 @@ def test_frozen():
             opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
             opener.addheaders=[('Cookie',cookie)]
             with opener.open(url.rstrip('/')+'/api/presets',timeout=20) as r:
-                assert len(json.load(r)['presets'])==83
+                assert len(json.load(r)['presets'])==84
             import zipfile
             for item in (ROOT/'Визуализации').glob('*.mvpreset'):
                 with zipfile.ZipFile(item) as original:
@@ -91,7 +91,7 @@ def test_frozen():
                     raise AssertionError('Served modified code')
             finally:
                 changed.write_bytes(original)
-    print('Frozen native engine and 83 presets verified')
+    print('Frozen native engine and 84 presets verified')
 
 
 if __name__ == '__main__':

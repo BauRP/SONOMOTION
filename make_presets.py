@@ -90,6 +90,7 @@ rows=[
  ('83-echo-woods','83 · Эхо леса','echoWoods',[field('title','Заголовок','ECHO WOODS')],[],{},'Гранёные горы, хвойный лес и золотисто-голубой спектр по изгибу долины.','Owner photo 2, original procedural landscape'),
  ('84-misty-valley','84 · Туманная долина','mistyValley',[field('title','Заголовок','MISTY VALLEY')],[],{},'Туман над хвойным лесом, мягкий ветер и светлый спектр в долине.','Owner photo 3, original forest plate and independent foreground pines'),
  ('85-lava-sound','85 · Звук лавы','lavaSound',[field('title','Заголовок','LAVA SOUND')],[],{},'Поток лавы, клубы вулканического дыма и огненный спектр.','Owner photo 4, original volcanic landscape'),
+ ('86-flora-beat','86 · Цветочный ритм','floraBeat',[field('artist','Исполнитель','FLORA'),field('track','Название песни','BEAT')],[],{},'Лепестки на ветру и розовый спектр по обе стороны стебля.','Owner photo 5, procedural botanical illustration'),
 ]
 
 COLLECTION_ASSETS = {
@@ -183,6 +184,8 @@ def build_presets(destination):
         elif scene == 'lavaSound':
             manifest['assets'] = ['caldera.webp']
             manifest['status'] = 'Molten current, volcanic ash, rising sparks and ember spectrum'
+        elif scene == 'floraBeat':
+            manifest['status'] = 'Hinged petals, intermittent breeze and split curved spectrum'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'
