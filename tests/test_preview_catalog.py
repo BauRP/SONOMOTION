@@ -26,7 +26,7 @@ with TemporaryDirectory() as tmp:
             assert not r['errors'],r['errors']
             return {m['id'] for m in r['presets']}
         stock=catalog()
-        assert len(stock)==83,len(stock)
+        assert len(stock)==84,len(stock)
         assert stock==expected_catalog()
         assert stock|{'user-fixture'}==expected_catalog(False,True)
         index.write_text('\n'.join(names)+'\n',encoding='ascii')

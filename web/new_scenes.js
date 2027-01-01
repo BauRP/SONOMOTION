@@ -1106,7 +1106,7 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high,model,signal){
  // Real independently generated strands are partly occluded by their root
  // behind the original head. The free ends deform, never the face.
  const locks=[[.57,.36,.46,.24],[.64,.28,.44,.19],[.62,.465,.43,.25],[.60,.18,.43,.18]];
- for(let i=0;i<4;i++){
+ if(!model?.drawModel3D)for(let i=0;i<4;i++){
   const [px,py,sw,sh]=locks[i];
   trailingHair(c,A(i?'hair'+(i+1):'hair'),tx+pw*px,ty+ph*py,pw*sw,ph*sh,i===2?t:t+.25*i,ph*.024,i+1);
  }
@@ -1126,7 +1126,7 @@ function violetRhythm(c,A,w,h,t,L,bass,mid,high,model,signal){
  }
  // Glints on the flying strands trail the root near the crown.
  c.save();c.globalCompositeOperation='screen';
- for(let j=0;j<17;j++){
+ if(!model?.drawModel3D)for(let j=0;j<17;j++){
   const f=j/16,dy=ph*.041*Math.sin(t*1.48-j*.18);
   c.beginPath();c.moveTo(tx+pw*.499,ty+ph*(.067+.16*f));
   c.bezierCurveTo(tx+pw*.65,ty+ph*(.012+.36*f),tx+pw*.792,ty+ph*(.31+.24*f)+dy,

@@ -1,6 +1,7 @@
 import {woods} from './echo_woods.js';
 import {valley} from './misty_valley.js';
 import {lava} from './lava_sound.js';
+import {flora} from './flora_beat.js';
 import {storm} from './storm_wave.js';
 import {meshGPUEnabled,mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
@@ -18902,7 +18903,10 @@ function mistyValley(c,w,h,s,t,m,images){
 function lavaSound(c,w,h,s,t,m,images){
  lava(c,w,h,s,t,m,images,stageCanvas,styledCaption);
 }
-const scenes={lavaSound,mistyValley,echoWoods,stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
+function floraBeat(c,w,h,s,t,m){
+ flora(c,w,h,s,t,m,styledCaption);
+}
+const scenes={floraBeat,lavaSound,mistyValley,echoWoods,stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
 const renderSignalChannels=['sub','bass','mid','high','energy','onset','beat','rhythm'];
 // Default photos need no per-frame opacity map. Preserve last-field-wins
 // semantics when multiple fields refer to the same decoded image.
