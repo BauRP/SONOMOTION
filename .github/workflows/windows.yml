@@ -263,6 +263,18 @@ jobs:
           node tests/test_portraits.mjs
           node tests/test_ronin.mjs
           node tests/test_lava_sound.mjs
+          node tests/test_terra_gold.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --terra-gold
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_neon_woods.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --neon-woods
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_neon_canyon.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --neon-canyon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_flora_beat.mjs
           node tests/test_storm_export.mjs --dj
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -91,6 +91,9 @@ rows=[
  ('84-misty-valley','84 · Туманная долина','mistyValley',[field('title','Заголовок','MISTY VALLEY')],[],{},'Туман над хвойным лесом, мягкий ветер и светлый спектр в долине.','Owner photo 3, original forest plate and independent foreground pines'),
  ('85-lava-sound','85 · Звук лавы','lavaSound',[field('title','Заголовок','LAVA SOUND')],[],{},'Поток лавы, клубы вулканического дыма и огненный спектр.','Owner photo 4, original volcanic landscape'),
  ('86-flora-beat','86 · Цветочный ритм','floraBeat',[field('artist','Исполнитель','FLORA'),field('track','Название песни','BEAT')],[],{},'Лепестки на ветру и розовый спектр по обе стороны стебля.','Owner photo 5, procedural botanical illustration'),
+ ('87-terra-gold','87 · Золотой рельеф','terraGold',[field('title','Заголовок','TERRA GOLD')],[],{},'Золотой спектр на неподвижной дуге и живые линии рельефа.','Owner photo 6, Terra Gold'),
+ ('88-neon-woods','88 · Неоновый лес','neonWoods',[field('title','Заголовок','NEON WOODS')],[],{},'Светящиеся грибы, спектр вдоль тропы и мягкие вспышки на басах.','Owner photo 8, Neon Woods'),
+ ('89-neon-canyon','89 · Неоновый каньон','neonCanyon',[field('title','Заголовок','NEON CANYON')],[],{},'Бирюзовый и розовый спектр на склонах ночного каньона.','Owner photo 9, Neon Canyon'),
 ]
 
 COLLECTION_ASSETS = {
@@ -186,6 +189,15 @@ def build_presets(destination):
             manifest['status'] = 'Molten current, volcanic ash, rising sparks and ember spectrum'
         elif scene == 'floraBeat':
             manifest['status'] = 'Hinged petals, intermittent breeze and split curved spectrum'
+        elif scene == 'terraGold':
+            manifest['assets'] = []
+            manifest['status'] = 'Golden spectrum on a fixed curve with flowing contours.'
+        elif scene == 'neonWoods':
+            manifest['assets'] = ['grove.webp']
+            manifest['status'] = 'Glowing mushrooms, a spectrum along the trail and gentle bass flashes.'
+        elif scene == 'neonCanyon':
+            manifest['assets'] = ['canyon.webp']
+            manifest['status'] = 'Turquoise and rose spectrum along the canyon slopes.'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'
