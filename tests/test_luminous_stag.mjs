@@ -27,17 +27,29 @@ for(const [w,h] of [[640,360],[360,640],[400,400],[360,450]]){
  assert(first.equals(frame(quiet,0)));
 }
 console.log('LUMINOUS STAG PASS');
-import {pose} from '../web/luminous_stag.js';
-const rest=pose(0);
-for(let frame=0;frame<=960;frame++){
- const {legs}=pose(frame/60);
- assert(legs.filter(chain=>chain[4][1]===0).length>=3);
- legs.forEach((chain,i)=>{
-  if(chain[4][1]===0)assert.equal(chain[4][0],rest.legs[i][4][0]);
-  for(let j=1;j<=4;j++){
-   const length=p=>Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);
-   assert(Math.abs(length(chain)-length(rest.legs[i]))<1e-6);
-  }
+import {animalPose,stagMotion} from '../web/animals.js';
+const rig=animalPose('stag','Idle',0),rest=rig.points.slice();
+const feet=Array.from({length:4},()=>[]);
+for(let k=0;k<rest.length;k+=3)if(rest[k+2]<.0003)feet[Number(rest[k]>0)+2*Number(rest[k+1]>0)].push(k);
+assert(feet.every(a=>a.length>0));
+const lifted=new Set();
+let prev=rest;
+for(let frame=0;frame<=1440;frame++){
+ const {points,world}=animalPose('stag',...stagMotion(frame/60,0));
+ let support=0;
+ feet.forEach((foot,i)=>{
+  const floor=Math.min(...foot.map(j=>points[j+2]));
+  assert(floor>-.00005);
+  if(floor<.0002)support++;
+  if(floor>.001)lifted.add(i);
  });
+ assert(support>=2);
+ for(const j of [7,8,9,10,14,15,18,19,23,24,28,29]){
+  const m=world[j];
+  assert(Math.abs(Math.hypot(m[0],m[4],m[8])-1)<1e-5);
+ }
+ for(let j=0;j<points.length;j++)assert(Math.abs(points[j]-prev[j])<.0016);
+ prev=points.slice();
 }
-assert.deepEqual(rest,pose(16));
+assert(lifted.size>=2);
+assert.deepEqual(prev,rest);

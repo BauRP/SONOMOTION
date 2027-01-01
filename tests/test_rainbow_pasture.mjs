@@ -28,6 +28,16 @@ for(const [w,h] of [[640,360],[360,640],[400,400],[360,450]]){
 }
 console.log('RAINBOW VALLEY PASS');
 import {grazing} from '../web/rainbow_pasture.js';
-const motions=Array.from({length:4},(_,i)=>Array.from({length:600},(_,j)=>grazing(i,j/60)));
+import {animalPose} from '../web/animals.js';
+const motions=Array.from({length:4},(_,i)=>Array.from({length:480},(_,j)=>{
+ const r=animalPose('sheep',...grazing(i,j/30),i===0);
+ let chin=.1;
+ for(let k=0;k<r.points.length;k+=3){
+  if(r.points[k+1]<-.007)chin=Math.min(chin,r.points[k+2]);
+ }
+ assert(chin>=0);
+ return chin;
+}));
 assert.equal(new Set(motions.map(a=>a.join(','))).size,4);
-for(const i of [1,3])assert(Math.min(...motions[i])<-.8&&Math.max(...motions[i])>-.25);
+for(const i of [1,3])assert(Math.min(...motions[i])<.0002&&Math.max(...motions[i])>.007);
+for(const i of [0,2])assert(Math.min(...motions[i])>.006);

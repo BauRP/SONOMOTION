@@ -27,9 +27,10 @@ for(const [w,h] of [[640,360],[360,640],[400,400],[360,450]]){
  assert(first.equals(frame(quiet,0)));
 }
 console.log('PAPER NATURE PASS');
-import {herd} from '../web/paper_winter.js';
-for(let i=0;i<1200;i++){
- const a=herd(i/60,0),b=herd(i/60,1);
- for(const p of [a,b])assert(p.legs.filter(leg=>leg[4][1]===0).length>=3);
+import {stagMotion,animalPose} from '../web/animals.js';
+for(let i=0;i<720;i++){
+ const a=stagMotion(i/30,1),b=stagMotion(i/30,2);
+ assert.notDeepEqual(a,b);
+ const left=animalPose('stag',...a).points.slice();
+ assert.notDeepEqual(left,animalPose('stag',...b).points);
 }
-assert.notDeepEqual(herd(2,0),herd(2,1));

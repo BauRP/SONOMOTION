@@ -1,6 +1,5 @@
 import {terrain,heading,ridge} from './landscape.js';
-import {pose} from './luminous_stag.js';
-import {buck} from './paper_winter.js';
+import {drawAnimal,stagMotion} from './animals.js';
 const {sin,cos,PI}=Math;
 const hill=[.91,.87,.824,.782,.759,.737,.71];
 export function paperAutumnBars(bands){
@@ -35,8 +34,7 @@ function falling(c,i,t,w,h){
 }
 export function paperAutumn(c,w,h,s,t,m,img,caption){
  const H=terrain(c,w,h,img['autumn.webp'],'#ffeac6','#b95817');
- c.save();c.translate(.346*w,.84*H);c.scale(-1,1);
- buck(c,0,0,Math.min(.00083*w,.00155*H),pose(t),false);c.restore();
+ drawAnimal(c,w*.343,H*.84,Math.min(.254*w,.439*H),'cedar',...stagMotion(t,3),-.34,true);
  for(const [i,b] of paperAutumnBars(s.bands).entries()){
   const x=w*b.x,y=H*b.y,d=.0063*w,l=b.height*H;
   c.fillStyle='#84350e50';c.beginPath();c.moveTo(x,y);c.lineTo(x+d,y);c.lineTo(x+d+l*.36,y+l*.19);c.lineTo(x+l*.36,y+l*.19);c.fill();

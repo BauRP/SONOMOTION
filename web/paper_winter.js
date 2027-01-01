@@ -1,4 +1,4 @@
-import {pose} from './luminous_stag.js';
+import {drawAnimal,stagMotion} from './animals.js';
 const {sin,cos,PI}=Math;
 export function paperBars(bands){
  return Array.from({length:64},(_,i)=>{
@@ -9,40 +9,6 @@ export function paperBars(bands){
 function fold(c,color,points){
  c.beginPath();for(const p of points)c.lineTo(...p);
  c.closePath();c.fillStyle=color;c.fill();
-}
-// Different tempos and offsets for the two sets of six gestures.
-export function herd(t,index){return pose(index?t*.84+3.8:t*1.09);}
-export function buck(c,x,y,k,p,small){
- c.save();c.translate(x,y);c.scale(k,k);
- const coat=small?'#bc906f':'#916047',light=small?'#e2b892':'#c18c63';
- fold(c,'#16456723',[[-82,0],[71,-3],[170,12],[45,7]]);
- for(const [i,chain] of p.legs.entries()){
-  const widths=[i%2?22:14,10,5,3,4];
-  const side=sign=>chain.map(([x,y],j)=>[x+sign*widths[j],y]);
-  fold(c,i<2?'#664430':coat,[...side(-1),...side(1).reverse()]);
-  const [x,y]=chain[4];
-  fold(c,'#47322b',[[x-4,y-9],[x+3,y-8],[x+4,y],[x-9,y]]);
- }
- c.translate(p.shift,0);
- fold(c,coat,[[-78,-144],[-47,-159],[55,-154],[87,-132],[68,-91],[35,-101],[-29,-89],[-68,-97]]);
- fold(c,light,[[-78,-144],[-47,-159],[55,-154],[-10,-118]]);
- fold(c,'#723e282e',[[-68,-97],[-10,-118],[55,-154],[35,-101]]);
- fold(c,'#eee6d3',[[67,-145],[99,-146],[86,-119]]);
- c.translate(-54,-130);c.rotate(p.neck*1.3);
- fold(c,coat,[[-18,28],[-46,-76],[-20,-79],[21,-10]]);
- fold(c,light,[[-18,28],[-46,-76],[-26,-42]]);
- c.translate(-34,-75);c.rotate(p.head);
- c.lineCap='round';c.lineWidth=4;c.strokeStyle='#6b432c';
- for(const d of [-1,1]){
-  c.beginPath();c.moveTo(0,-8);c.lineTo(24*d,-37);c.lineTo(31*d,-63);
-  c.moveTo(24*d,-37);c.lineTo(44*d,-51);c.moveTo(18*d,-31);c.lineTo(14*d,-51);c.stroke();
-  c.save();c.rotate(d*p.ears[(d+1)/2]*.73);
-  fold(c,light,[[0,1],[30*d,-19],[19*d,1]]);c.restore();
- }
- fold(c,light,[[-19,-9],[10,-17],[16,4],[-18,23],[-35,15]]);
- fold(c,coat,[[10,-17],[16,4],[-18,23],[-6,1]]);
- fold(c,'#29211e',[[-35,15],[-27,10],[-24,19]]);
- c.fillStyle='#2f2521';c.beginPath();c.arc(-11,-3,3,0,PI*2);c.fill();c.restore();
 }
 export function paperWinter(c,w,h,s,t,m,img,caption){
  const bg=img['paper-hills.webp'],H=Math.min(h,w*.9),top=(h-H)*.46;
@@ -56,9 +22,9 @@ export function paperWinter(c,w,h,s,t,m,img,caption){
    c.fillStyle=fade;c.fillRect(0,from,w,to-from);
   }
  }
- const scale=Math.min(w*.00084,H*.00123);
- buck(c,w*.536,H*.724,scale*.74,herd(t,0),true);
- buck(c,w*.701,H*.716,scale,herd(t,1),false);
+ const span=Math.min(w*.192,H*.34);
+ drawAnimal(c,w*.518,H*.724,span*.78,'russet',...stagMotion(t,1),.29);
+ drawAnimal(c,w*.706,H*.716,span,'cedar',...stagMotion(t,2),-.42);
  const d=.0108*w;
  for(const b of paperBars(s.bands)){
   const x=w*b.x,y=H*b.y,dy=b.height*H;
