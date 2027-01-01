@@ -1,0 +1,936 @@
+{
+  "schemaVersion": 1,
+  "title": "3D движения · 3D танцы",
+  "purpose": "Офлайн-справочник 3D-движений (танцы) для анимации персонажей. Не входит в приложение и установщик.",
+  "updated": "2027-01-01",
+  "folders": {
+    "3D танцы": "Танцевальные клипы для 3D-анимации"
+  },
+  "source": {
+    "name": "CMU Graphics Lab Motion Capture Database",
+    "author": "Carnegie Mellon University Graphics Lab",
+    "url": "https://mocap.cs.cmu.edu/",
+    "bvhMirror": "https://github.com/una-dinosauria/cmu-mocap",
+    "bvhCommit": "09a07f54f3bbb58797325f009282d0b2048a2871",
+    "conversion": "Bruce Hahn / cgspeed",
+    "license": "CMU dataset terms: data may be copied, modified and redistributed; use in research and commercial projects is allowed; resale of the motion data itself (even converted) is forbidden.",
+    "licenseFile": "LICENSE-CMU.txt",
+    "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+    "changes": "BVH files copied unchanged from the pinned mirror commit."
+  },
+  "excluded": [
+    "Mixamo"
+  ],
+  "count": 101,
+  "files": [
+    {
+      "path": "CMU/05_02.bvh",
+      "id": "05_02",
+      "description": "dance - expressive arms, pirouette",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_02.bvh",
+      "bytes": 856244,
+      "sha256": "e0ed825644ba91538e1931673e24e0b7095c6caffe03cd647bf2df7de6a5e5fc",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_03.bvh",
+      "id": "05_03",
+      "description": "dance - sideways arabesque, turn step, folding arms",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_03.bvh",
+      "bytes": 334600,
+      "sha256": "e754d009338bd6a7e5c7e4f5fd30375288af45c83a584de36d3d1043af52049a",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_04.bvh",
+      "id": "05_04",
+      "description": "dance - sideways arabesque, folding arms, bending back",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_04.bvh",
+      "bytes": 916152,
+      "sha256": "9d3e7044004cf63ae7bcf2248729a101e516b8daaab9d77c4972771d926de27f",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_05.bvh",
+      "id": "05_05",
+      "description": "dance - quasi-cou-de-pied, raised leg above hip-height, jete en tourant",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_05.bvh",
+      "bytes": 703748,
+      "sha256": "2564a661c801b2633c63cb82950266ed9d0f58ecc3e9f3423519b19ef3b5e717",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_06.bvh",
+      "id": "05_06",
+      "description": "dance - cartwheel-like start, pirouettes, jete",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_06.bvh",
+      "bytes": 683612,
+      "sha256": "75efb43842bd4c847a411749b00516a1aec69483f4b14a6cf2d1298670d78a7d",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_07.bvh",
+      "id": "05_07",
+      "description": "dance - small jetes, attitude/arabesque, shifted-axis pirouette, turn",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_07.bvh",
+      "bytes": 907669,
+      "sha256": "429be7f444178f818903a9f1bbf42f7738a704d667d043ead8a028aa8b5aa6a6",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_08.bvh",
+      "id": "05_08",
+      "description": "dance - rond de jambe in the air, jete, turn",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_08.bvh",
+      "bytes": 556163,
+      "sha256": "64f79aa471dadfcdd7176c432f6efee0ca46dd9f1cc20c03e247cd78c88c17ff",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_09.bvh",
+      "id": "05_09",
+      "description": "dance - glissade devant, glissade derriere, attitude/arabesque",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_09.bvh",
+      "bytes": 870391,
+      "sha256": "830f15c9b2aba81eb63caef8342a6c5a40b828aef79722c3221c73da6b18a305",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_10.bvh",
+      "id": "05_10",
+      "description": "dance - glissade devant, glissade derriere, attitude/arabesque",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_10.bvh",
+      "bytes": 623648,
+      "sha256": "e0603c83ecff76070204936da43acbb7367903ea93e9535d9ef3b4ed4ece27ae",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_11.bvh",
+      "id": "05_11",
+      "description": "dance - sideways steps, pirouette",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_11.bvh",
+      "bytes": 451065,
+      "sha256": "50e801a21638ee2abf89fadba0ac99acd6de1650fca3510dc790fdd600fb3418",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_12.bvh",
+      "id": "05_12",
+      "description": "dance - arms held high, pointe tendue a terre, upper body rotation",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_12.bvh",
+      "bytes": 1035705,
+      "sha256": "7844dba87ed9f7b09d868af7fb1d6cfed15adbe006ab1a57062c5cc21d883ca7",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_13.bvh",
+      "id": "05_13",
+      "description": "dance - small jetes, pirouette",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_13.bvh",
+      "bytes": 838439,
+      "sha256": "05a9667caac6d52cbfc5471b4e3823b159e72761d5443ee65e9d5615fb64a077",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_14.bvh",
+      "id": "05_14",
+      "description": "dance - retire derriere, attitude/arabesque",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_14.bvh",
+      "bytes": 493509,
+      "sha256": "5511ea1303723125e38e7019aaa2db8bbe83e8294bc95e539694e9d7cf2bb9e2",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_15.bvh",
+      "id": "05_15",
+      "description": "dance - retire derriere, attitude/arabesque",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_15.bvh",
+      "bytes": 416184,
+      "sha256": "bd697dbcb86075ecebefd60993887c97c94d5ab278ae32bdc2d428389ad9c31b",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_16.bvh",
+      "id": "05_16",
+      "description": "dance - coupe dessous, jete en tourant",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_16.bvh",
+      "bytes": 405266,
+      "sha256": "15092b9f6fc60dfcefa37a1202056467872888314db6ed5c07ab181df9fa14b5",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_17.bvh",
+      "id": "05_17",
+      "description": "dance - coupe dessous, grand jete en tourant",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_17.bvh",
+      "bytes": 802266,
+      "sha256": "f485e4a012fd5fabf47461010a1773c5eda49fe4306b6652c6cbfb5bed0b2484",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_18.bvh",
+      "id": "05_18",
+      "description": "dance - attitude/arabesque, jete en tourant, bending back",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_18.bvh",
+      "bytes": 1395493,
+      "sha256": "70d1ed45aa696f2fd6ca5a02ea1ba7517fdd86ccf816e2757d055360de3c3cbf",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_19.bvh",
+      "id": "05_19",
+      "description": "dance - attitude/arabesque, jete en tourant, bending back",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_19.bvh",
+      "bytes": 660826,
+      "sha256": "cea3da317a68b534cf9274a8dd8cce7d7a12e7963a8c78c20089220cbc8ce926",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/05_20.bvh",
+      "id": "05_20",
+      "description": "dance - attitude/arabesque, jete en tourant, bending back",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/005/05_20.bvh",
+      "bytes": 835423,
+      "sha256": "29740d08215d86824c767fcf974a274801500251039dc917f030474b7664f1a8",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/103_03.bvh",
+      "id": "103_03",
+      "description": "charleston_01",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/103/103_03.bvh",
+      "bytes": 339383,
+      "sha256": "d07ac25e9e4d63654bc27a88e58170573971d643225857d1b26f7751f061ba9f",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/103_04.bvh",
+      "id": "103_04",
+      "description": "charleston_side_by_side_female",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/103/103_04.bvh",
+      "bytes": 390068,
+      "sha256": "1d2fa3c8ac5e4e26414030424edfb8c02d33eccefe261097f2a10d223379e3f2",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/103_05.bvh",
+      "id": "103_05",
+      "description": "charleston_side_by_side_male",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/103/103_05.bvh",
+      "bytes": 421295,
+      "sha256": "5d066dcf5b2697962084ec4055300164024ce12f8b39baa8af8d570f1a0b5501",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/103_06.bvh",
+      "id": "103_06",
+      "description": "lindyHop2",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/103/103_06.bvh",
+      "bytes": 310598,
+      "sha256": "f079e51599cdfe517fc85932e5737d0815ee1db752d2e66018fb66ee55e8ce17",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/103_08.bvh",
+      "id": "103_08",
+      "description": "xtra fancY charleston",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/103/103_08.bvh",
+      "bytes": 426429,
+      "sha256": "be4f6dceaf98a89ac101b011593aa60e140b6a4452a2e4a8928fd297f3b04fa0",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/15_04.bvh",
+      "id": "15_04",
+      "description": "wash windows, paint; hand signals; dance - Egyptian walk, the Dive, the Twist, the Cabbage Patch; boxing",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/015/15_04.bvh",
+      "bytes": 17068089,
+      "sha256": "3f51a5b19f9b54fdb0d046dac46ab85e4fb13a9e89365500c97c360468c2c55d",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/15_05.bvh",
+      "id": "15_05",
+      "description": "wash windows, paint; hand signals; dance - Egyptian walk, the Dive, the Twist, the Cabbage Patch; boxing",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/015/15_05.bvh",
+      "bytes": 17335595,
+      "sha256": "8c53410f202109ec5348d67faa19d7c41f8cc6b33759ef0f780d93b4726cee60",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/15_12.bvh",
+      "id": "15_12",
+      "description": "wash windows; basketball - dribble, lay-up shot, pass; throw ball; dance - Egyptian walk, the Dive, the Twist; strew",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/015/15_12.bvh",
+      "bytes": 6866829,
+      "sha256": "51f5f5a465fd8fae40413095f0ac400794a841c2f3d3b11a4b39d43f8343b126",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/18_15.bvh",
+      "id": "18_15",
+      "description": "chicken dance (2 subjects - subject A)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/018/18_15.bvh",
+      "bytes": 1167238,
+      "sha256": "6752442b599d8ca5428c51c2a32c4f22926239c8217455c3e3f214a1558a57ff",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/19_15.bvh",
+      "id": "19_15",
+      "description": "chicken dance (2 subjects - subject B)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/019/19_15.bvh",
+      "bytes": 1168353,
+      "sha256": "c94962079534acea8d54925d57f0784bee903f24f6895815fbb12ad4f1acc6e9",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/20_01.bvh",
+      "id": "20_01",
+      "description": "chicken dance (2 subjects - subject A)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/020/20_01.bvh",
+      "bytes": 975030,
+      "sha256": "bc200ceee9cd238c6b9d507d428dc09e8dce69dda30924e2eb7f9b988032ae70",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/21_01.bvh",
+      "id": "21_01",
+      "description": "chicken dance (2 subjects - subject B)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/021/21_01.bvh",
+      "bytes": 974264,
+      "sha256": "2f3de16fce83cca8b0b95332c899ac0883aba8390029cc8b0ac4e8d28536973c",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_09.bvh",
+      "id": "49_09",
+      "description": "dance - arms held high, side arabesque",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_09.bvh",
+      "bytes": 1455139,
+      "sha256": "e4b5a409e4ccbacd3e33c69ec1e758de5d53bca01b155a18597e099b5bb691dc",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_10.bvh",
+      "id": "49_10",
+      "description": "dance - fold in from side arabesque, curl inwards",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_10.bvh",
+      "bytes": 1083235,
+      "sha256": "888af4926600e4fbbafbce1f5fb3a505fc00ade78a3686be1f5d56714e9816b6",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_11.bvh",
+      "id": "49_11",
+      "description": "dance - fold in from side arabesque, curl inwards",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_11.bvh",
+      "bytes": 914754,
+      "sha256": "6660948c75d6a1ee485eba2ce604bb4f6ae9559e88321aa62807705a68856037",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_12.bvh",
+      "id": "49_12",
+      "description": "dance - lean forward, bring back leg forward, arching arms",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_12.bvh",
+      "bytes": 862038,
+      "sha256": "73c3e2da3feea5a94b436051086ea4ef91befeec5feb5398183b51034452a350",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_13.bvh",
+      "id": "49_13",
+      "description": "dance - fold in from side arabesque, curl inwards",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_13.bvh",
+      "bytes": 398607,
+      "sha256": "e8828ee65eee5d0d365f82dbc7c771cc94ef0c43af28c7cd4e6aa18c27d48ff0",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_14.bvh",
+      "id": "49_14",
+      "description": "dance - lean forward, bring back leg forward, arching arms",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_14.bvh",
+      "bytes": 473353,
+      "sha256": "5da693f565ac4cc54ad8a2bd30b5805ed06ce1d686b5cedc97c3fa3c272a0f88",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_15.bvh",
+      "id": "49_15",
+      "description": "static dance pose - folded in, head lowered, leg bent",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_15.bvh",
+      "bytes": 718660,
+      "sha256": "53e6f53872e573ad1915db8e1e15d0d1068bf058c89d4a2ce79551b6d73a906b",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_16.bvh",
+      "id": "49_16",
+      "description": "dance - fold in from side arabesque, curl inwards",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_16.bvh",
+      "bytes": 858890,
+      "sha256": "0a5d769a3807b0b010dfaa0d9c9f51b56211ca64a9937f1f41e5b355b52afd1e",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_17.bvh",
+      "id": "49_17",
+      "description": "dance - lean forward, bring back leg forward, arching arms",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_17.bvh",
+      "bytes": 572514,
+      "sha256": "787f896577ac3d76622b51c8d0c7cfc7dfb0df18a10dfb9adce986432ff295f4",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/49_22.bvh",
+      "id": "49_22",
+      "description": "dance - lean back on bent leg, balance, bend elbow by ear",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/049/49_22.bvh",
+      "bytes": 987070,
+      "sha256": "398ba5e0afc144653831dd37e9055e3284ba17aef22ed6147d6c703ec0b33c08",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/55_01.bvh",
+      "id": "55_01",
+      "description": "dance, whirl",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/055/55_01.bvh",
+      "bytes": 1372222,
+      "sha256": "e04e3de8a87d04fd50ae861dec6e6eab8d52c2f16e55e1e11e3f42b60b8786d6",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/55_02.bvh",
+      "id": "55_02",
+      "description": "lambada dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/055/55_02.bvh",
+      "bytes": 1657751,
+      "sha256": "4584fc44ca56839e559c262eb9c33b196ed7d261f2969939da1dfd54d395589c",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/55_12.bvh",
+      "id": "55_12",
+      "description": "dancing bear (human subject)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/055/55_12.bvh",
+      "bytes": 1583605,
+      "sha256": "1952495953ff02a9211dc8c800bc1921f094c7d44b2134f80344bdd18e7fb838",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/55_25.bvh",
+      "id": "55_25",
+      "description": "dancing animal (human subject)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/055/55_25.bvh",
+      "bytes": 2432927,
+      "sha256": "a8f32f3057ba80710248c0082ee70327004ab32066168e19de22f278a9011d5b",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/55_27.bvh",
+      "id": "55_27",
+      "description": "dancing ant (human subject)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/055/55_27.bvh",
+      "bytes": 3788747,
+      "sha256": "e58e4436ebd9d5f0af0a70243d16a5b851b4f38364a56c9b68fa605709cd8692",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_01.bvh",
+      "id": "60_01",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_01.bvh",
+      "bytes": 1708036,
+      "sha256": "39bd3f3b0e32b54437c0e45161a437d5719f09cb9105dfe37fb9310004ab497d",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_02.bvh",
+      "id": "60_02",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_02.bvh",
+      "bytes": 1598180,
+      "sha256": "853457b6277fa8ea9edb7c057453f8d551e3542a8c554b013f2c91f43c283ba8",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_03.bvh",
+      "id": "60_03",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_03.bvh",
+      "bytes": 1398086,
+      "sha256": "e5d5424435edb0fb68c4b64d399c5ed1b01556b1642ea242155bb2de3aca4c8b",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_04.bvh",
+      "id": "60_04",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_04.bvh",
+      "bytes": 1419854,
+      "sha256": "fd014dbf7db997b1e790e3c1373c7b869bdf3c75c62ea4f7426a191b06c2430a",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_05.bvh",
+      "id": "60_05",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_05.bvh",
+      "bytes": 1275099,
+      "sha256": "88e50280823d07baef942cf49775b589f25fa33f6a7443b1c733b4788ec17385",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_06.bvh",
+      "id": "60_06",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_06.bvh",
+      "bytes": 1356884,
+      "sha256": "502781cd1c64f24a932198f9d6f3f2e1c1dfd07d3488f2db03c1d5433b349ed8",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_07.bvh",
+      "id": "60_07",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_07.bvh",
+      "bytes": 1581873,
+      "sha256": "43ecee2b993c2bda69040634c8331399b2a3f6f5bfc8a418e0705dc124c6da92",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_08.bvh",
+      "id": "60_08",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_08.bvh",
+      "bytes": 2613070,
+      "sha256": "baa5a751badc29fb02848e911abe4f56d23d0762dec5af74f29e9f5a646a6f19",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_09.bvh",
+      "id": "60_09",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_09.bvh",
+      "bytes": 1968095,
+      "sha256": "e605883b2bbce700d14a299281231deae51da732a11a5db78fe8ca8a838e963f",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_10.bvh",
+      "id": "60_10",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_10.bvh",
+      "bytes": 910408,
+      "sha256": "f375b9ebdf03fd18a0a497afdaccb66186374a169ea07302733c91532ee23a88",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_11.bvh",
+      "id": "60_11",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_11.bvh",
+      "bytes": 1605749,
+      "sha256": "b80e893ae45f676c606604e434f1ad21639ab6d46acf35ecfda665b67da39d96",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_12.bvh",
+      "id": "60_12",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_12.bvh",
+      "bytes": 1284827,
+      "sha256": "40be8295cb5d868f697bda2f3f8f2cd9e19465ac2ba1d412d43bc10e75de3a97",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_13.bvh",
+      "id": "60_13",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_13.bvh",
+      "bytes": 1730267,
+      "sha256": "222c12a7164428249c32cf7047d962e0dbd8a1142951769beb0356af1ef9918b",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_14.bvh",
+      "id": "60_14",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_14.bvh",
+      "bytes": 1484193,
+      "sha256": "9c2051127621e3b1f4c0abf2113539ce983b9e35cd2b14fc10188587fb1b79ca",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/60_15.bvh",
+      "id": "60_15",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/060/60_15.bvh",
+      "bytes": 1627969,
+      "sha256": "72f20fd126d2ca3e3fdf0ce51d6c95fb503a8de3efa6e8d812aaff59a3700175",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_01.bvh",
+      "id": "61_01",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_01.bvh",
+      "bytes": 1708520,
+      "sha256": "1c3b16c56e45d621b697ee08012ed2074f964c3953c3c11e1b739250b244c1a1",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_02.bvh",
+      "id": "61_02",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_02.bvh",
+      "bytes": 1600292,
+      "sha256": "e8f1b4e05a587588a314f5d5584bae43ce39a7d3518956d8a115438b15a90c6e",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_03.bvh",
+      "id": "61_03",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_03.bvh",
+      "bytes": 1391416,
+      "sha256": "a3de2d7505c8fe59e334a0fa1004d2ba95c687e2ffec0861d7533aefe12c5467",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_04.bvh",
+      "id": "61_04",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_04.bvh",
+      "bytes": 1423623,
+      "sha256": "2fb5c56f6971510ebc53e818546abe8264ce4c108df5ad400447ade475dbb5ff",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_05.bvh",
+      "id": "61_05",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_05.bvh",
+      "bytes": 1279658,
+      "sha256": "3b35275e161d87cf3c8efb432d43765c6a3410262b76a586c96755e99105e59e",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_06.bvh",
+      "id": "61_06",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_06.bvh",
+      "bytes": 1354771,
+      "sha256": "072cb52fb4eabb8fa8c14523b6b9aa32daf78aaf0441eb63323c71ef6d3cb60e",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_07.bvh",
+      "id": "61_07",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_07.bvh",
+      "bytes": 1581632,
+      "sha256": "ee129ae876a534727a2e476db9dc46c71c9549f792bafb67f43b186419c161aa",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_08.bvh",
+      "id": "61_08",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_08.bvh",
+      "bytes": 2616929,
+      "sha256": "f7fb20a65e5ea695f032c9dc7f290ef4c06b99036bd9ba3ddba448f4c703704e",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_09.bvh",
+      "id": "61_09",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_09.bvh",
+      "bytes": 1977104,
+      "sha256": "96851ce97700e7b6a272ddeba05f65276b69666b5b32ed3844efe763f69dab49",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_10.bvh",
+      "id": "61_10",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_10.bvh",
+      "bytes": 917938,
+      "sha256": "4aad2396039d1dddd905195477b6b1fe661c6faddc0b5ca3ed85a8e849f044af",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_11.bvh",
+      "id": "61_11",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_11.bvh",
+      "bytes": 1618951,
+      "sha256": "e121bdf8ed46cd0c77ccec5b542d0de17d1b34fde5a58b1885bbcbabc31a0c47",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_12.bvh",
+      "id": "61_12",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_12.bvh",
+      "bytes": 1287993,
+      "sha256": "59e9b2927b45d1040f010687399b146f3960b7a8ffb27064a74cefc9c18eb301",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_13.bvh",
+      "id": "61_13",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_13.bvh",
+      "bytes": 1728063,
+      "sha256": "27d65d2913a513e9f8ce944aa634127b80e3a1182e53a0619a6c2f7821cf31ff",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_14.bvh",
+      "id": "61_14",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_14.bvh",
+      "bytes": 1486430,
+      "sha256": "e4e7a61804fd5f295859ace421aeed90dd5e58d632f29671c527e83ed6d51333",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/61_15.bvh",
+      "id": "61_15",
+      "description": "salsa dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/061/61_15.bvh",
+      "bytes": 1628290,
+      "sha256": "6570c594673151da2aba8e8321f0fcaffa674404d3adfc3f7124693ecd5b869d",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/85_10.bvh",
+      "id": "85_10",
+      "description": "EndofBreakDance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/085/85_10.bvh",
+      "bytes": 600849,
+      "sha256": "f7bbd885fc8a3aa29cb05b86e6da47ec020071d4d6e461c433f2298f3cb5d8c1",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/90_28.bvh",
+      "id": "90_28",
+      "description": "breakdance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/090/90_28.bvh",
+      "bytes": 585659,
+      "sha256": "d5657ea53f6edc257d8c327c7a0e13c52b438cac78681ebbaa7a92daeaa53dcd",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/90_30.bvh",
+      "id": "90_30",
+      "description": "russian dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/090/90_30.bvh",
+      "bytes": 1081403,
+      "sha256": "c4363fcea2cee6e3033ad1cda71acb4ba44b3997e255749830c0c102376589e3",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/90_31.bvh",
+      "id": "90_31",
+      "description": "russian dance",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/090/90_31.bvh",
+      "bytes": 742455,
+      "sha256": "6b517a1cfdb23b3f8a9b1b53bc825049a4b749fe3487a1d54fc33b68c23544e0",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/93_03.bvh",
+      "id": "93_03",
+      "description": "charleston_01",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/093/93_03.bvh",
+      "bytes": 339383,
+      "sha256": "d07ac25e9e4d63654bc27a88e58170573971d643225857d1b26f7751f061ba9f",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/93_04.bvh",
+      "id": "93_04",
+      "description": "charleston_side_by_side_female",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/093/93_04.bvh",
+      "bytes": 390068,
+      "sha256": "1d2fa3c8ac5e4e26414030424edfb8c02d33eccefe261097f2a10d223379e3f2",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/93_05.bvh",
+      "id": "93_05",
+      "description": "charleston_side_by_side_male",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/093/93_05.bvh",
+      "bytes": 421295,
+      "sha256": "5d066dcf5b2697962084ec4055300164024ce12f8b39baa8af8d570f1a0b5501",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/93_06.bvh",
+      "id": "93_06",
+      "description": "lindyHop2",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/093/93_06.bvh",
+      "bytes": 310598,
+      "sha256": "f079e51599cdfe517fc85932e5737d0815ee1db752d2e66018fb66ee55e8ce17",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/93_08.bvh",
+      "id": "93_08",
+      "description": "xtra fancY charleston",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/093/93_08.bvh",
+      "bytes": 426429,
+      "sha256": "be4f6dceaf98a89ac101b011593aa60e140b6a4452a2e4a8928fd297f3b04fa0",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_01.bvh",
+      "id": "94_01",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_01.bvh",
+      "bytes": 2755507,
+      "sha256": "964fa5f06d6065f2329b4b2e0259f6c51ead583ae923e4eb38f38208ec94a417",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_02.bvh",
+      "id": "94_02",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_02.bvh",
+      "bytes": 2549032,
+      "sha256": "4e8578453f3b80c7aab33b11e4867872e37dabfa468c6b87166b8f15056ea24c",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_03.bvh",
+      "id": "94_03",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_03.bvh",
+      "bytes": 2841737,
+      "sha256": "f1f79009d8d1ea5b3f31da53dfdeba782f1ac492f64c967f9db90be63e62b98d",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_04.bvh",
+      "id": "94_04",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_04.bvh",
+      "bytes": 2395031,
+      "sha256": "a553482b1a3d907a60706cd325991ae96559b8bd09a3e062004be877f7a985cd",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_05.bvh",
+      "id": "94_05",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_05.bvh",
+      "bytes": 4016850,
+      "sha256": "a246742249dfc2495da7e3a1c9c05bb6c87d2fc8b96ef0068cf0dbc2978413c7",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_06.bvh",
+      "id": "94_06",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_06.bvh",
+      "bytes": 1917276,
+      "sha256": "4feb77b7384661cc2ce335c6d2a0cee41f1abcb82eedb291c7aa0806d0f09243",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_07.bvh",
+      "id": "94_07",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_07.bvh",
+      "bytes": 1766467,
+      "sha256": "7740c37abe7c2aa2f2d822f1b741c4749e27481f50a9993c286882536198e801",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_08.bvh",
+      "id": "94_08",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_08.bvh",
+      "bytes": 2103607,
+      "sha256": "1a05707818b7e4ed6ef82a09add0dd61975adbae2e8950a1976ea88d12b6863f",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_09.bvh",
+      "id": "94_09",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_09.bvh",
+      "bytes": 3034674,
+      "sha256": "23980067e45c0d532d069d80fa1d3fd7c574f42f21f90df72068eeea186f6f84",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_10.bvh",
+      "id": "94_10",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_10.bvh",
+      "bytes": 2642615,
+      "sha256": "b246d16baeba1b6b4e5e66db769a281560c786398d76db339fe8d8684361958c",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_11.bvh",
+      "id": "94_11",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_11.bvh",
+      "bytes": 3660977,
+      "sha256": "652dda7cdddb1bf7a6f422cd56489e14b96a2127c9f409ca41c903f9570dbe6b",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_12.bvh",
+      "id": "94_12",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_12.bvh",
+      "bytes": 3435160,
+      "sha256": "6017627a7511e162f4d4065bc136a3f67a66cb987d649507d6e5b80878e2021a",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_13.bvh",
+      "id": "94_13",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_13.bvh",
+      "bytes": 1516881,
+      "sha256": "8dc9fdbde52ef1dbccd2cb11462f78c7428ba339a3271a1f9ac879e44c390a94",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_14.bvh",
+      "id": "94_14",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_14.bvh",
+      "bytes": 2283023,
+      "sha256": "450df99600cc3a10c7de593a63ec9a8bea87af750d73eec73ab3bea4e43019ed",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_15.bvh",
+      "id": "94_15",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_15.bvh",
+      "bytes": 1691154,
+      "sha256": "693ea6a344dc20a3b62fe452a0fa9b51130d042316053bd35b84ec1015558e0e",
+      "license": "CMU"
+    },
+    {
+      "path": "CMU/94_16.bvh",
+      "id": "94_16",
+      "description": "dance - Indian dance (subject 94; description from cmubvh index)",
+      "source": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/094/94_16.bvh",
+      "bytes": 1538501,
+      "sha256": "fca3106cb5beb1f406ee81c481a04d4ecc7078effa6a11abb0f931b8583d708c",
+      "license": "CMU"
+    }
+  ]
+}

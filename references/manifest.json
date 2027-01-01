@@ -2,6 +2,20 @@
   "schemaVersion": 1,
   "date": "2026-12-11",
   "purpose": "Visual authoring only; no sound effects or additional audio; exclude entire references from runtime and installer",
+  "motion3d": {
+    "directory": "3D движения/3D танцы/",
+    "manifest": "3D движения/3D танцы/manifest.json",
+    "status": "reference-only",
+    "license": "CMU dataset terms; read own manifest; Mixamo excluded",
+    "count": 101
+  },
+  "motion3dSimple": {
+    "directory": "3D движения/Простые движения/",
+    "manifest": "3D движения/Простые движения/manifest.json",
+    "status": "reference-only",
+    "license": "CMU dataset terms; read own manifest; Mixamo excluded",
+    "count": 250
+  },
   "humanAnimation": {
     "directory": "human-animation/",
     "manifest": "human-animation/manifest.json",
