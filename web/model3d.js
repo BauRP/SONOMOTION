@@ -1,7 +1,7 @@
 // Local glTF 2.0 layer. This module is lazy: no GL context for ordinary presets.
 import {GLTFLoader} from './GLTFLoader.js';
 import {AnimationMixer, Box3, DirectionalLight, HemisphereLight, LoadingManager,
- Matrix4, OrthographicCamera, Scene, Vector3, WebGLRenderer} from './three.module.min.js';
+ Matrix4, Quaternion, OrthographicCamera, Scene, Vector3, WebGLRenderer} from './three.module.min.js';
 import {meshGPUEnabled} from './expansion_scenes.js';
 
 function check(ok){
@@ -142,6 +142,7 @@ function software(canvas,meshes,camera,w,h,cache,makeCanvas,neon,smooth){
 
 // The three music channels share the same skeleton, with different resting
 // arm positions. Rebuild a complete pose from a seekable audio event.
+const localZ=new Vector3(0,0,1);
 export function poseFigurine(b,side,p){
  const lean=-p[0],flow=-p[2];
  const set=(name,x,y,z)=>b[name].rotation.set(x,y,z,'ZYX');
@@ -157,9 +158,20 @@ export function poseFigurine(b,side,p){
   set(key+'Clavicle',0,-s*.05,s*lift);
   set(key+'Arm',-.09,.06*s,s*(reach-lift-.223));
   set(key+'Forearm',-.19,0,s*Math.max(.12,.38-s*p[k+1]*.64));
-  set(key+'Hand',-.07,.68*s,-p[k+2]-.14*s);
+  // The cap bridges the horizontal collar to the tilted upper-arm ring.
+  // Match the bind axes in Performer.correctives, including forearm twist.
+  if(b[key+'Shoulder']&&b[key+'Elbow']){
+   const turn=a=>new Quaternion().setFromAxisAngle(localZ,s*a);
+   const sleeve=b[key+'Arm'].quaternion.clone().multiply(turn(.26));
+   b[key+'Shoulder'].quaternion.copy(turn(Math.PI/2)).slerp(sleeve,.5).multiply(turn(-.9));
+   b[key+'Elbow'].quaternion.identity().slerp(b[key+'Forearm'].quaternion,.5);
+  }
+  const wrist=Math.max(-.68,Math.min(.68,-p[k+2]-.14*s));
+  set(key+'Hand',-.07+.08*flow,.61*s+.12*p[k+1],wrist);
   for(let d=0;d<5;d++)for(let q=0;q<3;q++){
-   set(key+'Digit'+d+'_'+q,q?0:(d===4?.23:(1.5-d)*.055),0,-s*(.07+.029*d+p[k+2]*.21));
+   const curl=Math.max(.045,.09+.034*d+.16*s*wrist+.05*flow);
+   const spread=d===4?.31:(1.5-d)*(.065+.019*Math.cos(reach));
+   set(key+'Digit'+d+'_'+q,q?0:spread,0,-s*curl*[.8,1.15,.62][q]);
   }
   const open=(side===2?j===1:j===0);
   const swing=open?.35+.16*side+.94*Math.abs(p[9+j*2])+.48*s*flow:0;

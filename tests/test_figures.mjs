@@ -28,7 +28,7 @@ for(const [side,key] of ['mid','bass','high'].entries()){
  assert.equal(bones.filter(([o])=>o.name.includes('Digit')).length,30);
  const joints=Object.create(null);
  scene.traverse(o=>{if(o.isBone)joints[o.name]=o;});
- assert.equal(Object.keys(joints).length,54);
+ assert.equal(Object.keys(joints).length,58);
  const support=side===2?'RToe':'LToe';
  const anchor=new Vector3(side===2?-.111:.111,0,.028);
  const signatures=new Set();
@@ -46,6 +46,12 @@ for(const [side,key] of ['mid','bass','high'].entries()){
    mixer.setTime(i/60);
    poseFigurine(joints,side,pose);
    scene.updateMatrixWorld(true);
+   for(const k of ['L','R']){
+    const elbow=joints[k+'Elbow'].quaternion;
+    const shoulder=joints[k+'Shoulder'].quaternion;
+    assert(elbow.clone().multiply(elbow).angleTo(joints[k+'Forearm'].quaternion)<1e-6);
+    assert(Number.isFinite(shoulder.w) && Math.abs(shoulder.w)<.9999999);
+   }
    assert(world(support).distanceTo(anchor)<1e-6);
    for(const [o,length] of bones){
     const a=new Vector3().setFromMatrixPosition(o.matrixWorld);

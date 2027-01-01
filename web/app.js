@@ -1,3 +1,4 @@
+import {strike as stormStrike} from './storm_wave.js';
 import {configureMeshGPU} from './expansion_scenes.js';
 import {NEW_SCENES} from './new_scenes.js';
 import {violetTreeEvents,VIOLET_TREE_HISTORY} from './violet_tree.js';
@@ -860,6 +861,7 @@ function nightDriveSignal(d,t,previous=null){
  const s=signalAt(d,t);s.nightDriveTailLevels=nightDriveTailLevelsAt(d,t,previous);return s;
 }
 function sceneHistoryFrames(scene){
+ if(scene==='stormWave')return 60;
  if(scene==='dashboardPulse')return RPM_HISTORY_FRAMES;
  const tail=spectrumHistoryFrames(scene);
  if(tail&&scene!=='desertResonance'&&scene!=='blueSpeaker')return tail;
@@ -868,6 +870,11 @@ function sceneHistoryFrames(scene){
 function sceneAnalysisSignal(d,t,scene,previous=null,reactivity=null){
  if(scene==='glitch'){const s=signalAt(d,t);s.glitchBassEnvelope=glitchBassEnvelopeAt(d,t,previous,reactivity);return s;}
  if(scene==='violetTree'){const s=signalAt(d,t);s.violetTreeEvents=violetTreeEvents(d,t,previous);return s;}
+ if(scene==='stormWave'){
+  const s=signalAt(d,t);
+  s.stormStrike=stormStrike(d,t+(d.frameOffset||0)/60,previous);
+  return s;
+ }
  if(scene==='thunderLetters'){const s=signalAt(d,t);s.thunderEvents=thunderEventsAt(d,t,previous);return s;}
  if(scene==='neonDance'){const s=signalAt(d,t);s.neonDanceMusic=neonDanceMusicAt(d,t,previous);return s;}
  if(scene==='filmDolls'){const s=signalAt(d,t);s.filmDollMotion=filmDollMotionAt(d,t,previous);return s;}

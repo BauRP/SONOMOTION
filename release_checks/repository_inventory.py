@@ -115,6 +115,50 @@ def check_reference_mp4(b,name,tracked):
         offset+=size
     require({b'ftyp',b'moov',b'mdat'}<=kinds)
 
+# Offline animal references are never loaded by the application or the installer.
+# Only the documented media containers are accepted here. When a manifest is
+# present, every binary must match its recorded size, SHA-256 and license.
+OFFLINE_ANIMALS_ROOT=pathlib.PurePosixPath('references/technical-library/animals')
+OFFLINE_ANIMALS_MANIFEST=OFFLINE_ANIMALS_ROOT/'manifest.json'
+OFFLINE_ANIMALS_SUFFIXES=('.glb','.webm','.fbx','.blend','.7z','.zip')
+OFFLINE_ANIMALS_MAGIC={
+    '.webm':(b'\x1aE\xdf\xa3',),
+    '.fbx':(b'Kaydara FBX ',),
+    '.blend':(b'BLENDER',),
+    '.7z':(b"7z\xbc\xaf'\x1c",),
+    '.zip':(b'PK\x03\x04',b'PK\x05\x06'),
+}
+def load_offline_animal_manifest(tracked):
+    if OFFLINE_ANIMALS_MANIFEST.as_posix() not in tracked:
+        return None
+    p=pathlib.Path(OFFLINE_ANIMALS_MANIFEST.as_posix())
+    if any(part.is_symlink() for part in (p,*p.parents)) or not p.is_file():
+        raise ValueError('Invalid offline animal manifest: not a regular file')
+    data=json.loads(p.read_text(encoding='utf-8'))
+    files=data.get('files') if isinstance(data,dict) else None
+    if not isinstance(files,list):
+        raise ValueError('Invalid offline animal manifest: missing file list')
+    return files
+def check_offline_animal_binary(b,name,manifest):
+    path=pathlib.PurePosixPath(name)
+    def require(condition,detail):
+        if not condition:
+            raise ValueError(f'Invalid offline animal reference: {name} ({detail})')
+    suffix=path.suffix.lower()
+    if manifest is not None:
+        relative=path.relative_to(OFFLINE_ANIMALS_ROOT).as_posix()
+        matches=[entry for entry in manifest if isinstance(entry,dict) and entry.get('path')==relative]
+        require(len(matches)==1,'not listed in manifest')
+        entry=matches[0]
+        require(entry.get('bytes')==len(b),'size mismatch')
+        require(entry.get('sha256')==hashlib.sha256(b).hexdigest(),'SHA-256 mismatch')
+        license_name=entry.get('license')
+        require(isinstance(license_name,str) and bool(license_name.strip()),'missing license')
+    if suffix=='.glb':
+        check_motion_glb(b,name)
+    else:
+        require(any(b.startswith(prefix) for prefix in OFFLINE_ANIMALS_MAGIC[suffix]),'bad file signature')
+
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=pathlib.Path,required=True)
 args=parser.parse_args()
@@ -139,6 +183,7 @@ for entry in filter(None,entries):
     files.append(name)
 inventory=[]
 tracked_files=set(files)
+offline_animal_manifest=load_offline_animal_manifest(tracked_files)
 for name in files:
     p=pathlib.Path(name)
     if any(part.is_symlink() for part in (p,*p.parents)) or not p.is_file():
@@ -167,6 +212,9 @@ for name in files:
         relative=pathlib.PurePosixPath(name).relative_to('research/animation').as_posix()
         if sums not in tracked_files or (hashlib.sha256(b).hexdigest()+' '+relative) not in pathlib.Path(sums).read_text().splitlines():
             raise ValueError(f'Unverified study GLB: {name}')
+        kind='binary'
+    elif name.startswith(OFFLINE_ANIMALS_ROOT.as_posix()+'/') and suffix in OFFLINE_ANIMALS_SUFFIXES:
+        check_offline_animal_binary(b,name,offline_animal_manifest)
         kind='binary'
     elif suffix=='.glb' and name.startswith('references/human-animation/'):
         check_motion_glb(b,name)

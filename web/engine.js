@@ -1,3 +1,4 @@
+import {storm} from './storm_wave.js';
 import {meshGPUEnabled,mixerJacket,podCurrent,profileActor,mixerSleeve,drawAudienceModel,drawDollBody,stepPose,danceActor,podActor,liveAudience,discharge} from './expansion_scenes.js';
 import {createCollectionRenderers} from './new_scenes.js';
 import {walkRigImages,walkRigSpeed,walkRigClock,walkRigScale,walkRigPose,prepareWalkRig,drawWalkRig,walkRigFaceReference} from './walk_rig.js';
@@ -18880,7 +18881,16 @@ function filmStorm(c,w,h,t,s,art){
  rect(c,0,0,w,h,'rgba(0,12,29,'+(.78-.4*brightest)+')');
 }
 
-const scenes={...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
+function stormWave(c,w,h,s,t,m,images){
+ storm(c,w,h,t,s,images,s.stormStrike);
+ const size=Math.min(w*.085,h*.083);
+ c.save();c.shadowBlur=size*.12;c.shadowColor='#030f23';
+ for(const [i,k] of ['artist','track'].entries()){
+  styledCaption(c,m,k,{x:w*.5,y:h*.17+(i-.5)*size*1.14,w:w*.81,h:size*1.12,size},[{color:'#effaff',weight:'500'}]);
+ }
+ c.restore();
+}
+const scenes={stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
 const renderSignalChannels=['sub','bass','mid','high','energy','onset','beat','rhythm'];
 // Default photos need no per-frame opacity map. Preserve last-field-wins
 // semantics when multiple fields refer to the same decoded image.
