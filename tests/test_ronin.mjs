@@ -27,6 +27,12 @@ for(const [file,name] of [['55-ink-samurai','ronin']]){
  assert.equal(clip.duration,8);
  const anchors=['LBoot','RBoot','Scabbard','RHand'];
  const initial=new Map();
+ const extra=['RClavicle','LClavicle','RStrand0End','LStrand3End','LDigit1_1'].map(n=>{
+  const joint=scene.getObjectByName(n);
+  assert(joint?.isBone);
+  return {joint,first:joint.quaternion.clone(),span:0};
+ });
+ let grip=0;
  let wave=0,turn=0,error=0;
  for(let i=0;i<=480;i++){
   mixer.setTime(i/60);
@@ -36,12 +42,21 @@ for(const [file,name] of [['55-ink-samurai','ronin']]){
    for(const n of [...anchors,'Fabric0_8'])initial.set(n,world(n));
    initial.set('Head',scene.getObjectByName('Head').quaternion.clone());
   }
+  for(const e of extra)e.span=Math.max(e.span,e.first.angleTo(e.joint.quaternion));
+  const sword=world('Scabbard');
+  for(let j=0;j<4;j++){
+   const knuckle=world('RDigit'+j+'_1');
+   grip=Math.max(grip,Math.hypot(knuckle.x-sword.x,knuckle.z-sword.z));
+   assert(knuckle.y>sword.y&&knuckle.y<sword.y+.24);
+  }
   for(const n of anchors)error=Math.max(error,world(n).distanceTo(initial.get(n)));
   for(const n of ['LBoot','RBoot'])assert(Math.abs(world(n).y-.085)<1e-5);
   wave=Math.max(wave,world('Fabric0_8').distanceTo(initial.get('Fabric0_8')));
   turn=Math.max(turn,scene.getObjectByName('Head').quaternion.angleTo(initial.get('Head')));
  }
- console.log({error,wave,turn});
+ console.log({error,wave,turn,grip});
+ for(const e of extra)assert(e.span>.02,e.joint.name);
+ assert(grip<.042,'fingers too far from grip');
  assert(error<.001 && wave>.05 && turn>.25);
  function frame(t,yaw){
   const canvas=new Canvas(300,360),g=canvas.getContext('2d');

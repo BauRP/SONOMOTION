@@ -36,7 +36,7 @@ if(only)assert(NEW_SCENES.some(e=>e.id===only),'Unknown collection preset '+only
 let frames=0,assets=0,totalBytes=0,timing=[];
 try{
  const base=await child.ready,api=await(await fetch(base+'/api/presets')).json();
- assert.equal(api.errors.length,0);assert.equal(api.presets.length,82);
+ assert.equal(api.errors.length,0);assert.equal(api.presets.length,83);
  for(const e of NEW_SCENES.filter(e=>(!only||e.id===only)&&(!process.argv.includes('--expansion')||Number(e.id.slice(0,2))>=62))){
   const p=api.presets.find(p=>p.id===e.id);assert(p&&p.scene===e.scene);assert.deepEqual(p.assets,e.assets);
   const media={};for(const n of p.assets){
