@@ -26,11 +26,21 @@ for(const [file,name] of [['14-lake','lakeside']]){
  assert.equal(clip.duration,8);
  const fixed=['Pelvis','RKnee','LKnee','RWrist','LWrist'];
  const first=new Map();
+ const flex=new Map();
+ for(const side of ['L','R']){
+  for(const part of ['Collar',...Array.from({length:5},(_,i)=>'Finger'+i+'Mid')]){
+   const bone=scene.getObjectByName(side+part);
+   assert(bone?.isBone);
+   flex.set(bone,{initial:bone.quaternion.clone(),range:0});
+  }
+ }
  let separation=0,drift=0,turn=0;
  for(let i=0;i<=480;i++){
   mixer.setTime(i/60);
   scene.updateMatrixWorld(true);
   for(const [o,d] of bones)assert(Math.abs(o.position.length()-d)<1e-6,o.name);
+  for(const [bone,state] of flex)
+   state.range=Math.max(state.range,bone.quaternion.angleTo(state.initial));
   for(const n of fixed){
    if(!i)first.set(n,world(n));
    drift=Math.max(drift,world(n).distanceTo(first.get(n)));
@@ -38,6 +48,7 @@ for(const [file,name] of [['14-lake','lakeside']]){
   separation=Math.max(separation,Math.abs(world('RAnkle').z-world('LAnkle').z));
   turn=Math.max(turn,scene.getObjectByName('Head').quaternion.angleTo(scene.quaternion));
  }
+ for(const [bone,state] of flex)assert(state.range>.05,bone.name+' frozen');
  console.log({drift,separation,turn});
  assert(drift<.0001&&separation>.12&&turn>.15);
  function frame(t,yaw){

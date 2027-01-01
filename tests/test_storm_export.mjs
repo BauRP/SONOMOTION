@@ -9,14 +9,15 @@ import vm from 'node:vm';
 import {render,signalAt} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
+const woods=process.argv.includes('--woods');
 const home=mkdtempSync(join(tmpdir(),'sono-storm-'));
 const server=startTestServer(home);
 try {
  const base=await server.ready;
  const info=await (await fetch(base+'/api/info')).json();
  const catalog=await (await fetch(base+'/api/presets')).json();
- const p=catalog.presets.find(p=>p.id==='82-storm-wave');
- assert.equal(p.scene,'stormWave');
+ const p=catalog.presets.find(p=>p.id===(woods?'83-echo-woods':'82-storm-wave'));
+ assert.equal(p.scene,woods?'echoWoods':'stormWave');
  const images={};
  for(const name of p.assets){
   const response=await fetch(base+'/asset/'+p.id+'/'+name+'?rev='+p._revision);
@@ -42,16 +43,18 @@ try {
  const self={postMessage(r){if(r.error)throw Error(r.error);if(r.done)analysis=r;}};
  vm.runInNewContext(readFileSync(new URL('../web/audio-worker.js',import.meta.url),'utf8'),{self,Float32Array,Float64Array,Uint16Array});
  self.onmessage({data:{samples:pcm,rate:sr,duration}});
+ let maxBand=0;
  const strikes=new Set(),frames=duration*30;
  const job=await post('/api/export/start?w=1280&h=720&fps=30&frames='+frames+'&title=storm',wav);
  for(let start=0;start<frames;start+=6){
   const batch=[];
   for(let i=start;i<start+6;i++){
    const t=i/30,s=signalAt(analysis,t);
-   s.stormStrike=strike(analysis,t);
+   if(woods)maxBand=Math.max(maxBand,...s.bands);
+   else s.stormStrike=strike(analysis,t);
    if(s.stormStrike)strikes.add(s.stormStrike.id);
    const c=new Canvas(1280,720);
-   render(c.getContext('2d'),p,{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
+   render(c.getContext('2d'),p,woods?{title:'ECHO WOODS'}:{artist:'STORM',track:'WAVE'},s,t,1280,720,images);
    batch.push(c.toBufferSync('jpg',{quality:.96}));
   }
   await post('/api/export/frames?id='+job.id+'&start='+start+'&count=6',Buffer.concat(batch));
@@ -62,9 +65,14 @@ try {
  const streams=JSON.parse(runMedia('ffprobe',['-v','error','-show_streams','-of','json',video])).streams;
  assert(streams.some(s=>s.codec_name==='aac'));
  assert(streams.some(s=>s.codec_name==='h264'&&+s.nb_frames===frames&&s.width===1280&&s.height===720));
+ if(woods){
+  assert(maxBand>0);
+  console.log('Echo Woods export PASS',frames);
+ }else{
  console.log('Storm strikes',Array.from(strikes),'MP4 frames',frames);
  assert.equal(strikes.size,pulses.length);
  for(const t of pulses)assert([...strikes].some(f=>Math.abs(f/60-t)<.085));
+ }
 } finally {
  await server.stop();
  rmSync(home,{recursive:true,force:true});
