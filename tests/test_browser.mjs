@@ -30,7 +30,7 @@ try{
  assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-male-1.webp','walk-male-2.webp','walk-ponytail-girl.webp','walk-sixth-0.png','walk-sixth-1.png','walk-sixth-2.png','walk-sixth-3.png','walk-sixth-expression.png','walk-sweater-male.webp',...WALK_RIG_ASSETS,'walk-motion-poster.webp'].sort(),'Expected original assets plus complete fast motion bundle');
  const otherStock=stockMedia.filter(([id])=>id!=='03-walk'&&!NEW_SCENES.some(e=>e.id===id));
  assert.deepEqual(otherStock.filter(([id])=>id==='82-storm-wave').map(([,name])=>name).sort(),['squall.webp','thunder-cloud.webp']);
- assert.equal(otherStock.length,92,'Expected non-Walk stock image inventory');
+ assert.equal(otherStock.length,95,'Expected non-Walk stock image inventory');
  assert.equal(stockMedia.length,walkStock.length+otherStock.length+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
  for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.assets);
  for(const name of ['violet-tree-core.webp','violet-tree-arms.webp'])assert(stockMedia.some(([id,n])=>id==='46-violet-tree'&&n===name),name);
@@ -38,12 +38,16 @@ try{
  const pendingStock=stockMedia.filter(([id,name])=>NEW_SCENES.some(e=>e.id===id)?name===id+'-poster.webp':id!=='03-walk'||name==='walk-motion-poster.webp'||WALK_RIG_ASSETS.includes(name)).map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
  await Promise.all([page.goto(base),...pendingStock]);
  console.log('Browser: exact revision catalog images and compact Walk rig preloaded PASS');
- assert.equal(await page.locator('#count').textContent(),'91');
+ assert.equal(await page.locator('#count').textContent(),'95');
  for(const e of NEW_SCENES)assert.equal(await page.locator('#catalog button[data-id="'+e.id+'"]').count(),1);
  await page.locator('#catalogCategories').click();
  assert.equal(await page.locator('#catalog button[data-id="83-echo-woods"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
  assert.equal(await page.locator('#catalog button[data-id="84-misty-valley"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
  assert.equal(await page.locator('#catalog button[data-id="85-lava-sound"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
+ assert.equal(await page.locator('#catalog button[data-id="97-neon-summit"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'abstract');
+ assert.equal(await page.locator('#catalog button[data-id="96-hot-spring"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
+ assert.equal(await page.locator('#catalog button[data-id="95-glow-meadow"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
+ assert.equal(await page.locator('#catalog button[data-id="94-sakura-lake"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
  assert.equal(await page.locator('#catalog button[data-id="93-bamboo-zen"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
  assert.equal(await page.locator('#catalog button[data-id="92-neon-cove"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');
  assert.equal(await page.locator('#catalog button[data-id="91-jungle-glow"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');

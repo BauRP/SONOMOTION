@@ -13,7 +13,7 @@ export function wave(z,t){
  return .52*Math.sin(phase-2.4*t)+.32*Math.sin(phase*2.4+3.1*t)+.16*Math.sin(phase*4.7-4.2*t);
 }
 const cache=new WeakMap();
-function lights(c,w,h,bands,canvas){
+function lights(c,w,h,bars,canvas){
  let l=cache.get(c);
  const height=Math.ceil(h*.29);
  if(!l||l.width!==w||l.height!==height){
@@ -21,12 +21,14 @@ function lights(c,w,h,bands,canvas){
  }
  const p=l.getContext('2d'),d=Math.min(w*.0072,h*.013);
  p.clearRect(0,0,w,height);p.lineCap='round';
- for(const b of coveBars(bands)){
+ for(const b of bars){
   const x=w*b.x,y=height-d,top=y-b.height*h;
   const g=p.createLinearGradient(0,y,0,top);
+  if(b.colors){b.colors.forEach((color,i)=>g.addColorStop(i/(b.colors.length-1),color));}else{
   g.addColorStop(0,'hsla('+b.hue+',93%,49%,.64)');
   g.addColorStop(.63,'hsl('+b.hue+',96%,70%)');
   g.addColorStop(1,'hsl('+b.hue+',95%,89%)');
+  }
   p.beginPath();p.moveTo(x,y);p.lineTo(x,top);p.strokeStyle=g;
   for(const k of [5.2,3.3,2,1,.38]){
    p.globalAlpha=k<1?.48:k===1?.95:.39/k;p.lineWidth=d*k;p.stroke();
@@ -60,9 +62,16 @@ export function neonCove(c,w,h,s,t,m,img,caption,canvas){
    c.drawImage(bg,0,y*bg.height, bg.width,sy,x+dx-2,y*h,span+4,.30*h/rows+.5);
   }
  }
- const strip=lights(c,w,h,s.bands,canvas),base=.819*h;
  c.save();c.globalCompositeOperation='screen';
  glints(c,w,h,t);
+ reflectBars(c,w,h,coveBars(s.bands),t,.819*h,canvas);
+ c.restore();
+ const size=Math.min(.067*w,.10*h);
+ caption(c,m,'title',{x:.5*w,y:.168*h,w:.85*w,h:1.18*size,size},[{color:'#ffcdf9',weight:'500'}]);
+}
+
+export function reflectBars(c,w,h,bars,t,base,canvas){
+ const strip=lights(c,w,h,bars,canvas);
  c.globalAlpha=1;c.drawImage(strip,0,base-strip.height);
  // Sample the same luminous columns from the bottom up with a moving wave slope.
  const rows=64,dy=(h-base)/rows,src=strip.height/rows;
@@ -72,7 +81,4 @@ export function neonCove(c,w,h,s,t,m,img,caption,canvas){
   const dx=w*z*.014*a,sy=Math.max(0,strip.height-src*(i+1+z*a*1.8));
   c.drawImage(strip,0,sy,w,Math.min(src,strip.height-sy),dx,base+i*dy,w,dy+.5);
  }
- c.restore();
- const size=Math.min(.067*w,.10*h);
- caption(c,m,'title',{x:.5*w,y:.168*h,w:.85*w,h:1.18*size,size},[{color:'#ffcdf9',weight:'500'}]);
 }

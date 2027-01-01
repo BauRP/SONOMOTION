@@ -101,6 +101,18 @@ translations.set('Световой спектр и его отражение н�
 stockNames.add('93-bamboo-zen');
 translations.set('93 · Бамбуковая тропа',['93 · Bamboo Zen','93 · Бамбук соқпағы']);
 translations.set('Бамбук на ветру, солнечные лучи и золотой спектр.',['Swaying bamboo, sunlight and a golden spectrum.','Желмен тербелген бамбук, күн сәулесі және алтын спектр.']);
+stockNames.add('94-sakura-lake');
+translations.set('94 · Озеро сакуры',['94 · Sakura Lake','94 · Сакура көлі']);
+translations.set('Ветки на ветру, лепестки и отражение спектра на озере.',['Swaying branches, petals and a spectrum reflected in the lake.','Тербелген бұтақтар, күлтелер мен көлдегі спектр шағылысы.']);
+stockNames.add('95-glow-meadow');
+translations.set('95 · Светящаяся поляна',['95 · Glow Meadow','95 · Жарқыраған алаңқай']);
+translations.set('Светлячки и цветы вдоль изогнутого спектра.',['Fireflies and flowers along a curved spectrum.','Иілген спектр бойындағы жарық қоңыздар мен гүлдер.']);
+stockNames.add('96-hot-spring');
+translations.set('96 · Горячий источник',['96 · Hot Spring','96 · Ыстық бұлақ']);
+translations.set('Пар над светящейся водой и огненный спектр.',['Steam above glowing water and a fiery spectrum.','Жарқыраған су үстіндегі бу мен отты спектр.']);
+stockNames.add('97-neon-summit');
+translations.set('97 · Неоновая гора',['97 · Neon Summit','97 · Неонды тау']);
+translations.set('Световые линии на склонах пульсируют в такт музыке.',['Light trails on the slopes pulse to the beat.','Тау баурайындағы жарық жолақтар музыкамен бірге соғады.']);
 for(const scene of NEW_SCENES)stockNames.add(scene.id);
 function presetText(p,s){return stockNames.has(p.id)?tr(s):s;}
 const statusFragments=[...translations.keys()].sort((a,b)=>b.length-a.length);
@@ -1371,7 +1383,7 @@ async function seekExportVideos(videos,t,signal){if(!videos.length)return;await 
 translations.set('Все',['All','Барлығы']);
 translations.set('Категории',['Categories','Санаттар']);
 const categoryDefinitions=[['neon','Свет и неон',['stage','club','halo','miami','stormHaze','neonHex','cyanCrowd','violetOrbit','thunderLetters','beamTitle']],['retro','Ретро и атмосфера',['sunset','boombox','cassette','lake','christmas','snowForest','darkWaters','nightDrive','moonlitResonance','alpineResonance','mysticCandle','retroLights','sunsetVinyl','crimsonVinyl','violetTree']],['characters','Персонажи и аватары',['walk','avatar','silverOrbit','chromeDj','blueRock','santaBeat','alienChamber','filmDolls','neonDance']],['tech','Технологии и волны',['hud','glitch','paper','prism','backstage','electric','whiteRelief','amberTunnel','turbineCorridor','digitalFloor']],['custom','Мои пресеты',[]]];
-categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['terraGold']]);
+categoryDefinitions.splice(categoryDefinitions.length-1,0,['japan','Японская эстетика',[]],['fantasy','Фэнтези и космос',[]],['nature','Природа и животные',['hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','stormWave','echoWoods','mistyValley','lavaSound','floraBeat']],['abstract','Абстракция и частицы',['neonSummit','terraGold']]);
 for(const scene of NEW_SCENES)categoryDefinitions.find(x=>x[0]===scene.category)[2].push(scene.scene);
 const categoryElements=new Map();let catalogMode='categories';const catalogScroll={all:0,categories:0};
 function categoryOf(p){return categoryDefinitions.find(x=>x[2].includes(p.scene)&&stockNames.has(p.id))?.[0]||'custom';}
@@ -1468,6 +1480,10 @@ function stockThumbnail(p,asset){
 function catalogDimensions(portrait){return portrait?[135,240]:[240,135];}
 function currentCatalogDimensions(){return $('aspect').value==='square'?[180,180]:$('aspect').value==='social'?[160,200]:catalogDimensions($('aspect').value==='portrait');}
 const catalogStockAssets=new Map([
+ ["97-neon-summit",{scene:"neonSummit",assets:new Set([])}],
+ ["96-hot-spring",{scene:"hotSpring",assets:new Set(['thermal.webp'])}],
+ ["95-glow-meadow",{scene:"glowMeadow",assets:new Set(['glade.webp'])}],
+ ["94-sakura-lake",{scene:"sakuraLake",assets:new Set(['fuji.webp'])}],
  ["93-bamboo-zen",{scene:"bambooZen",assets:new Set(['grove-path.webp'])}],
  ["92-neon-cove",{scene:"neonCove",assets:new Set(['inlet.webp'])}],
  ["91-jungle-glow",{scene:"jungleGlow",assets:new Set(['jungle.webp'])}],

@@ -98,6 +98,10 @@ rows=[
  ('91-jungle-glow','91 · Сияние джунглей','jungleGlow',[field('title','Заголовок','JUNGLE GLOW')],[],{},'Листья на ветру, водопад и спектр вдоль ручья.','Owner photo 11, Jungle Glow'),
  ('92-neon-cove','92 · Неоновая заводь','neonCove',[field('title','Заголовок','NEON COVE')],[],{},'Световой спектр и его отражение на воде.','Owner photo 12, Neon Cove'),
  ('93-bamboo-zen','93 · Бамбуковая тропа','bambooZen',[field('title','Заголовок','BAMBOO ZEN')],[],{},'Бамбук на ветру, солнечные лучи и золотой спектр.','Owner photo 13, Bamboo Zen'),
+ ('94-sakura-lake','94 · Озеро сакуры','sakuraLake',[field('title','Заголовок','SAKURA LAKE')],[],{},'Ветки на ветру, лепестки и отражение спектра на озере.','Owner photo 14, Sakura Lake'),
+ ('95-glow-meadow','95 · Светящаяся поляна','glowMeadow',[field('title','Заголовок','GLOW MEADOW')],[],{},'Светлячки и цветы вдоль изогнутого спектра.','Owner photo 15, Glow Meadow'),
+ ('96-hot-spring','96 · Горячий источник','hotSpring',[field('title','Заголовок','VOLCANIC ECHO')],[],{},'Пар над светящейся водой и огненный спектр.','Owner photo 16, Hot Spring'),
+ ('97-neon-summit','97 · Неоновая гора','neonSummit',[field('title','Заголовок','TERRA GRID')],[],{},'Световые линии на склонах пульсируют в такт музыке.','Owner photo 17, Neon Summit'),
 ]
 
 COLLECTION_ASSETS = {
@@ -214,6 +218,18 @@ def build_presets(destination):
         elif scene == 'bambooZen':
             manifest['assets'] = ['grove-path.webp']
             manifest['status'] = 'Swaying bamboo, sunlight and a golden spectrum.'
+        elif scene == 'sakuraLake':
+            manifest['assets'] = ['fuji.webp']
+            manifest['status'] = 'Swaying branches, petals and a spectrum reflected in the lake.'
+        elif scene == 'glowMeadow':
+            manifest['assets'] = ['glade.webp']
+            manifest['status'] = 'Fireflies and flowers along a curved spectrum.'
+        elif scene == 'hotSpring':
+            manifest['assets'] = ['thermal.webp']
+            manifest['status'] = 'Steam above glowing water and a fiery spectrum.'
+        elif scene == 'neonSummit':
+            manifest['assets'] = []
+            manifest['status'] = 'Light trails on the slopes pulse to the beat.'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'

@@ -291,6 +291,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_storm_export.mjs --bamboo-zen
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_sakura_lake.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --sakura-lake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_glow_meadow.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --glow-meadow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_hot_spring.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --hot-spring
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_neon_summit.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/test_storm_export.mjs --neon-summit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/test_flora_beat.mjs
           node tests/test_storm_export.mjs --dj
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
