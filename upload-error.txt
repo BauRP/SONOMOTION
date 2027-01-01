@@ -1,0 +1,6 @@
+FAIL 103_03 HTTP Error 404: Not Found
+FAIL 103_04 HTTP Error 404: Not Found
+FAIL 103_05 HTTP Error 404: Not Found
+FAIL 103_06 HTTP Error 404: Not Found
+FAIL 103_08 HTTP Error 404: Not Found
+Failed downloads: ['103_03', '103_04', '103_05', '103_06', '103_08']
