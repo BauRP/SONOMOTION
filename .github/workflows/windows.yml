@@ -314,6 +314,20 @@ jobs:
           node tests/test_storm_export.mjs --paper-winter
           node tests/test_rainbow_pasture.mjs
           node tests/test_storm_export.mjs --rainbow-pasture
+          node tests/test_vector_canyon.mjs
+          node tests/test_storm_export.mjs --vector-canyon
+          node tests/test_firefly_grove.mjs
+          node tests/test_storm_export.mjs --firefly-grove
+          node tests/test_neon_oasis.mjs
+          node tests/test_storm_export.mjs --neon-oasis
+          node tests/test_paper_autumn.mjs
+          node tests/test_storm_export.mjs --paper-autumn
+          node tests/test_terra_sound.mjs
+          node tests/test_storm_export.mjs --terra-sound
+          node tests/test_poly_peak.mjs
+          node tests/test_storm_export.mjs --poly-peak
+          node tests/test_storm_beacon.mjs
+          node tests/test_storm_export.mjs --storm-beacon
           node tests/test_flora_beat.mjs
           node tests/test_storm_export.mjs --dj
           node tests/test_storm_export.mjs --flora

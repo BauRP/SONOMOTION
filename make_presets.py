@@ -116,6 +116,13 @@ rows=[
  ('109-starlit-fir','109 · Звёздная ёлка','starlitFir',[field('title','Заголовок','STARLIGHT')],[],{},'Световые ленты и звёзды в ритме музыки.','Owner photo 29, Starlit Fir'),
  ('110-paper-winter','110 · Бумажная зима','paperWinter',[field('title','Заголовок','PAPER NATURE')],[],{},'Два бумажных оленя и спектр на снежном склоне.','Owner photo 30, Paper Winter'),
  ('111-rainbow-pasture','111 · Радужная долина','rainbowPasture',[field('title','Заголовок','RAINBOW VALLEY')],[],{},'Овцы на лугу и радужный спектр вдоль долины.','Owner photo 31, Rainbow Valley'),
+ ('112-vector-canyon','112 · Векторный каньон','vectorCanyon',[field('title','Заголовок','VECTOR CANYON')],[],{},'Тёплый спектр на склонах каньона.','Owner photo 32, Vector Canyon'),
+ ('113-firefly-grove','113 · Роща светлячков','fireflyGrove',[field('title','Заголовок','FIREFLY GROVE')],[],{},'Светлячки и золотой спектр вдоль лесной тропы.','Owner photo 33, Firefly Grove'),
+ ('114-neon-oasis','114 · Неоновый оазис','neonOasis',[field('title','Заголовок','NEON OASIS')],[],{},'Сияющая вода и неоновые пальмы.','Owner photo 34, Neon Oasis'),
+ ('115-paper-autumn','115 · Бумажная осень','paperAutumn',[field('title','Заголовок','PAPER AUTUMN')],[],{},'Листопад и олень на бумажных холмах.','Owner photo 35, Paper Autumn'),
+ ('116-terra-sound','116 · Волны рельефа','terraSound',[field('title','Заголовок','TERRA SOUND')],[],{},'Музыкальные волны на светящихся хребтах.','Owner photo 36, Terra Sound'),
+ ('117-poly-peak','117 · Многогранный пик','polyPeak',[field('title','Заголовок','POLY PEAK')],[],{},'Гранёные горы и зеркальное озеро.','Owner photo 37, Poly Peak'),
+ ('118-storm-beacon','118 · Штормовой маяк','stormBeacon',[field('title','Заголовок','STORM BEACON')],[],{},'Вращающийся луч и прибой у скал.','Owner photo 38, Storm Beacon'),
 ]
 
 COLLECTION_ASSETS = {
@@ -286,6 +293,27 @@ def build_presets(destination):
         elif scene == 'rainbowPasture':
             manifest['assets'] = ['pasture.webp']
             manifest['status'] = 'Sheep in a meadow and a rainbow spectrum across the valley.'
+        elif scene == 'vectorCanyon':
+            manifest['assets'] = ['mesa.webp']
+            manifest['status'] = 'Warm spectrum on canyon slopes.'
+        elif scene == 'fireflyGrove':
+            manifest['assets'] = ['firefly-canopy.webp']
+            manifest['status'] = 'Fireflies and a golden spectrum on the woodland trail.'
+        elif scene == 'neonOasis':
+            manifest['assets'] = ['oasis.webp']
+            manifest['status'] = 'Glowing water and neon palms.'
+        elif scene == 'paperAutumn':
+            manifest['assets'] = ['autumn.webp']
+            manifest['status'] = 'Falling leaves and a deer among paper hills.'
+        elif scene == 'terraSound':
+            manifest['assets'] = []
+            manifest['status'] = 'Music waves on luminous ridges.'
+        elif scene == 'polyPeak':
+            manifest['assets'] = ['poly.webp']
+            manifest['status'] = 'Faceted mountains and a mirror lake.'
+        elif scene == 'stormBeacon':
+            manifest['assets'] = ['beacon.webp']
+            manifest['status'] = 'Rotating beam and breaking surf.'
         elif scene == 'stormWave':
             manifest['assets'] = ['squall.webp', 'thunder-cloud.webp']
             manifest['status'] = 'Original storm sky, wind-driven banks, projected waves and bass-triggered lightning'

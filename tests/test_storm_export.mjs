@@ -11,6 +11,13 @@ import {render,signalAt,emptySignal} from '../web/engine.js';
 import {strike} from '../web/storm_wave.js';
 
 const variant=[
+ ['--storm-beacon','118-storm-beacon','stormBeacon','STORM BEACON'],
+ ['--poly-peak','117-poly-peak','polyPeak','POLY PEAK'],
+ ['--terra-sound','116-terra-sound','terraSound','TERRA SOUND'],
+ ['--paper-autumn','115-paper-autumn','paperAutumn','PAPER AUTUMN'],
+ ['--neon-oasis','114-neon-oasis','neonOasis','NEON OASIS'],
+ ['--firefly-grove','113-firefly-grove','fireflyGrove','FIREFLY GROVE'],
+ ['--vector-canyon','112-vector-canyon','vectorCanyon','VECTOR CANYON'],
  ['--rainbow-pasture','111-rainbow-pasture','rainbowPasture','RAINBOW VALLEY'],
  ['--paper-winter','110-paper-winter','paperWinter','PAPER NATURE'],
  ['--starlit-fir','109-starlit-fir','starlitFir','STARLIGHT'],

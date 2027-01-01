@@ -12,7 +12,7 @@ function fold(c,color,points){
 }
 // Different tempos and offsets for the two sets of six gestures.
 export function herd(t,index){return pose(index?t*.84+3.8:t*1.09);}
-function buck(c,x,y,k,p,small){
+export function buck(c,x,y,k,p,small){
  c.save();c.translate(x,y);c.scale(k,k);
  const coat=small?'#bc906f':'#916047',light=small?'#e2b892':'#c18c63';
  fold(c,'#16456723',[[-82,0],[71,-3],[170,12],[45,7]]);
