@@ -7462,7 +7462,38 @@ function cassetteShellDepth(c,g,s){
  }
  c.save();c.globalAlpha=.18+.40*clamp(s.high||0);line(c,[side[1],side[2]],'#81abff',Math.max(.8,dx*.10));c.restore();
 }
+// Registered to the brushed metal faceplate in the 1600x900 stock photograph.
+function cassetteStudio(c,w,h,s,t,m,art){
+ const k=Math.max(w/800,h/450);
+ c.save();
+ c.translate(w/2,h/2);c.scale(k,k);c.translate(-400,-225);
+ c.drawImage(art,0,0,800,450);
+ for(const [i,x] of [338,445].entries())cassetteTransportReel(c,x,255,15.7,t,i,s);
+ const label=(field,y,width,size)=>styledCaption(c,m,field,{x:391,y,w:width,h:size*1.25,size,safeInk:true},
+  [{font:'Georgia, serif',weight:'600',color:'#ffe4c8',dy:1},{font:'Georgia, serif',weight:'600',color:'#513423'}]);
+ label('artist',159,232,21);label('track',218,178,14);
+ c.save();c.globalCompositeOperation='screen';
+ for(let i=0;i<64;i++){
+  const v=clamp(s.bands[i]),x=489+i*3.47,light=1+v*30;
+  rect(c,x,100-light,2.3,light,'#ffc979');
+  rect(c,289+i*3.16,288-v*8,2.25,.7+v*8,'#ffc076');
+ }
+ for(let j=0;j<6;j++){
+  const phase=(t*(.066+.007*j)+j*.39)%1,y=122-phase*94;
+  const x=90+Math.sin(phase*6+j*3)*12;
+  nightDriveGlow(c,x,y,8+7*(1-phase),14,'255,116,32',Math.sin(phase*Math.PI)*.71);
+ }
+ nightDriveGlow(c,89,113,65,51,'255,77,18',.08+.34*s.bass);
+ nightDriveGlow(c,91,161,64,13,'255,100,21',.08+.31*s.bass);
+ nightDriveGlow(c,625,163,97,34,'161,45,254',.06+.21*s.mid);
+ for(let j=0;j<9;j++){
+  const phase=t*.83+j*2.39,x=762+38*Math.cos(phase),y=92+34*Math.sin(phase*1.17);
+  nightDriveGlow(c,x,y,10,6,'225,195,255',s.high*(.5+.5*Math.sin(phase*3)));
+ }
+ c.restore();c.restore();
+}
 function cassette(c,w,h,s,t,m,img){
+ if(img?.[CASSETTE_ART]?.width===1600)return cassetteStudio(c,w,h,s,t,m,img[CASSETTE_ART]);
  const tracking=cassetteTrackingTransform(w,h,s,t),baseDensity=cassetteBaseDensity(c.getTransform());
  c.save();try{
   c.translate(w*.5+tracking.shift,h*.5);c.scale(tracking.scale,tracking.scale);c.translate(-w*.5,-h*.5);
@@ -7949,7 +7980,7 @@ function cassetteRoom(c,w,h,s,t,m,img,baseDensity){
  atmospheric(c,w*.73,desk+h*.30,w*.095,'#5093ffda',.86,3.2);
  atmospheric(c,w*.10,desk+h*.22,w*.22,'#f26160a0',.74,.85);
  c.restore();cassetteDeskReflection(c,w,h,desk,s,t);cassetteLampReflectionInk(c,q,w,h,s,t);cassetteDeskSpectrumInk(c,q,w,h,s,t);
- if(atlas){for(const k of ['left','right']){const v=sprites[k];cassetteShadow(c,v.x+v.w*.5,v.y+v.h,v.w*.5,v.h*.09,.7);}cassetteSprite(c,atlas,'books',sprites.left);cassetteSprite(c,atlas,'cube',sprites.cube);cassetteSprite(c,atlas,'books',sprites.right);}else{cassetteBooks(c,q.left);cassetteCube(c,q.cube);cassetteBooks(c,q.right);}cassetteGlobe(c,q.globe,s,t);
+ if(atlas){for(const k of ['left','right']){const v=sprites[k];cassetteShadow(c,v.x+v.w*.5,v.y+v.h,v.w*.5,v.h*.09,.7);}cassetteSprite(c,atlas,'books',sprites.left);cassetteSprite(c,atlas,'books',sprites.right);}else{cassetteBooks(c,q.left);cassetteBooks(c,q.right);}cassetteGlobe(c,q.globe,s,t);
  // Additional upper stack beneath the mirrored globe.
  if(!atlas)cassetteBook(c,q.right.x+q.right.w*.30,q.right.y-q.right.h*1.12,q.right.w*.74,q.right.h*.74,q.right.w*.12,'#4c3646');
  if(atlas)cassetteArtPlayer(c,g,s,t,m,atlas,sprites.player,baseDensity);else cassettePlayer(c,g,s,t,m,baseDensity);
@@ -7960,7 +7991,11 @@ function cassetteRoom(c,w,h,s,t,m,img,baseDensity){
  c.bezierCurveTo(...cable.points[0],...cable.points[1],...cable.points[2]);c.bezierCurveTo(...cable.points[3],...cable.points[4],...cable.points[5]);c.quadraticCurveTo(sx+w*.024,sy,sx,sy);
  c.lineCap='round';c.shadowColor='#030309';c.shadowBlur=u*.005;c.shadowOffsetY=u*.004;c.strokeStyle='#080810';c.lineWidth=u*.009;c.stroke();
  c.shadowBlur=0;c.shadowOffsetY=0;c.strokeStyle=grad(c,0,0,w,h,[[0,'#edb9a7'],[.40,'#7a5264'],[.68,'#384164'],[1,'#8192ab']]);c.lineWidth=u*.0019;c.stroke();c.restore();
- if(atlas){const v=sprites.glasses;cassetteShadow(c,v.x+v.w*.5,v.y+v.h,v.w*.50,v.h*.17,.68);cassetteSprite(c,atlas,'glasses',v);}else cassetteGlasses(c,q.glasses);
+ // Warm key and cool window bounce across the satin case.
+ c.save();c.globalCompositeOperation='screen';
+ nightDriveGlow(c,w*.41,h*.31,w*.28,u*.11,'255,180,93',.13+.07*s.mid);
+ nightDriveGlow(c,w*.71,h*.56,w*.13,u*.36,'65,124,228',.12+.08*s.high);
+ c.restore();
  // Local soft vignette, no global colour wash over the artist text.
  const edge=c.createRadialGradient(w*.49,h*.47,h*.24,w*.49,h*.47,Math.max(w,h)*.72);edge.addColorStop(0,'transparent');edge.addColorStop(1,'#09061077');rect(c,0,0,w,h,edge);
 }
@@ -8277,9 +8312,17 @@ function glitchField(c,w,h,s,t,p){
      const level=levels[i];
      const local=bands[glitchFieldBandIndices[layer][i]],q=pool[pts.length];
      glitchParticlePointInto(q,w,h,side,row,i,t,level,layer);
-     glitchLocalDisplacementInto(q,w,h,side,local,t,i,row,true);
+     // Overlapping, rounded lobes. Opposite banks have different frequency maps.
+     const pos=i/(cols-1),theta=TAU*(pos*1.58+side*.14+layer*.07);
+     const low=.5+.5*Math.cos(theta),mid=.5+.5*Math.cos(theta-TAU/3),high=.5+.5*Math.cos(theta+TAU/3);
+     const lift=(low**3*(s.bass||0)+mid**3*(s.mid||0)+high**3*(s.high||0));
+     const room=Math.max(0,side*(q.y-h*.5)-h*.101);
+     const dy=h*.077*(.38+.62*Math.sin(f*Math.PI))*lift;
+     q.y-=side*dy*room/(room+dy+.0001);
      glitchWaveRippleInto(q,w,h,side,local,t,i,row,true);
+     const before=q.y;
      glitchBassDisplacementInto(q,h,side,i,layer,bassMotion,true);
+     q.y=before+(q.y-before)*(.21+.79*low**2);
      glitchParticleCombinedInto(q,q,local,layer,t*1.6+i*.19+row*.24);
      glitchParticleEllipseInto(q.ellipse,q,stride);if(!glitchParticleVisible(q,q.ellipse,w,h))continue;pts.push(q);total+=q.alpha;
     }
@@ -10440,7 +10483,7 @@ function whiteReliefBarShadow(c,l,b,contact){
 function whiteReliefBarFace(c,b){
  const x=b.x-b.width/2,y=b.y-b.height/2;
  const radius=Math.min(b.width,b.height)*.5;
- c.fillStyle=grad(c,x,y,x+b.width,y,[[0,'#ffffff'],[.46,'#ffffff'],[.78,'#f5f5f5'],[1,'#c6c6c6']]);
+ c.fillStyle=grad(c,x,y,x+b.width,y,[[0,'#555962'],[.46,'#707782'],[.78,'#888f98'],[1,'#50565f']]);
  c.beginPath();c.roundRect(x,y,b.width,b.height,radius);c.fill();
 }
 function whiteReliefTextSurface(c,value,b,font,weight,u){
@@ -13325,7 +13368,7 @@ function stormHaze(c,w,h,s,t,m,img={}){const l=stormHazeLayout(w,h),a=stormHazeD
  }
  c.restore();}
  nightDriveGlow(c,l.cx,l.cy,l.title.w*.92,l.mark.h*1.07,'0,109,175',.08+.16*a.energy);
- stormHazeMark(c,l.mark,a);stormHazeTitle(c,l,m,a);}
+ stormHazeMark(c,{...l.mark,y:l.mark.y-h*.017},a);stormHazeTitle(c,l,m,a);}
 
 
 // 31 — Mystic candle. Independent generated room, wax, metal, flame and storm layers.
@@ -13533,6 +13576,16 @@ function mysticCandleTitle(c,l,m){
  if(!m.title)return;const b=l.title;
  withTextField(c,m,'title',b,font=>{
   const text=String(m.title).replace(/[\r\n]+/g,' '),glyphs=typeof Intl!=='undefined'&&Intl.Segmenter?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text),v=>v.segment):Array.from(text);
+  const halves=text.split(/\s+[-–—]\s+/);
+  if(halves.length===2){
+   c.save();c.translate(b.x,b.y);c.font='400 '+b.size+'px '+(font||'sans-serif');c.textBaseline='middle';
+   c.fillStyle='#eee9db';c.shadowColor='#000';c.shadowBlur=3*l.k;
+   const limit=Math.min(l.w*.46,b.w*.79)-32*l.k;
+   const sx=Math.min(.63,limit/Math.max(1,...halves.map(v=>c.measureText(v).width)));
+   c.scale(sx,1.14);
+   for(const side of [-1,1]){c.textAlign=side<0?'right':'left';c.fillText(halves[side<0?0:1],side*32*l.k/sx,0);}
+   c.restore();return;
+  }
   c.save();c.translate(b.x,b.y);c.font='400 '+b.size+'px '+(font||'"DejaVu Sans", "Segoe UI", Arial, sans-serif');c.textAlign='center';c.textBaseline='middle';
   const widths=glyphs.map(g=>c.measureText(g).width),sum=widths.reduce((a,v)=>a+v,0)||1,sx=Math.min(.59,b.w*.98/sum);let x=-sum*sx/2;
   for(let i=0;i<glyphs.length;i++){const g=glyphs[i],w=widths[i]*sx;c.save();c.translate(x+w/2,b.size*.038*Math.sin(i*3.9));c.rotate(.045*Math.sin(i*4.7));c.scale(sx,1.22+.085*Math.sin(i*2.2));c.fillStyle='#e8e5dc';c.shadowColor='#000';c.shadowBlur=2*l.k;c.fillText(g,0,0);c.restore();x+=w;}
@@ -14109,12 +14162,13 @@ function neonHex(c,w,h,s,t,m,images){
  nightDriveGlow(c,48,260,195,235,'3,201,255',.14+d.ribs[10].wave*.22);nightDriveGlow(c,1040,259,194,240,'3,192,255',.14+d.ribs[10].wave*.22);
  c.restore();
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-541,-253);
- const r=145*(1+.035*d.pulse),x=541,y=253;
+ const r=145,x=541,y=253;
  c.save();neonHexPolygon(c,x,y,r*.875);c.clip();
  const portrait=neonHexCover(images)||neonHexDj(c),iw=portrait.naturalWidth||portrait.width,ih=portrait.naturalHeight||portrait.height;
- if(!images?.cover&&iw===1440&&ih===960)hexPerformer(c,portrait,x,y,t,images?.['hexdesk.glb'],s);
- else if(iw>0&&ih>0){
-  const scale=Math.max(r*2/iw,r*1.8/ih)*(images?.cover?1:1.035)*(1+.012*d.pulse);
+ if(iw>0&&ih>0){
+  const scale=Math.max(r*1.77/iw,r*1.55/ih);
+
+
   c.save();c.globalAlpha*=photoOpacity(portrait);c.drawImage(portrait,x-iw*scale/2,y-ih*scale/2,iw*scale,ih*scale);c.restore();
  }
  c.save();c.globalCompositeOperation='screen';
@@ -14366,11 +14420,18 @@ function retroLights(c,w,h,s,t,m,images){
  const l=retroLightsLayout(w,h),d=retroLightsDrive(s),art=retroReconstructAtlas(c,images?.['retro-art.webp']);c.fillStyle='#080a10';c.fillRect(0,0,w,h);
  c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-538,-302);c.drawImage(art?retroLightsGenerated(c,art):retroLightsSky(c),0,0,1076,604);
  for(const p of retroStarPlan){const a=.05+.20*(.5+.5*Math.sin(t*p.speed+p.phase));circle(c,p.x,p.y,p.r,'rgba(220,225,255,'+a+')');}
- visitRetroMeasuredBars(d,s,(x,height,tail,alpha,baseAlpha)=>{const y=316-height,bt=316+tail,a=clamp(baseAlpha+.35*alpha);c.strokeStyle=grad(c,0,y,0,bt,[[0,'rgba(181,201,229,0)'],[.28,'rgba(181,201,229,'+a*.68+')'],[.76,'rgba(223,212,190,'+a+')'],[1,'rgba(207,179,141,0)']]);c.lineWidth=1.05;c.beginPath();c.moveTo(x,bt);c.lineTo(x,y);c.stroke();const core=retroBarCoreAlpha(a);if(core>0){c.strokeStyle='rgba(230,225,210,'+core+')';c.lineWidth=.45;c.beginPath();c.moveTo(x,316+tail*.4);c.lineTo(x,316-height*.74);c.stroke();}visitRetroCoreSegments(height,tail,alpha,(y,end,coreAlpha)=>{c.save();c.globalAlpha=coreAlpha;line(c,[[x,y],[x,end]],'#edf5ff',.6);c.restore();});});
+ // Stepped phosphor display fixed to the seam of the sky and road.
+ visitRetroMeasuredBars(d,s,(x,height,tail,alpha)=>{
+  const n=Math.min(19,Math.ceil(height/5));
+  for(let i=0;i<n;i++){
+   c.fillStyle=i>12?'#ffb05d':i>6?'#ff4886':'#51ddff';
+   c.fillRect(x-2,316-5*i-4,4,3.4);
+  }
+ });
  const lampPowers=retroLampPowers(d,t);for(let i=0;i<3;i++){const p=retroLampRoadGlow(lampPowers[i],i);nightDriveGlow(c,p.x,p.y,p.rx,p.ry,p.rgb,p.alpha);}
  const headlightPowers=retroHeadlightPair(s,d.flare);retroRoadPatchInk(c,d,t,headlightPowers);retroSignalRoadInk(c,lampPowers);retroLightsSignal(c,t,d,art,lampPowers);
  if(art){nightDriveGlow(c,550,474,186,20,'0,0,0',.8);recoveryAtlasDraw(c,art,384,192,0,0,192,96,375,350,355,132);}else c.drawImage(retroLightsCar(c),369,350,368,137.5);
- retroCarPaintInk(c,d,art);
+ if(!art)retroCarPaintInk(c,d,art);
  const f=d.flare;
  if(f>0||headlightPowers.some(v=>v>0)){
   // Broad optical spill stays on the bass envelope; local lenses respond even without a global flare.
@@ -14379,7 +14440,7 @@ function retroLights(c,w,h,s,t,m,images){
   nightDriveGlow(c,698,486,241,98,'0,103,247',f*.73);
   nightDriveGlow(c,640,464,120,39,'5,153,255',f*.70);}
   retroHeadlightRoadInk(c,headlightPowers,t,!!art);
-  for(const [i,[x,y,r]] of (art?[[613,425,1],[704,424,.86]]:[[608,428,1],[710,417,.86]]).entries()){const f=headlightPowers[i];if(f<=0)continue;const speckStyles=retroHeadlightSpeckPlan.map(p=>'rgba(40,170,249,'+f*.18*(1-p.q)+')');
+  for(const [i,[x,y,r]] of (art?[[614,426,1],[705,419,.86]]:[[608,428,1],[710,417,.86]]).entries()){const f=headlightPowers[i];if(f<=0)continue;const speckStyles=retroHeadlightSpeckPlan.map(p=>'rgba(40,170,249,'+f*.18*(1-p.q)+')');
    nightDriveGlow(c,x,y,132*r,52*r,'0,108,255',f*.92);nightDriveGlow(c,x,y,51*r,27*r,'0,165,255',f);
    nightDriveGlow(c,x,y,18*r,13*r,'41,224,255',f);nightDriveGlow(c,x,y,7*r,5*r,'221,255,255',f);
    const streak=grad(c,x-137*r,y,x+137*r,y,[[0,'rgba(21,130,255,0)'],[.34,'rgba(21,130,255,'+f*.35+')'],[.5,'rgba(155,247,255,'+f*.85+')'],[.66,'rgba(21,130,255,'+f*.35+')'],[1,'rgba(21,130,255,0)']]);
@@ -14749,7 +14810,7 @@ function crimsonVinyl(c,w,h,s,t,m,images){
  // Oversized faint typography and thin editorial panel boundary.
  c.save();c.font='200 '+155*k+'px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='rgba(106,117,128,.035)';c.lineWidth=.7*k;c.strokeText('AUDIO',p.x,p.y-110*k,p.w*1.4);c.strokeText('RECORD',p.x,p.y+115*k,p.w*1.4);c.restore();
  c.strokeStyle='rgba(93,107,117,.14)';c.lineWidth=.9*k;c.strokeRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);
- const fx=f.x-f.w/2,fy=f.y-f.h/2;
+ const fx=f.x-f.w/2,fy=0;f.w=Math.max(f.w,w-fx+1);f.h=h;f.x=fx+f.w/2;f.y=h/2;
  c.save();c.beginPath();c.rect(fx,fy,f.w,f.h);c.clip();
  // Very subtle audio-driven parallax of the independent red artwork. No crop gaps.
  const lift=clamp((Number(s.bass)||0)*.65+(Number(s.onset)||0)*.35),zoom=1+.018*lift;
@@ -15411,7 +15472,7 @@ export function cyanCrowdVisible(p,v,view,hasPeople=true){
 export async function prepareCyanCrowdTextures(c,images,signal,yieldFrame=()=>new Promise(resolve=>setTimeout(resolve,0))){
  const art=images?.['cyan-crowd-art.webp'],people=images?.['cyan-crowd-people.webp'],detail=images?.['cyan-crowd-detail.webp'];
  const check=()=>{if(signal?.aborted)throw Error('Подготовка визуализации отменена');};
- check();if(!art||art.width===1280)return;
+ check();if(!art||art.width===1280||art.width===1600)return;
  const jobs=[()=>cyanCrowdPreviewResources(c,art),()=>cyanCrowdFogTexture(c,art),()=>cyanCrowdDetailAtlas(c,art,detail),()=>cyanCrowdDjArt(c,art,detail)];
  if(people)jobs.push(()=>cyanCrowdPeopleClean(c,people),()=>cyanCrowdPeopleMip(c,people));
  for(const job of jobs){check();job();await yieldFrame();}
@@ -15482,20 +15543,24 @@ export function cyanCrowdTrace(c,l,samples){
 }
 function cyanCrowd(c,w,h,s,t,m,images){
  const l=cyanCrowdLayout(w,h),{cx,cy,k}=l,drive=cyanCrowdSpectrum(s),zoom=1+.013*(.5+.5*Math.sin(t*2.17)),r=l.disc*zoom,inner=l.inner;
- // The camera breathes independently of the stage lighting.
- // Keep the text and small spectrum centered; only background/disc share the zoom.
- c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
- const z=Math.max(w/1078,h/604),bw=1078*z,bh=604*z,art=images?.['cyan-crowd-art.webp'],preview=s.previewPerformance===true;
- const background=images?.background,backgroundOpacity=background?photoOpacity(background):0,showLive=backgroundOpacity<1;
- const cache=art?.width!==1280&&preview&&art&&showLive?cyanCrowdPreviewResources(c,art):null;
- if(art&&showLive){c.save();c.translate((w-bw)/2,(h-bh)/2);c.scale(z,z);if(art.width===1280)filmAudience(c,art,images['cyan-crowd-people.webp'],images['cyan-crowd-detail.webp'],t,s,images);else cyanCrowdLive(c,art,images?.['cyan-crowd-people.webp'],t,s,cache,cyanCrowdStageView(w,h,cx,cy,zoom,z),Math.min(c.canvas.width/w,c.canvas.height/h)*z*zoom,images?.['cyan-crowd-detail.webp']);c.restore();}else if(showLive)c.drawImage(cyanCrowdBackdrop(c),(w-bw)/2,(h-bh)/2,bw,bh);
- if(background&&backgroundOpacity>0){c.save();c.filter='grayscale(1)';cyanCrowdPhoto(c,background,w,h);c.restore();}c.restore();
+ // One replaceable still. Only the spectrum and timer animate.
+ const preview=s.previewPerformance===true,photo=images?.['cyan-crowd-art.webp'],background=images?.background;
+ rect(c,0,0,w,h,'#141921');
+ if(photo)cyanCrowdPhoto(c,photo,w,h);
+ if(background)cyanCrowdPhoto(c,background,w,h);
+
+
+
+
+
+
+
  c.save();c.beginPath();c.arc(cx,cy,r,0,TAU);c.clip();
- c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,art?.width===1280?'#38e5ef':'#20d9eb');c.globalCompositeOperation='source-over';
+ c.globalCompositeOperation='multiply';rect(c,cx-r,cy-r,2*r,2*r,'#38e5ef');c.globalCompositeOperation='source-over';
  const tint=grad(c,cx-r*.72,cy-r*.8,cx+r*.75,cy+r*.85,[[0,'rgba(7,190,214,.11)'],[.55,'rgba(0,136,166,.16)'],[1,'rgba(0,94,123,.24)']]);rect(c,cx-r,cy-r,2*r,2*r,tint);
  const edge=c.createRadialGradient(cx,cy,r*.83,cx,cy,r);edge.addColorStop(0,'rgba(0,44,61,0)');edge.addColorStop(.96,'rgba(0,44,61,.035)');edge.addColorStop(1,'rgba(0,44,61,.24)');circle(c,cx,cy,r,edge);c.restore();
  circle(c,cx,cy,r,null,'rgba(12,73,85,.42)',1.15*k);
- if(drive.pulse>0){c.save();c.globalCompositeOperation='screen';if(cache)cyanCrowdStamp(c,cache.cyan,cx,cy,r*.95,r*.95,drive.pulse*.16);else nightDriveGlow(c,cx,cy,r*.95,r*.95,'20,215,238',drive.pulse*.16);c.restore();}
+ if(drive.pulse>0){c.save();c.globalCompositeOperation='screen';nightDriveGlow(c,cx,cy,r*.95,r*.95,'20,215,238',drive.pulse*.16);c.restore();}
  const outer=l.outer,pt=(a,rad)=>[cx+Math.cos(a)*rad,cy+Math.sin(a)*rad];
  circle(c,cx,cy,outer,null,'rgba(53,60,68,.32)',1.4*k);
  // Near-static gray boundary around radius 414, with occasional small irregular teeth.
@@ -15952,8 +16017,8 @@ export function digitalFloorLayout(w,h){
 const digitalFloorBandPlan=Array.from({length:100},(_,i)=>{const u=i/99,p=u*63,j=Math.floor(p);return {p,j,u};});
 export function digitalFloorDrive(s,t,l){
  const finite=v=>Number.isFinite(v)?clamp(v):0,bands=Array.from({length:64},(_,i)=>finite(s.bands?.[i])),attack=Math.max(finite(s.onset),finite(s.beat)*.75);
- const time=Number.isFinite(t)?t:0,shift=l.wide?l.w*(.037*Math.sin(time*.42)-.016*Math.sin(time*.91)):l.w*.009*Math.sin(time*.42);
- const scale=1+.022*Math.sin(time*.38)+.012*attack,span=l.span*scale,start=l.x+shift,step=span/99,base=l.base;
+ const span=l.span,start=(l.w-span)/2,step=span/99,base=l.base;
+
  const bars=digitalFloorBandPlan.map(({p,j,u},i)=>{
   const v=bands[j]*(1-(p-j))+bands[Math.min(63,j+1)]*(p-j);
   // A broad floor instead of the previous .045 high-band envelope.
@@ -16007,9 +16072,9 @@ function digitalFloorMask(c,art){
 export function digitalFireShape(b,d,l,t){
  const p=digitalFireTongue(b,d,l,t);if(!p)return null;
  const h=b.height,v=b.flame,step=d.step,phase=b.i*2.399+t*(5.2+stageHash(b.i,0,4201)*3.4),rise=Math.max(0,p.top-p.tip);
- const bend=z=>step*v*(Math.sin(phase-z*6.4)*.75+Math.sin(phase*.63-z*11.1+1.7)*.36)*z*z;
+ const bend=z=>step*v*1.85*(Math.sin(phase-z*6.4)*.75+Math.sin(phase*.63-z*11.1+1.7)*.36)*z*z;
  const width=z=>step*(.30+.20*v)*(1-z)**.7*(.82+.18*Math.sin(phase+z*8.7));
- const points=Array.from({length:9},(_,i)=>{const z=i/8;return {x:b.x+bend(z),y:p.top+h*.37-(h*.37+rise)*z,r:width(z)};});
+ const points=Array.from({length:9},(_,i)=>{const z=i/8;return {x:b.x+bend(z),y:p.top+h*.64-(h*.64+rise)*z,r:width(z)};});
  return {points,phase,power:v,tip:p.tip};
 }
 function digitalFireInk(g,d,l,t){
@@ -16029,7 +16094,7 @@ function digitalFireInk(g,d,l,t){
     for(let j=0;j<pts.length;j++){const p=pts[j],x=p.x+p.r*.60*Math.sin(shape.phase+j*1.17);if(j)g.lineTo(x,p.y);else g.moveTo(x,p.y);}g.stroke();
    }g.restore();
   }
-  line(g,[[b.x,base],[b.x,top]],fire,width);
+  line(g,[[b.x,base],[b.x,top+b.height*.41]],fire,width);
   const root=Math.min(b.height*.29,Math.max(2*l.k,b.height*.16));line(g,[[b.x,base],[b.x,base-root]],'#fffffa',width*.64);
  }
 }
@@ -16347,8 +16412,15 @@ export function alienChamberVertex(u,v,t,motion=alienChamberMotion(t)){
 }
 export function alienChamberSteam(t,side,l){
  const dir=side===0?-1:1,x=l.w/2+dir*(l.tw*.5+(l.w-l.tw)*.24),h=l.h;
- return Array.from({length:3},(_,i)=>{const period=5.7+i*1.15,phase=((t/period+i/3+side*.137)%1+1)%1;
-  return {x:x+Math.sin(t*.55+i*2.1+side)*l.w*.011+dir*phase*l.w*.014,y:-h*.38+phase*h*1.34,w:Math.min(l.w*.24,h*.35)*(1+phase*.18),h:h*(.67+phase*.09),alpha:(.34+.12*(1-i/3))*Math.sin(Math.PI*phase)**.65,phase};});
+ const period=3.1+side*.32;
+ return Array.from({length:9},(_,i)=>{
+  const phase=((t/period+i/9+side*.137)%1+1)%1;
+  const drift=Math.sin(phase*7+i*2.1+side)*phase;
+  return {x:x+drift*l.w*.042+dir*phase*l.w*.024,y:h*(-.105+phase*1.14),
+   w:Math.min(l.w*.25,h*.34)*(.17+phase*(.88+.19*Math.sin(i*4))),
+   h:h*(.26+.38*phase),alpha:(.44+.13*Math.cos(i*5))*Math.min(1,phase*18)*(1-phase)**.67,phase};
+ });
+
 }
 function alienChamberTriangle(c,img,src,a,b,d,reverse){
  // Draw a source rectangle through an affine triangle; slightly overlap adjacent opaque interiors to avoid subpixel seams.
@@ -16417,8 +16489,8 @@ function alienChamber(c,w,h,s,t,m,images={}){
  // Two continuous, independent downward steam streams from overhead ruptured pipes.
  for(let side=0;side<2;side++){
   const img=art(side===0?'steam-left':'steam-right');if(!img)continue;
-  const nozzle=l.w/2+(side===0?-1:1)*(l.tw*.5+(l.w-l.tw)*.24);
-  c.save();c.globalAlpha=.59;c.drawImage(img,nozzle-Math.min(w*.19,h*.25)/2,-h*.015,Math.min(w*.19,h*.25),h*.57);c.restore();
+
+
   for(const p of alienChamberSteam(t,side,l)){c.save();c.globalAlpha=p.alpha;c.drawImage(img,p.x-p.w/2,p.y,p.w,p.h);c.restore();}
  }
  // Subtle static lens falloff; no player chrome, text, or unrequested camera movement.
@@ -16778,7 +16850,7 @@ function neonDance(c,w,h,s,t,m,images={}){
   }
   const g=frame.getContext('2d');
   g.clearRect(0,0,width,height);g.save();g.translate(width/2,height/2);
-  performer.drawModel3D(g,width,height,{softLight:true,stageHeight:height/metres},danceTime,s,stageCanvas);
+  performer.drawModel3D(g,width,height,{softLight:true,stageHeight:height/metres,performance:'dancer'},danceTime,s,stageCanvas);
   g.restore();
   c.save();c.translate(w/2,l.foot);c.scale(1,-.36);c.globalAlpha=.23;
   c.drawImage(frame,-width/2,-height);c.restore();
@@ -16916,13 +16988,23 @@ function thunderLetters(c,w,h,s,t,m,images={}){
  const heading=thunderTitle(c,m,l,title);l.title=heading.box;l.anchors=heading.anchors;const events=heading.anchors.length?(s.thunderEvents??thunderFallback(s,t)):[],active=events.length>0;
  c.fillStyle='#101f29';c.fillRect(0,0,w,h);thImageCover(c,sky,w,h);
  if(cloud){c.save();c.globalAlpha=.21;thImageCover(c,cloud,w,h,Math.sin(t*.09)*w*.038,Math.sin(t*.062+.4)*h*.025,1.17);c.restore();}
- const impacts=[],draw=[];for(const e of events){const q=thunderStrike(l,e),a=e.age,power=thClamp(e.strength)*Math.pow(thClamp((.55-a)/.37),.72),front=thEase(a/.075);draw.push({q,a,power,front});for(let i=0;i<q.contacts.length;i++){const age=a-(.075+i*.045);if(age<0)continue;const v=power*thEase(age/.022)*(i===0?1:.72**i);if(v>.006)impacts.push({x:q.contacts[i][0],y:q.contacts[i][1],power:v,variant:(q.variant+i*3)%10});}}
+ const impacts=[],draw=[];for(const e of events){const q=thunderStrike(l,e),a=e.age,power=thClamp(e.strength*1.55)*Math.pow(thClamp((.55-a)/.37),.72),front=thEase(a/.075);draw.push({q,a,power,front});for(let i=0;i<q.contacts.length;i++){const age=a-(.075+i*.045);if(age<0)continue;const v=power*thEase(age/.022)*(i===0?1:.72**i);if(v>.006)impacts.push({x:q.contacts[i][0],y:q.contacts[i][1],age,power:v,variant:(q.variant+i*3)%10});}}
  // Light the clouds locally, rather than flashing the entire frame.
  for(const p of impacts){const r=l.u*.23,g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(132,207,255,'+p.power*.21+')');g.addColorStop(1,'#7ec7ff00');c.fillStyle=g;c.fillRect(p.x-r,p.y-r,r*2,r*2);}
  if(heading.image){c.save();c.globalAlpha*=heading.opacity;thMetal(c,heading.image,impacts,l);c.restore();}
- const width=Math.max(.7,l.u*.0020);
- for(const d of draw){for(let j=0;j<d.q.segments.length;j++){const path=d.q.segments[j],front=j?thEase((d.a-.075-(j-1)*.045)/.045):d.front,power=d.power*.85**j,variant=(d.q.variant+j*3)%10;thBolt(c,path,front,power*(j?.57:1),width*(j?.58:1));}for(let j=0;j<d.q.forks.length;j++)thBolt(c,d.q.forks[j],thEase((d.a-.075*(10+j*10)/64)/.05),d.power*.25,width*.42);}
- // Generated ten variants are used as secondary filament sprites anchored precisely at the impacts.
+ const width=Math.max(.7,l.u*.0032);
+ for(const d of draw){for(let j=0;j<d.q.segments.length;j++){const path=d.q.segments[j],front=j?thEase((d.a-.075-(j-1)*.045)/.045):d.front,power=d.power*.85**j,variant=(d.q.variant+j*3)%10;thBolt(c,path,front,power*(j?.93:1),width*(j?.58:1));}for(let j=0;j<d.q.forks.length;j++)thBolt(c,d.q.forks[j],thEase((d.a-.075*(10+j*10)/64)/.05),d.power*.53,width*.42);}
+ for(const hit of impacts){
+  const life=clamp(hit.age/.28);
+  if(life>=1)continue;
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=hit.power*(1-life);
+  nightDriveGlow(c,hit.x,hit.y,l.u*.073,l.u*.06,'158,221,255',.76);
+  for(let i=0;i<13;i++){
+   const a=TAU*stageHash(i,hit.variant,46),speed=l.u*(.025+.081*stageHash(i,hit.variant,17));
+   const at=f=>[hit.x+Math.cos(a)*speed*f,hit.y+Math.sin(a)*speed*f+l.u*.081*f*f];
+   line(c,[at(Math.max(0,life-.084)),at(life)],i%3?'#defaff':'#ffda90',Math.max(.7,l.u*.00165));
+  }c.restore();
+ }
  if(bolts){for(const p of impacts){const j=p.variant,cc=thunderSpriteCenters[j],size=l.u*.17,scale=size/160;c.save();c.globalCompositeOperation='screen';c.globalAlpha=p.power*.55;c.drawImage(bolts,j%5*160,Math.floor(j/5)*160,160,160,p.x-cc[0]*scale,p.y-cc[1]*scale,size,size);c.restore();}}
  thArtist(c,m,l,energy,active,images['thunder-artist.webp']);
  const wave=thunderWave(s,l);thBolt(c,wave,1,.45+.48*energy,Math.max(.75,l.u*.0018));
@@ -17498,6 +17580,12 @@ function filmRail(c,cam,side){
  }
  c.restore();
 }
+export function rearLampPower(s,side,bulb){
+ let peak=0;
+ for(let i=0;i<32;i++)peak=Math.max(peak,s.bands[i+(side>0?32:0)]||0);
+ const input=Math.max(peak,.65*((side<0?s.bass:s.mid)||0));
+ return clamp((input-.235*bulb)*4);
+}
 function filmChase(c,w,h,s,t,l,art){
  const cam=chaseCamera(w,h,t,l),{horizon}=cam;
  const {cw,ch}=l;
@@ -17580,14 +17668,14 @@ function filmChase(c,w,h,s,t,l,art){
   const [px,py]=cam.vehicle(-2.12,side*.62,0);
   // Carry each red highlight across the wet road toward the camera.
   for(let bulb=0;bulb<3;bulb++){
-   const lateral=side*(.39+.161*bulb);
+   const lateral=side*(.39+.161*bulb),lit=rearLampPower(s,side,bulb);
    for(let n=0;n<22;n++){
     const f=(n/22+cam.travel*.34)%1;
     const p=cam.vehicle(-2.12-f*.98,lateral+.014*Math.sin(f*54+side*4+t));
     if(!p)continue;
     const r=cam.f/cam.depth(-2.12-f*.98,lateral);
-    nightDriveGlow(c,...p,r*(.068+.082*f),r*.035,'255,53,12',(.58+.39*s.bass)*(1-f)**1.11);
-    if(n%3===0)nightDriveGlow(c,...p,r*.053,r*.021,'255,192,115',.59*(1-f));
+    nightDriveGlow(c,...p,r*(.068+.082*f),r*.035,'255,53,12',lit*(1-f)**1.11);
+    if(n%3===0)nightDriveGlow(c,...p,r*.053,r*.021,'255,192,115',lit*.59*(1-f));
    }
   }
   for(let j=0;j<16;j++){
@@ -17600,12 +17688,20 @@ function filmChase(c,w,h,s,t,l,art){
  }
  coupeSurface(c,art,cam,w,h,t,false,'chase');
  for(const side of [-1,1]){
-  const strength=.17+.51*s.bass+.19*s.onset+.12*s.bands[side<0?9:37];
-  for(let i=0;i<32;i++){
-   const level=clamp(s.bands[i+(side>0?32:0)]),lateral=side*(.32+i*.0136);
-   const [x,y]=cam.vehicle(-2.16,lateral,.624),radius=cam.f/cam.depth(-2.16,lateral);
-   rect(c,x-radius*.005,y-radius*.081*level,radius*.01,radius*.152*level,'#fff7af');
+  const strength=rearLampPower(s,side,0);
+  for(let i=0;i<3;i++){
+   const lateral=side*(.383+i*.149),power=rearLampPower(s,side,i);
+   const [x,y]=cam.vehicle(-2.16,lateral,.624),r=cam.f/cam.depth(-2.16,lateral);
+   rect(c,x-r*.071,y-r*.069,r*.142,r*.138,'#300813');
+   rect(c,x-r*.065,y-r*.061,r*.13,r*.122,'rgba(255,56,13,'+power+')');
+   nightDriveGlow(c,x,y,r*.117,r*.099,'255,107,24',power);
+   rect(c,x-r*.056,y-r*.048,r*.112,r*.096,'rgba(255,222,135,'+power**3+')');
   }
+
+
+
+
+
   const [x,y]=cam.vehicle(-2.16,side*.54,.624),[rx,ry]=cam.vehicle(-1.49,side*.61);
   // Light surrounding the lamp and the hot filament have distinct falloffs.
   c.save();c.globalCompositeOperation='screen';
@@ -17900,7 +17996,7 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
   if(santa?.drawModel3D){
    const unit=Math.min(h*.689,w*.534);
    c.save();c.translate(cx,base-.043*unit);
-   santa.drawModel3D(c,unit*1.84,unit*2.16,{softLight:true,stageHeight:2.16},s.choreographyTime??t,s,stageCanvas);
+   santa.drawModel3D(c,unit*1.84,unit*2.16,{softLight:true,stageHeight:2.16,performance:'santa'},s.choreographyTime??t,s,stageCanvas);
    c.restore();
   }else danceActor(c,images,s.choreographyTime??t,cx,base,size,'santa',s.adaptiveTier);
   if(base<h)rect(c,0,bar.y,w,h-bar.y,grad(c,0,bar.y,0,base,[[0,'#09081800'],[.78,'#090818'],[1,'#090818']]));
@@ -18477,7 +18573,7 @@ function filmWinter(c,w,h,t,s,m,art,model){
  if(model?.drawModel3D){
   const unit=sw*.79;
   c.save();c.translate(0,unit*(.45-.68));
-  model.drawModel3D(c,unit*1.38,unit*1.34,{stageHeight:1.34,focusY:.45,softLight:true},t,s,stageCanvas);
+  model.drawModel3D(c,unit*1.38,unit*1.34,{stageHeight:1.34,focusY:.45,softLight:true,performance:'winter'},t,s,stageCanvas);
   c.restore();
  }else profileActor(c,art,-sw*.5,-sw*.54,sw,sw*.78,yaw,(f,u)=>{
   const head=1-gestureEase((f-.36)/.23),x=u-.5,y=.78*f-.398;
@@ -18504,7 +18600,7 @@ function filmWinter(c,w,h,t,s,m,art,model){
 const boatMirrors=new WeakMap();
 function hullMirror(c,boat){
  if(boatMirrors.has(boat))return boatMirrors.get(boat);
- const keel=[.674,.727,.819,.918,.987,.998,.983,.961,.942,.923,.908,.892,.877,.862,.845,.83,.813,.798,.776,.757,.738,.716,.692,.667,.641,.611,.578,.542,.501,.452,.385,.277,.181];
+ const keel=[0.652,0.822,0.916,0.935,0.948,0.959,0.974,0.985,0.998,0.987,0.972,0.961,0.94,0.923,0.905,0.884,0.869,0.841,0.817,0.802,0.772,0.753,0.718,0.695,0.662,0.628,0.596,0.551,0.51,0.46,0.394,0.316,0.03];
  const surface=stageCanvas(c,boat.width,Math.ceil(boat.height*1.72)),g=surface.getContext('2d');
  for(let x=0;x<boat.width;x++){
   const p=x*32/boat.width,i=Math.floor(p),bottom=boat.height*(keel[i]+(p-i)*(keel[i+1]-keel[i]));
@@ -18580,9 +18676,9 @@ function filmWater(c,w,h,t,s,m,img){
   const light=(.5+.5*Math.cos(phase+27*p))**4*(1-f*.67);
   line(c,[[x-span,y],[x+span,y+span*.048]],'rgba(175,219,248,'+light*.41+')',Math.max(.6,u*.0016));
  }
- const y=h*.437;
+ const y=h*.475;
  for(let i=0;i<64;i++){
-  const p=i/63,x=w*(.135+.73*p),v=s.bands[i],r=h*.038*v**1.15*(.35+.65*Math.sin(9*p)**2);
+  const p=i/63,x=w*(.135+.73*p),v=s.bands[i],r=h*.073*v**.92*(.62+.38*Math.sin(9*p)**2);
   rect(c,x-u*.0008,y-r+u*.001,Math.max(1,u*.004),r,'#14344d78');
   rect(c,x,y-r,Math.max(.7,u*.0026),r,'#ccecffeb');
   circle(c,x+u*.001,y-r,u*(.0009+.0016*v),'#f1faff');
@@ -18599,11 +18695,11 @@ function filmWater(c,w,h,t,s,m,img){
   // Follow the sloping keel instead of mirroring the empty bounding box.
   c.save();c.translate(x,by);c.rotate(.031*Math.sin(t*1.42));c.scale(-1,1);
   const bw=b.w,bh=b.h;
-  const hull=hullShade(c,boat),mirror=hullMirror(c,hull),rows=42;
+  const hull=hullShade(c,boat),mirror=hullMirror(c,hull),rows=76;
   c.save();
   for(let j=0;j<rows;j++){
    const p=j/rows,dx=bw*(.029*Math.sin(t*1.76+p*31)+.024*Math.sin(72*p-t))*p;
-   c.globalAlpha=.65*(1-p**2);
+   c.globalAlpha=.78*(1-p**1.6)*(.86+.14*Math.cos(p*97-t*3));
    c.drawImage(mirror,0,p*mirror.height,mirror.width,mirror.height/rows,
     -bw/2+dx,bh*(1.72*p-1),bw,bh*1.72/rows+.55);
   }
@@ -18693,11 +18789,13 @@ function filmSilver(c,l,cover,back,s,t,stock){
  }
 }
 function filmVent(c,w,h,t,s,art,lights){
- const u=Math.min(w,h),travel=.5+.5*Math.sin(t*.4);
- c.drawImage(art,0,0,1280,720,-w*.068*travel,-h*.041*travel,w*(1+.113*travel),h*(1+.1*travel));
+ const u=Math.min(w,h),travel=.5-.5*Math.cos(t*.48),scale=1.04+.28*travel;
+ const ox=-w*(scale-1)*.69,oy=-h*(scale-1)*.55;
+ c.drawImage(art,0,0,1280,720,ox,oy,w*scale,h*scale);
+
  rect(c,0,0,w,h,'#050b18aa');
  // Rows of damp floor panels converge at the corridor's vanishing point.
- const vanX=w*(.77-.034*travel),vanY=h*.641;
+ const vanX=ox+w*.595*scale,vanY=oy+h*.579*scale;
  // A run of ceiling girders contracts toward the corridor vanishing point.
  for(let j=0;j<6;j++){
   const f=.72**(j-.17*travel),y=vanY*(1-f);
@@ -18711,7 +18809,8 @@ function filmVent(c,w,h,t,s,art,lights){
  }
  for(let j=-4;j<=3;j++)line(c,[[vanX,vanY],[w*(.61+j*.42),h]],'#7e7e9927',u*.0018);
  for(let i=2;i>=0;i--){
-  const x=w*([.194,.407,.545][i]-.038*travel),y=h*(.408+i*.035),r=u*[.166,.112,.073][i]*(1+.19*travel);
+  const depth=1/(1+.86*i);
+  const x=vanX-w*.47*depth*scale,y=vanY-h*.156*depth*scale,r=u*.161*depth*scale;
   // Pink bass in the middle, blue mids near the camera, amber highs at the back.
   // A solo input can illuminate only the turbine assigned to its range.
   const lamp=lights[[1,0,2][i]],rgb=lamp.rgb;
@@ -18727,7 +18826,7 @@ function filmVent(c,w,h,t,s,art,lights){
    nightDriveGlow(c,bx,h*(.752+.16*p+.027*Math.sin(p*12+t)),reach*.083,span*.28,rgb,power*(1-p)*.45);
   }
   c.restore();
-  c.save();c.translate(x,y);c.scale(.64,1);
+  c.save();c.translate(x,y);c.transform(.71,-.16,0,1,0,0);
   circle(c,0,0,r*1.08,'#080e14','#1d2431',r*.067);
   circle(c,0,0,r,'rgba('+rgb+','+power+')');
   c.save();c.rotate(t*(1.75+.56*i));c.globalAlpha=.116+.76*power;
@@ -18868,10 +18967,13 @@ function filmStorm(c,w,h,t,s,art){
   const hash=(i,n)=>stageHash(i+epoch*191,j,n);
   let energy=0;
   for(let i=0;i<16;i++)energy+=s.bands[16*j+i]**2;
-  const level=clamp(Math.sqrt(energy/16)*.94+s.onset*.45);
+  const level=clamp(Math.sqrt(energy/16)*1.12+s.onset*.54);
   const pulse=(center,width)=>Math.exp(-(((age-center)/width)**2));
-  const flash=level*Math.sin(age*Math.PI)**2*(.12+.87*pulse(.34,.093)+.55*pulse(.51,.041)+.39*pulse(.68,.104));
+  const flash=clamp(level*(1.4+hash(4,62)*1.9)*Math.sin(age*Math.PI)**2*(.12+.87*pulse(.34,.093)+.55*pulse(.51,.041)+.39*pulse(.68,.104)));
   brightest=Math.max(brightest,flash);
+  if(flash>.05){
+   c.save();c.globalAlpha=flash*.24;c.drawImage(art,-w*(.115+.105*Math.sin(.13*t)),-.08*h,w*1.23,h*1.15);c.restore();
+  }
   const x=w*(.08+.233*j+.12*hash(0,42)),y=h*(.21+.51*hash(1,21));
   const dir=hash(2,38)>.5?1:-1;
   nightDriveGlow(c,x,y+h*.11,w*.26,h*.38,'20,125,255',flash*.87);
@@ -18903,7 +19005,8 @@ function filmStorm(c,w,h,t,s,art){
    line(c,branch,'rgba(139,207,255,'+flash*.62+')',Math.max(.6,u*.0011));
   }
   line(c,path,'rgba(44,135,255,'+flash*.38+')',u*.009);
-  line(c,path,'rgba(179,232,255,'+flash+')',Math.max(.8,u*.002));
+  line(c,path,'rgba(179,232,255,'+flash+')',Math.max(1,u*.004));
+  line(c,path,'rgba(241,253,255,'+Math.sqrt(flash)+')',Math.max(.8,u*.0018));
  }
 
  c.restore();
@@ -18946,7 +19049,7 @@ function lavaSound(c,w,h,s,t,m,images){
 function floraBeat(c,w,h,s,t,m){
  flora(c,w,h,s,t,m,styledCaption);
 }
-const scenes={stormBeacon:(c,w,h,s,t,m,img)=>stormBeacon(c,w,h,s,t,m,img,styledCaption),polyPeak:(c,w,h,s,t,m,img)=>polyPeak(c,w,h,s,t,m,img,styledCaption),terraSound:(c,w,h,s,t,m,img)=>terraSound(c,w,h,s,t,m,img,styledCaption),paperAutumn:(c,w,h,s,t,m,img)=>paperAutumn(c,w,h,s,t,m,img,styledCaption),neonOasis:(c,w,h,s,t,m,img)=>neonOasis(c,w,h,s,t,m,img,styledCaption),fireflyGrove:(c,w,h,s,t,m,img)=>fireflyGrove(c,w,h,s,t,m,img,styledCaption),vectorCanyon:(c,w,h,s,t,m,img)=>vectorCanyon(c,w,h,s,t,m,img,styledCaption),rainbowPasture:(c,w,h,s,t,m,img)=>rainbowPasture(c,w,h,s,t,m,img,styledCaption),paperWinter:(c,w,h,s,t,m,img)=>paperWinter(c,w,h,s,t,m,img,styledCaption),starlitFir:(c,w,h,s,t,m,img)=>starlitFir(c,w,h,s,t,m,img,styledCaption),midnightCastle:(c,w,h,s,t,m,img)=>midnightCastle(c,w,h,s,t,m,img,styledCaption),iceFireworks:(c,w,h,s,t,m,img)=>iceFireworks(c,w,h,s,t,m,img,styledCaption,stageCanvas),luminousStag:(c,w,h,s,t,m,img)=>luminousStag(c,w,h,s,t,m,img,styledCaption),snowHamlet:(c,w,h,s,t,m,img)=>snowHamlet(c,w,h,s,t,m,img,styledCaption),prismBauble:(c,w,h,s,t,m,img)=>prismBauble(c,w,h,s,t,m,img,styledCaption),spectrumFir:(c,w,h,s,t,m,img)=>spectrumFir(c,w,h,s,t,m,img,styledCaption),gingerCottage:(c,w,h,s,t,m,img)=>gingerCottage(c,w,h,s,t,m,img,styledCaption),winterWoofer:(c,w,h,s,t,m,img)=>winterWoofer(c,w,h,s,t,m,img,styledCaption),frostPines:(c,w,h,s,t,m,img)=>frostPines(c,w,h,s,t,m,img,styledCaption,stageCanvas),snowGlobe:(c,w,h,s,t,m,img)=>snowGlobe(c,w,h,s,t,m,img,styledCaption),neonNoel:(c,w,h,s,t,m,img)=>neonNoel(c,w,h,s,t,m,img,styledCaption),neonSummit:(c,w,h,s,t,m,img)=>neonSummit(c,w,h,s,t,m,img,styledCaption),hotSpring:(c,w,h,s,t,m,img)=>hotSpring(c,w,h,s,t,m,img,styledCaption),glowMeadow:(c,w,h,s,t,m,img)=>glowMeadow(c,w,h,s,t,m,img,styledCaption),sakuraLake:(c,w,h,s,t,m,img)=>sakuraLake(c,w,h,s,t,m,img,styledCaption,stageCanvas),bambooZen:(c,w,h,s,t,m,img)=>bambooZen(c,w,h,s,t,m,img,styledCaption),neonCove:(c,w,h,s,t,m,img)=>neonCove(c,w,h,s,t,m,img,styledCaption,stageCanvas),jungleGlow:(c,w,h,s,t,m,img)=>jungleGlow(c,w,h,s,t,m,img,styledCaption),auroraBeats:(c,w,h,s,t,m,img)=>auroraBeats(c,w,h,s,t,m,img,styledCaption,stageCanvas),neonCanyon:(c,w,h,s,t,m,img)=>neonCanyon(c,w,h,s,t,m,img,styledCaption),neonWoods:(c,w,h,s,t,m,img)=>neonWoods(c,w,h,s,t,m,img,styledCaption),terraGold:(c,w,h,s,t,m,img)=>terraGold(c,w,h,s,t,m,img,styledCaption),floraBeat,lavaSound,mistyValley,echoWoods,stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,chromeDj,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
+const scenes={stormBeacon:(c,w,h,s,t,m,img)=>stormBeacon(c,w,h,s,t,m,img,styledCaption),polyPeak:(c,w,h,s,t,m,img)=>polyPeak(c,w,h,s,t,m,img,styledCaption),terraSound:(c,w,h,s,t,m,img)=>terraSound(c,w,h,s,t,m,img,styledCaption),paperAutumn:(c,w,h,s,t,m,img)=>paperAutumn(c,w,h,s,t,m,img,styledCaption),neonOasis:(c,w,h,s,t,m,img)=>neonOasis(c,w,h,s,t,m,img,styledCaption),fireflyGrove:(c,w,h,s,t,m,img)=>fireflyGrove(c,w,h,s,t,m,img,styledCaption),vectorCanyon:(c,w,h,s,t,m,img)=>vectorCanyon(c,w,h,s,t,m,img,styledCaption),rainbowPasture:(c,w,h,s,t,m,img)=>rainbowPasture(c,w,h,s,t,m,img,styledCaption),paperWinter:(c,w,h,s,t,m,img)=>paperWinter(c,w,h,s,t,m,img,styledCaption),starlitFir:(c,w,h,s,t,m,img)=>starlitFir(c,w,h,s,t,m,img,styledCaption),midnightCastle:(c,w,h,s,t,m,img)=>midnightCastle(c,w,h,s,t,m,img,styledCaption),iceFireworks:(c,w,h,s,t,m,img)=>iceFireworks(c,w,h,s,t,m,img,styledCaption,stageCanvas),luminousStag:(c,w,h,s,t,m,img)=>luminousStag(c,w,h,s,t,m,img,styledCaption),snowHamlet:(c,w,h,s,t,m,img)=>snowHamlet(c,w,h,s,t,m,img,styledCaption),prismBauble:(c,w,h,s,t,m,img)=>prismBauble(c,w,h,s,t,m,img,styledCaption),spectrumFir:(c,w,h,s,t,m,img)=>spectrumFir(c,w,h,s,t,m,img,styledCaption),gingerCottage:(c,w,h,s,t,m,img)=>gingerCottage(c,w,h,s,t,m,img,styledCaption),winterWoofer:(c,w,h,s,t,m,img)=>winterWoofer(c,w,h,s,t,m,img,styledCaption),frostPines:(c,w,h,s,t,m,img)=>frostPines(c,w,h,s,t,m,img,styledCaption,stageCanvas),snowGlobe:(c,w,h,s,t,m,img)=>snowGlobe(c,w,h,s,t,m,img,styledCaption),neonNoel:(c,w,h,s,t,m,img)=>neonNoel(c,w,h,s,t,m,img,styledCaption),neonSummit:(c,w,h,s,t,m,img)=>neonSummit(c,w,h,s,t,m,img,styledCaption),hotSpring:(c,w,h,s,t,m,img)=>hotSpring(c,w,h,s,t,m,img,styledCaption),glowMeadow:(c,w,h,s,t,m,img)=>glowMeadow(c,w,h,s,t,m,img,styledCaption),sakuraLake:(c,w,h,s,t,m,img)=>sakuraLake(c,w,h,s,t,m,img,styledCaption,stageCanvas),bambooZen:(c,w,h,s,t,m,img)=>bambooZen(c,w,h,s,t,m,img,styledCaption),neonCove:(c,w,h,s,t,m,img)=>neonCove(c,w,h,s,t,m,img,styledCaption,stageCanvas),jungleGlow:(c,w,h,s,t,m,img)=>jungleGlow(c,w,h,s,t,m,img,styledCaption),auroraBeats:(c,w,h,s,t,m,img)=>auroraBeats(c,w,h,s,t,m,img,styledCaption,stageCanvas),neonCanyon:(c,w,h,s,t,m,img)=>neonCanyon(c,w,h,s,t,m,img,styledCaption),neonWoods:(c,w,h,s,t,m,img)=>neonWoods(c,w,h,s,t,m,img,styledCaption),terraGold:(c,w,h,s,t,m,img)=>terraGold(c,w,h,s,t,m,img,styledCaption),floraBeat,lavaSound,mistyValley,echoWoods,stormWave,...createCollectionRenderers({styledCaption}),stage,sunset,walk,club,halo,hud,miami,avatar,boombox:radio,cassette,glitch,paper,prism,lake,christmas,snowForest,backstage,electric,darkWaters,whiteRelief,amberTunnel,silverOrbit,turbineCorridor,nightDrive,moonDrift,midnightLyrics,moonlitResonance,alpineResonance,stormHaze,mysticCandle,blueRock,neonHex,retroLights,sunsetVinyl,crimsonVinyl,cyanCrowd,violetOrbit,santaBeat,digitalFloor,alienChamber,filmDolls,neonDance,thunderLetters,beamTitle,violetTree,layers};
 const renderSignalChannels=['sub','bass','mid','high','energy','onset','beat','rhythm'];
 // Default photos need no per-frame opacity map. Preserve last-field-wins
 // semantics when multiple fields refer to the same decoded image.

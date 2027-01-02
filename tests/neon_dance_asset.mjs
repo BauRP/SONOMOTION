@@ -12,7 +12,7 @@ const manifest={
  'dance-leg.webp':[199,680,'d4ec27220882affa68a2151f49f31fa03c44609c47f67dc2583ad5fc4b3d59be']
 };
 export async function loadNeonDanceAssets(base,preset){
- assert.equal(preset?.id,'43-neon-dance');assert.deepEqual(preset.assets,Object.keys(manifest));
+ assert.equal(preset?.id,'43-neon-dance');assert.deepEqual(preset.assets,[...Object.keys(manifest),'dancer.glb']);
  return Object.fromEntries(await Promise.all(Object.entries(manifest).map(async ([name,[w,h,sha]])=>{
   const res=await fetch(base+'/asset/'+encodeURIComponent(preset.id)+'/'+name+'?rev='+encodeURIComponent(preset._revision));
   assert(res.ok,name);assert.equal(res.headers.get('content-type'),'image/webp');const bytes=Buffer.from(await res.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,name);

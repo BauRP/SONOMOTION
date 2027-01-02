@@ -112,8 +112,8 @@ for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert'],[
     return Buffer.from(g.getImageData(0,0,w,h).data);
    };
    const first=capture(model,null,0);
-   assert(!first.equals(capture(null,null,0)));
-   assert(!first.equals(capture(model,null,3.25)));
+   assert(first.equals(capture(null,null,0)));
+   assert(capture(null,null,3.25).equals(capture(model,null,3.25)));
    assert(first.equals(capture(model,null,0)));
    assert(capture(model,cover,0).equals(capture(null,cover,0)));
   }

@@ -313,7 +313,28 @@ export async function loadModel3D(bytes,signal){
    }
    if(action){
     const duration=action.getClip().duration;
-    mixer.setTime(duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
+    mixer.setTime(a.performance==='winter'?0:duration>0?((time*(a.speed??1)+(a.start??0))%duration+duration)%duration:0);
+   }
+   // Restore offsets before every seek. The winter coat stays at frame zero.
+   if(a.performance==='winter'){
+    const turn=.42*Math.sin(.83*time)*Math.sin(.39*time+.57);
+    offset(joints.Neck,0,turn*.27,0);
+    offset(joints.Head,0,turn*.73,0);
+   }else if(a.performance==='santa'||a.performance==='dancer'){
+    // Blend upper-body accents over the anchored leg track without switching rigs.
+    const beat=time*(a.performance==='santa'?1.44:1.55),phase=beat*Math.PI;
+    const section=beat/8,part=Math.floor(section),u=section-part;
+    const blend=.5-.5*Math.cos(Math.PI*u);
+    const accent=(i,n)=>.5+.5*Math.cos(i*2.399+n*4.27);
+    const weight=n=>accent(part,n)*(1-blend)+accent(part+1,n)*blend;
+    offset(joints.Chest,.052*Math.sin(phase*2)*weight(0),.17*Math.sin(phase)*weight(1),.06*Math.cos(phase)*weight(2));
+    offset(joints.Head,-.085*Math.sin(phase*2-.39),-.13*Math.sin(phase)*weight(1),0);
+    for(const side of [-1,1]){
+     const id=side<0?'L':'R',lift=weight(side*3)*Math.sin(phase*.5+side);
+     offset(joints[id+'Clavicle'],0,0,side*.048*lift);
+     offset(joints[id+'Arm'],.125*lift,0,side*.17*lift);
+     offset(joints[id+'Hand'],0,.13*Math.sin(phase-.42)*weight(side),0);
+    }
    }
    if(wardrobe.length&&a.ensemble)gesture(time,a.ensemble==='fan',previousLook);
    if(a.pose&&root.userData.filmFigurine===['mid','bass','high'][a.figurine]){

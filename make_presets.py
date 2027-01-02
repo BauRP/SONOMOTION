@@ -29,7 +29,6 @@ rows=[
 ('20-white-relief','20 · Белый рельеф','whiteRelief',[field('title','Название песни','SONG NAME'),field('artist','Исполнитель','ARTIST NAME')],[],{},'Белый рельефный спектр, мягкий направленный свет, длинные тени, две надписи и таймер.','10(7).mp4'),
 ('21-amber-tunnel','21 · Янтарный туннель','amberTunnel',[field('artist','Исполнитель','AUTHOR NAME'),field('track','Название песни','SONG NAME')],[],{},'Янтарный перспективный спектр, размытый диджейский пульт, пульсирующий знак, золотое свечение и две подписи.','11.mp4'),
 ('22-silver-orbit','22 · Серебряная орбита','silverOrbit',[A,T],[C,BG],{},'Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.','12.mp4'),
-('23-chrome-dj','23 · Ночной диджей','chromeDj',[],[],{},'Девушка танцует за пультом. Вспышки света и волны частиц реагируют на музыку.','13.mp4'),
 ('24-turbine-corridor','24 · Турбинный коридор','turbineCorridor',[A,T],[],{},'Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.','14.mp4'),
 ('25-night-drive','25 · Ночной разгон','nightDrive',[A,T],[],{},'Ночная мокрая трасса, ретрофутуристический автомобиль, электрические разряды, отражения фонарей, оранжевая музыкальная волна и объёмные надписи.','15.mp4'),
 ('28-moonlit-resonance','28 · Лунный резонанс','moonlitResonance',[H],[],{},'Тёмное лунное море, живое отражение луны, перспективное голубое кольцо спектра, расходящиеся волны, тонкая надпись и время.','18.mp4'),
@@ -180,7 +179,13 @@ def write_stock_package(destination, manifest):
                     picture.create_system = 3
                     picture.external_attr = 0o100644 << 16
                     picture.compress_type = zipfile.ZIP_STORED
-                    archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
+                    if asset.endswith('.glb'):
+                        # Reuse just the skinned model, without shipping duplicate presets.
+                        source = ROOT / 'experimental' / (manifest['id'] + '-3d.mvpreset')
+                        with zipfile.ZipFile(source) as bundle:
+                            archive.writestr(picture, bundle.read(asset))
+                    else:
+                        archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(pending, target)
@@ -190,7 +195,7 @@ def write_stock_package(destination, manifest):
 
 def build_presets(destination):
     destination.mkdir(exist_ok=True)
-    for key,scene in [('13-skull','skull'),('26-moon-drift','moonDrift'),('27-midnight-lyrics','midnightLyrics')]:
+    for key,scene in [('13-skull','skull'),('23-chrome-dj','chromeDj'),('26-moon-drift','moonDrift'),('27-midnight-lyrics','midnightLyrics')]:
         retired=destination/(key+'.mvpreset')
         if retired.is_file() and not retired.is_symlink():
             with zipfile.ZipFile(retired) as archive:
@@ -335,9 +340,6 @@ def build_presets(destination):
         elif scene == 'santaBeat':
             manifest['assets'] = ['santa-art.webp']
             manifest['status'] = 'original articulated Santa, animated stage lights and optical particles'
-        elif scene == 'chromeDj':
-            manifest['assets'] = ['chrome-dj-art.webp','dj-dance-0.webp','dj-dance-1.webp']
-            manifest['status'] = 'waist-up dance loop with separate controller and audio-reactive lights'
         elif scene == 'sunset':
             manifest['assets'] = ['sunset-water.jpg']
             manifest['status'] = 'three separate animated water pools with original generated diffuse texture'
@@ -416,12 +418,19 @@ def build_presets(destination):
         layers = {
             'alienChamber': 'pod-dream',
             'santaBeat': 'santa-dance santa-sleeve',
-            'cyanCrowd': 'live-dj live-arm live-fans live-gestures',
             'neonDance': 'dance-star dance-arm dance-leg',
             'beamTitle': 'beam-stage',
         }
         if scene in layers:
             manifest['assets'] += [k+'.webp' for k in layers[scene].split()]
+        actor = {'christmas':'winter.glb','santaBeat':'santa.glb','neonDance':'dancer.glb'}.get(scene)
+        if actor:
+            manifest['assets'].append(actor)
+        if scene == 'cyanCrowd':
+            manifest['assets'] = ['cyan-crowd-art.webp']
+            manifest['status'] = 'single replaceable concert photo with live spectrum'
+        if scene == 'neonHex':
+            manifest['status'] = 'static DJ cover with independent reactive light grid'
         write_stock_package(destination, manifest)
 
 

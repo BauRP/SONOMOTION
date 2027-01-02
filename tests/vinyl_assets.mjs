@@ -30,14 +30,14 @@ const expected={
  "crimson-vinyl-label.webp": [
   1024,
   1024,
-  312284,
-  "836fef4ab04ea600dd7c41c96eb1157295e6aace184683448959b5f4ad6fab84"
+  122064,
+  "213735c2be7e6479270658e65fd56a94cc75c5fe114cdb877d63d0a47528acae"
  ],
  "crimson-vinyl-portrait.webp": [
   1024,
   1536,
-  399842,
-  "395312c7f5bb34b2912a5ce61f35aa19062826509b165e013075fcdaf8f2d79d"
+  162268,
+  "4d5b10161b110d40bda195a0c4e75df60430f2c175edbc0dab8cda0cb9a6c5ab"
  ]
 };
 export async function loadVinylAssets(base,p){

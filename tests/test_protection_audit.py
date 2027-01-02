@@ -37,5 +37,5 @@ with tempfile.TemporaryDirectory() as tmp:
     reject(web/'app.js.map',b'{}')
     reject(root/'rights.json',b'{}')
     reject(internal/'store_packs.cp312-win_amd64.pyd',None)
-    reject(stock/'23-chrome-dj.mvpreset',(ROOT/'Визуализации/23-chrome-dj.mvpreset').read_bytes())
+    reject(stock/'24-turbine-corridor.mvpreset',(ROOT/'Визуализации/24-turbine-corridor.mvpreset').read_bytes())
     print('Six negative release checks PASS')
