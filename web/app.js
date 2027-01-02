@@ -49,7 +49,7 @@ translations.set('Янтарный перспективный спектр, ра
 translations.set('22 · Серебряная орбита',['22 · Silver orbit','22 · Күміс орбита']);
 translations.set('Серебряный кольцевой спектр, квадратная обложка, тёмный отражающий пол, световой туман и таймер.',['Silver circular spectrum, square cover, dark reflective floor, luminous haze and timer.','Күміс шеңберлі спектр, шаршы мұқаба, қараңғы шағылысатын еден, жарық тұман және таймер.']);
 translations.set('Девушка танцует за пультом. Вспышки света и волны частиц реагируют на музыку.',['The DJ dances behind the deck. Lights and particle waves respond to music.','Диджей пульттің артында билейді. Жарық пен бөлшек толқындары музыкаға жауап береді.']);
-translations.set('23 · Ночной диджей',['23 · Night DJ','23 · Түнгі диджей']);
+
 translations.set('Анимированный диджей в чёрной коже, музыкальные красные вспышки, синие пространственные частицы, пульт и обложка.',['Animated DJ in black leather, musical red flashes, blue spatial particles, mixing deck and cover.','Қара былғары киімді анимациялық диджей, музыкалық қызыл жарқылдар, көк кеңістіктік бөлшектер, пульт және мұқаба.']);
 translations.set('24 · Турбинный коридор',['24 · Turbine corridor','24 · Турбина дәлізі']);
 translations.set('Тёмный промышленный коридор, вращающиеся вентиляторы, цветные музыкальные лучи, трубы, мокрый пол и спектр.',['Dark industrial corridor, rotating fans, colored musical light shafts, pipes, wet floor and spectrum.','Қараңғы өндірістік дәліз, айналатын желдеткіштер, түрлі түсті музыкалық сәулелер, құбырлар, дымқыл еден және спектр.']);
@@ -63,7 +63,7 @@ translations.set('Фиолетовое цветущее дерево над во
 translations.set('45 · Световой металл',['45 · Beam metal','45 · Жарық металл']);
 translations.set('Объёмные перфорированные буквы, 12 вариантов проходящего света, отражения на фактурном полу и зеркальная частотная волна.',['Perforated three-dimensional letters, twelve transmitted light variations, textured floor reflections and a mirrored frequency wave.','Тесікті көлемді әріптер, өтетін жарықтың 12 түрі, бедерлі едендегі шағылыс және айналы жиілік толқыны.']);
 translations.set('44 · Грозовые буквы',['44 · Thunder letters','44 · Найзағайлы әріптер']);
-translations.set('43 · Неоновый танец',['43 · Neon dance','43 · Неонды би']);
+translations.set('43 · Неоновый город',['43 · Neon city','43 · Неонды қала']);
 translations.set('Три шарнирные балерины в старой киноплёнке: средние частоты слева, бас в центре, высокие справа, ступенчатые позы и монохромный спектр рядом с надписями.',['Three jointed ballerinas in old film: mids on the left, bass in the center, highs on the right, stepped poses and monochrome spectrum next to the credits.','Ескі кинотаспаға түскен үш буынды балерина: орта жиіліктер сол жақта, бас ортада, жоғары жиіліктер оң жақта, сатылы қалыптар және жазулар жанындағы монохромды спектр.']);
 const stockNames=new Set(['01-stage','02-sunset','03-walk','04-club','05-halo','06-hud','07-miami','08-avatar','08b-boombox','09-cassette','10-glitch','11-paper','12-prism','14-lake','15-christmas','16-snow-forest','17-backstage','18-electric','19-dark-waters','20-white-relief','21-amber-tunnel','22-silver-orbit','24-turbine-corridor','25-night-drive','28-moonlit-resonance','29-alpine-resonance','30-storm-haze','31-mystic-candle','32-blue-rock','33-neon-hex','34-retro-lights','35-sunset-vinyl','36-crimson-vinyl','37-cyan-crowd','38-violet-orbit','39-santa-beat','40-digital-floor','41-alien-chamber','42-film-dolls','43-neon-dance','44-thunder-letters','45-beam-title','46-violet-tree']);
 stockNames.add('82-storm-wave');
@@ -222,7 +222,7 @@ translations.set('37 · Бирюзовый концерт',['37 · Cyan concert'
 translations.set('38 · Фиолетовая орбита',['38 · Violet orbit','38 · Күлгін орбита']);
 translations.set('40 · Цифровой резонанс',['40 · Digital Resonance','40 · Цифрлық резонанс']);
 translations.set('Белый спектр с голубыми цифровыми искажениями, тёмный фактурный пол, музыкальные отражения, название и таймер.',['White spectrum with blue digital distortion, a dark textured floor, music-reactive reflections, title and timer.','Көк цифрлық бұрмалануы бар ақ спектр, қараңғы бедерлі еден, музыкаға жауап беретін шағылысулар, атау және таймер.']);
-translations.set('39 · Санта на бите',['39 · Santa on the beat','39 · Ырғақтағы Санта']);
+translations.set('39 · Золотой ритм',['39 · Golden rhythm','39 · Алтын ырғақ']);
 translations.set('Лейбл',['Label','Лейбл']);
 translations.set('Дата выпуска',['Release date','Шығарылған күні']);
 translations.set('Список треков',['Tracklist','Тректер тізімі']);
@@ -1607,11 +1607,11 @@ const catalogStockAssets=new Map([
  ["36-crimson-vinyl", {scene:"crimsonVinyl",assets:new Set(["crimson-vinyl-record.webp","crimson-vinyl-label.webp","crimson-vinyl-portrait.webp"])}],
  ["37-cyan-crowd", {scene:"cyanCrowd",assets:new Set(["cyan-crowd-art.webp","cyan-crowd-people.webp","cyan-crowd-detail.webp","live-dj.webp","live-arm.webp","live-fans.webp","live-gestures.webp"])}],
  ["38-violet-orbit", {scene:"violetOrbit",assets:new Set(["violet-orbit-puck.webp","violet-orbit-atmosphere.webp","violet-orbit-optics.webp"])}],
- ["39-santa-beat", {scene:"santaBeat",assets:new Set(["santa-art.webp","santa-dance.webp","santa-sleeve.webp"])}],
+ ["39-santa-beat", {scene:"santaBeat",assets:new Set([])}],
  ["40-digital-floor", {scene:"digitalFloor",assets:new Set(["digital-floor-art.webp"])}],
  ["41-alien-chamber", {scene:"alienChamber",assets:new Set(["alien-chamber-liquid.webp","alien-chamber-person.webp","alien-chamber-room.webp","alien-chamber-shell.webp","alien-chamber-steam-left.webp","alien-chamber-steam-right.webp","pod-dream.webp"])}],
  ["42-film-dolls", {scene:"filmDolls",assets:new Set(["film-doll-bass.webp","film-doll-high.webp","film-doll-mid.webp","film-stage-bass.webp","film-stage-high.webp","film-stage-mid.webp"])}],
- ["43-neon-dance", {scene:"neonDance",assets:new Set(["neon-dance-city.webp","neon-dance-floor.webp","neon-dance-rig.webp","neon-dance-spectrum.webp","dance-star.webp","dance-arm.webp","dance-leg.webp"])}],
+ ["43-neon-dance", {scene:"neonDance",assets:new Set(["neon-dance-city.webp","neon-dance-floor.webp","neon-dance-spectrum.webp"])}],
  ["44-thunder-letters", {scene:"thunderLetters",assets:new Set(["thunder-artist.webp","thunder-bolts.webp","thunder-cloud.webp","thunder-sky.webp","thunder-title.webp"])}],
  ["45-beam-title", {scene:"beamTitle",assets:new Set(["beam-title-floor.png","beam-title-metal.png","beam-title-rays.png","beam-title-spectrum.png","beam-stage.webp"])}],
  ["46-violet-tree", {scene:"violetTree",assets:new Set(["violet-tree-leaves.png","violet-tree-water.webp","violet-tree-art.webp","violet-tree-roots.webp","violet-tree-core.webp","violet-tree-arms.webp"])}],

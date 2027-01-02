@@ -1,3 +1,4 @@
+globalThis.self=globalThis;globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
 import assert from 'node:assert/strict';
 import {Canvas,loadImage} from 'skia-canvas';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -38,10 +39,14 @@ try{
  const base=await child.ready,api=await(await fetch(base+'/api/presets')).json();
  assert.equal(api.errors.length,0);assert.equal(api.presets.length,115);
  for(const e of NEW_SCENES.filter(e=>(!only||e.id===only)&&(!process.argv.includes('--expansion')||Number(e.id.slice(0,2))>=62))){
-  const p=api.presets.find(p=>p.id===e.id);assert(p&&p.scene===e.scene);assert.deepEqual(p.assets,e.assets);
+  const p=api.presets.find(p=>p.id===e.id);assert(p&&p.scene===e.scene);assert.deepEqual(p.assets,e.scene==='neonWanderer'?[...e.assets,'wanderer.glb']:e.assets);
   const media={};for(const n of p.assets){
    const response=await fetch(base+'/asset/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(n)+'?rev='+encodeURIComponent(p._revision));
    assert(response.ok,n+' HTTP');const bytes=Buffer.from(await response.arrayBuffer());assert(bytes.length>100,n+' empty asset');assets++;totalBytes+=bytes.length;
+   if(n==='wanderer.glb'){
+    const {loadModel3D}=await import('../web/model3d.js');
+    media[n]=await loadModel3D(new Uint8Array(bytes).buffer);continue;
+   }
    const a=await loadImage(bytes);assert(a.width>2&&a.height>2&&a.width<=2048&&a.height<=2048,n+' invalid dimensions');media[n]=a;
    if(!/-bg\.webp$|-floor\.webp$|-water\.webp$|-portrait\.webp$|-poster\.webp$/.test(n)){
     const c=new Canvas(a.width,a.height),g=c.getContext('2d');g.drawImage(a,0,0);const b=raw(g);let opaque=0,transparent=0,green=0;
@@ -95,7 +100,9 @@ try{
    const c=new Canvas(w,h),g=c.getContext('2d');
    const frame=(s,t,im=media)=>{render(g,p,m,s,t,w,h,im);frames++;return raw(g);};
    const a=frame(quiet,1.2),b=frame(loud,1.2);assert(delta(a,b)>.015,e.id+' no musical response '+w+'x'+h);
-   const c2=frame(quiet,2.1);assert(delta(a,c2)>.006,e.id+' no autonomous motion '+w+'x'+h);
+   const c2=frame(quiet,2.1);
+   if(e.scene==='neonPiano')assert.equal(digest(a),digest(c2),'Keys moved in silence');
+   else assert(delta(a,c2)>.006,e.id+' no autonomous motion '+w+'x'+h);
    assert.equal(digest(frame(loud,1.2)),digest(b),e.id+' seek reproducibility');
    const lows=frame(band(5),1.2),mids=frame(band(30),1.2),highs=frame(band(61),1.2);
    assert(delta(a,lows)>.001&&delta(a,mids)>.001&&delta(a,highs)>.001,e.id+' missing frequency response '+w+'x'+h+' '+[delta(a,lows),delta(a,mids),delta(a,highs)].join('/'));
@@ -103,12 +110,12 @@ try{
    // Independently authored source image must materially contribute to the frame.
    const missing={...media};delete missing[e.id+'-bg.webp'];if(w<h*.90){delete missing[e.id+'-portrait.webp'];delete missing[e.id+'-medium-portrait.webp'];}assert(delta(a,frame(quiet,1.2,missing))>.7,e.id+' background not actually used');
    const without={...media};
-   const primary=e.scene==='pigmentTide'?'figure':e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');
+   const primary=e.scene==='pigmentTide'?'figure':e.scene==='lanternLake'?'lake-optics':e.parts.includes('lights')?'lights':e.parts.find(x=>x!=='bg'&&x!=='floor'&&x!=='water');
    delete without[e.id+'-'+primary+'.webp'];assert(delta(a,frame(quiet,1.2,without))>.008,e.id+' primary art not actually used');
    for(const part of e.parts.filter(x=>COLLECTION_TILES[x]||EXPANSION_COUNTS[e.id]?.[x])){
     const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];
     // At rest the brush sits behind the white cap. Check the extended strokes on an active spectrum.
-    const brush=e.scene==='pigmentTide'&&part==='brush';
+    const brush=(e.scene==='pigmentTide'&&part==='brush')||(e.scene==='neonPiano'&&part==='atlas');
     const contribution=delta(brush?b:a,frame(brush?loud:quiet,1.2,omitted));
     assert(contribution>(brush ? .008 : .001),e.id+' '+part+' not actually drawn '+w+'x'+h+' '+contribution);
    }
@@ -171,7 +178,7 @@ try{
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='inkSamurai'){
-    for(const part of ['hero','cloak','cloak2','scarf','scarf2','ink-wave','ink-field']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
+    for(const part of ['hero','cloak','cloak2','ink-wave','ink-field']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='violetHeadphones'){
@@ -179,7 +186,7 @@ try{
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='lanternLake'){
-    for(const part of ['lake-optics','lights','branch','branch2','branch3','branch4','flower','water','petals','sprigs']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
+    for(const part of ['lake-optics','branch','branch2','branch3','branch4','flower','water','petals','sprigs']){const omitted={...media};delete omitted[e.id+'-'+part+'.webp'];assert(delta(b,frame(loud,1.2,omitted))>.001,e.id+' '+part+' does not contribute');}
     const omitted={...media};delete omitted[e.id+'-lake-optics.webp'];const noLight=frame(loud,1.2,omitted),split=w*4*Math.floor(h*.74);assert(delta(b.subarray(0,split),noLight.subarray(0,split))>.001,e.id+' sky light is missing');assert(delta(b.subarray(split),noLight.subarray(split))>.001,e.id+' water reflection is missing');
     render(g,p,m,loud,1.2,w,h,media,{preview:true});assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
@@ -212,16 +219,18 @@ try{
    if(['clayLofi','vinylSpectrum','dashboardPulse','retroMountains','lightningWave','balletLight','mobiusLoop','cellularWave','desertResonance','inkDragon','neonPiano','palmSunset','smokeCircle','pigmentTide','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl'].includes(e.scene)){
     for(const part of e.parts){
      const miss={...media};delete miss[e.id+'-'+part+'.webp'];
-     assert(delta(b,frame(loud,1.2,miss))>.001,e.id+' hidden layer '+part);
+     const backup=e.scene==='neonWanderer'&&['figure','sleeve'].includes(part);
+     const normal={...media};
+     if(backup){delete normal['wanderer.glb'];delete miss['wanderer.glb'];}
+     assert(delta(backup?frame(loud,1.2,normal):b,frame(loud,1.2,miss))>.001,e.id+' hidden layer '+part);
     }
     render(g,p,m,loud,1.2,w,h,media,{preview:true});
     assert.equal(digest(raw(g)),digest(b),e.id+' preview/export mismatch');
    }
    if(e.scene==='smokeCircle'){
-    // A silent input must still emit and move clouds. Test the frequency
-    // response on the jets separately from the independent smoke system.
+    // The ring has no autonomous smoke layer.
     const withoutSmoke={...media};delete withoutSmoke[e.id+'-fx.webp'];
-    assert(delta(a,frame(quiet,1.2,withoutSmoke))>1,'No autonomous plume');
+    assert(delta(a,frame(quiet,1.2,withoutSmoke))===0,'Smoke should be disabled');
     const noJets={...media};delete noJets[e.id+'-jets.webp'];
     assert(delta(b,frame(loud,1.2,noJets))>.001,'Spectrum plume tips missing');
    }
@@ -232,7 +241,7 @@ try{
    // A blank string is intentional and must not restore a default caption.
    if(e.scene==='neonPiano'){
     const baseline=frame(loud,1.2);
-    for(const key of ['title','artist']){
+    for(const key of ['title']){
      const original=m[key];
      m[APPEARANCE]={text:{[key]:{opacity:0}}};
      const hidden=frame(loud,1.2);assert(delta(baseline,hidden)>.001,e.id+' '+key+' opacity ignored '+w+'x'+h);

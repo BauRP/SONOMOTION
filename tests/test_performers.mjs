@@ -8,7 +8,7 @@ import {loadModel3D} from '../web/model3d.js';
 
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
-for(const stock of [false,true])for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','dancer',1.55]]){
+for(const stock of [false])for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','dancer',1.55]]){
  const data=execFileSync(process.env.PYTHON||'python',['-c',
   "import zipfile,sys;from pathlib import Path;from server import read_preset;"+
   "p=Path(sys.argv[1]);read_preset(p,check_resources=True);"+

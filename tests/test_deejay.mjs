@@ -8,7 +8,7 @@ import {loadModel3D} from '../web/model3d.js';
 import {render,choreographyTime,emptySignal} from '../web/engine.js';
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
-for(const [file,name] of [['23-chrome-dj','mixer'],['37-cyan-crowd','concert'],['33-neon-hex','hexdesk']]){
+for(const [file,name] of [['37-cyan-crowd','concert'],['33-neon-hex','hexdesk']]){
  const data=execFileSync(process.env.PYTHON||'python',['-c',
   "import zipfile,sys;from pathlib import Path;from server import read_preset;"+
   "p=Path(sys.argv[1]);read_preset(p,check_resources=True);"+

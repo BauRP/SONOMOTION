@@ -15,7 +15,7 @@ with TemporaryDirectory() as tmp:
     folder.mkdir()
     source=ROOT/'experimental'
     names=sorted(p.name for p in source.glob('*-3d.mvpreset'))
-    assert len(names)>=18
+    assert '23-chrome-dj-3d.mvpreset' not in names
     for name in names:
         shutil.copyfile(source/name,folder/name)
     index=folder/'catalog.txt'
@@ -32,7 +32,7 @@ with TemporaryDirectory() as tmp:
         assert stock==expected_catalog()
         assert stock|{'user-fixture'}==expected_catalog(True)
         index.write_text('\n'.join(names)+'\n',encoding='ascii')
-        assert {Path(n).stem for n in names}==server.RETIRED_PREVIEWS
+        assert {Path(n).stem for n in names}==server.RETIRED_PREVIEWS-{'23-chrome-dj-3d'}
         for i,name in enumerate(names):
             shutil.copyfile(folder/name,library/f'copy-{i}.mvpreset')
         assert catalog()==stock

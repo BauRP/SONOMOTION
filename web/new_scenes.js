@@ -18,9 +18,9 @@ const FIRST_COLLECTION=Object.freeze([
  ['52-sakura-katana','sakuraKatana','japan','52 · Катана сакуры','52 · Sakura katana','52 · Сакура катанасы',['bg','hero','branch','flower','flower2','flower3','petal','petal2','floor','petals','sprigs','optics']],
  ['53-moon-mountains','moonMountains','retro','53 · Горы под луной','53 · Moonlit mountains','53 · Айлы таулар',['bg','cloud','cloud2','cloud3','cloud4','water','portrait','medium-portrait','moonlight']],
  ['54-silk-echo','silkEcho','characters','54 · Шёлковое эхо','54 · Silk echo','54 · Жібек жаңғырығы',['bg','hero','ribbon','ribbon2','ribbon3','ribbon4','silk-optics']],
- ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','portrait','scarf','scarf2','cloak','cloak2','ink-wave','ink-field']],
+ ['55-ink-samurai','inkSamurai','japan','55 · Путь самурая','55 · Samurai path','55 · Самурай жолы',['bg','hero','portrait','cloak','cloak2','ink-wave','ink-field']],
  ['56-violet-headphones','violetHeadphones','characters','56 · Фиолетовый ритм','56 · Violet rhythm','56 · Күлгін ырғақ',['bg','hero','hair','hair2','hair3','hair4','logo','violet-optics']],
- ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','lantern','lantern2','lantern3','branch','branch2','branch3','branch4','flower','water','lights','petals','sprigs','portrait','lake-optics']],
+ ['57-lantern-lake','lanternLake','japan','57 · Озеро фонарей','57 · Lantern lake','57 · Шамдар көлі',['bg','branch','branch2','branch3','branch4','flower','water','petals','sprigs','portrait','lake-optics']],
  ['58-dj-deck','djDeck','tech','58 · Синий диджей-пульт','58 · Blue DJ deck','58 · Көк диджей пульті',['bg','hero','wheel','wheel2','button','button2','button3','knob','fader','controls','deck-optics']],
  ['59-neon-coupe','neonCoupe','neon','59 · Неоновое купе','59 · Neon coupe','59 · Неон купесі',['bg','hero','lamp','building','building2','building3','building4','floor','lamp2','window-mask','window-mask2','window-mask3','window-mask4','coupe-optics','sun']],
  ['60-rain-window','rainWindow','retro','60 · Дождь за стеклом','60 · Rain on glass','60 · Терезедегі жаңбыр',['bg','lantern','lantern2','lantern3','drop','floor','lights','beads','rain-optics']],
@@ -339,14 +339,21 @@ function wolfFrost(c,A,w,h,t,L,bass,mid,high){
  const u=Math.min(w,h),narrow=w<h*.90,P=A('hero'),F=A('frost-art'),forest=A('forest'),[pw,ph]=fit(P,w*(narrow?1.075:.98),h*(narrow?.98:.968)),x=w*(narrow?.355:.48),y=h*(narrow?.52:.554),left=x-pw*.5,top=y-ph*.5,q=wind(t,4)*u*.014;
  // The whole skull tilts slowly as the lower neck stays anchored. Fine mane
  // slices bend independently, without deforming the skull into a generic zoom.
- flexible(c,A('detail'),left+pw*.30,top+ph*.43,pw*.66,ph*.75,t,u*.024,4,.67);
+
  const gaze=portraitLook(t,13.8);
  const angle=wind(t,2)*.036-.106*gaze+.018*Math.sin(t*1.06);
  const disp=f=>(q+.016*u*gaze)*(1-smooth(.3,.95,f))-.026*u*Math.sin(PI*smooth(.42,.97,f));
  glow(c,w*.909,h*.154,u*.225,'#8ecaff',.27+.11*high);
+ const start=Math.max(w*.01,left+pw*.002),end=Math.min(w*.89,left+pw*.714);
+ const ridge=f=>top+ph*(.65-.048*Math.sin(PI*f)+.086*smooth(.61,1,f));
  if(P){
   const [iw,ih]=dims(P),N=32;
   c.save();c.translate(x,y+ph*.30);c.rotate(angle);c.translate(-x,-y-ph*.30);
+  c.beginPath();c.moveTo(left-pw,top-ph);c.lineTo(left-pw,ridge(0));
+  for(let i=0;i<=60;i++)c.lineTo(lerp(start,end,i/60),ridge(i/60));
+  c.quadraticCurveTo(end+pw*.015,ridge(1)-ph*.126,left+pw*.83,top+ph*.63);
+  c.lineTo(left+pw*1.4,top+ph*.63);c.lineTo(left+pw*1.4,top-ph);c.closePath();c.clip();
+  flexible(c,A('detail'),left+pw*.30,top+ph*.43,pw*.66,ph*.75,t,u*.024,4,.67);
   for(let i=0;i<N;i++){const f=i/N,g=(i+1)/N,py=top+ph*f,dy=ph/N,sy=ih*f,sh=Math.min(ih-sy,ih/N+.25),d0=disp(f),d1=disp(g);c.save();c.transform(1,0,(d1-d0)/dy,1,left+d0,py);c.drawImage(P,0,sy,iw,sh,0,0,pw,dy+.5);c.restore();}
   c.save();c.translate(left,top);maneThreads(c,t,disp,pw,ph);c.restore();
   // Eye glow follows the actual original eye position under the same head transform.
@@ -361,17 +368,13 @@ function wolfFrost(c,A,w,h,t,L,bass,mid,high){
   // A shallow shelf below the shoulder falls away at the throat.
   // Keep the spectrum registered to the lower neck as the muzzle rises.
   c.save();c.translate(x,y+ph*.30);c.rotate(angle);c.translate(-x,-y-ph*.30);
-  const ridge=f=>top+ph*(.662-.088*Math.sin(PI*f)+.046*smooth(.59,1,f));
-  const start=Math.max(w*.018,left+pw*.023),end=Math.min(w*.89,left+pw*.713),pitch=(end-start)/40;
-  for(let i=0;i<=40;i++){
-   const f=i/40,xx=start+pitch*i,yy=ridge(f),v=spectrumSpill(L,Math.round(f*63),.44);
-   const env=.11+.68*Math.sin(PI*f)+.37*Math.exp(-(((f-.84)/.13)**2));
-   const ht=u*(.008+env*(.054+.31*v)*(.47+.64*seed(i+125)));
-   const down=u*(.011+(.015+.131*smooth(.28,1,f))*(.41+.72*v));
-   glow(c,xx,yy,u*.069,'#47a5ff',.14+.26*v);
-   c.save();c.globalCompositeOperation='screen';c.globalAlpha=.45+.49*v;
-   c.drawImage(F,...WOLF_FROST_REGIONS.spikes[i%8],xx-pitch*.86,yy-ht,pitch*1.72,ht);
-   c.restore();frostNote(c,xx,yy,pitch*.72,ht,down,false);
+  const pitch=(end-start)/54;
+  for(let i=0;i<=54;i++){
+   const f=i/54,xx=start+pitch*i,yy=ridge(f),v=spectrumSpill(L,Math.round(f*63),.52);
+   const env=.16+.7*Math.sin(PI*f)+.35*smooth(.6,1,f);
+   const ht=u*(.004+env*(.017+.203*v)),down=u*(.006+(.009+.085*smooth(.46,1,f))*(.38+.78*v));
+   glow(c,xx,yy,pitch*3.4,'#51afff',.24+.25*v);
+   frostNote(c,xx,yy,pitch*.56,ht,down,false);
   }
   c.restore();c.save();c.globalCompositeOperation='screen';
   // Diffuse light scattered behind the near trees.
@@ -460,7 +463,7 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
  }
  // Tangent-anchored, individually faceted crystal blades. The band arc follows
  // the curved neck, never crosses the eye or snout, and has no generic bars.
- const curve=f=>.79-.28*Math.sin(PI*f)+.044*f;
+ const curve=f=>.766-.228*(1-(1-f)**4)-.075*Math.sin(PI*f)+.018*f;
  // Each crystal shares the slow displacement of the mane.
  for(let i=0;i<26;i++){
   const f=i/25,fy=.36-.17*Math.sin(PI*f)+.078*f,px=left+pw*(.14+.49*f)+dx(fy),py=top+ph*fy;
@@ -474,16 +477,12 @@ function dragonCrystals(c,A,w,h,t,L,bass,mid,high){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<=39;i++){
    const f=i/39,v=spectrumSpill(L,Math.round(f*63),.39);
-   const start=Math.max(.122,(w*.066-left)/pw),fx=lerp(start,.665,f);
-   const fy=curve(f);
-   const xx=left+pw*fx+dx(fy),yy=top+ph*fy,pitch=pw*(.665-start)/39;
-   const env=.034+.966*Math.sin(PI*f)**1.3*(1-.62*f);
-   const ht=u*(.006+env*(.07+.41*v)*(.55+.56*seed(86+i)));
-   const foot=u*(.005+env*(.031+.192*v)*(.5+.49*seed(48+i)));
-   c.globalAlpha=.33+.46*v;
-   c.drawImage(C,...DRAGON_CRYSTAL_REGIONS[i%10],xx-pitch*.92,yy-ht,pitch*1.84,ht);
-   c.globalAlpha=1;frostNote(c,xx,yy,pitch*.73,ht,foot,true);
-   if(i%3===0)glow(c,xx,yy,pitch*3.8,'#49dcff',env*(.17+.32*v));
+   const start=Math.max(.151,(w*.05-left)/pw),fx=lerp(start,.663,f),fy=curve(f);
+   const xx=left+pw*fx+dx(fy),yy=top+ph*fy,pitch=pw*(.663-start)/39;
+   const env=.09+.91*Math.sin(PI*f)**.72;
+   const ht=u*(.005+env*(.022+.185*v)),foot=u*(.003+env*.016*v);
+   glow(c,xx,yy,pitch*3.2,'#49dcff',env*(.19+.24*v));
+   frostNote(c,xx,yy,pitch*.53,ht,foot,true);
   }c.restore();
  }
  c.restore();
@@ -981,24 +980,21 @@ function samuraiInk(c,A,w,h,t,L,bass,mid,high,model,signal){
   groundedInk(c,field,SAMURAI_FIELD_REGIONS.reeds[i%8],x,y,width,height,wind(t*.8,i)*.12,.47+.25*seed(i+1),i%2===0);
  }
  // Independently billowing cloth components are anchored into the actual
- // shoulder area. The quiet traveller subtly sways, keeping his feet planted.
- const survey=portraitLook(t,12.6),transfer=portraitLook(t-.46,12.6);
- const tilt=wind(t*.37,3)*.023+.037*transfer;
- const actor=samuraiPose(t,pw,ph,survey,transfer,tilt);
+ const actor=()=>[0,0];
  if(model?.drawModel3D){
   const unit=ph/1.95;
   c.save();c.translate(px+pw*.069,ground-unit*1.08);
-  model.drawModel3D(c,unit*2.86,unit*2.16,{softLight:true,yaw:-106,stageHeight:2.16},t,signal,figureCanvas);
+  model.drawModel3D(c,unit*2.86,unit*2.16,{softLight:true,yaw:-106,stageHeight:2.16},0,signal,figureCanvas);
   c.restore();
  }else if(P){
   const [dx,dy]=actor(.30,.44);
   const attachX=px-pw*.06+dx,attachY=ground-ph*.70+dy;
   billow(c,A('cloak'),attachX-pw*.276,attachY+ph*.161,pw*.71,ph*.405,t*.71,ph*.132,0,.99);
-  billow(c,A('scarf'),attachX-pw*.35,attachY-ph*.05,pw*.65,ph*.20,t*.93,ph*.105,2,.96);
+
   profileActor(c,P,px-pw/2,ground-ph,pw,ph,0,actor);
   glow(c,attachX-pw*.33,attachY+ph*.27,ph*.26,'#b75335',.19);
   billow(c,A('cloak2'),attachX-pw*.26,attachY+ph*.30,pw*.77,ph*.378,t*.69,ph*.157,5,.97);
-  billow(c,A('scarf2'),attachX-pw*.21,attachY+ph*.01,pw*.57,ph*.17,t*1.05,ph*.125,7,.93);
+
  }
  // A denser bank of ink ties the grounded feet to the foreground reeds.
  const inkFloor=c.createLinearGradient(0,ground-u*.044,0,h);
@@ -1245,24 +1241,24 @@ function lanternLakeLight(c,A,w,h,t,L,bass,mid,high,energy){
  // reflections disturbed by the moving surface. Nothing glides in synchrony.
  const anchors=[[.28,.05],[.72,.06],[.07,.08],[.57,.11],[.19,.12],[.82,.13],[.37,.15],[.93,.16],[.44,.23],[.67,.30],[.12,.36],[.83,.37],[.32,.47],[.91,.61],[.195,.67],[.749,.72]];
  for(let i=0;i<anchors.length;i++){
-  const [xi,f]=anchors[i],x=w*(xi+wind(t*.53,i)*.004*(.4+f)),y=sy+(h-sy)*(.063+.873*f)+wind(t,i)*u*.0046,sz=u*(.025+.352*f**1.84),r=wind(t*.89,i)*.036,flicker=.76+.20*Math.sin(t*(1.05+.4*seed(i+88))+i*1.8)**2+.04*bass;
-  const a=A(['lantern','lantern2','lantern3'][i%3]),atlas=A('lights');
-  // Tiny reflected streaks shift independently down the lake.
-  if(art)for(let j=0;j<7;j++){
-   const p=(j+.5)/7,ry=y+sz*(.11+1.32*p),rx=x+sz*.11*Math.sin(t*1.85+i*1.3+j*.72),op=flicker*(1-p)*(.64+.35*Math.sin(t*1.24+i+j)**2);
-   inkAsset(c,art,LAKE_OPTIC_REGIONS.ripples[(i+j)%5],rx,ry,sz*(.75+.60*p),sz*(.075+.045*p),op);
-  }
-  if(atlas){
-   const [iw]=dims(atlas),cell=iw/4,idx=i%8,sx=(idx%4)*cell,ystart=Math.floor(idx/4)*cell,N=10;
-   for(let j=0;j<N;j++){
-    const p=j/N,dy=sz*.83/N,crest=(y+j*dy-sy)/u*92+x/u*4;
-    const dx=sz*(.02+.15*p)*Math.sin(t*1.84+crest),rw=sz*(1+.23*Math.sin(t*1.37+crest*1.3));
-    c.save();c.globalAlpha=flicker*.93*(1-p)*(.64+.36*Math.sin(t*1.4+crest)**2);
-    c.drawImage(atlas,sx,ystart+cell*(1-(j+1)/N),cell,cell/N,x+dx-rw/2,y+dy*j,rw,dy*.67);c.restore();
-   }
-   tile(c,atlas,i%8,4,x,y,sz,sz,r,flicker,.5,1);
-  }
-  else{reflection(c,a,x,y,sz,sz,r,.27);sprite(c,a,x,y,sz,sz,r,flicker,.5,1);}
+  const [xi,f]=anchors[i],x=w*(xi+wind(t*.31,i)*.003*(.4+f));
+  const phase=t*1.33+x/u*12+f*9;
+  const y=sy+(h-sy)*(.063+.873*f)+Math.sin(phase)*u*.0026;
+  const sz=u*(.024+.239*f**1.66),r=.028*Math.cos(phase)+.009*wind(t,i);
+  const flicker=.89+.045*Math.sin(t*4.6+i*31)+.032*wind(t*3.4,i)+.021*Math.sin(t*11.3+i);
+  c.save();c.translate(x,y);c.rotate(r);c.scale(sz,sz);
+  const width=.49+.14*seed(i+18),a=-width/2,b=width/2;
+  c.globalAlpha=flicker;
+  const paper=c.createRadialGradient(-.05,-.36,.04,0,-.37,.73);
+  for(const [k,color] of [[0,'#fff6b1'],[.28,'#ffcc62'],[.64,'#ed892e'],[1,'#983916']])paper.addColorStop(k,color);
+  c.fillStyle=paper;c.fillRect(a,-.93,width,.92);
+  c.fillStyle='#94411766';c.fillRect(b-.105,-.93,.105,.92);
+  c.fillStyle='#562b18';
+  for(const edge of [a,b-.113,b-.024])c.fillRect(edge,-.95,.022,.93);
+  for(const edge of [-.95,-.09])c.fillRect(a-.02,edge,width+.04,.04);
+  c.fillRect(a-.076,-.046,width+.152,.055);
+  c.fillStyle='#fffad72f';for(let j=0;j<14;j++)c.fillRect(a,-.84+j*.053,width,.009);
+  c.restore();
   for(let j=0;j<17;j++){
    const f=j/17,dx=sz*f*(.23*Math.sin(j*1.72+t*2.2+i)+.18*wind(t,j));
    ellipse(c,x+dx,y+sz*(.05+f*.97),sz*(.14+.36*seed(j+i)),u*.0026,'#ffad53',flicker*(1-f)*.78);
@@ -1569,21 +1565,33 @@ function rainGlass(c,A,w,h,t,L,bass,mid,high){
  // Speed changes in short spurts as a wet trail releases surface tension.
  // Smaller pinned beads collect on the pane and fade before respawning.
  c.save();c.beginPath();c.rect(0,0,w,base);c.clip();
- for(let i=0;i<410;i++){
-  const running=i<48,p=frac(seed(i+333)+t*(running?.056+.095*seed(i+34):.016+.017*seed(i+81)));
-  const s=running?p-.073*Math.sin(2*TAU*p):seed(i+510)+p*.008,xx=w*seed(i+121)+u*(running?.005:.0004)*Math.sin(21*s+i),yy=base*(running?1.12*s-.06:s);
-  const opacity=smooth(0,.07,p)*(1-smooth(.89,1,p)),r=u*(running?.009+.014*seed(i+11):.004+.014*seed(i+17)**3);
-  const freq=sample((xx/w-inner)/(outer-inner)),refract=freq*smooth(.30,.77,yy/h),idx=running?8+i%4:i%8;
+ // Two persistent lanes and two intermittent ones. Each run ends at the sill.
+ for(let i=0;i<294;i++){
+  const running=i<4,clock=t/(3.1+.47*i)+.257*i,cycle=Math.floor(clock),p=running?frac(clock):frac(seed(i+333)+t*.019);
+  if(running&&i>0&&seed(cycle+67*i)<[0,.19,.36,.72][i])continue;
+  const path=p=>p*(.27+.73*p)-.014*Math.sin(12*p);
+  const pos=path(p),xx=running?w*(.05+.226*i+.17*seed(cycle*13+i+7))+u*.003*Math.sin(28*pos+i):w*seed(i+121);
+  const yy=base*(running?.035+.99*pos:seed(i+510));
+  const opacity=smooth(0,.069,p)*(1-smooth(.94,1,p)),r=u*(running?.010+.004*p:.003+.012*seed(i+17)**3);
+  const freq=sample((xx/w-inner)/(outer-inner)),refract=freq*smooth(.30,.77,yy/h),idx=i%8;
   if(running){
-   const trail=u*(.026+.21*seed(i+61))*smooth(.02,.19,p);
-   c.save();c.lineCap='round';c.lineWidth=Math.max(.6,r*.25);c.strokeStyle='#b0c8df';c.globalAlpha=opacity*(.15+.10*high);
-   c.beginPath();c.moveTo(xx,yy);c.bezierCurveTo(xx-r*.35,yy-trail*.38,xx+r*.60,yy-trail*.72,xx-r*.14,yy-trail);c.stroke();c.restore();
-  }
-  if(drops)inkAsset(c,drops,RAIN_REGIONS.beads[idx],xx,yy,r*(running?.96:1.65),r*(running?3.3:2.0),opacity*(.86+.14*refract));
+   const stretch=1+.31*p+.09*Math.sin(24*p);
+   c.save();c.translate(xx,yy);c.scale(r,r*stretch);c.globalAlpha=opacity;
+   c.beginPath();c.moveTo(0,-1.4);c.bezierCurveTo(1.2,-.43,1.07,1.08,0,1);
+   c.bezierCurveTo(-1.08,1,-1,-.56,0,-1.4);c.clip();
+   const lens=c.createLinearGradient(0,-1.4,0,1);
+   lens.addColorStop(0,'#071323dd');lens.addColorStop(.57,'#9bbcd45c');lens.addColorStop(1,'#eaf6ffe0');
+   c.fillStyle=lens;c.fillRect(-1,-1.4,2,2.5);
+   if(A('bg')){const bg=A('bg'),[sx,sy,sw,sh]=coverRect(bg,w,h,.5,.44);
+    c.globalAlpha=opacity*.58;c.scale(-1,-1);
+    c.drawImage(bg,sx+sw*(xx/w-.041),sy+sh*(yy/h-.07),sw*.082,sh*.14,-1,-1,2,2.5);}
+   c.restore();
+   ellipse(c,xx-r*.37,yy-r*.28,r*.12,r*.21,'#fff',opacity*.8);
+  }else if(drops)inkAsset(c,drops,RAIN_REGIONS.beads[idx],xx,yy,r*1.65,r*2,opacity*(.86+.14*refract));
   else sprite(c,A('drop'),xx,yy,r*1.6,r*2.4,0,opacity*.72);
   // A dark upper edge and a bright lower lip describe the curved glass.
   if(r>u*.009){
-   c.save();c.translate(xx,yy);c.scale(running?.51:.83,running?1.42:.94);
+   c.save();c.translate(xx,yy);c.scale(running?.82:.83,running?1.18:.94);
    c.globalAlpha=opacity*.72;c.lineWidth=r*.19;
    c.beginPath();c.arc(0,0,r,.96*PI,1.79*PI);c.strokeStyle='#060f1f';c.stroke();
    c.beginPath();c.arc(0,0,r,.14*PI,.61*PI);c.strokeStyle='#cce6ff';c.stroke();

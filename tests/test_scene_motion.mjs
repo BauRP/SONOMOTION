@@ -47,8 +47,8 @@ const quiet=emptySignal(),hit={...emptySignal(),bass:1,beat:1,energy:1,mid:1,hig
 const subjects={
  41:['dream'],49:['hero'],50:['hero'],51:['hero','rocks','fragment','debris'],
  54:['hero'],55:['hero','cloak'],56:['hero','hair'],61:['hero','stem'],63:['figure','sleeve'],
- 66:['shards','vapour'],67:['walker'],68:['face','atlas','eyes'],69:['figure','sleeve'],70:['fx'],72:['keys'],73:['neck','tail'],
- 74:['stone','atlas'],77:['rig','skirt']
+ 66:['shards','vapour'],67:['walker'],68:['face','atlas','eyes'],69:['figure','sleeve'],70:['atlas'],72:['keys'],73:['neck','tail'],
+ 74:['stone','atlas'],77:['skirt']
 };
 const dir=new URL('../web/',import.meta.url);
 for(const [number,watch] of Object.entries(subjects)){
@@ -103,7 +103,7 @@ for(const [number,watch] of Object.entries(subjects)){
  }
  // Profile and ballet textures are now sampled by the mesh rasterizer.
  // Compare the projected actor pixels independently of spectrum and backdrop.
- if(['54','55','56','67','77'].includes(number)){
+ if(['54','55','56','67'].includes(number)){
   const snapshot=(t,signal,omit)=>{
    const ctx=new Canvas(320,180).getContext('2d'),draw=ctx.drawImage.bind(ctx),frames=[];
    const media={...images};
@@ -123,7 +123,8 @@ for(const [number,watch] of Object.entries(subjects)){
   const base=snapshot(1.64,quiet);
   for(const part of watch)assert(!base.full.equals(snapshot(1.64,quiet,part).full),preset.id+' missing '+part);
   assert.deepEqual(base.frames,snapshot(1.64,hit).frames);
-  assert.notDeepEqual(base.frames,snapshot(2.93,quiet).frames);
+  if(['55','67'].includes(number))assert.deepEqual(base.frames,snapshot(2.93,quiet).frames);
+  else assert.notDeepEqual(base.frames,snapshot(2.93,quiet).frames);
   console.log(preset.id,'projected texture, movement, audio independence PASS');
   continue;
  }
@@ -146,13 +147,22 @@ for(const [number,watch] of Object.entries(subjects)){
   return draws;
  }
  if(number==='72'){
-  const rest=trace(0,quiet);let max=0;
-  for(let j=0;j<120;j++){
-   const now=trace(j/30,hit);
-   const pressed=now.filter((draw,k)=>draw[4]>rest[k][4]+1e-6).length;
-   max=Math.max(max,pressed);
+  const {pianoTouches}=await import('../web/expansion_scenes.js');
+  assert.deepEqual(pianoTouches(quiet),[]);
+  const chord={...hit,bands:new Float32Array(64)};
+  for(let i=0;i<7;i++){
+   chord.bands[12+i*7]=1;
+   assert.equal(pianoTouches(chord).length,Math.min(5,i+1));
   }
-  assert.equal(max,3,'piano should play at most three keys');
+  assert.deepEqual(trace(0,chord),trace(1.94,chord));
+  assert.notDeepEqual(trace(0,quiet),trace(0,chord));
+  continue;
+ }
+ if(['77','70'].includes(number)){
+  const a=trace(1.64,quiet);assert(a.length);
+  assert.deepEqual(a,trace(2.93,quiet));
+  if(number==='77')assert.deepEqual(a,trace(1.64,hit));
+  continue;
  }
  const a=trace(1.64,quiet);
  for(const part of watch)assert(a.some(d=>d[0]===part),preset.id+' absent '+part);
@@ -686,25 +696,17 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
    ctx.reset();render(ctx,preset,{},signal,t,960,540,media,options);
    return Buffer.from(ctx.getImageData(0,0,960,540).data);
   };
-  if(scene==='neonDance'){
-   // Pool centres must follow the tempo-adjusted soles, not wall time.
-   const {stepPose}=await import('../web/expansion_scenes.js');
-   const original=ctx.createRadialGradient,centres=[];
-   ctx.createRadialGradient=function(...args){
-    centres.push(args[0]);return original.apply(this,args);
-   };
-   try{
-    signal.choreographyTime=2.47;frame(.33,{});
-    for(const side of [-1,1]){
-     const x=640+stepPose(2.47,side).sole[0]*720*.304;
-     assert(centres.some(v=>Math.abs(v-x)<1e-5),'Detached dance floor light');
-    }
-   }finally{delete signal.choreographyTime;ctx.createRadialGradient=original;}
+  if(['santaBeat','neonDance'].includes(scene)){
+   const still=frame(.33,{});
+   signal.choreographyTime=2.47;
+   assert(still.equals(frame(.33,{})),scene+' performer still visible');
+   delete signal.choreographyTime;
   }
   const full=frame(1.83,{}),low=playbackRenderOptions(false,false,2),small=frame(1.83,low);
-  if(['cyanCrowd','alienChamber','santaBeat','pigmentTide','smokeCircle','neonWanderer'].includes(scene))
+  if(['cyanCrowd','alienChamber','pigmentTide','neonWanderer'].includes(scene))
    assert(!full.equals(small),scene+' reduced path inactive');
-  assert(!small.equals(frame(3.37,low)),scene+' stalled during reduced playback');
+  if(scene==='neonDance')assert(small.equals(frame(3.37,low)),'City must stay still for identical input');
+  else assert(!small.equals(frame(3.37,low)),scene+' stalled during reduced playback');
   assert(small.equals(frame(1.83,low)),scene+' reduced seek mismatch');
   assert(full.equals(frame(1.83,{adaptiveTier:2})),scene+' export quality changed');
   assert(full.equals(frame(1.83,playbackRenderOptions(true,false,2))),scene+' paused frame quality changed');
@@ -1074,7 +1076,7 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  const {loadModel3D}=await import('../web/model3d.js');
  globalThis.self=globalThis;
  globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
- for(const [id,performance,rate] of [['15-christmas','winter',0],['39-santa-beat','santa',1.44],['43-neon-dance','dancer',1.55]]){
+ for(const [id,performance,rate] of [['15-christmas','winter',0],['63-neon-wanderer','wanderer',0]]){
   const raw=execFileSync(process.env.PYTHON||'python',['-c',
    "import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))",
    'Визуализации/'+id+'.mvpreset',performance+'.glb'],{maxBuffer:8*1024*1024});

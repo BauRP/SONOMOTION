@@ -46,8 +46,7 @@ def audit():
                             continue
                         raise AssertionError('Invalid artwork accepted')
     assert nonces
-    assert {('15-christmas','winter.glb'),('39-santa-beat','santa.glb'),
-            ('43-neon-dance','dancer.glb')} <= models
+    assert {('15-christmas','winter.glb'),('63-neon-wanderer','wanderer.glb')} <= models
     print(len(names),'stock packs,',len(nonces),'authenticated assets and negative controls PASS')
 
 
