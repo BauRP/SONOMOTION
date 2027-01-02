@@ -254,6 +254,25 @@ export async function loadModel3D(bytes,signal){
     joint.quaternion.slerp(targetRotation,w);
    }
   }
+  // Recompute the roll helpers from the final blended pose. A helper from
+  // the previous take would pull the skin away from the moving upper arm.
+  const axisZ=new Vector3(0,0,1),sleeve=new Quaternion(),roll=new Quaternion();
+  function alignSleeve(prefix,santa){
+   const sign=prefix==='L'?1:-1;
+   const shoulder=joints[prefix+'Shoulder'],elbow=joints[prefix+'Elbow'];
+   const arm=joints[prefix+'Arm'],forearm=joints[prefix+'Forearm'];
+   if(!shoulder||!elbow||!arm||!forearm)return;
+   offsets.push([shoulder,shoulder.quaternion.clone()],[elbow,elbow.quaternion.clone()]);
+   elbow.quaternion.identity().slerp(forearm.quaternion,.5);
+   if(santa){
+    shoulder.quaternion.identity().slerp(arm.quaternion,.5);
+   }else{
+    // The deltoid cross-section is tilted by 0.9 rad in the rest mesh.
+    sleeve.copy(arm.quaternion).multiply(roll.setFromAxisAngle(axisZ,sign*.26));
+    shoulder.quaternion.setFromAxisAngle(axisZ,sign*Math.PI/2)
+     .slerp(sleeve,.5).multiply(roll.setFromAxisAngle(axisZ,-sign*.9));
+   }
+  }
   function offset(bone,x,y,z){
    if(!bone)return;
    offsets.push([bone,bone.quaternion.clone()]);
@@ -365,6 +384,7 @@ export async function loadModel3D(bytes,signal){
      offset(joints[id+'Clavicle'],0,0,side*.048*lift);
      offset(joints[id+'Arm'],.125*lift,0,side*.17*lift);
      offset(joints[id+'Hand'],0,.13*Math.sin(phase-.42)*weight(side),0);
+     alignSleeve(id,a.performance==='santa');
     }
    }
    if(wardrobe.length&&a.ensemble)gesture(time,a.ensemble==='fan',previousLook);

@@ -240,10 +240,8 @@ def write_stock_package(destination, manifest):
                     picture.external_attr = 0o100644 << 16
                     picture.compress_type = zipfile.ZIP_STORED
                     if asset.endswith('.glb'):
-                        # Reuse just the skinned model, without shipping duplicate presets.
-                        source = ROOT / 'experimental' / (manifest['id'] + '-3d.mvpreset')
-                        with zipfile.ZipFile(source) as bundle:
-                            archive.writestr(picture, dance_tracks(asset, bundle.read(asset)))
+                        model = ROOT / 'research' / 'animation' / 'performers' / asset
+                        archive.writestr(picture, dance_tracks(asset, model.read_bytes()))
                     else:
                         archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
             stream.flush()

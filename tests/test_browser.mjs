@@ -32,7 +32,11 @@ try{
  assert.deepEqual(walkStock,['walk-bag-girl.webp','walk-bob-girl.webp','walk-collared-male.webp','walk-hero.webp','walk-male-1.webp','walk-male-2.webp','walk-ponytail-girl.webp','walk-sixth-0.png','walk-sixth-1.png','walk-sixth-2.png','walk-sixth-3.png','walk-sixth-expression.png','walk-sweater-male.webp',...WALK_RIG_ASSETS,'walk-motion-poster.webp'].sort(),'Expected original assets plus complete fast motion bundle');
  const otherStock=stockMedia.filter(([id])=>id!=='03-walk'&&!NEW_SCENES.some(e=>e.id===id));
  assert.deepEqual(otherStock.filter(([id])=>id==='82-storm-wave').map(([,name])=>name).sort(),['squall.webp','thunder-cloud.webp']);
- assert.equal(otherStock.length,113,'Expected non-Walk stock image inventory');
+ assert(!order.includes('23-chrome-dj'));
+ assert.deepEqual(stockCatalog.find(p=>p.id==='37-cyan-crowd').assets,['cyan-crowd-art.webp']);
+ assert.deepEqual(stockCatalog.flatMap(p=>(p.assets||[]).filter(n=>n.endsWith('.glb')).map(n=>[p.id,n])).sort(),
+  [['15-christmas','winter.glb'],['39-santa-beat','santa.glb'],['43-neon-dance','dancer.glb']]);
+ assert.equal(otherStock.length,104,'Expected non-Walk stock image inventory');
  assert.equal(stockMedia.length,walkStock.length+otherStock.length+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
  for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.assets);
  for(const name of ['violet-tree-core.webp','violet-tree-arms.webp'])assert(stockMedia.some(([id,n])=>id==='46-violet-tree'&&n===name),name);
