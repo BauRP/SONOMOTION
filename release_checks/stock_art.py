@@ -20,7 +20,7 @@ def seal_stock(source, dest, key):
             for name in src.namelist():
                 data = src.read(name)
                 if name != 'manifest.json':
-                    if name not in m['assets'] or Path(name).suffix.lower() not in {'.webp','.jpg','.jpeg','.png'}:
+                    if name not in m['assets'] or Path(name).suffix.lower() not in {'.webp','.jpg','.jpeg','.png','.glb'}:
                         raise ValueError('Unexpected stock resource '+name)
                     nonce = os.urandom(12)
                     aad = magic + path.stem.encode() + b'\0' + name.encode()

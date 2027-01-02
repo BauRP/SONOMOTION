@@ -162,6 +162,66 @@ COLLECTION_ASSETS = {
     'vinylSpectrum': ['81-vinyl-spectrum-bg.webp', '81-vinyl-spectrum-atlas.webp', '81-vinyl-spectrum-logo.webp', '81-vinyl-spectrum-poster.webp'],
 }
 
+def dance_tracks(asset, raw):
+    """Bind two additional stock dance takes by bone name, never by node index."""
+    import struct
+    if asset not in ('santa.glb', 'dancer.glb'):
+        return raw
+
+    def unpack(data):
+        end = 20 + struct.unpack_from('<I', data, 12)[0]
+        return json.loads(data[20:end]), bytearray(data[end+8:])
+
+    model, payload = unpack(raw)
+    nodes = {node['name']: i for i, node in enumerate(model['nodes'])}
+    # Leave support feet, pelvis and accessories on the original track.
+    bones = {'Chest','Spine','Neck','Head'} | {
+        side + part for side in 'LR' for part in ('Clavicle','Arm','Forearm','Hand')}
+    takes = [('08-avatar','fan.glb'), ('43-neon-dance','dancer.glb')
+             if asset == 'santa.glb' else ('39-santa-beat','santa.glb')]
+    for source, member in takes:
+        with zipfile.ZipFile(ROOT/'experimental'/(source+'-3d.mvpreset')) as pack:
+            donor, binary = unpack(pack.read(member))
+        clip = donor['animations'][0]
+        output = dict(name='Phrase-'+source, channels=[], samplers=[])
+        copied = {}
+
+        def transfer(index):
+            if index not in copied:
+                acc = donor['accessors'][index].copy()
+                view = donor['bufferViews'][acc['bufferView']].copy()
+                start = view.get('byteOffset', 0)
+                payload.extend(bytes(-len(payload) % 4))
+                view['byteOffset'] = len(payload)
+                payload.extend(binary[start:start+view['byteLength']])
+                acc['bufferView'] = len(model['bufferViews'])
+                model['bufferViews'].append(view)
+                copied[index] = len(model['accessors'])
+                model['accessors'].append(acc)
+            return copied[index]
+
+        for channel in clip['channels']:
+            target = channel['target']
+            name = donor['nodes'][target['node']]['name']
+            if name not in bones or target['path'] != 'rotation':
+                continue
+            sampler = clip['samplers'][channel['sampler']].copy()
+            for key in ('input','output'):
+                sampler[key] = transfer(sampler[key])
+            output['channels'].append(dict(sampler=len(output['samplers']),
+                                           target=dict(node=nodes[name], path='rotation')))
+            output['samplers'].append(sampler)
+        if len(output['channels']) != len(bones):
+            raise ValueError('Incomplete dance take '+source)
+        model['animations'].append(output)
+    model['buffers'][0]['byteLength'] = len(payload)
+    doc = json.dumps(model, separators=(',', ':')).encode()
+    doc += b' ' * (-len(doc) % 4)
+    payload.extend(bytes(-len(payload) % 4))
+    return (struct.pack('<4sIIII', b'glTF', 2, 28+len(doc)+len(payload), len(doc), 0x4e4f534a)
+            + doc + struct.pack('<II', len(payload), 0x004e4942) + payload)
+
+
 def write_stock_package(destination, manifest):
     target = destination / (manifest['id'] + '.mvpreset')
     fd, name = tempfile.mkstemp(prefix='.stock-build-', suffix='.tmp', dir=destination)
@@ -183,7 +243,7 @@ def write_stock_package(destination, manifest):
                         # Reuse just the skinned model, without shipping duplicate presets.
                         source = ROOT / 'experimental' / (manifest['id'] + '-3d.mvpreset')
                         with zipfile.ZipFile(source) as bundle:
-                            archive.writestr(picture, bundle.read(asset))
+                            archive.writestr(picture, dance_tracks(asset, bundle.read(asset)))
                     else:
                         archive.writestr(picture, (ROOT / 'web' / picture.filename).read_bytes())
             stream.flush()

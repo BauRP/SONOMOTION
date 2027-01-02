@@ -18,6 +18,7 @@ def audit():
     names = {p.name for p in source.glob('*.mvpreset')}
     assert names and names == {p.name for p in dest.glob('*.mvpreset')}
     nonces = set()
+    models = set()
     for name in sorted(names):
         with zipfile.ZipFile(source/name) as before, zipfile.ZipFile(dest/name) as after:
             assert after.comment == codec.ART_MAGIC and before.namelist() == after.namelist()
@@ -28,6 +29,10 @@ def audit():
                 if member == 'manifest.json':
                     continue
                 data = after.read(member)
+                if member.endswith('.glb'):
+                    assert before.read(member).startswith(b'glTF')
+                    assert data.startswith(codec.ART_MAGIC)
+                    models.add((pid, member))
                 nonce = data[len(codec.ART_MAGIC):len(codec.ART_MAGIC)+12]
                 assert nonce not in nonces
                 nonces.add(nonce)
@@ -41,7 +46,9 @@ def audit():
                             continue
                         raise AssertionError('Invalid artwork accepted')
     assert nonces
-    print(len(names),'stock packs,',len(nonces),'authenticated images and negative controls PASS')
+    assert {('15-christmas','winter.glb'),('39-santa-beat','santa.glb'),
+            ('43-neon-dance','dancer.glb')} <= models
+    print(len(names),'stock packs,',len(nonces),'authenticated assets and negative controls PASS')
 
 
 if __name__ == '__main__':
