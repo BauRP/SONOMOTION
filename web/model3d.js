@@ -229,6 +229,31 @@ export async function loadModel3D(bytes,signal){
   const looks=new Set(wardrobe.map(m=>m.material.userData.ensembleLook));
   let previousLook=-1;
   const offsets=[];
+  // Alternate takes affect only the shared upper-body bones. Sample by
+  // absolute song time so export, seeking and playback give the same pose.
+  const takes=animations.filter(a=>a.name.startsWith('Phrase-')).map(a=>({
+   duration:a.duration,
+   bones:a.tracks.filter(k=>k.name.endsWith('.quaternion')).map(k=>({
+    joint:joints[k.name.split('.')[0]],sample:k.createInterpolant()
+   }))
+  }));
+  const targetRotation=new Quaternion();
+  function phrase(beat,santa){
+   if(takes.length!==2)return;
+   const cycle=Math.floor(beat/8),local=beat-cycle*8;
+   const order=santa?[0,1,2,0,2,1]:[0,2,1,2,0,1];
+   const choice=order[(cycle%6+6)%6];
+   if(!choice)return;
+   const take=takes[choice-1],at=local*take.duration/8;
+   // Zero slope at both edges of each two-beat blend.
+   const w=.5-.5*Math.cos(Math.PI*Math.min(1,local/2,(8-local)/2));
+   for(const {joint,sample} of take.bones){
+    if(!joint)continue;
+    offsets.push([joint,joint.quaternion.clone()]);
+    targetRotation.fromArray(sample.evaluate(at));
+    joint.quaternion.slerp(targetRotation,w);
+   }
+  }
   function offset(bone,x,y,z){
    if(!bone)return;
    offsets.push([bone,bone.quaternion.clone()]);
@@ -293,7 +318,7 @@ export async function loadModel3D(bytes,signal){
    if(disposed)throw Error('3D-модель выгружена');
    // Mixer caches unchanged samples. Undo procedural changes before seeking
    // even when drawing two people at the exact same clip time.
-   for(const [bone,q] of offsets)bone.quaternion.copy(q);
+   for(let i=offsets.length-1;i>=0;i--){const [bone,q]=offsets[i];bone.quaternion.copy(q);}
    offsets.length=0;
    if(wardrobe.length){
     const look=looks.has(a.look)?a.look:0;
@@ -317,12 +342,18 @@ export async function loadModel3D(bytes,signal){
    }
    // Restore offsets before every seek. The winter coat stays at frame zero.
    if(a.performance==='winter'){
-    const turn=.42*Math.sin(.83*time)*Math.sin(.39*time+.57);
+    // A quiet look, brief hold and return, with a different pause on each side.
+    const keys=[[0,0],[1.1,0],[2.6,.55],[3.35,.55],[5.25,-.48],[6.45,-.48],[7.9,.04],[10,.04],[11.45,-.31],[12,-.31],[13.9,.51],[15.55,.51],[17,0]];
+    const clock=((time%17)+17)%17;
+    const k=keys.findIndex(([at])=>at>clock);
+    const [t0,v0]=keys[k-1],[t1,v1]=keys[k];
+    const f=(clock-t0)/(t1-t0),turn=v0+(v1-v0)*f*f*(3-2*f);
     offset(joints.Neck,0,turn*.27,0);
     offset(joints.Head,0,turn*.73,0);
    }else if(a.performance==='santa'||a.performance==='dancer'){
     // Blend upper-body accents over the anchored leg track without switching rigs.
     const beat=time*(a.performance==='santa'?1.44:1.55),phase=beat*Math.PI;
+    phrase(beat,a.performance==='santa');
     const section=beat/8,part=Math.floor(section),u=section-part;
     const blend=.5-.5*Math.cos(Math.PI*u);
     const accent=(i,n)=>.5+.5*Math.cos(i*2.399+n*4.27);

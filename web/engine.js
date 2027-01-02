@@ -18789,34 +18789,40 @@ function filmSilver(c,l,cover,back,s,t,stock){
  }
 }
 function filmVent(c,w,h,t,s,art,lights){
- const u=Math.min(w,h),travel=.5-.5*Math.cos(t*.48),scale=1.04+.28*travel;
- const ox=-w*(scale-1)*.69,oy=-h*(scale-1)*.55;
- c.drawImage(art,0,0,1280,720,ox,oy,w*scale,h*scale);
-
- rect(c,0,0,w,h,'#050b18aa');
- // Rows of damp floor panels converge at the corridor's vanishing point.
- const vanX=ox+w*.595*scale,vanY=oy+h*.579*scale;
- // A run of ceiling girders contracts toward the corridor vanishing point.
- for(let j=0;j<6;j++){
-  const f=.72**(j-.17*travel),y=vanY*(1-f);
-  const left=vanX*(1-f),right=vanX+(w-vanX)*f;
-  line(c,[[left,y],[right,y]],'#020510a0',u*.047*f);
-  line(c,[[left,y+u*.019*f],[right,y+u*.019*f]],'#82869c33',u*.003*f);
+ // Lateral dolly. Inverse depth is linear on each plane of the room.
+ // Project the four surfaces separately, keeping their corners coincident.
+ const u=Math.min(w,h),travel=.5-.5*Math.cos(t*.49),scale=1.25+.11*travel;
+ const vx=.50,vy=.57,back=.20,slide=.076*Math.sin(.49*t-.65);
+ const pivot=w*(.63+.025*Math.cos(.49*t)),eye=h*(.48+.025*Math.sin(.49*t));
+ const project=(x,y,d)=>[pivot+w*(scale*(x-vx)+slide*d),eye+h*scale*(y-vy)];
+ const corners=[[0,0],[1,0],[1,1],[0,1]];
+ const rim=corners.map(([x,y])=>project(x,y,1));
+ const inner=corners.map(([x,y])=>project(vx+(x-vx)*back,vy+(y-vy)*back,back));
+ function plane(path,dx,dy,constant){
+  c.save();c.beginPath();for(const p of path)c.lineTo(...p);c.closePath();c.clip();
+  c.transform(w*(scale+slide*dx),0,w*slide*dy,h*scale,
+   pivot+w*(slide*constant-scale*vx),eye-h*scale*vy);
+  c.drawImage(art,0,0,1280,720,0,0,1,1);c.restore();
  }
- for(let j=0;j<12;j++){
-  const f=(j+.34*travel)/12,y=vanY+(h-vanY)*f*f;
-  line(c,[[0,y],[w,y]],'#050913a8',Math.max(.6,u*.0021));
+ rect(c,0,0,w,h,'#080b10');
+ plane(inner,0,0,back);
+ const planes=[[0,-1/vy,1],[2,0,-1],[0,1/(1-vy),-vy/(1-vy)],[-2,0,1]];
+ for(let j=0;j<4;j++){
+  const k=(j+1)%4;
+  plane([rim[j],rim[k],inner[k],inner[j]],...planes[j]);
  }
- for(let j=-4;j<=3;j++)line(c,[[vanX,vanY],[w*(.61+j*.42),h]],'#7e7e9927',u*.0018);
+ rect(c,0,0,w,h,'#07122566');
+ // Turbine centres fall between the actual pillars in the wall texture.
  for(let i=2;i>=0;i--){
-  const depth=1/(1+.86*i);
-  const x=vanX-w*.47*depth*scale,y=vanY-h*.156*depth*scale,r=u*.161*depth*scale;
+  const depth=[.817,.50,.36][i];
+  const [x,y]=project(vx-depth*.5,vy-.143*depth,depth);
+  const r=u*.174*depth*scale,skew=(scale-2*slide)/scale;
   // Pink bass in the middle, blue mids near the camera, amber highs at the back.
   // A solo input can illuminate only the turbine assigned to its range.
   const lamp=lights[[1,0,2][i]],rgb=lamp.rgb;
   const sampleAt=f=>s.bands[lamp.lo+Math.round((lamp.hi-lamp.lo-1)*f)];
-  const competing=i===1?0:i===0?lights[0].level:Math.max(lights[0].level,lights[1].level);
-  const power=lamp.level*(1-.94*Math.min(1,competing*1.8));
+  const strongest=Math.max(...lights.map(l=>l.level));
+  const power=Math.pow(lamp.level,.64)*(lamp.level===strongest?1:.06);
   const reach=w-x;
   c.save();c.globalCompositeOperation='screen';
   if(power>0)for(let j=0;j<20;j++){
@@ -18826,13 +18832,21 @@ function filmVent(c,w,h,t,s,art,lights){
    nightDriveGlow(c,bx,h*(.752+.16*p+.027*Math.sin(p*12+t)),reach*.083,span*.28,rgb,power*(1-p)*.45);
   }
   c.restore();
-  c.save();c.translate(x,y);c.transform(.71,-.16,0,1,0,0);
-  circle(c,0,0,r*1.08,'#080e14','#1d2431',r*.067);
+  c.save();c.translate(x,y);c.transform((.24+.49*depth)*skew,.155*depth,0,1,0,0);
+  circle(c,0,0,r*1.09,'#05080e','#29323b',r*.046);
+  circle(c,0,0,r*1.045,'#0c1015','#020408',r*.035);
   circle(c,0,0,r,'rgba('+rgb+','+power+')');
-  c.save();c.rotate(t*(1.75+.56*i));c.globalAlpha=.116+.76*power;
+  c.save();c.rotate(t*(1.75+.56*i));c.globalAlpha=.32+.58*power;
   c.drawImage(art,0,724,566,566,-r,-r,r*2,r*2);c.restore();
+  c.save();c.beginPath();c.arc(0,0,r,0,TAU);c.clip();
+  for(let j=-12;j<=12;j++){
+   const pos=j*r/13;
+   line(c,[[pos,-r],[pos,r]],'#06080c66',r*.012);
+   line(c,[[-r,pos],[r,pos]],'#06080c66',r*.012);
+  }
+  c.restore();
   for(let j=0;j<32;j++){
-   const a=TAU*j/32,k=r*(.94+.123*sampleAt(j/31));
+   const a=TAU*j/32,k=r*(.94+.065*sampleAt(j/31));
    line(c,[[Math.cos(a)*r*.93,Math.sin(a)*r*.93],[Math.cos(a)*k,Math.sin(a)*k]],'rgba('+rgb+','+(.12+.8*power)+')',r*.024);
   }
   c.restore();
@@ -18841,13 +18855,14 @@ function filmVent(c,w,h,t,s,art,lights){
   // A fan blade casts a shadow down the light cone as it turns.
   for(let j=0;j<10;j++){
    const angle=j*TAU/10+t*(1.75+.56*i),dy=r*Math.sin(angle);
-   const mouth=x+.55*r*Math.cos(angle);
+   const mouth=x+(.24+.49*depth)*skew*r*Math.abs(Math.cos(angle));
    const sample=sampleAt(j/9);
    // Outer rays meet the floor first and separate as they pass the blades.
    const endY=h*(.832+.062*sample)+dy*.83;
-   const width=r*(.092+.287*sample);
+   const width=r*(.21+.48*sample);
    c.beginPath();c.moveTo(mouth,y+dy);c.lineTo(w,endY-width);c.lineTo(w,endY+width);c.lineTo(mouth,y+dy+r*.13);c.closePath();
-   c.fillStyle=grad(c,x,0,w,0,[[0,'rgba('+rgb+','+power*(.12+.25*sample)+')'],[1,'rgba('+rgb+',0)']]);c.fill();
+   const intensity=power*(.17+.36*sample);
+   c.fillStyle=grad(c,x,0,w,0,[[0,'rgba('+rgb+','+intensity+')'],[.45,'rgba('+rgb+','+intensity*.43+')'],[1,'rgba('+rgb+',0)']]);c.fill();
   }
   // Break up the reflection directly under the turbine on wet panels.
   for(let j=0;j<14;j++){
@@ -18869,7 +18884,13 @@ function filmVent(c,w,h,t,s,art,lights){
    const px=x+p*reach,py=y+(h*.864-y)*p+dy+.044*r*Math.sin(9*p+t+j);
    circle(c,px,py,u*(.0007+.002*stageHash(i,j,76)),'rgba('+rgb+','+power*Math.sin(Math.PI*p)+')');
   }
-  nightDriveGlow(c,x,y,r*2.8,r*1.73,rgb,power*.86);
+  nightDriveGlow(c,x,y,r*2.8,r*1.73,rgb,power*.68);
+  const floorY=project(vx-depth*.5,vy+.19*depth,depth)[1];
+  for(let q=0;q<24;q++){
+   const v=q/24;
+   nightDriveGlow(c,x+r*.1*Math.sin(11*q+t),floorY+h*.24*v,r*(.26+v*.48),h*.009,rgb,
+    power*(1-v)*(.22+.21*Math.cos(q*3.41+t*2)));
+  }
   nightDriveGlow(c,x+reach*.58,h*.81,w*.3,h*.08,rgb,power*.67);
   for(let j=0;j<82;j++){
    const f=stageHash(i,j,320),k=stageHash(j,i,918),v=sampleAt(f);

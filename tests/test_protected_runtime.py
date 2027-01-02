@@ -35,6 +35,19 @@ def test_stage():
     shutil.copyfile(ROOT/'stores/prepare.py',STAGE/'stores/prepare.py')
     for name in ('seal.py','license_service.py','prepare_pair.py'):
         shutil.copyfile(ROOT/'stores'/name,STAGE/'stores'/name)
+    # Source-mode tests rebuild stock from scratch. Only the frozen executable
+    # reads sealed packs. Keep model donors out of the distributable runtime.
+    fixtures=STAGE/'experimental'
+    fixtures.mkdir()
+    try:
+        for donor in ('08-avatar','15-christmas','39-santa-beat','43-neon-dance'):
+            shutil.copyfile(ROOT/'experimental'/(donor+'-3d.mvpreset'),fixtures/(donor+'-3d.mvpreset'))
+        test_source_runtime()
+    finally:
+        shutil.rmtree(fixtures)
+
+
+def test_source_runtime():
     for name in ('test_store_packs.py','test_content_access.py','test_stock_presets.py','test_desktop_session.py'):
         subprocess.run([sys.executable, 'tests/'+name],cwd=STAGE,check=True,timeout=90)
     if sys.platform != 'win32':
@@ -67,15 +80,12 @@ def test_frozen():
             with opener.open(url.rstrip('/')+'/api/presets',timeout=20) as r:
                 assert len(json.load(r)['presets'])==115
             import zipfile
-            for item in (ROOT/'Визуализации').glob('*.mvpreset'):
-                with zipfile.ZipFile(item) as original:
-                    assets=json.loads(original.read('manifest.json')).get('assets',[])
-                    if not assets: continue
-                    url_asset=url.rstrip('/')+'/asset/'+item.stem+'/'+assets[0]
+            for pid,asset in [('15-christmas','winter.glb'),('39-santa-beat','santa.glb'),
+                              ('43-neon-dance','dancer.glb'),('09-cassette','cassette-art.webp')]:
+                with zipfile.ZipFile(ROOT/'Визуализации'/(pid+'.mvpreset')) as original:
+                    url_asset=url.rstrip('/')+'/asset/'+pid+'/'+asset
                     with opener.open(url_asset,timeout=10) as r:
-                        assert r.read()==original.read(assets[0])
-                    break
-            else: raise AssertionError('Missing artwork')
+                        assert r.read()==original.read(asset)
             for name in ('app.js','engine.js','audio-worker.js'):
                 with opener.open(url.rstrip('/')+'/'+name,timeout=10) as r:
                     assert r.read()==(STAGE/'web'/name).read_bytes()

@@ -1067,3 +1067,31 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   }
  }
 }
+
+// Exercise the actual packaged GLBs, including nonsequential export and repeat seeks.
+{
+ const {execFileSync}=await import('node:child_process');
+ const {loadModel3D}=await import('../web/model3d.js');
+ globalThis.self=globalThis;
+ globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
+ for(const [id,performance,rate] of [['15-christmas','winter',0],['39-santa-beat','santa',1.44],['43-neon-dance','dancer',1.55]]){
+  const raw=execFileSync(process.env.PYTHON||'python',['-c',
+   "import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))",
+   'Визуализации/'+id+'.mvpreset',performance+'.glb'],{maxBuffer:8*1024*1024});
+  const actor=await loadModel3D(new Uint8Array(raw).buffer);
+  assert.equal(actor.clipCount,rate?3:1);
+  const frame=t=>{
+   const canvas=new Canvas(224,260),ctx=canvas.getContext('2d');
+   ctx.translate(112,130);
+   actor.drawModel3D(ctx,224,260,{performance,stageHeight:rate?2.34:1.34,focusY:rate?1.17:.45},t,emptySignal(),(_,w,h)=>new Canvas(w,h));
+   return canvas.toBufferSync('png');
+  };
+  const first=frame(rate?12/rate:2.9);
+  assert(first.length>1500);
+  assert(!first.equals(frame(rate?28/rate:5.7)),id+' must change poses');
+  frame(0);
+  assert(first.equals(frame(rate?12/rate:2.9)),id+' must restore the same pose after seeking');
+  actor.disposeModel3D();
+ }
+ console.log('Stock skeletal performances and repeat seeks PASS');
+}
