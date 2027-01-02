@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assets = list(WALK_RIG_PACKAGED) if preset == '03-walk' else COLLECTION_ASSETS.get(STOCK[preset], [])
             z.writestr('manifest.json', json.dumps({'version':1,'id':preset,'name':preset,'scene':scene or STOCK[preset], 'assets':assets}))
             for asset in assets:
-                z.writestr(asset, b'fixture')
+                z.writestr(asset, (Path(__file__).resolve().parents[1]/'research/animation/performers'/asset).read_bytes() if asset.endswith('.glb') else b'fixture')
     from make_presets import rows, COLLECTION_ASSETS
     assert STOCK == {row[0]: row[2] for row in rows}, 'Installer inventory must match stock generator exactly'
     for preset in STOCK:

@@ -706,15 +706,7 @@ try {
     if(p.id==='43-neon-dance'){for(const key of Object.keys(danceMedia)){
        const partial={...danceMedia};delete partial[key];
        render(ctx,p,m,loud,sampleTime,w,h,partial);
-       if(key==='neon-dance-rig.webp'){
-        assert(b.equals(captureFrame(ctx)),'Old figure still visible behind the new actor');
-        delete partial['dance-star.webp'];
-        render(ctx,p,m,loud,sampleTime,w,h,partial);
-        const empty=captureFrame(ctx);
-        partial[key]=danceMedia[key];
-        render(ctx,p,m,loud,sampleTime,w,h,partial);
-        assert(!empty.equals(captureFrame(ctx)),key+' missing fallback');
-       }else assert(!b.equals(captureFrame(ctx)),key+' missing contribution');
+       assert(!b.equals(captureFrame(ctx)),key+' missing contribution');
       }
       render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Dance preview/export mismatch');render(ctx,p,{...m,track:'ignored',lyrics:'ignored'},loud,sampleTime,w,h,sceneMedia);assert(b.equals(captureFrame(ctx)),'Unrequested text');}
     if(p.id==='42-film-dolls'){for(const key of Object.keys(filmMedia)){const partial={...filmMedia};delete partial[key];render(ctx,p,m,loud,sampleTime,w,h,partial);assert(!b.equals(captureFrame(ctx)),key+' missing contribution');}render(ctx,p,m,loud,sampleTime,w,h,sceneMedia,{preview:true});assert(b.equals(captureFrame(ctx)),'Film dolls preview/export mismatch');}

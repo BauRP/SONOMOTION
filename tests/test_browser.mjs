@@ -35,10 +35,10 @@ try{
  assert(!order.includes('23-chrome-dj'));
  assert.deepEqual(stockCatalog.find(p=>p.id==='37-cyan-crowd').assets,['cyan-crowd-art.webp']);
  assert.deepEqual(stockCatalog.flatMap(p=>(p.assets||[]).filter(n=>n.endsWith('.glb')).map(n=>[p.id,n])).sort(),
-  [['15-christmas','winter.glb'],['39-santa-beat','santa.glb'],['43-neon-dance','dancer.glb']]);
- assert.equal(otherStock.length,104,'Expected non-Walk stock image inventory');
+  [['15-christmas','winter.glb'],['63-neon-wanderer','wanderer.glb']]);
+ assert.equal(otherStock.length,97,'Expected non-Walk stock image inventory');
  assert.equal(stockMedia.length,walkStock.length+otherStock.length+NEW_SCENES.reduce((sum,e)=>sum+e.assets.length,0),'Expected stock image inventory');
- for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.assets);
+ for(const e of NEW_SCENES)assert.deepEqual(stockCatalog.find(p=>p.id===e.id).assets,e.scene==='neonWanderer'?[...e.assets,'wanderer.glb']:e.assets);
  for(const name of ['violet-tree-core.webp','violet-tree-arms.webp'])assert(stockMedia.some(([id,n])=>id==='46-violet-tree'&&n===name),name);
  const walkRequests=[];page.on('request',r=>{const u=new URL(r.url());if(u.pathname.startsWith('/asset/03-walk/'))walkRequests.push(u.pathname.split('/').pop());});
  const pendingStock=stockMedia.filter(([id,name])=>NEW_SCENES.some(e=>e.id===id)?name===id+'-poster.webp':id!=='03-walk'||name==='walk-motion-poster.webp'||WALK_RIG_ASSETS.includes(name)).map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));

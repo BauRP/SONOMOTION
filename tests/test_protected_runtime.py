@@ -83,8 +83,7 @@ def test_frozen():
             with opener.open(url.rstrip('/')+'/api/presets',timeout=20) as r:
                 assert len(json.load(r)['presets'])==115
             import zipfile
-            for pid,asset in [('15-christmas','winter.glb'),('39-santa-beat','santa.glb'),
-                              ('43-neon-dance','dancer.glb'),('09-cassette','cassette-art.webp')]:
+            for pid,asset in [('15-christmas','winter.glb'),('63-neon-wanderer','wanderer.glb'),('09-cassette','cassette-art.webp')]:
                 with zipfile.ZipFile(ROOT/'Визуализации'/(pid+'.mvpreset')) as original:
                     url_asset=url.rstrip('/')+'/asset/'+pid+'/'+asset
                     with opener.open(url_asset,timeout=10) as r:

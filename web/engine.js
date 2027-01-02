@@ -239,7 +239,7 @@ export function desertPulseHistory(data,t,previous=null){
   const beat=read(f,70),bass=Math.max(read(f,64),read(f,65))*.82;
   // The shared onset detector also marks high-only accents. A drum hit
   // in a mixed signal needs low-end evidence before disturbing the sand.
-  const treble=Math.max(read(f,66),read(f,67)),kick=bass>=treble*.26;
+  const treble=Math.max(read(f,66),read(f,67)),kick=treble<.035||bass>=Math.max(.15,treble*.52);
   const rising=(value,prior)=>value>=.34&&prior<.34&&value-prior>.006;
   if((kick&&rising(beat,read(f-1,70)))||rising(bass,Math.max(read(f-1,64),read(f-1,65))*.82)){
    out.push({age:(now-f)/60,strength:Math.max(beat,bass)});f-=11;
@@ -10488,28 +10488,23 @@ function whiteReliefBarFace(c,b){
 }
 function whiteReliefTextSurface(c,value,b,font,weight,u){
  const text=String(value||''),key=JSON.stringify([text,b.w,b.h,b.size,font,weight,u,glitchTitleFontEpoch]);if(whiteReliefTextCache.has(key))return whiteReliefTextCache.get(key);
- const mw=Math.ceil(b.w+4),mh=Math.ceil(b.h+4),pad=Math.ceil(u*.25),mask=stageCanvas(c,mw,mh),g=mask.getContext('2d'),box={...b,x:mw/2,y:mh/2},family=font||'"Segoe UI", "DejaVu Sans", Arial, sans-serif';
- sceneCaption(g,text,box,[{font:family,weight,color:'#ffffff'}]);
- const dark=stageCanvas(c,mw,mh),dg=dark.getContext('2d');dg.drawImage(mask,0,0);dg.globalCompositeOperation='source-in';dg.fillStyle='#7c7c7c';dg.fillRect(0,0,mw,mh);
- const shadow=stageCanvas(c,mw+2*pad,mh+2*pad),sg=shadow.getContext('2d'),length=u*.190;
- for(let i=40;i>=1;i--){const f=i/40;sg.globalAlpha=.052*Math.pow(1-f,1.35);sg.drawImage(dark,pad+length*.91*f,pad+length*f);}
- const output=stageCanvas(c,shadow.width,shadow.height),og=output.getContext('2d');og.filter='blur('+Math.max(1,u*.019)+'px)';og.drawImage(shadow,0,0);og.filter='none';og.globalAlpha=.22;og.drawImage(dark,pad+u*.002,pad+u*.003);og.globalAlpha=1;og.drawImage(mask,pad,pad);
+ const mw=Math.ceil(b.w+4),mh=Math.ceil(b.h+4),output=stageCanvas(c,mw,mh);
+ sceneCaption(output.getContext('2d'),text,{...b,x:mw/2,y:mh/2},[{font:font||'"Segoe UI", "DejaVu Sans", Arial, sans-serif',weight,color:'#606771'}]);
  whiteReliefTextCache.set(key,output);while(whiteReliefTextCache.size>12)whiteReliefTextCache.delete(whiteReliefTextCache.keys().next().value);return output;
 }
 function whiteReliefCaption(c,m,k,b,l,weight){
  if(!m[k])return;withTextField(c,m,k,b,font=>{const im=whiteReliefTextSurface(c,m[k],b,font,weight,l.u);c.drawImage(im,b.x-im.width/2,b.y-im.height/2);});
 }
 function whiteReliefMark(c,l){
- const {x,y,r}=l.mark,draw=(dx,dy,color)=>drawSonoMark(c,x+dx,y+dy,r*1.7,r*1.84,'relief',color?{flat:color}:{});
- c.save();c.filter='blur('+Math.max(1,r*.49)+'px)';for(let i=24;i>=1;i--){const f=i/24;c.globalAlpha=.065*Math.pow(1-f,1.25);if(c.globalAlpha===0&&(c.globalCompositeOperation==='source-over'||c.globalCompositeOperation==='screen'))continue;draw(r*5.5*f,r*5.9*f,'#777777');}c.filter='none';c.globalAlpha=.24;draw(r*.09,r*.13,'#999999');c.globalAlpha=1;draw(0,0);c.restore();
+ const {x,y,r}=l.mark;drawSonoMark(c,x,y,r*1.7,r*1.84,'relief',{flat:'#606771'});
 }
 
 function whiteReliefFooter(c,l,t,s){
  const p=whiteReliefClock(t,s.duration),{x,y,r}=l.progress,b=l.clock;
- c.save();c.shadowColor='#99999970';c.shadowBlur=l.u*.019;c.shadowOffsetX=l.u*.016;c.shadowOffsetY=l.u*.019;
- circle(c,x,y,r,null,'#fafafa99',Math.max(.9,l.u*.002));c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*p.fraction);c.strokeStyle='#ffffff';c.lineWidth=Math.max(1,l.u*.003);c.stroke();
- c.beginPath();c.roundRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h,l.u*.006);c.strokeStyle='#ffffffc0';c.lineWidth=Math.max(.8,l.u*.002);c.stroke();c.restore();
- sceneCaption(c,p.text,b,[{font:'"Segoe UI", "DejaVu Sans", Arial, sans-serif',weight:'400',color:'#ffffff'}]);
+ c.save();
+ circle(c,x,y,r,null,'#60677144',Math.max(.9,l.u*.002));c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*p.fraction);c.strokeStyle='#606771';c.lineWidth=Math.max(1,l.u*.003);c.stroke();
+ c.beginPath();c.roundRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h,l.u*.006);c.strokeStyle='#606771c0';c.lineWidth=Math.max(.8,l.u*.002);c.stroke();c.restore();
+ sceneCaption(c,p.text,b,[{font:'"Segoe UI", "DejaVu Sans", Arial, sans-serif',weight:'400',color:'#606771'}]);
 }
 function whiteRelief(c,w,h,s,t,m){
  const l=whiteReliefLayout(w,h);whiteReliefBackground(c,w,h);
@@ -14417,44 +14412,22 @@ export function retroMeasuredSpectrum(d,s){const bands=s.bands||[];return d.bars
 export function visitRetroMeasuredBars(d,s,visit){const bands=s.bands||[];for(let i=0;i<d.bars.length;i++){const b=d.bars[i],v=clamp(Number(bands[i])||0),gain=i<16?.12:i<40?.32:.46;visit(b.x,b.h+(b.h-10)*gain*Math.sqrt(v),b.tail+v*10,.48*v,b.a,i);}}
 function retroCarPaintInk(c,d,art){if(art||d.flare<=0)return;const v=d.flare;c.save();c.beginPath();c.moveTo(443,392);c.lineTo(536,390);c.lineTo(600,407);c.lineTo(692,417);c.lineTo(703,425);c.lineTo(610,426);c.lineTo(523,414);c.lineTo(444,409);c.closePath();c.clip();c.globalCompositeOperation='screen';nightDriveGlow(c,615,413,116,14,'41,142,248',v*.43);nightDriveGlow(c,689,419,49,9,'110,213,255',v*.37);c.restore();}
 function retroLights(c,w,h,s,t,m,images){
- const l=retroLightsLayout(w,h),d=retroLightsDrive(s),art=retroReconstructAtlas(c,images?.['retro-art.webp']);c.fillStyle='#080a10';c.fillRect(0,0,w,h);
- c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-538,-302);c.drawImage(art?retroLightsGenerated(c,art):retroLightsSky(c),0,0,1076,604);
- for(const p of retroStarPlan){const a=.05+.20*(.5+.5*Math.sin(t*p.speed+p.phase));circle(c,p.x,p.y,p.r,'rgba(220,225,255,'+a+')');}
- // Stepped phosphor display fixed to the seam of the sky and road.
- visitRetroMeasuredBars(d,s,(x,height,tail,alpha)=>{
-  const n=Math.min(19,Math.ceil(height/5));
-  for(let i=0;i<n;i++){
-   c.fillStyle=i>12?'#ffb05d':i>6?'#ff4886':'#51ddff';
-   c.fillRect(x-2,316-5*i-4,4,3.4);
-  }
- });
- const lampPowers=retroLampPowers(d,t);for(let i=0;i<3;i++){const p=retroLampRoadGlow(lampPowers[i],i);nightDriveGlow(c,p.x,p.y,p.rx,p.ry,p.rgb,p.alpha);}
- const headlightPowers=retroHeadlightPair(s,d.flare);retroRoadPatchInk(c,d,t,headlightPowers);retroSignalRoadInk(c,lampPowers);retroLightsSignal(c,t,d,art,lampPowers);
- if(art){nightDriveGlow(c,550,474,186,20,'0,0,0',.8);recoveryAtlasDraw(c,art,384,192,0,0,192,96,375,350,355,132);}else c.drawImage(retroLightsCar(c),369,350,368,137.5);
- if(!art)retroCarPaintInk(c,d,art);
- const f=d.flare;
- if(f>0||headlightPowers.some(v=>v>0)){
-  // Broad optical spill stays on the bass envelope; local lenses respond even without a global flare.
-  c.save();c.globalCompositeOperation='screen';
-  if(f>0){nightDriveGlow(c,646,409,216,78,'0,91,236',f*.61);
-  nightDriveGlow(c,698,486,241,98,'0,103,247',f*.73);
-  nightDriveGlow(c,640,464,120,39,'5,153,255',f*.70);}
-  retroHeadlightRoadInk(c,headlightPowers,t,!!art);
-  for(const [i,[x,y,r]] of (art?[[614,426,1],[705,419,.86]]:[[608,428,1],[710,417,.86]]).entries()){const f=headlightPowers[i];if(f<=0)continue;const speckStyles=retroHeadlightSpeckPlan.map(p=>'rgba(40,170,249,'+f*.18*(1-p.q)+')');
-   nightDriveGlow(c,x,y,132*r,52*r,'0,108,255',f*.92);nightDriveGlow(c,x,y,51*r,27*r,'0,165,255',f);
-   nightDriveGlow(c,x,y,18*r,13*r,'41,224,255',f);nightDriveGlow(c,x,y,7*r,5*r,'221,255,255',f);
-   const streak=grad(c,x-137*r,y,x+137*r,y,[[0,'rgba(21,130,255,0)'],[.34,'rgba(21,130,255,'+f*.35+')'],[.5,'rgba(155,247,255,'+f*.85+')'],[.66,'rgba(21,130,255,'+f*.35+')'],[1,'rgba(21,130,255,0)']]);
-   line(c,[[x-137*r,y],[x+137*r,y]],streak,1.8*r);
-   circle(c,x,y,3.1*r,'rgba(234,255,255,'+f+')');
-    c.save();visitRetroHeadlightLensRays(x,y,r,f,(x,y,ex,ey,alpha)=>{c.globalAlpha=alpha;line(c,[[x,y],[ex,ey]],'#ddfaff',Math.max(.4,r*.65));});c.restore();
-   for(let i=0;i<retroHeadlightSpeckPlan.length;i++){const p=retroHeadlightSpeckPlan[i];c.fillStyle=speckStyles[i];c.fillRect(x+p.dx,y+13+p.dy,p.width,.65);}
-   visitRetroRoadReflection(x,y,r,f,(x,y,rx,ry,alpha)=>nightDriveGlow(c,x,y,rx,ry,'30,156,255',alpha));retroRoadScattering(c,x,y,r,f,t);
-  }
-  if(f>0){nightDriveGlow(c,698,363,15,7,'14,182,255',f*.42);nightDriveGlow(c,799,353,10,5,'8,178,255',f*.29);}
-  c.restore();
+ const l=retroLightsLayout(w,h),d=retroLightsDrive(s),car=images?.['retro-art.webp'];
+ c.fillStyle='#101115';c.fillRect(0,0,w,h);
+ c.save();c.translate(l.cx,l.cy);c.scale(l.k,l.k);c.translate(-538,-302);
+ c.drawImage(retroLightsSky(c),0,0,1076,604);
+ for(const p of retroStarPlan)circle(c,p.x,p.y,p.r,'rgba(233,224,219,'+(.11+.06*Math.sin(t*p.speed+p.phase))+')');
+ for(let i=0;i<60;i++){
+  const x=300+i*8,v=s.bands?.[i]||0,y=309,a=5+82*v,b=4+29*v;
+  c.fillStyle=grad(c,0,y-a,0,y+b,[[0,'#fffaf000'],[.56,'#fffaf047'],[.78,'#fffaf05e'],[1,'#fffaf000']]);
+  c.fillRect(x,y-a,1.12,a+b);
  }
- retroGrainInk(c,t);
- c.restore();retroLightsTitle(c,m,l.title,d);
+ const phase=t%16;
+ retroLightsSignal(c,t,d,null,phase<7?[.97,0,0]:phase<14?[0,0,.96]:[0,.98,0]);
+ nightDriveGlow(c,558,450,239,36,'0,0,0',.95);
+ if(car)c.drawImage(car,351,313,383,191.5);
+ c.fillStyle='#ae8c6920';c.fillRect(0,0,1076,604);retroGrainInk(c,t);
+ c.restore();retroLightsTitle(c,m,{...l.title,size:42*l.k,w:360*l.k,h:68*l.k},d);
  if(m.artist)withTextField(c,m,'artist',l.credit,font=>{c.save();c.font='italic '+l.credit.size+'px '+(font||'"Bad Script", cursive');c.textAlign='center';c.textBaseline='middle';c.fillStyle='#8e898d';c.translate(l.credit.x,l.credit.y);c.transform(1,0,-.20,1,0,0);const txt=String(m.artist).replace(/[\r\n]+/g,' ');c.scale(Math.min(1,l.credit.w/(c.measureText(txt).width||1)),.88);c.fillText(txt,0,0);c.restore();});
 }
 
@@ -15950,56 +15923,10 @@ function santaPerformer(c,d,t,atlas){
  c.restore();
 }
 function santaBeat(c,w,h,s,t,m,img){
- const atlas=img?.['santa-art.webp'];
- const l=santaBeatLayout(w,h),audio=santaBeatDrive(s,t),
-  groove=santaBeatPose(t),
-  d={...groove,bars:audio.bars,pulse:audio.pulse,zoom:1+(groove.zoom-1)*.35,rise:groove.rise*.22},k=l.k,{cx,cy}=l,overlay=santaBeatOverlay(l,d),motion=l.wide?1:.58;
- if(atlas?.width===1440){
-  filmSanta(c,w,h,t,s,atlas,l,d,overlay,img);
- }else{
-  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#170e14'],[.30,'#3c1117'],[.63,'#4b1518'],[1,'#1a1018']]));
- c.save();c.translate(cx,cy-d.rise*k*motion);c.scale(l.wide?d.zoom:1+(d.zoom-1)*.45,l.wide?d.zoom:1+(d.zoom-1)*.45);c.translate(-cx,-cy);
- // Broad saturated red core, not a small circular spot.
- const wash=c.createRadialGradient(cx,cy-65*k,90*k,cx,cy-35*k,505*k);
- wash.addColorStop(0,'#ff2a18');wash.addColorStop(.42,'rgba(255,36,17,.97)');wash.addColorStop(.76,'rgba(184,35,28,.58)');wash.addColorStop(1,'rgba(39,15,21,0)');
- rect(c,cx-550*k,cy-390*k,1100*k,780*k,wash);
- for(let side of [-1,1])for(let i=0;i<4;i++){
-  const x=cx+side*(247+i*108)*k,y=cy-21*k+(i%2?1:-4)*k,start=i*13+(side<0?0:52);
-  let sum=0;
-  for(let j=start;j<start+13;j++)sum+=d.bars[j].level**2;
-  const amp=clamp(Math.sqrt(sum/13)*1.15+d.pulse*.26);
-  const sway=Math.sin(d.phase*.54+i*.8+side*.4);
-  const rx=(36+14*amp+4*sway)*k,ry=(36+i*17+54*amp+6*sway)*k;
-  c.save();c.translate(x+side*sway*7*k,y);c.scale(rx,ry);
-  if(atlas){c.drawImage(atlas,0,892,104,188,-1.8,-1.8,3.6,3.6);c.restore();continue;}
-  const glow=c.createRadialGradient(0,0,0,0,0,1.8);
-  for(const [p,col] of [[0,'rgba(255,255,103,1)'],[.30,'rgba(255,249,65,.98)'],[.51,'rgba(255,218,38,.92)'],[.73,'rgba(255,107,15,.52)'],[1,'rgba(255,45,8,0)']])glow.addColorStop(p,col);
-  rect(c,-1.8,-1.8,3.6,3.6,glow);c.restore();
- }
- // Slow, low contrast haze below the light bank.
- for(let i=0;i<13;i++){const xx=cx+(stageHash(i,1,2940)-.5)*1160*k+Math.sin(t*.27+i)*29*k,yy=cy+(95+stageHash(i,2,2940)*210)*k;nightDriveGlow(c,xx,yy,(95+stageHash(i,3,2940)*130)*k,64*k,'133,49,51',.08);}
- c.save();c.translate(cx,cy+32*k);c.scale(k*1.09,k*1.09);if(atlas)santaPerformer(c,d,t,atlas);
- else {
-  c.translate(d.bodyX,36);c.rotate(d.bodyTilt);
-  c.drawImage(santaBeatBody(c),-215,-56);santaBeatArm(c,-1,d.left,t);santaBeatArm(c,1,d.right,t);
-  c.translate(d.headX,-96+d.headY);c.rotate(d.tilt);c.drawImage(santaBeatHead(c),-130,-135);
- }
- c.restore();
- // Snow/dust travels independently with fixed seeds and smooth wrapping.
- for(let i=0;i<78;i++){
-  const a=stageHash(i,1,2942),b=stageHash(i,2,2942),v=stageHash(i,3,2942),life=((b+t*(.019+.028*v))%1+1)%1;
-  const x=cx+(a-.5)*Math.max(w,1082*k)+Math.sin(t*.59+i)*22*k,y=cy-320*k+life*680*k;
-  const radius=(1.1+Math.pow(v,5)*14)*k,alpha=(.19+v*.43)*Math.min(1,life*9,(1-life)*9);
-  if(atlas&&radius>4*k){c.save();c.globalAlpha*=alpha;c.drawImage(atlas,120,892,96,96,x-radius,y-radius,2*radius,2*radius);c.restore();}
-  else if(radius>4*k)nightDriveGlow(c,x,y,radius*1.5,radius*1.5,'255,165,143',alpha);else circle(c,x,y,radius,'rgba(255,205,184,'+alpha+')');
- }
- c.restore(); // Background and figure zoom; the spectrum retains nearly constant width.
- const b=overlay;c.save();c.shadowColor='#ffb31d';c.shadowBlur=8*k;line(c,[[b.x,b.y],[b.x+b.w,b.y]],'rgba(255,181,37,.95)',1.4*k);
- const ink=grad(c,0,b.y,0,b.y-116*k,[[0,'#ffec61'],[.36,'#ffb523'],[1,'#ff6320']]);
- c.beginPath();c.lineCap='round';c.lineWidth=Math.max(.8,b.w/106);
- for(const p of d.bars){const x=b.x+p.x*b.w;c.moveTo(x,b.y);c.lineTo(x,b.y-p.height*k);}
- c.strokeStyle=ink;c.stroke();c.restore();
- }
+ const l=santaBeatLayout(w,h),audio=santaBeatDrive(s,t),groove=santaBeatPose(t);
+ const d={...groove,bars:audio.bars,pulse:audio.pulse,zoom:1+(groove.zoom-1)*.35,rise:groove.rise*.22};
+ const {cx,cy,k}=l,overlay=santaBeatOverlay(l,d);
+ filmSanta(c,w,h,t,s,l,d,overlay);
  const title={...l.title,y:l.wide?Math.max(l.title.h*.52,l.title.y-d.rise*k*.88):Math.max(l.title.h/2+6*k,l.title.y-d.rise*k*.22)};
  withTextField(c,m,'title',title,font=>{c.save();c.shadowColor='rgba(255,201,177,.55)';c.shadowBlur=6*k;sceneCaption(c,m.title,title,[{font:font||'Georgia, Times New Roman, serif',weight:'400',color:'#f6e8e0'}]);c.restore();});
  const mark={x:cx,y:overlay.brandY,w:220*k,h:28*k,size:18*k};sceneCaption(c,'SONOMOTION',mark,[{font:'Arial, sans-serif',weight:'700',color:'#a6b8bd'}]);
@@ -16822,43 +16749,17 @@ export function withNeonDanceLevels(s,visit){const levels=neonDanceSpectrumScrat
 
 const danceFrames=new WeakMap();
 function neonDance(c,w,h,s,t,m,images={}){
- const l=neonDanceLayout(w,h),pose=neonDancePose(s,t),sk=neonDanceSkeleton(pose),city=images['neon-dance-city.webp'],floor=images['neon-dance-floor.webp'],rig=images['neon-dance-rig.webp'],spectrum=images['neon-dance-spectrum.webp'];
+ const l=neonDanceLayout(w,h),pose=neonDancePose(s,t),city=images['neon-dance-city.webp'],floor=images['neon-dance-floor.webp'],spectrum=images['neon-dance-spectrum.webp'];
  c.fillStyle='#080b21';c.fillRect(0,0,w,h);
  if(city){const r=Math.max(w/city.width,l.horizon/city.height),cw=city.width*r,ch=city.height*r;c.save();c.beginPath();c.rect(0,0,w,l.horizon+2);c.clip();c.drawImage(city,(w-cw)/2,l.horizon-ch,cw,ch);c.restore();}
  if(floor){c.drawImage(floor,0,l.horizon,w,h-l.horizon);c.save();c.globalAlpha=.08+.06*pose.power;c.globalCompositeOperation='screen';c.drawImage(floor,0,l.horizon,w,h-l.horizon);c.restore();}
  const seam=c.createLinearGradient(0,l.horizon-h*.025,0,l.horizon+h*.04);seam.addColorStop(0,'#06081900');seam.addColorStop(.45,'#08091b75');seam.addColorStop(1,'#06081900');c.fillStyle=seam;c.fillRect(0,l.horizon-h*.025,w,h*.065);
  const colors=['#43f1ff','#5378ff','#f778ff'],gap=w/128,bw=Math.max(.65,gap*.47),amp=Math.min(h*.15,w*.18);
  const sprites=colors.map(x=>neonDanceTint(c,spectrum,x));
- // Spectrum is drawn behind the dancer; use every frequency twice, mirror the reflections.
+ // Use every frequency twice, mirror the reflections.
  c.save();c.lineCap='round';withNeonDanceLevels(s,levels=>{for(let i=0;i<128;i++){const j=i<64?63-i:i-64,value=levels[j],group=i<22||i>105?0:i<47||i>80?1:2,x=(i+.5)*gap,hh=Math.max(1.4,amp*value);c.strokeStyle=colors[group];c.globalAlpha=.45+.50*value;c.lineWidth=bw;c.beginPath();c.moveTo(x,l.horizon-hh*.5);c.lineTo(x,l.horizon+hh*.5);c.stroke();const im=sprites[group];if(im&&value>.002){c.globalAlpha=.55+.40*value;c.drawImage(im,x-bw*.95,l.horizon-hh*.50,bw*1.9,hh);}}});
  c.globalAlpha=.22;c.fillStyle='#c0dfff';c.fillRect(0,l.horizon-.45,w,.9);c.restore();
- const performer=images['dancer.glb'];
- const danceTime=s.choreographyTime??t;
- const metres=Math.min(h*.372,w*.524);
- const ready=images['dance-star.webp']&&images['dance-arm.webp']&&images['dance-leg.webp'];
- // Soft light pools stay physically attached to supporting shoes.
- for(const [i,f] of sk.feet.entries()){
-  const foot=stepPose(s.choreographyTime??t,i?1:-1);
-  const anchor=performer?.foot?.(danceTime,i);
-  const x=anchor?w*.5+anchor.x*metres:ready?w*.5+foot.sole[0]*Math.min(h*.304,w*.49):l.x+f.x*l.k,y=l.foot;const gr=c.createRadialGradient(x,y,0,x,y,l.k*30);const contact=anchor?clamp(1-7*anchor.lift):ready?1-.78*foot.lift:1;gr.addColorStop(0,'rgba(244,95,237,'+contact*(.15+.15*pose.beat)+')');gr.addColorStop(1,'#f45fed00');c.save();c.translate(x,y);c.scale(1,.25);c.translate(-x,-y);c.fillStyle=gr;c.fillRect(x-30*l.k,y-30*l.k,60*l.k,60*l.k);c.restore();}
- if(performer?.drawModel3D){
-  // Render once and reflect the same pose. Keep the floor fixed on seeks.
-  const width=Math.ceil(1.96*metres),height=Math.ceil(2.34*metres);
-  let frame=danceFrames.get(c);
-  if(!frame||frame.width!==width||frame.height!==height){
-   frame=stageCanvas(c,width,height);danceFrames.set(c,frame);
-  }
-  const g=frame.getContext('2d');
-  g.clearRect(0,0,width,height);g.save();g.translate(width/2,height/2);
-  performer.drawModel3D(g,width,height,{softLight:true,stageHeight:height/metres,performance:'dancer'},danceTime,s,stageCanvas);
-  g.restore();
-  c.save();c.translate(w/2,l.foot);c.scale(1,-.36);c.globalAlpha=.23;
-  c.drawImage(frame,-width/2,-height);c.restore();
-  c.drawImage(frame,(w-width)/2,l.foot-height);
- }else{
- const perform=()=>ready?danceActor(c,images,s.choreographyTime??t,w*.5,l.foot,Math.min(h*.304,w*.49),'dance',s.adaptiveTier):neonDanceFigure(c,rig,l,sk);
- if(ready||rig){c.save();c.beginPath();c.rect(0,l.foot,w,h-l.foot);c.clip();c.translate(0,l.foot*1.36);c.scale(1,-.36);c.globalAlpha=.23;perform();c.restore();perform();}
- }
+
  const fog=c.createLinearGradient(0,0,0,h*.24);fog.addColorStop(0,'#06091c98');fog.addColorStop(1,'#06091c00');c.fillStyle=fog;c.fillRect(0,0,w,h*.24);
  // Only editable Author Name. No lyrics, song title, timer, reference watermark or player UI.
  if(m.artist)withTextField(c,m,'artist',l.author,font=>sceneCaption(c,m.artist,l.author,[{font:font||'"Segoe UI", Arial, sans-serif',weight:'700',color:'#f5d9ff',shadowColor:'#cf39f9',shadowBlur:l.u*.011}]));
@@ -17974,7 +17875,7 @@ function santaLightBank(c,w,h,s,cx,cy,k){
   c.restore();
  }
 }
-function filmSanta(c,w,h,t,s,art,l,d,bar,images){
+function filmSanta(c,w,h,t,s,l,d,bar){
  const {cx,cy,k}=l;
  // Only the out-of-focus lamp bank is subsampled. Keep every
  // light's continuous envelope independent of the performance mode.
@@ -17987,97 +17888,7 @@ function filmSanta(c,w,h,t,s,art,l,d,bar,images){
  if(g.reset)g.reset();
  g.save();g.scale(bw/w,bh/h);santaLightBank(g,w,h,s,cx,cy,k);g.restore();
  c.drawImage(bank,0,0,w,h);
- // Cool fill from above, red spill from the light bank. Cache the grade
- // in the sprite sheet so the shading follows the articulated limbs.
- if(images['santa-dance.webp']){
-  const size=Math.min(h*.692,w*.391);
-  const base=Math.min(h*.972,bar.y+size*.115);
-  const santa=images['santa.glb'];
-  if(santa?.drawModel3D){
-   const unit=Math.min(h*.689,w*.534);
-   c.save();c.translate(cx,base-.043*unit);
-   santa.drawModel3D(c,unit*1.84,unit*2.16,{softLight:true,stageHeight:2.16,performance:'santa'},s.choreographyTime??t,s,stageCanvas);
-   c.restore();
-  }else danceActor(c,images,s.choreographyTime??t,cx,base,size,'santa',s.adaptiveTier);
-  if(base<h)rect(c,0,bar.y,w,h-bar.y,grad(c,0,bar.y,0,base,[[0,'#09081800'],[.78,'#090818'],[1,'#090818']]));
- }else{
- art=santaStageLight(c,art);
- c.save();c.translate(cx,cy+40*k);c.scale(k*1.085,k*1.085);
- const swing=Math.sin(2.39*t),lookTime=t%11.4;
- const turn=holdGesture(lookTime,.46,1.02,.56,1.19)+holdGesture(lookTime,6.78,.89,.33,1.12)
-  -.58*holdGesture(lookTime,3.91,.85,.65,.83)+.043*Math.sin(t*1.7);
- // Lean from the hips, letting the head follow the shoulder a little later.
- const dip=(.5+.5*Math.sin(2.39*t-.54))**3;
- const rock=.086*swing+.032*turn;
- c.translate(21*swing+12*turn,232+18*dip+4*Math.sin(t*4.78));c.rotate(rock);c.translate(0,-232);
- filmPart(c,art,1,-190,-54,380,438);
- for(const side of [-1,1]){
-  const a=santaSleeve(t,side);
-  c.save();c.translate(side*146,45-a.elevation-7*Math.sin(t*2.39+side*1.63-.48));c.scale(side,1);
-  c.rotate(a.shoulder);
-  clothArm(c,art,122,133*Math.cos(a.forward),123,a.bend,a.depth);
-  const reach=1+.11*Math.sin(a.forward);
-  c.scale(reach,reach);
-  c.drawImage(art,484,824,472,131,-57,-41,114,51);
-  c.rotate(a.wrist+Math.PI);
-  filmPart(c,art,5,-46,-83,92,98);
-  nightDriveGlow(c,-side*14,-49,33,38,'185,202,229',.21+.11*Math.sin(a.wrist+1));
-  c.restore();
- }
- c.save();c.translate(14*turn,-53+5*Math.cos(t*4.78-.38)+10*dip);c.rotate(.114*turn-.65*rock+.051*Math.sin(2.39*t-.41));
- // A single portrait on a rounded head. Project the front of the
- // glasses farther than the ear cups. The pompom sits behind the left
- // cup and follows the hat, without cross-fading a second silhouette.
- const yaw=.458*turn,cs=Math.cos(yaw),sn=Math.sin(yaw);
- const project=u=>{
-  const x=236*u-142;
-  const z=u<.18?-26+26*u/.18:82*Math.sin(Math.PI*(u-.18)/.82);
-  return x*cs+z*sn;
- };
- // Shoulder fur trails the chest and catches the cool light above.
- for(let i=0;i<44;i++){
-  const f=i/43,a=Math.PI*(.061+.878*f),n=stageHash(i,1,38);
-  const px=111*Math.cos(a)-10*turn,py=12+Math.sin(a)*37+6*n;
-  c.fillStyle=i%3?'#9ba9b7':'#d6dee8';
-  c.globalAlpha=.31+.41*n;
-  c.beginPath();c.ellipse(px,py,10+7*n,8+5*n,a-.3,0,TAU);c.fill();
-  for(let j=0;j<5;j++){
-   const dx=stageHash(i,j,95)*20-10;
-   c.beginPath();c.moveTo(px+dx,py);
-   c.quadraticCurveTo(px+dx+5,py+14,px+dx+3*n,py+10+13*stageHash(i,j,921));
-   c.strokeStyle=j%2?'#687789':'#e3ecf2';c.lineWidth=1.6;c.stroke();
-  }
- }
- c.globalAlpha=1;
- c.translate(17,-57-7*turn);
- for(let i=0;i<32;i++){
-  const u=i/32,x=project(u),width=project((i+1)/32)-x;
-  c.drawImage(art,3+474*u,3,474/32,474,x,-101,width+.45,251);
- }
- // Short tufts sit on the projected white hat band, behind the glasses.
- for(let j=0;j<42;j++){
-  const f=j/41,left=project(.32+.55*f);
-  const y=-42-16*Math.sin(Math.PI*f)+3*stageHash(j,5,421);
-  line(c,[[left,y],[left-2+4*stageHash(j,6,421),y-3-4*stageHash(j,7,421)]],
-   j%3?'#fff5e347':'#c2e9ff64',1.5);
- }
- // Loose strands are rooted under the jaw. The tips lag behind the nod.
- // Contact shadows move with the projecting frame, above the cheeks.
- for(const side of [-1,1]){
-  const eye=project(.605+side*.114);
-  nightDriveGlow(c,eye,17,30,12,'14,8,20',.52);
-  nightDriveGlow(c,eye-7*sn,2,16,4,'135,180,224',.28);
- }
- const lag=4*Math.sin(t*4.78-1.15)-7*rock;
- for(let j=0;j<63;j++){
-  const f=j/62-.5,n=stageHash(j,2,86),x=project(.61+.38*f);
-  const y=102+15*n-59*f*f,len=(1-3.3*f*f)*(28+15*n);
-  c.beginPath();c.moveTo(x,y);
-  c.bezierCurveTo(x-6*f,y+len*.4,x+lag+4*Math.sin(j),y+len*.71,x-21*f+lag,y+len);
-  c.lineWidth=1.1+2.75*n;c.strokeStyle=j%3?'#c0d7e045':'#59687b64';c.stroke();
- }
- c.restore();c.restore();
- }
+
  // Backlit velvet loses detail in the shadows below the spectrum.
  rect(c,0,0,w,h,grad(c,0,0,0,h,[[0,'#19071100'],[.4,'#13051314'],[.78,'#08091848'],[1,'#090818e0']]));
  c.save();c.globalCompositeOperation='screen';

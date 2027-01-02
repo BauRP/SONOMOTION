@@ -361,14 +361,19 @@ export async function loadModel3D(bytes,signal){
    }
    // Restore offsets before every seek. The winter coat stays at frame zero.
    if(a.performance==='winter'){
-    // A quiet look, brief hold and return, with a different pause on each side.
-    const keys=[[0,0],[1.1,0],[2.6,.55],[3.35,.55],[5.25,-.48],[6.45,-.48],[7.9,.04],[10,.04],[11.45,-.31],[12,-.31],[13.9,.51],[15.55,.51],[17,0]];
-    const clock=((time%17)+17)%17;
-    const k=keys.findIndex(([at])=>at>clock);
-    const [t0,v0]=keys[k-1],[t1,v1]=keys[k];
-    const f=(clock-t0)/(t1-t0),turn=v0+(v1-v0)*f*f*(3-2*f);
-    offset(joints.Neck,0,turn*.27,0);
-    offset(joints.Head,0,turn*.73,0);
+    // Minimum-jerk glances interleaved with long resting poses.
+    const glance=(at,len,delay=0)=>{
+     const f=(((time-delay)%37+37)%37-at)/len;
+     if(f<=0||f>=1)return 0;
+     const x=Math.min(1,Math.min(f,1-f)*2.6);
+     return x*x*x*(10+x*(6*x-15));
+    };
+    const yaw=d=>.26*glance(1.3,3.6,d)-.17*glance(18.6,4,d)+.09*glance(32,2.4,d);
+    const turn=yaw(0),up=-.17*glance(9.5,3.9)-.08*glance(19.2,3)-.12*glance(27,3);
+    offset(joints.Neck,up*.27,turn*.27,0);
+    offset(joints.Head,up*.73,turn*.73,-turn*.09);
+    if(joints.Nape)offset(joints.Nape,-up*.78,-turn*.81+.28*(yaw(.2)-turn),turn*.08);
+    if(joints.Tassel)offset(joints.Tassel,0,0,.21*(yaw(.17)-turn));
    }else if(a.performance==='santa'||a.performance==='dancer'){
     // Blend upper-body accents over the anchored leg track without switching rigs.
     const beat=time*(a.performance==='santa'?1.44:1.55),phase=beat*Math.PI;
