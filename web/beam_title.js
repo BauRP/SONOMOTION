@@ -12,10 +12,11 @@ export function beamTitleEmitters(points,s,t,opacity=1){
  const light=beamTitleLight(s,t),power=light.strength*C(opacity);
  const candidates=points.map((v,i)=>{
   const centre=1-.56*Math.pow(Math.abs(2*v.x-1),1.5);
-  const phase=v.x*TAU*1.25-t*5.5+v.y*1.8;
+  const cell=Math.floor(v.x*11);
+  const phase=TAU*Math.sin(71.93*cell+4*v.y)+t*(4.4+2.7*Math.cos(cell*13.4));
   const pulse=Math.pow(.5+.5*Math.cos(phase),2.5);
   const band=C(s.bands?.[Math.min(63,Math.floor(v.x*64))]);
-  return {...v,i,power:power*centre*(.16+.84*pulse)*(.84+.16*band),
+  return {...v,i,power:power*centre*(.16+.84*pulse)*(.36+.64*band),
     angle:(v.x-.5)*1.25+.095*Math.sin(t*2.1+v.y*3.8)};
  }).sort((a,b)=>b.power-a.power||a.i-b.i);
  const cutoff=candidates[9]?.power||0;
@@ -141,9 +142,13 @@ export function createBeamTitleRenderer({stageCanvas,fontEpoch,textStyle,appeara
     }
     const g=c.createLinearGradient(x,y,x,y-height);
     g.addColorStop(0,'#83bbd5');g.addColorStop(.72,'#f0fcff');g.addColorStop(1,'#fff6d7');
-    c.strokeStyle=g;c.lineWidth=pitch*.44;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-height);c.stroke();
+    const step=Math.max(2,u*.009),n=Math.max(1,Math.ceil(height/step));
+    c.fillStyle=g;c.beginPath();
+    for(let j=0;j<n;j++)c.rect(x-pitch*.32,y-j*step,pitch*.64,-step*.67);
+    c.fill();
     c.save();c.globalAlpha=.32*v;c.translate(0,y*1.48);c.scale(1,-.48);
-    c.beginPath();c.moveTo(x,y);c.lineTo(x,y-height);c.stroke();c.restore();
+    c.beginPath();for(let j=0;j<n;j++)c.rect(x-pitch*.32,y-j*step,pitch*.64,-step*.67);
+    c.fill();c.restore();
    }
   }
   c.restore();

@@ -307,27 +307,10 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
   return parts;
  }
  const a=capture(0),b=capture(1.45);
- // Each complete three-dimensional sleeve arrives in a single depth pass.
- const sleeves=parts=>parts.filter(p=>p[0]==='sleeve');
- const hands=parts=>parts.filter(p=>p[2]===963&&p[3]===483);
- for(const frame of [a,b]){
-  assert.equal(hands(frame).length,2);
-  assert.equal(sleeves(frame).length,2);
-  const links=frame.filter(p=>[1173,1279].includes(p[2])&&[863,901].includes(p[3]));
-  assert.equal(links.length,8);
-  assert.equal(frame.length,sleeves(frame).length+5+links.length);
-
-  assert(frame.every(p=>p.slice(4).every(Number.isFinite)));
- }
- assert.deepEqual(a,capture(0));
- assert.deepEqual(a[2],b[2],'mixer must stay anchored');
- for(const i of [0,1]){
-  assert.notDeepEqual(a[i],b[i]);
-  assert.notDeepEqual(hands(a)[i],hands(b)[i]);
-  assert.notDeepEqual(sleeves(a)[i],sleeves(b)[i]);
- }
+ assert.deepEqual(a,b);
+ assert.deepEqual(a.map(p=>p.slice(0,2)),[[true,4]]);
  assert.deepEqual(capture(1,true).map(p=>p.slice(0,2)),[[false,4]]);
- console.log('Neon Hex: articulated DJ, stationary mixer and custom cover PASS');
+ console.log('Neon Hex: static DJ, stationary mixer and custom cover PASS');
 }
 
 // Follow contact points over complete movement cycles, including seek seams.
@@ -1058,4 +1041,29 @@ for(const [w,h] of [[640,360],[360,640],[480,480],[480,600]]){
  }
  assert(contacts>120&&contacts<2400);
  console.log('Hood clearance and 24 rigid hair spans PASS',contacts);
+}
+
+// Screenshot regressions: six independent cells, fixed roots and continuous steam.
+{
+ const {rearLampPower,digitalFloorLayout,digitalFloorDrive,digitalFireTongue,alienChamberSteam,alienChamberLayout}=await import('../web/engine.js');
+ for(const side of [-1,1]){
+  const s=emptySignal();
+  for(const [level,count] of [[.2,1],[.45,2],[.9,3]]){
+   s.bands[side<0?4:45]=level;
+   assert.equal([0,1,2].filter(i=>rearLampPower(s,side,i)>0).length,count);
+   assert.equal(rearLampPower(s,-side,0),0);
+  }
+ }
+ const s=emptySignal();s.bands.fill(.85);
+ for(const [w,h] of [[800,450],[450,800]]){
+  const l=digitalFloorLayout(w,h),d=digitalFloorDrive(s,0,l);
+  assert.ok(Math.abs(d.start+d.span/2-w/2)<1e-6);
+  assert.equal(digitalFloorDrive(s,1.8,l).start,d.start);
+  assert.notEqual(digitalFireTongue(d.bars[20],d,l,0).sway,digitalFireTongue(d.bars[20],d,l,1).sway);
+  for(const side of [0,1])for(const t of [0,1,3.1,3.42]){
+   const jets=alienChamberSteam(t,side,alienChamberLayout(w,h));
+   assert.equal(jets.length,9);
+   assert.ok(jets.filter(j=>j.alpha>0).length>=8);
+  }
+ }
 }

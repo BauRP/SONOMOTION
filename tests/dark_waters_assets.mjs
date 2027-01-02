@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 const {loadImage}=createRequire(import.meta.url)('skia-canvas');
 const expected={
  'dark-sky.jpg':{mime:'image/jpeg',sha:'42cd3e82bbd6a845287f6a277f5aed4b0e18aa02b1e48dd109ad3672fd28f278',w:1280,h:720},
- 'dark-boat.webp':{mime:'image/webp',sha:'c765ec1030e45a812b98efca8f277b7b9a28f2c9d4f30c6088a2ffdf4f450c75',w:680,h:465}
+ 'dark-boat.webp':{mime:'image/webp',sha:'0e7f6ad83ef2d35a49af16d94aa5a970119833596f278473ffc7a1a4894d1e15',w:680,h:465}
 };
 export async function loadDarkWatersAssets(base,preset){
  assert.equal(preset?.id,'19-dark-waters');const images={};

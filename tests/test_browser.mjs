@@ -40,7 +40,7 @@ try{
  const pendingStock=stockMedia.filter(([id,name])=>NEW_SCENES.some(e=>e.id===id)?name===id+'-poster.webp':id!=='03-walk'||name==='walk-motion-poster.webp'||WALK_RIG_ASSETS.includes(name)).map(([id,name,revision])=>page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/asset/'+encodeURIComponent(id)+'/'+encodeURIComponent(name)&&u.searchParams.get('rev')===String(revision)&&r.ok();},{timeout:60000}));
  await Promise.all([page.goto(base),...pendingStock]);
  console.log('Browser: exact revision catalog images and compact Walk rig preloaded PASS');
- assert.equal(await page.locator('#count').textContent(),'116');
+ assert.equal(await page.locator('#count').textContent(),'115');
  for(const e of NEW_SCENES)assert.equal(await page.locator('#catalog button[data-id="'+e.id+'"]').count(),1);
  await page.locator('#catalogCategories').click();
  assert.equal(await page.locator('#catalog button[data-id="83-echo-woods"]').locator('xpath=ancestor::section[contains(@class,"catalog-category")]').getAttribute('data-category'),'nature');

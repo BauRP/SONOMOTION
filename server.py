@@ -340,7 +340,7 @@ def atomic_copy_preset(source,target,expected_source,expected_old=None):
     finally: tmp.unlink(missing_ok=True)
 
 
-RETIRED_SCENES={'13-skull':'skull','26-moon-drift':'moonDrift','27-midnight-lyrics':'midnightLyrics'}
+RETIRED_SCENES={'23-chrome-dj':'chromeDj','13-skull':'skull','26-moon-drift':'moonDrift','27-midnight-lyrics':'midnightLyrics'}
 
 def sync_stock_presets(built,library,ledger):
     if built.resolve()==library.resolve(): return []
@@ -603,7 +603,7 @@ def read_preset(p,*,check_resources=False):
         m=json.loads(z.read('manifest.json'),object_pairs_hook=unique_manifest_object,parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Неверное число')))
         if not isinstance(m,dict): raise ValueError('Неверный манифест')
         if type(m.get('version')) is not int or m['version']!=1 or not re.fullmatch(r'[a-z0-9_-]{1,60}',m.get('id','')) or not isinstance(m.get('name'),str): raise ValueError('Неподдерживаемый формат')
-        if m.get('id') in RETIRED_SCENES or m.get('scene') in RETIRED_SCENES.values(): raise RetiredPresetError('Визуализатор удалён из SONOMOTION')
+        if m.get('id') in RETIRED_SCENES or (m.get('scene') in RETIRED_SCENES.values() and (m.get('id'),m.get('scene'))!=('23-chrome-dj-3d','chromeDj')): raise RetiredPresetError('Визуализатор удалён из SONOMOTION')
         if len(m['name'])>160: raise ValueError('Слишком длинное название')
         if m.get('scene') not in ('stage','sunset','walk','club','halo','hud','miami','avatar','boombox','cassette','glitch','paper','prism','lake','christmas','snowForest','backstage','electric','darkWaters','whiteRelief','amberTunnel','silverOrbit','chromeDj','turbineCorridor','nightDrive','moonlitResonance','alpineResonance','stormHaze','mysticCandle','blueRock','neonHex','retroLights','sunsetVinyl','crimsonVinyl','cyanCrowd','violetOrbit','santaBeat','digitalFloor','alienChamber','filmDolls','neonDance','thunderLetters','beamTitle','violetTree','inkSakura','filmProjector','moonWolf','iceDragon','shatteredWorld','sakuraKatana','moonMountains','silkEcho','inkSamurai','violetHeadphones','lanternLake','djDeck','neonCoupe','rainWindow','crimsonRose','clayLofi','neonWanderer','sakuraNight','amberTurntable','blueSpeaker','monochromeRain','amberOwl','pigmentTide','smokeCircle','palmSunset','neonPiano','inkDragon','desertResonance','cellularWave','mobiusLoop','balletLight','lightningWave','retroMountains','dashboardPulse','vinylSpectrum','stormWave','echoWoods','mistyValley','lavaSound','floraBeat','stormBeacon','polyPeak','terraSound','paperAutumn','neonOasis','fireflyGrove','vectorCanyon','rainbowPasture','paperWinter','starlitFir','midnightCastle','iceFireworks','luminousStag','snowHamlet','prismBauble','spectrumFir','gingerCottage','winterWoofer','frostPines','snowGlobe','neonNoel','neonSummit','hotSpring','glowMeadow','sakuraLake','bambooZen','neonCove','jungleGlow','auroraBeats','neonCanyon','neonWoods','terraGold','layers'): raise ValueError('Неизвестная сцена')
         for key in ['texts','images']:
