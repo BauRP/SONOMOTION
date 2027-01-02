@@ -8,15 +8,16 @@ import {loadModel3D} from '../web/model3d.js';
 
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
-for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','dancer',1.55]]){
+for(const stock of [false,true])for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','dancer',1.55]]){
  const data=execFileSync(process.env.PYTHON||'python',['-c',
   "import zipfile,sys;from pathlib import Path;from server import read_preset;"+
   "p=Path(sys.argv[1]);read_preset(p,check_resources=True);"+
   "sys.stdout.buffer.write(zipfile.ZipFile(p).read(sys.argv[2]))",
-  'experimental/'+file+'-3d.mvpreset',name+'.glb'],{maxBuffer:4*1024*1024});
+  stock?'Визуализации/'+file+'.mvpreset':'experimental/'+file+'-3d.mvpreset',name+'.glb'],{maxBuffer:4*1024*1024});
  const bytes=new Uint8Array(data).buffer;
  const model=await loadModel3D(bytes);
  const {scene,animations}=await new GLTFLoader().parseAsync(bytes,'');
+ assert.equal(animations.length,stock?3:1);
  const mixer=new AnimationMixer(scene);
  const clip=animations[0];
  assert(Math.abs(clip.duration*rate-16)<1e-5);
@@ -58,7 +59,7 @@ for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','
  function frame(t,yaw){
   const canvas=new Canvas(300,360),g=canvas.getContext('2d');
   g.translate(150,180);
-  model.drawModel3D(g,300,360,{yaw,softLight:true},t,{},(_,w,h)=>new Canvas(w,h));
+  model.drawModel3D(g,300,360,{yaw,softLight:true,performance:stock?name:undefined},t,{},(_,w,h)=>new Canvas(w,h));
   const pixels=Buffer.from(g.getImageData(0,0,300,360).data);
   let area=0;
   for(let y=0;y<360;y++)for(let x=0;x<300;x++)if(pixels[(y*300+x)*4+3]){
@@ -69,8 +70,12 @@ for(const [file,name,rate] of [['39-santa-beat','santa',1.44],['43-neon-dance','
   return pixels;
  }
  const start=frame(0,0);
- for(let i=0;i<24;i++)frame(i*clip.duration/24,i*15);
- assert(start.equals(frame(clip.duration,0)));
+ const cycle=stock?48/rate:clip.duration;
+ for(let i=0;i<24;i++)frame(i*cycle/24,i*15);
+ if(stock){
+  // Seek back from a different phrase. The frame must be reproducible.
+  assert(start.equals(frame(0,0)));
+ }else assert(start.equals(frame(clip.duration,0)));
  model.disposeModel3D();
  console.log(name,'max foot light error mm',error*1000,'bend rad',maxBend,'24 angles, loop PASS');
 }

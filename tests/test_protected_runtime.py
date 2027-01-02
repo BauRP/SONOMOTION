@@ -39,12 +39,15 @@ def test_stage():
     # reads sealed packs. Keep model donors out of the distributable runtime.
     fixtures=STAGE/'experimental'
     fixtures.mkdir()
+    cast=STAGE/'research'/'animation'/'performers'
     try:
-        for donor in ('08-avatar','15-christmas','39-santa-beat','43-neon-dance'):
+        shutil.copytree(ROOT/'research'/'animation'/'performers',cast)
+        for donor in ('08-avatar','39-santa-beat','43-neon-dance'):
             shutil.copyfile(ROOT/'experimental'/(donor+'-3d.mvpreset'),fixtures/(donor+'-3d.mvpreset'))
         test_source_runtime()
     finally:
         shutil.rmtree(fixtures)
+        shutil.rmtree(cast,ignore_errors=True)
 
 
 def test_source_runtime():
